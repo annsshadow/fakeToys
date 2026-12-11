@@ -152,7 +152,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { resolveSafeRedirect, useSession } from '@oa4rust/sdk'
+import { resolveLandingPath, resolveSafeRedirect, useSession } from '@oa4rust/sdk'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -206,7 +206,15 @@ async function handleLogin(): Promise<void> {
 
   try {
     await session.login(username.value, password.value, captchaId.value, captchaAnswer.value)
-    router.replace(resolveSafeRedirect(route.query.redirect))
+    const target = resolveSafeRedirect(route.query.redirect)
+    // 目标必须是已注册路由且不是登录页本身；未知目标（如已裁撤的 /dashboard）回默认落地页，
+    // 无权限目标（/admin 非管理员）由路由守卫兜底到工作台。
+    router.replace(
+      resolveLandingPath(target, (path) => {
+        const resolved = router.resolve(path)
+        return typeof resolved.name === 'string' && resolved.name !== 'Login'
+      }),
+    )
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : '登录失败，请重试'
     error.value = msg

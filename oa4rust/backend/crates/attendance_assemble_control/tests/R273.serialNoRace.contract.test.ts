@@ -8,7 +8,7 @@
 // 本测试编码 why：序号分配必须在事务内、且有锁或唯一冲突串行化；
 // INSERT 列名/绑定、require_admin、shiftName 校验、路由、返回体不得被误改；真值不得入库。
 import { describe, expect, it } from 'vitest'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const read = (p: string): string => readFileSync(p, 'utf8')
@@ -19,6 +19,7 @@ const MIGRATIONS = resolve(import.meta.dirname, '../../../migrations')
 const PP_TESTS = resolve(import.meta.dirname, '../../processplatform_service_processing/src/tests.rs')
 const PP_U2 = resolve(import.meta.dirname, '../../processplatform_service_processing/src/u2.rs')
 const PORTAL_U2_SCRIPT = resolve(import.meta.dirname, '../../portal_assemble_designer/src/u2_script.rs')
+const BBS_U2 = resolve(import.meta.dirname, '../../bbs_assemble_control/src/u2.rs')
 
 // 从 pub async fn <name>( 起切片到下一个 pub async fn / #[...，避免全文件计数恒真。
 function fnBody(src: string, name: string): string {
@@ -53,10 +54,8 @@ describe('R273 v2_shift_create 班次序号并发重复（MAX+1 无锁）', () =
     const ppu = read(PP_U2)
     expect(ppu.includes('FOR UPDATE') && ppu.includes('COALESCE(MAX(version), 0) + 1'),
       'pp u2.rs 事务内 FOR UPDATE + MAX+1 参照须保留').toBe(true)
-    const portal = read(PORTAL_U2_SCRIPT)
-    expect(portal.includes('async fn next_version(') && portal.includes("Transaction<'_>") && portal.includes('MAX(CAST(version'),
-      'portal next_version 接收 &Transaction 事务内算号参照须保留').toBe(true)
-    expect(portal.includes('client.transaction().await?'), 'portal create 事务须保留').toBe(true)
+    // portal 设计器已裁撤，portal 算号参照不复存在。
+    expect(existsSync(PORTAL_U2_SCRIPT), 'portal_assemble_designer/src/u2_script.rs 须已删除').toBe(false)
   })
 
   it('C: 无 serial_no UNIQUE 兜底，串行化不可省（061 建表 + 全 migrations 无 unique）', () => {
@@ -97,8 +96,8 @@ describe('R273 v2_shift_create 班次序号并发重复（MAX+1 无锁）', () =
     expect(cms.includes('ON CONFLICT (id)'), 'cms ON CONFLICT(id) 须保留').toBe(true)
     expect(cms.includes('retain(|pid| seen.insert(pid.clone()))'), 'cms personIds 去重须保留').toBe(true)
     expect(/WHERE NOT EXISTS \(SELECT 1 FROM x_cms_surface_appdict/.test(cms), 'cms appdict 查重须保留').toBe(true)
-    const bbs = read(resolve(import.meta.dirname, '../../bbs_assemble_control/src/u2.rs'))
-    expect(bbs.includes('ON CONFLICT (topic_id, person) DO NOTHING'), 'bbs 投票幂等须保留').toBe(true)
+    // bbs 论坛已裁撤，投票幂等参照不复存在。
+    expect(existsSync(BBS_U2), 'bbs u2.rs 须已删除').toBe(false)
     const cal = read(resolve(import.meta.dirname, '../../calendar_assemble_control/src/u2.rs'))
     expect(cal.includes('ON CONFLICT (code) DO NOTHING'), 'calendar code 幂等须保留').toBe(true)
     const file = read(resolve(import.meta.dirname, '../../file_assemble_control/src/lib.rs'))

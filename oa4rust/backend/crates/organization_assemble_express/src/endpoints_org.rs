@@ -14,7 +14,7 @@ use shared::{error::AppError, response::ActionResult};
 
 use crate::endpoints::{capped, named_list_response, ok_legacy_list, string_list, PICK_ANY};
 
-/// POST /unit/list: batch unit lookup (o2server UnitAction#list; GET variant is control's).
+/// POST /unit/list: batch unit lookup (UnitAction#list; GET variant is control's).
 pub async fn unit_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -204,7 +204,7 @@ pub async fn unit_list_unit_sup_nested(
     unit_tree_scope(pool, body, "sup", true, false).await
 }
 
-/// POST /unit/list/unit/sub/direct/object (o2server ActionListWithUnitSubDirectObject)。
+/// POST /unit/list/unit/sub/direct/object (ActionListWithUnitSubDirectObject)。
 pub async fn unit_list_unit_sub_direct_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
@@ -237,7 +237,7 @@ pub async fn unit_list_unit_sup_nested_object(
 }
 
 /// POST /unit/check/unit/has/person: does the person hold an identity
-/// within the given unit? (o2server UnitAction#checkHasPerson → ActionHasPerson)
+/// within the given unit? (UnitAction#checkHasPerson → ActionHasPerson)
 ///
 /// Wi = {person, unit, recursive(default true)}; Wo = WrapBoolean →
 /// `data: {value: <bool>}`. person/unit 均可按 id 或名称定位；基础判定 =
@@ -532,7 +532,7 @@ pub async fn role_list_person(
 
 // ── UnitDuty ──────────────────────────────────────────────────────────────────
 
-/// POST /unitduty/list/name: batch duty lookup by duty names (o2server Wi nameList).
+/// POST /unitduty/list/name: batch duty lookup by duty names (Wi nameList).
 pub async fn unitduty_list_name(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

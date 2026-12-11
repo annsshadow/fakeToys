@@ -17,15 +17,16 @@ const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
 
 const calls: Array<{ verb: string; path: string }> = []
+const putBodies: unknown[] = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => { calls.push({ verb: 'get', path }); return Promise.resolve({ data: {} }) },
     post: (path: string) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
-    put: (path: string) => { calls.push({ verb: 'put', path }); return Promise.resolve({ data: {} }) },
+    put: (path: string, body?: unknown) => { calls.push({ verb: 'put', path }); putBodies.push(body); return Promise.resolve({ data: {} }) },
     delete: (path: string) => { calls.push({ verb: 'delete', path }); return Promise.resolve({ data: {} }) },
   },
 }))
-beforeEach(() => { calls.length = 0 })
+beforeEach(() => { calls.length = 0; putBodies.length = 0 })
 
 describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责', () => {
   it('视图存在：待审列表四字段+审核动作区+查看内容入口一页一职责，空态 role=alert 不造假', () => {
@@ -95,7 +96,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(s, '禁位置拆分').not.toMatch(/\.split\(|\[0\]|\[1\]|parts\[/)
   })
 
-  it('门面 document 维度闭环：listForReview POST /document/list/document，review PUT publish/cancel', async () => {
+  it('门面 document 维度闭环：listForReview POST /document/list/document，review PUT publish/cancel，带意见走 /review 审计端点', async () => {
     const facades = await import(FACADE)
     const o = facades.contentCenterService as any
     expect(o.listForReview, 'listForReview 必须存在').toBeTruthy()
@@ -104,10 +105,14 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     await o.listForReview()
     await o.review(DOC_ID, 'approve')
     await o.review(DOC_ID, 'reject')
-    expect(calls, '列表与审核必须同为 document 维度、动词正确').toEqual([
+    await o.review(DOC_ID, 'approve', '同意发布')
+    await o.review(DOC_ID, 'reject', '退回原因')
+    expect(calls, '列表与审核必须同为 document 维度、动词正确；带意见走既有 /review 审计端点，无意见保留旧路径').toEqual([
       { verb: 'post', path: '/document/filter/list/1/size/50/manager' },
       { verb: 'put', path: '/document/publish/doc-42' },
       { verb: 'put', path: '/document/publish/doc-42/cancel' },
+      { verb: 'put', path: '/document/publish/doc-42/review' },
+      { verb: 'put', path: '/document/publish/doc-42/cancel/review' },
     ])
     const source = readFileSync(FACADE, 'utf8')
     expect(source, '旧 view 发布端点必须清零').not.toContain('/cms/view/publish/')
@@ -117,6 +122,11 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(source, 'reject 必须 PUT publish/{id}/cancel').toContain('}/cancel')
     expect(source, 'PUT 动词必须存在').toMatch(/api\.put\(/)
     expect(source, '语义映射必须是 document 发布/撤销发布').toMatch(/document 维度|发布|撤销发布/)
+    expect(source, '意见落库必须调用既有 review 审计端点（无意见时向后兼容旧路径）').toMatch(/\/document\/publish\/\$\{encodeURIComponent\(documentId\)\}\/cancel\/review/)
+    expect(putBodies.slice(2), '审核意见必须作为 body.opinion 传到后端审计端点').toEqual([
+      { opinion: '同意发布' },
+      { opinion: '退回原因' },
+    ])
     expect(source, 'Object.assign content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
     expect(source, 'workbench 键仍在').toContain('workbench: workbenchService')
     expect(source, 'approval 键仍在').toContain('approval: approvalTaskService')
@@ -159,15 +169,13 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(errBranch, '错误分支不得先写成功文案').not.toMatch(/reviewMessage\.value\s*=\s*action/)
   })
 
-  it('/content/review 真改 component；旧 redirect/58 别名/login 兜底零改；ContentDocuments/Files 未改', () => {
+  it('/content/review 权威 component；旧别名彻底删除；login 兜底保留；ContentDocuments/Files 未改', () => {
     expect(MAIN_TS).toMatch(/path: '\/content\/review',\s*name: 'ContentReviewView',\s*component: \(\) => import\('\.\/views\/ContentReviewView\.vue'\)/)
     expect(MAIN_TS).not.toMatch(/path: '\/content\/review',\s*redirect:/)
-    const aliases = [...MAIN_TS.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
-    expect(aliases.length).toBe(58)
-    for (const m of aliases) expect(m[1]).toBe(m[2])
+    const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
-    // documents(R7)/files(R8)/detail(R21) 均已改 component，原 5 条 file redirect 现剩 1 条（channels）；不删断言，仅随合法路由演进同步基线
-    expect([...MAIN_TS.matchAll(/redirect: '\/file'/g)].length, 'R31 channels component 化后 file redirect 基线 1→0').toBe(0)
+    expect(MAIN_TS, '旧 /file redirect 已裁撤').not.toContain("redirect: '/file'")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentDocumentsView.vue')")
     expect(MAIN_TS).toContain("component: () => import('./views/ContentFilesView.vue')")
   })
@@ -195,10 +203,12 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(block, 'review 函数块未找到').not.toBe('')
     expect(block, '审核意见必填拦截').toMatch(/if \(!comment\)/)
     expect(block, '意见空值必须写 reviewError').toMatch(/审核意见必填/)
-    expect(block, '必须 window.confirm 二次确认').toMatch(/window\.confirm\(/)
-    expect(block, '确认文案须含文档标题、意见与不可撤销提示').toMatch(/selectedReviewTitle[\s\S]*comment[\s\S]*不可在本页撤销/)
-    expect(block, '门面 review 调用仍保留').toMatch(/contentCenterService\.review\(id, action\)/)
-    expect(block, '意见须本地留痕').toMatch(/reviewMessage\.value \+= [\s\S]*comment/)
+    expect(s, '必须 ConfirmDialog 二次确认').toContain('<ConfirmDialog')
+    expect(s, '确认弹窗须绑定确认与取消').toMatch(/@confirm="confirmReview"/)
+    expect(s, '确认弹窗须绑定取消').toMatch(/@cancel="cancelReview"/)
+    expect(s, '确认文案须含文档标题、意见与不可撤销提示').toMatch(/function confirmText\(\): string[\s\S]*selectedReviewTitle[\s\S]*reviewComment[\s\S]*不可在本页撤销/)
+    expect(block, '门面 review 调用仍保留并将意见作为参数传入').toMatch(/contentCenterService\.review\(id, action(?:, comment)?\)/)
+    expect(block, '意见须在成功回执本地留痕').toMatch(/reviewMessage\.value \+= [\s\S]*comment/)
     const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
     expect(tpl, '意见输入须绑定 reviewComment').toMatch(/v-model="reviewComment"/)
     expect(tpl, '意见输入须标记必填').toMatch(/审核意见（必填/)
@@ -216,7 +226,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(tpl, '详情入口文案须标明文档域').toContain('查看内容（文档）')
     expect(s, '禁硬编码 #4c8bf5').not.toContain('#4c8bf5')
     expect(s, '禁硬编码 #666').not.toContain('#666')
-    expect(s, '用 o2 令牌 border-active').toContain('var(--border-active)')
-    expect(s, '用 o2 令牌 text-muted').toContain('var(--text-muted)')
+    expect(s, '用 o2 令牌 hairline').toContain('var(--hairline)')
+    expect(s, '用 o2 令牌 ink-muted').toContain('var(--ink-muted)')
   })
 })

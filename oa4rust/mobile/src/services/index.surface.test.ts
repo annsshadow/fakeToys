@@ -79,14 +79,13 @@ describe('mobile services surface', () => {
         'annApi',
         'attendanceApi',
         'authApi',
-        'bbsApi',
         'calendarApi',
         'cmsApi',
         'contentCenter',
         'collectApi',
+        'draftApi',
         'fileApi',
         'generalApi',
-        'meetingApi',
         'messageApi',
         'orgApi',
         'portalApi',
@@ -147,7 +146,7 @@ describe('mobile services surface', () => {
 
     expect(failures, failures.join('\n')).toEqual([])
     // 防止「导出表被清空」时这条用例变成空转
-    expect(checked).toBeGreaterThan(100)
+    expect(checked).toBeGreaterThan(80)
   })
 
   it('endpoint paths carry no unresolved template placeholders', { timeout: 60000 }, async () => {

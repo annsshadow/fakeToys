@@ -13,11 +13,11 @@ export async function login(page: Page): Promise<void> {
   const password = process.env.E2E_PASSWORD
   if (!username || !password) throw new Error('E2E_USERNAME and E2E_PASSWORD are required')
 
-  await page.goto('/login')
+  await page.goto('login')
   await page.getByPlaceholder('请输入用户名').fill(username)
   await page.getByPlaceholder('请输入密码').fill(password)
   await page.getByRole('button', { name: '登 录' }).click()
-  await expect(page).toHaveURL(/\/app\//)
+  await expect(page).toHaveURL(/\/workbench\//)
   await expect(page.getByRole('heading', { name: 'OA4RUST' })).toHaveCount(0)
 }
 
@@ -25,9 +25,9 @@ export function auditApiResponses(page: Page): ResponseAudit {
   const failures: string[] = []
   page.on('response', (response) => {
     const url = new URL(response.url())
-    // 子路径部署（api.setBase('/oa4rust-api')）下 pathname=/oa4rust-api/api/...，
-    // startsWith 会漏掉全部 API 响应导致审计空转；按包含匹配。
-    if (!url.pathname.includes('/api/')) return
+    // 子路径部署：api.setBase('/oa4rust-api') + 业务路径（如 /task/{id}/complete），
+    // pathname=/oa4rust-api/... 不含 '/api/' 段；只按 includes('/api/') 过滤会让审计空转。
+    if (!url.pathname.startsWith('/oa4rust-api/') && !url.pathname.includes('/api/')) return
     if (response.status() === 404 || response.status() >= 500) failures.push(`${response.status()} ${url.pathname}`)
   })
 

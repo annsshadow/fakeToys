@@ -2,48 +2,30 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div class="message-center ai-page" data-testid="message-center-view">
-    <header class="mc-hero ai-panel glass-card">
-      <h1>消息中心</h1>
-      <p>未读消息与近期通知集中在这一屏，完整会话请到即时通讯。</p>
-    </header>
-
-    <div v-if="loadError" class="mc-error-banner" role="alert">
-      <span>{{ loadError }}</span>
-      <button type="button" class="btn-sm" @click="reload">重新加载</button>
-    </div>
-
-    <section class="glass-card unread-section" role="region" aria-label="待阅概览">
-      <h2>待阅概览</h2>
-      <p class="unread-value">{{ unreadValue ?? '—' }}</p>
-      <p class="unread-hint">未读消息条数</p>
-      <ul class="notice-digest" aria-label="通知摘要">
-        <li v-for="(item, i) in noticeItems" :key="i">{{ item }}</li>
+  <div class="message-center page-shell" data-testid="message-center-view">
+    <PageHeader title="消息中心" subtitle="未读消息与近期消息集中在这一屏。">
+      <template #actions><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></template>
+    </PageHeader>
+    <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
+    <div v-if="markReadError" class="mc-error-banner" role="alert">{{ markReadError }}</div>
+    <NoticeBar tone="info" text="消息内容与发送人按真实信息展示" />
+    <section class="o2-card unread-section" role="region" aria-label="待阅概览">
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">未读 {{ unreadValue ?? '—' }} 条</span></div>
+      <ul class="o2-list notice-digest" aria-label="近期消息">
+        <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime }}</span></div></li>
       </ul>
     </section>
-
-    <section class="glass-card list-section" role="region" aria-label="消息列表">
-      <h2>消息列表</h2>
-      <label class="size-label">
-        展示条数
-        <select v-model.number="size">
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-          <option :value="20">20</option>
-        </select>
-      </label>
+    <section class="o2-card list-section" role="region" aria-label="消息列表">
+      <div class="o2-panel-head">
+        <h2>近期消息</h2>
+        <span class="panel-tools"><span class="o2-panel-head__meta">共 {{ rows.length }} 条</span><label class="size-label">展示条数 <select v-model.number="size"><option :value="5">5</option><option :value="10">10</option><option :value="20">20</option></select></label></span>
+      </div>
       <p v-if="messages.isLoading.value" role="status" class="mc-state">加载中…</p>
-      <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="btn-sm" @click="reload">重新加载</button></div>
+      <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
       <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
-      <ul v-else class="message-rows">
-        <li v-for="(row, i) in rows" :key="i">{{ noticeText(row) }}</li>
+      <ul v-else class="o2-list message-rows">
+        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="isUnread(row)" class="o2-pill o2-pill--danger">●未读</span><span v-else class="o2-pill">已读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>会话 {{ conversationLabel(row) }}</span><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ timeText(row.createTime) }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ timeText(row.createTime) }}</p></div></li>
       </ul>
-    </section>
-
-    <section class="glass-card im-section" role="region" aria-label="去即时通讯">
-      <h2>去即时通讯</h2>
-      <p>需要回复或查看完整会话时，前往即时通讯。</p>
-      <router-link to="/im">打开即时通讯 →</router-link>
     </section>
   </div>
 </template>
@@ -51,58 +33,56 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
+import { PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
+import { formatBusinessDateTime, parseServerDate } from '../utils/date'
 import { describeListError } from './listQuery'
-
+import { describeFailure, requireSuccess } from './envelopeGuard'
 const size = ref(20)
-
-const unread = useQuery({
-  queryKey: ['r27', 'workbench', 'unread'],
-  queryFn: async () => {
-    const response: any = await workbenchService.unreadCount()
-    return typeof response?.data?.count === 'number' ? response.data.count : null
-  },
-  staleTime: 15_000,
-})
+const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = requireSuccess(await workbenchService.unreadCount()); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 const unreadValue = computed<number | null>(() => unread.data.value ?? null)
-
-const messages = useQuery({
-  queryKey: ['r27', 'workbench', 'messages', size],
-  queryFn: async () => {
-    const response: any = await workbenchService.listRecentMessages(size.value)
-    const list = response?.data?.data ?? response?.data ?? []
-    return Array.isArray(list) ? list : []
-  },
-})
-const rows = computed<unknown[]>(() => messages.data.value ?? [])
-
-function noticeText(item: unknown): string {
-  const row = item as Record<string, unknown>
-  return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? ''))
-}
-const noticeItems = computed(() => rows.value.slice(0, 3).map(noticeText))
-
-const loadError = computed(() => {
-  const failed = [unread, messages].find((query) => query.isError.value)
-  return failed ? describeListError('消息中心数据加载失败', failed.error.value) : ''
-})
+const messages = useQuery({ queryKey: ['r4', 'workbench', 'messages', size], queryFn: async () => { const r: any = requireSuccess(await workbenchService.listRecentMessages(size.value)); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
+const rows = computed<any[]>(() => messages.data.value ?? [])
+function noticeText(item: unknown): string { const row = item as Record<string, unknown>; return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? '')) }
+// t124：已读状态来自后端 per-person 水位的 isRead 字段；缺失时不谎报未读。
+function isUnread(row: any): boolean { return row.isRead === false }
+function conversationLabel(row: any): string { const id = String(row.conversationId ?? ''); return id ? id.slice(0, 8) : '—' }
+// 时间展示统一为 YYYY-MM-DD HH:mm：先判可解析，再交给既有 formatBusinessDateTime。
+// 该函数解析失败时回落原始值，而本页要求空值/脏值显示「—」，故这里先判一次（不新建格式化逻辑）。
+function timeText(value: unknown): string { return parseServerDate(value) ? formatBusinessDateTime(value) : '—' }
+const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: timeText(row.createTime) })))
+const loadError = computed(() => { const f = [unread, messages].find((q) => q.isError.value); return f ? describeListError('消息中心数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
-function reload(): void {
-  void qc.invalidateQueries({ queryKey: ['r27', 'workbench'] })
+function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
+const expandedRowId = ref('')
+const markReadError = ref('')
+function openDetail(row: any): void { const key = String(row.id ?? expandedRowId.value); expandedRowId.value = expandedRowId.value === key ? '' : key; void markRead(row) }
+async function markRead(row: any): Promise<void> {
+  const conversationId = String(row.conversationId ?? '')
+  if (!conversationId) { markReadError.value = '该消息缺少会话标识，无法标记已读'; return }
+  markReadError.value = ''
+  try {
+    const result: any = requireSuccess(await workbenchService.markMessageRead(conversationId))
+    // t124：inbox/read 回 { updated, person }，updated > 0 才表示会话水位真的前移。
+    const updated = Number(result?.updated ?? result?.data?.updated ?? 0)
+    if (updated > 0) row.isRead = true
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'unread'] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'messages'] })
+  } catch (error) {
+    markReadError.value = describeFailure('标记已读失败', error)
+  }
 }
 </script>
-
 <style scoped>
-.message-center { padding: 20px; max-width: 1180px; margin: 0 auto; }
-.mc-hero { padding: 20px 24px; margin-bottom: 18px; }
-.mc-hero h1 { font-size: 1.6rem; margin: 0 0 6px; }
-.mc-hero p { margin: 0; opacity: .8; }
-.mc-error-banner { display: flex; gap: 12px; padding: 10px 16px; margin-bottom: 16px; border: 1px solid var(--danger, #ef4444); border-radius: 8px; }
-.glass-card { padding: 16px; margin-bottom: 18px; border-radius: 10px; }
-.glass-card h2 { font-size: 1.05rem; margin: 0 0 10px; }
-.unread-value { font-size: 2rem; font-weight: 700; margin: 0; }
-.unread-hint, .size-label { opacity: .8; }
-.notice-digest, .message-rows { margin: 10px 0 0; padding-left: 20px; }
-.mc-state { padding: 12px; opacity: .8; }
-.message-rows li { padding: 6px 0; border-bottom: 1px solid rgba(127,127,127,.2); }
+.message-center { max-width: 1180px; margin: 0 auto; }
+.mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); color: var(--color-error); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
+.unread-section, .list-section { margin-bottom: var(--space-4); }
+.panel-tools { display: inline-flex; align-items: center; gap: var(--space-2); }
+.size-label { color: var(--ink-muted); font-size: var(--font-size-xs); }
+.mc-state { padding: var(--space-3); color: var(--ink-muted); }
+.o2-row-title { overflow: visible; white-space: normal; text-overflow: clip; }
+.mc-row-detail { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hairline); }
+.mc-detail-content { margin: 0 0 var(--space-2); white-space: pre-wrap; }
+.mc-detail-meta { margin: 0; color: var(--ink-muted); }
+button.o2-cta-link { background: transparent; border: 0; padding: 0; cursor: pointer; }
 </style>

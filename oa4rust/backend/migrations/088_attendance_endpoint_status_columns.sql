@@ -1,7 +1,7 @@
 -- 092: add status columns referenced by attendance_assemble_control endpoints
 -- (attendancesetting/enable/type, statistic/do, attendanceappealInfo/audit|check|workflow/sync,
 --  attendancedetail/analyse/redo). IF NOT EXISTS keeps this a no-op when the column
--- already exists (e.g. DB provisioned from the Java o2server schema).
+-- already exists (e.g. DB provisioned from an existing schema).
 
 ALTER TABLE "x_attendance_setting" ADD COLUMN IF NOT EXISTS "enabled" BOOLEAN;
 

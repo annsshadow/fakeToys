@@ -1,314 +1,229 @@
 # id	kind	method	path	table	victim	leak	carrier	field	tier	dir	admin_policy	rev_id	body
-attendance_assemble_control|attendanceadmin_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	r6-attendanceadmin_id	r6-attendanceadmin_id	path		legacy	both	allow
-attendance_assemble_control|attendanceadmin_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	rev-r6-attendanceadmin_id	rev-r6-attendanceadmin_id	path		legacy		allow
-attendance_assemble_control|attendanceappealInfo_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceappealInfo/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		legacy	both	allow
-attendance_assemble_control|attendanceappealInfo_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceappealInfo/{id}	x_attendance_appeal_info	rev-appeal-admin	rev-appeal-admin	path		legacy		allow
-attendance_assemble_control|attendancedetail_id|GET	idor-read	GET	/api/attendance/assemble/control/attendancedetail/{id}	x_attendance_detail	r5-ad-admin	r5-ad-admin	path		legacy	both	allow
-attendance_assemble_control|attendancedetail_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendancedetail/{id}	x_attendance_detail	rev-r5-ad-admin	rev-r5-ad-admin	path		legacy		allow
-attendance_assemble_control|attendancedetail_mobile_id|GET	idor-read	GET	/api/attendance/assemble/control/attendancedetail/mobile/{id}	x_attendance_detail	r5-ad-admin	r5-ad-admin	path		legacy	both	allow
-attendance_assemble_control|attendancedetail_mobile_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendancedetail/mobile/{id}	x_attendance_detail	rev-r5-ad-admin	rev-r5-ad-admin	path		legacy		allow
-attendance_assemble_control|attendanceemployeeconfig_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	r6-attendanceemployeeco	r6-attendanceemployeeco	path		legacy	both	allow
-attendance_assemble_control|attendanceemployeeconfig_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	rev-r6-attendanceemployeeco	rev-r6-attendanceemployeeco	path		legacy		allow
-attendance_assemble_control|attendanceimportfileinfo_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	r6-attendanceimportfile	r6-attendanceimportfile	path		legacy	both	allow
-attendance_assemble_control|attendanceimportfileinfo_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	rev-r6-attendanceimportfile	rev-r6-attendanceimportfile	path		legacy		allow
-attendance_assemble_control|attendanceschedulesetting_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	r6-attendanceschedulese	r6-attendanceschedulese	path		legacy	both	allow
-attendance_assemble_control|attendanceschedulesetting_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	rev-r6-attendanceschedulese	rev-r6-attendanceschedulese	path		legacy		allow
-attendance_assemble_control|attendanceselfholiday_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceselfholiday/{id}	x_attendance_selfholiday	hol-admin	hol-admin	path		legacy	both	allow
-attendance_assemble_control|attendanceselfholiday_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceselfholiday/{id}	x_attendance_selfholiday	rev-hol-admin	rev-hol-admin	path		legacy		allow
-attendance_assemble_control|attendancesetting_id|GET	idor-read	GET	/api/attendance/assemble/control/attendancesetting/{id}	x_attendance_setting	r6-attendancesetting_id	r6-attendancesetting_id	path		legacy	both	allow
-attendance_assemble_control|attendancesetting_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendancesetting/{id}	x_attendance_setting	rev-r6-attendancesetting_id	rev-r6-attendancesetting_id	path		legacy		allow
-attendance_assemble_control|attendancestatisticalcycle_id|GET	idor-read	GET	/api/attendance/assemble/control/attendancestatisticalcycle/{id}	x_attendance_statistical_cycle	r6-attendancestatistica	r6-attendancestatistica	path		legacy	both	allow
-attendance_assemble_control|attendancestatisticalcycle_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendancestatisticalcycle/{id}	x_attendance_statistical_cycle	rev-r6-attendancestatistica	rev-r6-attendancestatistica	path		legacy		allow
-attendance_assemble_control|attendancestatisticrequirelog_id|GET	idor-read	GET	/api/attendance/assemble/control/attendancestatisticrequirelog/{id}	x_attendance_statistic_require_log	r6-attendancestatisticr	r6-attendancestatisticr	path		legacy	both	allow
-attendance_assemble_control|attendancestatisticrequirelog_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendancestatisticrequirelog/{id}	x_attendance_statistic_require_log	rev-r6-attendancestatisticr	rev-r6-attendancestatisticr	path		legacy		allow
-attendance_assemble_control|attendanceworkdayconfig_id|GET	idor-read	GET	/api/attendance/assemble/control/attendanceworkdayconfig/{id}	x_attendance_workday_config	r6-attendanceworkdaycon	r6-attendanceworkdaycon	path		legacy	both	allow
-attendance_assemble_control|attendanceworkdayconfig_id|own	idor-read-own	GET	/api/attendance/assemble/control/attendanceworkdayconfig/{id}	x_attendance_workday_config	rev-r6-attendanceworkdaycon	rev-r6-attendanceworkdaycon	path		legacy		allow
-attendance_assemble_control|v2_appeal_get|GET	idor-read	GET	/api/attendance/assemble/control/v2/appeal/{id}	x_attendance_v2_appeal_info	r6-v2_appeal_get	r6-v2_appeal_get	path		legacy	both	allow
-attendance_assemble_control|v2_appeal_get|own	idor-read-own	GET	/api/attendance/assemble/control/v2/appeal/{id}	x_attendance_v2_appeal_info	rev-r6-v2_appeal_get	rev-r6-v2_appeal_get	path		legacy		allow
-attendance_assemble_control|v2_record_get|GET	idor-read	GET	/api/attendance/assemble/control/v2/record/{id}	x_attendance_record	r6-record_update	r6-record_update	path		legacy	both	allow
-attendance_assemble_control|v2_record_get|own	idor-read-own	GET	/api/attendance/assemble/control/v2/record/{id}	x_attendance_record	rev-r6-record_update	rev-r6-record_update	path		legacy		allow
-attendance_assemble_control|workplace_id|GET	idor-read	GET	/api/attendance/assemble/control/workplace/{id}	x_attendance_workplace	r6-workplace_id	r6-workplace_id	path		legacy	both	allow
-attendance_assemble_control|workplace_id|own	idor-read-own	GET	/api/attendance/assemble/control/workplace/{id}	x_attendance_workplace	rev-r6-workplace_id	rev-r6-workplace_id	path		legacy		allow
-calendar_core_entity|calendar_get|GET	idor-read	GET	/api/calendar/core/entity/calendar/{id}	x_cal_calendar	2bf1a95c-04a8-41c1-918b-7d608331c702	2bf1a95c-04a8-41c1-918b-7d608331c702	path		legacy	both	allow
-calendar_core_entity|calendar_get|own	idor-read-own	GET	/api/calendar/core/entity/calendar/{id}	x_cal_calendar	rev-2bf1a95c-04a8-41c1-918b-7d608331c702	rev-r6seed	path		legacy	fwd-only	n/a
-calendar_assemble_control|event_get|GET	idor-read	GET	/api/calendar_assemble_control/event/{id}	cal_event	CAL-VICTIM-EVENT	CAL-VICTIM-EVENT	path		legacy	both	allow
-calendar_assemble_control|event_get|own	idor-read-own	GET	/api/calendar_assemble_control/event/{id}	cal_event	rev-CAL-VICTIM-EVENT	rev-r6seed	path		legacy		allow
-calendar_assemble_control|event_rfc|GET	idor-read	GET	/api/calendar_assemble_control/event/rfc/{id}	cal_event	CAL-VICTIM-EVENT	CAL-VICTIM-EVENT	path		legacy	both	allow
-calendar_assemble_control|event_rfc|own	idor-read-own	GET	/api/calendar_assemble_control/event/rfc/{id}	cal_event	rev-CAL-VICTIM-EVENT	rev-r6seed	path		legacy		allow
-calendar_assemble_control|event_create	spoof-write	POST	/api/calendar_assemble_control/event	cal_event	gate-victim		body	calendarId	legacy	both	n/a		{"startTime":"2026-01-01T00:00:00","endTime":"2026-01-01T01:00:00"}
-organization_assemble_personal|user_setting|GET	idor-read	GET	/api/organization/assemble/personal/{id}/setting	auth_person	gate-victim	GATE-V-SETTING	path		legacy	both	allow	audit-user	
-organization_assemble_personal|user_setting|own	idor-read-own	GET	/api/organization/assemble/personal/{id}/setting	auth_person	audit-user	rev-GATE-V-SETTING	path		legacy	fwd-only	n/a		
-organization_assemble_personal|user_role_list|GET	idor-read	GET	/api/organization/assemble/personal/{id}/role/list	x_org_group_member	gate-victim	GATE-V-ROLE	path		legacy	both	allow	audit-user	
-organization_assemble_personal|user_role_list|own	idor-read-own	GET	/api/organization/assemble/personal/{id}/role/list	x_org_group_member	audit-user	rev-GATE-V-ROLE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_like|POST	idor-read-scoped	POST	/api/organization/assemble/control/person/list/like	x_org_person	GATE-PERSON	GATE-V-MOBILE	body	name	legacy	both	allow		{"name":"GATE-PERSON"}
-organization_assemble_control|person_list_like|own	idor-read-own	POST	/api/organization/assemble/control/person/list/like	x_org_person	GATE-PERSON	rev-GATE-V-MOBILE	body	name	legacy	fwd-only	n/a		{"name":"GATE-PERSON"}
-organization_assemble_control|person_get|GET	idor-read	GET	/api/organization/assemble/control/person/{flag}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
-organization_assemble_control|person_get|own	idor-read-own	GET	/api/organization/assemble/control/person/{flag}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_next|GET	idor-read-scoped	GET	/api/organization/assemble/control/person/list/{flag}/next/10	x_org_person	0	GATE-V-MOBILE	path		legacy	both	allow	0	
-organization_assemble_control|person_list_next|own	idor-read-own	GET	/api/organization/assemble/control/person/list/{flag}/next/10	x_org_person	0	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_prev|GET	idor-read-scoped	GET	/api/organization/assemble/control/person/list/{flag}/prev/10	x_org_person	0	GATE-V-MOBILE	path		legacy	both	allow	0	
-organization_assemble_control|person_list_prev|own	idor-read-own	GET	/api/organization/assemble/control/person/list/{flag}/prev/10	x_org_person	0	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_with_role|GET	idor-read-scoped	GET	/api/organization/assemble/control/person/list/role/{flag}	x_org_person	role-gate-v	GATE-V-MOBILE	path		legacy	both	allow	role-gate-a	
-organization_assemble_control|person_list_with_role|own	idor-read-own	GET	/api/organization/assemble/control/person/list/role/{flag}	x_org_person	role-gate-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_filter_paging|POST	idor-read-scoped	POST	/api/organization/assemble/control/person/list/filter/1/size/10	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{}
-organization_assemble_control|person_list_filter_paging|own	idor-read-own	POST	/api/organization/assemble/control/person/list/filter/1/size/10	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{}
-organization_assemble_control|person_list_group_sub_direct|GET	idor-read-scoped	GET	/api/organization/assemble/control/person/list/group/{flag}/sub/direct	x_org_person	grp-gate-b	GATE-V-MOBILE	path		legacy	both	allow	grp-gate-b	
-organization_assemble_control|person_list_group_sub_direct|own	idor-read-own	GET	/api/organization/assemble/control/person/list/group/{flag}/sub/direct	x_org_person	grp-gate-b	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_group_sub_nested|GET	idor-read-scoped	GET	/api/organization/assemble/control/person/list/group/{flag}/sub/nested	x_org_person	grp-gate-b	GATE-V-MOBILE	path		legacy	both	allow	grp-gate-b	
-organization_assemble_control|person_list_group_sub_nested|own	idor-read-own	GET	/api/organization/assemble/control/person/list/group/{flag}/sub/nested	x_org_person	grp-gate-b	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_like|PUT	idor-read-scoped	PUT	/api/organization/assemble/control/person/list/like	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"name":"GATE-PERSON"}
-organization_assemble_control|person_list_like|PUT|own	idor-read-own	PUT	/api/organization/assemble/control/person/list/like	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"name":"GATE-PERSON"}
-organization_assemble_control|person_list_like_pinyin|PUT	idor-read-scoped	PUT	/api/organization/assemble/control/person/list/like/pinyin	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"key":"g"}
-organization_assemble_control|person_list_like_pinyin|PUT|own	idor-read-own	PUT	/api/organization/assemble/control/person/list/like/pinyin	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"key":"g"}
-organization_assemble_control|person_list_pinyininitial|PUT	idor-read-scoped	PUT	/api/organization/assemble/control/person/list/pinyininitial	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"pinyinInitial":["g"]}
-organization_assemble_control|person_list_pinyininitial|PUT|own	idor-read-own	PUT	/api/organization/assemble/control/person/list/pinyininitial	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"pinyinInitial":["g"]}
-message_assemble_communicate|message_list_paging_page_size_size|GET	idor-read-scoped	GET	/api/message/assemble/communicate/message/list/paging/1/size/10	x_message	-	GATE-V-MSG	path		legacy	both	allow		
-message_assemble_communicate|message_list_paging_page_size_size|own	idor-read-own	GET	/api/message/assemble/communicate/message/list/paging/1/size/10	x_message	-	rev-GATE-V-MSG	path		legacy	fwd-only	n/a		
-message_assemble_communicate|send_message	spoof-write	POST	/api/message/assemble/communicate/send	x_message	gate-victim		body	sender	legacy	both	n/a		{"conversationId":"gate-conv-msg"}
-message_assemble_communicate|im_msg	spoof-write	POST	/api/message/assemble/communicate/im/msg	x_message	gate-victim		body	sender	legacy	both	n/a		{"conversationId":"gate-conv-msg"}
-cms_assemble_control|anonymous_document_id_view|GET	idor-read	GET	/api/document/{id}/view	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
-cms_assemble_control|anonymous_form_id|GET	idor-read	GET	/api/anonymous/form/{id}	x_cms_form	r6-anonymous_form_id	r6-anonymous_form_id	path		legacy	both	allow
-cms_assemble_control|appinfo_id|GET	idor-read	GET	/api/appinfo/{id}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
-cms_assemble_control|appinfo_id_control|GET	idor-read	GET	/api/appinfo/{id}/control	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
-cms_assemble_control|application_id|GET	idor-read	GET	/api/application/{id}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
-cms_assemble_control|categoryinfo_id|GET	idor-read	GET	/api/categoryinfo/{id}	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
-cms_assemble_control|categoryinfo_id_control|GET	idor-read	GET	/api/categoryinfo/{id}/control	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
-cms_assemble_control|commend_id|GET	idor-read	GET	/api/commend/{id}	x_cms_commend	r6-commend_id	r6-commend_id	path		legacy	both	allow
-cms_assemble_control|comment_id|GET	idor-read	GET	/api/comment/{id}	x_cms_comment	r6-comment_commend_u3	r6-comment_commend_u3	path		legacy	both	allow
-cms_assemble_control|document_persons_u3|GET	idor-read	GET	/api/document/{id}/persons	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
-cms_assemble_control|file_id|GET	idor-read	GET	/api/file/{id}	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
-cms_assemble_control|file_id_content|GET	idor-read	GET	/api/file/{id}/content	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
-cms_assemble_control|file_id_download|GET	idor-read	GET	/api/file/{id}/download	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
-cms_assemble_control|form_id|GET	idor-read	GET	/api/form/{id}	x_cms_form	r6-anonymous_form_id	r6-anonymous_form_id	path		legacy	both	allow
-cms_assemble_control|formversion_id|GET	idor-read	GET	/api/formversion/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
-cms_assemble_control|script_id|GET	idor-read	GET	/api/script/{id}	x_cms_script	r6-script_id	r6-script_id	path		legacy	both	allow
-cms_assemble_control|scriptversion_id|GET	idor-read	GET	/api/scriptversion/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
-cms_assemble_control|templateform_id|GET	idor-read	GET	/api/templateform/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
-cms_core_entity|article_get|GET	idor-read	GET	/api/cms/article/{id}	x_cms_article	r6-article_get	r6-article_get	path		legacy	both	allow
-cms_core_express|content_detail|GET	idor-read	GET	/api/cms/core/express/content/detail/{id}	x_cms_content	r6-content_detail	r6-content_detail	path		legacy	both	allow
-component_assemble_control|get_component|GET	idor-read	GET	/api/component_assemble_control/get/component/{id}	x_component	r6-get_component	r6-get_component	path		legacy	both	allow
-correlation_service_processing|get_correlation|GET	idor-read	GET	/api/correlation/service/processing/{id}	x_correlation	r6-get_correlation	r6-get_correlation	path		legacy	both	allow
-file_assemble_control|get_file|GET	idor-read	GET	/api/file/assemble/control/file/{id}	x_file	r6-get_file	r6-get_file	path		legacy	both	allow
-file_assemble_control|recycle_id|GET	idor-read	GET	/api/recycle/{id}	file_file	42f38d8c-5ef8-432c-a0c8-c8596c442e7f	42f38d8c-5ef8-432c-a0c8-c8596c442e7f	path		legacy	both	allow
-general_assemble_control|area_get|GET	idor-read	GET	/api/general/assemble/control/area/{id}	x_general_assemble_area	r6-area_get	r6-area_get	path		legacy	both	allow
-general_assemble_control|attendscope_get|GET	idor-read	GET	/api/general/assemble/control/attendscope/{id}	x_general_attend_scope	r6-attendscopeget	r6-attendscopeget	path		legacy	both	allow
-general_assemble_control|invoice_get_id|GET	idor-read	GET	/api/general/assemble/control/invoice/get/{id}	x_general_assemble_invoice	r6-invoicegetid	r6-invoicegetid	path		legacy	both	allow
-general_assemble_control|qrcode_get|GET	idor-read	GET	/api/general/assemble/control/qrcode/{id}	x_general_assemble_qrcode	r6-qrcodeget	r6-qrcodeget	path		legacy	both	allow
-general_assemble_control|securityclearance_get|GET	idor-read	GET	/api/general/assemble/control/securityclearance/{id}	x_general_assemble_security_clearance	r6-securityclearanceget	r6-securityclearanceget	path		legacy	both	allow
-general_core_entity|file_download|GET	idor-read	GET	/api/general/file/download/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
-general_core_entity|file_get|GET	idor-read	GET	/api/general/file/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
-general_core_entity|invoice_get|GET	idor-read	GET	/api/general/invoice/{id}	x_general_invoice	r6-invoiceget	r6-invoiceget	path		legacy	both	allow
-jpush|device_get|GET	idor-read	GET	/api/jpush/device/{id}	x_jpush_device	r6-deviceget	r6-deviceget	path		legacy	both	allow
-jpush_assemble_control|get_jpush|GET	idor-read	GET	/api/jpush/get/{id}	x_jpush	r6-getjpush	r6-getjpush	path		legacy	both	allow
-jpush_core_entity|device_get|GET	idor-read	GET	/api/jpush/core/entity/device/{id}	x_jpush_device	r6-deviceget	r6-deviceget	path		legacy	both	allow
-meeting|get_meeting|GET	idor-read	GET	/api/meeting/{id}	x_meeting	meeting-admin-1	meeting-admin-1	path		legacy	both	allow
-meeting_assemble_control|meeting_id|GET	idor-read	GET	/api/meeting/assemble/control/meeting/{id}	x_meeting	meeting-admin-1	meeting-admin-1	path		legacy	both	allow
-meeting_assemble_control|u2_attachment_get|GET	idor-read	GET	/api/meeting/assemble/control/attachment/{id}	x_meeting_attachment	att-admin-1	att-admin-1	path		legacy	both	allow
-meeting_core_entity|get_meeting|GET	idor-read	GET	/api/meeting/core/entity/meeting/{id}	x_meeting	meeting-admin-1	meeting-admin-1	path		legacy	both	allow
-message_assemble_communicate|mass_id|GET	idor-read	GET	/api/message/assemble/communicate/mass/{id}	x_message_mass	r6-massid	r6-massid	path		legacy	both	allow
-organization_assemble_authentication|identity_id|GET	idor-read	GET	/api/organization/assemble/authentication/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
-organization_assemble_control|identity_id|GET	idor-read	GET	/api/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
-organization_assemble_control|identity_flag|GET	idor-read	GET	/api/organization/assemble/control/identity/{flag}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
-organization_assemble_control|unit_flag|GET	idor-read	GET	/api/organization/assemble/control/unit/{flag}	x_org_unit	r6-unitread	r6-unitread	path		legacy	both	allow
-portal|portal_id|GET	idor-read	GET	/api/portal/{id}	x_portal	r6-portalid	r6-portalid	path		legacy	both	allow
-portal_assemble_designer|dict_id|GET	idor-read	GET	/api/portal/assemble/designer/dict/{id}	x_portal_dict	r6-dictid	r6-dictid	path		legacy	both	allow
-portal_assemble_designer|file_id_download|GET	idor-read	GET	/api/portal/assemble/designer/file/download/{id}	x_portal_file	r6-fileiddownload	r6-fileiddownload	path		legacy	both	allow
-portal_assemble_designer|get_design|GET	idor-read	GET	/api/portal/assemble/designer/get/{id}	x_portal_design	r6-getdesign	r6-getdesign	path		legacy	both	allow
-portal_assemble_designer|portal_id_icon|GET	idor-read	GET	/api/portal/assemble/designer/portal/icon/{id}	x_portal	r6-portalid	r6-portalid	path		legacy	both	allow
-portal_assemble_designer|portal_id_permission|GET	idor-read	GET	/api/portal/assemble/designer/portal/permission/{id}	x_portal	r6-portalid	r6-portalid	path		legacy	both	allow
-portal_assemble_designer|scriptversion_id|GET	idor-read	GET	/api/portal/assemble/designer/scriptversion/{id}	x_portal_script_version	r6-scriptversionid	r6-scriptversionid	path		legacy	both	allow
-portal_assemble_designer|templatepage_id|GET	idor-read	GET	/api/portal/assemble/designer/templatepage/{id}	x_portal_template_page	r6-templatepageid	r6-templatepageid	path		legacy	both	allow
-portal_assemble_surface|get_surface|GET	idor-read	GET	/api/portal/assemble/surface/get/{id}	x_portal_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-portal_assemble_surface|portal_id_icon|GET	idor-read	GET	/api/portal/assemble/surface/portal/icon/{id}	x_portal	r6-portalid	r6-portalid	path		legacy	both	allow
-portal_assemble_surface|portal_id_icon_base64|GET	idor-read	GET	/api/portal/assemble/surface/portal/icon/base64/{id}	x_portal	r6-portalid	r6-portalid	path		legacy	both	allow
-portal_assemble_surface|preview_surface|GET	idor-read	GET	/api/portal/assemble/surface/preview/{id}	x_portal_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-portal_assemble_surface|surface_preview|GET	idor-read	GET	/api/portal/surface/{id}/preview	x_portal_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-portal_core_entity|page_get|GET	idor-read	GET	/api/portal/page/get/{id}	x_portal_page	r6-getpage	r6-getpage	path		legacy	both	allow
-processplatform_assemble_designer|get_flow|GET	idor-read	GET	/api/processplatform/assemble/designer/get/{id}	x_process_definition	r6-getflow	r6-getflow	path		legacy	both	allow
-processplatform_assemble_designer|preview_flow|GET	idor-read	GET	/api/processplatform/assemble/designer/preview/{id}	x_process_definition	r6-getflow	r6-getflow	path		legacy	both	allow
-processplatform_assemble_surface|get_surface|GET	idor-read	GET	/api/processplatform/assemble/surface/get/{id}	x_process_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-processplatform_assemble_surface|preview_surface|GET	idor-read	GET	/api/processplatform/assemble/surface/preview/{id}	x_process_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-processplatform_core_entity|work_get|GET	idor-read	GET	/api/process/work/{id}	x_process_work	r6-workget	r6-workget	path		legacy	both	allow
-processplatform_core_express|task_processing|GET	idor-read	GET	/api/processplatform/task/processing/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
-processplatform_core_express|work_processing|GET	idor-read	GET	/api/processplatform/work/processing/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
-processplatform_core_express|work_retract|GET	idor-read	GET	/api/processplatform/work/retract/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
-processplatform_core_express|task_processing|own	idor-read-own	GET	/api/processplatform/task/processing/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
-processplatform_core_express|work_processing|own	idor-read-own	GET	/api/processplatform/work/processing/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
-processplatform_core_express|work_retract|own	idor-read-own	GET	/api/processplatform/work/retract/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
-processplatform_core_entity|work_get|own	idor-read-own	GET	/api/process/work/{id}	x_process_work	rev-r6-workget	rev-r6-workget	path		legacy		allow
-processplatform_assemble_surface|get_surface|own	idor-read-own	GET	/api/processplatform/assemble/surface/get/{id}	x_process_surface	rev-r6-getsurface	rev-r6-getsurface	path		legacy		allow
-processplatform_assemble_surface|preview_surface|own	idor-read-own	GET	/api/processplatform/assemble/surface/preview/{id}	x_process_surface	rev-r6-getsurface	rev-r6-getsurface	path		legacy		allow
-processplatform_assemble_designer|get_flow|own	idor-read-own	GET	/api/processplatform/assemble/designer/get/{id}	x_process_definition	rev-r6-getflow	rev-r6-getflow	path		legacy		allow
-processplatform_assemble_designer|preview_flow|own	idor-read-own	GET	/api/processplatform/assemble/designer/preview/{id}	x_process_definition	rev-r6-getflow	rev-r6-getflow	path		legacy		allow
-processplatform_service_processing|applicationdict_id|GET	idor-read	GET	/api/processplatform/service/processing/applicationdict/{id}	x_process_definition	r6-getflow	r6-getflow	path		legacy	both	allow
-processplatform_service_processing|attachment_id|GET	idor-read	GET	/api/processplatform/service/processing/attachment/{id}	x_attachment	r6-attachment_edit_id_t	r6-attachment_edit_id_t	path		legacy	both	allow
-processplatform_service_processing|data_workcompleted_id|GET	idor-read	GET	/api/processplatform/service/processing/data/workcompleted/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
-processplatform_service_processing|data_workcompleted_id|GET|own	idor-read-own	GET	/api/processplatform/service/processing/data/workcompleted/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
-processplatform_service_processing|data_workcompleted_id_path|GET	idor-read	GET	/api/processplatform/service/processing/data/workcompleted/path/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
-processplatform_service_processing|data_workcompleted_id_path|GET|own	idor-read-own	GET	/api/processplatform/service/processing/data/workcompleted/path/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
-processplatform_service_processing|get_process|GET	idor-read	GET	/api/processplatform/service/processing/get/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
-processplatform_service_processing|get_process|GET|own	idor-read-own	GET	/api/processplatform/service/processing/get/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
-processplatform_service_processing|readcompleted_id|GET	idor-read	GET	/api/processplatform/service/processing/readcompleted/{id}	x_readcompleted	r6-readcompletedid	r6-readcompletedid	path		legacy	both	allow
-processplatform_service_processing|record_id|GET	idor-read	GET	/api/processplatform/service/processing/record/{id}	x_record	4ffe3dec-3687-4b60-9d67-dbff5536d417	4ffe3dec-3687-4b60-9d67-dbff5536d417	path		legacy	both	allow
-processplatform_service_processing|review_id|GET	idor-read	GET	/api/processplatform/service/processing/review/{id}	x_review	r6-reviewid	r6-reviewid	path		legacy	both	allow
-processplatform_service_processing|snap_id|GET	idor-read	GET	/api/processplatform/service/processing/snap/{id}	x_snap	r6-snapid	r6-snapid	path		legacy	both	allow
-processplatform_service_processing|snap_id|own	idor-read-own	GET	/api/processplatform/service/processing/snap/{id}	x_snap	rev-r6-snapid	rev-r6-snapid	path		legacy		allow
-processplatform_service_processing|review_id|own	idor-read-own	GET	/api/processplatform/service/processing/review/{id}	x_review	rev-r6-reviewid	rev-r6-reviewid	path		legacy		allow
-processplatform_service_processing|readcompleted_id|own	idor-read-own	GET	/api/processplatform/service/processing/readcompleted/{id}	x_readcompleted	rev-r6-readcompletedid	rev-r6-readcompletedid	path		legacy		allow
-processplatform_service_processing|record_id|own	idor-read-own	GET	/api/processplatform/service/processing/record/{id}	x_record	rev-4ffe3dec-3687-4b60-9d67-dbff5536d417	rev-4ffe3dec-3687-4b60-9d67-dbff5536d417	path		legacy		allow
-processplatform_service_processing|attachment_id|own	idor-read-own	GET	/api/processplatform/service/processing/attachment/{id}	x_attachment	rev-r6-attachment_edit_id_t	rev-r6-attachment_edit_id_t	path		legacy		allow
-processplatform_service_processing|applicationdict_id|own	idor-read-own	GET	/api/processplatform/service/processing/applicationdict/{id}	x_process_definition	rev-r6-getflow	rev-r6-getflow	path		legacy		allow
-processplatform_service_processing|task_id|GET	idor-read	GET	/api/processplatform/service/processing/task/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
-processplatform_service_processing|task_id|GET|own	idor-read-own	GET	/api/processplatform/service/processing/task/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
-processplatform_service_processing|task_v2_id|GET	idor-read	GET	/api/processplatform/service/processing/task/v2/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
-processplatform_service_processing|task_v2_id|GET|own	idor-read-own	GET	/api/processplatform/service/processing/task/v2/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
-processplatform_service_processing|taskcompleted_id|GET	idor-read	GET	/api/processplatform/service/processing/taskcompleted/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
-processplatform_service_processing|taskcompleted_id|GET|own	idor-read-own	GET	/api/processplatform/service/processing/taskcompleted/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
-program_center|application_get_by_id|GET	idor-read	GET	/api/program_center/application/{id}	x_applications	r6-applicationgetbyid	r6-applicationgetbyid	path		legacy	both	allow
-program_center|collect_code_mobile_mobile|GET	idor-read	GET	/api/program_center/collect/code/mobile/{id}	x_program_collect	r6-collect_delete	r6-collect_delete	path		legacy	both	allow
-program_center|deploy_id|GET	idor-read	GET	/api/program_center/deploy/{id}	x_program_deploy	r6-deployid	r6-deployid	path		legacy	both	allow
-program_center|dict_id|GET	idor-read	GET	/api/program_center/dict/{id}	x_program_dict	r6-dictid	r6-dictid	path		legacy	both	allow
-program_center|module_id_compare|GET	idor-read	GET	/api/program_center/module/{id}/compare	x_program_module	r6-module_remove_struct	r6-module_remove_struct	path		legacy	both	allow
-program_center|module_output_flag_file|GET	idor-read	GET	/api/program_center/module/output/{id}/file	x_program_module	r6-module_remove_struct	r6-module_remove_struct	path		legacy	both	allow
-program_center|prompterrorlog_id|GET	idor-read	GET	/api/program_center/prompterrorlog/{id}	x_program_prompt_error_log	r6-prompterrorlogid	r6-prompterrorlogid	path		legacy	both	allow
-program_center|unexpectederrorlog_id|GET	idor-read	GET	/api/program_center/unexpectederrorlog/{id}	x_program_unexpected_error_log	r6-unexpectederrorlogid	r6-unexpectederrorlogid	path		legacy	both	allow
-query_assemble_designer|get_designer|GET	idor-read	GET	/api/query/assemble/designer/get/{id}	x_query_design	r6-getdesigner	r6-getdesigner	path		legacy	both	allow
-query_assemble_designer|query_id_permission|GET	idor-read	GET	/api/query/assemble/designer/permission/{query}/{id}	x_query_design	r6-getdesigner	r6-getdesigner	path		legacy	both	allow
-query_assemble_designer|stat_id|GET	idor-read	GET	/api/query/assemble/designer/stat/{id}	x_query_stat	r6-statid	r6-statid	path		legacy	both	allow
-query_assemble_designer|stat_id_permission|GET	idor-read	GET	/api/query/assemble/designer/stat/permission/{id}	x_query_stat	r6-statid	r6-statid	path		legacy	both	allow
-query_assemble_designer|stat_id_simulate|GET	idor-read	GET	/api/query/assemble/designer/stat/simulate/{id}	x_query_stat	r6-statid	r6-statid	path		legacy	both	allow
-query_assemble_designer|table_id_permission|GET	idor-read	GET	/api/query/assemble/designer/table/permission/{id}	x_query_table	r6-tableidpermission	r6-tableidpermission	path		legacy	both	allow
-query_assemble_designer|view_id_bundle|GET	idor-read	GET	/api/query/assemble/designer/bundle/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_designer|view_id_permission|GET	idor-read	GET	/api/query/assemble/designer/view/permission/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_designer|view_id_simulate|GET	idor-read	GET	/api/query/assemble/designer/simulate/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_surface|get_surface|GET	idor-read	GET	/api/query/assemble/surface/get/{id}	x_query_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
-query_assemble_surface|view_id_bundle|GET	idor-read	GET	/api/queryview/bundle/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_surface|view_id_bundle_v2|GET	idor-read	GET	/api/queryview/bundle/v2/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_surface|view_id_excel|GET	idor-read	GET	/api/queryview/excel/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_assemble_surface|view_id_execute|GET	idor-read	GET	/api/queryview/execute/{view}/{id}	x_query_view	r6-viewid	r6-viewid	path		legacy	both	allow
-query_core_entity|view_get|GET	idor-read	GET	/api/query/view/{id}	query_view	r6-viewget	r6-viewget	path		legacy	both	allow
-file_core_entity|folder_delete|DELETE	idor-write	DELETE	/api/file/core/entity/folder/{id}	file_folder	r6-folder_delete	r6-folder_delete	path		legacy	both	deny
-hotpic_assemble_control|user_hotpic_delete_by_ids|DELETE	idor-write	DELETE	/api/hotpic/assemble/control/user/hotpic/{id}/{id2}	x_hotpic	r6-delete_by_id	r6-delete_by_id	path		legacy	both	allow
-hotpic_core_entity|delete_by_id|DELETE	idor-write	DELETE	/api/hotpic/core/entity/delete/{id}	x_hotpic	r6-delete_by_id	r6-delete_by_id	path		legacy	both	allow
-organization_core_entity|definition_delete|DELETE	idor-write	DELETE	/api/organization/definition/{id}	x_org_definition	r6-definition_delete	r6-definition_delete	path		legacy	both	allow
-organization_core_entity|identity_delete|DELETE	idor-write	DELETE	/api/organization/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
-program_center|collect_delete|DELETE	idor-write	DELETE	/api/program_center/collect/delete/{id}	x_program_collect	r6-collect_delete	r6-collect_delete	path		legacy	both	allow
-program_center|module_remove_structure_id|DELETE	idor-write	DELETE	/api/program_center/module/remove/structure/{id}	x_program_module	r6-module_remove_struct	r6-module_remove_struct	path		legacy	both	allow
-attendance_assemble_control|attendanceappealInfo_appeal_id|POST	idor-write	POST	/api/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		legacy	both	allow
-attendance_core_entity|record_update|POST	idor-write	POST	/api/attendance/core/entity/record/{id}/update	x_attendance_record	r6-record_update	r6-record_update	path		legacy	both	allow
-cms_assemble_control|appinfo_appId_icon_size_size|POST	idor-write	POST	/api/appinfo/{id}/icon/size/{size}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
-cms_assemble_control|categoryinfo_id_execute_projection|POST	idor-write	POST	/api/categoryinfo/{id}/execute/projection	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
-cms_assemble_control|data_document_id_array_data|POST	idor-write	POST	/api/data/document/{id}/array/data	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
-general_core_entity|file_delete|POST	idor-write	POST	/api/general/file/delete/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
-general_core_entity|file_update|POST	idor-write	POST	/api/general/file/update/{id}	x_general_file	r6-fileget	r6-fileget	path		legacy	both	allow
-general_core_entity|invoice_delete|POST	idor-write	POST	/api/general/invoice/delete/{id}	x_general_invoice	r6-invoiceget	r6-invoiceget	path		legacy	both	allow
-general_core_entity|invoice_update|POST	idor-write	POST	/api/general/invoice/update/{id}	x_general_invoice	r6-invoiceupdate	r6-invoiceupdate	path		legacy	both	allow
-processplatform_service_processing|attachment_edit_id_text|POST	idor-write	POST	/api/processplatform/service/processing/attachment/edit/text/{id}	x_attachment	r6-attachment_edit_id_t	r6-attachment_edit_id_t	path		legacy	both	allow
-processplatform_service_processing|task_id_will|POST	idor-write	POST	/api/processplatform/service/processing/task/will/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
-organization_core_entity|definition_update|PUT	idor-write	PUT	/api/organization/definition/{id}	x_org_definition	r6-definition_delete	r6-definition_delete	path		legacy	both	allow
-organization_core_entity|identity_update|PUT	idor-write	PUT	/api/organization/identity/{id}	x_org_identity	r6-identityupdate	r6-identityupdate	path		legacy	both	allow
-program_center|collect_save|PUT	idor-write	PUT	/api/program_center/collect/save/{id}	x_program_collect	r6-collect_delete	r6-collect_delete	path		legacy	both	allow
-program_center|module_write_flag|PUT	idor-write	PUT	/api/program_center/module/write/{id}	x_program_module	r6-module_remove_struct	r6-module_remove_struct	path		legacy	both	allow
-gate-cms-allowread	fake-gate	GET	/api/document/{id}/control	x_cms_data_document	gate-doc-1	"allowRead":true	path		legacy	fwd-only	n/a
-gate-cms-readable	fake-gate	GET	/api/document/{id}/permission/read	x_cms_data_document	gate-doc-1	"readable":true	path		legacy	fwd-only	n/a
-gate-cms-cipher-readable	fake-gate	GET	/api/document/cipher/{id}/permission/read/person/{person}	x_cms_data_document	gate-doc-1	"readable":true	path		legacy	fwd-only	n/a
-gate-failopen-inline	fail-open	GET	/api/processplatform/work/terminate/{id}	x_work	gate-work-null		path		legacy	fwd-only	n/a
-gate-failopen-helper	fail-open	GET	/api/processplatform/service/processing/work/v2/{id}/terminate	x_work	gate-work-null		path		legacy	fwd-only	n/a
-gate-soft-create	soft-gate	POST	/api/person/empower/manager	x_empower		forbidden	path		legacy	fwd-only	n/a
-gate-soft-update	soft-gate	PUT	/api/person/empower/manager/{id}	x_empower	gate-emp-1	forbidden	path		legacy	fwd-only	n/a
-t1|attendanceappealInfo_appeal_id|POST	idor-write	POST	/api/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		T1	both	allow
-t1|attendanceappealInfo_appeal_id|PUT	idor-write	PUT	/api/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		T1	both	allow
-t1|attendancedetail_mobile_mobilepreview	spoof-read	POST	/api/attendance/assemble/control/attendancedetail/mobile/mobilepreview	x_attendance_detail	r5-ad-admin	r5-ad-admin	body	person_id	T1	both	n/a
-t1|attendancedetail_mobile_my	spoof-read	POST	/api/attendance/assemble/control/attendancedetail/mobile/my	x_attendance_detail	r5-ad-admin	r5-ad-admin	body	person_id	T1	both	n/a
-t1|attendancedetail_mobile_recive	spoof-write	POST	/api/attendance/assemble/control/attendancedetail/mobile/recive	x_attendance_detail	person-admin		body	person_id	T1	both	n/a
-t1|attendance_core_entity|record_create	spoof-write	POST	/api/attendance/core/entity/record/create	x_attendance_record	person-admin		body	user_id	T1	both	n/a
-t1|attendance_core_entity|record_update	idor-write	POST	/api/attendance/core/entity/record/{id}/update	x_attendance_record	t1-record	t1-record	path		T1	both	allow
-t1|bbs|create_topic	spoof-write	POST	/api/bbs/assemble/control/topic/create	x_bbs_topic	person-admin		body	authorId	T1	both	n/a
-t1|bbs|create_reply	spoof-write	POST	/api/bbs/core/entity/reply	x_bbs_reply	person-admin		body	creator	T1	both	n/a
-t1|bbs|create_subject	spoof-write	POST	/api/bbs/core/entity/subject	bbs_subject_info	person-admin		body	author_id	T1	both	n/a
-t1|general|invoice_update	idor-write	POST	/api/general/invoice/update/{id}	x_general_invoice	t1-invoice	t1-invoice	path		T1	both	allow
-t1|oauth|generate_code	spoof-write	POST	/api/organization/assemble/authentication/oauth/generate/code	x_org_oauth_code	person-admin		body	person_id	T1	both	n/a		{"clientId":"gate-client"}
-t2|attendance|v2_groupschedule_list_filter	spoof-read	POST	/api/attendance/assemble/control/v2/groupschedule/list/filter		r5-ad-admin	SCHED-VICTIM	query	user_id	T2	both	n/a
-t2|query|view_create	spoof-write	POST	/api/query/view/create	query_view	person-admin		body	creator_id	T2	both	n/a
-t2|file|folder_create	spoof-write	POST	/api/file/core/entity/folder	file_folder	person-admin		body	person	T2	both	n/a
-t2|file|file_create	spoof-write	POST	/api/file/core/entity/file	file_file	person-admin		body	person	T2	both	n/a		{"reference_type":"GATE-HACK"}
-t2|general_core|file_create	spoof-write	POST	/api/general/file/create	x_general_file	person-admin		body	creator	T2	both	n/a
-t2|general_assemble|invoice_create	spoof-write	POST	/api/general/assemble/control/invoice/create	x_general_assemble_invoice	person-admin		body	creator	T2	both	n/a
-t2|general_core|invoice_create	spoof-write	POST	/api/general/invoice/create	x_general_invoice	person-admin		body	creator	T2	both	n/a
-t2|general|office_html_to_word	spoof-write	POST	/api/general/assemble/control/office/html/to/word	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
-t2|general|office	spoof-write	POST	/api/general/assemble/control/office	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
-t2|meeting|create_meeting	spoof-write	POST	/api/meeting/create	x_meeting	person-admin		body	creator	T2	both	n/a		{"roomId":"gate-room","title":"gate-meeting","startTime":"2026-01-01 10:00:00","endTime":"2026-01-01 11:00:00"}
-t2|organization|unit_check_unit_has_person	public-read	POST	/api/unit/check/unit/has/person		"value":true	GATE-PERSON-V|GATE-V-MOBILE	body		T2	fwd-only	n/a		{"person":"gate-person-v","unit":"unit-gate-v"}
-t2|organization|group_list_object	public-read	POST	/api/group/list/object		grp-gate-b	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"groupList":["grp-gate-b"]}
-t2|organization|unit_list_level_name_object	public-read	POST	/api/unit/list/level/name/object		unit-gate-v	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"unitList":["unit-gate-v"]}
-t2|organization|group_create	spoof-write	POST	/api/organization/group		person-admin		body	level	T2	both	n/a
-t2|organization|identity_create	spoof-write	POST	/api/organization/identity		person-admin		body	person_id	T2	both	n/a
-t2|organization|bind_create	spoof-write	POST	/api/organization/bind		person-admin		body	identity_id	T2	both	n/a
-t2|program_center|warnlog_create	spoof-write	POST	/api/program_center/warnlog	x_program_warn_log	person-admin		body	creator_person	T2	both	n/a
+attendance_assemble_control|attendanceadmin_id|GET	idor-read	GET	/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	r6-attendanceadmin_id	r6-attendanceadmin_id	path		legacy	both	allow
+attendance_assemble_control|attendanceadmin_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceadmin/{id}	x_attendance_admin	rev-r6-attendanceadmin_id	rev-r6-attendanceadmin_id	path		legacy		allow
+attendance_assemble_control|attendanceappealInfo_id|GET	idor-read	GET	/attendance/assemble/control/attendanceappealInfo/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		legacy	both	allow
+attendance_assemble_control|attendanceappealInfo_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceappealInfo/{id}	x_attendance_appeal_info	rev-appeal-admin	rev-appeal-admin	path		legacy		allow
+attendance_assemble_control|attendancedetail_id|GET	idor-read	GET	/attendance/assemble/control/attendancedetail/{id}	x_attendance_detail	r5-ad-admin	r5-ad-admin	path		legacy	both	allow
+attendance_assemble_control|attendancedetail_id|own	idor-read-own	GET	/attendance/assemble/control/attendancedetail/{id}	x_attendance_detail	rev-r5-ad-admin	rev-r5-ad-admin	path		legacy		allow
+attendance_assemble_control|attendancedetail_mobile_id|GET	idor-read	GET	/attendance/assemble/control/attendancedetail/mobile/{id}	x_attendance_detail	r5-ad-admin	r5-ad-admin	path		legacy	both	allow
+attendance_assemble_control|attendancedetail_mobile_id|own	idor-read-own	GET	/attendance/assemble/control/attendancedetail/mobile/{id}	x_attendance_detail	rev-r5-ad-admin	rev-r5-ad-admin	path		legacy		allow
+attendance_assemble_control|attendanceemployeeconfig_id|GET	idor-read	GET	/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	r6-attendanceemployeeco	r6-attendanceemployeeco	path		legacy	both	allow
+attendance_assemble_control|attendanceemployeeconfig_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	rev-r6-attendanceemployeeco	rev-r6-attendanceemployeeco	path		legacy		allow
+attendance_assemble_control|attendanceimportfileinfo_id|GET	idor-read	GET	/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	r6-attendanceimportfile	r6-attendanceimportfile	path		legacy	both	allow
+attendance_assemble_control|attendanceimportfileinfo_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	rev-r6-attendanceimportfile	rev-r6-attendanceimportfile	path		legacy		allow
+attendance_assemble_control|attendanceschedulesetting_id|GET	idor-read	GET	/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	r6-attendanceschedulese	r6-attendanceschedulese	path		legacy	both	allow
+attendance_assemble_control|attendanceschedulesetting_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	rev-r6-attendanceschedulese	rev-r6-attendanceschedulese	path		legacy		allow
+attendance_assemble_control|attendanceselfholiday_id|GET	idor-read	GET	/attendance/assemble/control/attendanceselfholiday/{id}	x_attendance_selfholiday	hol-admin	hol-admin	path		legacy	both	allow
+attendance_assemble_control|attendanceselfholiday_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceselfholiday/{id}	x_attendance_selfholiday	rev-hol-admin	rev-hol-admin	path		legacy		allow
+attendance_assemble_control|attendancesetting_id|GET	idor-read	GET	/attendance/assemble/control/attendancesetting/{id}	x_attendance_setting	r6-attendancesetting_id	r6-attendancesetting_id	path		legacy	both	allow
+attendance_assemble_control|attendancesetting_id|own	idor-read-own	GET	/attendance/assemble/control/attendancesetting/{id}	x_attendance_setting	rev-r6-attendancesetting_id	rev-r6-attendancesetting_id	path		legacy		allow
+attendance_assemble_control|attendancestatisticalcycle_id|GET	idor-read	GET	/attendance/assemble/control/attendancestatisticalcycle/{id}	x_attendance_statistical_cycle	r6-attendancestatistica	r6-attendancestatistica	path		legacy	both	allow
+attendance_assemble_control|attendancestatisticalcycle_id|own	idor-read-own	GET	/attendance/assemble/control/attendancestatisticalcycle/{id}	x_attendance_statistical_cycle	rev-r6-attendancestatistica	rev-r6-attendancestatistica	path		legacy		allow
+attendance_assemble_control|attendancestatisticrequirelog_id|GET	idor-read	GET	/attendance/assemble/control/attendancestatisticrequirelog/{id}	x_attendance_statistic_require_log	r6-attendancestatisticr	r6-attendancestatisticr	path		legacy	both	allow
+attendance_assemble_control|attendancestatisticrequirelog_id|own	idor-read-own	GET	/attendance/assemble/control/attendancestatisticrequirelog/{id}	x_attendance_statistic_require_log	rev-r6-attendancestatisticr	rev-r6-attendancestatisticr	path		legacy		allow
+attendance_assemble_control|attendanceworkdayconfig_id|GET	idor-read	GET	/attendance/assemble/control/attendanceworkdayconfig/{id}	x_attendance_workday_config	r6-attendanceworkdaycon	r6-attendanceworkdaycon	path		legacy	both	allow
+attendance_assemble_control|attendanceworkdayconfig_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceworkdayconfig/{id}	x_attendance_workday_config	rev-r6-attendanceworkdaycon	rev-r6-attendanceworkdaycon	path		legacy		allow
+attendance_assemble_control|v2_appeal_get|GET	idor-read	GET	/attendance/assemble/control/v2/appeal/{id}	x_attendance_v2_appeal_info	r6-v2_appeal_get	r6-v2_appeal_get	path		legacy	both	allow
+attendance_assemble_control|v2_appeal_get|own	idor-read-own	GET	/attendance/assemble/control/v2/appeal/{id}	x_attendance_v2_appeal_info	rev-r6-v2_appeal_get	rev-r6-v2_appeal_get	path		legacy		allow
+attendance_assemble_control|v2_record_get|GET	idor-read	GET	/attendance/assemble/control/v2/record/{id}	x_attendance_record	r6-record_update	r6-record_update	path		legacy	both	allow
+attendance_assemble_control|v2_record_get|own	idor-read-own	GET	/attendance/assemble/control/v2/record/{id}	x_attendance_record	rev-r6-record_update	rev-r6-record_update	path		legacy		allow
+attendance_assemble_control|workplace_id|GET	idor-read	GET	/attendance/assemble/control/workplace/{id}	x_attendance_workplace	r6-workplace_id	r6-workplace_id	path		legacy	both	allow
+attendance_assemble_control|workplace_id|own	idor-read-own	GET	/attendance/assemble/control/workplace/{id}	x_attendance_workplace	rev-r6-workplace_id	rev-r6-workplace_id	path		legacy		allow
+calendar_core_entity|calendar_get|GET	idor-read	GET	/calendar/core/entity/calendar/{id}	x_cal_calendar	2bf1a95c-04a8-41c1-918b-7d608331c702	2bf1a95c-04a8-41c1-918b-7d608331c702	path		legacy	both	allow
+calendar_core_entity|calendar_get|own	idor-read-own	GET	/calendar/core/entity/calendar/{id}	x_cal_calendar	rev-2bf1a95c-04a8-41c1-918b-7d608331c702	rev-r6seed	path		legacy	fwd-only	n/a
+calendar_assemble_control|event_get|GET	idor-read	GET	/calendar_assemble_control/event/{id}	cal_event	CAL-VICTIM-EVENT	CAL-VICTIM-EVENT	path		legacy	both	allow
+calendar_assemble_control|event_get|own	idor-read-own	GET	/calendar_assemble_control/event/{id}	cal_event	rev-CAL-VICTIM-EVENT	rev-r6seed	path		legacy		allow
+calendar_assemble_control|event_rfc|GET	idor-read	GET	/calendar_assemble_control/event/rfc/{id}	cal_event	CAL-VICTIM-EVENT	CAL-VICTIM-EVENT	path		legacy	both	allow
+calendar_assemble_control|event_rfc|own	idor-read-own	GET	/calendar_assemble_control/event/rfc/{id}	cal_event	rev-CAL-VICTIM-EVENT	rev-r6seed	path		legacy		allow
+calendar_assemble_control|event_create	spoof-write	POST	/calendar_assemble_control/event	cal_event	gate-victim		body	calendarId	legacy	both	n/a		{"startTime":"2026-01-01T00:00:00","endTime":"2026-01-01T01:00:00"}
+organization_assemble_personal|user_setting|GET	idor-read	GET	/organization/assemble/personal/{id}/setting	auth_person	gate-victim	GATE-V-SETTING	path		legacy	both	allow	audit-user	
+organization_assemble_personal|user_setting|own	idor-read-own	GET	/organization/assemble/personal/{id}/setting	auth_person	audit-user	rev-GATE-V-SETTING	path		legacy	fwd-only	n/a		
+organization_assemble_personal|user_role_list|GET	idor-read	GET	/organization/assemble/personal/{id}/role/list	x_org_group_member	gate-victim	GATE-V-ROLE	path		legacy	both	allow	audit-user	
+organization_assemble_personal|user_role_list|own	idor-read-own	GET	/organization/assemble/personal/{id}/role/list	x_org_group_member	audit-user	rev-GATE-V-ROLE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_like|POST	idor-read-scoped	POST	/organization/assemble/control/person/list/like	x_org_person	GATE-PERSON	GATE-V-MOBILE	body	name	legacy	both	allow		{"name":"GATE-PERSON"}
+organization_assemble_control|person_list_like|own	idor-read-own	POST	/organization/assemble/control/person/list/like	x_org_person	GATE-PERSON	rev-GATE-V-MOBILE	body	name	legacy	fwd-only	n/a		{"name":"GATE-PERSON"}
+organization_assemble_control|person_get|GET	idor-read	GET	/organization/assemble/control/person/{flag}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
+organization_assemble_control|person_get|own	idor-read-own	GET	/organization/assemble/control/person/{flag}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_next|GET	idor-read-scoped	GET	/organization/assemble/control/person/list/{flag}/next/10	x_org_person	0	GATE-V-MOBILE	path		legacy	both	allow	0	
+organization_assemble_control|person_list_next|own	idor-read-own	GET	/organization/assemble/control/person/list/{flag}/next/10	x_org_person	0	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_prev|GET	idor-read-scoped	GET	/organization/assemble/control/person/list/{flag}/prev/10	x_org_person	0	GATE-V-MOBILE	path		legacy	both	allow	0	
+organization_assemble_control|person_list_prev|own	idor-read-own	GET	/organization/assemble/control/person/list/{flag}/prev/10	x_org_person	0	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_with_role|GET	idor-read-scoped	GET	/organization/assemble/control/person/list/role/{flag}	x_org_person	role-gate-v	GATE-V-MOBILE	path		legacy	both	allow	role-gate-a	
+organization_assemble_control|person_list_with_role|own	idor-read-own	GET	/organization/assemble/control/person/list/role/{flag}	x_org_person	role-gate-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_filter_paging|POST	idor-read-scoped	POST	/organization/assemble/control/person/list/filter/1/size/10	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{}
+organization_assemble_control|person_list_filter_paging|own	idor-read-own	POST	/organization/assemble/control/person/list/filter/1/size/10	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{}
+organization_assemble_control|person_list_group_sub_direct|GET	idor-read-scoped	GET	/organization/assemble/control/person/list/group/{flag}/sub/direct	x_org_person	grp-gate-b	GATE-V-MOBILE	path		legacy	both	allow	grp-gate-b	
+organization_assemble_control|person_list_group_sub_direct|own	idor-read-own	GET	/organization/assemble/control/person/list/group/{flag}/sub/direct	x_org_person	grp-gate-b	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_group_sub_nested|GET	idor-read-scoped	GET	/organization/assemble/control/person/list/group/{flag}/sub/nested	x_org_person	grp-gate-b	GATE-V-MOBILE	path		legacy	both	allow	grp-gate-b	
+organization_assemble_control|person_list_group_sub_nested|own	idor-read-own	GET	/organization/assemble/control/person/list/group/{flag}/sub/nested	x_org_person	grp-gate-b	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_like|PUT	idor-read-scoped	PUT	/organization/assemble/control/person/list/like	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"name":"GATE-PERSON"}
+organization_assemble_control|person_list_like|PUT|own	idor-read-own	PUT	/organization/assemble/control/person/list/like	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"name":"GATE-PERSON"}
+organization_assemble_control|person_list_like_pinyin|PUT	idor-read-scoped	PUT	/organization/assemble/control/person/list/like/pinyin	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"key":"g"}
+organization_assemble_control|person_list_like_pinyin|PUT|own	idor-read-own	PUT	/organization/assemble/control/person/list/like/pinyin	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"key":"g"}
+organization_assemble_control|person_list_pinyininitial|PUT	idor-read-scoped	PUT	/organization/assemble/control/person/list/pinyininitial	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		{"pinyinInitial":["g"]}
+organization_assemble_control|person_list_pinyininitial|PUT|own	idor-read-own	PUT	/organization/assemble/control/person/list/pinyininitial	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		{"pinyinInitial":["g"]}
+message_assemble_communicate|message_list_paging_page_size_size|GET	idor-read-scoped	GET	/message/assemble/communicate/message/list/paging/1/size/10	x_message	-	GATE-V-MSG	path		legacy	both	allow		
+message_assemble_communicate|message_list_paging_page_size_size|own	idor-read-own	GET	/message/assemble/communicate/message/list/paging/1/size/10	x_message	-	rev-GATE-V-MSG	path		legacy	fwd-only	n/a		
+message_assemble_communicate|send_message	spoof-write	POST	/message/assemble/communicate/send	x_message	gate-victim		body	sender	legacy	both	n/a		{"conversationId":"gate-conv-msg"}
+cms_assemble_control|anonymous_document_id_view|GET	idor-read	GET	/document/{id}/view	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
+cms_assemble_control|anonymous_form_id|GET	idor-read	GET	/anonymous/form/{id}	x_cms_form	r6-anonymous_form_id	r6-anonymous_form_id	path		legacy	both	allow
+cms_assemble_control|appinfo_id|GET	idor-read	GET	/appinfo/{id}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
+cms_assemble_control|appinfo_id_control|GET	idor-read	GET	/appinfo/{id}/control	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
+cms_assemble_control|application_id|GET	idor-read	GET	/application/{id}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
+cms_assemble_control|categoryinfo_id|GET	idor-read	GET	/categoryinfo/{id}	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
+cms_assemble_control|categoryinfo_id_control|GET	idor-read	GET	/categoryinfo/{id}/control	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
+cms_assemble_control|commend_id|GET	idor-read	GET	/commend/{id}	x_cms_commend	r6-commend_id	r6-commend_id	path		legacy	both	allow
+cms_assemble_control|comment_id|GET	idor-read	GET	/comment/{id}	x_cms_comment	r6-comment_commend_u3	r6-comment_commend_u3	path		legacy	both	allow
+cms_assemble_control|document_persons_u3|GET	idor-read	GET	/document/{id}/persons	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
+cms_assemble_control|file_id|GET	idor-read	GET	/file/{id}	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
+cms_assemble_control|file_id_content|GET	idor-read	GET	/file/{id}/content	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
+cms_assemble_control|file_id_download|GET	idor-read	GET	/file/{id}/download	x_cms_file	r6-file_id	r6-file_id	path		legacy	both	allow
+cms_assemble_control|form_id|GET	idor-read	GET	/form/{id}	x_cms_form	r6-anonymous_form_id	r6-anonymous_form_id	path		legacy	both	allow
+cms_assemble_control|formversion_id|GET	idor-read	GET	/formversion/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
+cms_assemble_control|script_id|GET	idor-read	GET	/script/{id}	x_cms_script	r6-script_id	r6-script_id	path		legacy	both	allow
+cms_assemble_control|scriptversion_id|GET	idor-read	GET	/scriptversion/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
+cms_assemble_control|templateform_id|GET	idor-read	GET	/templateform/{id}	x_cms_form_v2	r6-formversion_id	r6-formversion_id	path		legacy	both	allow
+cms_core_entity|article_get|GET	idor-read	GET	/cms/article/{id}	x_cms_article	r6-article_get	r6-article_get	path		legacy	both	allow
+cms_core_express|content_detail|GET	idor-read	GET	/cms/core/express/content/detail/{id}	x_cms_content	r6-content_detail	r6-content_detail	path		legacy	both	allow
+component_assemble_control|get_component|GET	idor-read	GET	/component_assemble_control/get/component/{id}	x_component	r6-get_component	r6-get_component	path		legacy	both	allow
+correlation_service_processing|get_correlation|GET	idor-read	GET	/correlation/service/processing/{id}	x_correlation	r6-get_correlation	r6-get_correlation	path		legacy	both	allow
+file_assemble_control|get_file|GET	idor-read	GET	/file/assemble/control/file/{id}	x_file	r6-get_file	r6-get_file	path		legacy	both	allow
+file_assemble_control|recycle_id|GET	idor-read	GET	/recycle/{id}	file_file	42f38d8c-5ef8-432c-a0c8-c8596c442e7f	42f38d8c-5ef8-432c-a0c8-c8596c442e7f	path		legacy	both	allow
+general_assemble_control|area_get|GET	idor-read	GET	/general/assemble/control/area/{id}	x_general_assemble_area	r6-area_get	r6-area_get	path		legacy	both	allow
+general_assemble_control|attendscope_get|GET	idor-read	GET	/general/assemble/control/attendscope/{id}	x_general_attend_scope	r6-attendscopeget	r6-attendscopeget	path		legacy	both	allow
+general_assemble_control|invoice_get_id|GET	idor-read	GET	/general/assemble/control/invoice/get/{id}	x_general_assemble_invoice	r6-invoicegetid	r6-invoicegetid	path		legacy	both	allow
+general_assemble_control|qrcode_get|GET	idor-read	GET	/general/assemble/control/qrcode/{id}	x_general_assemble_qrcode	r6-qrcodeget	r6-qrcodeget	path		legacy	both	allow
+general_assemble_control|securityclearance_get|GET	idor-read	GET	/general/assemble/control/securityclearance/{id}	x_general_assemble_security_clearance	r6-securityclearanceget	r6-securityclearanceget	path		legacy	both	allow
+general_core_entity|file_download|GET	idor-read	GET	/general/file/download/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
+general_core_entity|file_get|GET	idor-read	GET	/general/file/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
+general_core_entity|invoice_get|GET	idor-read	GET	/general/invoice/{id}	x_general_invoice	r6-invoiceget	r6-invoiceget	path		legacy	both	allow
+jpush|device_get|GET	idor-read	GET	/jpush/device/{id}	x_jpush_device	r6-deviceget	r6-deviceget	path		legacy	both	allow
+jpush_assemble_control|get_jpush|GET	idor-read	GET	/jpush/get/{id}	x_jpush	r6-getjpush	r6-getjpush	path		legacy	both	allow
+jpush_core_entity|device_get|GET	idor-read	GET	/jpush/core/entity/device/{id}	x_jpush_device	r6-deviceget	r6-deviceget	path		legacy	both	allow
+message_assemble_communicate|mass_id|GET	idor-read	GET	/message/assemble/communicate/mass/{id}	x_message_mass	r6-massid	r6-massid	path		legacy	both	allow
+organization_assemble_control|identity_id|GET	idor-read	GET	/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
+organization_assemble_control|identity_flag|GET	idor-read	GET	/organization/assemble/control/identity/{flag}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
+organization_assemble_control|unit_flag|GET	idor-read	GET	/organization/assemble/control/unit/{flag}	x_org_unit	r6-unitread	r6-unitread	path		legacy	both	allow
+processplatform_assemble_surface|get_surface|GET	idor-read	GET	/processplatform/assemble/surface/get/{id}	x_process_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
+processplatform_assemble_surface|preview_surface|GET	idor-read	GET	/processplatform/assemble/surface/preview/{id}	x_process_surface	r6-getsurface	r6-getsurface	path		legacy	both	allow
+processplatform_core_entity|work_get|GET	idor-read	GET	/process/work/{id}	x_process_work	r6-workget	r6-workget	path		legacy	both	allow
+processplatform_core_express|task_processing|GET	idor-read	GET	/processplatform/task/processing/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
+processplatform_core_express|work_processing|GET	idor-read	GET	/processplatform/work/processing/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
+processplatform_core_express|work_retract|GET	idor-read	GET	/processplatform/work/retract/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
+processplatform_core_express|task_processing|own	idor-read-own	GET	/processplatform/task/processing/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
+processplatform_core_express|work_processing|own	idor-read-own	GET	/processplatform/work/processing/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
+processplatform_core_express|work_retract|own	idor-read-own	GET	/processplatform/work/retract/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
+processplatform_core_entity|work_get|own	idor-read-own	GET	/process/work/{id}	x_process_work	rev-r6-workget	rev-r6-workget	path		legacy		allow
+processplatform_assemble_surface|get_surface|own	idor-read-own	GET	/processplatform/assemble/surface/get/{id}	x_process_surface	rev-r6-getsurface	rev-r6-getsurface	path		legacy		allow
+processplatform_assemble_surface|preview_surface|own	idor-read-own	GET	/processplatform/assemble/surface/preview/{id}	x_process_surface	rev-r6-getsurface	rev-r6-getsurface	path		legacy		allow
+processplatform_service_processing|applicationdict_id|GET	idor-read	GET	/processplatform/service/processing/applicationdict/{id}	x_process_definition	r6-getflow	r6-getflow	path		legacy	both	allow
+processplatform_service_processing|attachment_id|GET	idor-read	GET	/processplatform/service/processing/attachment/{id}	x_attachment	r6-attachment_edit_id_t	r6-attachment_edit_id_t	path		legacy	both	allow
+processplatform_service_processing|data_workcompleted_id|GET	idor-read	GET	/processplatform/service/processing/data/workcompleted/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
+processplatform_service_processing|data_workcompleted_id|GET|own	idor-read-own	GET	/processplatform/service/processing/data/workcompleted/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
+processplatform_service_processing|data_workcompleted_id_path|GET	idor-read	GET	/processplatform/service/processing/data/workcompleted/path/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
+processplatform_service_processing|data_workcompleted_id_path|GET|own	idor-read-own	GET	/processplatform/service/processing/data/workcompleted/path/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
+processplatform_service_processing|get_process|GET	idor-read	GET	/processplatform/service/processing/get/{id}	x_work	work-admin-1	work-admin-1	path		legacy	both	allow
+processplatform_service_processing|get_process|GET|own	idor-read-own	GET	/processplatform/service/processing/get/{id}	x_work	rev-work-admin-1	rev-work-admin-1	path		legacy		allow
+processplatform_service_processing|readcompleted_id|GET	idor-read	GET	/processplatform/service/processing/readcompleted/{id}	x_readcompleted	r6-readcompletedid	r6-readcompletedid	path		legacy	both	allow
+processplatform_service_processing|record_id|GET	idor-read	GET	/processplatform/service/processing/record/{id}	x_record	4ffe3dec-3687-4b60-9d67-dbff5536d417	4ffe3dec-3687-4b60-9d67-dbff5536d417	path		legacy	both	allow
+processplatform_service_processing|review_id|GET	idor-read	GET	/processplatform/service/processing/review/{id}	x_review	r6-reviewid	r6-reviewid	path		legacy	both	allow
+processplatform_service_processing|snap_id|GET	idor-read	GET	/processplatform/service/processing/snap/{id}	x_snap	r6-snapid	r6-snapid	path		legacy	both	allow
+processplatform_service_processing|snap_id|own	idor-read-own	GET	/processplatform/service/processing/snap/{id}	x_snap	rev-r6-snapid	rev-r6-snapid	path		legacy		allow
+processplatform_service_processing|review_id|own	idor-read-own	GET	/processplatform/service/processing/review/{id}	x_review	rev-r6-reviewid	rev-r6-reviewid	path		legacy		allow
+processplatform_service_processing|readcompleted_id|own	idor-read-own	GET	/processplatform/service/processing/readcompleted/{id}	x_readcompleted	rev-r6-readcompletedid	rev-r6-readcompletedid	path		legacy		allow
+processplatform_service_processing|record_id|own	idor-read-own	GET	/processplatform/service/processing/record/{id}	x_record	rev-4ffe3dec-3687-4b60-9d67-dbff5536d417	rev-4ffe3dec-3687-4b60-9d67-dbff5536d417	path		legacy		allow
+processplatform_service_processing|attachment_id|own	idor-read-own	GET	/processplatform/service/processing/attachment/{id}	x_attachment	rev-r6-attachment_edit_id_t	rev-r6-attachment_edit_id_t	path		legacy		allow
+processplatform_service_processing|applicationdict_id|own	idor-read-own	GET	/processplatform/service/processing/applicationdict/{id}	x_process_definition	rev-r6-getflow	rev-r6-getflow	path		legacy		allow
+processplatform_service_processing|task_id|GET	idor-read	GET	/processplatform/service/processing/task/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
+processplatform_service_processing|task_id|GET|own	idor-read-own	GET	/processplatform/service/processing/task/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
+processplatform_service_processing|task_v2_id|GET	idor-read	GET	/processplatform/service/processing/task/v2/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
+processplatform_service_processing|task_v2_id|GET|own	idor-read-own	GET	/processplatform/service/processing/task/v2/{id}	x_task	rev-task-admin-1	rev-task-admin-1	path		legacy		allow
+processplatform_service_processing|taskcompleted_id|GET	idor-read	GET	/processplatform/service/processing/taskcompleted/{id}	x_workcompleted	r6-dataworkcompletedid	r6-dataworkcompletedid	path		legacy	both	allow
+processplatform_service_processing|taskcompleted_id|GET|own	idor-read-own	GET	/processplatform/service/processing/taskcompleted/{id}	x_workcompleted	rev-r6-dataworkcompletedid	rev-r6-dataworkcompletedid	path		legacy		allow
+query_core_entity|view_get|GET	idor-read	GET	/query/view/{id}	query_view	r6-viewget	r6-viewget	path		legacy	both	allow
+file_core_entity|folder_delete|DELETE	idor-write	DELETE	/file/core/entity/folder/{id}	file_folder	r6-folder_delete	r6-folder_delete	path		legacy	both	deny
+hotpic_assemble_control|user_hotpic_delete_by_ids|DELETE	idor-write	DELETE	/hotpic/assemble/control/user/hotpic/{id}/{id2}	x_hotpic	r6-delete_by_id	r6-delete_by_id	path		legacy	both	allow
+hotpic_core_entity|delete_by_id|DELETE	idor-write	DELETE	/hotpic/core/entity/delete/{id}	x_hotpic	r6-delete_by_id	r6-delete_by_id	path		legacy	both	allow
+organization_core_entity|definition_delete|DELETE	idor-write	DELETE	/organization/definition/{id}	x_org_definition	r6-definition_delete	r6-definition_delete	path		legacy	both	allow
+organization_core_entity|identity_delete|DELETE	idor-write	DELETE	/organization/identity/{id}	x_org_identity	r6-identitydelete	r6-identitydelete	path		legacy	both	allow
+attendance_assemble_control|attendanceappealInfo_appeal_id|POST	idor-write	POST	/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		legacy	both	allow
+attendance_core_entity|record_update|POST	idor-write	POST	/attendance/core/entity/record/{id}/update	x_attendance_record	r6-record_update	r6-record_update	path		legacy	both	allow
+cms_assemble_control|appinfo_appId_icon_size_size|POST	idor-write	POST	/appinfo/{id}/icon/size/{size}	x_cms_appinfo	r6-appinfo_appId_icon_s	r6-appinfo_appId_icon_s	path		legacy	both	allow
+cms_assemble_control|categoryinfo_id_execute_projection|POST	idor-write	POST	/categoryinfo/{id}/execute/projection	x_cms_categoryinfo	r6-categoryinfo_id_exec	r6-categoryinfo_id_exec	path		legacy	both	allow
+cms_assemble_control|data_document_id_array_data|POST	idor-write	POST	/data/document/{id}/array/data	x_cms_data_document	doc-draft-1	doc-draft-1	path		legacy	both	allow
+general_core_entity|file_delete|POST	idor-write	POST	/general/file/delete/{id}	x_general_file	r6-filedownload	r6-filedownload	path		legacy	both	allow
+general_core_entity|file_update|POST	idor-write	POST	/general/file/update/{id}	x_general_file	r6-fileget	r6-fileget	path		legacy	both	allow
+general_core_entity|invoice_delete|POST	idor-write	POST	/general/invoice/delete/{id}	x_general_invoice	r6-invoiceget	r6-invoiceget	path		legacy	both	allow
+general_core_entity|invoice_update|POST	idor-write	POST	/general/invoice/update/{id}	x_general_invoice	r6-invoiceupdate	r6-invoiceupdate	path		legacy	both	allow
+processplatform_service_processing|attachment_edit_id_text|POST	idor-write	POST	/processplatform/service/processing/attachment/edit/text/{id}	x_attachment	r6-attachment_edit_id_t	r6-attachment_edit_id_t	path		legacy	both	allow
+processplatform_service_processing|task_id_will|POST	idor-write	POST	/processplatform/service/processing/task/will/{id}	x_task	task-admin-1	task-admin-1	path		legacy	both	allow
+organization_core_entity|definition_update|PUT	idor-write	PUT	/organization/definition/{id}	x_org_definition	r6-definition_delete	r6-definition_delete	path		legacy	both	allow
+organization_core_entity|identity_update|PUT	idor-write	PUT	/organization/identity/{id}	x_org_identity	r6-identityupdate	r6-identityupdate	path		legacy	both	allow
+gate-cms-allowread	fake-gate	GET	/document/{id}/control	x_cms_data_document	gate-doc-1	"allowRead":true	path		legacy	fwd-only	n/a
+gate-cms-readable	fake-gate	GET	/document/{id}/permission/read	x_cms_data_document	gate-doc-1	"readable":true	path		legacy	fwd-only	n/a
+gate-cms-cipher-readable	fake-gate	GET	/document/cipher/{id}/permission/read/person/{person}	x_cms_data_document	gate-doc-1	"readable":true	path		legacy	fwd-only	n/a
+gate-failopen-inline	fail-open	GET	/processplatform/work/terminate/{id}	x_work	gate-work-null		path		legacy	fwd-only	n/a
+gate-failopen-helper	fail-open	GET	/processplatform/service/processing/work/v2/{id}/terminate	x_work	gate-work-null		path		legacy	fwd-only	n/a
+gate-soft-create	soft-gate	POST	/person/empower/manager	x_empower		forbidden	path		legacy	fwd-only	n/a
+gate-soft-update	soft-gate	PUT	/person/empower/manager/{id}	x_empower	gate-emp-1	forbidden	path		legacy	fwd-only	n/a
+t1|attendanceappealInfo_appeal_id|POST	idor-write	POST	/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		T1	both	allow
+t1|attendanceappealInfo_appeal_id|PUT	idor-write	PUT	/attendance/assemble/control/attendanceappealInfo/appeal/{id}	x_attendance_appeal_info	appeal-admin	appeal-admin	path		T1	both	allow
+t1|attendancedetail_mobile_mobilepreview	spoof-read	POST	/attendance/assemble/control/attendancedetail/mobile/mobilepreview	x_attendance_detail	r5-ad-admin	r5-ad-admin	body	person_id	T1	both	n/a
+t1|attendancedetail_mobile_my	spoof-read	POST	/attendance/assemble/control/attendancedetail/mobile/my	x_attendance_detail	r5-ad-admin	r5-ad-admin	body	person_id	T1	both	n/a
+t1|attendancedetail_mobile_recive	spoof-write	POST	/attendance/assemble/control/attendancedetail/mobile/recive	x_attendance_detail	person-admin		body	person_id	T1	both	n/a
+t1|attendance_core_entity|record_create	spoof-write	POST	/attendance/core/entity/record/create	x_attendance_record	person-admin		body	user_id	T1	both	n/a
+t1|attendance_core_entity|record_update	idor-write	POST	/attendance/core/entity/record/{id}/update	x_attendance_record	t1-record	t1-record	path		T1	both	allow
+t1|general|invoice_update	idor-write	POST	/general/invoice/update/{id}	x_general_invoice	t1-invoice	t1-invoice	path		T1	both	allow
+t2|attendance|v2_groupschedule_list_filter	spoof-read	POST	/attendance/assemble/control/v2/groupschedule/list/filter		r5-ad-admin	SCHED-VICTIM	query	user_id	T2	both	n/a
+t2|query|view_create	spoof-write	POST	/query/view/create	query_view	person-admin		body	creator_id	T2	both	n/a
+t2|file|folder_create	spoof-write	POST	/file/core/entity/folder	file_folder	person-admin		body	person	T2	both	n/a
+t2|file|file_create	spoof-write	POST	/file/core/entity/file	file_file	person-admin		body	person	T2	both	n/a		{"reference_type":"GATE-HACK"}
+t2|general_core|file_create	spoof-write	POST	/general/file/create	x_general_file	person-admin		body	creator	T2	both	n/a
+t2|general_assemble|invoice_create	spoof-write	POST	/general/assemble/control/invoice/create	x_general_assemble_invoice	person-admin		body	creator	T2	both	n/a
+t2|general_core|invoice_create	spoof-write	POST	/general/invoice/create	x_general_invoice	person-admin		body	creator	T2	both	n/a
+t2|general|office_html_to_word	spoof-write	POST	/general/assemble/control/office/html/to/word	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
+t2|general|office	spoof-write	POST	/general/assemble/control/office	x_general_assemble_office	person-admin		body	creator	T2	both	n/a
+t2|organization|unit_check_unit_has_person	public-read	POST	/unit/check/unit/has/person		"value":true	GATE-PERSON-V|GATE-V-MOBILE	body		T2	fwd-only	n/a		{"person":"gate-person-v","unit":"unit-gate-v"}
+t2|organization|group_list_object	public-read	POST	/group/list/object		grp-gate-b	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"groupList":["grp-gate-b"]}
+t2|organization|unit_list_level_name_object	public-read	POST	/unit/list/level/name/object		unit-gate-v	GATE-V-MOBILE	body		T2	fwd-only	n/a		{"unitList":["unit-gate-v"]}
+t2|organization|group_create	spoof-write	POST	/organization/group		person-admin		body	level	T2	both	n/a
+t2|organization|identity_create	spoof-write	POST	/organization/identity		person-admin		body	person_id	T2	both	n/a
+t2|organization|bind_create	spoof-write	POST	/organization/bind		person-admin		body	identity_id	T2	both	n/a
 # ── 公开读面 B6：bbs 19 + user_* 2（可达）+ hotpic 7，匿名读 + 无 PII canary ──
-b6|bbs|forum_list	public-read-login	GET	/api/bbs/assemble/control/forum/list		GATE-BBS-FORUM	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|forum_view_all	public-read-login	GET	/api/bbs/assemble/control/forum/view/all		GATE-BBS-FORUM	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|topic_list_by_forum	public-read-login	GET	/api/bbs/assemble/control/topic/list/forum/GATE-BBS-FORUM		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_view	public-read-login	GET	/api/bbs/assemble/control/subject/view/GATE-BBS-TOPIC		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_top	public-read-login	GET	/api/bbs/assemble/control/subject/top/GATE-BBS-FORUM		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|reply_list_sub	public-read-login	GET	/api/bbs/assemble/control/reply/list/sub/GATE-BBS-TOPIC		GATE-BBS-REPLY	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|reply_get	public-read-login	GET	/api/bbs/assemble/control/reply/GATE-BBS-REPLY		GATE-BBS-REPLY	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|reply_filter_list	public-read-login	PUT	/api/bbs/assemble/control/reply/filter/list/page/1/count/1		GATE-BBS-REPLY	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|list_reply_filter	public-read-login	GET	/api/bbs/assemble/control/list/reply/filter		GATE-BBS-REPLY	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_creamed_list	public-read-login	PUT	/api/bbs/assemble/control/subject/creamed/list/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_recommended_list	public-read-login	PUT	/api/bbs/assemble/control/subject/recommended/list/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_recommended_index	public-read-login	GET	/api/bbs/assemble/control/subject/recommended/index/10		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_index_list	public-read-login	PUT	/api/bbs/assemble/control/subject/index/list/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_filter_list	public-read-login	PUT	/api/bbs/assemble/control/subject/filter/list/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_filter_listsubjectinfo	public-read-login	POST	/api/bbs/assemble/control/subject/filter/listsubjectinfo/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|topic_filter_listsubjectinfo	public-read-login	POST	/api/bbs/assemble/control/topic/filter/listsubjectinfo		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|subject_search_list	public-read-login	PUT	/api/bbs/assemble/control/subject/search/list/page/1/count/1		GATE-BBS-TOPIC	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|section_viewforum	public-read-login	GET	/api/bbs/assemble/control/section/viewforum/GATE-BBS-FORUM		GATE-BBS-SECTION	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|user_subject_voterecord	public-read-login	PUT	/api/bbs/assemble/control/user/subject/voterecord/list/page/1/count/1		gate-bbs-voter	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	body		b6	fwd-only	n/a		{"subjectId":"GATE-BBS-TOPIC"}
-b6|bbs|user_forum_list	public-read-login	GET	/api/bbs/assemble/control/user/forum/all		GATE-BBS-FORUM	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|bbs|userinfo_filter	public-read-login	PUT	/api/bbs/assemble/control/userinfo		GATE-BBS-NICK	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	body		b6	fwd-only	n/a		{"name":"GATE-BBS-NICK"}
-b6|hotpic|list_by_application_info	public-read-login	GET	/api/hotpic/user/hotpic/gate-app/gate-info		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|list_hotpics	public-read-login	GET	/api/hotpic_assemble_control/list/hotpics		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|get_hotpic	public-read-login	GET	/api/hotpic_assemble_control/get/hotpic/GATE-HOTPIC-B6		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|list_control_panels	public-read-login	GET	/api/hotpic_assemble_control/list/control/panels		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|list_control_applications	public-read-login	GET	/api/hotpic_assemble_control/list/control/applications		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|cipher_filter_list	public-read-login	GET	/api/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-b6|hotpic|user_filter_list	public-read-login-victim	GET	/api/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
-organization_assemble_control|personcard_listgrouptypes|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_listgrouptypes|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_mylist|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/mylist	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_mylist|own	idor-read-own	GET	/api/organization/assemble/control/personcard/mylist	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listpaging|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listpaging/page/1/size/200	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_listpaging|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listpaging/page/1/size/200	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listpaging_mockput|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listpaging/page/1/size/200/mockputtopost	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_listpaging_mockput|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listpaging/page/1/size/200/mockputtopost	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listpagingwithgroup|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_listpagingwithgroup|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listpagingwithgroup_mockput|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200/mockputtopost	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
-organization_assemble_control|personcard_listpagingwithgroup_mockput|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200/mockputtopost	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listVCf|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listVCf/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
-organization_assemble_control|personcard_listVCf|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listVCf/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_listPersonalVCf|GET	idor-read-scoped	GET	/api/organization/assemble/control/personcard/listPersonalVCf/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
-organization_assemble_control|personcard_listPersonalVCf|own	idor-read-own	GET	/api/organization/assemble/control/personcard/listPersonalVCf/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|personcard_flag|GET	idor-read	GET	/api/organization/assemble/control/personcard/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
-organization_assemble_control|personcard_flag|own	idor-read-own	GET	/api/organization/assemble/control/personcard/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
-organization_assemble_control|person_list_delete_paging|POST	idor-read	POST	/api/organization/assemble/control/person/list/delete/1/size/10	x_org_person	gate-person-del	GATE-DEL-MOBILE	path		legacy	both	allow		
-calendar_core_entity|calendar_create	spoof-write	POST	/api/calendar/core/entity/calendar/create	x_cal_calendar	gate-victim		body	createor	legacy	both	n/a		{"type":"person"}
-calendar_core_entity|event_create	spoof-write	POST	/api/calendar/core/entity/event/create	x_cal_event	gate-victim		body	createor	legacy	both	n/a		{"calendar_id":"2bf1a95c-04a8-41c1-918b-7d608331c702","calendarId":"2bf1a95c-04a8-41c1-918b-7d608331c702","start_time":"2026-01-01T00:00:00","startTime":"2026-01-01T00:00:00","end_time":"2026-01-01T01:00:00","endTime":"2026-01-01T01:00:00"}
-calendar_core_entity|calendar_update	spoof-write	POST	/api/calendar/core/entity/calendar/update	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
-calendar_core_entity|calendar_remove	spoof-write	POST	/api/calendar/core/entity/calendar/remove	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
-calendar_core_entity|event_update	spoof-write	POST	/api/calendar/core/entity/event/update	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
-calendar_core_entity|event_remove	spoof-write	POST	/api/calendar/core/entity/event/remove	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
-admin_write_read|qrcode_list|GET	idor-read-scoped	GET	/api/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-list	path		legacy	fwd-only	allow		
-admin_write_read|qrcode_list|own	idor-read-own	GET	/api/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-own	path		legacy	fwd-only	n/a		
-admin_write_read|statement_manage_list|GET	idor-read-scoped	GET	/api/query/assemble/designer/statement/list/manage	x_query_statement	-	r6-statement-list	path		legacy	fwd-only	allow		
-admin_write_read|statement_manage_list|own	idor-read-own	GET	/api/query/assemble/designer/statement/list/manage	x_query_statement	-	r6-statement-own	path		legacy	fwd-only	n/a		
-admin_write_read|statement_list_with_query|POST	idor-read-scoped	POST	/api/query/assemble/designer/statement/list/query/r6-queryflag	x_query_statement	-	r6-statement-list	path		legacy	fwd-only	allow		
-admin_write_read|statement_list_with_query|own	idor-read-own	POST	/api/query/assemble/designer/statement/list/query/r6-queryflag	x_query_statement	-	r6-statement-own	path		legacy	fwd-only	n/a		
-admin_write_read|statement_get_flag|GET	idor-read	GET	/api/query/assemble/designer/statement/{flag}	x_query_statement	r6-statement-get	r6-statement-get	path		legacy	both	allow		
-admin_write_read|statement_get_flag|own	idor-read-own	GET	/api/query/assemble/designer/statement/{flag}	x_query_statement	r6-statement-own	r6-statement-own	path		legacy	fwd-only	n/a		
-admin_write_read|statement_execute|POST	idor-read	POST	/api/query/assemble/designer/statement/execute/{flag}/page/1/size/10	x_query_statement	r6-statement-exec	r6-statement-exec-data	path		legacy	both	allow		
-admin_write_read|statement_execute|own	idor-read-own	POST	/api/query/assemble/designer/statement/execute/{flag}/page/1/size/10	x_query_statement	r6-statement-exec-own	r6-statement-exec-own-data	path		legacy	fwd-only	n/a		
-admin_write_read|xfile_list|GET	idor-read-scoped	GET	/api/file/assemble/control/file/list/{id}	x_file	r6-folder-list	r6-xfile-list	path		legacy	fwd-only	allow		
-admin_write_read|xfile_list|own	idor-read-own	GET	/api/file/assemble/control/file/list/{id}	x_file	r6-folder-own	r6-xfile-own	path		legacy	fwd-only	n/a		
-admin_write_read|processing_status|GET	idor-read	GET	/api/query/service/processing/status	x_query_processing	-	running	path		legacy	fwd-only	n/a		
+b6|hotpic|list_by_application_info	public-read-login	GET	/hotpic/user/hotpic/gate-app/gate-info		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|list_hotpics	public-read-login	GET	/hotpic_assemble_control/list/hotpics		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|get_hotpic	public-read-login	GET	/hotpic_assemble_control/get/hotpic/GATE-HOTPIC-B6		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|list_control_panels	public-read-login	GET	/hotpic_assemble_control/list/control/panels		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|list_control_applications	public-read-login	GET	/hotpic_assemble_control/list/control/applications		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|cipher_filter_list	public-read-login	GET	/hotpic/assemble/control/cipher/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|user_filter_list	public-read-login-victim	GET	/hotpic/assemble/control/user/hotpic/filter/list/page/1/count/10		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+organization_assemble_control|personcard_listgrouptypes|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_listgrouptypes|own	idor-read-own	GET	/organization/assemble/control/personcard/listgrouptypes	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_mylist|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/mylist	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_mylist|own	idor-read-own	GET	/organization/assemble/control/personcard/mylist	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listpaging|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listpaging/page/1/size/200	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_listpaging|own	idor-read-own	GET	/organization/assemble/control/personcard/listpaging/page/1/size/200	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listpaging_mockput|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listpaging/page/1/size/200/mockputtopost	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_listpaging_mockput|own	idor-read-own	GET	/organization/assemble/control/personcard/listpaging/page/1/size/200/mockputtopost	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listpagingwithgroup|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_listpagingwithgroup|own	idor-read-own	GET	/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listpagingwithgroup_mockput|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200/mockputtopost	x_org_person	-	GATE-V-MOBILE	path		legacy	both	allow		
+organization_assemble_control|personcard_listpagingwithgroup_mockput|own	idor-read-own	GET	/organization/assemble/control/personcard/listpagingwithgroup/page/1/size/200/mockputtopost	x_org_person	-	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listVCf|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listVCf/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
+organization_assemble_control|personcard_listVCf|own	idor-read-own	GET	/organization/assemble/control/personcard/listVCf/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_listPersonalVCf|GET	idor-read-scoped	GET	/organization/assemble/control/personcard/listPersonalVCf/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
+organization_assemble_control|personcard_listPersonalVCf|own	idor-read-own	GET	/organization/assemble/control/personcard/listPersonalVCf/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|personcard_flag|GET	idor-read	GET	/organization/assemble/control/personcard/{id}	x_org_person	gate-person-v	GATE-V-MOBILE	path		legacy	both	allow	gate-person-a	
+organization_assemble_control|personcard_flag|own	idor-read-own	GET	/organization/assemble/control/personcard/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
+organization_assemble_control|person_list_delete_paging|POST	idor-read	POST	/organization/assemble/control/person/list/delete/1/size/10	x_org_person	gate-person-del	GATE-DEL-MOBILE	path		legacy	both	allow		
+calendar_core_entity|calendar_create	spoof-write	POST	/calendar/core/entity/calendar/create	x_cal_calendar	gate-victim		body	createor	legacy	both	n/a		{"type":"person"}
+calendar_core_entity|event_create	spoof-write	POST	/calendar/core/entity/event/create	x_cal_event	gate-victim		body	createor	legacy	both	n/a		{"calendar_id":"2bf1a95c-04a8-41c1-918b-7d608331c702","calendarId":"2bf1a95c-04a8-41c1-918b-7d608331c702","start_time":"2026-01-01T00:00:00","startTime":"2026-01-01T00:00:00","end_time":"2026-01-01T01:00:00","endTime":"2026-01-01T01:00:00"}
+calendar_core_entity|calendar_update	spoof-write	POST	/calendar/core/entity/calendar/update	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
+calendar_core_entity|calendar_remove	spoof-write	POST	/calendar/core/entity/calendar/remove	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
+calendar_core_entity|event_update	spoof-write	POST	/calendar/core/entity/event/update	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
+calendar_core_entity|event_remove	spoof-write	POST	/calendar/core/entity/event/remove	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
+admin_write_read|qrcode_list|GET	idor-read-scoped	GET	/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-list	path		legacy	fwd-only	allow		
+admin_write_read|qrcode_list|own	idor-read-own	GET	/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-own	path		legacy	fwd-only	n/a		
+admin_write_read|xfile_list|GET	idor-read-scoped	GET	/file/assemble/control/file/list/{id}	x_file	r6-folder-list	r6-xfile-list	path		legacy	fwd-only	allow		
+admin_write_read|xfile_list|own	idor-read-own	GET	/file/assemble/control/file/list/{id}	x_file	r6-folder-own	r6-xfile-own	path		legacy	fwd-only	n/a		
+admin_write_read|processing_status|GET	idor-read	GET	/query/service/processing/status	x_query_processing	-	running	path		legacy	fwd-only	n/a		

@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { statusLabel } from '../../services/statusLabels'
 
 const P = readFileSync(resolve(import.meta.dirname, './attendance.vue'), 'utf8')
 const A_OPEN = '<view class="today-section" role="region" aria-label="今日打卡">'
@@ -53,14 +54,14 @@ describe('t50 R13 考勤页三分区契约', () => {
     expect(today).toContain('{{ preError }}')
     expect(today).toContain('labelOf(r.checkInType)')
     expect(today).toContain('fmtTime(r.createTime)')
-    expect(today).toMatch(/class="btn[^"]*ai-brand-fill"/)
+    expect(today).toContain('class="o2-cta-btn"')
     expect(today).toContain('@tap="applyLeave"')
   })
 
   it('③ 月度概览区真消费 statText 与错误态重试，禁位置拆分', () => {
     expect(overview).toContain('{{ statText() }}')
     expect(overview).toContain('{{ mineError }}')
-    expect(overview).toContain('@tap="loadMine()"')
+    expect(overview).toMatch(/@tap="loadMine\(\)"/)
     expect(overview).toContain('v-if="apiVersion"')
     expect(overview).not.toContain(".split(' · ')")
     expect(overview).not.toContain('parts[0]')
@@ -73,9 +74,17 @@ describe('t50 R13 考勤页三分区契约', () => {
     expect(details).toContain('暂无考勤明细')
     expect(details).toContain('v-for="d in myDetails"')
     expect(details).toContain("{{ d.date || '—' }}")
-    expect(details).toContain("{{ d.status || '正常' }}")
+    expect(details).toContain("{{ statusLabel(d.status) || '正常' }}")
     expect(details).not.toContain(".split(' · ')")
     expect(details).not.toContain('parts[')
+  })
+
+  it('④b 反证：明细状态必须经 statusLabel 中文化，直出英文原值即变红', () => {
+    // 模板回退成 {{ d.status || '正常' }}（英文原值直出）时，负向断言立即失败。
+    expect(details).not.toMatch(/\{\{\s*d\.status\s*\|\|/)
+    // statusLabel 若退化为原样返回，中文正向断言与 not.toBe 同时失败。
+    expect(statusLabel('normal')).toBe('正常')
+    expect(statusLabel('normal')).not.toBe('normal')
   })
 
   it('⑤ script 逐字零改：statText/loadMineSeq/调用链/fmtTime/labelOf 核心锚点保留', () => {

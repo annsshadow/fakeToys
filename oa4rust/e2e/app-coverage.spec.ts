@@ -21,66 +21,44 @@ test.describe('App coverage', () => {
 
   test.beforeAll(async ({ request }) => {
     try {
-      const response = await request.get('/login', { failOnStatusCode: false })
+      // 子路径部署下必须用相对路径（baseURL=https://<host>/oa4rust/）；'/login' 会解析到站点根而恒 404。
+      const response = await request.get('login', { failOnStatusCode: false })
       backendAvailable = response.status() !== 404
     } catch {
       backendAvailable = false
     }
   })
 
-  const testRoutes = [
-    // Dashboard and home
-    '/app/dashboard',
-    '/app',
-
-    // Organization
-    '/app/org',
-
-    // Workflow
-    '/app/process',
-    '/process',
-
-    // Communication
-    '/app/im',
-
-    // User management
-    '/app/personal',
-
-    // Settings
-    '/app/settings',
-
-    // Calendar
-    '/app/calendar',
-
-    // File manager
-    '/app/file',
-
-    // BBS
-    '/app/bbs',
-
-    // Meeting
-    '/app/meeting',
-
-    // Attendance
-    '/app/attendance',
-
-    // Query
-    '/app/query',
-
-    // Portal
-    '/app/portal',
-
-    // Search
-    '/app/search',
+  // 六域 IA 权威路由（main.ts）。已裁撤页面保留 skip 以便追溯，禁止改成任意别名蒙混。
+  const testRoutes: { legacy: string; current: string | null; reason?: string }[] = [
+    { legacy: '/app/dashboard', current: 'workbench/today' },
+    { legacy: '/app', current: './' },
+    { legacy: '/app/org', current: 'org/directory' },
+    { legacy: '/app/process', current: null, reason: '现行桌面端无工作流运行页（/process 已裁撤）' },
+    { legacy: '/process', current: null, reason: '现行桌面端无工作流运行页（/process 已裁撤）' },
+    { legacy: '/app/im', current: 'workbench/messages' },
+    { legacy: '/app/personal', current: 'personal' },
+    { legacy: '/app/settings', current: 'admin/settings' },
+    { legacy: '/app/calendar', current: 'calendar' },
+    { legacy: '/app/file', current: 'content/files' },
+    { legacy: '/app/bbs', current: null, reason: '现行桌面端无 BBS/论坛页（/bbs 已裁撤）' },
+    { legacy: '/app/meeting', current: null, reason: '现行桌面端无会议管理页（会议能力仅存于日历）' },
+    { legacy: '/app/attendance', current: 'attendance' },
+    { legacy: '/app/query', current: null, reason: '现行桌面端无查询页（/query 已裁撤）' },
+    { legacy: '/app/portal', current: null, reason: '现行桌面端无门户页（/portal 已裁撤）' },
+    { legacy: '/app/search', current: 'content/search' },
   ]
 
   for (const route of testRoutes) {
-    test(`${route} page loads`, async ({ page }) => {
+    test(`${route.legacy} page loads`, async ({ page }) => {
       if (!backendAvailable) {
-        test.skip()
+        test.skip(true, '测试服不可达：BASE_URL 下登录页返回 404')
+      }
+      if (!route.current) {
+        test.skip(true, route.reason ?? '现行桌面端无对应路由')
       }
 
-      await page.goto(route)
+      await page.goto(route.current)
       // Basic check - page should load without 500 errors
       await expect(page.locator('body')).toBeVisible({ timeout: 5000 })
     })
@@ -88,7 +66,7 @@ test.describe('App coverage', () => {
 
   test('main.ts executes - router initializes', async ({ page }) => {
     if (!backendAvailable) {
-      test.skip()
+      test.skip(true, '测试服不可达：BASE_URL 下登录页返回 404')
     }
 
     // This test verifies that main.ts executes by checking:
@@ -96,7 +74,7 @@ test.describe('App coverage', () => {
     // 2. Navigation guards are active
     // 3. App shell is rendered
 
-    await page.goto('/login')
+    await page.goto('login')
 
     // Check that login form exists (proves Vue app initialized)
     await expect(page.locator('body')).toBeVisible()
@@ -108,10 +86,10 @@ test.describe('App coverage', () => {
 
   test('main.ts - i18n loaded', async ({ page }) => {
     if (!backendAvailable) {
-      test.skip()
+      test.skip(true, '测试服不可达：BASE_URL 下登录页返回 404')
     }
 
-    await page.goto('/login')
+    await page.goto('login')
 
     // Check for Chinese text (proves i18n loaded)
     const hasChinese = await page.locator('text=登录').count()
@@ -120,28 +98,28 @@ test.describe('App coverage', () => {
 
   test('main.ts - routes configured', async ({ page }) => {
     if (!backendAvailable) {
-      test.skip()
+      test.skip(true, '测试服不可达：BASE_URL 下登录页返回 404')
     }
 
     // Verify router is working by checking URL navigation
-    await page.goto('/app/dashboard')
+    await page.goto('workbench/today')
 
-    // Should be on dashboard route
-    await expect(page).toHaveURL(/\/app\/dashboard/)
+    // 已注册路由被守卫重定向到登录页并保留 redirect；未注册路径由 catch-all 直接送回 /login（无 redirect）
+    await expect(page).toHaveURL(/\/login\?redirect=/)
   })
 
   test('main.ts - auth guard working', async ({ page }) => {
     if (!backendAvailable) {
-      test.skip()
+      test.skip(true, '测试服不可达：BASE_URL 下登录页返回 404')
     }
 
     // Try to access protected route without auth
-    await page.goto('/app/dashboard', { waitUntil: 'networkidle' })
+    await page.goto('workbench/today', { waitUntil: 'networkidle' })
 
     // Should redirect to login if not authenticated
     // Or stay on page if already authenticated
     const currentUrl = page.url()
-    expect(currentUrl).toMatch(/\/(login|app\/dashboard)/)
+    expect(currentUrl).toMatch(/\/(login|workbench\/today)/)
   })
 })
 
@@ -181,7 +159,7 @@ test.describe('main.ts source coverage', () => {
     expect(source).toContain('createRouter')
     expect(source).toContain('createWebHistory')
     expect(source).toContain('/login')
-    expect(source).toContain('/app')
+    expect(source).toContain("path: '/workbench/today'")
   })
 
   test('Has authentication guard', () => {
@@ -224,6 +202,7 @@ test.describe('main.ts source coverage', () => {
   test('Has route count verification', () => {
     const routeMatches = source.match(/name: '/g)
     expect(routeMatches).not.toBeNull()
-    expect(routeMatches!.length).toBeGreaterThanOrEqual(80)
+    // 六域 IA 收敛后路由表即唯一权威路径集（当前 32 个命名路由），阈值防止路由表被整体删空。
+    expect(routeMatches!.length).toBeGreaterThanOrEqual(30)
   })
 })

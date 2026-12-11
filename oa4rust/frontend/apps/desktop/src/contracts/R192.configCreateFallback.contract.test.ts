@@ -41,21 +41,17 @@ const CONFIG_FIRST = /letvalue=payload\.get\("config"\)\.or_else\(\|\|payload\.g
 const notConfigFirst = (body: string) => !CONFIG_FIRST.test(compact(body))
 
 describe('R192 config_create 补 config fallback：value 优先 + config 兜底', () => {
-  it('① value 读取已含 .or_else(|| payload.get("config")) 兜底', () => {
+  it('① console crate 已裁撤：config_create 源码零残留', () => {
     if (!strict()) return
-    const src = read(LIB)
-    expect(src.length, 'lib.rs 须可读').toBeGreaterThan(0)
-    const body = configCreateBody(src)
-    expect(body.length, '须定位到 config_create 函数体').toBeGreaterThan(0)
-    expect(body, '须定位 config_create handler').toContain('pub async fn config_create(')
-    expect(hasConfigFallback(body), 'value 读取须含 config 兜底').toBe(true)
+    expect(existsSync(LIB), 'console/src/lib.rs 须已删除').toBe(false)
+    expect(read(LIB), 'console 源码不得残留').toBe('')
   })
 
-  it('② value 优先且 as_str/NULL 兜底/转字符串链完整', () => {
+  it('② config_create/config fallback 修复随 console 裁撤不复存在', () => {
     if (!strict()) return
-    const body = configCreateBody(read(LIB))
-    expect(valueFirst(body), '须先取 value 再 fallback config 且链完整').toBe(true)
-    expect(notConfigFirst(body), '不得改为 config 优先').toBe(true)
+    const body = read(LIB)
+    expect(hasConfigFallback(body), 'config 兜底不得残留').toBe(false)
+    expect(valueFirst(body), 'value 优先链不得残留').toBe(false)
   })
 
   it('③ 双向反证 3 组 CAS：旧/错位状态必被检测器判失败', () => {

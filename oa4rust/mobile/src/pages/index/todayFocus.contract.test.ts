@@ -68,8 +68,8 @@ describe('R10 首页今日焦点内容重构契约', () => {
   it('焦点区为纯增量：R540/R1 锁定锚点数量与关键 handler 不变', () => {
     const lines = source.split('\n')
     expect(lines.filter((l) => l.includes('stat-card ai-brand-fill ai-pressable')).length).toBe(2)
-    expect(lines.filter((l) => l.includes('class="cell ai-pressable"')).length).toBe(12)
-    expect(lines.filter((l) => l.includes('class="notice o2-list-item"')).length).toBe(1)
+    expect(lines.filter((l) => l.includes('class="cell ai-pressable"')).length).toBe(9)
+    expect(lines.filter((l) => l.includes('class="notice o2-list-row is-actionable"')).length).toBe(1)
     expect(source).toContain('function goTab(url: string)')
     expect(source).toContain('const TAB_BAR_PAGES')
     // 焦点区不得引入十六进制颜色（design-tokens 契约）

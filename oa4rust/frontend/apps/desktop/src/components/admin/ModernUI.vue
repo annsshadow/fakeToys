@@ -1,13 +1,13 @@
 <!-- Copyright (C) 2026 annsshadow -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
-  <div class="modern-page ai-page-b5 ai-b5-surface">
+  <div class="page-shell page-shell o2-card">
     <slot />
   </div>
 </template>
 <style scoped>
-.ai-b5-surface {
-  background: var(--ai-gradient-surface);
-  border-radius: var(--ai-radius-lg, 12px);
+.o2-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
 }
 </style>

@@ -186,6 +186,13 @@ describe('method, body, header, and timeout semantics', () => {
     expect(uni.requests[2].method).toBe('PUT')
   })
 
+  it('deleteWithBody sends a JSON body for DELETE write routes', async () => {
+    uni.respondRequest((o) => uni.ok(o, undefined))
+    await mapi.deleteWithBody('/org/team/members', { personList: ['p-1'] })
+    expect(uni.requests[0].method).toBe('DELETE')
+    expect(uni.requests[0].data).toEqual({ personList: ['p-1'] })
+  })
+
   it('null body is sent as no data (POST logout 等端点依赖此行为)', async () => {
     uni.respondRequest((o) => uni.ok(o, undefined))
     await mapi.post('/x', null)

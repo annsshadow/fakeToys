@@ -25,7 +25,7 @@
   --surface-2: var(--color-surface-2);
   --ink: var(--color-ink);
   --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  --ink-muted: #5b6673;
   --hairline: rgb(15 23 42 / 8%);
   --brand: var(--color-brand);
   --brand-strong: var(--color-brand-strong);
@@ -76,6 +76,30 @@ html.dark,
 }
 
 @layer base {
+  .page-shell {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--spacing-page);
+    box-sizing: border-box;
+  }
+  .o2-card { padding: var(--space-5); min-width: 0; }
+  .o2-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+  .o2-table { width: 100%; border-collapse: collapse; }
+  .o2-table th, .o2-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; }
+  .o2-table th { color: var(--ink-secondary); font-weight: var(--font-weight-semibold); font-size: var(--font-size-xs); white-space: nowrap; }
+  .o2-table tbody tr:hover { background: var(--surface-2); }
+  .o2-list { list-style: none; margin: 0; padding: 0; }
+  .o2-list-row { min-height: 44px; display: flex; align-items: center; }
+  .o2-row-main { min-width: 0; flex: 1; }
+  .o2-row-title { min-height: 44px; }
+  .o2-kv { display: grid; grid-template-columns: minmax(72px, 96px) minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; }
+  .o2-kv dt { color: var(--ink-secondary); }
+  .o2-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .o2-drawer-backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 20; }
+  .o2-drawer-close { position: absolute; right: var(--space-4); top: var(--space-4); min-width: 44px; min-height: 44px; border: 1px solid var(--hairline); border-radius: var(--radius-full); background: var(--surface); color: var(--ink-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
+  .o2-drawer-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(480px, 100vw); z-index: 21; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); box-sizing: border-box; background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-elev-3); overflow-y: auto; animation: o2-drawer-in var(--duration-normal) var(--ease-out); }
+  @keyframes o2-drawer-in { from { transform: translateX(16px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
   body {
     margin: 0;
     background: var(--canvas);
@@ -96,6 +120,165 @@ html.dark,
   .o2-brand { color: var(--brand); }
   .o2-hairline { border-color: var(--hairline); }
 }
+
+/* ==========================================================================
+   共享展示原语（单一来源）
+   下列类此前被多个列表型视图引用却从未定义，浏览器里没有对应规则，
+   列表因此退化为裸文字流——这是「改了多轮仍不统一」的结构性根因。
+   任何视图都不得再各自重写这些规则，只能消费。
+   ========================================================================== */
+/* 卡片标题基线：未单独声明标题样式的视图自动继承，避免各页 h2 字号/间距漂移 */
+.o2-card > h2 { margin: 0 0 var(--space-3); color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.o2-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.o2-panel-head h2 { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); color: var(--ink); }
+.o2-panel-head__meta { color: var(--ink-muted); font-size: var(--font-size-xs); }
+/* 统一页头排版：各视图只保留布局，不再各自重写标题字体/色值/阴影 */
+.view-header h1 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-shadow: none; }
+.view-header .subtitle { margin: var(--space-1) 0 0; color: var(--ink-secondary); font-size: var(--font-size-sm); font-family: inherit; }
+
+/* 列表型表格：ul/li 承载表格语义（可访问性优于 div 网格），视觉与 .o2-table 对齐 */
+.o2-table-head { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-4); background: var(--surface-2); border-bottom: 1px solid var(--hairline); border-radius: var(--radius-md) var(--radius-md) 0 0; color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: .04em; }
+.o2-table-row { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--hairline); transition: background var(--duration-fast) var(--ease-out); }
+.o2-table-row:last-child { border-bottom: 0; }
+.o2-table-row:hover { background: var(--surface-2); }
+.o2-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-secondary); font-size: var(--font-size-sm); }
+.o2-cell-key { display: none; color: var(--ink-muted); font-size: var(--font-size-xs); }
+.o2-row-lead { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.o2-row-lead .o2-cell-strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o2-row-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); min-width: 0; }
+.o2-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--brand-soft); color: var(--brand); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-transform: uppercase; }
+
+/* 统一检索条：输入 / 下拉 / 按钮同一基线同一高度，按钮保持胶囊 */
+.o2-searchbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface-2); }
+.o2-searchbar__field { display: flex; flex: 1 1 200px; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.o2-searchbar__label { color: var(--ink-muted); font-size: var(--font-size-xs); }
+.o2-searchbar input, .o2-searchbar select { box-sizing: border-box; width: 100%; min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); }
+.o2-searchbar input:focus-visible, .o2-searchbar select:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+.o2-searchbar .o2-btn { min-height: 36px; }
+.o2-searchbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); align-self: flex-end; }
+.o2-pill { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--radius-full); background: var(--surface-2); color: var(--ink-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); line-height: 18px; white-space: nowrap; }
+.o2-pill--danger { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.o2-pill--success { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+/* 详情 / 信息页共享原语：此前被多个视图引用却零定义，页面因此退化为裸文字流 */
+.detail-hero { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.detail-hero h1 { margin: 0; color: var(--ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: -0.01em; }
+.detail-hero p { margin: var(--space-1) 0 0; color: var(--ink-secondary); font-size: var(--font-size-sm); }
+.detail-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.detail-section h2 { margin: 0; color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.detail-section h3 { margin: var(--space-2) 0 0; color: var(--ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.section-title { margin: 0 0 var(--space-3); color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.detail-panel { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.list-panel { margin-bottom: var(--space-3); min-width: 0; }
+
+/* 状态块：提示 / 错误统一留白；错误态极淡错误底色 + 语义错误色，暗色下仍可读 */
+.state { margin: 0; padding: var(--space-3) var(--space-4); color: var(--ink-secondary); font-size: var(--font-size-sm); }
+.error-state { padding: var(--space-3) var(--space-4); border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-error) 8%, transparent); color: var(--color-error); font-size: var(--font-size-sm); }
+.error-state .o2-btn { margin-left: var(--space-2); }
+
+/* 键值两列：dt 定宽弱化、dd 强调，行间 hairline；窄屏单列堆叠 */
+.kv { display: grid; grid-template-columns: minmax(96px, 140px) minmax(0, 1fr); margin: 0; border-top: 1px solid var(--hairline); }
+.kv dt, .kv dd { margin: 0; min-width: 0; padding: var(--space-2) 0; border-bottom: 1px solid var(--hairline); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.kv dt { color: var(--ink-muted); }
+.kv dd { color: var(--ink); font-weight: var(--font-weight-medium); }
+
+/* 表单字段与操作行 */
+.form-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.form-field > span { color: var(--ink-secondary); font-size: var(--font-size-xs); }
+.form-field input, .form-field textarea { min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--font-size-sm); }
+.form-field input:focus-visible, .form-field textarea:focus-visible { border-color: var(--brand); outline: 2px solid var(--brand-soft); outline-offset: 1px; }
+.opinion-label { color: var(--ink-secondary); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
+.action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* 列表基线：附件与流转记录 */
+.detail-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.detail-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--hairline); color: var(--ink-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.detail-list a { color: var(--brand); text-decoration: none; }
+.detail-list a:hover { text-decoration: underline; }
+.no-link { color: var(--ink-muted); }
+.flow-log { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--hairline); list-style: none; }
+.flow-log li { position: relative; color: var(--ink-secondary); font-size: var(--font-size-sm); }
+.flow-log li::before { content: ''; position: absolute; top: 0.55em; left: calc(-1 * var(--space-4) - 5px); width: 8px; height: 8px; border: 1px solid var(--brand); border-radius: var(--radius-full); background: var(--brand-soft); }
+
+/* 说明性注释：淡底细边，弱化但可读 */
+.data-note, .domain-note { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-secondary); font-size: var(--font-size-sm); }
+
+/* 内容详情页：ContentDetailView 只消费，不在视图内重复布局 */
+.content-detail-body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.summary-section, .body-section, .actions-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.actions-section .o2-btn { align-self: flex-start; }
+.detail-content { color: var(--ink-secondary); font-size: var(--font-size-sm); line-height: 1.7; overflow-wrap: anywhere; }
+
+/* 无障碍隐藏 */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 720px) {
+  .kv { grid-template-columns: minmax(0, 1fr); }
+  .kv dt { padding-bottom: 0; border-bottom: 0; }
+  .kv dd { padding-top: 0; }
+}
+@media (max-width: 720px) {
+  .o2-table-head { display: none; }
+  .o2-table-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .o2-cell { white-space: normal; overflow: visible; }
+  .o2-cell-key { display: block; margin-bottom: 2px; }
+  .o2-searchbar__field { flex-basis: 100%; }
+}
+@media (max-width: 1040px) {
+  .page-shell { padding: var(--space-4); }
+  .o2-card { padding: var(--space-4); }
+}
+@media (max-width: 720px) {
+  .page-shell { padding: var(--space-3); }
+  .o2-drawer-panel { width: 100vw; padding: var(--space-4); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===== 品牌实心底上的前景色（t28 / R490） =====
+   下列视图与共享组件把品牌实心控件的前景写死为 #fff。暗色主题的品牌色是浅靛
+   (#818cf8)，白字实测 2.98:1（< 4.5:1）。这些文件不在本任务可改范围内，故在此
+   以主题前缀规则覆盖为 --on-brand（暗 #0b1020 / 亮 #ffffff）；文件释放后应把
+   color 内联回各自的 <style> 段。 */
+[data-theme="dark"] .user-avatar-default,
+[data-theme="dark"] .page-shell .today-btn,
+[data-theme="dark"] .page-shell .cll-tab.on,
+[data-theme="dark"] .page-shell .cal-create-entry,
+[data-theme="dark"] .page-shell .eb-primary,
+[data-theme="dark"] .btn.primary,
+[data-theme="dark"] .btn-danger,
+[data-theme="dark"] .empty-cta,
+[data-theme="dark"] .btn-del:hover {
+  /* !important：这些视图的 scoped 选择器可达 (0,4,0)，覆盖层无法靠同等特异性稳定胜出。 */
+  color: var(--on-brand) !important;
+}
+
+/* 出勤「删除」：错误文字色叠在同色 glow 底上实测 4.49:1，略降底色浓度以达标。 */
+[data-theme="dark"] .cfg-del {
+  background: rgba(239, 68, 68, 0.16) !important;
+}
+
+/* ===== 回收站主按钮前景色（t56 / R501） =====
+   亮色下 RecycleApp 的「刷新列表」.btn-primary 前景写死 #000，叠在品牌实心底
+   #4f46e5 上实测 3.34:1（< 4.5:1）。RecycleApp.vue 的 <style scoped> 被 R97 做
+   SHA 校验、.btn-primary 原行被 R474 逐字锁定，一个字节都不能动，故在此以主题
+   前缀覆盖为 --on-brand（亮 #ffffff = 6.29:1）。暗色下原 #000 在 #818cf8 上为
+   7.03:1，已达标，不覆盖以免反而降低。 */
+[data-theme="light"] [data-testid="recycle-business-view"] .btn-primary {
+  color: var(--on-brand);
+}
+
+/* ===== 视觉节奏统一（t133 / R525） =====
+   背景：卡片基准内边距是 var(--space-5)（见上方 @layer base 的 .o2-card），但各视图的
+   scoped 规则把它压成 12/16/20/32px 并存；表格单元格也被 ui 主题与视图规则改成 12px 16px。
+   上述视图大多不在本任务可改范围，故在此用覆盖层收敛：
+   - .o2-card 默认 24px；密集的列表行 / 检索条 / 回收站表格行用 16px（内容密度例外）；
+   - ≤1040px 一律 16px，与既有响应式规则保持同一档；
+   - 表格单元格统一 8px 12px 纵向节奏 + 1.5 行高，不用 height 钉行高。 */
+.o2-card { padding: var(--space-5) !important; }
+.o2-card.o2-list-row,
+.o2-card.o2-searchbar,
+.o2-card.table-row { padding: var(--space-4) !important; }
+.o2-table th, .o2-table td { padding: var(--space-2) var(--space-3) !important; line-height: 1.5; }
+@media (max-width: 1040px) {
+  .o2-card { padding: var(--space-4) !important; }
 }

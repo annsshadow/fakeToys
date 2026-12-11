@@ -79,7 +79,7 @@ describe('t72 R18 内容页三分区契约', () => {
       `const rows = ref`, `const attachRows = ref`,
       `filesView = computed`, `attachView = computed`,
       `async function load()`,
-      `fileApi.fileList(unique)`, `fileApi.attachmentList(unique)`,
+      `fileApi.fileList(myFolder())`, `fileApi.attachmentList(unique)`,
       `async function downloadAndOpen(row: Record<string, unknown>)`,
       `async function downloadAttachment(row: Record<string, unknown>)`,
       `async function doUpload(filePath: string, fileName: string): Promise<void>`,
@@ -93,8 +93,8 @@ describe('t72 R18 内容页三分区契约', () => {
     expect(P).toContain(`class="page ai-surface-gradient"`)
     expect((P.match(/ai-skeleton-list/g) ?? []).length).toBeGreaterThanOrEqual(3)
     expect((P.match(/<button[^>]*>/g) ?? []).length).toBe(5)
-    expect(P).toContain(`class="empty-guide ai-brand-fill"`)
-    expect(P).toContain(`empty-guide-link`)
+    expect(P).toContain(`class="o2-empty-guide"`)
+    expect(P).toContain(`class="o2-cta-link"`)
     expect(P).toContain(`📎`)
     expect(P).toContain(`📄`)
     expect(P).not.toMatch(/#[0-9a-fA-F]{6}\b/)

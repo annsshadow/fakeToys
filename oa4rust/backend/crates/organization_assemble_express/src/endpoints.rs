@@ -3,7 +3,7 @@
 
 //! plan002 U2: organization_assemble_express endpoint completion.
 //!
-//! Aligns with o2server `x_organization_assemble_express` (132 endpoints) for the
+//! Aligns with the organization_assemble_express contract (132 endpoints) for the
 //! high-value person/unit/identity/group/role/unitduty batch query endpoints.
 //! Conventions follow crates/express/src/batch_query.rs precedent:
 //! - no auth gate (intranet direct-call contract, do not add auth)
@@ -22,7 +22,7 @@ use shared::{error::AppError, response::ActionResult};
 pub const ID_COUNT_LIMIT: usize = 100;
 
 /// Extract a string-array field from the request body
-/// (loose equivalent of the o2server Wi xxxList Gson contract).
+/// (loose equivalent of the Wi xxxList Gson contract).
 pub fn string_list(body: &Value, key: &str) -> Vec<String> {
     body.get(key)
         .and_then(|v| v.as_array())
@@ -64,7 +64,7 @@ pub(crate) fn count_data(count: usize, data: Vec<Value>) -> Value {
     ]))
 }
 
-/// o2server 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
+/// 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
 pub(crate) fn ok_legacy_list(
     count: usize,
     data: Vec<Value>,
@@ -83,7 +83,7 @@ pub(crate) fn named_list(key: &str, items: &[String]) -> Value {
     )]))
 }
 
-/// o2server WrapBoolean Wo 序列化形态：{"value": true|false}。
+/// WrapBoolean Wo 序列化形态：{"value": true|false}。
 pub(crate) fn wrap_bool(v: bool) -> Value {
     Value::Object(serde_json::Map::from_iter([(
         "value".to_string(),
@@ -99,7 +99,7 @@ pub(crate) fn string_field(body: &Value, key: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-/// 布尔字段，默认 default（o2server BooleanUtils.isNotFalse / isNotTrue 语义的 loose 版）。
+/// 布尔字段，默认 default（BooleanUtils.isNotFalse / isNotTrue 语义的 loose 版）。
 pub(crate) fn bool_field(body: &Value, key: &str, default: bool) -> bool {
     body.get(key).and_then(|v| v.as_bool()).unwrap_or(default)
 }
@@ -217,7 +217,7 @@ pub(crate) async fn resolve_person_ids(
 }
 
 /// GET /person/auth/info/{flag}
-/// Person plus identity/group/role lists (o2server ActionGetAuthInfo).
+/// Person plus identity/group/role lists (ActionGetAuthInfo).
 pub async fn person_auth_info_flag(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
@@ -300,7 +300,7 @@ pub async fn person_nick_name_flag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match rows.first() {
-        // W12 收敛：对齐 o2server ActionGetNickName——查无 person 时回退 value=flag
+        // W12 收敛：对齐 ActionGetNickName 契约——查无 person 时回退 value=flag
         // （Wo extends WrapString，恒有 value 键）
         None => {
             let mut map = serde_json::Map::new();
@@ -308,7 +308,7 @@ pub async fn person_nick_name_flag(
             ok_json(Value::Object(map))
         }
         Some(row) => {
-            // W12 收敛：对齐 o2server ActionNickName 信封——value 键恒在（昵称缺省取 name）
+            // W12 收敛：对齐 ActionNickName 信封——value 键恒在（昵称缺省取 name）
             let name = row.get::<_, Option<String>>("name").unwrap_or_default();
             let mut map = serde_json::Map::new();
             map.insert("value".to_string(), Value::String(name));
@@ -317,7 +317,7 @@ pub async fn person_nick_name_flag(
     }
 }
 
-/// GET /person/mobile/{flag}: explicit single PII lookup (o2server ActionGetMobile).
+/// GET /person/mobile/{flag}: explicit single PII lookup (ActionGetMobile).
 pub async fn person_mobile_flag(
     pool: Extension<Pool>,
     Path(flag): Path<String>,
@@ -338,14 +338,20 @@ pub async fn person_mobile_flag(
 
 async fn person_batch(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: Value,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
     let flags = string_list(&body, "personList");
     capped(&flags)?;
+    // includePii 是 PII 面开关：无会话一律 401。/person/list 本身仍匿名可达，
+    // 但匿名只能拿到 id/name/unit_id（person_cols(false)）。
+    let pii = include_pii(&body);
+    if pii && session.is_none() {
+        return Err(AppError::Unauthorized);
+    }
     if flags.is_empty() {
         return ok_legacy_list(0, vec![]);
     }
-    let pii = include_pii(&body);
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -362,21 +368,23 @@ async fn person_batch(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /person/list: batch person flag lookup (o2server ActionList).
+/// POST /person/list: batch person flag lookup (ActionList).
 pub async fn person_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
-    person_batch(pool, body).await
+    person_batch(pool, session, body).await
 }
 
-/// POST /person/list/object: batch person objects (o2server ActionListObject);
+/// POST /person/list/object: batch person objects (ActionListObject);
 /// mobile/email excluded by default, enabled explicitly via includePii=true.
 pub async fn person_list_object(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
-    person_batch(pool, body).await
+    person_batch(pool, session, body).await
 }
 
 /// GET /person/list/all: all person ids (PII-free).
@@ -588,7 +596,7 @@ async fn identity_batch(
     ok_legacy_list(data.len(), data)
 }
 
-/// POST /identity/list: batch identity lookup (o2server IdentityAction#list).
+/// POST /identity/list: batch identity lookup (IdentityAction#list).
 pub async fn identity_list(
     pool: Extension<Pool>,
     Json(body): Json<Value>,

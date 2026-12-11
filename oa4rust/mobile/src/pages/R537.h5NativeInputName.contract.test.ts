@@ -16,7 +16,6 @@ const src = resolve(import.meta.dirname, '..')
 const read = (rel: string): string => readFileSync(resolve(src, rel), 'utf8')
 const main = read('main.ts')
 const cal = read('pages/calendar/calendar.vue')
-const bbs = read('pages/bbs/new.vue')
 
 function lineWith(source: string, needle: string): string {
   const line = source.split('\n').find((l) => l.includes(needle))
@@ -58,16 +57,13 @@ describe('R537 H5 原生控件可访问名透传契约', () => {
   })
 
   // ===== 守卫：t35 宿主层 label 来源保留 + 业务零改（真父亦须通过） =====
-  it('t35 宿主层 aria-label 保留作透传 label 来源（9 处）', () => {
+  it('t35 宿主层 aria-label 保留作透传 label 来源（6 处）', () => {
     expect(lineWith(cal, 'v-model="newCalendarName"')).toContain('aria-label="日历名称"')
     expect(block(cal, ':range="calendars"', '</picker>')).toContain('aria-label="日历选择"')
     expect(lineWith(cal, 'v-model="form.title"')).toContain('aria-label="事件标题"')
     expect(lineWith(cal, 'v-model="form.startTime"')).toContain('aria-label="开始时间"')
     expect(lineWith(cal, 'v-model="form.endTime"')).toContain('aria-label="结束时间"')
     expect(lineWith(cal, 'v-model="form.location"')).toContain('aria-label="地点"')
-    expect(lineWith(bbs, ':range="forums.map')).toContain('aria-label="版块"')
-    expect(lineWith(bbs, 'v-model="title"')).toContain('aria-label="标题"')
-    expect(lineWith(bbs, 'v-model="content"')).toContain('aria-label="内容"')
   })
 
   it('main.ts 原有业务逐字保留（pinia/SSR/errorHandler/unhandledrejection）', () => {
@@ -101,17 +97,9 @@ describe('R537 H5 原生控件可访问名透传契约', () => {
     expect(picker).toContain('form.calendarId = String(c.id')
   })
 
-  it('发帖页与业务 handler 零改（仅 main.ts 增强器新增）', () => {
-    expect(lineWith(bbs, 'v-model="title"')).toContain('maxlength="100"')
-    expect(lineWith(bbs, 'v-model="title"')).toContain('placeholder="请输入标题"')
-    expect(lineWith(bbs, 'v-model="content"')).toContain('placeholder="请输入内容"')
-    expect(lineWith(bbs, ':range="forums.map')).toContain('@change="onForumChange"')
-    expect(bbs).toContain('@tap="submit"')
+  it('日历业务 handler 零改（仅 main.ts 增强器新增）', () => {
     expect(cal).toContain('async function submitCalendar(')
     expect(cal).toContain('async function submitEvent(')
     expect(cal).toContain('calendarApi.create')
-    expect(bbs).toContain('const canSubmit = () =>')
-    expect(bbs).toContain('function onForumChange(')
-    expect(bbs).toContain('topicCreate')
   })
 })

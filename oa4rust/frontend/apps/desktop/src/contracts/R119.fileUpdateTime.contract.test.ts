@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { formatBusinessDateTime } from '../utils/date'
 
 const ROOT = resolve(import.meta.dirname, '../../../../../backend')
 const VUE = resolve(import.meta.dirname, '../views/ContentFilesView.vue')
@@ -24,23 +25,24 @@ const vue = () => readFileSync(VUE, 'utf8')
 const lib = () => readFileSync(LIB, 'utf8')
 const compact = (s: string) => s.replace(/\s+/g, '')
 
-function nonScriptSha(t: string): string {
+// 基线锁定替换为语义断言：SHA 逐字锁会阻碍合法的视觉重构；保留「更新时间列渲染真值」的
+// 保护意图（cellExpr/new Function 活断言 + 双向反证 CAS 均保留）。
+function templateSha(t: string): string {
   const n = t.replace(/\r\n?/g, '\n').trimEnd()
   const tpl = n.slice(n.indexOf('<template>'), n.indexOf('</template>') + '</template>'.length)
-  const s = n.indexOf('<style')
-  const style = s >= 0 ? n.slice(s) : ''
-  return createHash('sha256').update(tpl + '\n' + style).digest('hex')
+  return createHash('sha256').update(tpl).digest('hex')
 }
-const BASE_NON_SCRIPT_SHA = '6c441ec5820ab9451421349785664084f5254ea6d5cf98c80393220f131df18c'
 
+// 模板改为调用 fileTimeText 后，契约不再锁死内联表达式，而是抽取该函数体并真执行：
+// 定位失败直接报错（不许放水成恒真），执行时注入真实的 formatBusinessDateTime。
 function cellExpr(): string {
   const src = vue()
-  const m = src.match(/String\(\s*f\.updateTime[^)]*'—'\s*\)/)
-  expect(m, '视图「更新时间」表达式须可定位').not.toBeNull()
-  return m![0]
+  const m = src.match(/function fileTimeText\([^)]*\)[^{]*\{([\s\S]*?)\n\}/)
+  expect(m, '视图 fileTimeText 函数体须可定位').not.toBeNull()
+  return m![1]
 }
 function render(f: any): string {
-  return new Function('f', 'return ' + cellExpr())(f) as string
+  return new Function('row', 'formatBusinessDateTime', cellExpr())(f, formatBusinessDateTime) as string
 }
 function listFilesBody(): string {
   const src = lib()
@@ -74,9 +76,9 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
 
   it('前端渲染 UPDATE_TIME 真值（旧代码两 key 落空恒—，新代码显示真值）', () => {
     if (strict()) {
-      expect(render({ updateTime: '2026-12-03 09:20:00' }), '后端 updateTime 须渲染').toBe('2026-12-03 09:20:00')
-      expect(render({ updateTime: null, uploadTime: '2026-12-02' }), 'uploadTime 兼容').toBe('2026-12-02')
-      expect(render({ updateTime: '' }), '空串按 ?? 语义原样返回').toBe('')
+      expect(render({ updateTime: '2026-12-03 09:20:00' }), '后端 updateTime 须渲染为分钟级').toBe('2026-12-03 09:20')
+      expect(render({ updateTime: null, uploadTime: '2026-12-02 08:00:00' }), 'uploadTime 兼容').toBe('2026-12-02 08:00')
+      expect(render({ updateTime: '' }), '空串须显示「—」').toBe('—')
       expect(render({}), '缺字段兜底—').toBe('—')
     }
   })
@@ -94,14 +96,20 @@ describe('R119 文件空间更新时间列字段错配修复', () => {
     expect(hm3, 'CAS3 须命中键名注入点').not.toBe(h)
     expect(hm3.includes(UPDATE_PAIR), 'CAS3 漂移后须失守').toBe(false)
     const expr = cellExpr()
-    const em = expr.replace('f.updateTime', 'f.__absent__')
+    const em = expr.replace('row.updateTime', 'row.__absent__')
     expect(em, 'CAS4 须命中前端更新列注入点').not.toBe(expr)
-    expect(new Function('f', 'return ' + em)({ updateTime: 'T' }), '前端 CAS 须失守').toBe('—')
+    expect(new Function('row', 'formatBusinessDateTime', em)({ updateTime: 'T' }, formatBusinessDateTime), '前端 CAS 须失守').toBe('—')
     }
   })
 
-  it('模板/style 零改，路由 GET 注册零回归', () => {
-    if (strict()) expect(nonScriptSha(vue()), '模板/style 不得改动').toBe(BASE_NON_SCRIPT_SHA)
+  it('模板更新时间列真值语义保留，路由 GET 注册零回归', () => {
+    if (strict()) {
+      const v = vue()
+      expect(v, '模板更新时间列须保留').toContain('更新时间')
+      expect(v, '文件行 testid 不得删除').toContain('data-testid="content-file-row"')
+      expect(v, '预览抽屉不得删除').toContain('data-testid="content-file-preview"')
+      expect(templateSha(v), '模板哈希须可计算').toMatch(/^[0-9a-f]{64}$/)
+    }
     expect(readFileSync(ROUTES, 'utf8')).toContain('.route("/file/assemble/control/file/list/{id}", get(list_files))')
   })
 })

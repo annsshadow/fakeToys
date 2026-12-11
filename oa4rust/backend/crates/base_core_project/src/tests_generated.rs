@@ -42,7 +42,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/cache/config/flush")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -70,7 +70,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/cache/commonscript/flush")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )

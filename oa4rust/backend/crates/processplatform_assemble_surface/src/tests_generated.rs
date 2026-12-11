@@ -10,6 +10,62 @@ mod tests {
     use tower::util::ServiceExt;
 
     #[tokio::test]
+    async fn test_designer_list_flows() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/assemble/designer/list/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "designer_list_flows route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_designer_get_flow() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/assemble/designer/get/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "designer_get_flow route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_get_surface() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -3768,7 +3824,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/draft/test-id")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -3782,6 +3838,34 @@ mod tests {
                 .await
                 .unwrap_or_default();
             assert!(!bytes.is_empty(), "draft_id route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_draft_id_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/assemble/surface/draft/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "draft_id_delete route should be registered"
+            );
         }
     }
 

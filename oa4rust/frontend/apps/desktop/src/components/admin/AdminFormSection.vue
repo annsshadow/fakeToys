@@ -3,9 +3,9 @@
 
 <!-- R298 表单分区卡片：标题 + 描述 + 默认插槽（表单项） -->
 <template>
-  <section class="admin-form-section glass-card ai-page-b5">
+  <section class="admin-form-section o2-card page-shell">
     <div class="admin-form-heading">
-      <h3 class="admin-form-title ai-gradient-text">{{ title }}</h3>
+      <h3 class="admin-form-title o2-brand">{{ title }}</h3>
       <p v-if="description" class="admin-form-description">{{ description }}</p>
     </div>
     <div class="admin-form-body">
@@ -22,30 +22,30 @@ defineProps<{
 </script>
 
 <style scoped>
-.admin-form-section.ai-page-b5 {
-  background: var(--ai-glass-bg);
-  border: 1px solid var(--ai-glass-border);
-  box-shadow: var(--ai-shadow-1);
-  border-radius: var(--ai-radius-lg, 12px);
+.admin-form-section.page-shell {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-elev-1);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
 }
 
-.admin-form-title.ai-gradient-text {
-  background: var(--ai-gradient-text);
+.admin-form-title.o2-brand {
+  background: var(--brand);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .admin-form-description {
   margin: var(--space-1) 0 0;
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
 }
 
 .admin-form-body {

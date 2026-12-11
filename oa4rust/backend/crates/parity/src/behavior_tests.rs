@@ -3,7 +3,7 @@
 
 // Hand-written behavior contract tests — 手工维护，非生成物。
 // Top 100 high-frequency routes with behavior contracts.
-// 路由/方法参考 docs/audits/o2server-parity-report.json，但本文件不由任何脚本产出；
+// 路由/方法参考 docs/audits/interface-alignment-report.json，但本文件不由任何脚本产出；
 // 修改后直接提交，生成的 route_exists 用例在 generated_tests.rs（另一个文件）。
 
 use tower::util::ServiceExt;
@@ -119,7 +119,7 @@ parity_test!(
 );
 
 // oauth/name/{provider} with an unconfigured provider correctly answers the
-// O2OA error envelope (400, no `data` field) — no offline provider can mint a
+// Error envelope (400, no `data` field) — no offline provider can mint a
 // token, so this sibling of oauth_4/5/7 asserts route existence only.
 parity_test!(
     crate: auth,
@@ -191,54 +191,6 @@ parity_test!(
     behavior: "route_exists",
     router_args: (shared::testing::test_pool(), shared::RateLimiter::new(), shared::SessionManager::new()),
     body: serde_json::json!({"credential":"test","password":"test"}).to_string(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/forum/list",
-    method: GET,
-    handler: list_forums,
-    test_name: parity_behavior__bbs_assemble_control__list_forums,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/reply/list/sub/test-id",
-    method: GET,
-    handler: reply_list_sub_id,
-    test_name: parity_behavior__bbs_assemble_control__reply_list_sub_id,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/section/list",
-    method: GET,
-    handler: list_control_sections,
-    test_name: parity_behavior__bbs_assemble_control__list_control_sections,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
-);
-
-parity_test!(
-    crate: bbs_assemble_control,
-    router_fn: router,
-    route: "/bbs/assemble/control/topic/list/forum/test-id",
-    method: GET,
-    handler: list_topics_by_forum,
-    test_name: parity_behavior__bbs_assemble_control__list_topics_by_forum,
-    behavior: "route_exists",
-    router_args: (shared::testing::test_pool()),
-    body: String::new(),
 );
 
 parity_test!(

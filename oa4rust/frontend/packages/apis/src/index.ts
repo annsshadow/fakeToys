@@ -6,7 +6,7 @@
  *
  * 端点路径以 oa4rust 后端实际注册的 axum 路由为准（各 crate 的 routes.rs /
  * u2_router.rs / lib.rs 中的 .route 注册）：有真实路由的方法已对齐；
- * 后端未实现的遗留 o2web 表面用 @dead 注释标出（调用将 404）。
+ * 后端未实现的遗留表面用 @dead 注释标出（调用将 404）。
  * 注意：桌面端视图实际直接经 @oa4rust/sdk 的 api 调字面路径，本包当前无视图消费方。
  */
 
@@ -50,7 +50,7 @@ export const authApi = {
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
     api.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
   logout: () => api.post('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
-  who: () => api.get<import('@oa4rust/sdk').O2User>('/authentication/who', { requireAuth: false }),
+  who: () => api.get<import('@oa4rust/sdk').OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => api.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
   captcha: () => api.get<{ image: string; id: string }>('/authentication/captcha', { requireAuth: false }),
   captchaSize: (w: number, h: number) =>
@@ -61,7 +61,7 @@ export const authApi = {
   sso: (data: unknown) => api.post('/authentication/sso', data),
   twoFactor: (data: unknown) => api.post('/authentication/two_factor', data),
   switchUser: (targetUnique: string) =>
-    api.post<{ data: import('@oa4rust/sdk').O2User }>('/authentication/switchuser', { targetUnique }),
+    api.post<{ data: import('@oa4rust/sdk').OAUser }>('/authentication/switchuser', { targetUnique }),
   groupList: () => api.get('/authentication/group/list'),
   roleList: () => api.get('/authentication/role/list'),
   unitList: () => api.get('/authentication/unit/list'),
@@ -78,14 +78,15 @@ export const orgApi = {
   groupList: (flag?: string, count?: number) =>
     api.get(`/organization/assemble/control/group/list/${flag || ''}/next/${count || 20}`),
   groupDetail: (flag: string) => api.get(`/organization/assemble/control/group/${flag}`),
-  /** @dead 后端未注册 group/{flag}/sub|sup 子/上级树（仅有 group/list/person/{p}/sup|sub 按人员族）。 */
-  groupSub: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sub/nested`),
-  /** @dead 后端未注册 group/{flag}/sup/nested。 */
-  groupSup: (flag: string) => api.get(`/organization/assemble/control/group/${flag}/sup/nested`),
+  // 后端实际注册的是 group/list/{flag}/sub|sup/nested（organization_assemble_control
+  // src/lib.rs:5516-5518）；旧路径 group/{flag}/... 从未注册，按真实契约纠正。
+  groupSub: (flag: string) => api.get(`/organization/assemble/control/group/list/${flag}/sub/nested`),
+  groupSup: (flag: string) => api.get(`/organization/assemble/control/group/list/${flag}/sup/nested`),
+  // t9 P0#3：后端 u2_router.rs 注册 PUT（POST 仅 mockputtopost 兼容别名），不得改回 POST。
   groupAddMember: (flag: string, data: unknown) =>
-    api.post(`/organization/assemble/control/group/${flag}/add/member`, data),
+    api.put(`/organization/assemble/control/group/${flag}/add/member`, data),
   groupDeleteMember: (flag: string, data: unknown) =>
-    api.post(`/organization/assemble/control/group/${flag}/delete/member`, data),
+    api.put(`/organization/assemble/control/group/${flag}/delete/member`, data),
 
   // 人员
   /**
@@ -96,7 +97,7 @@ export const orgApi = {
    * 这里不要套 `PagedResponse`——那是另一套字段名，读 `total` 会永远 undefined。
    */
   personList: (page: number, size: number, _keyword?: string) =>
-    api.post<{ count: number; page: number; size: number; data: import('@oa4rust/sdk').O2User[] }>(
+    api.post<{ count: number; page: number; size: number; data: import('@oa4rust/sdk').OAUser[] }>(
       `/organization/assemble/control/person/list/filter/${page}/size/${size}`,
       {},
     ),
@@ -112,13 +113,16 @@ export const orgApi = {
   // 搜索
   groupSearch: (keyword: string) =>
     api.get('/organization/assemble/control/group/list/like', { params: { keyword } }),
+  // 后端只注册 PUT/POST（u2_router.rs:54，handler 读 JSON body 的 key/name）；
+  // GET 会 405，故对齐为 PUT + body。
   personSearch: (keyword: string) =>
-    api.get('/organization/assemble/control/person/list/like', { params: { keyword } }),
+    api.put('/organization/assemble/control/person/list/like', { key: keyword }),
   identitySearch: (keyword: string) =>
     api.get('/organization/assemble/control/identity/list/like', { params: { keyword } }),
 
   // 导出
-  exportAll: () => api.post('/organization/assemble/control/export/export/all', null),
+  // t9 P0#3：后端 lib.rs 只注册 GET（export_export_all），POST 会 405。
+  exportAll: () => api.get('/organization/assemble/control/export/export/all'),
   exportResult: (flag: string) => api.get(`/organization/assemble/control/export/result/flag/${flag}`),
 
   // 授权
@@ -358,6 +362,7 @@ export const jpushApi = {
   templateUpdate: (id: string, data: unknown) => api.put(`/jpush/core/entity/template/${id}`, data),
   assembleDeviceList: (pushType: string) =>
     api.get(`/jpush_assemble_control/device/list/${encodeURIComponent(pushType)}`),
+  /** @dead P2 legacy：jpush_assemble_control/template/list 后端无对应路由，前端无消费方；勿用。 */
   assembleTemplateList: () => api.get('/jpush_assemble_control/template/list'),
   request: createRequest('/jpush/core/entity'),
 }
@@ -396,6 +401,7 @@ export const cacheApi = {
 
 /** 系统资源 */
 export const sysResourceApi = {
+  /** @dead P2 legacy：后端无 /sysresource 路由，前端无消费方；勿用。 */
   list: () => api.get('/sysresource/list'),
   request: createRequest('/sysresource'),
 }
@@ -408,18 +414,21 @@ export const logApi = {
 
 /** 控制台 */
 export const consoleApi = {
+  /** @dead P2 legacy：后端无 /console 路由，前端无消费方；勿用。 */
   list: () => api.get('/console/list'),
   request: createRequest('/console'),
 }
 
 /** 导出 */
 export const exportApi = {
+  /** @dead P2 legacy：后端无 /export/result/flag 路由；组织导出用 orgApi.exportResult（lib.rs:5502 已注册）。 */
   result: (flag: string) => api.get(`/export/result/flag/${flag}`),
   request: createRequest('/export'),
 }
 
 /** 导入 */
 export const importApi = {
+  /** @dead P2 legacy：后端无 /importmodel/id/{}/execute 路由；导入执行见 queryViewApi.importModelExecute。 */
   execute: (id: string) => api.post(`/importmodel/id/${id}/execute`, null),
   request: createRequest('/import'),
 }
@@ -434,6 +443,7 @@ export const attachmentApi = {
 
 /** 匿名访问 */
 export const anonymousApi = {
+  /** @dead P2 legacy：后端无 /anonymous/surface/appdict 路由，前端无消费方；勿用。 */
   surfaceAppdict: (flag: string) => api.get(`/anonymous/surface/appdict/${flag}`),
   request: createRequest('/anonymous'),
 }
@@ -622,6 +632,7 @@ export const calendarDeepApi = {
   setting: () => api.get('/calendar_assemble_control/setting'),
   settingUpdate: (data: unknown) => api.put('/calendar_assemble_control/setting', data),
   messageList: () => api.get('/calendar_assemble_control/message/list'),
+  messageCreate: (data: unknown) => api.post('/calendar_assemble_control/message', data),
   request: createRequest('/calendar_assemble_control'),
 }
 
@@ -1039,7 +1050,6 @@ export const attendanceControlApi = {
   attendancedetailX: (id: string) => api.get(`/attendance/assemble/control/attendancedetail/${id}`),
   attendanceemployeeconfig: () => api.get('/attendance/assemble/control/attendanceemployeeconfig'),
   attendanceemployeeconfigX: (id: string) => api.get(`/attendance/assemble/control/attendanceemployeeconfig/${id}`),
-  attendanceimportfileinfoX: (id: string) => api.get(`/attendance/assemble/control/attendanceimportfileinfo/${id}`),
   attendanceschedulesetting: () => api.get('/attendance/assemble/control/attendanceschedulesetting'),
   attendanceschedulesettingX: (id: string) =>
     api.get(`/attendance/assemble/control/attendanceschedulesetting/${id}`),

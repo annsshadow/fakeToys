@@ -98,16 +98,16 @@ describe('R216 契约面：动态路由（&fmt/format!）不得被生成器静�
       'logout 动态路由须被解析，实得 ' + JSON.stringify(paths)).toBe(true)
   })
 
-  // B 产物 RED：动态路由必须在 OpenAPI 产物中有 get+delete 条目。
-  it('B 产物须含 attachment/{id} 的 get 与 delete utoipa::path 条目', () => {
+  // bbs 论坛已裁撤：OpenAPI 产物中不得残留 bbs 动态路由条目。
+  it('B 产物须零残留 bbs attachment/{id} 动态路由条目', () => {
     const lib = read(OAPI_LIB)
     // 只认 bbs 前缀的动态路由：产物里 file/meeting/processplatform 也有
     // attachment/{id}，不能误绿。前缀形态由 GREEN 的 normalize 决定，这里
     // 用 /bbs/ 开头 + attachment/{id} 结尾锁定真实 bbs 动态路由口径。
     const bbsGetPat = /#\[utoipa::path\(get,\s*path = "\/bbs\/[^\"]*attachment\/\{id\}"/g
     const bbsDelPat = /#\[utoipa::path\(delete,\s*path = "\/bbs\/[^\"]*attachment\/\{id\}"/g
-    expect((lib.match(bbsGetPat) ?? []).length >= 1, '产物须含 bbs 动态路由 attachment/{id} 的 get 条目').toBe(true)
-    expect((lib.match(bbsDelPat) ?? []).length >= 1, '产物须含 bbs 动态路由 attachment/{id} 的 delete 条目').toBe(true)
+    expect((lib.match(bbsGetPat) ?? []).length, '产物不得残留 bbs 动态路由 get 条目').toBe(0)
+    expect((lib.match(bbsDelPat) ?? []).length, '产物不得残留 bbs 动态路由 delete 条目').toBe(0)
   })
 
   // C 守卫 RED：必须有 unresolved 失败机制，无法解析的动态路由不能静默丢弃。
@@ -132,11 +132,12 @@ describe('R216 契约面：动态路由（&fmt/format!）不得被生成器静�
     expect(f.includes('format!("prefix/{id}")'), 'format! 样本须存在').toBe(true)
   })
 
-  // 受保护 CAS3：TAG_MAP 含 bbs 映射（生成器本意覆盖 bbs）。
-  it('CAS3 受保护：TAG_MAP 保留 bbs 映射', () => {
+  // bbs 论坛已裁撤：生成器 TAG_MAP 的 bbs 映射须同步清零。
+  it('CAS3 受保护：TAG_MAP 不含 bbs 映射', () => {
     const gen = read(GEN_SCRIPT)
-    expect(gen.includes('"bbs_assemble_control": "bbs",'),
-      'TAG_MAP 的 bbs 映射不得被误删').toBe(true)
+    for (const frag of ['"bbs": "bbs"', '"bbs_assemble_control": "bbs"', '"bbs_core_entity": "bbs"']) {
+      expect(gen.includes(frag), 'TAG_MAP 不得残留 bbs 映射: ' + frag).toBe(false)
+    }
   })
 
   // 受保护 CAS4：测试自身无真值/连接串/环境真值读取。

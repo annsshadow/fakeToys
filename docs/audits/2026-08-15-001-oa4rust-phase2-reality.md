@@ -2,7 +2,7 @@
 
 - **日期**：2026-08-15
 - **依据规划**：`docs/archived-plans/2026-08-13-003-oa4rust-completion-plan.md`
-- **纠正对象**：`docs/archived-plans/2026-08-13-002-oa4rust-o2server-parity-analysis.md`（已严重过时）
+- **纠正对象**：`docs/archived-plans/` 下的旧对齐分析（2026-08-13-002，已严重过时）
 
 ## 0. 结论摘要
 
@@ -85,7 +85,7 @@ processplatform_* (全)          100%/100%  DB 接触率高（已定义口径）
 | 单元 | 真实状态 | 本会话 | 下一步 |
 |------|----------|--------|--------|
 | U2.1 CMS 文档 CRUD 核心 | 壳/未路由 | **已完成并连库验证** | 扩展 appinfo/categoryinfo/comment/file/form/view 的增删改真实化 + 接线 |
-| U2.1 CMS 其余 304 未路由 handler | 死代码 | 未动 | 按 o2server `@Path` 优先级分批接线 + 真实化（最大工程量） |
+| U2.1 CMS 其余 304 未路由 handler | 死代码 | 未动 | 按参考实现 `@Path` 优先级分批接线 + 真实化（最大工程量） |
 | U2.2 BPMN 工作流执行语义 | 已定义 100% 触库，但每 crate 仅路由 6–12 | 未动（待核实路由后语义） | 先接线核心流程端点，再补 agree/return/transfer/网关/定时器语义 + 端到端集成测试 |
 | U2.3 LDAP | 库完整，0 路由/未合并 | 未动 | 接线进 auth 登录流（LDAP 优先、失败回退 DB）+ DB 回退契约测试 |
 | U2.3b 企微/钉钉/验证码/OAuth2/SSO | 源码疑似存在（auth 42% 触库） | 未动 | 核实各端点是否路由 + 连库验证 |
