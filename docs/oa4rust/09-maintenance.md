@@ -17,13 +17,13 @@
 
 | 信息 | 权威来源 | 本文档集的角色 |
 | --- | --- | --- |
-| 迁移完成度 / 端点数 | `oa4rust/backend/docs/brainstorms/oa4rust-endpoint-inventory.md`、`oa4rust-migration-status.md`（脚本生成） | 引用，不手工改数字 |
+| 端点清单 / 完成度 | `oa4rust/backend/docs/brainstorms/oa4rust-endpoint-inventory.md`、`oa4rust-migration-status.md`（脚本生成） | 引用，不手工改数字 |
 | API 明细 | 运行时 `/openapi.json` + 各 crate `routes.rs` | 讲结构与模式，不抄全量清单 |
 | 安全审计 | `oa4rust/backend/docs/audits/YYYY-MM-DD-security-audit.md` | 引用结论 |
 | 部署 / 回滚 | `backend/docs/ops/REALIZE_RUNBOOK.md` §4.2（待确认：该文件当前不在仓库中）、`deploy/nginx.conf` | 引用上线判据与回退口径 |
 | 本文档集 | `docs/oa4rust/` | **入口与导读**：架构、流程、约定、FAQ |
 
-**规则**：生成类数字（crate 数、handler 数、迁移数）在本文档集中出现时必须标注"以 XX 为准"；发现不一致时，改权威源 + 重新生成，而不是手改本文档。
+**规则**：生成类数字（crate 数、handler 数、变更脚本数）在本文档集中出现时必须标注"以 XX 为准"；发现不一致时，改权威源 + 重新生成，而不是手改本文档。
 
 ## 2. 代码变更的强制同步项
 
@@ -66,7 +66,7 @@ pnpm test && pnpm typecheck && pnpm lint:check && pnpm build
 
 ## 5. 文档集自身的维护约定
 
-- **触发时机**：架构决策变化、模块增删、配置项增删、门禁命令变化、迁移里程碑（如 todo 清零）时，同步修订对应分册并在文首快照日期更新（README 的"基于当前代码实测梳理"行）。
+- **触发时机**：架构决策变化、模块增删、配置项增删、门禁命令变化、数据库变更里程碑（如待办清零）时，同步修订对应分册并在文首快照日期更新（README 的"基于当前代码实测梳理"行）。
 - **修订原则**：只改必要分册；生成类数字回写权威源；新增 FAQ 条目须有可复现根因（来自真实踩坑或审计结论，不写推测性问题）。
 - **废弃流程**：文档失真且短期无法核实时，在对应小节标注"待核实（日期）"，禁止删除后留空引用。
 
@@ -75,7 +75,7 @@ pnpm test && pnpm typecheck && pnpm lint:check && pnpm build
 | 周期 | 动作 | 依据 |
 | --- | --- | --- |
 | 每日（CI） | `cargo audit`（浮动门，`--deny unsound/vulnerable`）；`pnpm audit` | `docs/security/rustsec-audit.md` |
-| 每次真实化推进 | `regen_endpoints.py` 刷新 inventory / migration-status（待确认：该脚本当前实际产出 `tests/behavior_comparison/endpoints.rs`）；更新本文档集速览数字 | 迁移状态文档头部说明 |
+| 每次真实化推进 | `regen_endpoints.py` 刷新 inventory / migration-status（待确认：该脚本当前实际产出 `tests/behavior_comparison/endpoints.rs`）；更新本文档集速览数字 | 状态文档头部说明 |
 | 安全例外到期前 | 复验可达性：升版本或续期（必须留审计记录） | rustsec-exceptions.toml 到期日 |
 | 每次发布 | 静态门禁全绿 + live E2E 通过即上线；回滚 = 回退上一 Rust 版本 | `backend/docs/ops/REALIZE_RUNBOOK.md` §4.2（待确认：该文件当前不在仓库中） |
 
@@ -88,9 +88,9 @@ pnpm test && pnpm typecheck && pnpm lint:check && pnpm build
 | Swagger UI 挂载 | **已完成（2026-11-15）**：`docs_router()` 只挂页面并复用既有 JSON 端点；3 支 Rust 行为面测试 | `src/main.rs` |
 | lopdf 0.26.0 例外 | 30 天重 triage，现量到期 **2026-11-26**（genpdf 生成 PDF 用，无解析入口） | security/rustsec-exceptions.toml |
 | rsa 0.9.10 例外 | 30 天重 triage，现量到期 **2026-12-08**（lockfile-only，未编译进工作区） | 同上 |
-| `spent` 精确耗时 | **已定性·不做**：恒 0 是刻意对齐 o2server v9 信封（`response.rs` 注释记「精确值属 R1 影子流量范畴」），并有守卫钉住；填真实值会破坏 O2OA 生态存量前端兼容。解除条件：产品明确要求真实耗时且接受契约变更 | `shared/src/response.rs` |
+| `spent` 精确耗时 | **已定性·不做**：恒 0 是既定信封契约（`response.rs` 注释记「精确值属 R1 影子流量范畴」），并有守卫钉住；填真实值会变更前端契约。解除条件：产品明确要求真实耗时且接受契约变更 | `shared/src/response.rs` |
 | 平均 DB 真实化率 13.8% | **已定性·不是债**：inventory 实测 `stub_` / 纯 Null 桩 / TODO 占位全为 **0**，2645 个 handler 已真实化；13.8% 只是「主动查 DB 的 handler 占比」，深层 DB 化是架构演进，需产品验收口径分批推进 | endpoint-inventory |
-| FI-002 列完整性扫描 | **已收口**：`scripts/fi002_column_scan.py` 固化（WHERE/ORDER BY/引号列/视图投影列/大小写关系全盲补），基线 7→0；CI 棘轮 `fi002-column-scan` job 每轮跑，新增违规即红。2026-10-26 批次 105–112 迁移收口 fresh-DB 500 端点（含 `PP_E_APPLICATION` 视图、`x_program_field.sort_order`、`x_work.category` 等），`schema_diff.py` 对账脚本入库 | `backend/scripts/fi002_column_scan.py`、`backend/scripts/schema_diff.py`、`migrations/105–112` |
+| FI-002 列完整性扫描 | **已收口**：`scripts/fi002_column_scan.py` 固化（WHERE/ORDER BY/引号列/视图投影列/大小写关系全盲补），基线 7→0；CI 棘轮 `fi002-column-scan` job 每轮跑，新增违规即红。2026-10-26 批次 105–112 变更脚本收口 fresh-DB 500 端点（含 `PP_E_APPLICATION` 视图、`x_program_field.sort_order`、`x_work.category` 等），`schema_diff.py` 对账脚本入库 | `backend/scripts/fi002_column_scan.py`、`backend/scripts/schema_diff.py`、`migrations/105–112` |
 | fresh-DB 500 端点收口台账 | 第三轮全量收口完成，台账存档于 `fakeToys/docs/plans/2026-10-26-fresh-db-500-closure-round.md`（F-1~F-8/FX-1 缺陷 + B-1~B-7 扫描器盲区，B 族全收口） | 该计划文档 |
 
 ## 8. 求助路径

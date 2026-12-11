@@ -40,7 +40,7 @@ curl -b cookies.txt -X POST "$BASE/api/authentication/logout"
 **失败样例**（密码错误）：
 
 ```json
-{ "type": "error", "message": "......", "prompt": "...", "...": "o2server 对齐信封" }
+{ "type": "error", "message": "具体错误描述", "date": "2026-10-14 12:00:00", "spent": 0, "size": -1, "count": 0, "position": 0, "prompt": "ExceptionEntityNotExist" }
 ```
 
 ## 2. 流程审批（通过 / 驳回）
@@ -114,19 +114,18 @@ curl http://localhost:3000/openapi.json -o openapi.json
 4. 在 `crates/<module>/src/tests.rs` 补手写单测（生成测试走 `scripts/generate_handler_tests.py`）。
 5. 更新三端契约 fixture（`tests/contracts/`）与前端 `@oa4rust/apis`；移动端按需在 `services/index.ts` 暴露。
 6. 门禁：`cargo check --workspace --locked && cargo test --workspace --lib --locked`；workspace 根 `pnpm test && pnpm typecheck && pnpm lint:check`。
-7. 重新运行 `backend/scripts/regen_endpoints.py` 刷新迁移状态文档（单一信息源）（待确认：该脚本当前实际产出 `tests/behavior_comparison/endpoints.rs`；清单文档自述的生成器 `scripts/gen_inventory.py` 不在 `backend/scripts/`）。
+7. 重新运行 `backend/scripts/regen_endpoints.py` 刷新端点清单（单一信息源；该脚本当前实际产出 `tests/behavior_comparison/endpoints.rs`，清单文档自述的生成器 `scripts/gen_inventory.py` 不在 `backend/scripts/`）。
 
-## 7. 数据迁移演练（本地全量）
+## 7. 数据库变更演练（本地全量）
 
 ```bash
 cd oa4rust/backend
 docker compose up -d postgres
 cargo run -- --migrate-only
-# → migrations: ~114 applied（全量后约 379 表；含 2026-10-26 批次 105–112）
+# → migrations: N applied（数量以启动日志与 migrations/ 目录为准）
 # FI-002 列完整性棘轮（防 handler 引用不存在的列）：
 python scripts/fi002_column_scan.py      # 基线态 exit 0；新增违规即红
-# parity 全量验证：
-cargo test -p parity --lib --locked      # 期望 4143/4143
+# 行为对照测试（需本地库）：对照测试 crate 见 backend/Cargo.toml 的 workspace members
 ```
 
 ## 8. 前端接入新接口（TypeScript 示例）
