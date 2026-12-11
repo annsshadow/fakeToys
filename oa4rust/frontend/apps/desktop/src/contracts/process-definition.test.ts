@@ -4,16 +4,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   activityName,
-  O2_ACTIVITY_TYPES,
+  OA_ACTIVITY_TYPES,
   type ProcessCanvasNode,
   parseProcessDefinition,
   processCreatePayload,
   serializeProcessDefinition,
 } from './process-definition'
 
-describe('O2OA process definition adapter', () => {
+describe('process definition adapter', () => {
   it('round-trips all required activity types, routes, permissions, edition and scripts', () => {
-    const nodes = O2_ACTIVITY_TYPES.map((type, index) => ({
+    const nodes = OA_ACTIVITY_TYPES.map((type, index) => ({
       id: `n${index}`,
       type,
       activityType: type,
@@ -42,7 +42,7 @@ describe('O2OA process definition adapter', () => {
     )
 
     expect((definition.activities as Array<Record<string, unknown>>).map((item) => item.type)).toEqual(
-      O2_ACTIVITY_TYPES,
+      OA_ACTIVITY_TYPES,
     )
     expect(definition.routeList).toHaveLength(edges.length)
     expect(definition.fieldPermissions).toEqual([{ path: 'amount', readActivityList: ['n1'] }])
@@ -105,7 +105,7 @@ describe('O2OA process definition adapter', () => {
   })
 
   it('parses legacy per-type list keys (begin/manualList) and assigns default grid positions', () => {
-    // 旧版 O2OA 定义没有统一 activities 数组，按类型分列（*List 键）存储；
+    // 没有统一 activities 数组的定义，按类型分列（*List 键）存储；
     // 无 position 字段的活动必须落到默认网格位而不是 0,0 堆叠。
     const parsed = parseProcessDefinition({
       begin: { id: 'b', type: 'begin', name: '开始' },

@@ -7,18 +7,18 @@
  * 401 由传输层的 refresh + 认证失败回调驱动本地登出。
  */
 
-import type { O2User } from '@oa4rust/sdk'
+import type { OAUser } from '@oa4rust/sdk'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/services'
 import { setAuthenticationFailureHandler } from '@/services/http'
 
-function isAuthenticatedUser(user: O2User | null | undefined): user is O2User {
+function isAuthenticatedUser(user: OAUser | null | undefined): user is OAUser {
   return Boolean(user?.unique)
 }
 
 export const useSessionStore = defineStore('mobile-session', () => {
-  const user = ref<O2User | null>(null)
+  const user = ref<OAUser | null>(null)
   const loading = ref(false)
   const initialized = ref(false)
   // 代际令牌：force init 发起新 /who 读取时递增，旧代响应晚到不得覆盖新身份（对齐桌面 R172）。
@@ -32,14 +32,14 @@ export const useSessionStore = defineStore('mobile-session', () => {
   async function restoreCurrentUser(ticket: number): Promise<void> {
     try {
       const resp = await authApi.who()
-      const raw = resp.data as (O2User & { roleList?: unknown; mail?: unknown }) | null
+      const raw = resp.data as (OAUser & { roleList?: unknown; mail?: unknown }) | null
       const normalized = isAuthenticatedUser(raw)
         ? {
             ...raw,
             roles: Array.isArray(raw.roleList)
               ? raw.roleList.filter((role: unknown): role is string => typeof role === 'string')
               : [],
-            // R127 后 who() 从 auth_person.email 真列返回 email；mail 仅用于 O2OA 兼容（常见空串）。
+            // R127 后 who() 从 auth_person.email 真列返回 email；mail 仅用于兼容列（常见空串）。
             // 空串按缺失处理：真列优先，缺失时回退兼容列，两列皆空则 undefined（不把空串当有效邮箱）。
             email:
               typeof raw.email === 'string' && raw.email
@@ -49,7 +49,7 @@ export const useSessionStore = defineStore('mobile-session', () => {
                   : undefined,
           }
         : null
-      // topUnitList（顶级单位）与 O2User.groups（群组/部门）语义不等价，按 R16c 诚实降级不映射。
+      // topUnitList（顶级单位）与 OAUser.groups（群组/部门）语义不等价，按 R16c 诚实降级不映射。
       if (ticket === initTicket) user.value = normalized
     } catch {
       if (ticket === initTicket) user.value = null
@@ -83,7 +83,7 @@ export const useSessionStore = defineStore('mobile-session', () => {
     password: string,
     captchaId?: string,
     captchaAnswer?: string,
-  ): Promise<O2User> {
+  ): Promise<OAUser> {
     await authApi.login({ credential, password, captchaId, captchaAnswer })
     await init(true)
     if (!user.value) throw new Error('Login did not create a session')

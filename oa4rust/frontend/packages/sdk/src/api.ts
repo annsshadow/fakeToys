@@ -136,7 +136,7 @@ export interface MutationOptions<TData = unknown, TVariables = unknown> {
 
 /**
  * 带自动认证头的 fetch 封装
- * 等价于 o2web 的 MWF.ajax，但更现代
+ * 统一的请求封装，自动附带认证头
  */
 export interface ApiRequestOptions {
   params?: Record<string, string>

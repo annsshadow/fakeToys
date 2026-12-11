@@ -8,14 +8,14 @@
  * u2_router.rs / lib.rs 中的 .route 注册），与桌面端 E2E 实跑通过的流程端点一致
  * （/task/{id}/complete|reject、processplatform service/processing、
  * message im 族），确保移动端每个按钮打到真实存在的后端能力，而不是 404 的
- * "约定式"路径。类型（O2User）复用 @oa4rust/sdk 的既有契约。
+ * "约定式"路径。类型（OAUser）复用 @oa4rust/sdk 的既有契约。
  */
 
-import type { ApiResponse, O2User } from '@oa4rust/sdk'
+import type { ApiResponse, OAUser } from '@oa4rust/sdk'
 import { getApiBase, mapi } from './http'
 
 /**
- * 后端 o2server 兼容信封在分页列表端点附带顶层 count（本页条数；
+ * 后端分页信封在分页列表端点附带顶层 count（本页条数；
  * 见 shared::response::ActionResult::legacy_success）。sdk 的 ApiResponse
  * 未声明该字段，这里做最小扩展供列表页读取。
  */
@@ -32,10 +32,10 @@ export const authApi = {
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
     mapi.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
   logout: () => mapi.post<never>('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
-  who: () => mapi.get<O2User>('/authentication/who', { requireAuth: false }),
+  who: () => mapi.get<OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => mapi.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
   captcha: () => mapi.get<{ image: string; id: string }>('/authentication/captcha', { requireAuth: false }),
-  // PUT /person/password（o2server PasswordAction 契约，desktop Personal.vue 同端点）
+  // PUT /person/password（修改密码 API 契约，desktop Personal.vue 同端点）
   changePassword: (data: { oldPassword: string; newPassword: string }) => mapi.put<never>('/person/password', data),
   // GET /personal/info：个人资料原始值（personal_extend routes.rs:34 → personal::get_info）
   info: () => mapi.get<{ name?: string; mobile?: string; email?: string; icon?: string }>('/personal/info'),
@@ -122,7 +122,7 @@ export const processApi = {
   /** 流程定义（用于取绑定表单 flag）。 */
   getProcess: (processId: string) =>
     mapi.get<Record<string, unknown>>(`/processplatform/assemble/designer/get/${processId}`),
-  /** 表单定义（O2OA moduleList JSON；移动端做简版渲染）。 */
+  /** 表单定义（moduleList JSON；移动端做简版渲染）。 */
   getForm: (formFlag: string) => mapi.get<Record<string, unknown>>(`/form/${formFlag}`),
   /** 发起：创建工作实例，返回 work id（与桌面 submitStart 一致）。 */
   startWork: (processId: string, title: string) =>
@@ -604,7 +604,7 @@ export const messageApi = {
       '/message/assemble/communicate/message/inbox/read',
       { conversationId },
     ),
-  /** 旧 O2OA 端点：按消息 id 标记；收件箱已改按会话水位，页面不再调用它。 */
+  /** 历史端点：按消息 id 标记；收件箱已改按会话水位，页面不再调用它。 */
   markRead: (id: string) => mapi.post<never>(`/message/mark_read/${encodeURIComponent(id)}`, {}),
 }
 
