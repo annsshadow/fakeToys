@@ -46,7 +46,7 @@ origin: 用户提问「main 是否最新、是否还需要合并其它分支」�
 |------|-----:|------:|-----------:|-------------:|-----------------:|-------------:|------------|
 | `origin/feat/auto-checkin` | 1 | 0 | **1**/0 | 1884 | 87 | 2585 | oa4rust=946 ai=409 docs=286 oa4rust-web=242 |
 | `origin/feat/core-modules-gap-closure` | 224 | 10 | 0/214 | 28771 | 3989 | 2687 | oa=27761 oa4rust=732 docs=251 |
-| `origin/feat/oa-server-rust-rewrite` | 84 | 1 | 0/83 | 28398 | 14 | 6746 | oa=27761 oa4rust=442 docs=183 |
+| `origin/feat/legacy-platform-rewrite` | 84 | 1 | 0/83 | 28398 | 14 | 6746 | oa=27761 oa4rust=442 docs=183 |
 | `origin/feat/oa-project-documentation` | 16 | 0 | 0/16 | 27949 | 3 | 6760 | oa=27760 docs=178 ai=10 |
 | `origin/feat/oa4rust-gap-audit` | 153 | 7 | 0/146 | 28588 | 43 | 6714 | oa=27761 oa4rust=587 docs=227 |
 | `origin/feat/prod-readiness-plan` | 130 | 7 | 0/123 | 28536 | 40 | 6718 | oa=27761 oa4rust=539 docs=223 |
@@ -154,7 +154,7 @@ $domains  = @('oa4rust/', 'laiyipao/', 'augmentor/')
 $branches = @(
   'origin/feat/auto-checkin',
   'origin/feat/core-modules-gap-closure',
-  'origin/feat/oa-server-rust-rewrite',
+  'origin/feat/legacy-platform-rewrite',
   'origin/feat/oa-project-documentation',
   'origin/feat/oa4rust-gap-audit',
   'origin/feat/prod-readiness-plan',
@@ -207,7 +207,7 @@ foreach ($b in $branches) {
 |------|--------|----------|------|-----------|
 | `auto-checkin` | **−=1** | laiyipao 0/0、augmentor 0/0、oa4rust 946/1 | **冗余（可删）** | 其工具已在 main（12 笔后续提交、25 路径全存在、6 个逐字节一致）；D/M 均为旧世代 |
 | `core-modules-gap-closure` | +=214 | laiyipao 0/0、augmentor 0/0、oa4rust 732/1 | **冗余** | D 主体 `oa/`=27761（旧世代）；残留 M=3989（`docs/`=3981，抽样 40 条全为实质差异、非行尾） |
-| `oa-server-rust-rewrite` | +=83 | laiyipao 0/0、augmentor 0/0、oa4rust 442/1 | **冗余** | 旧世代整树；残留 M=14（`docs/`=10） |
+| `legacy-platform-rewrite` | +=83 | laiyipao 0/0、augmentor 0/0、oa4rust 442/1 | **冗余** | 旧世代整树；残留 M=14（`docs/`=10） |
 | `oa-project-documentation` | +=16 | laiyipao 0/0、augmentor 0/0、oa4rust 0/0 | **冗余** | 纯文档线；残留 M=3（`(root)`=2、`cool/`=1） |
 | `oa4rust-gap-audit` | +=146 | laiyipao 0/0、augmentor 0/0、oa4rust 587/1 | **冗余** | 旧世代 oa4rust 树；残留 M=43（`docs/`=39） |
 | `prod-readiness-plan` | +=123 | laiyipao 0/0、augmentor 0/0、oa4rust 539/1 | **冗余** | 同上；残留 M=40（`docs/`=36） |

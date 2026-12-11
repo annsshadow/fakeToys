@@ -10,13 +10,13 @@ origin: docs/brainstorms/2026-08-11-oa4rust-full-api-gap-closure-comprehensive-r
 
 ## Summary
 
-基于 oa-web 前端调用路径对账，在已完成的 core modules stub 补全基础上，填补导致前端核心业务流程阻断的最后一批接口缺口：附件下载流路由注册、工作流处理/列表/复杂信息接口、查询视图执行路由完善、新建组织认证与个人模块、以及必要的数据库 schema 扩展。
+基于 legacy-web 前端调用路径对账，在已完成的 core modules stub 补全基础上，填补导致前端核心业务流程阻断的最后一批接口缺口：附件下载流路由注册、工作流处理/列表/复杂信息接口、查询视图执行路由完善、新建组织认证与个人模块、以及必要的数据库 schema 扩展。
 
 ---
 
 ## Problem Frame
 
-oa4rust 核心模块（流程引擎、文件管理、BBS、组织控制、CMS、BAM）的 stub 已全部补全，但 oa-web 前端在实际运行时仍因三类问题崩溃：一是关键下载流接口已实现但未注册到路由；二是工作流处理状态变更接口未注册；三是新模块（organization_assemble_authentication、organization_assemble_personal）完全缺失。这些问题阻断了表单打开、附件下载、任务处理等核心流程。
+oa4rust 核心模块（流程引擎、文件管理、BBS、组织控制、CMS、BAM）的 stub 已全部补全，但 legacy-web 前端在实际运行时仍因三类问题崩溃：一是关键下载流接口已实现但未注册到路由；二是工作流处理状态变更接口未注册；三是新模块（organization_assemble_authentication、organization_assemble_personal）完全缺失。这些问题阻断了表单打开、附件下载、任务处理等核心流程。
 
 ---
 
@@ -43,7 +43,7 @@ oa4rust 核心模块（流程引擎、文件管理、BBS、组织控制、CMS、
 - R17. 实现应用详情接口
 - R18. 实现身份详情接口
 
-**Origin actors:** A1 (oa-web 前端), A2 (oa4rust 后端), A3 (集成测试)
+**Origin actors:** A1 (legacy-web 前端), A2 (oa4rust 后端), A3 (集成测试)
 **Origin flows:** F1 (流程表单打开), F2 (CMS 文档阅读), F3 (工作流任务处理)
 **Origin acceptance examples:** AE1 (查询视图执行), AE2 (文件下载流), AE3 (工作处理状态), AE4 (文档阅读计数), AE5 (头像/身份信息), AE6 (AI 对话)
 
@@ -51,8 +51,8 @@ oa4rust 核心模块（流程引擎、文件管理、BBS、组织控制、CMS、
 
 ## Scope Boundaries
 
-- oa-web 前端代码修改不在范围内
-- Java oa-server 代码修改不在范围内
+- legacy-web 前端代码修改不在范围内
+- Java legacy-platform 代码修改不在范围内
 - 安装初始化接口（secret、server、database、h2、restore）不在本次范围内
 - SSO 单点登录入口不在本次范围内
 - AI 对话实际接入 LLM 服务不在本次范围内（先实现接口框架）
@@ -100,13 +100,13 @@ oa4rust 核心模块（流程引擎、文件管理、BBS、组织控制、CMS、
 
 ### Resolved During Planning
 
-- **前端路径 vs 后端路由对齐**: 用户确认后端适配前端，所有新路由使用 oa-web 实际调用的路径
+- **前端路径 vs 后端路由对齐**: 用户确认后端适配前端，所有新路由使用 legacy-web 实际调用的路径
 - **查询视图执行实现**: 函数已存在（query_assemble_surface/lib.rs:1414-1508），只需完善路由注册
 - **文件下载流实现**: `file_id_download_stream` 已存在（file_assemble_control/lib.rs:1844），只需注册路由
 
 ### Deferred to Implementation
 
-- 查询视图的 content 字段存储的实际 JSON 结构（需运行时验证 oa-web 解析需求）
+- 查询视图的 content 字段存储的实际 JSON 结构（需运行时验证 legacy-web 解析需求）
 - AI 对话接口的具体请求/响应格式（先实现通用框架）
 
 ---
@@ -145,7 +145,7 @@ oa4rust/
 
 ### U1. 路由注册修复（查询视图、文件下载流、工作流处理）
 
-**Goal:** 将已实现但未注册到路由的关键函数注册到对应 routes.rs，确保 oa-web 前端能正常调用
+**Goal:** 将已实现但未注册到路由的关键函数注册到对应 routes.rs，确保 legacy-web 前端能正常调用
 
 **Requirements:** R1, R2, R3, R4, R5, R8
 
@@ -157,7 +157,7 @@ oa4rust/
 - Modify: `crates/processplatform_service_processing/src/routes.rs`
 
 **Approach:**
-1. 分析 query_assemble_surface 中所有已实现的函数签名，对照 oa-web 调用的路径，在 routes.rs 中注册：
+1. 分析 query_assemble_surface 中所有已实现的函数签名，对照 legacy-web 调用的路径，在 routes.rs 中注册：
    - `view_flag_flag_query_queryFlag_execute` → `/api/queryview/flag/{view}/application/flag/{app}/execute`
    - `view_flag_flag_query_queryFlag_execute_v2_page_page_size_size` → `/api/queryview/flag/{view}/application/flag/{app}/execute/page/{page}/size/{size}`
    - `importmodel_id_execute` → `/api/importmodel/id/{id}/execute`
@@ -472,7 +472,7 @@ WHERE work_id/work = $1
 
 - **Interaction graph:** 新增路由注册影响 main.rs 的 router 组装；新模块添加到 Cargo.toml workspace
 - **Error propagation:** 所有新接口使用统一的 AppError::Internal 错误传播模式
-- **API surface 对齐:** 新增路由覆盖 oa-web 核心业务流程所需的全部端点
+- **API surface 对齐:** 新增路由覆盖 legacy-web 核心业务流程所需的全部端点
 - **Unchanged invariants:** 已有模块（auth、personal、file、processplatform 等）的核心逻辑不修改，仅扩展路由注册
 
 ---
@@ -481,7 +481,7 @@ WHERE work_id/work = $1
 
 | Risk | Mitigation |
 |------|------------|
-| oa-web 前端路径与 oa4rust 路由存在细微差异 | 在 U1 中对账后逐一确认，必要时调整路由路径 |
+| legacy-web 前端路径与 oa4rust 路由存在细微差异 | 在 U1 中对账后逐一确认，必要时调整路由路径 |
 | 新模块添加可能引起编译依赖问题 | 每个模块独立创建，逐步添加到 workspace |
 | AI 对话接口后续需要接入真实 LLM | 当前实现通用框架，预留 API key 配置点 |
 | 文档阅读计数并发写入冲突 | 使用 SELECT FOR UPDATE 或简单的原子 UPDATE |

@@ -29,7 +29,7 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 
 - **A1（开发者，单人）：** 负责 ORM 迁移、写操作实现、测试框架扩展
 - **A2（现有 Java 后端）：** 作为行为对比基准，在可用时提供响应参考
-- **A3（前端 oa-web）：** 依赖 `ActionResult<T>` 9 字段 JSON 结构，任何修改必须保持兼容
+- **A3（前端 legacy-web）：** 依赖 `ActionResult<T>` 9 字段 JSON 结构，任何修改必须保持兼容
 - **A4（下游规划 Agent）：** 读取本需求文档后执行 ce-plan 进行详细规划
 
 ---
@@ -109,7 +109,7 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 
 **前端兼容性**
 - R22. 所有 ORM 迁移和写操作实现必须保持 `ActionResult<T>` 9 字段 JSON 结构不变（data/type/message/date/spent/size/count/position/prompt）
-- R23. ORM 迁移不得改变任何已有端点的响应字段名称、类型或分页语义，确保前端 oa-web 无需适配
+- R23. ORM 迁移不得改变任何已有端点的响应字段名称、类型或分页语义，确保前端 legacy-web 无需适配
 
 ---
 
@@ -119,14 +119,14 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 - **AE2. Covers R4, R5.** 给定 FILE_FOLDER 表，规范化为 file_folder 小写命名后，所有引用该表的查询和 ORM 实体同步更新，迁移文件幂等执行成功，无孤立记录。
 - **AE3. Covers R12, R13.** 给定 organization_core_entity crate，补充 POST /api/organization/person 端点后，传入有效请求体成功创建人员并返回 200 + type=success；传入缺少必填字段的请求体返回 400 + type=error；未认证用户调用返回 401。
 - **AE4. Covers R16, R18.** 给定 Java 服务不可用，运行行为对比测试时所有端点标记为 SKIP 并在报告中注明降级原因，测试通过而非失败；allowlist 覆盖全部已知的字段命名差异。
-- **AE5. Covers R22, R23.** 给定任意已完成 ORM 迁移的端点，前端 oa-web 的 action.js 能正常解析响应 JSON，无需任何前端代码修改。
+- **AE5. Covers R22, R23.** 给定任意已完成 ORM 迁移的端点，前端 legacy-web 的 action.js 能正常解析响应 JSON，无需任何前端代码修改。
 - **AE6. Covers R15.** 给定全部 7,624 个端点，行为对比测试框架能枚举并对比每一个端点（Java 可用时为 Pass/Fail，Java 不可用时为 SKIP），报告无遗漏。
 
 ---
 
 ## Success Criteria
 
-- **业务结果：** 全部 81 个 crate 使用 SeaORM 作为主要数据访问层，8 个 core_entity crate 具备完整 CRUD 能力，前端 oa-web 无需任何适配即可正常使用所有新写操作端点。
+- **业务结果：** 全部 81 个 crate 使用 SeaORM 作为主要数据访问层，8 个 core_entity crate 具备完整 CRUD 能力，前端 legacy-web 无需任何适配即可正常使用所有新写操作端点。
 - **质量结果：** `cargo test --workspace` 全量通过，行为对比测试覆盖 7,624 个端点（Java 不可用时全部标记为 SKIP 并降级），无 PostgreSQL schema 命名不一致问题。
 - **可维护性结果：** 新增端点实现时遵循统一的 ORM + 写操作模板，新开发者可参考 `oa4rust-orm-migration-guide.md` 快速上手，迁移状态文档与代码实际状态一致。
 
@@ -135,7 +135,7 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 ## Scope Boundaries
 
 - **包含：** SeaORM 共享层构建；81 个 crate 的全量 ORM 迁移；PostgreSQL schema 规范化；8 个 core_entity crate 的写操作补齐；全量行为对比测试框架扩展；前端兼容性保障
-- **排除在外：** Java 后端代码修改；前端 oa-web 代码修改；文件存储层迁移（本地/NAS/对象存储）；性能压测与 Java 基准对比；Java 服务的永久下线；微服务拆分；定时任务/批处理框架的 Rust 迁移
+- **排除在外：** Java 后端代码修改；前端 legacy-web 代码修改；文件存储层迁移（本地/NAS/对象存储）；性能压测与 Java 基准对比；Java 服务的永久下线；微服务拆分；定时任务/批处理框架的 Rust 迁移
 
 ### Deferred for later
 
@@ -148,7 +148,7 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 
 - Java 代码的 Rust 实现（这是迁移的目标而非功能本身）
 - 独立的 ORM 工具库发布（SeaORM 层为 oa4rust 内部共享 crate，不对外发布）
-- 前端 oa-web 的重写或现代化改造
+- 前端 legacy-web 的重写或现代化改造
 
 ---
 
@@ -166,7 +166,7 @@ OA4Rust 项目在 2026-08-08 已完成全部 81 个 crate 的真实化，但存�
 ## Dependencies / Assumptions
 
 - PostgreSQL 数据库已包含所有迁移文件中定义的表结构（`migrations/001-010`）
-- 前端 oa-web 的 `action.js` 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，任何迁移不得改变此结构
+- 前端 legacy-web 的 `action.js` 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，任何迁移不得改变此结构
 - SeaORM 0.12+ 支持 deadpool-postgres 的 `Pool` 类型，无需自定义连接适配
 - Java 服务可能已下线或不可用，行为对比测试需要兼容此场景
 - 各 crate 的 `router(pool)` 入口函数签名不变，ORM 迁移对路由注册层透明

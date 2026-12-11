@@ -30,7 +30,7 @@ oa4rust 项目在 2026-08-10 已完成全部 83 个 crate 的真实化和 SeaORM
 ## Actors
 
 - **A1（开发者，单人）：** 负责差距审计后的补全实现
-- **A2（前端 oa-web）：** 依赖 OA API 契约，任何新端点必须保持 `ActionResult<T>` 9 字段结构兼容
+- **A2（前端 legacy-web）：** 依赖 OA API 契约，任何新端点必须保持 `ActionResult<T>` 9 字段结构兼容
 - **A3（AI Agent / MCP 客户端）：** 通过 MCP 工具桥接调用 oa4rust 功能，需要完整的工具清单
 - **A4（下游规划 Agent）：** 读取本需求文档后执行 ce-plan 进行详细规划
 
@@ -129,7 +129,7 @@ oa4rust 项目在 2026-08-10 已完成全部 83 个 crate 的真实化和 SeaORM
 ## Scope Boundaries
 
 - **包含：** 认证安全模块补全（双因素登录、SSO、安全注销、Token 校验、用户切换）；MCP 工具桥接扩展；OpenAPI 文档完善；行为对比测试全覆盖；用户注册、电子签名、头像上传、微信小程序/WeLink 登录补全；todo crate 标记清理
-- **排除在外：** 前端 oa-web 代码修改；Java 后端代码修改；文件存储层迁移；定时任务/批处理框架的完整 Rust 重写；数据库连接池性能优化；微服务拆分
+- **排除在外：** 前端 legacy-web 代码修改；Java 后端代码修改；文件存储层迁移；定时任务/批处理框架的完整 Rust 重写；数据库连接池性能优化；微服务拆分
 
 ### Deferred for later
 
@@ -140,7 +140,7 @@ oa4rust 项目在 2026-08-10 已完成全部 83 个 crate 的真实化和 SeaORM
 
 ### Outside this product's identity
 
-- 前端 oa-web 的重写或现代化改造（这是 OA 前端，不是 oa4rust 的职责）
+- 前端 legacy-web 的重写或现代化改造（这是 OA 前端，不是 oa4rust 的职责）
 - 独立的 OAuth 提供商 SDK 发布（MCP 工具桥接为 oa4rust 内部功能，不对外发布）
 - Java 服务的永久下线（oa4rust 是替代方案，但下线决策属于运维范畴）
 
@@ -160,7 +160,7 @@ oa4rust 项目在 2026-08-10 已完成全部 83 个 crate 的真实化和 SeaORM
 ## Dependencies / Assumptions
 
 - Java `x_organization_assemble_authentication` 和 `x_organization_assemble_personal` 的端点清单可作为 Rust 实现的参考契约
-- 前端 oa-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
+- 前端 legacy-web 对 `ActionResult<T>` 的 9 字段结构有隐式依赖，新增端点必须保持兼容
 - 行为对比测试的 Java 服务可能不可用，框架需支持降级为 SKIP 模式
 - `mcp_server` 的 `ROUTE_DEFS` 静态数组可通过脚本自动生成，避免手动维护 7624 条注册
 

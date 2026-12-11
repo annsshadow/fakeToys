@@ -10,7 +10,7 @@ origin: 延续 oa4rust block_on 反模式清除与 AI/BBS/CMS 实体对账工作
 
 ## Summary
 
-延续 oa4rust 对 OA（oa/oa-server）的 Rust 实现工作。在清除 `tokio::runtime::Handle::current().block_on(shared::db::create_sea_orm_pool())` 反模式（此前已完成，但遗留 8 个路由被错误 transform 清空、AI/BBS 实体映射偏差）的基础上，本阶段系统性消除了 **SeaORM 实体 `table_name` 与已部署 PostgreSQL 表之间的全部对账缺口**，使所有已注册的 SeaORM `list` 端点在运行时不再 500。
+延续 oa4rust 对 OA（oa/legacy-platform）的 Rust 实现工作。在清除 `tokio::runtime::Handle::current().block_on(shared::db::create_sea_orm_pool())` 反模式（此前已完成，但遗留 8 个路由被错误 transform 清空、AI/BBS 实体映射偏差）的基础上，本阶段系统性消除了 **SeaORM 实体 `table_name` 与已部署 PostgreSQL 表之间的全部对账缺口**，使所有已注册的 SeaORM `list` 端点在运行时不再 500。
 
 ## Problem Frame
 
@@ -53,14 +53,14 @@ oa4rust 使用 `*_core_entity` crate 定义 SeaORM 实体（`#[sea_orm(table_nam
 
 ## Open Questions / Remaining Work
 
-本次仅闭环 **`_core_entity` 类实体的 list 端点**对账。距「100% 替换 oa/oa-server」仍余大量工作，按价值排序：
+本次仅闭环 **`_core_entity` 类实体的 list 端点**对账。距「100% 替换 oa/legacy-platform」仍余大量工作，按价值排序：
 
 1. **扩大对账面**：`*_assemble_control` / `*_express` / `*_service_processing` 等模块的路由同样可能 500（`alignment_sweep.sh` 的端点清单需持续扩展）。
 2. **消除 201 处 `Value::Null` 静默空标记**：部分响应用 JSON null 占位而非真实数据/错误，需查清是未实现还是数据缺失。
 3. **真实业务逻辑的 list 之外**：list 返回 200 但多为空数据；create/update/复杂聚合（工作流、CMS 文档、组织递归导航）仍需真实实现与种子数据。
 4. **认证生态**：LDAP / 企业微信 / 钉钉 认证 provider 接入。
 5. **多数据库适配、分布式/缓存/搜索**：架构层能力。
-6. **灰度和切换**：从 Java oa-server 到 oa4rust 的灰度切换方案与回滚。
+6. **灰度和切换**：从 Java legacy-platform 到 oa4rust 的灰度切换方案与回滚。
 7. **真实 DB 集成测试基座**：将 `alignment_sweep.sh` 固化为集成测试，并入 CI。
 
 ---

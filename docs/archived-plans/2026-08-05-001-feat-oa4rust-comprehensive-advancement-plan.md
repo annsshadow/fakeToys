@@ -48,7 +48,7 @@ OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定�
 - R10. 沿用 渐进替换 Fig 渐进式迁移策略：Rust 与 Java 并行运行，通过 nginx 反向代理按 URL 前缀路由，逐步切换流量
 - R11. 迁移进度通过 `docs/brainstorms/oa4rust-migration-status.md` 模块跟踪清单持续反映，每个模块标记为待迁移 / 已接入（桩代码） / 真实化中 / 已完成
 
-**Actor context（自源文档内容推导，源文档无独立 Actors 章节）:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 oa-web）
+**Actor context（自源文档内容推导，源文档无独立 Actors 章节）:** A1（开发者，单人）、A2（现有 Java 后端）、A3（前端 legacy-web）
 **Flow context（自源文档内容推导）:** F1（模块梳理与优先级排序）、F2（Rust 服务独立开发与测试）、F3（数据迁移与流量切换）
 **Origin acceptance examples:** AE1（Covers R4, R5, R6 — CRUD 端点返回真实数据库数据而非占位响应）、AE2（Covers R7 — 验证码端点返回生成的验证码图片而非占位数据）、AE3（Covers R8 — OAuth 端点返回有效的第三方授权 URL 而非示例 URL）
 
@@ -56,11 +56,11 @@ OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定�
 
 ## Scope Boundaries
 
-- 不修改前端 `oa-web` 的任何代码，仅通过 URL 前缀路由适配后端切换
+- 不修改前端 `legacy-web` 的任何代码，仅通过 URL 前缀路由适配后端切换
 - 不在改写期间实现 Java ↔ Rust 的实时数据同步，仅依赖一次性迁移窗口
 - 不拆分为微服务，Rust 侧始终以单一进程单体服务运行
 - 不包含 Rust 性能压测或与 Java 的基准对比
-- 不迁移 `oa-web` 前端，该部分保持现状
+- 不迁移 `legacy-web` 前端，该部分保持现状
 - 不处理 Java 服务的下线和回滚脚本（后续阶段）
 - 不进行数据库 schema 变更或迁移脚本编写（沿用现有计划中的 schema；例外：本计划新增 migration 005，在 U1 创建并应用，补齐 U1/U3/U4 所需的 `auth_group` 表及 `deleted_at`、`avatar`、`icon` 列）
 
@@ -86,7 +86,7 @@ OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定�
 
 ### Institutional Learnings
 
-- 现有计划 `docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md` 提供了 auth 模块迁移的详细设计，可作为参考
+- 现有计划 `docs/archived-plans/2026-08-03-001-feat-oa4rust-initial-architecture-plan.md` 提供了 auth 模块迁移的详细设计，可作为参考
 - 密钥迁移计划 `docs/archived-plans/2026-07-30-001-refactor-zero-secret-migration-plan.md` 提供了幂等迁移模式参考
 - 仓库中无 `docs/solutions/` 目录
 
@@ -539,7 +539,7 @@ OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定�
 ## Documentation / Operational Notes
 
 - 迁移进度跟踪清单（`docs/brainstorms/oa4rust-migration-status.md`）是所有后续模块替换的跟踪依据，每完成一个模块后更新状态
-- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/oa-server/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
+- Rust 服务部署方式：独立 systemd service，启动脚本参考 `oa/legacy-platform/start_linux.sh` 模式，但使用 `cargo run --release` 或预编译二进制
 - 执行顺序：U1 → U3 → U2 → U4/U5 → U6 → U7；仅真实化验证通过的模块允许 nginx 前缀切换，认证切换前真实用户自 Java 携带的会话访问 Rust 前缀的互通依赖 U6 前确定的会话互认决策（见 Key Technical Decisions）
 - 桩代码端点标记 TODO，保留作为后续实现的明确占位
 
@@ -548,7 +548,7 @@ OA 后端当前 100% 基于 Java（Maven 55+ 模块），长期技术栈锁定�
 ## Sources & References
 
 - **Origin document:** [docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md](../brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md)
-- Related plan: `docs/archived-plans/2026-08-03-001-refactor-oa-server-rust-rewrite-plan.md`
+- Related plan: `docs/archived-plans/2026-08-03-001-feat-oa4rust-initial-architecture-plan.md`
 - Related code: `oa4rust/src/main.rs`, `oa4rust/crates/control/`, `oa4rust/crates/auth/`, `oa4rust/crates/personal/`, `oa4rust/crates/personal_extend/`
 - Related docs: `docs/brainstorms/2026-08-05-oa4rust-comprehensive-advancement-requirements.md`
 - External references: Axum 官方示例, Cargo workspace 文档, SQLx + deadpool-postgres 集成文档

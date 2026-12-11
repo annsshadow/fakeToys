@@ -1,21 +1,21 @@
 ---
 date: 2026-08-25
-topic: oa4rust-oa-server-residual-gaps
+topic: oa4rust-legacy-platform-residual-gaps
 ---
 
-# OA4Rust 仍不能完全替代 oa-server 的残差闭环需求
+# OA4Rust 仍不能完全替代 legacy-platform 的残差闭环需求
 
 > 2026-08-25 初次成稿；同日本轮扩充：将 4 条原「axum 平台限制」端点升级为可补齐（R5），并新增生成器脚本纳管（R8）、handler 行为语义一致性（R9）、模块卡片深度填充（R10），补充 BAM 分阶段验收口径。
 
 ## Summary
 
-将截至 2026-08-25 已查明的、oa4rust 仍不能完全替代 oa-server 的全部残差收敛为一份可执行的需求文档：完成生产级影子流量验证与切流（唯一真正阻断"可替代"判定的项），补齐零星缺失端点、原判为平台限制的 attachment 端点、BAM 业务活动监控模块缺口，并将生成器脚本纳管、handler 行为语义一致性、模块卡片深度填充等可独立执行的工作纳入范围，IM 完整协议与 Linux 文档校正则作为书面接受的替代范围边界或独立轨道。
+将截至 2026-08-25 已查明的、oa4rust 仍不能完全替代 legacy-platform 的全部残差收敛为一份可执行的需求文档：完成生产级影子流量验证与切流（唯一真正阻断"可替代"判定的项），补齐零星缺失端点、原判为平台限制的 attachment 端点、BAM 业务活动监控模块缺口，并将生成器脚本纳管、handler 行为语义一致性、模块卡片深度填充等可独立执行的工作纳入范围，IM 完整协议与 Linux 文档校正则作为书面接受的替代范围边界或独立轨道。
 
 ---
 
 ## Problem Frame
 
-2026-08-25 合并 HEAD（950a18e1）时，Java-Rust 端点对齐度终扫已达 99.77%（3085/3092 唯一端点，28/30 模块 100%），Tantivy 检索、行为对比 CI、Linux 文档精修等历史计划单元均已闭环。但"可接管 oa-server"的判定仍不能正式宣布，因为：
+2026-08-25 合并 HEAD（950a18e1）时，Java-Rust 端点对齐度终扫已达 99.77%（3085/3092 唯一端点，28/30 模块 100%），Tantivy 检索、行为对比 CI、Linux 文档精修等历史计划单元均已闭环。但"可接管 legacy-platform"的判定仍不能正式宣布，因为：
 
 - 唯一真正阻断判定的项是**影子流量灰度验证与切流**——脚本与 playbook 早已就绪，但从未在生产环境跑过，需要 ≥2 周观察期（外部阻塞）。
 - 存在 3 条零星真实缺失端点、4 条原归类为 axum 平台限制的 `attachment/download/*/{}.{}` 端点（本轮复核确认为可补齐）、1 个 BAM 业务活动监控大缺口（Java 131 @Path vs Rust 5 路由），以及 IM/XMPP/WebRTC 完整协议被既有范围约束排除。
@@ -42,7 +42,7 @@ topic: oa4rust-oa-server-residual-gaps
   - **Trigger：** 生产环境就绪且灰度脚手架就位
   - **Actors：** A1, A3
   - **Steps：** 按 playbook 模块级灰度上线 → 影子流量并行比对 Rust 与 Java 响应 → 观察期 ≥2 周 → 差异报告为空则切流、否则回滚
-  - **Outcome：** 比对报告归档，oa-server 可下线且核心链路监控无回归
+  - **Outcome：** 比对报告归档，legacy-platform 可下线且核心链路监控无回归
   - **Covered by:** R1, R2
 
 - F2. 端点残差补齐
@@ -87,12 +87,12 @@ topic: oa4rust-oa-server-residual-gaps
 **生产替代判定（可替代阻断项）**
 
 - R1. 在真实生产环境按既有 playbook 执行模块级灰度与影子流量比对，观察期 ≥2 周且无核心链路差异后完成切流，并归档比对报告。
-- R2. 产出"可替代 oa-server"的正式判定结论文档，明确接管范围、前提条件与已知限制。
+- R2. 产出"可替代 legacy-platform"的正式判定结论文档，明确接管范围、前提条件与已知限制。
 
 **端点与功能残差**
 
 - R3. 补齐 3 条真实缺失端点（processplatform_assemble_surface 2 条、bbs_assemble_control 1 条），逐条仿现有 handler 实现并注册，纳入行为对比清单。
-- R4. 补齐 BAM 业务活动监控模块缺口（Java 131 @Path vs Rust 5 路由）：实现核心监控端点闭合该模块，使 v1 接管范围包含 BAM 监控能力。分阶段验收：核心监控端点优先补齐、低频可后补（具体清单在计划阶段从 oa-server 源码与流量重要性评估）。
+- R4. 补齐 BAM 业务活动监控模块缺口（Java 131 @Path vs Rust 5 路由）：实现核心监控端点闭合该模块，使 v1 接管范围包含 BAM 监控能力。分阶段验收：核心监控端点优先补齐、低频可后补（具体清单在计划阶段从 legacy-platform 源码与流量重要性评估）。
 - R5. 补齐 4 条 `attachment/download/*/{}.{}` 端点（`processplatform_assemble_surface` 共 4 条，见 `docs/audits/2026-08-24-002-final-coverage-sweep.md` 附录）：原归类为 axum「单段多参数不可表达」的端点，实际可用 `Path<String>` 捕获含 `.` 的整段后按最后一个 `.` 拆分为文件名/扩展名（或自定义提取器）实现；段数变体（`stream/{}.{}` 与 `{}.{}`）需分别注册路由。升级为可补齐项，纳入行为对比清单。
 
 **已确认的平台与范围限制**
@@ -104,13 +104,13 @@ topic: oa4rust-oa-server-residual-gaps
 - R7. 完成 Linux 文档翻译校正 L11.1/L11.2（266+ 处、7 语种 `?` 损坏），作为独立人工/脚本工程逐文件对照上游 RST 源执行，或明确作为后续独立轨道不与本替代判定耦合。
 - R8. 将 `oa4rust/scripts/` 生成器（含 `gen_openapi_paths.py`）纳入版本控制：调整 `oa4rust/.gitignore` 去除对该目录的忽略，避免 OpenAPI `securitySchemes` 等注入式改动仅存于本地工作副本、他人重新生成时静默丢失（plan002 U8 已识别的运维风险）。
 - R9. 收敛 handler 行为语义一致性：在路由注册 100% 之外，对 `cms` 等存在「深层语义不匹配」（响应语义/业务一致性，非路由缺失）的模块，借行为对比框架（`behavior-compare` CI job + `oa4rust/tests/behavior_compare.rs`）持续比对，将残留语义差异收敛至可接受或显式留档。
-- R10. 完成模块卡片文档深度填充：填充 `docs/oa/modules/oa-server/`（55 张）与 `docs/oa/modules/oa-web/`（86 张）卡片的 Key Flows、Dependencies 等字段（`REST Endpoints` 字段已于 62d67e1d 填充），逐卡片与代码一致性核验。
+- R10. 完成模块卡片文档深度填充：填充 `docs/oa/modules/legacy-platform/`（55 张）与 `docs/oa/modules/legacy-web/`（86 张）卡片的 Key Flows、Dependencies 等字段（`REST Endpoints` 字段已于 62d67e1d 填充），逐卡片与代码一致性核验。
 
 ---
 
 ## Acceptance Examples
 
-- AE1. **Covers R1.** Given 影子流量比对已运行 ≥2 周且核心链路差异报告为空，when 运维执行切流，oa-server 可下线且切流后监控无回归。
+- AE1. **Covers R1.** Given 影子流量比对已运行 ≥2 周且核心链路差异报告为空，when 运维执行切流，legacy-platform 可下线且切流后监控无回归。
 - AE2. **Covers R3.** Given 3 条缺失端点已实现并注册，when 运行行为对比，对应端点对比 PASS 且端点覆盖终扫的"真实缺失"数为 0（平台限制项除外）。
 - AE3. **Covers R6.** Given 协议排除已书面记录，when 对外发布替代声明，声明中明确列出 IM 完整协议不在接管范围内。
 - AE4. **Covers R4.** Given BAM 处置决议已落定（分阶段验收），when 发布替代范围声明，BAM 监控列为已接管能力（核心端点）并标注低频后补部分。
@@ -123,7 +123,7 @@ topic: oa4rust-oa-server-residual-gaps
 
 ## Success Criteria
 
-- 人类结果：可明确回答"oa4rust 现在能否替代 oa-server"——是（在 PDF 签章、IM 基础能力、CMS/流程/认证等核心 OA 范围内），且对剩余限制有书面、被决策人接受的说明。
+- 人类结果：可明确回答"oa4rust 现在能否替代 legacy-platform"——是（在 PDF 签章、IM 基础能力、CMS/流程/认证等核心 OA 范围内），且对剩余限制有书面、被决策人接受的说明。
 - 下游代理：ce-plan 无需发明替代范围或验收口径；本需求文档 + `docs/audits/2026-08-24-002-final-coverage-sweep.md` 可直接驱动执行，不依赖重复审计。
 - 范围完整性：原散落未统管的"可实现项"（生成器纳管、语义一致性、卡片填充、attachment 端点）均已纳入，避免后续规划遗漏或重复发现。
 
@@ -132,7 +132,7 @@ topic: oa4rust-oa-server-residual-gaps
 ## Scope Boundaries
 
 - 不含代码层大规模重构（如 cms_assemble_control 单文件拆分，属既有架构债）
-- 不含新增 oa-server 不存在的功能
+- 不含新增 legacy-platform 不存在的功能
 - 不含国产库（达梦/金仓）适配验证
 - 4 条 `attachment/download/*/{}.{}` 端点已升级为可补齐（R5），不再作为接受缺口；其余真正不可表达项（如有）仍书面记录
 - IM/XMPP/WebRTC 完整协议不实现（部分能力保留）
@@ -175,8 +175,8 @@ topic: oa4rust-oa-server-residual-gaps
 
 ### Deferred to Planning
 
-- [Affects R4][Needs research] BAM 131 @Path 中哪些属于"核心监控端点"需优先补齐、哪些低频可后补，计划在计划阶段从 oa-server 源码与流量重要性评估。
-- [Affects R3][Needs research] 3 条缺失端点的具体 Java 行为契约细节，在计划阶段从 oa-server 源码提取。
+- [Affects R4][Needs research] BAM 131 @Path 中哪些属于"核心监控端点"需优先补齐、哪些低频可后补，计划在计划阶段从 legacy-platform 源码与流量重要性评估。
+- [Affects R3][Needs research] 3 条缺失端点的具体 Java 行为契约细节，在计划阶段从 legacy-platform 源码提取。
 - [Affects R5][Needs research] 4 条端点的段数变体精确集合与 `Path<String>` 拆分后的参数语义映射，计划阶段确认路由设计。
 - [Affects R1][Technical] 切流回滚触发阈值与观察期具体长度（≥2 周为下限，需运维确认）。
 - [Affects R7][Technical] Linux 文档校正的逐文件脚本可行性评估（266+ 处跨 7 语种）。

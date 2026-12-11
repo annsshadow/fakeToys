@@ -13,14 +13,14 @@ topic: oa4rust-full-gap-closure
 
 ## Problem Frame
 
-oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026-08-11 的深度审计揭示：端点路由层面的"存在"不等于业务逻辑的对齐。认证模块的登录流程缺少 locked/banned/passwordExpired 安全检查，双因素登录采用单请求合并模式而非 Java 的两阶段流程，check_token 端点缺乏管理员鉴权且返回结构不符，safe_logout 缺失多实例广播，switch_user 响应字段残缺。个人模块完全缺失电子签名和头像端点。correlation 和 hotpic 模块的 delete handler 返回 `Value::Null` 而非符合 Java 契约的对象。PersonInfo 仅有 3 个字段而 Java Person 有 10+ 字段。LDAP 集成和批量查询功能完全缺失。这些差距导致前端 oa-web 无法正常联调，外部系统集成时行为不一致。
+oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026-08-11 的深度审计揭示：端点路由层面的"存在"不等于业务逻辑的对齐。认证模块的登录流程缺少 locked/banned/passwordExpired 安全检查，双因素登录采用单请求合并模式而非 Java 的两阶段流程，check_token 端点缺乏管理员鉴权且返回结构不符，safe_logout 缺失多实例广播，switch_user 响应字段残缺。个人模块完全缺失电子签名和头像端点。correlation 和 hotpic 模块的 delete handler 返回 `Value::Null` 而非符合 Java 契约的对象。PersonInfo 仅有 3 个字段而 Java Person 有 10+ 字段。LDAP 集成和批量查询功能完全缺失。这些差距导致前端 legacy-web 无法正常联调，外部系统集成时行为不一致。
 
 ---
 
 ## Actors
 
 - A1. **开发者**：实现所有差距补全
-- A2. **前端 oa-web**：依赖 `ActionResult<T>` 9 字段结构和完整 Person 响应，任何字段缺失会导致渲染异常
+- A2. **前端 legacy-web**：依赖 `ActionResult<T>` 9 字段结构和完整 Person 响应，任何字段缺失会导致渲染异常
 - A3. **AI Agent / MCP 客户端**：通过 MCP 工具桥接调用 oa4rust，需要端点行为与 Java 一致
 - A4. **CI 流水线**：`cargo test --workspace` 验证无回归
 
@@ -141,7 +141,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 ## Scope Boundaries
 
 - 仅补全 oa4rust 与 Java OA 的业务逻辑差距，不修改 Java 端代码
-- 前端 oa-web 的修改不在范围内
+- 前端 legacy-web 的修改不在范围内
 - LDAP 仅用于认证，不实现 LDAP 用户自动同步
 - 批量查询端点仅实现核心的 list 变体（按 ID 列表查询），不实现深度递归查询（如 unit sub-nested/sup-nested 全量递归）
 - 授权管理仅实现 personal 模块下的 empower 端点
@@ -157,7 +157,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 
 ### Outside this product's identity
 
-- 前端 oa-web 的重写或现代化改造
+- 前端 legacy-web 的重写或现代化改造
 - 独立的 OAuth 提供商 SDK 发布
 - Java 服务的永久下线决策
 
@@ -175,7 +175,7 @@ oa4rust 已完成 83 个 crate 的真实化和 2510 个真实 handler，但 2026
 
 ## Dependencies / Assumptions
 
-- Java `AbstractWoAuthentication` 的字段结构（token, tokenType, roleList, passwordExpired, identityList, 以及 Person 全字段）是前端 oa-web 的隐式依赖
+- Java `AbstractWoAuthentication` 的字段结构（token, tokenType, roleList, passwordExpired, identityList, 以及 Person 全字段）是前端 legacy-web 的隐式依赖
 - `custom` 表（x_custom）已存在，支持按 person + name 存储签名数据
 - `auth_person` 表已有 icon 字段（现有代码已查询），无需 DDL 变更
 - `ldappress` crate 与当前 Rust 1.75 工具链兼容

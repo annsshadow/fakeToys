@@ -1,6 +1,6 @@
 ﻿# OA4Rust 全量代码审查报告
 
-**审查范围:** feat/oa-server-rust-rewrite 分支 vs origin/main (7aec53db)
+**审查范围:** feat/legacy-platform-rewrite 分支 vs origin/main (7aec53db)
 **审查日期:** 2026-08-08
 **变更规模:** 162 files changed, 26007 insertions(+), 10378 deletions(-)
 **审查模式:** 全量审计
@@ -142,7 +142,7 @@
 
 1. **路由重复注册导致 axum panic** — 曾因 control 与 auth 重复注册 /api/person/list 等路由导致启动崩溃。当前 Wave 4 新增大量路由，需在合并前验证无重复注册。
 
-2. **前端强依赖 ActionResult<T> 9 字段 JSON 结构** — 前端 oa-web 的 action.js 直接提取 json.data，依赖 9 字段结构。业务错误必须返回 HTTP 200 + type=error。
+2. **前端强依赖 ActionResult<T> 9 字段 JSON 结构** — 前端 legacy-web 的 action.js 直接提取 json.data，依赖 9 字段结构。业务错误必须返回 HTTP 200 + type=error。
 
 3. **_core_entity 与 _assemble_control 职责边界** — file_assemble_control 新增的 file_core_entity CRUD 路由可能与 file_core_entity crate 职责重叠，需确认权限校验层。
 

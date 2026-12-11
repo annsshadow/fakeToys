@@ -36,7 +36,7 @@ oa4rust 已完成 86 个 crate 的真实化和 7,600+ 条路由注册。之前�
 - 仅处理编译错误、真实 stub、和孤儿代码清理
 - 不修改 `Value::Null` 响应模式（内部一致，非 bug）
 - 不实现注册短信发送（有意的设计决策，见代码注释）
-- 不修改前端 oa-web 或 Java oa-server 代码
+- 不修改前端 legacy-web 或 Java legacy-platform 代码
 
 ### Deferred to Follow-Up Work
 

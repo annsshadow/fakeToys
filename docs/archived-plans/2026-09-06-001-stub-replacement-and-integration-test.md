@@ -1,6 +1,6 @@
 ---
 module: oa4rust + oa4rust-web
-tags: [frontend, stub-cleanup, integration-test, 对齐, oa-web-migration, full-replacement]
+tags: [frontend, stub-cleanup, integration-test, 对齐, legacy-web-migration, full-replacement]
 problem_type: large-scale-refactor
 created: 2026-09-06
 status: completed
@@ -14,12 +14,12 @@ updated: 2026-09-06
 > **P2 corpus 扩展 / P3 行为语义验证**：✅ 由 S1/S2/S3 承接落地——`scripts/seed_java.py --init --process-form` 双侧播种、迁移 091 真实 activities/form 种子、`oa4rust/e2e/`（designer-roundtrip / workflow-runtime / oa-flows-live / app-coverage 四个 spec）实跑闭环。跨系统对齐确认按 09-11 计划 rev15 口径转为「门禁级功能等价 + 136 残余差异留档」，不再要求逐字节 corpus diff。
 > 综合替代度按 09-11 rev15 结论收口：代码层 100% 路由/stub 清零、门禁无回归、E2E 闭环 5/5。
 
-# 100% 替代 oa-server + oa-web — 实施计划（2026-09-06 最终版）
+# 100% 替代 legacy-platform + legacy-web — 实施计划（2026-09-06 最终版）
 
 **日期**: 2026-09-06
 **核心结论**：
 > **代码层 98% 等效**。剩余 52 个 stub + 37 个 对齐 回归失败需修复。
-> "100% 替代"的最终确认需额外一步：用 oa-server 响应做行为对比。
+> "100% 替代"的最终确认需额外一步：用 legacy-platform 响应做行为对比。
 
 ---
 
@@ -148,7 +148,7 @@ const { data: recycleData, isLoading } = useQuery({
 ```
 文件: oa4rust/crates/ai_assemble_control/src/lib.rs
 问题: chat_list_* / config_list_* 分页参数与基线不匹配
-修复: 对齐 oa-server 的分页参数格式（page/size vs paging/page/size）
+修复: 对齐 legacy-platform 的分页参数格式（page/size vs paging/page/size）
 ```
 
 ### P2：扩展 对齐 corpus（预计 2 天）
@@ -159,7 +159,7 @@ const { data: recycleData, isLoading } = useQuery({
 
 ### P3：行为语义验证（持续）
 
-框架就绪，等待 oa-server corpus 数据。
+框架就绪，等待 legacy-platform corpus 数据。
 
 ---
 
@@ -167,7 +167,7 @@ const { data: recycleData, isLoading } = useQuery({
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ 100% 替代 oa-server + oa-web 进度                                  │
+│ 100% 替代 legacy-platform + legacy-web 进度                                  │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  ✅ 前端视图覆盖：100%（86/84）                                  │
@@ -178,7 +178,7 @@ const { data: recycleData, isLoading } = useQuery({
 │  ⏳ 对齐 运行时：37 个失败需修复                               │
 │  ⏳ 集成测试覆盖：8 个场景 → 目标 50+                              │
 │  ⏳ 行为语义验证：框架就绪，等基线                                │
-│  ❌ 跨系统响应对齐：依赖 oa-server corpus（非代码问题）            │
+│  ❌ 跨系统响应对齐：依赖 legacy-platform corpus（非代码问题）            │
 │                                                                 │
 │  综合替代度：当前 ~70% → P0完成后 ~98% → P1完成后 ~99%          │
 │                                                                 │
@@ -196,7 +196,7 @@ const { data: recycleData, isLoading } = useQuery({
    ⏳ 修复 37 个运行时测试失败
    
 3. 跨系统对齐确认（需外部基线数据）
-   ❌ 需要从 oa-server 采集响应基线
+   ❌ 需要从 legacy-platform 采集响应基线
    ❌ 运行 diff 对比验证
    （这是验证步骤，非开发工作）
 ```

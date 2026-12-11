@@ -10,13 +10,13 @@ origin: docs/brainstorms/2026-08-20-oa4rust-remaining-gap-closure-requirements.m
 
 ## Summary
 
-基于 `docs/brainstorms/2026-08-20-oa4rust-remaining-gap-closure-requirements.md` 的审计结论，分 5 个实施单元完成剩余缺口补全：行为对比测试清单扩展与 `#[ignore]` 处理、新功能 crate 挂载修复、handler 直接调用测试补全、Java-Rust 端点对齐度提升、文档 REST Endpoints 字段填充。目标是在测试保护、功能可达性和文档可用性上达到全面可代替 oa-server 的标准。
+基于 `docs/brainstorms/2026-08-20-oa4rust-remaining-gap-closure-requirements.md` 的审计结论，分 5 个实施单元完成剩余缺口补全：行为对比测试清单扩展与 `#[ignore]` 处理、新功能 crate 挂载修复、handler 直接调用测试补全、Java-Rust 端点对齐度提升、文档 REST Endpoints 字段填充。目标是在测试保护、功能可达性和文档可用性上达到全面可代替 legacy-platform 的标准。
 
 ---
 
 ## Problem Frame
 
-oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo test --workspace --lib` 全部通过。但深度审计揭示五个结构性缺口：行为对比测试覆盖率仅 6.6% 且被 `#[ignore]` 跳过；`empower` 完全未挂载、`preview/realtime/signature` 部分挂载；handler 级直接调用测试覆盖率仅 0.6%；Java-Rust 端点对齐度约 37%；文档 REST Endpoints 字段全部空白。这些缺口直接关系到 oa4rust 能否在质量信心上完全代替 oa-server。
+oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo test --workspace --lib` 全部通过。但深度审计揭示五个结构性缺口：行为对比测试覆盖率仅 6.6% 且被 `#[ignore]` 跳过；`empower` 完全未挂载、`preview/realtime/signature` 部分挂载；handler 级直接调用测试覆盖率仅 0.6%；Java-Rust 端点对齐度约 37%；文档 REST Endpoints 字段全部空白。这些缺口直接关系到 oa4rust 能否在质量信心上完全代替 legacy-platform。
 
 ---
 
@@ -38,7 +38,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 - R14. 为 55 张模块卡片的 REST Endpoints 字段填充端点列表
 - R15. 验证 `docs/oa/README.md` 链接可解析
 
-**Origin actors:** A1（开发者）、A2（CI 流水线）、A3（前端 oa-web）、A4（新加入开发者）
+**Origin actors:** A1（开发者）、A2（CI 流水线）、A3（前端 legacy-web）、A4（新加入开发者）
 **Origin flows:** F1（行为对比测试扩展）、F2（crate 挂载修复）、F3（handler 测试补全）、F4（端点对齐度提升）、F5（文档填充）
 **Origin acceptance examples:** AE1（行为对比测试）、AE2（empower 挂载）、AE3（handler 测试）、AE4（端点对齐）、AE5（文档填充）
 
@@ -47,14 +47,14 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 ## Scope Boundaries
 
 - **包含：** 行为对比测试清单扩展与 `#[ignore]` 处理；`empower/preview/realtime/signature` 的 main.rs 挂载修复；handler 直接调用测试补全；Java-Rust 端点对齐度提升；文档 REST Endpoints 字段填充
-- **排除在外：** 前端 oa-web 代码修改；Java 后端代码修改；数据库迁移或 schema 变更；新增 Java 不存在的新功能；修改现有业务逻辑代码（仅新增测试/挂载/文档）
+- **排除在外：** 前端 legacy-web 代码修改；Java 后端代码修改；数据库迁移或 schema 变更；新增 Java 不存在的新功能；修改现有业务逻辑代码（仅新增测试/挂载/文档）
 
 ### Deferred to Follow-Up Work
 
 - 行为对比测试的 Java 侧服务容器化
 - handler 级测试覆盖率提升至 99%（本轮目标 ≥ 50%）
 - 文档模块卡片的 Key Flows、Dependencies 等字段深度填充
-- `docs/oa/modules/oa-web/` 下组件卡片的填充
+- `docs/oa/modules/legacy-web/` 下组件卡片的填充
 - SQLx 完全移除
 
 ---
@@ -68,7 +68,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 - **行为对比测试框架：** `tests/behavior_compare.rs`（硬编码清单）、`tests/behavior_comparison/`（自动生成清单 + 比较器 + 允许列表）
 - **MCP 工具生成：** `scripts/gen_mcp_tools.py` → `crates/mcp_server/src/generated_routes.rs`
 - **OpenAPI 生成：** `scripts/gen_openapi_paths.py` → `crates/openapi/src/lib.rs`
-- **模块卡片文档：** `docs/oa/modules/oa-server/*.md`（55 张，Responsibility 已填充，REST Endpoints 空白）
+- **模块卡片文档：** `docs/oa/modules/legacy-platform/*.md`（55 张，Responsibility 已填充，REST Endpoints 空白）
 
 ### Institutional Learnings
 
@@ -226,7 +226,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 - Test: `tests/behavior_compare.rs`（新增端点需加入对比清单）
 
 **Approach:**
-- 静态分析 `oa/oa-server/` 下 365 个含 `@Path` 注解的 Java 文件，提取 `@GET`/`@POST`/`@PUT`/`@DELETE` 方法
+- 静态分析 `oa/legacy-platform/` 下 365 个含 `@Path` 注解的 Java 文件，提取 `@GET`/`@POST`/`@PUT`/`@DELETE` 方法
 - 与 `tests/behavior_comparison/endpoints.rs` 的 1012 个 Rust 端点进行交叉比对
 - 识别高优先级缺口（认证安全、个人中心、流程平台等核心模块）
 - 对缺口实现 Rust handler，保持 `ActionResult<T>` 9 字段结构兼容
@@ -256,7 +256,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 **Dependencies:** U1（behavior_comparison/endpoints.rs 作为数据源）
 
 **Files:**
-- Modify: `docs/oa/modules/oa-server/*.md`（55 张卡片）
+- Modify: `docs/oa/modules/legacy-platform/*.md`（55 张卡片）
 - Test: 链接可解析性验证
 
 **Approach:**
@@ -265,7 +265,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 - 验证 `docs/oa/README.md` 中所有链接可正常解析
 
 **Patterns to follow:**
-- `docs/oa/modules/oa-server/*.md` 现有字段格式（Core Classes and Interfaces、Dependencies 等）
+- `docs/oa/modules/legacy-platform/*.md` 现有字段格式（Core Classes and Interfaces、Dependencies 等）
 
 **Test scenarios:**
 - Content: 随机抽查 5 张模块卡片，REST Endpoints 字段非空且包含实际端点
@@ -302,7 +302,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 ## Documentation / Operational Notes
 
 - 行为对比测试需在 CI 中配置 `BEHAVIOR_COMPARE=1` 环境变量才能执行
-- `docs/oa/modules/oa-server/` 的 REST Endpoints 字段填充后，建议更新 `docs/oa/README.md` 指向
+- `docs/oa/modules/legacy-platform/` 的 REST Endpoints 字段填充后，建议更新 `docs/oa/README.md` 指向
 - Java 服务容器化（Deferred）后将显著提升行为对比测试的有效性
 
 ---
@@ -332,7 +332,7 @@ oa4rust 已完成 95 个 crate 的真实化和 7624+ 条路由注册，`cargo te
 - U4 Java-Rust 端点对齐度提升：验证标准为 ≥70%，最新提交实测约 36.6%（314c7a75）——未达验证标准，为本计划唯一未竟单元
 - Deferred「行为对比测试的 Java 侧服务容器化」
 - Deferred「handler 级测试覆盖率提升至 99%」
-- Deferred「文档模块卡片 Key Flows、Dependencies 深度填充」与「docs/oa/modules/oa-web/ 组件卡片填充」
+- Deferred「文档模块卡片 Key Flows、Dependencies 深度填充」与「docs/oa/modules/legacy-web/ 组件卡片填充」
 - Deferred「SQLx 完全移除」
 
 ## 实现情况更新（2026-08-25）
