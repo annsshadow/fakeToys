@@ -1,7 +1,7 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""L222（A275）：配置面的**三侧同源对账**——`docs/augmentor/README.md` 表格 / `AppConfig` / `config.yaml`
+"""L222（A275）：配置面的**三侧同源对账**——`docs/projects/augmentor/README.md` 表格 / `AppConfig` / `config.yaml`
 
 **为什么需要这一把**：L220 新增 `evaluation.generated_field` 时，README 的配置表与
 `config.yaml` 两处全靠人肉同步，而 `test_doc_contract_numbers_l200.py` 只核端点数、导出格式数、
@@ -46,8 +46,8 @@ from augmentor.config import AppConfig
 from augmentor.config_validator import ConfigValidator
 
 AI_DIR = Path(__file__).resolve().parent.parent.parent
-#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/augmentor/`；本文件自持这一真源
-DOCS_DIR = AI_DIR.parent / "docs" / "augmentor"
+#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/projects/augmentor/`；本文件自持这一真源
+DOCS_DIR = AI_DIR.parent / "docs" / "projects" / "augmentor"
 
 #: 不是 dataclass 节、但确实出现在 README 表格与 `config.yaml` 里的顶格名字。
 #: 每一员由 `TestMetaRosterIsNotAnEscapeHatch` 机器验真，见模块 docstring。

@@ -11,7 +11,7 @@ L55 立分隔行维），而 `Temp/` 不入库 ⇒ 判据随轮次流失，A93 �
 **L278 改了 L54 那条「数竖线先剥行内码」的口径**，因为它与 GFM 相反。规范原文（Tables 一节）
 是「要在单元格内容里写竖线就转义它，**包括在其他内联标记内部**」⇒ 行内码`` ` ``包不住一枚裸
 `|`，它照样切列。按旧口径，单元格里的 `` `a|b` `` 被剥成空串再数列 ⇒ 这一族断行永远读不出红；
-真实代价已在 L278 现量过一次：`docs/augmentor/API.md` 的搜索行正文里写了一枚裸竖线，两把按列
+真实代价已在 L278 现量过一次：`docs/projects/augmentor/API.md` 的搜索行正文里写了一枚裸竖线，两把按列
 切分的文档尺（l210 的端点覆盖、l223 的字段提示）当场把整行当成多列而**丢掉** `/api/dataset/search`，
 结构守卫这一维却全绿。新口径只数**未转义**竖线（`(?<!\\)\|`），所以合法的 `` `a\|b` `` 不报错、
 非法的 `` `a|b` `` 报错，两个方向各有注入臂。
@@ -26,10 +26,10 @@ from pathlib import Path
 import pytest
 
 AI_DIR = Path(__file__).resolve().parent.parent.parent
-#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/augmentor/`；本文件自持这一真源
-#: 仓库根。子项目文档已于 2026-10-14 汇总到其下的 `docs/augmentor/`（不再住在 AI_DIR 内）
+#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/projects/augmentor/`；本文件自持这一真源
+#: 仓库根。子项目文档已于 2026-10-14 汇总到其下的 `docs/projects/augmentor/`（不再住在 AI_DIR 内）
 REPO = AI_DIR.parent
-DOCS_DIR = REPO / "docs" / "augmentor"
+DOCS_DIR = REPO / "docs" / "projects" / "augmentor"
 
 FENCE_RE = re.compile(r"^\s*```", re.M)
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
@@ -39,7 +39,7 @@ UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
 
 
 def markdown_docs():
-    """从目录派生待检文档，不抄清单 ⇒ 新增一份顶层或 `docs/augmentor/` 文档自动进守卫
+    """从目录派生待检文档，不抄清单 ⇒ 新增一份顶层或 `docs/projects/augmentor/` 文档自动进守卫
 
     只扫这两层的平铺 `.md`：递归 `rglob` 实测会把 `web/node_modules`（400+ 份）和
     `Temp/`、`.backups/` 一起拽进来，那是第三方与草稿的领地，不是本仓库的交付面。

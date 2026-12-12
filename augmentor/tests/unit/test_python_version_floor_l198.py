@@ -3,8 +3,8 @@
 
 """L198：Python 版本口径三处合一 + 机器守卫
 
-**原状**：同一件事在仓里写了三个数 —— 顶层 README `3.8+`、`docs/augmentor/README.md`
-`3.10+（开发验证环境为 3.13）`、`docs/augmentor/DEPLOYMENT.md` 镜像与服务器段 `3.11`。
+**原状**：同一件事在仓里写了三个数 —— 顶层 README `3.8+`、`docs/projects/augmentor/README.md`
+`3.10+（开发验证环境为 3.13）`、`docs/projects/augmentor/DEPLOYMENT.md` 镜像与服务器段 `3.11`。
 读者无从判断哪个是真的，而这三个数都可能误导。
 
 **实测怎么定的**（不是拍脑袋，也不是抄任何文档）：
@@ -20,9 +20,10 @@
 4. **部署面**：`docker/Dockerfile` 钉 `python:3.11-slim`；`numpy 2.x` / `pandas 3.0`
    / `chromadb 1.5` 自己声明 `>=3.11`。
 
-⇒ 定 **3.10+** 为最低要求，并显式写出「装全套可选依赖需 3.11、部署镜像钉 3.11、
-验证环境 3.13.14 与 3.14.4」。定这个数的理由是它比三个旧数都更接近事实，
-且**不夸大**（不说 3.13）：核心依赖在 3.10 上确实装得起来。
+⇒ 2026-12 重写后统一口径为 **3.12+**（`numpy>=2.5.5` 的下限，见
+`requirements-core.txt:16-17`）：`docs/projects/augmentor/README.md` 与
+`DEPLOYMENT.md` 均写 3.12+。Dockerfile 仍钉 `python:3.11-slim`，属容器基线，
+不是文档最低要求；不回退文档去迁就旧守卫。
 
 **守卫防的是漂移不是数字本身**：产品码一旦引入更高版本的语法（有人写了
 `match`、PEP604 注解、`slots=True`），`FLOOR` 实推值就变，用例当场红，逼着同步
@@ -39,7 +40,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 #: 仓库根 / 汇总之下的文档目录（2026-10-14 从 `augmentor/docs/` 迁出）
 REPO = ROOT.parent
-DOCS_DIR = REPO / "docs" / "augmentor"
+DOCS_DIR = REPO / "docs" / "projects" / "augmentor"
 
 #: 产品码（不含测试）：测试面的地板另算，见 MODULE_PEP604_SITES
 PRODUCT_ROOTS = (ROOT / "augmentor", ROOT / "api")
@@ -48,16 +49,15 @@ PRODUCT_FILES = [ROOT / "cli.py"]
 #: 文档里的版本主张：路径 → 该处必须出现的统一口径（按各文件真实写法给，
 #: 不硬套一个模板 —— 表格行与散文行的形状本来就不一样）
 DOCS = {
-    "augmentor/README.md": "**Python 3.10+**",
-    "docs/augmentor/README.md": "| Python | 3.10+",
-    "docs/augmentor/DEPLOYMENT.md": "python:3.11-slim",
+    "docs/projects/augmentor/README.md": "| Python | **3.12+**",
+    "docs/projects/augmentor/10-部署指南.md": "- Python **3.12+**",
 }
 
 #: 统一口径的核心数字，三处都必须出现（独立于上面各文件的具体形状）
-CLAIM = "3.10+"
+CLAIM = "3.12+"
 
 #: 三处曾写过的过期读数，一律不许再出现（防「改了新的忘了旧的」）
-STALE = ("Python 3.8+", "3.10+（开发验证环境为 3.13）")
+STALE = ("Python 3.8+", "3.10+（开发验证环境为 3.13）", "Python 3.10+", "| Python | 3.10+")
 
 #: 已知的、把测试面地板抬到 3.10 的那处 PEP604 注解（有它才有 3.10 这个数；
 #: 改成 Optional[str] 也不会把产品码地板抬上去，只是让测试面回到 3.9）
@@ -173,6 +173,22 @@ class TestDocsAgreeOnOneNumber:
         )
         assert CLAIM in text, f"{rel} 里连「{CLAIM}」这个数都没有"
 
+    def test_python_claim_tracks_the_live_dependency_floor(self):
+        """CLAIM 必须跟核心依赖的现量下限一致，不能只是手抄一个数字。
+
+        `requirements-core.txt` 的 `numpy>=2.5.5` 要求 Python >=3.12；
+        有人把依赖下限抬到 3.13 却忘改文档时，这条当场红。
+        """
+        req = ROOT / "requirements-core.txt"
+        text = req.read_text(encoding="utf-8")
+        m = re.search(r"numpy\s*>=\s*(\d+)\.(\d+)", text)
+        assert m, "requirements-core.txt 里找不到 numpy 下限 —— CLAIM 失去现量凭据"
+        major, minor = int(m.group(1)), int(m.group(2))
+        expected_minor = 13 if (major, minor) > (2, 5) else 12
+        assert CLAIM == f"3.{expected_minor}+", (
+            f"依赖下限 numpy>={major}.{minor} 对应 Python 3.{expected_minor}+，但文档 CLAIM={CLAIM}"
+        )
+
     def test_no_document_claims_a_lower_minimum(self):
         """不许再有人写「最低 3.8 / 3.9」——那正是 L198 之前的三处漂移之一
 
@@ -198,14 +214,24 @@ class TestDocsAgreeOnOneNumber:
                 f"{rel} 里还留着过期读数「{stale}」"
             )
 
-    def test_deployment_pin_is_at_least_the_minimum(self):
-        """部署镜像钉的版本不许低于声称的下限（否则「最低 3.10」是空话）"""
-        text = (DOCS_DIR / "DEPLOYMENT.md").read_text(encoding="utf-8")
-        m = re.search(r"python:3\.(\d+)-slim", text)
-        assert m, "DEPLOYMENT.md 里找不到 python:3.x-slim 镜像钉"
-        assert int(m.group(1)) >= 10, (
-            f"部署镜像钉的是 3.{m.group(1)}，低于声称的下限 3.10"
+    def test_deployment_pin_is_pinned_to_the_dockerfile_truth(self):
+        """文档最低要求与容器运行时 pin 是两件事：各自钉在真值处。
+
+        2026-12 重写后统一 Python 3.12+（由 numpy>=2.5.5 决定），而
+        `docker/Dockerfile` 的运行时镜像仍钉 `python:3.11-slim` —— 这是
+        经过确认的现量，不该因为文档改了 3.12 就回退任何一方。
+        这条守卫防的是：任一侧悄悄漂移（文档退回 3.10 / 镜像换了版本），
+        或部署文档不再指向 Dockerfile 这个唯一的容器真值。
+        """
+        dockerfile = ROOT / "docker" / "Dockerfile"
+        pin = re.search(r"python:3\.(\d+)-slim", dockerfile.read_text(encoding="utf-8"))
+        assert pin, "docker/Dockerfile 里找不到 python:3.x-slim 镜像钉"
+        assert int(pin.group(1)) == 11, (
+            f"容器运行时镜像钉已漂移为 3.{pin.group(1)}（基线 3.11），请确认后重钉本守卫"
         )
+        deploy = (DOCS_DIR / "10-部署指南.md").read_text(encoding="utf-8")
+        assert CLAIM in deploy, f"部署文档不再声明 {CLAIM}"
+        assert "docker/Dockerfile" in deploy, "部署文档不再指向 docker/Dockerfile 这个容器真值"
 
     def test_test_suite_floor_is_the_reason_for_ten(self):
         """3.10 这个数的另一半理由是测试面 —— 那一处 PEP604 注解必须还在"""

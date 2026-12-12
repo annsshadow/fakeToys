@@ -44,9 +44,9 @@ RESTAMP_EVIDENCE = {
     "A29": ("augmentor/augmentor/search_enhanced.py", "fuzzy_threshold"),
     "A30": ("augmentor/tests/integration/test_cli_merged_commands.py",
             "class TestSearchFilterSurface"),
-    "A276": ("docs/augmentor/README.md", "A276"),
+    "A276": ("docs/projects/augmentor/README.md", "A276"),
     "A288": ("augmentor/web/src/types/api.ts", "size_ratio: number | null"),
-    "A294": ("docs/augmentor/API.md", "weighted"),
+    "A294": ("docs/projects/augmentor/03-API文档.md", "weighted"),
 }
 
 #: 账本两个卷的路径

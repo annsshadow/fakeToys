@@ -116,7 +116,7 @@ class TestTheCaliberIsWrittenDown:
     """口径要写在**人读的那一面**（API.md），不是只活在代码与守卫里"""
 
     def test_the_api_doc_says_the_section_is_read_only(self):
-        doc = (ROOT.parent / "docs" / "augmentor" / "API.md").read_text(encoding="utf-8")
+        doc = (ROOT.parent / "docs" / "projects" / "augmentor" / "03-API文档.md").read_text(encoding="utf-8")
         assert "只读节看得见、但改不了" in doc, "API.md 里没有那一段口径说明"
         assert "`multilingual`" in doc, "API.md 里没有点名 multilingual"
         assert "可写的是**七节**" in doc, "API.md 里没有把可写节数按现量写准"

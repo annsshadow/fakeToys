@@ -10,12 +10,13 @@ laiyipao/
 └─ scripts/    端到端验收脚本
 ```
 
-> 注：设计文档已于 2026-10-14 迁出本目录（`docs/laiyipao/`），
-> **全套文档可在线浏览：<https://annsshadow.github.io/fakeToys/laiyipao/>**；
-> 工程约束 / 已实现内容 / 已知边界三章已于 2026-10-20 迁至
-> [`docs/laiyipao/ENGINEERING.md`](https://annsshadow.github.io/fakeToys/laiyipao/ENGINEERING/) /
-> [`IMPLEMENTATION.md`](https://annsshadow.github.io/fakeToys/laiyipao/IMPLEMENTATION/) /
-> [`KNOWN_LIMITS.md`](https://annsshadow.github.io/fakeToys/laiyipao/KNOWN_LIMITS/)，
+> 注：设计文档已迁出本目录，站点已由 MkDocs 迁 Hugo；在线 URL 一律小写路径，
+> 以下 `<SITE_BASE_URL>` 为站点基址占位符（部署时替换，不写真实域名）。
+> **全套文档可在线浏览：`<SITE_BASE_URL>/laiyipao/`**；
+> 工程约束 / 已实现内容 / 已知边界三章见
+> [`ENGINEERING.md`](<SITE_BASE_URL>/laiyipao/engineering/) /
+> [`IMPLEMENTATION.md`](<SITE_BASE_URL>/laiyipao/implementation/) /
+> [`KNOWN_LIMITS.md`](<SITE_BASE_URL>/laiyipao/known_limits/)，
 > 下方同名小节是转发锚，条目编号与拆分前一致。
 
 ---
@@ -26,7 +27,7 @@ laiyipao/
 
 | 组件 | 版本 | 说明 |
 |---|---|---|
-| Go | 1.26.3 | 后端 |
+| Go | 1.26.11 | 后端 |
 | PostgreSQL | 15+ | 数据库，`trust` 认证即可 |
 | Node | 20+ | 前端构建 |
 | pnpm | 11 | 依赖管理 |
@@ -38,7 +39,7 @@ cd laiyipao/server
 export DATABASE_URL="postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable"
 export BOOTSTRAP_ADMIN_PASS="admin12345"   # 少于 10 位会被拒绝引导
 
-go run ./cmd/migrate   # 建表（31 个 goose 迁移，54 张业务表）
+go run ./cmd/migrate   # 建表（31 个 goose 迁移，55 处建表语句）
 go run ./cmd/seed      # 写入游戏内容（首次必须执行）
 go run ./cmd/api       # 监听 :8080
 ```
@@ -95,7 +96,7 @@ go tool cover -func=coverage-go.out
 2026-10-28 单跑 179s，2026-10-27 夜跑 849s），默认 600s 在慢机上会假性超时，固定加
 `-timeout 1200s`。
 
-> 部署与值班请看 **[`docs/laiyipao/OPERATIONS.md`](https://annsshadow.github.io/fakeToys/laiyipao/OPERATIONS/)** ——
+> 部署与值班请看 **[OPERATIONS 运维手册](<SITE_BASE_URL>/laiyipao/operations/)** ——
 > 环境变量全表、迁移回滚、备份恢复、故障处置，
 > 以及「改关卡/公式会让存量战报永久失去可重放性」这件事的处理流程。
 
@@ -103,7 +104,7 @@ go tool cover -func=coverage-go.out
 
 ## 核心创新点
 
-完整设计见 [`docs/laiyipao/GAME_DESIGN.md`](https://annsshadow.github.io/fakeToys/laiyipao/GAME_DESIGN/)。
+完整设计见 [GAME_DESIGN 玩法设计](<SITE_BASE_URL>/laiyipao/game_design/)。
 
 | 编号 | 创新点 | 一句话 |
 |---|---|---|
@@ -123,7 +124,7 @@ go tool cover -func=coverage-go.out
 
 ## 关键工程约束
 
-**完整 19 条见 [`docs/laiyipao/ENGINEERING.md`](https://annsshadow.github.io/fakeToys/laiyipao/ENGINEERING/)** ——
+**完整 19 条见 [ENGINEERING 工程约束](<SITE_BASE_URL>/laiyipao/engineering/)** ——
 每一条都对应一个真实发生过的故障，改动时必须同时满足；新增一条的判据是
 「它是否对应一个真实发生过、且没被已有约束覆盖的故障」。
 
@@ -144,7 +145,7 @@ go tool cover -func=coverage-go.out
 ## 已实现内容
 
 **实现规模、平衡实测、验证状态与测试方法论复盘见
-[`docs/laiyipao/IMPLEMENTATION.md`](https://annsshadow.github.io/fakeToys/laiyipao/IMPLEMENTATION/)**。
+[IMPLEMENTATION 实现内容与验证](<SITE_BASE_URL>/laiyipao/implementation/)**。
 
 > 概要：内容规模（42 技能 / 100 关 / 21 敌人 / 96 专精节点 / 5 类地形）·
 > 平衡基准与技能数梯度 · 攻方加成实测（堆攻击买不到分数却压制反应 25%）·
@@ -156,12 +157,13 @@ go tool cover -func=coverage-go.out
 
 ## 已知边界（诚实声明）
 
-**完整 29+ 条见 [`docs/laiyipao/KNOWN_LIMITS.md`](https://annsshadow.github.io/fakeToys/laiyipao/KNOWN_LIMITS/)** ——
+**15 条已分类结案：完整条目见 [KNOWN_LIMITS 已知边界](<SITE_BASE_URL>/laiyipao/known_limits/)** ——
 以下没有做，且不会假装做了。
 
 > 引用约定：本仓注释里的「README 已知边界第 N 条」即该文档第 N 条。
 > ⚠️ 编号是历史沉积的锚，**未重排**（存在重复编号与乱序，是有意的）；
-> 新增条目只追加新编号。要点：支付/广告未接 · 微信登录未启用 ·
+> 新增条目只追加新编号；现量按 15 条已分类结案（要凭证 / 要真机 / 维持现状 / 设计意图），
+> 以 `docs/work/cross/ops/current-state.md` §三为准。要点：支付/广告通道随小程序端移除已关闭 · 微信登录未启用 ·
 > 防线胜负客户端裁决 · 逐关调优未做 · 合成技能的获取（二期合成系统）·
 > 三条被撤回的误判留档。
 

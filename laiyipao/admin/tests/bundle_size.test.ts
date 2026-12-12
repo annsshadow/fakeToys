@@ -203,7 +203,7 @@ describe('element-plus 按需引入（体积守卫）', () => {
     // 那份文档在仓库根 docs/ 下，不在 `admin/` 下。
     // 我第一版写成 `read('README.md')`，守卫立刻报「找不到文件」——
     // 正是它被设计成**响亮失败**而不是静默跳过的原因。
-    const doc = read('../../docs/laiyipao/IMPLEMENTATION.md')
+    const doc = read('../../docs/projects/laiyipao/02-实现内容与验证.md')
     const script = read('scripts/size-report.mjs')
 
     const raw = script.match(/firstLoadRawKB:\s*(\d+)/)

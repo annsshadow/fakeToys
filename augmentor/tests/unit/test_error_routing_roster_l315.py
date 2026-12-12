@@ -32,7 +32,7 @@
    或把某一处挪了地方，这一张名册当场红。
 2. **判决面**：一刀切那 10 处**逐处**点名（注入一个内部异常 ⇒ 500 + 固定文案 + **原文不外泄**）；
    分档那扇门的**四档**逐档点名。
-3. **契约面**：`docs/augmentor/API.md` 里写明「域判决 400 / 资源不存在 404 / 其余 500 + 固定文案」
+3. **契约面**：`docs/projects/augmentor/API.md` 里写明「域判决 400 / 资源不存在 404 / 其余 500 + 固定文案」
    那一段 ⇒ 只钉代码不钉文档，等于把契约留在实现里。
 
 **为什么零 parametrize**：`test_parametrize_ids_l97` 与 `test_parametrize_blind_face_l98`
@@ -53,7 +53,7 @@ from api.main import app
 
 PRODUCT_ROOT = Path(__file__).resolve().parents[2]
 ROUTES = PRODUCT_ROOT / "api" / "routes"
-API_DOC = PRODUCT_ROOT.parent / "docs" / "augmentor" / "API.md"
+API_DOC = PRODUCT_ROOT.parent / "docs" / "projects" / "augmentor" / "03-API文档.md"
 
 #: 一刀切那一族（`raise_internal_error`）的**逐文件**现量名册。
 ONE_SHOT_ROSTER = {
