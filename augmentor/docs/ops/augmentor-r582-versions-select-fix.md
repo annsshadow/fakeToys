@@ -12,7 +12,7 @@
 - M `augmentor/web/src/pages/Versions.tsx`：仅三处 select 开标签追加 aria-label（:272 选择输入文件 / :319 版本 1 / :335 版本 2），label 与 value/onChange/handler/state/样式原样。
 - A `augmentor/web/src/pages/R582.versionsSelectA11y.contract.test.ts`：127 行 7 用例（核心 1/2/3 + 守卫 4/5/6/7）。
 - A 本文档。
-Out of scope：System.tsx / DataManagement.tsx / Augmentation.tsx / main.ts / App.tsx / oa4rust/** / laiyipao/** / docs/ops/current-state.md 均未改。
+Out of scope：System.tsx / DataManagement.tsx / Augmentation.tsx / main.ts / App.tsx / oa4rust/** / laiyipao/** / docs/ops/2026-11-14-001-current-state.md 均未改。
 
 ## 真父独立 RED → GREEN replay
 以真父 HEAD 的 Versions.tsx（aria-label 计数 0）覆盖修复版跑定点契约测试：RED_EXIT=1（7 tests、3 failed，核心 1/2/3 在 :49/:56/:63 断言 expected false to be true，守卫 4/5/6/7 全 pass）。恢复修复版：GREEN_EXIT=0（7 passed）。FINAL HEAD 未变 be7038d33，恢复后源码 revision 0601e60b，diffstat 3 insertions(+)。

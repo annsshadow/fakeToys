@@ -601,7 +601,7 @@ def to_http_error(
 # 400 档放行的**具名**域判决名单（A386 / L316）
 #
 # **这一段刻意放在 `to_http_error` 之下**：`api/deps.py` 有一批**在册定位引用**
-# （卷一 / 卷二账本、`docs/augmentor/FAQ.md`、既有守卫）钉在 `def to_http_error(`
+# （卷一 / 卷二账本、`docs/projects/augmentor/12-常见问题.md`、既有守卫）钉在 `def to_http_error(`
 # 的现量行与它之前的若干行上 ⇒ 落在它之下，这一格与其余各格都**零位移**
 # （L314 那只 `_json_decode_detail` helper 是同一个理由，见它上面的注释）。
 #
