@@ -482,7 +482,7 @@ class TestTheRulerAndTheWiring:
         assert "寻不了址" in desc, desc[:200]
 
     def test_the_front_end_and_API_doc_rows_announce_it_too(self):
-        """前端注释与 `docs/augmentor/API.md` 的详表行同批改口（A357 那一族失效面的正向那一面）"""
+        """前端注释与 `docs/projects/augmentor/API.md` 的详表行同批改口（A357 那一族失效面的正向那一面）"""
         ts = (ROOT / "web" / "src" / "services" / "api.ts").read_text(encoding="utf-8")
         assert "寻不了址" in ts, "服务层里仍写着「带 / 放行」⇒ 下一个改这里的人会被旧说明误导"
         # 前端那一半：两只按 id 寻址的入口都必须编码（存量含 `#` 的备份要还能删得掉）
@@ -490,10 +490,10 @@ class TestTheRulerAndTheWiring:
             "restore 与 delete 两只入口都得走 encodeURIComponent，实得 " \
             f"{ts.count('encodeURIComponent(backupId)')} 处"
         assert "${backupId}" not in ts, "还有一处裸插值 ⇒ 那个入口对含 `#` 的存量 id 仍是 404"
-        doc = (ROOT.parent / "docs" / "augmentor" / "API.md").read_text(encoding="utf-8")
+        doc = (ROOT.parent / "docs" / "projects" / "augmentor" / "03-API文档.md").read_text(encoding="utf-8")
         # 详表里同名端点出现两次（速览一行 + 详述一行），只取详述那一行：按行长度切，不按同名配对
         rows = [ln for ln in doc.split("\n")
-                if ln.startswith("| `POST` | `/api/system/backups` |") and len(ln) > 200]
+                if ln.startswith("| system | POST | `/api/system/backups` |") and len(ln) > 200]
         assert len(rows) == 1, f"详述行应恰好一行，实得 {len(rows)}"
         assert "寻不了址" in rows[0] and "A366" in rows[0]
 

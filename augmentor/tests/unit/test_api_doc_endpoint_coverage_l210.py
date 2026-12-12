@@ -1,7 +1,7 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""L210：`docs/augmentor/API.md` 必须覆盖 **每一个** 端点
+"""L210：`docs/projects/augmentor/API.md` 必须覆盖 **每一个** 端点
 
 缺口来源：账本 §3.3 立的「为 `dataset` / `system` 两组补人读字段说明」。实测是
 **27 个端点**（dataset 14 + system 13，比立项时写的 25 多两条——`dataset/impact`
@@ -23,32 +23,34 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/augmentor/`；本文件自持这一真源
-DOCS_DIR = ROOT.parent / "docs" / "augmentor"
-API_DOC = DOCS_DIR / "API.md"
+#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/projects/augmentor/`；本文件自持这一真源
+DOCS_DIR = ROOT.parent / "docs" / "projects" / "augmentor"
+API_DOC = DOCS_DIR / "03-API文档.md"
 
-#: API.md 里形如 `POST` | `/api/xxx` 的表格行
+#: API.md 总览表的行：`| tag | 方法 | `路径` | 摘要 |`
+#: 2026-12 重写后方法在第 2 列、路径在第 3 列（旧版是方法/路径在 1/2 列）。
 DOC_ROW = re.compile(
-    r"^\|\s*`(GET|POST|PUT|DELETE|PATCH)`\s*\|\s*`(/api/[a-z0-9_/\-{}]+)`",
+    r"^\|\s*[a-z]+\s*\|\s*(GET|POST|PUT|DELETE|PATCH)\s*\|\s*`(/api/[a-z0-9_/\-{}]+)`",
     re.M)
 
 #: **只匹配详细说明表**（四列：方法/路径/说明/人读提示）。总览表只有三列。
 #: 混在一起取会让守卫退化成「路径在文档里出现过就行」，而总览那一行就满足它
 #: ⇒ 详细说明整段删光仍然全绿（L210 注入实测抓到过这个漏洞）。
 DOC_ROW_DETAILED = re.compile(
-    r"^\|\s*`(GET|POST|PUT|DELETE|PATCH)`\s*\|\s*`(/api/[a-z0-9_/\-{}]+)`"
+    r"^\|\s*[a-z]+\s*\|\s*(GET|POST|PUT|DELETE|PATCH)\s*\|\s*`(/api/[a-z0-9_/\-{}]+)`"
 )
 
-#: 详细说明表的行有 **5 个 `|`**（四列）；总览表只有 4 个（三列）。用列数区分，
-#: 比在正则里数后续列更稳（CRLF + 中文会让 `[^|]*` 的行为变得难猜）。
+#: 重写后 API.md 只有一张四列总览表（5 枚未转义竖线）；
+#: m/p 由 DOC_ROW 捕获组给出，详细层另按首列 tag 限 dataset/system 两组。
 #:
 #: **L278 起这里数的是「未转义」竖线**：GFM 规范写明单元格内容里的竖线必须转义，
 #: 「包括在其他内联标记内部」⇒ 行内码 `` `a|b` `` 里的裸竖线照样把那一行切成第 5 列，
-#: 而 `` `a\|b` `` 不会。本轮就栽在裸竖线上：`docs/augmentor/API.md` 的搜索行正文里写了
+#: 而 `` `a\|b` `` 不会。本轮就栽在裸竖线上：`docs/projects/augmentor/API.md` 的搜索行正文里写了
 #: `(a|aa)+b`，这一格数出 6 枚 ⇒ 整行被下面的列数过滤**静默丢掉**，`/api/dataset/search`
 #: 从详细层消失（l210 与 l223 同时红，结构守卫那一维却全绿 ⇒ 已把它的口径一并改成 GFM）。
 #: 两把尺子共引本文件这一对助手，不许各写一份。
 DETAILED_COLUMN_COUNT = 5
+DETAILED_TAGS = frozenset({"dataset", "system"})
 UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 
 
@@ -95,6 +97,9 @@ def detailed_path_set():
     found = set()
     for line in text.splitlines():
         if column_count(line) != DETAILED_COLUMN_COUNT:
+            continue
+        cells = split_cells(line)
+        if len(cells) < 3 or cells[0].strip("`") not in DETAILED_TAGS:
             continue
         m = DOC_ROW.match(line)
         if m:
@@ -220,7 +225,7 @@ class TestTheRulerSeesSomething:
     def test_the_column_split_follows_gfm_escaping(self):
         """L278 的牙齿，双向：同一格写裸竖线就算多出第 5 列，写成转义形就还是四列
 
-        前一半不是洁癖而是本轮真实发生过的形状：`docs/augmentor/API.md` 的搜索行正文里
+        前一半不是洁癖而是本轮真实发生过的形状：`docs/projects/augmentor/API.md` 的搜索行正文里
         写了一枚交替组的裸竖线 ⇒ 列数读成 6 ⇒ 下面那两个按列数过滤的解析器把**整行**丢掉，
         `/api/dataset/search` 从详细层消失（当场红的是本文件与 l223 的集合对账维）。
         """

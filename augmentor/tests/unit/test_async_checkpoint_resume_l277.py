@@ -3,7 +3,7 @@
 
 """A368 那一格：`augment_async(use_checkpoint=…)` 从前是死参数（L277）
 
-`docs/augmentor/API_CORE.md` 把 `use_checkpoint=True` 写在 `augment_async` 的公开签名上，
+`docs/projects/augmentor/API_CORE.md` 把 `use_checkpoint=True` 写在 `augment_async` 的公开签名上，
 但改前的函数体一个字没读它：实测同一个 task_id 连跑两次，第二次仍然从零重跑全部条目，
 断点目录里连文件都不会生成，`use_checkpoint=False` 与 `True` 的产物一模一样——文档承诺的
 「跳过已完成条目 + 记进度」在这一条入口上是空话。同步入口 `augment_dataset` 早就接了，

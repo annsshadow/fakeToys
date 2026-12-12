@@ -42,10 +42,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
  */
 const DOCS = [
   { name: 'README.md', path: join(root, 'README.md'), ordered: true },
-  { name: 'ENGINEERING.md', path: join(root, '..', 'docs', 'laiyipao', 'ENGINEERING.md'), ordered: true },
+  { name: 'ENGINEERING.md', path: join(root, '..', 'docs', 'projects', 'laiyipao', '03-工程约束.md'), ordered: true },
   // 已知边界的编号是**历史沉积的锚**（有意乱序、含重复编号），不查连续性
-  { name: 'KNOWN_LIMITS.md', path: join(root, '..', 'docs', 'laiyipao', 'KNOWN_LIMITS.md'), ordered: false },
-  { name: 'IMPLEMENTATION.md', path: join(root, '..', 'docs', 'laiyipao', 'IMPLEMENTATION.md'), ordered: false },
+  { name: 'KNOWN_LIMITS.md', path: join(root, '..', 'docs', 'projects', 'laiyipao', '05-已知限制.md'), ordered: false },
+  { name: 'IMPLEMENTATION.md', path: join(root, '..', 'docs', 'projects', 'laiyipao', '02-实现内容与验证.md'), ordered: false },
 ].map((d) => ({ ...d, lines: readFileSync(d.path, 'utf8').split(/\r?\n/) }))
 
 /** `### 12. xxx` → "12"；`### 9.1 xxx` → "9.1"；其余 → null */

@@ -83,10 +83,10 @@ from tests.unit.test_doc_line_refs_l79 import LINE_REF, name_bucket, require_aut
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: 仓库根与「汇总到仓库根的子项目文档」目录（2026-10-14 从 `augmentor/docs/` 迁出）。
-#: 索引要伸到这一层，否则产品码与账本里的 docs/augmentor/<DOC>.md 会集体翻档。
+#: 索引要伸到这一层，否则产品码与账本里的 docs/projects/augmentor/<DOC>.md 会集体翻档。
 #: （本行不写反引号：本文件属于扫描面，成形的引用一律走 `tick()`，见其 docstring）
 REPO = ROOT.parent
-DOCS_DIR = REPO / "docs" / "augmentor"
+DOCS_DIR = REPO / "docs" / "projects" / "augmentor"
 
 IDX_SKIP = frozenset({".git", "__pycache__", ".pytest_cache", "node_modules",
                         ".backups", "dist", "coverage"})
@@ -122,7 +122,7 @@ ALL_EXT = SRC_EXT | DOC_EXT
 SCAN_EXT = SRC_EXT | {".md"}
 #: 账本与架构文档的散文里全是「当年那条 API 主张后来作废」这类句子，符号档只在产品注释与
 #: README 上用（案面与判面分开量，承 A183 那条读法）
-NO_SYM_SCAN = frozenset({"OPTIMIZATION_LOOP.md", "docs/augmentor/ARCHITECTURE.md",
+NO_SYM_SCAN = frozenset({"OPTIMIZATION_LOOP.md", "docs/projects/augmentor/02-架构.md",
                          "OPTIMIZATION_PLAN.md"})
 
 _EXT_ALT = "|".join(sorted(e[1:] for e in ALL_EXT))
@@ -176,7 +176,7 @@ CEILING = {
     # 修法要动 `REF` 形状而不是改数字，另立待办。
     # 已用「stash 全部本地改动后重跑普查」对照：HEAD 读数同为 463 ⇒ 这次位移不是本轮
     # 改动造成的，是更早的账本批累积的存量（棘轮档语义要求涨也记账，记的就是这一条）。
-    # 2026-10-27 A184 增量重钉 463 → **497**（+34）。扫描面接上 docs/augmentor 的 14 份
+    # 2026-10-27 A184 增量重钉 463 → **497**（+34）。扫描面接上 docs/projects/augmentor 的 14 份
     # Markdown 后先量到 +35：config.py / pipeline.py / api.ts 这类裸文件名在 augmentor 与
     # docs 两份语料里都能数出多份候选，按既有口径落「歧义」而不是「死链」；修 15 条死引用
     # 时其中 1 条（原 docs/ARCHITECTURE.md）改写后仍有多候选，故净 +34。逐条判定见
@@ -215,7 +215,7 @@ CEILING = {
 #: 而 Temp/ 不入仓、内容随取证脚本增删变化。作者树里 731 / 634，干净克隆里 0 / 1365，
 #: 单格读数不可移植；两档之和 1365 才是可移植的案面读数。
 #:
-#: 本轮两笔：docs/augmentor 的 14 份 Markdown 接进扫描面 ⇒ +120（data/* 示例路径、
+#: 本轮两笔：docs/projects/augmentor 的 14 份 Markdown 接进扫描面 ⇒ +120（data/* 示例路径、
 #: 短哈希、代码标识符形状）；上面那段 L178 历史归因收成本注时删掉了一条含反引号
 #: train_data.json 的旧引用 ⇒ −1。净 1365 → 1484。
 #: 2026-10-30 重钉 1484 → **1483**（−1）：AU-P1 提交（b81354d13 / 124e3d759）后
@@ -246,7 +246,7 @@ SCRATCH_PAIR = 1491  # **本轮合流**：1488 → 1491（新增夹具/日志块
 #: **L330 下界 39 → 36（−3）**：候选② 把卷一余下十四行已关闭行的立案落点一并降成散文
 #: ⇒ 内容维看见的主张又少 3 条 ⇒ 下界同步改到 36。性质与 L329 那一格相同：
 #: 案面里少了「会随代码插行而腐坏」的主张，那一格仍然 0 红，不是判据松了。
-FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 36}
+FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 35}  # 2026-12-12 system/ 拍平删两份索引 README，内容维主张 -1（36→35）
 
 #: 判据能产出的**全部桶名**（词汇表，与 `reference_state` 的返回集 + 两档符号 + dead_line 对齐）。
 #: `live` 与 `symbol_live` 是好引用，不进 `CEILING`；`dead_line` 只能由 `span_state` 产出、
@@ -283,17 +283,17 @@ def _walks(include_temp, skip, top_skip=frozenset()):
 
 
 def _repo_docs_walks():
-    """汇出到仓库根的子项目文档（2026-10-14 从 `augmentor/docs/` 迁到 `docs/augmentor/`）
+    """汇出到仓库根的子项目文档（2026-10-14 从 `augmentor/docs/` 迁到 `docs/projects/augmentor/`）
 
     产出与 `_walks` 同形，但相对坐标取**仓库根** ⇒ 首段是 `docs`，与产品码和账本里的
-    引用写法（docs/augmentor/ 加文件名）对齐。不收它，那些引用会集体从 `live` 翻成
+    引用写法（docs/projects/augmentor/ 加文件名）对齐。不收它，那些引用会集体从 `live` 翻成
     `scratch_missing`（实测见本账 L14 文档汇总那一轮）。
     """
     if not DOCS_DIR.is_dir():
         return
     for path in sorted(DOCS_DIR.rglob("*")):
         if path.is_file() and path.suffix in ALL_EXT:
-            yield path.name, ("docs", "augmentor", *path.relative_to(DOCS_DIR).parts)
+            yield path.name, ("docs", "projects", "augmentor", *path.relative_to(DOCS_DIR).parts)
 
 
 @functools.lru_cache(maxsize=1)
@@ -322,7 +322,7 @@ def source_dirs():
 def lines_of(rel):
     """按**两套坐标**读同一份案面：augmentor 相对（ROOT）与仓库根相对（REPO）
 
-    `docs/augmentor/*.md` 2026-10-14 从 `augmentor/docs/` 迁出后只存在于仓库根一侧；
+    `docs/projects/augmentor/*.md` 2026-10-14 从 `augmentor/docs/` 迁出后只存在于仓库根一侧；
     扫描面接上它们之后，行号/内容两维（`span_state` / `anchor_state`）要读的就是那份。
     先问 ROOT 再问 REPO：`docs/...` 在 ROOT 下不存在，不会与产品文件撞名；反过来若哪天
     仓库根也放一份同名产品文件，仍以 augmentor 内那份为准（历史坐标不变）。
@@ -378,7 +378,7 @@ def corpus():
     """扫描面全文：`((相对路径, ((行号, 文本), ...)), ...)`
 
     **两套坐标都在场**：产品树按 augmentor 相对（`_walks`），汇出到仓库根的
-    docs/augmentor 下 Markdown 按仓库根相对（`_repo_docs_walks`）。后者此前只喂索引、不喂语料，
+    docs/projects/augmentor 下 Markdown 按仓库根相对（`_repo_docs_walks`）。后者此前只喂索引、不喂语料，
     于是 FAQ 与 ARCHITECTURE/API 三卷里的引用**没有任何守卫在读**——
     10-26 台账 §8 第 4 条把这条记成已知缺口，本轮（A184 增量）补齐。
     """
@@ -499,12 +499,12 @@ def tracked_dirs():
     本轮第一版实测把 414 条示例路径全判成了死链。
 
     2026-10-14 文档汇总：`docs/` 不再是 augmentor 内的命名空间，改由仓库根
-    `docs/augmentor/` 承接 ⇒ 跟踪集合要把 `docs/augmentor` 一并取回，并保留
-    `docs` 与 `docs/augmentor` 两级父目录。不取的话 docs/CONFIG.md 这类
+    `docs/projects/augmentor/` 承接 ⇒ 跟踪集合要把 `docs/projects/augmentor` 一并取回，并保留
+    `docs` 与 `docs/projects/augmentor` 两级父目录。不取的话 docs/CONFIG.md 这类
     已知坏链接会从 `dead_path` 滑进 `runtime_ns`，`TestRulerProvesItself`
     两格当场红（判据自己不再认得已知答案）。
     """
-    out = subprocess.run(["git", "ls-files", "--", "augmentor", "docs/augmentor"],
+    out = subprocess.run(["git", "ls-files", "--", "augmentor", "docs/projects/augmentor"],
                          cwd=ROOT.parent, capture_output=True, text=True,
                          encoding="utf-8", errors="replace")
     dirs = set()
@@ -513,7 +513,7 @@ def tracked_dirs():
         if parts[:1] == ("augmentor",):
             #: 原有坐标：augmentor 相对（augmentor/api/routes/x.py → api、api/routes）
             parts = parts[1:]
-        elif parts[:2] != ("docs", "augmentor"):
+        elif parts[:3] != ("docs", "projects", "augmentor"):
             continue
         dirs.update("/".join(parts[:i]) for i in range(1, len(parts)))
     return frozenset(dirs)
@@ -773,20 +773,20 @@ class TestCensusIsProven:
         「我以为它唯一」上。
         """
         index, src = full_index(), source_dirs()
-        for rel in ("config.yaml", "web/src/services/api.ts", "docs/augmentor/ARCHITECTURE.md"):
+        for rel in ("config.yaml", "web/src/services/api.ts", "docs/projects/augmentor/02-架构.md"):
             bucket, live = name_bucket(rel, index, src)
             assert bucket is None and live == rel, (rel, bucket, live)
 
     def test_repo_level_docs_are_in_the_corpus(self):
-        """仓库根的 docs/augmentor 必须在**语料**里，不只是索引里
+        """仓库根的 docs/projects/augmentor 必须在**语料**里，不只是索引里
 
         只进索引不进语料，等于「能解析但没人读」——FAQ 的 31 条代码引用、ARCHITECTURE
         与 API 三卷的成百条定位引用会一起退回 10-26 台账 §8 第 4 条那个缺口。
-        三个靶子覆盖三种布局：顶层单文件、顶层卷、system/ 子目录（子目录用文件名拼路径会丢层）。
+        三个靶子覆盖顶层单文件、顶层卷与拍平后的顶层专题文档（原 system/ 子目录已拍平至同级）。
         """
         rels = {rel for rel, _ in corpus()}
-        for rel in ("docs/augmentor/FAQ.md", "docs/augmentor/API.md",
-                    "docs/augmentor/system/01-overview-and-terminology.md"):
+        for rel in ("docs/projects/augmentor/12-常见问题.md", "docs/projects/augmentor/03-API文档.md",
+                    "docs/projects/augmentor/01-概览.md"):
             assert rel in rels, rel
 
     def test_the_rulers_own_regex_still_cannot_see_a_yaml_line_ref(self):
@@ -859,7 +859,7 @@ class TestRatchetsAreExact:
         """工件两档只钉**和**：Temp/ 不入仓，作者树与干净克隆的单格读数必然不同
 
         这条在两种树上都跑（不像 `test_bucket_matches_its_ceiling` 依赖作者工作树），
-        因为「和」恰恰是两边共有的那一格；若哪天有人把 docs/augmentor 从扫描面摘掉，
+        因为「和」恰恰是两边共有的那一格；若哪天有人把 docs/projects/augmentor 从扫描面摘掉，
         和会掉回 1365，当场红。
         """
         counts, _, _ = census()

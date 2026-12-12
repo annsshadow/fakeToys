@@ -31,7 +31,7 @@ from augmentor.validation import require_within_dir
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: 仓库根（`docs/` 在子项目之外）
 REPO = ROOT.parent
-API_DOC = REPO / "docs" / "augmentor" / "API.md"
+API_DOC = REPO / "docs" / "projects" / "augmentor" / "03-API文档.md"
 
 #: 盘符相对形状 —— `pathlib` 会把它们解析成带 drive 的路径 ⇒ 基座被丢掉。
 COLON_SHAPES = ["C:foo", "C:", "a:b"]
