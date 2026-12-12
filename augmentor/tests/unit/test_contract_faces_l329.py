@@ -20,7 +20,7 @@
   就是「一个值两个权威」（A123 / A126 那一族的忌讳）；
   ② 质量面的职责是质量（分 / 通过率 / 长度 / 词汇量），相似度不归它管；
   ③ 接上计算（候选①）要先拍「`similarity_to_a` 是 B 相对 A 还是 A 相对 B」，
-  而那正是本轮**不做**的那一格（拍板记录见仓库根 docs/plans 目录下 2026-11-13 那一份）。
+  而那正是本轮**不做**的那一格（拍板记录见仓库根 docs/work/cross/plans 目录下 2026-11-13 那一份）。
 * 本文件钉的是**反向棘轮 + 单一权威**：那两个名字不许回到 `comparison.py`、
   不许回到前端类型面；重叠面那一格必须**真在算**（部分重叠 ⇒ 0.5，不是恒 0）。
 
@@ -68,7 +68,7 @@ TYPES_TS = SRC / "types" / "api.ts"
 SCHEMAS_TS = SRC / "schemas" / "full-schemas.ts"
 COMPARISON_PY = ROOT / "augmentor" / "comparison.py"
 BACKUP_PY = ROOT / "augmentor" / "backup.py"
-API_MD = ROOT.parent / "docs" / "augmentor" / "API.md"
+API_MD = ROOT.parent / "docs" / "projects" / "augmentor" / "03-API文档.md"
 
 #: A287 那两个名字（**不许再出现**）
 DEAD_KEYS = ("similarity_to_a", "similarity_to_b")

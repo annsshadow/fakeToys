@@ -5,7 +5,7 @@
 r"""L255 守卫（收 A316）：页面与文档里那句「三个阈值」必须等于 SDK 当下真的在用的那三个
 
 **为什么立这一条**：`completeness 0.7 / diversity 0.4 / consistency 0.7` 这一串数出现在**三个面**
-（前端卡片正文、前端类型注释、`docs/augmentor/API.md` 那一行），而它的权威住在
+（前端卡片正文、前端类型注释、`docs/projects/augmentor/API.md` 那一行），而它的权威住在
 `augmentor/quality_monitor.py` 的 `_setup_default_thresholds()` 里——那里是**构造实参**而不是可引
 常数，改一个数不会让任何测试红。L234 把这三个数写进文案时是用探针量的，量完之后**没有任何尺子回头
 看过它**：SDK 调档 ⇒ 三处文案同时变成假话，而「触发告警为 0」这句判决恰恰是页面替用户读告警的唯一
@@ -54,14 +54,14 @@ import re
 from augmentor.quality_monitor import QualityMonitor, QualityThreshold
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/augmentor/`；本文件自持这一真源
-DOCS_DIR = ROOT.parent / "docs" / "augmentor"
+#: 子项目文档已于 2026-10-14 汇总到仓库根 `docs/projects/augmentor/`；本文件自持这一真源
+DOCS_DIR = ROOT.parent / "docs" / "projects" / "augmentor"
 
 #: 三面（现量各 1 处）。相对仓库内 augmentor 根目录。
 FACES = (
     pathlib.Path("web") / "src" / "pages" / "System.tsx",
     pathlib.Path("web") / "src" / "types" / "api.ts",
-    DOCS_DIR / "API.md",
+    DOCS_DIR / "03-API文档.md",
 )
 
 #: 连写形状：三个指标名 + `数 / 数 / 数`，允许跨行与注释里的 `*`（两处前端文案都换行，
@@ -86,7 +86,7 @@ def claims_in(text):
     return [m.groups() for m in CLAIM.finditer(text)]
 
 
-#: `docs/augmentor/API.md` 里那一处连写的原文（臂 B3 与「换写法」那一支都要先断言它确实改得动）
+#: `docs/projects/augmentor/API.md` 里那一处连写的原文（臂 B3 与「换写法」那一支都要先断言它确实改得动）
 API_SENTENCE = "completeness 0.7 / diversity 0.4 / consistency 0.7"
 
 
@@ -156,7 +156,7 @@ class TestTheThreeFacesQuoteTheSameNumbers:
         assert roster == {
             "web/src/pages/System.tsx": 1,
             "web/src/types/api.ts": 1,
-            "docs/augmentor/API.md": 1,
+            "docs/projects/augmentor/03-API文档.md": 1,
         }
         assert sum(roster.values()) == MEASURED_SITES
 

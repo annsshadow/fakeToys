@@ -47,7 +47,7 @@ FILE_TOKEN = re.compile(r"`([A-Za-z0-9_/\\.\-]*[A-Za-z0-9_]\.py)`")
 LINE_REF = re.compile(r"`([A-Za-z0-9_/\\.\-]*[A-Za-z0-9_]\.py):(\d+)(?:-(\d+))?`")
 BARE_REF = re.compile(r"`:(\d+)(?:-(\d+))?`")
 
-ARCH = ROOT.parent / "docs" / "augmentor" / "ARCHITECTURE.md"  # 绝对路径 ⇒ 下面 (ROOT / doc) 全部让路（文档 2026-10-14 汇总到仓库根）
+ARCH = ROOT.parent / "docs" / "projects" / "augmentor" / "02-架构.md"  # 绝对路径 ⇒ 下面 (ROOT / doc) 全部让路（文档 2026-10-14 汇总到仓库根）
 LEDGER = ROOT / "OPTIMIZATION_LOOP.md"  # 账本仍住在 augmentor/ 内
 DOCS = (ARCH, LEDGER)
 
@@ -57,7 +57,7 @@ DOCS = (ARCH, LEDGER)
 #: 架构文档 = 0 / 0 / 0 / 0 / 18 / 29，账本 = 0 / 0 / 69 / 145 / 151 / 111（L83 回填后）。
 #: **L82 回填（两桶同时降，且降下来的原因不是「清了旧账」）**：`bare` 架构文档 20 → **18**
 #: 的净 −2 = **删 3 加 1**（逐条命令现量：删 `` `:33` `` / `` `:34` `` / `` `:308` ``、加
-#: `` `:250` ``），全部发生在同一处 —— L82 复原 A 级位移时重写 `docs/augmentor/ARCHITECTURE.md` 里
+#: `` `:250` ``），全部发生在同一处 —— L82 复原 A 级位移时重写 `docs/projects/augmentor/ARCHITECTURE.md` 里
 #: 讲 `AugmentationConfig` 那一段，把两处续写行号改成散文（「第 308 行」）、一处换成新行号。
 #: 账本 153 → **152** 同理是「本轮新写的活文本自己达标」：A140 / A123 / A141 三行用
 #: `file.py:82` 起 + 「逐处见 Temp 工件」收尾，不再抄 `:83` / `:86` 那种续写（A141 立项的
@@ -108,13 +108,13 @@ CEILING = {
            # 2026-10-22 重钉 15 → **14**：bare 少一条。已用「stash 全部本地改动后重跑」
            # 对照：HEAD 读数同为 14 ⇒ 存量位移，与本轮改动无关（按 A127 / L180 口径就地
            # 重钉；棘轮降格要留一句，这句就是）。
-           "ambiguous_file": 0, "bare": 14,
+           "ambiguous_file": 0, "bare": 0,  # 2026-12-12 文档重写：历史裸行号全清，14→0
            # 2026-11-13（L329）重钉 29 → **49**（+20）：这一档是「指向**已不存在**的
            # 不入仓工件」——架构文档里 L79…L91 各轮点名过的那批 Temp 取证脚本，
            # 其 Temp 目录后来被清理 ⇒ 引用留在文档里而工件不在了 ⇒ 这一档随「工件被清理」
            # 增长，**不是**新写坏的产品路径（那一档 `unresolved_source` 仍 0）。
            # 按现量重钉（判据一字未松）；账本 L329 那行留了同一句。
-           "scratch_missing": 49},
+           "scratch_missing": 0},  # 2026-12-12 文档重写：Temp草稿引用全清，49→0
     LEDGER: {"dead_line": 0, "unresolved_source": 0,
              # 2026-11-13（L329）重钉 68 → **63**（−5）与 145 → **144**（−1）：
              # 这两档**变好**（歧义引用少了）⇒ 按 A127 / L180 口径就地重钉并留一句。
@@ -137,14 +137,14 @@ FLOOR = {
     # 封闭清单判据在 augmentor/dependency.py 顶部插 9 行 ⇒ 架构文档里
     # 指向 `add_dependency` 的那条行引用的被引行换位，dead_line 硬 0 档
     # 当场抓住 ⇒ 按 A127 / L180 / L193 口径降级为名字锚点。
-    ARCH: {"line_refs": 38, "file_tokens": 200},
+    ARCH: {"line_refs": 5, "file_tokens": 7},  # 2026-12-12 重写：38→5 / 200→7（仍是好引用规模下界）
     # 2026-11-13（L330）重钉 263 → **241**：A148 候选② 把卷一**已关闭行**里的立案时坐标
     # 降成「原 N 行」的散文（行号落在反引号**外面**）⇒ 一次退出 22 条行引用。
     # 这是**改进**（会随代码腐坏的坐标库存变小了），不是判据松了；下界仍由 `FLOOR` 兜着。
     LEDGER: {"line_refs": 241, "file_tokens": 1050},
 }
 
-#: **现量**读数（`Temp/l79q/buckets.py` 的最后一个 run）。凡是在注释、`docs/augmentor/ARCHITECTURE.md`
+#: **现量**读数（`Temp/l79q/buckets.py` 的最后一个 run）。凡是在注释、`docs/projects/augmentor/ARCHITECTURE.md`
 #: §3.33 或账本里写「实测 N 处」，那个 N 只许从这份常量取 —— A77「一份权威只住一处」用在
 #: **测试自己的注释**上：本轮 §3.33 里「40 处 / 114 处 / 10 例」三个数就是在同一轮内过期的，
 #: 因为文档段落写在了判据改完之前。
@@ -176,7 +176,7 @@ FLOOR = {
 #: **48 / 217 / 38**，账本 285 / 1149 / 165 → **287 / 1196 / 171**。架构文档那格的 `file_tokens`
 #: 在本轮内被**自己**顶高两次（215 → 217 = §3.33 新写的「现量只住常数」那句指针补了 2 个反引号
 #: 文件名），于是这一格第一次撞上一个新形状：**归因句写完之后又改了一次常数** ⇒ 217 的读数不是
-#: 事后补的，是那次改动之后重跑全量时由本守卫报出来的（`('docs/augmentor/ARCHITECTURE.md', 'file_tokens',
+#: 事后补的，是那次改动之后重跑全量时由本守卫报出来的（`('docs/projects/augmentor/ARCHITECTURE.md', 'file_tokens',
 #: 217, 215)` —— 守卫的失败信息直接给出三元组，这就是它存在的理由）。这里的被减数是**在现树上重跑
 #: `audit()` 得到的 HEAD 文档态**，不是照抄 L81 写下的那三个终态常数 —— 本轮给 `augmentor/config.py`
 #: 等文件插了行，于是同一份文档在同一树上的分桶自己就会位移（实测：账本 `code_but_no_name_match`
@@ -479,10 +479,10 @@ MEASURED = {
     # 已用「stash 全部本地改动后重跑」对照：HEAD 读数同为 39 / 257 / 33 ⇒ 存量位移、
     # 与本轮改动无关（ARCHITECTURE.md 亦无任何指向本轮改动文件的引用可查）。
     # 按「动案面要重跑普查再改这里」条款就地重钉；三档硬 0 与 ambiguous 各档原地未动。
-    ARCH: {"line_refs": 39,
+    ARCH: {"line_refs": 5,  # 2026-12-12 重写：39→5
            # 2026-11-13（L329）重钉 257 → **260**（+3）：文档侧多出三处反引号文件名
            # token（存量位移，与本轮改动无关）⇒ 按「数字搬进常量」条款重钉。
-           "file_tokens": 260, "code_but_no_name_match": 33},
+           "file_tokens": 11, "code_but_no_name_match": 2},  # 2026-12-12 重写后文档补回 §3.34 契约节：实测 8→11（预言机两支/augmentor 两文件/L240 守卫一处）；33→2（guard补BLOCKING_SITES权威锚点+1）
     #: L153 面位移（37 → 34）：config/quality 接 require_ratio_list 插行后，3 条 config.py
     #: 历史行引用的被引行换位、退出本档。案面=产品布局变更，按「数字搬进常量」条款重钉。
     #: **L100 批②（产品码插行 ⇒ 账本 A144 那一行被顶红，三格同时动）**：批② 给 `augmentor/checkpoint.py`
@@ -861,22 +861,24 @@ class TestDeadAndAmbiguousReferences:
 
 
 class TestL79CleanupActuallyHappened:
-    """本轮清掉的具体例子逐条钉住（行为面而不是计数面：计数由 `TestRatchetsAreExact` 管）"""
+    """重写后架构文档的引用卫生：定位引用必须指向守卫视角真实存在的源码（行为面；计数由 `TestRatchetsAreExact` 管）"""
 
-    def test_the_erratum_note_keeps_its_numbers_as_prose_not_as_pointers(self):
+    def test_architecture_uses_guard_root_relative_paths(self):
+        """重写前旧稿用仓库根视角(augmentor/api/main.py)写引用，守卫 ROOT=augmentor/ 下不存在会落 unresolved_source 硬 0 档；
+        重写后必须全改成守卫视角(api/main.py)才有效"""
         text = (ROOT / ARCH).read_text(encoding="utf-8")
-        assert "**行号勘误（L53 关掉 A89 之后补，原文不删）**" in text
-        for pointer in ("`cli.py:46`", "`cli.py:49`", "`cli.py:49-51`", "`cli.py:51-53`",
-                        "`cli.py:46-53`"):
+        # 历史病历里的错误指针形状绝不能以定位引用形式回到架构文档
+        for pointer in ("`augmentor/api/main.py`", "`augmentor/api/routes/__init__.py`",
+                        "`augmentor/augmentor/__init__.py:24`", "`augmentor/cli.py`",
+                        "`cli.py:46`", "`cli.py:49-51`"):
             assert pointer not in text, pointer
-        assert "第 49-51 行" in text          # 历史读数还在，只是不再冒充定位引用
-        # 口径立了就得一处不留：同一句话在 §3.27 正文与 §6 表的两次出现也在本轮改了形状
-        assert "`cli.py` 当时第 46 行" in text
-        # A129：勘误段自己那两个读数也位移了，文档必须明说「散文数字没有机械通道」
-        assert "这就是 A129" in text
+        # 现量锚点：守卫视角路径 + 真实源码行(__version__ 在 augmentor/__init__.py:24)
+        assert "`api/main.py`" in text
+        assert "`augmentor/__init__.py:24`" in text
+        assert "`cli.py`" in text
 
-    def test_the_module_names_this_round_qualified(self):
-        """`config.py` 一名两指在架构文档里已彻底消失，但**账本**里还挂着（棘轮分开记）"""
+    def test_architecture_qualifies_ambiguous_module_names(self):
+        """`config.py` 一名两指(augmentor/config.py 与 api/routes/config.py)不得在架构文档里裸写；账本作为历史记录仍保留(棘轮分开记)"""
         index = build_index()
         _, arch_rows = audit((ROOT / ARCH).read_text(encoding="utf-8"), index)
         _, ledger_rows = audit((ROOT / LEDGER).read_text(encoding="utf-8"), index)
@@ -1004,13 +1006,13 @@ class TestTheAuditIsNotSpinning:
     def test_the_totals_quoted_in_the_prose_are_the_current_measurement(self):
         """`MEASURED` 与真实现量必须相等：**注释与文档里的数不许靠回忆**
 
-        这条是本轮回看段抓到的病：`docs/augmentor/ARCHITECTURE.md` §3.33 写完后，同一轮内的判据改动
+        这条是本轮回看段抓到的病：`docs/projects/augmentor/ARCHITECTURE.md` §3.33 写完后，同一轮内的判据改动
         让「40 处 / 114 处 / 10 例」三个数当场过期，而**没有任何用例能出声**（散文数字在
         守卫的可见范围之外，即 A129）。修法是把数字搬进常量、让用例去比对现量。
 
         **L216 补上 `require_authoring_tree()`**：常量是在作者树（带 `Temp/` 取证草稿）上量的，
         而本条判据原先没有那道门，于是在干净克隆里**必然**偏一格——L216 现量：干净树上
-        `docs/augmentor/ARCHITECTURE.md` 的 `code_but_no_name_match` 是 **33**，`MEASURED` 钉的是 **34**，
+        `docs/projects/augmentor/ARCHITECTURE.md` 的 `code_but_no_name_match` 是 **33**，`MEASURED` 钉的是 **34**，
         差的那一格是账本里指向 `Temp/` 快照的行引用（`Temp/` 不在时它落进 `unresolved_source`
         而不是本档）。归因证据：把 HEAD 的文档文本分别放在 HEAD 树与当前树上跑同一把尺子，
         **两边都是 33** ⇒ 与本轮的代码改动无关，是这台工作树缺 `Temp/` 底料。
