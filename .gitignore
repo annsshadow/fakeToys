@@ -288,7 +288,7 @@ oa4rust/frontend/apps/desktop/.tmp-*.json
 
 # MkDocs 构建产物与本地虚拟环境
 .venv-docs/
-site/
+/site/
 
 # DSH 会话产物：agent 工作树与团队状态目录，只留在本机，不入库。
 .agents/
@@ -745,3 +745,15 @@ docs/laiyipao/audits/round124-mastery-node-state-postdeploy/data/
 augmentor/web/oa4rust/
 oa4rust/oa4rust/
 docs/ops/current-state.md.dry
+
+# Hugo + OINK 文档站构建产物
+docs/site/public/
+docs/site/resources/
+docs/site/.hugo_build.lock
+docs/site/hugo.direct.sum
+docs/site/.hugo_cache/
+/docs/go.work
+/docs/go.work.sum
+
+# 本地工具缓存（Hugo 可执行文件等）
+.tools/

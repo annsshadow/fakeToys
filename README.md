@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="fakeToys" width="100%">
+<img src="docs/site/assets/banner.svg" alt="fakeToys" width="100%">
 
 <br/>
 
@@ -56,7 +56,7 @@
 
 ## 📊 质量仪表盘
 
-<img src="docs/assets/dashboard.svg" alt="质量仪表盘" width="100%">
+<img src="docs/site/assets/dashboard.svg" alt="质量仪表盘" width="100%">
 
 > 以上均为**实测值**，非宣称值。口径逐项标注：oa4rust 为 shared crate 行覆盖率（`cargo llvm-cov`），augmentor 为核心包行覆盖率（`coverage.xml`），laiyipao 为全包合并 profile 语句覆盖率（`go tool cover -func`）。
 
@@ -64,10 +64,10 @@
 
 | 指标 | 数值 | 证据来源 |
 | :-- | :--: | :-- |
-| Rust · oa4rust 行覆盖 | **95.01%** | `docs/plans/2026-10-29-remaining-work-plan.md`（容器内实测） |
+| Rust · oa4rust 行覆盖 | **95.01%** | `docs/work/cross/plans/2026-10-29-remaining-work-plan.md`（容器内实测） |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
-| Go · laiyipao 语句覆盖 | **85.8%** | `docs/laiyipao/audits/coverage-2026-10-28.md` |
-| augmentor 单测 | **10737 passed / 0 failed / 2 skipped** | 本地全量复跑（`cd augmentor && python -m pytest tests -q`，648.61 s，覆盖率 99.37%）；`ai-platform-ci.yml` 的四格红已在本轮收口，见 [`docs/plans/2026-11-12-remaining-ledger-inventory.md`](docs/plans/2026-11-12-remaining-ledger-inventory.md) §三 |
+| Go · laiyipao 语句覆盖 | **85.8%** | `docs/work/laiyipao/notes/coverage-2026-10-28.md` |
+| augmentor 单测 | **10737 passed / 0 failed / 2 skipped** | 本地全量复跑（`cd augmentor && python -m pytest tests -q`，648.61 s，覆盖率 99.37%）；`ai-platform-ci.yml` 的四格红已在本轮收口，见 [`docs/work/cross/plans/2026-11-12-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-remaining-ledger-inventory.md) §三 |
 | 编译告警门禁 | **13 通过 / 0 失败 / 0 跳过** | `node scripts/check-warnings.mjs`（本轮抽查 rust-lints / llm-lab / llm-lab-tests / augmentor-web / license 五项亦全绿） |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |
 
@@ -79,7 +79,7 @@
 
 ## 🏗️ 架构总览
 
-<img src="docs/assets/architecture.svg" alt="架构总览" width="100%">
+<img src="docs/site/assets/architecture.svg" alt="架构总览" width="100%">
 
 ```mermaid
 graph LR
@@ -296,7 +296,7 @@ python -m minigrad.train  # loss ~4.1 → ~0.3
 pytest tests/ -q          # 95 passed
 ```
 
-> 详见 [llm-lab/README.md](llm-lab/README.md) · 讲义从 [`docs/llm-lab/00-学习路线.md`](docs/llm-lab/00-学习路线.md) 开始
+> 详见 [llm-lab/README.md](llm-lab/README.md) · 讲义从 [`docs/projects/llm-lab/00-学习路线.md`](docs/projects/llm-lab/00-学习路线.md) 开始
 
 </details>
 
@@ -311,8 +311,11 @@ fakeToys/
 ├── augmentor/        # 🧪 AI 数据增强工具（Python + FastAPI + React）
 ├── auto-checkin/     # ✅ 自动签到面板（Node + Playwright）
 ├── llm-lab/          # 🧠 大模型训练教学（Python + NumPy/PyTorch）
-├── docs/             # 📚 方案/评审/审计文档（约 270 篇 md / 360 余文件）
-│   └── assets/       # 🎨 README 视觉资源（自绘 SVG）
+├── docs/             # 📚 文档站源 + 方案/评审/审计文档
+│   ├── projects/     # 📖 四个子项目的已发布文档源（Hugo 挂载点）
+│   ├── site/         # ⚙️ Hugo + OINK 站点构建输入
+│   ├── shared/       # 📚 跨项目解决方案与报告
+│   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
 └── .github/workflows # 🤖 10 条 CI 流水线
 ```
@@ -333,23 +336,20 @@ fakeToys/
 
 ## 📖 文档站
 
-`docs/` 下的 **laiyipao / llm-lab / oa4rust** 三个目录会发布成可浏览的书页式站点（MkDocs + Material，带全文检索）：
+`docs/projects/` 下的 **laiyipao / llm-lab / oa4rust / augmentor** 四个目录会发布成可浏览的书页式站点（Hugo + OINK，带全文检索）：
 
 **在线地址**：<https://annsshadow.github.io/fakeToys/>
 
-其余 `docs/` 内容（plans、audits、solutions 等）不入站，由 `mkdocs.yml` 的 `exclude_docs` 排除；CI 构建后还会做产物白名单校验，新增顶层目录漏配会直接让构建失败。
+站点构建输入在 `docs/site/`，布局约定见 [`docs/STRUCTURE.md`](docs/STRUCTURE.md)；`docs/shared/` 与 `docs/work/` 下的方案/审计/计划等不入站。
 
 ```bash
-# 本地预览（改完 Markdown 自动热更新）
-python -m venv .venv-docs && .venv-docs/Scripts/pip install -r requirements-docs.txt
-.venv-docs/Scripts/python -m mkdocs serve
+# 本地预览（需 Hugo Extended >= 0.172 与 Go >= 1.27）
+cd docs/site && hugo server --noBuildLock
 
-# 发布：push main 即自动构建部署（.github/workflows/docs.yml）；
-# 只想覆盖发布、不提交源码时，用下面这条直推 gh-pages
-.venv-docs/Scripts/python -m mkdocs gh-deploy --force
+# 发布：push main 即由 .github/workflows/docs.yml 构建并部署到 GitHub Pages
 ```
 
-新增页面时在 `mkdocs.yml` 的 `nav` 里补一行即可。
+发布前 CI 会校验四个项目栏目页均存在。
 
 ## 📄 开源协议
 
