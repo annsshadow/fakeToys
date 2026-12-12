@@ -53,4 +53,4 @@ When compressing, preserve in priority order:
 5. Tool outputs (drop detail, keep pass/fail)
 
 ## Knowledge Store
-`docs/solutions/` — documented solutions to past problems (bugs, best practices, architecture patterns, workflow improvements), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in the oa4rust or oa subproject areas.
+`docs/shared/solutions/` — documented solutions to past problems (bugs, best practices, architecture patterns, workflow improvements), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in the oa4rust or oa subproject areas.

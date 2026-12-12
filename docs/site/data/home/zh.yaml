@@ -1,0 +1,75 @@
+sections: [hero, metrics, cards, steps, timeline, cta]
+
+hero:
+  align: center
+  eyebrow: fakeToys 文档站 · Hugo + OINK 驱动
+  title_lines:
+    - words: [{ text: 四个项目 }]
+    - words: [{ text: 一册文档 }]
+  lead: 从游戏到大模型，从企业 OA 到训练数据平台——设计、实现、审计与讲义，按项目各归其位。
+  note: 本地全文检索 · 深浅色主题 · Markdown 与 LLMS 输出
+  note_icon: fa-solid fa-circle-check
+  actions:
+    - { label: 开始阅读, url: laiyipao/, icon: fa-solid fa-rocket, style: primary }
+    - { label: GitHub 仓库, url: 'https://github.com/annsshadow/fakeToys', external: true, style: ghost }
+
+metrics:
+  eyebrow: 一页看懂
+  title: 本站收录
+  items:
+    - { value: '4', label: 个项目, desc: laiyipao · llm-lab · oa4rust · augmentor }
+    - { value: '52', label: 篇源文档, desc: 四项目精修文档，编号-中文统一 }
+    - { value: '2', label: 种语言, desc: 中文为主，英文入口同步 }
+    - { value: '0', label: 个私有依赖, desc: Hugo Module + GitHub Pages }
+
+cards:
+  eyebrow: 按项目进入
+  title: 每个项目一个入口
+  columns: 2
+  items:
+    - title: 来一炮 · laiyipao
+      meta: 游戏
+      icon: fa-solid fa-gamepad
+      desc: 塔防 + 元素反应 H5 游戏。玩法设计、系统架构、实现规模、审计与运维手册。
+      url: laiyipao/
+    - title: LLM 实验 · llm-lab
+      meta: 教学
+      icon: fa-solid fa-brain
+      desc: 从零手写 GPT 的 11 篇讲义：分词、注意力、Transformer、预训练、微调与推理优化。
+      url: llm-lab/
+    - title: OA4Rust
+      meta: 企业应用
+      icon: fa-solid fa-building
+      desc: Rust axum 后端 + Vue3 桌面 + uni-app 移动端，71 个 crate 的架构与维护约定。
+      url: oa4rust/
+    - title: Augmentor
+      meta: 数据平台
+      icon: fa-solid fa-wand-magic-sparkles
+      desc: 企业 AI 训练数据平台：增强、质量、版本、导出、REST API 与 Web UI。
+      url: augmentor/
+
+steps:
+  eyebrow: 阅读路径
+  title: 第一次来，从这里开始
+  items:
+    - title: 选一个项目
+      text: 从上方卡片进入项目总览，侧栏按目录树展开全部分册。
+    - title: 读总览与导航
+      text: 每个项目的 README 是大纲，链接到架构、实现、FAQ 等专题。
+    - title: 按需深挖
+      text: 用 / 打开本地搜索，按 T 切主题，章节页支持打印与 Markdown 下载。
+
+timeline:
+  eyebrow: 本站沿革
+  title: 从 MkDocs 到 OINK
+  items:
+    - { date: '2026-11', title: 三项目时代, text: MkDocs Material 发布 laiyipao / llm-lab / oa4rust，augmentor 未纳入白名单。 }
+    - { date: '2026-12', title: 四项目合流, text: 迁至 Hugo + OINK，文档源目录通过 mounts 直接挂载，不复制。 }
+    - { date: 'now', title: 全量发布, text: 本地搜索、LLMS 索引、阅读壳与主题预设开箱即用。 }
+
+cta:
+  title: 想看实现细节？
+  text: 四个项目的源码与文档同在 fakeToys 仓库，文档站只展示 Markdown 这一层。
+  label: 打开仓库
+  url: 'https://github.com/annsshadow/fakeToys'
+  style: primary
