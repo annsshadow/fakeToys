@@ -83,6 +83,6 @@ W12 深语义收敛按"门禁观测值"度量：158→155→152→156→153→13
 
 ## Related
 
-- 计划：`2026-08-28-005` / `2026-08-28-006-execution-progress.md`（七项容忍+实测数字）、`2026-08-26-001`（U2-U3 聚类与评审门）、`2026-09-11-001` rev9（S2 固化与毒化修复）
+- 计划：`2026-08-28-005` / `2026-11-08-004-execution-progress.md`（七项容忍+实测数字）、`2026-08-26-001`（U2-U3 聚类与评审门）、`2026-09-11-001` rev9（S2 固化与毒化修复）
 - 绿地切流判据：`../architecture-patterns/greenfield-cutover-replaceability-criteria.md`
 - 权威基线纪律：`../best-practices/single-source-of-truth-migration-status.md`
