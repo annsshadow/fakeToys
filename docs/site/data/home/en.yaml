@@ -1,0 +1,36 @@
+sections: [hero, metrics, cards, cta]
+
+hero:
+  align: center
+  eyebrow: fakeToys Docs · Hugo + OINK
+  title_lines:
+    - words: [{ text: Four projects }]
+    - words: [{ text: One documentation site }]
+  lead: From games to LLMs, enterprise OA to training data — design, implementation, audits and lessons, each in its own shelf.
+  note: Local search · Dark mode · Markdown & LLMS output
+  actions:
+    - { label: Start reading, url: laiyipao/, icon: fa-solid fa-rocket, style: primary }
+    - { label: GitHub, url: 'https://github.com/annsshadow/fakeToys', external: true, style: ghost }
+
+metrics:
+  title: What's inside
+  items:
+    - { value: '4', label: projects, desc: laiyipao · llm-lab · oa4rust · augmentor }
+    - { value: '52', label: source documents, desc: four curated projects }
+    - { value: '2', label: languages, desc: Chinese primary, English entry }
+
+cards:
+  title: Pick a project
+  columns: 2
+  items:
+    - { title: laiyipao, icon: fa-solid fa-gamepad, desc: Tower-defense + elemental-reaction H5 game. }
+    - { title: LLM Lab, icon: fa-solid fa-brain, desc: Build a GPT from scratch in 11 lessons. }
+    - { title: OA4Rust, icon: fa-solid fa-building, desc: Rust axum + Vue3 + uni-app enterprise OA. }
+    - { title: Augmentor, icon: fa-solid fa-wand-magic-sparkles, desc: Enterprise AI training-data platform. }
+
+cta:
+  title: Want the source?
+  text: Code and docs live together in the fakeToys repository.
+  label: Open GitHub
+  url: 'https://github.com/annsshadow/fakeToys'
+  style: primary
