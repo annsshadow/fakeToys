@@ -1,7 +1,7 @@
 # OA4Rust 项目文档
 
 > 本目录是 OA4Rust（`oa4rust/`）的统一文档入口，覆盖项目定位、架构、模块、接口、流程、环境、运行、示例、FAQ、维护约定与轮次进度。
-> 所有内容基于当前代码实测梳理（2026-10-26 快照，2026-11-15 现量复核）。全仓唯一权威现量入口为 `docs/work/cross/ops/current-state.md`（2026-11-15 复核），分册与本文若与现量冲突，以该文件为准。路径引用均以仓库根（`fakeToys/`）为基准。
+> 所有内容基于当前代码实测梳理（2026-10-26 快照，2026-11-15 现量复核）。全仓唯一权威现量入口为 `docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核），分册与本文若与现量冲突，以该文件为准。路径引用均以仓库根（`fakeToys/`）为基准。
 
 ## 文档导航
 
@@ -22,7 +22,7 @@
 
 - **OA4Rust = 企业级 OA 系统（三端一体）**：Rust（axum + tokio）后端 + Vue3 桌面 Web + uni-app 移动端；项目独立交付，从未上线、无存量包袱。
 - **三端 monorepo**：`oa4rust/backend/`（Rust axum workspace，71 crates，单二进制；现量复核：backend/Cargo.toml:100-172）、`oa4rust/frontend/`（Vue3 桌面 Web + 共享包）、`oa4rust/mobile/`（uni-app：H5 / 微信小程序 / App）。
-- **实现进度**：71 个成员 crate 已全部真实化（`done`，无桩），2645 个真实 handler（现量复核：docs/work/cross/ops/current-state.md:165）；跟踪文件为 `docs/work/oa4rust/notes/oa4rust-endpoint-inventory.md`（脚本自动生成，单一信息源），现量以 `docs/work/cross/ops/current-state.md` 为准。
+- **实现进度**：71 个成员 crate 已全部真实化（`done`，无桩），2645 个真实 handler（现量复核：docs/work/cross/ops/2026-11-14-001-current-state.md:165）；跟踪文件为 `docs/work/oa4rust/notes/2026-11-08-011-oa4rust-endpoint-inventory.md`（脚本自动生成，单一信息源），现量以 `docs/work/cross/ops/2026-11-14-001-current-state.md` 为准。
 - **运行形态**：单进程监听 `:3000`，启动时自动执行幂等 SQL 结构变更（顶层 227 个 `.sql` 文件：121 正向 + 106 回滚，另有 `archive/` 归档；现量复核：backend/migrations 目录实测），默认同时托管前端静态产物（SPA 回退）；可选 `--http` 挂载 MCP 端点 `/mcp`；WebSocket 实时通道 `/ws/realtime`。
 - **依赖**：PostgreSQL 14+（主库，MySQL 8 经方言抽象兼容）；单实例部署：会话内存 + PostgreSQL 持久化、限流进程内计数，不再依赖外部缓存（现量复核：backend/src/main.rs:106-110）。
 - **许可**：AGPL-3.0-or-later（见各源码文件头）。

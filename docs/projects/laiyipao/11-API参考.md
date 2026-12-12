@@ -8,11 +8,11 @@
 
 ## 现量复核（2026-11-16）
 
-> 权威现量入口：`docs/work/cross/ops/current-state.md`（2026-11-15 复核），本分册正文已按该现量改写：125 条路由（Get73/Post38/Put10/Delete4、管理端 56）、31 个迁移、55 处建表、15 条已分类结案边界。
+> 权威现量入口：`docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核），本分册正文已按该现量改写：125 条路由（Get73/Post38/Put10/Delete4、管理端 56）、31 个迁移、55 处建表、15 条已分类结案边界。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| 微信登录端点的现量定位 | `/auth/wechat` 随小程序端移除不再是交付目标；本文保留其接口形状是因为服务端 `jscode2session` 作为既有代码仍在、不启用（未配置回 501），并非交付承诺。H5 默认走游客登录 | `docs/laiyipao/05-已知限制.md` 第 2 条、`docs/work/cross/ops/current-state.md` §二 |
+| 微信登录端点的现量定位 | `/auth/wechat` 随小程序端移除不再是交付目标；本文保留其接口形状是因为服务端 `jscode2session` 作为既有代码仍在、不启用（未配置回 501），并非交付承诺。H5 默认走游客登录 | `docs/laiyipao/05-已知限制.md` 第 2 条、`docs/work/cross/ops/2026-11-14-001-current-state.md` §二 |
 
 ---
 
