@@ -8,14 +8,14 @@
 
 ## 现量复核
 
-> 权威现量入口：`docs/work/cross/ops/current-state.md`（2026-11-15 复核）；以下数字均按该现量陈述。
+> 权威现量入口：`docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核）；以下数字均按该现量陈述。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
 | 发布站点 | 站点已由 MkDocs 迁 Hugo，路径小写化；在线链接一律用小写 Hugo URL | 本页导航表 |
 | 文档构成 | 顶层 16 篇专题文档（含原系统册 8 篇，已拍平至同级），共 16 页 | 本页导航表 |
 | 后端 | Go 1.26.11 / Fiber v3 v3.7.0 / pgx v5.13.0 / goose v3.30.2；路由 125 条；迁移 31 个、建表 55 处 | `laiyipao/server/go.mod`、`routes.go`、`server/migrations/` |
-| 已知边界 | 15 条已分类结案；`05-已知限制.md` 条目编号是引用锚，不重排 | `docs/work/cross/ops/current-state.md` §三 |
+| 已知边界 | 15 条已分类结案；`05-已知限制.md` 条目编号是引用锚，不重排 | `docs/work/cross/ops/2026-11-14-001-current-state.md` §三 |
 
 ---
 

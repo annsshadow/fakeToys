@@ -64,10 +64,10 @@
 
 | 指标 | 数值 | 证据来源 |
 | :-- | :--: | :-- |
-| Rust · oa4rust 行覆盖 | **95.01%** | `docs/work/cross/plans/2026-10-29-remaining-work-plan.md`（容器内实测） |
+| Rust · oa4rust 行覆盖 | **95.01%** | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（容器内实测） |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
-| Go · laiyipao 语句覆盖 | **85.8%** | `docs/work/laiyipao/notes/coverage-2026-10-28.md` |
-| augmentor 单测 | **10737 passed / 0 failed / 2 skipped** | 本地全量复跑（`cd augmentor && python -m pytest tests -q`，648.61 s，覆盖率 99.37%）；`ai-platform-ci.yml` 的四格红已在本轮收口，见 [`docs/work/cross/plans/2026-11-12-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-remaining-ledger-inventory.md) §三 |
+| Go · laiyipao 语句覆盖 | **85.8%** | `docs/work/laiyipao/notes/2026-11-08-002-coverage-2026-10-28.md` |
+| augmentor 单测 | **10737 passed / 0 failed / 2 skipped** | 本地全量复跑（`cd augmentor && python -m pytest tests -q`，648.61 s，覆盖率 99.37%）；`ai-platform-ci.yml` 的四格红已在本轮收口，见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三 |
 | 编译告警门禁 | **13 通过 / 0 失败 / 0 跳过** | `node scripts/check-warnings.mjs`（本轮抽查 rust-lints / llm-lab / llm-lab-tests / augmentor-web / license 五项亦全绿） |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |
 
