@@ -70,7 +70,7 @@ class ComparisonResult:
     #
     # 破坏面（改动前逐格量过）：SDK 的 `ComparisonResult` 属性与 `to_dict()`、HTTP 面
     # `quality_comparison` 自由字典里的那两格、CLI `compare --output` 落盘 JSON 的那两格。
-    # 前端**不消费**它们（页面从 L228 起就不渲，TS 类型里也已删），`docs/augmentor/API.md`
+    # 前端**不消费**它们（页面从 L228 起就不渲，TS 类型里也已删），`docs/projects/augmentor/03-API文档.md`
     # 全文没有这两个名字 ⇒ 线上消费者 0 个。
 
     # 结论

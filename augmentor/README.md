@@ -256,7 +256,7 @@ python cli.py augment --input train_data.json --output augmented_data.json
 python cli.py export --input data.json --output-dir exports/
 
 # 质量评估
-python cli.py quality --input data.json --report quality_report.md
+python cli.py quality --input data.json --report quality_2026-11-08-012-report.md
 
 # 数据清洗
 python cli.py clean --input raw_data.json --output clean_data.json
