@@ -25,6 +25,10 @@ related_components:
   - oa4rust/frontend/apps/desktop/src/views/*.vue（rev116 注释踩坑现场）
 ---
 
+> **2026-12-13 状态**：本文描述的 three-ends 机器提取门禁已退休
+> （`.github/workflows/three-ends-contract.yml` 与 `docs/audits/three-ends-2026-09-20/` 已移除）。
+> 下文保留方法论与历史证据，不再有可运行的脚本；方法本身仍适用于其他审计项目。
+
 # 机器提取 + 回源码核验的审计方法论
 
 ## Problem

@@ -283,9 +283,6 @@ oa4rust/frontend/apps/desktop/.tmp-*.json
 # 备份要么不进工作树，要么进 .gitignore —— 入库的备份只会误导后来者。
 *.bak
 
-# arity 探针运行时生成的当前缺陷全集（_current_ 前缀），不入库
-/docs/audits/three-ends-2026-09-20/_current_*
-
 # MkDocs 构建产物与本地虚拟环境
 .venv-docs/
 /site/
