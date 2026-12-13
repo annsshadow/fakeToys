@@ -3802,7 +3802,7 @@ pub async fn statisticshow_filter_personMonth_list_id_next_count(
 
     let rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&month_keyset("x_attendance_statisticshow")),
                 month_keyset("x_attendance_statisticshow").order_by(false)),
             &[&id, &count, &scope],
@@ -3859,7 +3859,7 @@ pub async fn statisticshow_filter_personMonth_list_id_prev_count(
 
     let mut rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 month_keyset("x_attendance_statisticshow").predicate(false),
                 month_keyset("x_attendance_statisticshow").order_by(true)),
             &[&id, &count, &scope],
