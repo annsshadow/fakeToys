@@ -1,7 +1,7 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""L210：`docs/projects/augmentor/API.md` 必须覆盖 **每一个** 端点
+"""L210：`docs/projects/augmentor/03-API文档.md` 必须覆盖 **每一个** 端点
 
 缺口来源：账本 §3.3 立的「为 `dataset` / `system` 两组补人读字段说明」。实测是
 **27 个端点**（dataset 14 + system 13，比立项时写的 25 多两条——`dataset/impact`
@@ -45,7 +45,7 @@ DOC_ROW_DETAILED = re.compile(
 #:
 #: **L278 起这里数的是「未转义」竖线**：GFM 规范写明单元格内容里的竖线必须转义，
 #: 「包括在其他内联标记内部」⇒ 行内码 `` `a|b` `` 里的裸竖线照样把那一行切成第 5 列，
-#: 而 `` `a\|b` `` 不会。本轮就栽在裸竖线上：`docs/projects/augmentor/API.md` 的搜索行正文里写了
+#: 而 `` `a\|b` `` 不会。本轮就栽在裸竖线上：API 文档的搜索行正文里写了
 #: `(a|aa)+b`，这一格数出 6 枚 ⇒ 整行被下面的列数过滤**静默丢掉**，`/api/dataset/search`
 #: 从详细层消失（l210 与 l223 同时红，结构守卫那一维却全绿 ⇒ 已把它的口径一并改成 GFM）。
 #: 两把尺子共引本文件这一对助手，不许各写一份。
@@ -225,7 +225,7 @@ class TestTheRulerSeesSomething:
     def test_the_column_split_follows_gfm_escaping(self):
         """L278 的牙齿，双向：同一格写裸竖线就算多出第 5 列，写成转义形就还是四列
 
-        前一半不是洁癖而是本轮真实发生过的形状：`docs/projects/augmentor/API.md` 的搜索行正文里
+        前一半不是洁癖而是本轮真实发生过的形状：API 文档的搜索行正文里
         写了一枚交替组的裸竖线 ⇒ 列数读成 6 ⇒ 下面那两个按列数过滤的解析器把**整行**丢掉，
         `/api/dataset/search` 从详细层消失（当场红的是本文件与 l223 的集合对账维）。
         """
