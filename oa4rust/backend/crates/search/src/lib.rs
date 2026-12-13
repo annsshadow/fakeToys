@@ -535,8 +535,14 @@ mod tests {
             )
             .await
             .expect("readback");
-        assert_eq!(row.get::<_, String>("title"), "t196-新标题");
-        assert_eq!(row.get::<_, String>("content"), "t196 新正文");
+        assert_eq!(
+            row.get::<_, Option<String>>("title").as_deref(),
+            Some("t196-新标题")
+        );
+        assert_eq!(
+            row.get::<_, Option<String>>("content").as_deref(),
+            Some("t196 新正文")
+        );
         assert!(row.get::<_, bool>("fresh"), "update_time 必须刷新");
         drop(client);
 
@@ -558,11 +564,14 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(
-            row.get::<_, String>("title"),
-            "t196-新标题",
+            row.get::<_, Option<String>>("title").as_deref(),
+            Some("t196-新标题"),
             "只传 content 时 title 不得变"
         );
-        assert_eq!(row.get::<_, String>("content"), "t196 只改正文");
+        assert_eq!(
+            row.get::<_, Option<String>>("content").as_deref(),
+            Some("t196 只改正文")
+        );
         drop(client);
 
         // c) 空标题：400 且 DB 未变。
@@ -582,8 +591,14 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(row.get::<_, String>("title"), "t196-新标题");
-        assert_eq!(row.get::<_, String>("content"), "t196 只改正文");
+        assert_eq!(
+            row.get::<_, Option<String>>("title").as_deref(),
+            Some("t196-新标题")
+        );
+        assert_eq!(
+            row.get::<_, Option<String>>("content").as_deref(),
+            Some("t196 只改正文")
+        );
         drop(client);
 
         // d) 不存在 id：404 错误信封，不 panic。
@@ -617,7 +632,10 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(row.get::<_, String>("title"), "t196-已删标题");
+        assert_eq!(
+            row.get::<_, Option<String>>("title").as_deref(),
+            Some("t196-已删标题")
+        );
         assert!(row.get::<_, bool>("del"));
         drop(client);
 
