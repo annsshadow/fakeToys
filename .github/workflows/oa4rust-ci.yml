@@ -62,8 +62,8 @@ jobs:
         # clippy 是 cargo check 的超集：编译 --all-targets 全部目标并附加 lint，
         # -D warnings 将任意 clippy/rustc 告警升级为错误。基线 0 告警（2026-09-28 建立）。
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Designer route reconciliation (no DB)
-        run: cargo test --test designer_route_match
+      # Designer route reconciliation 已退休：测试目标 tests/designer_route_match.rs
+      # 在 6dd4113b5「核心基础 OA 功能裁剪」中被删除，这里再跑只会 exit 101。
       - name: Escaped-quote key guard (no DB)
         # 阶段 E6：禁止源码出现 "\"key\"" 形态字面量（键名里字面包含引号）。
         # 该缺陷曾造成 81 处 row.get panic(500) + 115 处响应键前端读不到。
