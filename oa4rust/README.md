@@ -24,7 +24,7 @@ oa4rust/
 - 后端：见 [backend/README.md](backend/README.md)（`cd backend && cargo run`）
 
 后端服务默认从 `frontend/dist/web` 读取前端构建产物（可用 `OA4RUST_WEB_DIST` 覆盖）。
-三端契约门禁脚本位于 `../docs/audits/three-ends-2026-09-20/`。
+三端契约测试位于 `tests/contracts/`（vitest）；机器提取审计门禁已于 2026-12-13 退休（脚本与工作流已移除）。
 
 ## 项目文档
 
