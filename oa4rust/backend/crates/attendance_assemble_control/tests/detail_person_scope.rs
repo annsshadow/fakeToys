@@ -153,10 +153,13 @@ async fn mobile_list_scopes_to_session_person_and_admin_sees_all() {
     );
 
     // 无分页的 filter/list（E1）同口径。
-    let plain_mine =
-        attendancedetail_filter_list(Extension(pool.clone()), Some(Extension(session("p1"))), axum::extract::Query(std::collections::HashMap::new()))
-            .await
-            .expect("filter/list 不得 500");
+    let plain_mine = attendancedetail_filter_list(
+        Extension(pool.clone()),
+        Some(Extension(session("p1"))),
+        axum::extract::Query(std::collections::HashMap::new()),
+    )
+    .await
+    .expect("filter/list 不得 500");
     assert_eq!(
         plain_mine.0.data.as_ref().map(ids).unwrap_or_default(),
         vec!["d-p1-new", "d-p1-old"],

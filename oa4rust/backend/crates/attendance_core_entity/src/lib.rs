@@ -462,10 +462,7 @@ pub fn attendance_core_entity_router(db: DatabaseConnection) -> Router {
     // 尝试创建数据库连接，测试环境中可能没有活跃的tokio runtime
     Router::new()
         .route("/attendance/core/entity/record/list", get(record_list))
-        .route(
-            "/attendance/core/entity/record/create",
-            post(record_create),
-        )
+        .route("/attendance/core/entity/record/create", post(record_create))
         .route(
             "/attendance/core/entity/record/{id}/update",
             post(record_update),

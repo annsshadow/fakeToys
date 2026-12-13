@@ -1282,12 +1282,36 @@ pub async fn team_members(
         .map(|row| {
             Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                ("name".to_string(), Value::String(row.get::<_, String>("name"))),
-                ("mobile".to_string(), Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default())),
-                ("email".to_string(), Value::String(row.get::<_, Option<String>>("email").unwrap_or_default())),
-                ("unitId".to_string(), Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default())),
-                ("leaderId".to_string(), Value::String(row.get::<_, Option<String>>("leader_id").unwrap_or_default())),
-                ("teamName".to_string(), Value::String(row.get::<_, Option<String>>("team_name").unwrap_or_default())),
+                (
+                    "name".to_string(),
+                    Value::String(row.get::<_, String>("name")),
+                ),
+                (
+                    "mobile".to_string(),
+                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
+                ),
+                (
+                    "email".to_string(),
+                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
+                ),
+                (
+                    "unitId".to_string(),
+                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
+                ),
+                (
+                    "leaderId".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("leader_id")
+                            .unwrap_or_default(),
+                    ),
+                ),
+                (
+                    "teamName".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("team_name")
+                            .unwrap_or_default(),
+                    ),
+                ),
             ]))
         })
         .collect();
@@ -1323,7 +1347,10 @@ async fn team_scope(
     session: &shared::session::Session,
     body: &Value,
 ) -> Result<TeamScope, AppError> {
-    let requested = opt(body, &["leaderId"]).unwrap_or_default().trim().to_string();
+    let requested = opt(body, &["leaderId"])
+        .unwrap_or_default()
+        .trim()
+        .to_string();
     if requested.is_empty() || requested == session.person_unique {
         return Ok(TeamScope {
             leader: session.person_unique.clone(),
@@ -1487,7 +1514,10 @@ pub async fn team_set_leader(
 ) -> HandlerResult {
     let session = require_session_opt(session)?;
     let scope = team_scope(&pool, &session, &body).await?;
-    let new_flag = opt(&body, &["newLeaderId"]).unwrap_or_default().trim().to_string();
+    let new_flag = opt(&body, &["newLeaderId"])
+        .unwrap_or_default()
+        .trim()
+        .to_string();
     if new_flag.is_empty() {
         return Err(AppError::BadRequest("newLeaderId is required".to_string()));
     }

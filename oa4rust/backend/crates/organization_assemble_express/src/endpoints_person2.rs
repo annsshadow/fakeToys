@@ -916,7 +916,10 @@ mod t171_tests {
             "roleList",
             "personAttributeList",
         ] {
-            assert!(linked.get(key).is_some(), "missing existing key {key}: {linked}");
+            assert!(
+                linked.get(key).is_some(),
+                "missing existing key {key}: {linked}"
+            );
         }
 
         let (status, unlinked) = detail(&pool, "t171-unlinked", true).await;
@@ -934,7 +937,10 @@ mod t171_tests {
             .unwrap();
         assert_eq!(
             client
-                .query_one("SELECT COUNT(*) FROM x_org_person WHERE id LIKE 't171-%'", &[])
+                .query_one(
+                    "SELECT COUNT(*) FROM x_org_person WHERE id LIKE 't171-%'",
+                    &[]
+                )
                 .await
                 .unwrap()
                 .get::<_, i64>(0),

@@ -94,8 +94,8 @@ pub(crate) async fn resolve_team_leader(
         1 => &org_rows[0],
         _ => {
             return Err(AppError::BadRequest(format!(
-                "newLeaderId {flag} is ambiguous: several organization persons match, pass an exact id"
-            )))
+            "newLeaderId {flag} is ambiguous: several organization persons match, pass an exact id"
+        )))
         }
     };
     let org_id: String = org.get("id");

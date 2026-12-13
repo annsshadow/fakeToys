@@ -148,9 +148,8 @@ mod security_gate_tests {
     /// handler 体内 SQL 的 `$1` 取的是**首段** `applicationDictFlag`，不是末尾的 `data` 段，
     /// 所以 DB 臂要落库必须把唯一标签写进 flag（见 `dict_uri_at`）。
     fn dict_uri_at(flag: &str, arity: usize, suffix: &str) -> String {
-        let mut u = format!(
-            "/processplatform/assemble/surface/applicationdict/{flag}/application/r48-app"
-        );
+        let mut u =
+            format!("/processplatform/assemble/surface/applicationdict/{flag}/application/r48-app");
         for i in 0..arity {
             u.push_str(&format!("/r48-p{i}"));
         }
@@ -579,10 +578,8 @@ mod security_gate_tests {
     }
 
     const DEL_TPL: &str = "/processplatform/assemble/surface/data/work/{id}/mockdeletetoget";
-    const DEL_POST_TPL: &str =
-        "/processplatform/assemble/surface/data/work/mockdeletetoget/{id}";
-    const TOUCH_GET_TPL: &str =
-        "/processplatform/assemble/surface/data/work/mockputtopost/{id}";
+    const DEL_POST_TPL: &str = "/processplatform/assemble/surface/data/work/mockdeletetoget/{id}";
+    const TOUCH_GET_TPL: &str = "/processplatform/assemble/surface/data/work/mockputtopost/{id}";
 
     /// 删除族（真洞本体：匿名可按 ID 物理删除流程实例）的四格：
     /// ① 他人会话 403 且行必须还在；② 本人 200 且行确实被删；
@@ -890,10 +887,8 @@ mod security_gate_tests {
         .unwrap();
     }
 
-    const WC_TPL: &str =
-        "/processplatform/assemble/surface/data/workcompleted/{id}/mockputtopost";
-    const WC_PUT_TPL: &str =
-        "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}";
+    const WC_TPL: &str = "/processplatform/assemble/surface/data/workcompleted/{id}/mockputtopost";
+    const WC_PUT_TPL: &str = "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}";
     const JOB_TPL: &str = "/processplatform/assemble/surface/data/job/{job}/mockputtopost";
 
     /// touch 族的归属门 + 落库行为差（workcompleted 一臂）：

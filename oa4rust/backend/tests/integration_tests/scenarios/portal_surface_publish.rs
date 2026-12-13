@@ -123,9 +123,7 @@ async fn case_publish_missing_does_not_write(
     delete_surface(pool, missing).await;
 
     let resp = client
-        .post(format!(
-            "{base}/portal/assemble/surface/publish/{missing}"
-        ))
+        .post(format!("{base}/portal/assemble/surface/publish/{missing}"))
         .header("Authorization", auth)
         .send()
         .await

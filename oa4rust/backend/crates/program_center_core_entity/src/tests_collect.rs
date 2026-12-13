@@ -20,19 +20,17 @@ fn with_session(pool: Pool, person: &str) -> axum::Router {
     app(pool).layer(Extension(shared::testing::test_session(person)))
 }
 
-async fn status_of(
-    app: axum::Router,
-    method: Method,
-    uri: &str,
-    body: Option<&str>,
-) -> StatusCode {
+async fn status_of(app: axum::Router, method: Method, uri: &str, body: Option<&str>) -> StatusCode {
     let mut builder = Request::builder().uri(uri).method(method);
     if body.is_some() {
         builder = builder.header("content-type", "application/json");
     }
     app.oneshot(
         builder
-            .body(body.map(|b| Body::from(b.to_string())).unwrap_or_else(Body::empty))
+            .body(
+                body.map(|b| Body::from(b.to_string()))
+                    .unwrap_or_else(Body::empty),
+            )
             .unwrap(),
     )
     .await
@@ -109,21 +107,22 @@ async fn collect_owner_gate_semantics() {
     let pool = shared::testing::mock_pool();
     let session = shared::testing::test_session("Alice");
     // 本人（大小写/空白归一化）与 creator_person 回退均放行。
-    assert!(
-        crate::handlers::collect::u4_require_collect_owner(
-            &pool,
-            &session,
-            Some(" alice "),
-            None
-        )
-        .await
-        .is_ok()
-    );
-    assert!(
-        crate::handlers::collect::u4_require_collect_owner(&pool, &session, None, Some("ALICE"))
-            .await
-            .is_ok()
-    );
+    assert!(crate::handlers::collect::u4_require_collect_owner(
+        &pool,
+        &session,
+        Some(" alice "),
+        None
+    )
+    .await
+    .is_ok());
+    assert!(crate::handlers::collect::u4_require_collect_owner(
+        &pool,
+        &session,
+        None,
+        Some("ALICE")
+    )
+    .await
+    .is_ok());
     // 他人与空归属 fail-closed（无库时 is_admin=false）。
     for (person_id, creator_person) in [
         (Some("bob"), None),
@@ -263,7 +262,10 @@ async fn post_json(app: axum::Router, uri: &str, body: &str) -> (StatusCode, Val
     let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
         .await
         .unwrap();
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 #[tokio::test]
@@ -296,15 +298,16 @@ async fn collect_create_requires_session_and_params() {
         "x".repeat(501)
     );
     assert_eq!(
-        post_json(with_session(pool.clone(), "alice"), "/program/collect", &long_title)
-            .await
-            .0,
+        post_json(
+            with_session(pool.clone(), "alice"),
+            "/program/collect",
+            &long_title
+        )
+        .await
+        .0,
         StatusCode::BAD_REQUEST
     );
-    let long_url = format!(
-        r#"{{"title":"t48","url":"{}"}}"#,
-        "x".repeat(2001)
-    );
+    let long_url = format!(r#"{{"title":"t48","url":"{}"}}"#, "x".repeat(2001));
     assert_eq!(
         post_json(with_session(pool, "alice"), "/program/collect", &long_url)
             .await
@@ -351,17 +354,21 @@ async fn collect_create_lifecycle_with_real_db() {
     assert!(body["data"]["orderNumber"].as_i64().unwrap_or(0) >= 1);
     let created_id = body["data"]["id"].as_str().unwrap().to_string();
     assert!(!created_id.is_empty());
-    assert!(body["data"]["createTime"].as_str().unwrap_or_default().len() >= 19);
+    assert!(
+        body["data"]["createTime"]
+            .as_str()
+            .unwrap_or_default()
+            .len()
+            >= 19
+    );
 
     // 读写闭环：列表能读到刚创建的行。
     let list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
-    assert!(
-        list["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["id"] == created_id.as_str())
-    );
+    assert!(list["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["id"] == created_id.as_str()));
 
     // 同 person+url 再创建：created=false，返回既有行，表里仍只有 1 行。
     let (status, again) = post_json(
@@ -397,21 +404,17 @@ async fn collect_create_lifecycle_with_real_db() {
     let bob_id = bob_body["data"]["id"].as_str().unwrap().to_string();
     assert_ne!(bob_id, created_id);
     let alice_list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
-    assert!(
-        !alice_list["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["id"] == bob_id.as_str())
-    );
+    assert!(!alice_list["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["id"] == bob_id.as_str()));
     let bob_list = json_of(with_session(pool.clone(), bob), "/program/collect/list").await;
-    assert!(
-        bob_list["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["id"] == bob_id.as_str())
-    );
+    assert!(bob_list["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["id"] == bob_id.as_str()));
 
     // 去重只看未删行：软删后可重新创建。
     assert_eq!(

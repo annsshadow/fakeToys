@@ -1354,8 +1354,8 @@ mod exmail_decrypt_tests {
         plain.extend_from_slice(msg.as_bytes());
         plain.extend_from_slice(receive_id.as_bytes());
         let iv = [0x77u8; 16];
-        let ct = Aes128CbcEnc::new(key_bytes.into(), (&iv).into())
-            .encrypt_padded_vec::<Pkcs7>(&plain);
+        let ct =
+            Aes128CbcEnc::new(key_bytes.into(), (&iv).into()).encrypt_padded_vec::<Pkcs7>(&plain);
         let mut full = iv.to_vec();
         full.extend_from_slice(&ct);
         base64::engine::general_purpose::STANDARD.encode(full)

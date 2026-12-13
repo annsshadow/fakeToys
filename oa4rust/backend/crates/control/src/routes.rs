@@ -34,14 +34,8 @@ pub fn control_router(pool: Pool) -> Router {
         // 仅 /person/password 精确自服务前缀豁免（见 shared::middleware::security）。
         .route("/person/{flag}/password", put(person::reset_password))
         .route("/person/{flag}", delete(person::delete))
-        .route(
-            "/person/list/{flag}/next/{count}",
-            get(person::list_next),
-        )
-        .route(
-            "/person/list/{flag}/prev/{count}",
-            get(person::list_prev),
-        )
+        .route("/person/list/{flag}/next/{count}", get(person::list_next))
+        .route("/person/list/{flag}/prev/{count}", get(person::list_prev))
         // 用户组管理
         .route("/group", post(group::create))
         .route("/group/{flag}", get(group::get))

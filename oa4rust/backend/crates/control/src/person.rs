@@ -545,4 +545,3 @@ pub async fn reset_password(
 
     Ok(Json(ActionResult::success(result)))
 }
-

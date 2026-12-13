@@ -525,17 +525,30 @@ mod tests {
         assert_eq!(data["id"], "t183-p1");
         assert_eq!(data["uniqueId"], "t183-a@P");
         let rendered = serde_json::to_string(&data).unwrap();
-        assert!(!rendered.contains("newpass1"), "响应不得回显密码: {rendered}");
-        assert!(!rendered.contains("bcrypt"), "响应不得回显 hash: {rendered}");
+        assert!(
+            !rendered.contains("newpass1"),
+            "响应不得回显密码: {rendered}"
+        );
+        assert!(
+            !rendered.contains("bcrypt"),
+            "响应不得回显 hash: {rendered}"
+        );
 
         let hash: String = client
-            .query_one("SELECT password_hash FROM auth_person WHERE id = $1", &[&"t183-p1"])
+            .query_one(
+                "SELECT password_hash FROM auth_person WHERE id = $1",
+                &[&"t183-p1"],
+            )
             .await
             .unwrap()
             .get("password_hash");
         assert!(hash.starts_with(auth::password::BCRYPT_PREFIX));
-        assert!(auth::password::verify_password("newpass1", &hash, "", false, None));
-        assert!(!auth::password::verify_password("oldpass1", &hash, "", false, None));
+        assert!(auth::password::verify_password(
+            "newpass1", &hash, "", false, None
+        ));
+        assert!(!auth::password::verify_password(
+            "oldpass1", &hash, "", false, None
+        ));
 
         // ② 不合规密码：与 create 文案逐字一致，且库里的 hash 不被修改
         for bad in ["short", "12345678", "abcdefgh"] {
@@ -554,7 +567,10 @@ mod tests {
                 Some("password must be 6-64 characters and contain at least one letter and one digit")
             );
             let after: String = client
-                .query_one("SELECT password_hash FROM auth_person WHERE id = $1", &[&"t183-p1"])
+                .query_one(
+                    "SELECT password_hash FROM auth_person WHERE id = $1",
+                    &[&"t183-p1"],
+                )
                 .await
                 .unwrap()
                 .get("password_hash");
@@ -576,7 +592,10 @@ mod tests {
 
         // ④ 软删账号：同样 person not found，hash 不变
         client
-            .execute("UPDATE auth_person SET deleted_at = NOW() WHERE id = $1", &[&"t183-p2"])
+            .execute(
+                "UPDATE auth_person SET deleted_at = NOW() WHERE id = $1",
+                &[&"t183-p2"],
+            )
             .await
             .unwrap();
         let deleted = person::reset_password(
@@ -591,7 +610,10 @@ mod tests {
         assert_eq!(deleted.0.r#type, Some("error".to_string()));
         assert_eq!(deleted.0.message.as_deref(), Some("person not found"));
         let hash_after_delete: String = client
-            .query_one("SELECT password_hash FROM auth_person WHERE id = $1", &[&"t183-p2"])
+            .query_one(
+                "SELECT password_hash FROM auth_person WHERE id = $1",
+                &[&"t183-p2"],
+            )
             .await
             .unwrap()
             .get("password_hash");
@@ -652,6 +674,9 @@ mod tests {
             "HTTP/1.1 403 Forbidden"
         );
         // 自服务前缀 /person/password 豁免 admin 门 → 放行到 handler。
-        assert_eq!(put_status(addr, "/person/password").await, "HTTP/1.1 200 OK");
+        assert_eq!(
+            put_status(addr, "/person/password").await,
+            "HTTP/1.1 200 OK"
+        );
     }
 }

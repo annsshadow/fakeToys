@@ -129,12 +129,7 @@ async fn r656_anon_icon_owner_gate() {
     }
 
     // ARM4 本人读自己 unique → 200 回显本人头像
-    let (s, b) = send(
-        &app,
-        &format!("/person/icon/{}", ALICE),
-        Some(TOK_ALICE),
-    )
-    .await;
+    let (s, b) = send(&app, &format!("/person/icon/{}", ALICE), Some(TOK_ALICE)).await;
     assert_eq!(s, StatusCode::OK, "ARM4 本人读自己须200 body={}", b);
     assert!(
         b.to_string().contains(ALICE_ICON),

@@ -187,10 +187,7 @@ pub async fn component_count(pool: Extension<Pool>) -> Result<Json<ActionResult<
 
 pub fn component_core_entity_router(pool: Pool) -> Router {
     Router::new()
-        .route(
-            "/component/core/entity/list/all",
-            get(component_list_all),
-        )
+        .route("/component/core/entity/list/all", get(component_list_all))
         .route("/component/core/entity/{flag}", get(component_get))
         .route("/component/core/entity/count", get(component_count))
         .layer(Extension(pool))

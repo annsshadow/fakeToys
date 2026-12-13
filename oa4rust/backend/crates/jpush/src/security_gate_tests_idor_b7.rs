@@ -214,7 +214,10 @@ mod tests {
         );
         let missing = format!("t103-missing-{}", uuid::Uuid::new_v4());
         assert!(
-            matches!(read(&pool, Some(A), &missing).await, Err(AppError::NotFound)),
+            matches!(
+                read(&pool, Some(A), &missing).await,
+                Err(AppError::NotFound)
+            ),
             "不存在保持 404 信封"
         );
 

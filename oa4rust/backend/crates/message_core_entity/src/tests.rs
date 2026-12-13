@@ -5,8 +5,8 @@
 mod tests {
     use crate::entities::message::Model as Message;
     use axum::body::Body;
-    use axum::http::{Request, StatusCode};
     use axum::extract::Extension;
+    use axum::http::{Request, StatusCode};
     use shared::response::ActionResult;
     use tower::ServiceExt;
 
@@ -197,7 +197,9 @@ mod tests {
         }
 
         if !shared::testing::is_db_available().await {
-            eprintln!("skipping t121_reads_are_scoped_to_session_person: test database unavailable");
+            eprintln!(
+                "skipping t121_reads_are_scoped_to_session_person: test database unavailable"
+            );
             return;
         }
         let db = shared::testing::test_sea_orm_pool().await.expect("test db");
@@ -226,7 +228,9 @@ mod tests {
         let sess = |who: &str| Some(Extension(shared::testing::test_session(who)));
 
         // list：只回会话人自己的行（代码里没有 admin 旁路）。
-        let listed = crate::list(Extension(db.clone()), sess(owner)).await.unwrap();
+        let listed = crate::list(Extension(db.clone()), sess(owner))
+            .await
+            .unwrap();
         let listed = serde_json::to_value(&listed.0).unwrap();
         let rows = listed["data"]["data"].as_array().unwrap().clone();
         assert!(!rows.is_empty());
@@ -244,7 +248,10 @@ mod tests {
         .unwrap();
         let by_own = serde_json::to_value(&by_own.0).unwrap();
         let own_rows = by_own["data"]["data"].as_array().unwrap().clone();
-        assert!(own_rows.iter().all(|r| r["consumer"] == owner), "{own_rows:?}");
+        assert!(
+            own_rows.iter().all(|r| r["consumer"] == owner),
+            "{own_rows:?}"
+        );
         assert!(matches!(
             crate::list_by_consume(
                 Extension(db.clone()),

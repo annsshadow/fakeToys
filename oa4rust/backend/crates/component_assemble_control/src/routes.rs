@@ -42,10 +42,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/component/assemble/control/component/delete/all",
             post(component_delete_all),
         )
-        .route(
-            "/component/assemble/control/status/list",
-            get(status_list),
-        )
+        .route("/component/assemble/control/status/list", get(status_list))
         // ---- plan002 U2 gaps: verb variants reusing existing handlers ----
         .route(
             "/component_assemble_control/component",

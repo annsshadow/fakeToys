@@ -1089,10 +1089,7 @@ pub fn router(pool: Pool, rate_limiter: RateLimiter, session_manager: SessionMan
             "/authentication/sso/client/{client}/token/{token}",
             get(sso::sso_get_login),
         )
-        .route(
-            "/authentication/switchuser",
-            post(switch_user::switch_user),
-        )
+        .route("/authentication/switchuser", post(switch_user::switch_user))
         .route("/authentication/unit/list", get(unit_list))
         .route("/authentication/role/list", get(role_list))
         .route("/authentication/group/list", get(group_list))

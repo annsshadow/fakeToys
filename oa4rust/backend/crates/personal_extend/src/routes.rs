@@ -50,14 +50,8 @@ pub fn personal_extend_router(pool: Pool, session_manager: SessionManager) -> Ro
         .route("/personal/face/create", post(personal::face_create))
         .route("/personal/face/save/{id}", put(personal::face_save))
         .route("/personal/face/save/{id}", post(personal::face_save))
-        .route(
-            "/personal/face/delete/{id}",
-            delete(personal::face_delete),
-        )
-        .route(
-            "/personal/face/delete/{id}",
-            post(personal::face_delete),
-        )
+        .route("/personal/face/delete/{id}", delete(personal::face_delete))
+        .route("/personal/face/delete/{id}", post(personal::face_delete))
         // ── 契约路径别名（2026-10-24 R1，OA-P0-1 收口）────────────
         // 契约（scripts/all_java_handlers.json 的 x_organization_assemble_personal，
         // 76 条）以 /organization/assemble/personal/ 为基路径；Rust 前端一直调

@@ -313,10 +313,7 @@ pub fn query_service_processing_router(pool: Pool) -> Router {
     Router::new()
         .route("/query/service/processing/process", post(process_query))
         .route("/query/service/processing/batch", post(batch_process))
-        .route(
-            "/query/service/processing/status",
-            get(get_service_status),
-        )
+        .route("/query/service/processing/status", get(get_service_status))
         .route("/query/service/processing/reset", post(reset_service))
         // ── 查询域契约（u2）───────────────────────
         .route(

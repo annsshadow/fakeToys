@@ -83,9 +83,7 @@ async fn case_meeting_room_equipment(
         "orderNumber": 7,
     });
     let resp = client
-        .post(format!(
-            "{base}/meeting/core/entity/room/save/{ROOM_ID}"
-        ))
+        .post(format!("{base}/meeting/core/entity/room/save/{ROOM_ID}"))
         .header("Authorization", auth)
         .json(&payload)
         .send()
