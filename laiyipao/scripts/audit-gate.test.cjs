@@ -43,12 +43,12 @@ console.log("=== checkCounts ===");
 // 只是不再由真实数据顺带覆盖。
 // 2026-10-28：miniapp 基线回到 1（deepmerge 4.3.1，dev 链、无补丁版本，
 // 见 audit-baseline.ini 演变记录）。「从 0 涨 1 必须拦」这条判据改用
-// **合成零基线**（B/C），不再被真实基线的升降打碎；A 改为对真实基线的
-// 「持平放行」现状（1 low），真实审计里的那条漏洞就是它。
+// **合成零基线**（B/C），不再被真实基线的升降打碎；A 跟真实基线走。
+// 2026-12-13：第二轮依赖治理后 miniapp 实测清零，基线回 0，A 同步为 0/0/0/0。
 const SYNTH_BASE = "[miniapp]\ncritical = 0\nhigh = 1\nmoderate = 2\nlow = 0\ntotal = 3\n";
 const SYNTH_ZERO = "[miniapp]\ncritical = 0\nhigh = 0\nmoderate = 0\nlow = 0\ntotal = 0\n";
-check("A miniapp 现状 0/0/0/1 (=1) 对真实基线 1 持平放行",
-  gate.checkCounts("miniapp", mk(0, 0, 0, 1), baseTxt), false);
+check("A miniapp 现状 0/0/0/0 (=0) 对真实基线 0 持平放行",
+  gate.checkCounts("miniapp", mk(0, 0, 0, 0), baseTxt), false);
 check("B 变体 合成零基线下涨到 0/1/0/0 (=1) 必须拦下",
   gate.checkCounts("miniapp", mk(0, 1, 0, 0), SYNTH_ZERO), true);
 check("C 变体 合成零基线下冒出 1 条 critical (=1)",
@@ -63,15 +63,17 @@ check("G 变体 基线里没有该项目段 -> 必须拦下而不是静默放行
   gate.checkCounts("nonexistent", mk(0, 0, 0, 0), baseTxt), true);
 
 console.log("\n=== checkOverrides ===");
-check("H 现状 30 条齐全", gate.checkOverrides(yamlTxt, baseTxt), false);
+check("H 现状 33 条齐全", gate.checkOverrides(yamlTxt, baseTxt), false);
 check("I 变体 删掉 vite 那行", gate.checkOverrides(yamlTxt.replace(/^\s*"vite": 6\.4\.5$/m, ""), baseTxt), true);
 check("J 变体 把 vite 改回 5.2.8（dcloudio 的 peer 锁）", gate.checkOverrides(yamlTxt.replace('"vite": 6.4.5', '"vite": 5.2.8'), baseTxt), true);
-check("K 变体 删掉 ws 那行", gate.checkOverrides(yamlTxt.replace(/^\s*"ws": 8\.21\.0$/m, ""), baseTxt), true);
+check("K 变体 删掉 ws 那行", gate.checkOverrides(yamlTxt.replace(/^\s*"ws": 8\.23\.0$/m, ""), baseTxt), true);
 check("L 变体 把 postcss 退回 8.5.6", gate.checkOverrides(yamlTxt.replace('"postcss": 8.5.28', '"postcss": 8.5.6'), baseTxt), true);
 check("M 变体 overrides 整段清空", gate.checkOverrides("", baseTxt), true);
 check("N 变体 删掉 vue 家族那条（跨大版本那批也受同一道闸门管）",
   gate.checkOverrides(yamlTxt.replace(/^\s*"@vue\/server-renderer": 3\.5\.42$/m, ""), baseTxt), true);
+check("O 变体 版本前缀相同但实际更高（11.0.12 对基线 11.0.1）必须拦下",
+  gate.checkOverrides('overrides:\n  "minimatch": 11.0.12\n', "[miniapp.overrides]\nminimatch = 11.0.1\n"), true);
 
-const total = 14;
+const total = 15;
 console.log(`\n${bad === 0 ? "全部通过" : `${bad} 条不符`}：${total} 个用例`);
 process.exit(bad === 0 ? 0 : 1);
