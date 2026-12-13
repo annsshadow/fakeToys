@@ -40,7 +40,6 @@ pub fn router(pool: Pool) -> Router {
     routes::router(pool)
 }
 
-
 pub fn organization_assemble_authentication_router() -> Router {
     Router::new()
         .route("/organization/assemble/authentication/person/{id}/icon", get(person_id_icon))

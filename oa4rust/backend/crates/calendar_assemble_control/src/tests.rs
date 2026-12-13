@@ -202,12 +202,7 @@ async fn route_calendar_delete() {
 #[tokio::test]
 async fn route_event_create() {
     assert_registered(
-        hit_route(
-            Method::POST,
-            "/calendar_assemble_control/event",
-            Some("{}"),
-        )
-        .await,
+        hit_route(Method::POST, "/calendar_assemble_control/event", Some("{}")).await,
     );
 }
 #[tokio::test]
@@ -245,14 +240,7 @@ async fn route_event_list_filter() {
 }
 #[tokio::test]
 async fn route_event_rfc() {
-    assert_registered(
-        hit_route(
-            Method::GET,
-            "/calendar_assemble_control/event/rfc/x",
-            None,
-        )
-        .await,
-    );
+    assert_registered(hit_route(Method::GET, "/calendar_assemble_control/event/rfc/x", None).await);
 }
 #[tokio::test]
 async fn route_message_create() {
@@ -289,14 +277,7 @@ async fn route_setting_get_by_code() {
 }
 #[tokio::test]
 async fn route_setting_get() {
-    assert_registered(
-        hit_route(
-            Method::GET,
-            "/calendar_assemble_control/setting/x",
-            None,
-        )
-        .await,
-    );
+    assert_registered(hit_route(Method::GET, "/calendar_assemble_control/setting/x", None).await);
 }
 #[tokio::test]
 async fn route_test_1() {
@@ -339,10 +320,7 @@ async fn real_calendar_get_and_setting_by_code() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri(format!(
-                    "/calendar_assemble_control/calendar/{}",
-                    cal_id
-                ))
+                .uri(format!("/calendar_assemble_control/calendar/{}", cal_id))
                 .extension(shared::testing::test_session("u2tester"))
                 .body(Body::empty())
                 .unwrap(),
@@ -359,10 +337,7 @@ async fn real_calendar_get_and_setting_by_code() {
         .clone()
         .oneshot(
             Request::builder()
-                .uri(format!(
-                    "/calendar_assemble_control/setting/code/{}",
-                    code
-                ))
+                .uri(format!("/calendar_assemble_control/setting/code/{}", code))
                 .body(Body::empty())
                 .unwrap(),
         )

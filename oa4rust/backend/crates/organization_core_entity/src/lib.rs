@@ -1163,10 +1163,7 @@ pub fn organization_core_entity_router(db: DatabaseConnection) -> Router {
             put(person_update).delete(person_delete),
         )
         // custom
-        .route(
-            "/organization/custom/list/{identityId}",
-            get(custom_list),
-        )
+        .route("/organization/custom/list/{identityId}", get(custom_list))
         .route("/organization/custom", post(custom_create))
         .route(
             "/organization/custom/{id}",

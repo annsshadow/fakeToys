@@ -3120,7 +3120,10 @@ pub async fn message_inbox_paging_page_size_size(
                 ),
                 (
                     "conversationId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("conversation_id").unwrap_or_default()),
+                    Value::String(
+                        row.get::<_, Option<String>>("conversation_id")
+                            .unwrap_or_default(),
+                    ),
                 ),
                 (
                     "content".to_string(),
@@ -3136,7 +3139,10 @@ pub async fn message_inbox_paging_page_size_size(
                 ),
                 (
                     "createTime".to_string(),
-                    Value::String(row.get::<_, Option<String>>("create_time").unwrap_or_default()),
+                    Value::String(
+                        row.get::<_, Option<String>>("create_time")
+                            .unwrap_or_default(),
+                    ),
                 ),
                 (
                     "isRead".to_string(),

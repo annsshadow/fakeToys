@@ -121,7 +121,6 @@ mod tests {
     use axum::http::{Method, Request, StatusCode};
     use tower::util::ServiceExt;
 
-
     #[tokio::test]
     async fn test_delete_message_assemble_communicate_mass_() {
         let pool = build_test_pool();
@@ -155,9 +154,6 @@ mod tests {
             .unwrap();
         assert_ne!(response.status(), StatusCode::NOT_FOUND);
     }
-
-
-
 
     #[tokio::test]
     async fn test_get_message_assemble_communicate_insta() {
@@ -244,8 +240,6 @@ mod tests {
         assert_ne!(response.status(), StatusCode::NOT_FOUND);
     }
 
-
-
     #[tokio::test]
     async fn test_post_message_assemble_communicate_insta() {
         let pool = build_test_pool();
@@ -331,9 +325,6 @@ mod tests {
         assert_ne!(response.status(), StatusCode::NOT_FOUND);
     }
 }
-
-
-
 
 /// 发消息二写原子性（优化二轮 35）：send 现把「INSERT x_message」+「UPDATE
 /// x_message_conversation.last_message_time」包进单事务+commit。验证提交后终态
@@ -530,7 +521,9 @@ async fn test_mass_list_next_returns_messages_after_anchor() {
     // 以 'u2-mass-a' 为锚点取之后的消息 → 必含 'u2-mass-b'（修复前恒空）
     let resp = crate::mass_list_id_next_count(
         axum::Extension(pool.clone()),
-        Some(axum::extract::Extension(shared::testing::test_session(owner))),
+        Some(axum::extract::Extension(shared::testing::test_session(
+            owner,
+        ))),
         axum::extract::Path(("u2-mass-a".to_string(), 10)),
     )
     .await

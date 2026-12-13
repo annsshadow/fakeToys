@@ -1102,7 +1102,9 @@ async fn read_create(pool: &Pool, bundle: &str, body: Value, scope: &str, gate_t
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         created.push(json!({ "id": id, "person": person }));
     }
-    ok(json!({ "value": true, "createdList": created, "existList": skipped, "unresolvedList": unresolved }))
+    ok(
+        json!({ "value": true, "createdList": created, "existList": skipped, "unresolvedList": unresolved }),
+    )
 }
 
 /// POST read/work/{workId}

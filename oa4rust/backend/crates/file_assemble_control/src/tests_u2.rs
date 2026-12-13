@@ -838,21 +838,31 @@ mod u2_tests {
         let (status, body) = upload_call(pool.clone(), None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "root");
-        eprintln!("① 不传 folderId: status={status} folderId={}", body["data"]["folderId"]);
+        eprintln!(
+            "① 不传 folderId: status={status} folderId={}",
+            body["data"]["folderId"]
+        );
         let root_file_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // ② 传自己的自建目录 → 落该目录 id。
         let (status, body) = upload_call(pool.clone(), Some("t47-folder-own")).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "t47-folder-own");
-        eprintln!("② 自建目录: status={status} folderId={}", body["data"]["folderId"]);
+        eprintln!(
+            "② 自建目录: status={status} folderId={}",
+            body["data"]["folderId"]
+        );
         let own_file_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // ②' folder_id 同义字段名（FormData 两种写法都认）→ 同样落该目录。
-        let (status, body) = upload_call_named(pool.clone(), "folder_id", Some("t47-folder-own")).await;
+        let (status, body) =
+            upload_call_named(pool.clone(), "folder_id", Some("t47-folder-own")).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["folderId"], "t47-folder-own");
-        eprintln!("②' folder_id 同义字段: status={status} folderId={}", body["data"]["folderId"]);
+        eprintln!(
+            "②' folder_id 同义字段: status={status} folderId={}",
+            body["data"]["folderId"]
+        );
         let alias_file_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // ②'' 该目录 list 能读到刚上传的文件（读端同一 x_file.folder_id 口径）。
@@ -868,15 +878,28 @@ mod u2_tests {
             .await
             .unwrap();
         let list_status = response.status();
-        let list_bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        let list: serde_json::Value = serde_json::from_slice(&list_bytes).unwrap_or(serde_json::Value::Null);
+        let list_bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let list: serde_json::Value =
+            serde_json::from_slice(&list_bytes).unwrap_or(serde_json::Value::Null);
         let listed: Vec<String> = list["data"]
             .as_array()
-            .map(|rows| rows.iter().filter_map(|r| r["id"].as_str().map(str::to_string)).collect())
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|r| r["id"].as_str().map(str::to_string))
+                    .collect()
+            })
             .unwrap_or_default();
         assert_eq!(list_status, StatusCode::OK, "{list}");
-        assert!(listed.contains(&own_file_id), "目录 list 必须能读到 folderId 上传的文件: {list}");
-        assert!(listed.contains(&alias_file_id), "目录 list 必须能读到 folder_id 上传的文件: {list}");
+        assert!(
+            listed.contains(&own_file_id),
+            "目录 list 必须能读到 folderId 上传的文件: {list}"
+        );
+        assert!(
+            listed.contains(&alias_file_id),
+            "目录 list 必须能读到 folder_id 上传的文件: {list}"
+        );
         eprintln!("②'' 目录 list: status={list_status} ids={listed:?}");
 
         // ③ 传他人目录 → 403（复用 require_owner，不另写归属门）。
@@ -891,19 +914,27 @@ mod u2_tests {
 
         // 落库值核对：folder_id 是真实目录 id，不再常量。
         let row = client
-            .query_one("SELECT folder_id FROM x_file WHERE id = $1", &[&own_file_id])
+            .query_one(
+                "SELECT folder_id FROM x_file WHERE id = $1",
+                &[&own_file_id],
+            )
             .await
             .unwrap();
         assert_eq!(
-            row.get::<_, Option<String>>("folder_id").unwrap_or_default(),
+            row.get::<_, Option<String>>("folder_id")
+                .unwrap_or_default(),
             "t47-folder-own"
         );
         let row = client
-            .query_one("SELECT folder_id FROM x_file WHERE id = $1", &[&root_file_id])
+            .query_one(
+                "SELECT folder_id FROM x_file WHERE id = $1",
+                &[&root_file_id],
+            )
             .await
             .unwrap();
         assert_eq!(
-            row.get::<_, Option<String>>("folder_id").unwrap_or_default(),
+            row.get::<_, Option<String>>("folder_id")
+                .unwrap_or_default(),
             "root"
         );
 
@@ -935,7 +966,9 @@ mod u2_tests {
     ) -> (StatusCode, Option<String>, Vec<u8>) {
         let mut router = crate::router(pool);
         if let Some(person) = person {
-            router = router.layer(axum::extract::Extension(shared::testing::test_session(person)));
+            router = router.layer(axum::extract::Extension(shared::testing::test_session(
+                person,
+            )));
         }
         let response = router
             .oneshot(
@@ -1093,8 +1126,13 @@ mod u2_tests {
         let (status, _, _) =
             t141_call(pool.clone(), Some(me), "GET", &dl_uri("t141-xfile-other")).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        let (status, _, _) =
-            t141_call(pool.clone(), Some(me), "DELETE", &del_uri("t141-xfile-other")).await;
+        let (status, _, _) = t141_call(
+            pool.clone(),
+            Some(me),
+            "DELETE",
+            &del_uri("t141-xfile-other"),
+        )
+        .await;
         assert_eq!(status, StatusCode::FORBIDDEN);
 
         // ④ 真上传 → 下载：字节与上传一致（x_file.path 经 BlobStorage 读）。
@@ -1270,7 +1308,9 @@ mod u2_tests {
     // ── t51：回收站覆盖文档域（x_cms_data_document）与双域恢复/清理──────────
 
     fn with_session(pool: deadpool_postgres::Pool, person: &str) -> axum::Router {
-        crate::router(pool).layer(axum::extract::Extension(shared::testing::test_session(person)))
+        crate::router(pool).layer(axum::extract::Extension(shared::testing::test_session(
+            person,
+        )))
     }
 
     async fn call_router(
@@ -1475,7 +1515,10 @@ mod u2_tests {
         assert_eq!(body["data"]["deleted"], true);
         let client = pool.get().await.unwrap();
         let n: i64 = client
-            .query_one("SELECT COUNT(*) FROM FILE_FILE WHERE id = 't51-recycle-file-1'", &[])
+            .query_one(
+                "SELECT COUNT(*) FROM FILE_FILE WHERE id = 't51-recycle-file-1'",
+                &[],
+            )
             .await
             .unwrap()
             .get(0);
@@ -1497,8 +1540,12 @@ mod u2_tests {
             .await
             .unwrap();
         drop(client);
-        let (status, body) =
-            call_router(with_session(pool.clone(), person), "DELETE", "/recycle/empty").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/empty",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["value"], true);
         let client = pool.get().await.unwrap();
@@ -1507,7 +1554,10 @@ mod u2_tests {
             ("x_cms_data_document", "t51-recycle-doc-3"),
         ] {
             let n: i64 = client
-                .query_one(&format!("SELECT COUNT(*) FROM {table} WHERE id = $1"), &[&id])
+                .query_one(
+                    &format!("SELECT COUNT(*) FROM {table} WHERE id = $1"),
+                    &[&id],
+                )
                 .await
                 .unwrap()
                 .get(0);
@@ -1663,12 +1713,48 @@ mod u2_tests {
         let client = pool.get().await.unwrap();
         // x_file：根目录三种真实落库形态（'root' / 空串 / NULL）+ 子目录 + 他人目录内的文件
         let rows: [(&str, &str, &str, Option<&str>, &str); 6] = [
-            ("t116-f-root-1", "root-1.txt", T116_OWNER, Some("root"), "2026-05-01 00:00:01"),
-            ("t116-f-root-empty", "root-empty.txt", T116_OWNER, Some(""), "2026-05-01 00:00:02"),
-            ("t116-f-root-null", "root-null.txt", T116_OWNER, None, "2026-05-01 00:00:03"),
-            ("t116-f-sub-1", "sub-1.txt", T116_OWNER, Some("t116-sub-a"), "2026-05-01 00:00:04"),
-            ("t116-f-other-root", "other-root.txt", T116_OTHER, Some("root"), "2026-05-01 00:00:05"),
-            ("t116-f-other-sub", "other-sub.txt", T116_OTHER, Some("t116-sub-a"), "2026-05-01 00:00:06"),
+            (
+                "t116-f-root-1",
+                "root-1.txt",
+                T116_OWNER,
+                Some("root"),
+                "2026-05-01 00:00:01",
+            ),
+            (
+                "t116-f-root-empty",
+                "root-empty.txt",
+                T116_OWNER,
+                Some(""),
+                "2026-05-01 00:00:02",
+            ),
+            (
+                "t116-f-root-null",
+                "root-null.txt",
+                T116_OWNER,
+                None,
+                "2026-05-01 00:00:03",
+            ),
+            (
+                "t116-f-sub-1",
+                "sub-1.txt",
+                T116_OWNER,
+                Some("t116-sub-a"),
+                "2026-05-01 00:00:04",
+            ),
+            (
+                "t116-f-other-root",
+                "other-root.txt",
+                T116_OTHER,
+                Some("root"),
+                "2026-05-01 00:00:05",
+            ),
+            (
+                "t116-f-other-sub",
+                "other-sub.txt",
+                T116_OTHER,
+                Some("t116-sub-a"),
+                "2026-05-01 00:00:06",
+            ),
         ];
         for (id, name, creator, folder_id, create_time) in rows {
             client
@@ -1686,7 +1772,11 @@ mod u2_tests {
             ("t116-fd-other", T116_OTHER, None),
             ("t116-fd-own-child", T116_OWNER, Some("t116-fd-own")),
             ("t116-fd-other-child", T116_OTHER, Some("t116-fd-own")),
-            ("t116-fd-other-root-child", T116_OTHER, Some("t116-fd-other")),
+            (
+                "t116-fd-other-root-child",
+                T116_OTHER,
+                Some("t116-fd-other"),
+            ),
         ];
         for (id, person, superior) in folders {
             client
@@ -1758,7 +1848,8 @@ mod u2_tests {
             "/file/assemble/control/file/list/root",
             "/file/assemble/control/file/list/%20",
         ] {
-            let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", uri).await;
+            let (status, body) =
+                call_router(with_session(pool.clone(), T116_OWNER), "GET", uri).await;
             assert_eq!(status, StatusCode::OK, "{uri} -> {body}");
             let ids = ids_of(&body);
             for want in ["t116-f-root-1", "t116-f-root-empty", "t116-f-root-null"] {
@@ -1815,11 +1906,19 @@ mod u2_tests {
         );
 
         // ⑤ 目录树：非 admin 只看自己的目录；admin 全量；匿名已在上方 401
-        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder/list/top").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder/list/top",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         let top_ids = ids_of(&body);
         assert!(top_ids.contains(&"t116-fd-own".to_string()), "{body}");
-        assert!(!top_ids.contains(&"t116-fd-other".to_string()), "他人目录泄漏: {body}");
+        assert!(
+            !top_ids.contains(&"t116-fd-other".to_string()),
+            "他人目录泄漏: {body}"
+        );
 
         // 同一 superior 下的他人子目录也必须被归属谓词挡住
         let (status, body) = call_router(
@@ -1833,11 +1932,19 @@ mod u2_tests {
         assert_eq!(child_ids, vec!["t116-fd-own-child".to_string()], "{body}");
 
         // folder2 是同一 FILE_FOLDER 表的另一入口，口径必须与 folder 一致
-        let (status, body) = call_router(with_session(pool.clone(), T116_OWNER), "GET", "/folder2/list/top").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_OWNER),
+            "GET",
+            "/folder2/list/top",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         let top2_ids = ids_of(&body);
         assert!(top2_ids.contains(&"t116-fd-own".to_string()), "{body}");
-        assert!(!top2_ids.contains(&"t116-fd-other".to_string()), "folder2 他人目录泄漏: {body}");
+        assert!(
+            !top2_ids.contains(&"t116-fd-other".to_string()),
+            "folder2 他人目录泄漏: {body}"
+        );
 
         let (status, body) = call_router(
             with_session(pool.clone(), T116_OWNER),
@@ -1846,10 +1953,19 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert_eq!(ids_of(&body), vec!["t116-fd-own-child".to_string()], "{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec!["t116-fd-own-child".to_string()],
+            "{body}"
+        );
 
         // admin 全量（含他人根目录与同 superior 下的他人子目录）
-        let (status, body) = call_router(with_session(pool.clone(), T116_ADMIN), "GET", "/folder/list/top").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), T116_ADMIN),
+            "GET",
+            "/folder/list/top",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         let admin_top = ids_of(&body);
         assert!(admin_top.contains(&"t116-fd-other".to_string()), "{body}");
@@ -1862,7 +1978,10 @@ mod u2_tests {
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         let admin_child = ids_of(&body);
-        assert!(admin_child.contains(&"t116-fd-other-child".to_string()), "{body}");
+        assert!(
+            admin_child.contains(&"t116-fd-other-child".to_string()),
+            "{body}"
+        );
 
         cleanup_t116(&pool).await;
     }
@@ -1930,8 +2049,12 @@ mod u2_tests {
         );
 
         // ③ 详情 → 恢复 → 列表消失 → 再软删 → 永久删除。
-        let (status, body) =
-            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-file-1").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "GET",
+            "/recycle/t193-file-1",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["referenceType"], "file");
         assert_eq!(body["data"]["name"], "t193-file-1.txt");
@@ -1993,8 +2116,7 @@ mod u2_tests {
             ("POST", "/recycle/t193-file-other/resume"),
             ("DELETE", "/recycle/t193-file-other/delete"),
         ] {
-            let (status, body) =
-                call_router(with_session(pool.clone(), person), method, uri).await;
+            let (status, body) = call_router(with_session(pool.clone(), person), method, uri).await;
             assert_eq!(status, StatusCode::FORBIDDEN, "{method} {uri}: {body}");
         }
 
@@ -2015,8 +2137,12 @@ mod u2_tests {
             .await
             .unwrap();
         drop(client);
-        let (status, body) =
-            call_router(with_session(pool.clone(), person), "GET", "/recycle/t193-order-1").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "GET",
+            "/recycle/t193-order-1",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["referenceType"], "document", "{body}");
 
@@ -2044,8 +2170,12 @@ mod u2_tests {
             .await
             .unwrap();
         drop(client);
-        let (status, body) =
-            call_router(with_session(pool.clone(), person), "DELETE", "/recycle/empty").await;
+        let (status, body) = call_router(
+            with_session(pool.clone(), person),
+            "DELETE",
+            "/recycle/empty",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["value"], true);
         let client = pool.get().await.unwrap();
@@ -2118,10 +2248,8 @@ mod u2_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        let rows: Vec<serde_json::Value> = body["data"]
-            .as_array()
-            .expect("data 必须是数组")
-            .clone();
+        let rows: Vec<serde_json::Value> =
+            body["data"].as_array().expect("data 必须是数组").clone();
         let ids: Vec<String> = rows
             .iter()
             .map(|r| r["id"].as_str().unwrap_or_default().to_string())

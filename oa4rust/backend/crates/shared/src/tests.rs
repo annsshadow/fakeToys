@@ -140,14 +140,7 @@ mod tests {
     #[tokio::test]
     async fn test_invalid_token_rejected() {
         let app = test_app(security_state());
-        let status = send(
-            &app,
-            Method::GET,
-            "/unit/list",
-            Some("bogus-token"),
-            None,
-        )
-        .await;
+        let status = send(&app, Method::GET, "/unit/list", Some("bogus-token"), None).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 

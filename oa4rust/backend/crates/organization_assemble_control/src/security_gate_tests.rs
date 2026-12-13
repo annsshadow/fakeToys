@@ -26,10 +26,10 @@ mod security_gate_tests {
         shared::testing::test_session(person_unique)
     }
 
-
     #[tokio::test]
     async fn team_members_requires_session() {
-        let result = crate::u2_org::team_members(Extension(shared::testing::mock_pool()), None).await;
+        let result =
+            crate::u2_org::team_members(Extension(shared::testing::mock_pool()), None).await;
         assert!(matches!(result, Err(AppError::Unauthorized)));
     }
 
@@ -40,15 +40,22 @@ mod security_gate_tests {
 
         let pool = Extension(shared::testing::mock_pool());
         assert!(matches!(
-            crate::u2_org::team_add_member(pool.clone(), None, Json(json!({"personList": ["p1"]}))).await,
+            crate::u2_org::team_add_member(pool.clone(), None, Json(json!({"personList": ["p1"]})))
+                .await,
             Err(AppError::Unauthorized)
         ));
         assert!(matches!(
-            crate::u2_org::team_remove_member(pool.clone(), None, Json(json!({"personList": ["p1"]}))).await,
+            crate::u2_org::team_remove_member(
+                pool.clone(),
+                None,
+                Json(json!({"personList": ["p1"]}))
+            )
+            .await,
             Err(AppError::Unauthorized)
         ));
         assert!(matches!(
-            crate::u2_org::team_set_leader(pool.clone(), None, Json(json!({"newLeaderId": "p2"}))).await,
+            crate::u2_org::team_set_leader(pool.clone(), None, Json(json!({"newLeaderId": "p2"})))
+                .await,
             Err(AppError::Unauthorized)
         ));
     }
@@ -68,7 +75,8 @@ mod security_gate_tests {
             json!({"personList": ["p1"], "teamName": 1}),
             json!({"personList": ["p1"], "teamName": "   "}),
         ] {
-            let result = crate::u2_org::team_add_member(pool.clone(), sess.clone(), Json(body)).await;
+            let result =
+                crate::u2_org::team_add_member(pool.clone(), sess.clone(), Json(body)).await;
             assert!(
                 matches!(result, Err(AppError::BadRequest(_))),
                 "非法成员参数必须在触库前 400"
@@ -102,15 +110,30 @@ mod security_gate_tests {
         let pool = Extension(shared::testing::test_pool());
         let sess = Some(Extension(build_session("u-nonadmin")));
         assert!(matches!(
-            crate::u2_org::team_add_member(pool.clone(), sess.clone(), Json(json!({"personList": ["p1"], "leaderId": "u-other"}))).await,
+            crate::u2_org::team_add_member(
+                pool.clone(),
+                sess.clone(),
+                Json(json!({"personList": ["p1"], "leaderId": "u-other"}))
+            )
+            .await,
             Err(AppError::Forbidden)
         ));
         assert!(matches!(
-            crate::u2_org::team_remove_member(pool.clone(), sess.clone(), Json(json!({"personList": ["p1"], "leaderId": "u-other"}))).await,
+            crate::u2_org::team_remove_member(
+                pool.clone(),
+                sess.clone(),
+                Json(json!({"personList": ["p1"], "leaderId": "u-other"}))
+            )
+            .await,
             Err(AppError::Forbidden)
         ));
         assert!(matches!(
-            crate::u2_org::team_set_leader(pool.clone(), sess.clone(), Json(json!({"leaderId": "u-other", "newLeaderId": "p2"}))).await,
+            crate::u2_org::team_set_leader(
+                pool.clone(),
+                sess.clone(),
+                Json(json!({"leaderId": "u-other", "newLeaderId": "p2"}))
+            )
+            .await,
             Err(AppError::Forbidden)
         ));
     }

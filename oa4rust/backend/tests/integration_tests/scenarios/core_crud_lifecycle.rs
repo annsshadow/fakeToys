@@ -98,10 +98,7 @@ pub async fn program_center_app_crud_lifecycle() {
 
     // ── Step 3: GET by ID ────────────────────────────────────────────────────
     let get_resp = client
-        .get(format!(
-            "{}/program/application/{}",
-            base, created_id
-        ))
+        .get(format!("{}/program/application/{}", base, created_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -114,10 +111,7 @@ pub async fn program_center_app_crud_lifecycle() {
 
     // ── Step 4: DELETE ───────────────────────────────────────────────────────
     let del_resp = client
-        .delete(format!(
-            "{}/program/application/{}",
-            base, created_id
-        ))
+        .delete(format!("{}/program/application/{}", base, created_id))
         .header("Authorization", &auth_header)
         .send()
         .await
@@ -147,10 +141,7 @@ pub async fn program_center_app_crud_lifecycle() {
 
     // ── Step 6: GET by ID — must return 404 ──────────────────────────────────
     let get_after_del = client
-        .get(format!(
-            "{}/program/application/{}",
-            base, created_id
-        ))
+        .get(format!("{}/program/application/{}", base, created_id))
         .header("Authorization", &auth_header)
         .send()
         .await

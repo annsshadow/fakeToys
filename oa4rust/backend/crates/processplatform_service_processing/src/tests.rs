@@ -617,10 +617,7 @@ mod u2_contract {
         assert_eq!(v["type"], "success");
         let (s, v) = send_raw_as(Method::POST, base, Some(json!({"a":2})), "system").await;
         assert_eq!(s, StatusCode::OK);
-        assert_eq!(
-            v["type"], "error",
-            "ExceptionDataAlreadyExist 语义"
-        );
+        assert_eq!(v["type"], "error", "ExceptionDataAlreadyExist 语义");
         let (s, v) = send_raw_as(
             Method::POST,
             &format!("{base}/b"),
@@ -1230,8 +1227,7 @@ mod u2_contract {
             "归属门放行后，跨 work 由业务错误信封返回"
         );
         assert_eq!(v["type"], "error", "IDOR：记录不属于该 work 时必须拒绝催办");
-        let right =
-            "/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-w";
+        let right = "/processplatform/service/processing/taskcompleted/tc-press/press/work/tc-w";
         // 第十六批：流程之外的会话按 ID 催办他人已完成项，归属门 403 且零留痕。
         let (s403, _) = send_raw_as(Method::GET, right, None, "x@X").await;
         assert_eq!(s403, StatusCode::FORBIDDEN, "非发起人催办必须 403");

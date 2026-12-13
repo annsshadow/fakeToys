@@ -26,10 +26,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/express/identity/list", post(express_identity_list))
         .route("/express/group/list", post(express_group_list))
         .route("/express/role/list", post(express_role_list))
-        .route(
-            "/express/person/with/unit",
-            post(express_person_with_unit),
-        )
+        .route("/express/person/with/unit", post(express_person_with_unit))
         .route(
             "/express/person/with/identity",
             post(express_person_with_identity),

@@ -15,10 +15,7 @@ use crate::{
 
 pub fn calendar_router(pool: Pool) -> Router {
     Router::new()
-        .route(
-            "/calendar/calendar/list/public",
-            get(calendar_list_public),
-        )
+        .route("/calendar/calendar/list/public", get(calendar_list_public))
         .route("/calendar/calendar/list/my", get(calendar_list_my))
         .route("/calendar/calendar/{id}", get(calendar_get))
         .route("/calendar/calendar/create", post(calendar_create))

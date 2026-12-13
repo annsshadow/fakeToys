@@ -108,10 +108,7 @@ mod data_appdict_tests {
             assert!(reachable(st), "{method} /data/document/d-1 -> {st}");
         }
         // 路径级全动词（深度 0 与深度 2 抽样）
-        for uri in [
-            "/data/document/d-1/field",
-            "/data/document/d-1/a/b/c",
-        ] {
+        for uri in ["/data/document/d-1/field", "/data/document/d-1/a/b/c"] {
             for method in ["PUT", "POST", "DELETE"] {
                 let st = status_of(method, uri, Some(json!({"k": "v"}))).await;
                 assert!(reachable(st), "{method} {uri} -> {st}");
@@ -404,10 +401,7 @@ mod data_appdict_tests {
         // IDOR：非所有者不能写文档数据
         for (method, uri) in [
             ("PUT", format!("/data/document/{DOC}/title")),
-            (
-                "DELETE",
-                format!("/data/document/{DOC}/title/deep/body"),
-            ),
+            ("DELETE", format!("/data/document/{DOC}/title/deep/body")),
         ] {
             let (status, _) =
                 call(method, &uri, Some(json!({"x": 1})), Some(session(STRANGER))).await;
@@ -800,7 +794,13 @@ mod data_appdict_tests {
         assert_eq!(json["data"][0]["id"], T101_OTHER_PUB);
 
         // ④ 匿名：基座与路径级都 401（比 cms_gate_document_read 更严，见 handler 注释）
-        let (status, _) = call("GET", &format!("/data/document/{T101_OTHER_PUB}"), None, None).await;
+        let (status, _) = call(
+            "GET",
+            &format!("/data/document/{T101_OTHER_PUB}"),
+            None,
+            None,
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "anonymous base read");
         let (status, _) = call(
             "GET",

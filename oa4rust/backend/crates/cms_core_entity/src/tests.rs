@@ -537,7 +537,11 @@ mod tests {
             })),
         )
         .await;
-        assert_eq!(status, StatusCode::OK, "create（非法 sortOrder）应 200：{body}");
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "create（非法 sortOrder）应 200：{body}"
+        );
         let id_bad = body["data"]["id"].as_str().unwrap().to_string();
 
         let (status, body) = call(
@@ -551,7 +555,11 @@ mod tests {
             })),
         )
         .await;
-        assert_eq!(status, StatusCode::OK, "create（缺省 sortOrder）应 200：{body}");
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "create（缺省 sortOrder）应 200：{body}"
+        );
         let id_absent = body["data"]["id"].as_str().unwrap().to_string();
 
         async fn pick(
@@ -572,27 +580,13 @@ mod tests {
         }
         let (p_num, s_num) = pick(&client, &id_num).await;
         assert_eq!(p_num.as_deref(), Some("t160-parent-num"));
-        assert_eq!(
-            s_num,
-            Some(7),
-            "create 的 JSON number sortOrder 必须落库 7"
-        );
+        assert_eq!(s_num, Some(7), "create 的 JSON number sortOrder 必须落库 7");
         let (_, s_str) = pick(&client, &id_str).await;
-        assert_eq!(
-            s_str,
-            Some(12),
-            "create 的数字字符串 sortOrder 必须落库 12"
-        );
+        assert_eq!(s_str, Some(12), "create 的数字字符串 sortOrder 必须落库 12");
         let (_, s_bad) = pick(&client, &id_bad).await;
-        assert_eq!(
-            s_bad, None,
-            "非法 sortOrder 必须落 NULL（不得落 0）"
-        );
+        assert_eq!(s_bad, None, "非法 sortOrder 必须落 NULL（不得落 0）");
         let (_, s_absent) = pick(&client, &id_absent).await;
-        assert_eq!(
-            s_absent, None,
-            "缺省 sortOrder 必须落 NULL（不得落 0）"
-        );
+        assert_eq!(s_absent, None, "缺省 sortOrder 必须落 NULL（不得落 0）");
 
         // ③ save 臂：parentId 与 sortOrder 真正进 SET，name/description 同批更新
         let (status, body) = call(

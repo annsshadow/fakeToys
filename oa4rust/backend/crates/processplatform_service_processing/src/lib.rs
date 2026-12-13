@@ -98,7 +98,13 @@ pub async fn get_process(
                     "endTime".to_string(),
                     Value::String(fmt_ts(row.get("end_time"))),
                 ),
-                ("taskStatus".to_string(), Value::String(row.get::<_, Option<String>>("task_status").unwrap_or_default())),
+                (
+                    "taskStatus".to_string(),
+                    Value::String(
+                        row.get::<_, Option<String>>("task_status")
+                            .unwrap_or_default(),
+                    ),
+                ),
             ]))
         })
         .collect();
@@ -482,7 +488,10 @@ pub(crate) async fn resolve_application_name<C: deadpool_postgres::GenericClient
     work_id: &str,
 ) -> Result<Option<String>, AppError> {
     let row = db
-        .query_opt("SELECT application, process FROM x_work WHERE id = $1", &[&work_id])
+        .query_opt(
+            "SELECT application, process FROM x_work WHERE id = $1",
+            &[&work_id],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let Some(row) = row else {
@@ -678,7 +687,10 @@ pub(crate) async fn resolve_activity_name<C: deadpool_postgres::GenericClient>(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .and_then(|r| r.get::<_, Option<String>>("process_definition"));
-    Ok(resolve_activity_name_from_definition(definition.as_deref(), activity_id))
+    Ok(resolve_activity_name_from_definition(
+        definition.as_deref(),
+        activity_id,
+    ))
 }
 
 /// 管理员判定（`$2` = 会话身份）。与写面 `u4_require_actor` 同一张表/同一口径。
@@ -4030,8 +4042,14 @@ pub async fn work_complete(
         .format("%Y-%m-%d %H:%M:%S")
         .to_string();
     for pending_id in &pending_task_ids {
-        insert_taskcompleted_projection(&tx, pending_id, &session.person_unique, &completed_time, "completed")
-            .await?;
+        insert_taskcompleted_projection(
+            &tx,
+            pending_id,
+            &session.person_unique,
+            &completed_time,
+            "completed",
+        )
+        .await?;
     }
     tx.execute(
         "UPDATE x_task SET task_status = $1 WHERE work = $2 AND task_status != $3",
@@ -4205,8 +4223,14 @@ pub async fn task_complete(
         .naive_local()
         .format("%Y-%m-%d %H:%M:%S")
         .to_string();
-    insert_taskcompleted_projection(&tx, &id, &session.person_unique, &completed_time, "completed")
-        .await?;
+    insert_taskcompleted_projection(
+        &tx,
+        &id,
+        &session.person_unique,
+        &completed_time,
+        "completed",
+    )
+    .await?;
     // FOR UPDATE 防并发双取：两个审批人同时 complete 时各自事务都认领同一 pending
     // 任务（后写覆盖前写）；加行锁后后者阻塞至前者提交，EvalPlanQual 重估发现
     // task_status 已非 pending → 正确走终点分支。

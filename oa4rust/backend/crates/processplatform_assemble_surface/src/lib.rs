@@ -193,7 +193,10 @@ async fn u4_resolve_work_for_job<C: deadpool_postgres::GenericClient>(
     job: &str,
 ) -> Result<String, AppError> {
     let work_id = client
-        .query_opt("SELECT work_id FROM x_job WHERE id = $1", &[&job.to_string()])
+        .query_opt(
+            "SELECT work_id FROM x_job WHERE id = $1",
+            &[&job.to_string()],
+        )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .map(|r| r.get::<_, Option<String>>("work_id").unwrap_or_default())
@@ -7570,7 +7573,10 @@ async fn draft_list_my_paging_page_size_size_core(
                 ),
                 (
                     "processName".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()),
+                    Value::String(
+                        row.get::<_, Option<String>>("xprocessName")
+                            .unwrap_or_default(),
+                    ),
                 ),
                 (
                     "status".to_string(),
@@ -7870,7 +7876,10 @@ pub async fn draft_id(
                 ),
                 (
                     "processName".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default()),
+                    Value::String(
+                        row.get::<_, Option<String>>("xprocessName")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]));
             Ok(Json(ActionResult::success(data)))
@@ -19039,8 +19048,12 @@ pub async fn taskcompleted_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag)
-        .await
+    taskcompleted_list_count_application_applicationFlag_process_core(
+        pool,
+        session,
+        applicationFlag,
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
@@ -19049,8 +19062,12 @@ pub async fn taskcompleted_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    taskcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag)
-        .await
+    taskcompleted_list_count_application_applicationFlag_process_core(
+        pool,
+        session,
+        applicationFlag,
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
@@ -21258,7 +21275,8 @@ async fn work_list_my_paging_page_size_size_core(
                 (
                     "workStatus".to_string(),
                     Value::String(
-                        row.get::<_, Option<String>>("work_status").unwrap_or_default(),
+                        row.get::<_, Option<String>>("work_status")
+                            .unwrap_or_default(),
                     ),
                 ),
             ]))
@@ -23973,7 +23991,12 @@ pub async fn workcompleted_list_count_application_applicationFlag_process(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    workcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
+    workcompleted_list_count_application_applicationFlag_process_core(
+        pool,
+        session,
+        applicationFlag,
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
@@ -23982,7 +24005,12 @@ pub async fn workcompleted_list_count_application_applicationFlag_process_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    workcompleted_list_count_application_applicationFlag_process_core(pool, session, applicationFlag).await
+    workcompleted_list_count_application_applicationFlag_process_core(
+        pool,
+        session,
+        applicationFlag,
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
@@ -29539,7 +29567,10 @@ mod read_my_xread_tests {
         let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
             .await
             .unwrap();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
     }
 
     async fn seed(pool: &deadpool_postgres::Pool) {
@@ -29642,14 +29673,38 @@ mod read_my_xread_tests {
         assert_eq!(body["count"], json!(1));
 
         // 3) 匿名 401：paging 与 filter 都先过会话门。
-        let (status, _) = call(pool.clone(), "GET", &format!("{BASE}/paging/1/size/20"), None).await;
+        let (status, _) = call(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/paging/1/size/20"),
+            None,
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
-        let (status, _) = call(pool.clone(), "POST", &format!("{BASE}/filter/0/size/20"), None).await;
+        let (status, _) = call(
+            pool.clone(),
+            "POST",
+            &format!("{BASE}/filter/0/size/20"),
+            None,
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
 
         // 4) count 恒为总数（独立 COUNT(*)，不是本页 data.len()）。
-        let (_, page1) = call(pool.clone(), "GET", &format!("{BASE}/paging/1/size/1"), Some(shared::testing::test_session(OWNER))).await;
-        let (_, page2) = call(pool.clone(), "GET", &format!("{BASE}/paging/2/size/1"), Some(shared::testing::test_session(OWNER))).await;
+        let (_, page1) = call(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/paging/1/size/1"),
+            Some(shared::testing::test_session(OWNER)),
+        )
+        .await;
+        let (_, page2) = call(
+            pool.clone(),
+            "GET",
+            &format!("{BASE}/paging/2/size/1"),
+            Some(shared::testing::test_session(OWNER)),
+        )
+        .await;
         assert_eq!(page1["count"], json!(3));
         assert_eq!(page2["count"], json!(3));
         assert_eq!(page1["data"].as_array().unwrap().len(), 1);

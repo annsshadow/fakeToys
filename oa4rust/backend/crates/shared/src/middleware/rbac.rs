@@ -179,10 +179,7 @@ impl PermissionRegistry {
         registry.register_prefix("/authentication/code", PermissionLevel::Public);
         registry.register_prefix("/authentication/refresh", PermissionLevel::Public);
         // 新增认证端点：显式覆盖，避免继承 /authentication 的 Public 权限
-        registry.register_prefix(
-            "/authentication/two_factor",
-            PermissionLevel::Authenticated,
-        );
+        registry.register_prefix("/authentication/two_factor", PermissionLevel::Authenticated);
         registry.register_exact(
             "/authentication/safe/logout",
             PermissionLevel::Authenticated,
@@ -212,10 +209,7 @@ impl PermissionRegistry {
             PermissionLevel::Public,
         );
         // program_center: 认证查询
-        registry.register_prefix(
-            "/program/authentication",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/program/authentication", PermissionLevel::Public);
         // 自服务端点：改密和头像，登录用户即可操作
         registry.register_prefix("/person/password", PermissionLevel::Authenticated);
         // R656: 头像读收敛为需认证（匿名读由 handler 身份门 + 此锁双层关闭）。
@@ -299,18 +293,12 @@ impl PermissionRegistry {
             "/file/assemble/control/file/referencetype",
             PermissionLevel::Public,
         );
-        registry.register_prefix(
-            "/meeting/assemble/control/config",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/meeting/assemble/control/config", PermissionLevel::Public);
         registry.register_prefix(
             "/attendance/assemble/control/dingding",
             PermissionLevel::Public,
         );
-        registry.register_prefix(
-            "/attendance/assemble/control/qywx",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/attendance/assemble/control/qywx", PermissionLevel::Public);
         registry.register_prefix(
             "/attendance/assemble/control/statistic",
             PermissionLevel::Public,
@@ -325,15 +313,9 @@ impl PermissionRegistry {
         );
         // 破坏性写（batch delete attachments）：既有契约虽列 Public，但 Rust 侧
         // handler 以 require_admin 门禁，故降为 Authenticated（登录用户 + admin 校验）。
-        registry.register_prefix(
-            "/program/adminlogin",
-            PermissionLevel::Authenticated,
-        );
+        registry.register_prefix("/program/adminlogin", PermissionLevel::Authenticated);
         registry.register_prefix("/program/applications", PermissionLevel::Public);
-        registry.register_prefix(
-            "/program/center/applications",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/program/center/applications", PermissionLevel::Public);
         registry.register_prefix("/queryview/morelikethis", PermissionLevel::Public);
         registry.register_prefix("/queryview/search", PermissionLevel::Public);
         registry.register_prefix("/script/list/manager", PermissionLevel::Public);
@@ -390,36 +372,18 @@ impl PermissionRegistry {
         );
         // program_center 查询端点
         registry.register_prefix("/program/datastructure", PermissionLevel::Public);
-        registry.register_prefix(
-            "/program/dingding/get/callback",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/program/dingding/get/callback", PermissionLevel::Public);
         // jest clear cache（写 x_program_sync_log）：handler 以 require_admin 门禁。
-        registry.register_prefix(
-            "/program/jest/clear/cache",
-            PermissionLevel::Authenticated,
-        );
-        registry.register_prefix(
-            "/program/market/cloud/unit/is/vip",
-            PermissionLevel::Public,
-        );
-        registry.register_prefix(
-            "/program/market/installed/version",
-            PermissionLevel::Public,
-        );
+        registry.register_prefix("/program/jest/clear/cache", PermissionLevel::Authenticated);
+        registry.register_prefix("/program/market/cloud/unit/is/vip", PermissionLevel::Public);
+        registry.register_prefix("/program/market/installed/version", PermissionLevel::Public);
         // 剩余 program_center 查询/管理端点
         // appstyle：图片读/擦除/上传全部仅管理控制台消费（无未认证读），
         // 移出豁免后由 auth 层要求会话，写操作在 handler 内 require_admin。
-        registry.register_prefix(
-            "/program/appstyle",
-            PermissionLevel::Authenticated,
-        );
+        registry.register_prefix("/program/appstyle", PermissionLevel::Authenticated);
         // cachedispatch / ai chat delete：破坏性写，handler 已 require_admin / require_owner，
         // 降为 Authenticated（需登录会话）。
-        registry.register_prefix(
-            "/program/cachedispatch",
-            PermissionLevel::Authenticated,
-        );
+        registry.register_prefix("/program/cachedispatch", PermissionLevel::Authenticated);
         registry.register_prefix("/ai/chat/delete", PermissionLevel::Authenticated);
         registry.register_prefix(
             "/calendar/assemble/control/calendar/follow",
@@ -445,10 +409,7 @@ impl PermissionRegistry {
         // 组织核心实体写操作端点
         registry.register_prefix("/organization/person", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/group", PermissionLevel::Authenticated);
-        registry.register_prefix(
-            "/organization/definition",
-            PermissionLevel::Authenticated,
-        );
+        registry.register_prefix("/organization/definition", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/identity", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/custom", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/bind", PermissionLevel::Authenticated);
@@ -719,10 +680,7 @@ mod tests {
         let mut reg = PermissionRegistry::new();
         reg.register_prefix("/api", PermissionLevel::Authenticated);
         reg.register_prefix("/deep", PermissionLevel::Public);
-        assert_eq!(
-            reg.get_permission("/deep/r"),
-            Some(PermissionLevel::Public)
-        );
+        assert_eq!(reg.get_permission("/deep/r"), Some(PermissionLevel::Public));
         // 未命中任何前缀时 get_permission 返回 None；运行时兜底由 check_permission
         // 对 None 返回 Authenticated 保证（本函数无需 DB，只验证注册表本身）。
         assert_eq!(reg.get_permission("/other"), None);
@@ -876,11 +834,7 @@ mod security_audit_registry_tests {
     #[test]
     fn readonly_paths_remain_public() {
         let reg = PermissionRegistry::with_defaults();
-        for path in [
-            "/person/list/all",
-            "/program/datastructure",
-            "/health",
-        ] {
+        for path in ["/person/list/all", "/program/datastructure", "/health"] {
             assert_eq!(
                 reg.get_permission(path),
                 Some(PermissionLevel::Public),

@@ -645,8 +645,8 @@ mod security_gate_tests {
             Some(Extension(shared::testing::test_session(consume))),
             p(consume),
         )
-            .await
-            .unwrap();
+        .await
+        .unwrap();
         let data = out.0.data.expect("成功信封必有 data");
         let arr = data.as_array().expect("data 应为数组");
         assert_eq!(arr.len(), 200, "未读 250 条时列表必须截断到 200（LIMIT）");

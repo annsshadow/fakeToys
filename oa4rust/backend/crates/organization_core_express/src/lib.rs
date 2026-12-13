@@ -122,10 +122,7 @@ pub async fn get_config(pool: Extension<Pool>) -> Result<Json<ActionResult<Value
 pub fn organization_core_express_router(pool: Pool) -> Router {
     Router::new()
         .route("/organization/core/express/status", get(get_status))
-        .route(
-            "/organization/core/express/sync",
-            get(sync_organization),
-        )
+        .route("/organization/core/express/sync", get(sync_organization))
         .route("/organization/core/express/config", get(get_config))
         .layer(Extension(pool))
 }

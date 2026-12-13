@@ -88,7 +88,11 @@ mod queryview_u4_tests {
             ("POST", "/queryview/statement", Some(json!({}))),
             ("POST", "/queryview/table/list/paging/1/20", Some(json!({}))),
             ("GET", "/queryview/table/row/table-1/row-1", None),
-            ("POST", "/queryview/importmodel/list/q-1/m-1", Some(json!({}))),
+            (
+                "POST",
+                "/queryview/importmodel/list/q-1/m-1",
+                Some(json!({})),
+            ),
         ]
     }
 
@@ -121,8 +125,7 @@ mod queryview_u4_tests {
             ("POST", "/queryview/stat", Some(json!({"queryFlag": ""}))),
         ];
         for (method, uri, body) in cases {
-            let (status, _) =
-                request_json(app.clone(), method, uri, body, Some(s.clone())).await;
+            let (status, _) = request_json(app.clone(), method, uri, body, Some(s.clone())).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "{method} {uri}");
         }
         let long_flag = "a".repeat(256);
@@ -134,7 +137,11 @@ mod queryview_u4_tests {
             Some(s),
         )
         .await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "超长 flag 应在访问 DB 前拒绝");
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "超长 flag 应在访问 DB 前拒绝"
+        );
     }
 
     #[tokio::test]
@@ -142,7 +149,10 @@ mod queryview_u4_tests {
         let pool = mock_pool();
         let s = session("alice");
 
-        assert!(matches!(u4_require_session(None), Err(AppError::Unauthorized)));
+        assert!(matches!(
+            u4_require_session(None),
+            Err(AppError::Unauthorized)
+        ));
         assert!(u4_require_session(Some(Extension(s.clone()))).is_ok());
 
         // 本人（归一化大小写/空白）直接放行，不依赖 DB。
@@ -180,7 +190,10 @@ mod queryview_u4_tests {
         ));
 
         let body = u4_body_object(json!({"name": "n", "page": 2})).unwrap();
-        assert_eq!(u4_body_opt_str(&body, "name").unwrap().as_deref(), Some("n"));
+        assert_eq!(
+            u4_body_opt_str(&body, "name").unwrap().as_deref(),
+            Some("n")
+        );
         assert_eq!(u4_body_opt_i64(&body, "page").unwrap(), Some(2));
         assert!(matches!(
             u4_body_opt_i64(&body, "name"),
@@ -299,7 +312,10 @@ mod queryview_u4_tests {
         assert_eq!(execute_alice, StatusCode::OK);
         assert_eq!(execute_body.unwrap()["data"]["id"], id);
         assert_eq!(list_alice, StatusCode::OK);
-        assert!(contains_id(&list_alice_body.unwrap(), &id), "属主列表应包含夹具");
+        assert!(
+            contains_id(&list_alice_body.unwrap(), &id),
+            "属主列表应包含夹具"
+        );
         assert_eq!(list_bob, StatusCode::OK);
         assert!(
             !contains_id(&list_bob_body.unwrap(), &id),

@@ -7,10 +7,7 @@ use crate::{get_control_config, list_control_sections};
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     Router::new()
-        .route(
-            "/cms_control/get/control/config",
-            get(get_control_config),
-        )
+        .route("/cms_control/get/control/config", get(get_control_config))
         .route(
             "/cms_control/list/control/sections",
             get(list_control_sections),

@@ -38,9 +38,8 @@ pub fn mock_pool() -> Pool {
 /// 无论本机是否跑着 PG（5432 可能有测试库），查询都会 connection refused →
 /// DbErr → AppError::Internal（500），测试结果与环境无关。
 pub async fn mock_db() -> sea_orm::DatabaseConnection {
-    let mut opt = sea_orm::ConnectOptions::new(
-        "postgres://oa4rust:password@127.0.0.1:1/oa4rust".to_string(),
-    );
+    let mut opt =
+        sea_orm::ConnectOptions::new("postgres://oa4rust:password@127.0.0.1:1/oa4rust".to_string());
     opt.connect_lazy(true)
         .max_connections(1)
         .acquire_timeout(std::time::Duration::from_secs(1))
@@ -331,14 +330,7 @@ mod e2e_chain_tests {
         );
         // ③ 空白 Bearer → 401（空 token 臂）
         assert_eq!(
-            send(
-                &app,
-                axum::http::Method::GET,
-                "/unit/list",
-                Some(""),
-                None
-            )
-            .await,
+            send(&app, axum::http::Method::GET, "/unit/list", Some(""), None).await,
             axum::http::StatusCode::UNAUTHORIZED
         );
         // ④ 伪造 token → 401（validate_session 未命中臂）

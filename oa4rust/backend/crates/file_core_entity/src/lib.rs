@@ -470,10 +470,7 @@ pub async fn file_create(
 pub fn file_core_entity_router(db: DatabaseConnection) -> Router {
     Router::new()
         // folder
-        .route(
-            "/file/core/entity/folder/list/top",
-            get(folder_list_top),
-        )
+        .route("/file/core/entity/folder/list/top", get(folder_list_top))
         .route(
             "/file/core/entity/folder/list/{id}",
             get(folder_list_with_folder),

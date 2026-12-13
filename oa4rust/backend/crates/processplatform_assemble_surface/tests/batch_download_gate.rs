@@ -121,9 +121,7 @@ fn job_uri(job: &str) -> String {
     format!("/processplatform/assemble/surface/attachment/batch/download/job/{job}/site/{SITE}")
 }
 fn work_uri(work: &str) -> String {
-    format!(
-        "/processplatform/assemble/surface/attachment/batch/download/work/{work}/site/{SITE}"
-    )
+    format!("/processplatform/assemble/surface/attachment/batch/download/work/{work}/site/{SITE}")
 }
 
 async fn status_as(pool: &Pool, uri: &str, person: Option<&str>) -> StatusCode {

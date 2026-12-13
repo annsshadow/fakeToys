@@ -908,22 +908,13 @@ pub fn cms_core_entity_router(db: DatabaseConnection, pool: deadpool_postgres::P
         .route("/cms/article/{id}", get(article_get))
         .route("/cms/article/create", post(article_create))
         // ── cms/core/entity/* 斜杠路径家族（补齐 KNOWN_BACKEND_GAPS）──
-        .route(
-            "/cms/core/entity/column/list",
-            get(cms_entity_column_list),
-        )
+        .route("/cms/core/entity/column/list", get(cms_entity_column_list))
         .route(
             "/cms/core/entity/column_manager/list",
             get(cms_entity_column_manager_list),
         )
-        .route(
-            "/cms/core/entity/index/list",
-            get(cms_entity_index_list),
-        )
-        .route(
-            "/cms/core/entity/module/list",
-            get(cms_entity_module_list),
-        )
+        .route("/cms/core/entity/index/list", get(cms_entity_index_list))
+        .route("/cms/core/entity/module/list", get(cms_entity_module_list))
         .route("/cms/core/entity/note/list", get(cms_entity_note_list))
         // ── 5 家族的 create/save/delete（真实写操作，支撑桌面 CRUD 视图）──
         .route(
@@ -1006,14 +997,8 @@ pub fn cms_core_entity_router(db: DatabaseConnection, pool: deadpool_postgres::P
             "/cms/core/entity/module/delete/{id}",
             post(cms_entity_module_delete),
         )
-        .route(
-            "/cms/core/entity/note/create",
-            post(cms_entity_note_create),
-        )
-        .route(
-            "/cms/core/entity/note/save/{id}",
-            put(cms_entity_note_save),
-        )
+        .route("/cms/core/entity/note/create", post(cms_entity_note_create))
+        .route("/cms/core/entity/note/save/{id}", put(cms_entity_note_save))
         .route(
             "/cms/core/entity/note/save/{id}",
             post(cms_entity_note_save),

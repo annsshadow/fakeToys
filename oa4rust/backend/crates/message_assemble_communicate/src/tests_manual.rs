@@ -11,7 +11,6 @@ mod tests {
 
     use tower::util::ServiceExt;
 
-
     /// R318 M1 行为回归：非 admin 会话人创建不带 sender 的消息后，本人分页列表必须可见。
     /// 写读同源：缺省 sender 应落会话人 person_unique；修复前落 "system" 不匹配读谓词。
     #[tokio::test]

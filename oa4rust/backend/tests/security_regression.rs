@@ -1677,12 +1677,7 @@ mod security_regression {
         let mut out = Vec::new();
         out.push((
             "cms-doc-viewcount-owner".into(),
-            cms_read_roundtrip(
-                app,
-                &format!("/document/{doc_id}/view/count"),
-                "文档浏览量",
-            )
-            .await,
+            cms_read_roundtrip(app, &format!("/document/{doc_id}/view/count"), "文档浏览量").await,
         ));
         out.push((
             "cms-fileinfo-owner".into(),

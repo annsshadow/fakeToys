@@ -24,7 +24,8 @@ use shared::{error::AppError, middleware::is_admin, response::ActionResult, sess
 
 /// 列表列：只取收藏页消费的字段，不把 x_program_collect 的全部历史列
 /// （sequence、update_person……）暴露给前端。
-const COLLECT_COLUMNS: &str = "id, person_id, title, url, creator_person, create_time, order_number";
+const COLLECT_COLUMNS: &str =
+    "id, person_id, title, url, creator_person, create_time, order_number";
 
 pub fn _router(pool: Pool, _db: Option<sea_orm::DatabaseConnection>) -> Router {
     Router::new()
@@ -92,7 +93,10 @@ fn collect_row_json(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
         ),
         (
             "createTime".to_string(),
-            Value::String(row.get::<_, Option<String>>("create_time").unwrap_or_default()),
+            Value::String(
+                row.get::<_, Option<String>>("create_time")
+                    .unwrap_or_default(),
+            ),
         ),
         (
             "orderNumber".to_string(),
@@ -217,9 +221,7 @@ pub async fn collect_create(
         return Err(AppError::BadRequest("url 不能为空".to_string()));
     }
     if title.chars().count() > 500 {
-        return Err(AppError::BadRequest(
-            "title 最长 500 个字符".to_string(),
-        ));
+        return Err(AppError::BadRequest("title 最长 500 个字符".to_string()));
     }
     if url.chars().count() > 2000 {
         return Err(AppError::BadRequest("url 最长 2000 个字符".to_string()));

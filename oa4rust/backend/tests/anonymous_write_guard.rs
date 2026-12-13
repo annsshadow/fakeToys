@@ -411,7 +411,9 @@ mod anonymous_write_guard {
                 "系统已有 {has_person} 个在册可用用户，/secret/set 的匿名豁免必须失效，实测 {secret_status}"
             );
         } else {
-            println!("警告：测试库无在册用户，/secret/set 处于设计上的未初始化匿名窗口，本臂只验零写入");
+            println!(
+                "警告：测试库无在册用户，/secret/set 处于设计上的未初始化匿名窗口，本臂只验零写入"
+            );
         }
 
         // ── 销毁侧同锁检验：GET /secret/set/cancel ──────────────────────────
