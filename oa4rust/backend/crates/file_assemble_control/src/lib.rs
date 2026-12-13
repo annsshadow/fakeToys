@@ -4223,7 +4223,10 @@ pub async fn recycle_list(
                 ),
                 (
                     "deletedAt".to_string(),
-                    Value::String(row.get("deleted_at")),
+                    Value::String(
+                        row.get::<_, Option<String>>("deleted_at")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]))
         })
@@ -4266,7 +4269,10 @@ pub async fn recycle_id(
                 ),
                 (
                     "deletedAt".to_string(),
-                    Value::String(row.get("deleted_at")),
+                    Value::String(
+                        row.get::<_, Option<String>>("deleted_at")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]),
         ))));
@@ -4299,7 +4305,10 @@ pub async fn recycle_id(
                 ),
                 (
                     "deletedAt".to_string(),
-                    Value::String(row.get("deleted_at")),
+                    Value::String(
+                        row.get::<_, Option<String>>("deleted_at")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]),
         ))));
@@ -4332,7 +4341,10 @@ pub async fn recycle_id(
                 ),
                 (
                     "deletedAt".to_string(),
-                    Value::String(row.get("deleted_at")),
+                    Value::String(
+                        row.get::<_, Option<String>>("deleted_at")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]),
         ))));
