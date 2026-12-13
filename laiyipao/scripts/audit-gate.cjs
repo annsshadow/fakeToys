@@ -90,7 +90,8 @@ function checkOverrides(yamlTxt, baseTxt) {
     return { fail: true, msg: "基线文件里没有 [miniapp.overrides] 段——闸门无从校验" };
   }
   const missing = wanted.filter(([pkg, ver]) => {
-    const re = new RegExp('"' + pkg.replace(/[/@]/g, "\\$&") + '":\\s*"?' + ver + '"?');
+    // 版本尾必须锚定：11.0.1 不能匹配到 11.0.12（前缀相同的更高版本）。
+    const re = new RegExp('"' + pkg.replace(/[/@]/g, "\\$&") + '":\\s*"?' + ver + '"?\\s*$', "m");
     return !re.test(yamlTxt);
   });
   if (missing.length > 0) {
