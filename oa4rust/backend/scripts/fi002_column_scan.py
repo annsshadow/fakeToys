@@ -523,6 +523,10 @@ def analyze_sql(sql: str) -> tuple[set[tuple[str, str]], dict[str, int]]:
         table = (m.group(2) or m.group(3) or "").strip('"').lower()
         if not table:
             continue
+        # `ON CONFLICT ... DO UPDATE SET col = ...` 里的 UPDATE 不是表引用：
+        # TABLE_REF_RE 会把 `UPDATE SET` 读成「表 set」。
+        if table in SQL_KEYWORDS:
+            continue
         # B-2 收口（2026-10-26）：带引号且含大写字母的关系名保留原始大小写——
         # PostgreSQL 引号标识符大小写敏感，"X_PP_C_TASK" 与 x_pp_c_task 不同。
         # 折叠小写会让这类引用误查小写表的列（B-2 盲区）。此处对含大写的引号

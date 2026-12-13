@@ -682,8 +682,8 @@ mod tests {
         .unwrap();
         c.execute(
             "INSERT INTO FILE_FOLDER (id, name, person, superior) \
-             VALUES ('t219-list-top-static','t219-static','t219-alice',NULL), \
-                    ('t219-list-top-param','t219-param','t219-alice','top')",
+             VALUES ('t219-list-top-static','t219top-static','t219-alice',NULL), \
+                    ('t219-list-top-param','t219top-param','t219-alice','top')",
             &[],
         )
         .await
@@ -710,11 +710,11 @@ mod tests {
             .map(|r| r["name"].as_str().unwrap_or_default().to_string())
             .collect();
         assert!(
-            names.iter().any(|n| n == "t219-param"),
+            names.iter().any(|n| n == "t219top-param"),
             "file::router 内该路径必须由 /file/folder/list/{{id}} 动态段命中: {json}"
         );
         assert!(
-            !names.iter().any(|n| n == "t219-static"),
+            !names.iter().any(|n| n == "t219top-static"),
             "file::router 内没有静态 folder_list_top 路由: {json}"
         );
 

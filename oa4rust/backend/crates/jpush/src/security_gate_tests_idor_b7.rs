@@ -49,7 +49,7 @@ mod tests {
             pool,
             "INSERT INTO auth_person (id, unique_id, name, password_hash) \
              VALUES ($1, $1, 'B7JPD Admin', 'b7jpd-fixture-noop') \
-             ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+             ON CONFLICT DO NOTHING",
             vec![ADMIN.to_string()],
         )
         .await;

@@ -143,8 +143,11 @@ _FILE_LINES_CACHE: dict[Path, list[str]] = {}
 _PREDICATE_CONSTS: dict[str, str] = {}
 
 #: 扫描器自证地板：低于这些值说明正则/扫描面坏了，不是「代码变干净了」。
-TOTAL_FLOOR = 2600
-FILE_FLOOR = 120
+# 地板只防「扫描面静默塌陷」（根目录丢失 / 抽取器失效），不是违规棘轮。
+# 2026-11-08 建脚本时按当时的树定 2600/120；此后有 147 个 .rs 被删除或搬移，
+# 2026-12-13 实测 1936 条 / 108 文件（分桶分布正常），故按当前树重标定并留余量。
+TOTAL_FLOOR = 1700
+FILE_FLOOR = 95
 BUCKET_FLOORS = {
     "bounded": 450,
     "aggregate": 200,
