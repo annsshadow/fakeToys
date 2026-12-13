@@ -599,16 +599,10 @@ mod security_regression {
     ];
     const DETAIL_PREV_EXPECT: [&str; 5] = ["pg-a-01", "pg-a-02", "pg-a-03", "pg-a-04", "pg-a-06"];
     const DETAIL_VICTIM_IDS: [&str; 4] = ["pg-a-00", "pg-v-01", "pg-v-02", "pg-v-03"];
-    const SELFHOLIDAY_IDS: [&str; 8] = [
-        "pg-s-01",
-        "pg-s-02",
-        "pg-s-03",
-        "pg-s-04",
-        "pg-s-05",
-        "pg-s-06",
-        "hol-admin",
-        "rev-hol-admin",
-    ];
+    // selfholiday 端点恒按登录人过滤（admin 也不例外）：attacker 只看得到自己的行。
+    const SELFHOLIDAY_OWN_IDS: [&str; 5] =
+        ["pg-s-01", "pg-s-03", "pg-s-04", "pg-s-05", "rev-hol-admin"];
+    const SELFHOLIDAY_HIDDEN_IDS: [&str; 3] = ["pg-s-02", "pg-s-06", "hol-admin"];
     const SELFHOLIDAY_PAGE_SIZE: i64 = 3;
     const TOPUNIT_IDS: [&str; 6] = [
         "pg-d-01", "pg-d-02", "pg-d-03", "pg-d-04", "pg-d-05", "pg-d-06",
@@ -964,19 +958,19 @@ mod security_regression {
         };
         out.push(("page-attendance-detail-next-then-prev".into(), outcome));
 
-        // 3) selfholiday next：全组织端点，验证并列 + NULL 不重不漏。
+        // 3) selfholiday next：本人端点（admin 也按 person_id 收窄），验证并列 + NULL 不重不漏。
         let sh_path = |c: &str| {
             format!(
                 "/attendance/assemble/control/attendanceselfholiday/filter/list/{c}/next/{SELFHOLIDAY_PAGE_SIZE}"
             )
         };
-        let pages = walk_pages(app, TOK_ATTACKER, sh_path, "(0)", 3).await;
+        let pages = walk_pages(app, TOK_ATTACKER, sh_path, "(0)", 2).await;
         let outcome = match pages {
             Ok(p) => check_page_suite(
                 "page-attendance-selfholiday-next",
                 &p,
-                &SELFHOLIDAY_IDS,
-                &[],
+                &SELFHOLIDAY_OWN_IDS,
+                &SELFHOLIDAY_HIDDEN_IDS,
                 None,
             ),
             Err(e) => Outcome::Unverified(e),
