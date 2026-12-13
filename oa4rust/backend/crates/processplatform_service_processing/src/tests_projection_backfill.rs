@@ -72,7 +72,8 @@ mod tests {
         let end = tail.find(".collect();").expect("task_list collect missing");
         let projection = &tail[..end];
         assert!(
-            projection.contains("\"taskStatus\""),
+            // 原始字符串：这里是断言源码里的 JSON 键字面量，不是 row.get 的列别名。
+            projection.contains(r#""taskStatus""#),
             "task projection must expose taskStatus"
         );
         assert!(
