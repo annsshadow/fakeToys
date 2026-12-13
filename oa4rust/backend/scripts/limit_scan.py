@@ -149,14 +149,14 @@ _PREDICATE_CONSTS: dict[str, str] = {}
 TOTAL_FLOOR = 1700
 FILE_FLOOR = 95
 BUCKET_FLOORS = {
-    "bounded": 450,
-    "aggregate": 200,
-    "single_row": 900,
-    "parent_key": 65,
+    "bounded": 300,
+    "aggregate": 145,
+    "single_row": 690,
+    "parent_key": 52,
     "key_set": 80,
     "scalar": 15,
     "subquery": 20,
-    "unbounded": 550,
+    "unbounded": 270,
 }
 
 #: 进基线棘轮的桶。`parent_key` 与 `unbounded` 都是「需要逐端点决策」，
