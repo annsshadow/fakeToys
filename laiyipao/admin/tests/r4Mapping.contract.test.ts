@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const root = join(dir, "..", "..", "..");
-const doc = readFileSync(join(root, "docs", "laiyipao", "design", "AI_VISUAL_SYSTEM.md"), "utf8");
+const doc = readFileSync(join(root, "docs", "work", "laiyipao", "notes", "2026-11-22-001-ai-visual-system.md"), "utf8");
 const adminTokens = readFileSync(join(dir, "..", "src", "styles", "tokens.css"), "utf8");
 const miniTokens = readFileSync(join(root, "laiyipao", "miniapp", "src", "styles", "tokens.css"), "utf8");
 const start = doc.indexOf("## 1C.");

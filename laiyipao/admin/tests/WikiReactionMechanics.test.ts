@@ -13,7 +13,7 @@ const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const genTypes = read("laiyipao/admin/src/api/types.gen.ts")
 const goSpec = read("laiyipao/server/internal/domain/elements.go")
 const epTest = read("laiyipao/server/internal/httpapi/reactions_endpoint_test.go")
-const spec = read("docs/laiyipao/specs/round31-wiki-reaction-mechanics/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-25-040-round31-wiki-reaction-mechanics-spec.md")
 const selfSrc = readFileSync(__filename, "utf-8")
 
 function reactionTable(): string {
@@ -131,9 +131,9 @@ describe("R31 服务端真源与三端不回退、零真值", () => {
 
 describe("R31 审计脚本零真值：不得含本机绝对路径，统一 git rev-parse", () => {
   const audits = [
-    "docs/laiyipao/audits/round31-wiki-reaction-mechanics/e2e-viewports.sh",
-    "docs/laiyipao/audits/round31-wiki-reaction-mechanics/e2e-viewports-auth.sh",
-    "docs/laiyipao/audits/round31-wiki-reaction-mechanics/mint-admin-token.sh",
+    "docs/work/laiyipao/audits/round31-wiki-reaction-mechanics/e2e-viewports.sh",
+    "docs/work/laiyipao/audits/round31-wiki-reaction-mechanics/e2e-viewports-auth.sh",
+    "docs/work/laiyipao/audits/round31-wiki-reaction-mechanics/mint-admin-token.sh",
   ]
   const body = (p: string) => read(p)
 

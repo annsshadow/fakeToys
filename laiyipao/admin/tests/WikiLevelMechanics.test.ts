@@ -8,7 +8,7 @@ import { bossText, terrainText, armorPermilleText, maxScoreText, MECHANISM_EMPTY
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round34-wiki-level-mechanics/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-006-round34-wiki-level-mechanics-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const tsTypes = read("laiyipao/admin/src/api/types.gen.ts")
 const gameTypes = read("laiyipao/miniapp/src/game/types.ts")

@@ -7,7 +7,7 @@ import { resolve } from "node:path"
 import { MECHANISM_EMPTY, rarityText, passiveText, dropRatesText, buildSkinDropMechanicsAi, SKIN_DROP_AI_BASIS, SKIN_DROP_AI_HONESTY, SKIN_DROP_AI_CTA } from "../src/skinDropMechanicsText"
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round39-wiki-skins-drop-rates/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-016-round39-wiki-skins-drop-rates-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const service = read("laiyipao/server/internal/service/service.go")
 const content = read("laiyipao/server/internal/domain/content.go")

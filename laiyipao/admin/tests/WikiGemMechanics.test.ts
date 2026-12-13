@@ -8,7 +8,7 @@ import { MECHANISM_EMPTY, attrText, qualityText, buildGemMechanicsAi, GEM_AFFIX_
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round35-wiki-gem-mechanics/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-008-round35-wiki-gem-mechanics-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const content = read("laiyipao/server/internal/domain/content.go")
 const gemsGo = read("laiyipao/server/internal/domain/gems.go")

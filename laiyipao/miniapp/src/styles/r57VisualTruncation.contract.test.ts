@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const srcRoot = join(__dirname, '..')
-const auditDir = join(__dirname, '../../../../docs/laiyipao/audits/round56-visual-walk/data')
+const auditDir = join(__dirname, '../../../../docs/work/laiyipao/audits/round56-visual-walk/data')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const readAudit = (f: string) => JSON.parse(readFileSync(join(auditDir, f), 'utf-8'))
 

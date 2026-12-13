@@ -9,7 +9,7 @@ import { speedText, armorText, shieldHpText, attackText, attackRangeText, attack
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round33-wiki-enemy-mechanics/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-004-round33-wiki-enemy-mechanics-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const goSrc = read("laiyipao/server/internal/domain/content.go")
 const goEngine = read("laiyipao/server/internal/domain/engine.go")
@@ -169,7 +169,7 @@ describe("R33 enemy mechanics text contract", () => {
 })
 
 describe("R33 零真值审计脚本安全守卫（t263：扫描器不得排除自身）", () => {
-  const SCAN = "docs/laiyipao/audits/round33-wiki-enemy-mechanics/zero-secret-scan.sh"
+  const SCAN = "docs/work/laiyipao/audits/round33-wiki-enemy-mechanics/zero-secret-scan.sh"
   it("审计脚本不含真实口令/个人路径字面，通用正则天然不自匹配且不得排除扫描器自身", () => {
     const script = read(SCAN)
     expect(script).not.toContain("admin12345")
