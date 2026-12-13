@@ -17,13 +17,13 @@
 3. **依赖面**：`requirements-core.txt` 声明的区间（`numpy>=1.21,<3` /
    `fastapi>=0.78,<1`）在 3.8 上装得起来，但**本机实际装上的** `fastapi` /
    `uvicorn` / `requests` / `pytest` / `coverage` 自己都声明 `>=3.10`。
-4. **部署面**：`docker/Dockerfile` 钉 `python:3.11-slim`；`numpy 2.x` / `pandas 3.0`
+4. **部署面**：`docker/Dockerfile` 钉 `python:3.12-slim`；`numpy 2.x` / `pandas 3.0`
    / `chromadb 1.5` 自己声明 `>=3.11`。
 
 ⇒ 2026-12 重写后统一口径为 **3.12+**（`numpy>=2.5.5` 的下限，见
 `requirements-core.txt:16-17`）：`docs/projects/augmentor/README.md` 与
-`DEPLOYMENT.md` 均写 3.12+。Dockerfile 仍钉 `python:3.11-slim`，属容器基线，
-不是文档最低要求；不回退文档去迁就旧守卫。
+`DEPLOYMENT.md` 均写 3.12+。CI 与 Dockerfile 运行时也一并对齐到 3.12
+（此前停在 3.11，与核心依赖下限矛盾）。
 
 **守卫防的是漂移不是数字本身**：产品码一旦引入更高版本的语法（有人写了
 `match`、PEP604 注解、`slots=True`），`FLOOR` 实推值就变，用例当场红，逼着同步
@@ -217,17 +217,17 @@ class TestDocsAgreeOnOneNumber:
     def test_deployment_pin_is_pinned_to_the_dockerfile_truth(self):
         """文档最低要求与容器运行时 pin 是两件事：各自钉在真值处。
 
-        2026-12 重写后统一 Python 3.12+（由 numpy>=2.5.5 决定），而
-        `docker/Dockerfile` 的运行时镜像仍钉 `python:3.11-slim` —— 这是
-        经过确认的现量，不该因为文档改了 3.12 就回退任何一方。
+        2026-12 重写后统一 Python 3.12+（由 numpy>=2.5.5 决定），
+        `docker/Dockerfile` 的运行时镜像也钉 `python:3.12-slim`（2026-12-13
+        从 3.11 对齐）—— 文档、CI 与容器运行时必须是同一个数。
         这条守卫防的是：任一侧悄悄漂移（文档退回 3.10 / 镜像换了版本），
         或部署文档不再指向 Dockerfile 这个唯一的容器真值。
         """
         dockerfile = ROOT / "docker" / "Dockerfile"
         pin = re.search(r"python:3\.(\d+)-slim", dockerfile.read_text(encoding="utf-8"))
         assert pin, "docker/Dockerfile 里找不到 python:3.x-slim 镜像钉"
-        assert int(pin.group(1)) == 11, (
-            f"容器运行时镜像钉已漂移为 3.{pin.group(1)}（基线 3.11），请确认后重钉本守卫"
+        assert int(pin.group(1)) == 12, (
+            f"容器运行时镜像钉已漂移为 3.{pin.group(1)}（基线 3.12），请确认后重钉本守卫"
         )
         deploy = (DOCS_DIR / "10-部署指南.md").read_text(encoding="utf-8")
         assert CLAIM in deploy, f"部署文档不再声明 {CLAIM}"
