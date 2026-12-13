@@ -211,7 +211,7 @@ describe('R16 战报详情逐次反应时间线渲染', () => {
 })
 describe('R47 R16 验真 CTA 言行一致性（真实 BattlesView）', () => {
   const viewPath = join(__dirname, '../src/views/BattlesView.vue')
-  const r16SpecPath = join(__dirname, '../../../docs/laiyipao/specs/round16-admin-reaction-timeline/SPEC.md')
+  const r16SpecPath = join(__dirname, '../../../docs/work/laiyipao/plans/2026-11-25-009-round16-admin-reaction-timeline-spec.md')
   const viewSrc = () => readFileSync(viewPath, 'utf-8')
 
   function ctaLine(src: string): string {

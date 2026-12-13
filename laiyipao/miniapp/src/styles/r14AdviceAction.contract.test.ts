@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const specPath = join(__dirname, '../../../../docs/laiyipao/specs/round14-one-tap-apply/SPEC.md')
+const specPath = join(__dirname, '../../../../docs/work/laiyipao/plans/2026-11-25-006-round14-one-tap-apply-spec.md')
 const srcRoot = join(__dirname, '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const spec = () => readFileSync(specPath, 'utf-8')

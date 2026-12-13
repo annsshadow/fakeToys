@@ -7,7 +7,7 @@ import { resolve } from "node:path"
 import { MECHANISM_EMPTY, RATING_KEYS, ratingLabel, ratingValue, buildRatingMechanicsAi, RATING_AI_BASIS, RATING_AI_HONESTY, RATING_AI_CTA } from "../src/ratingMechanicsText"
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round40-wiki-rating-weights/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-018-round40-wiki-rating-weights-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const power = read("laiyipao/server/internal/domain/power.go")
 const generated = read("laiyipao/admin/src/api/types.gen.ts")
@@ -16,7 +16,7 @@ const indexPage = read("laiyipao/miniapp/src/pages/index/index.vue")
 const miniFixtures = read("laiyipao/miniapp/src/test/fixtures.ts")
 const enemyHelper = read("laiyipao/admin/src/enemyMechanicsText.ts")
 const tokens = read("laiyipao/admin/src/styles/tokens.css")
-const recon = read("docs/laiyipao/recon/ROUND40_RECON.md")
+const recon = read("docs/work/laiyipao/audits/2026-11-30-001-round40-recon.md")
 const ratingKeys = ["element_coverage", "reaction_coverage", "mastery_done", "equipment_synergy", "mechanic_depth"] as const
 const ratingLabels: Record<string, string> = {
   element_coverage: "元素覆盖",

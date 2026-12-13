@@ -8,7 +8,7 @@ import { MECHANISM_EMPTY, rangeText, terrainKindText, bossText, buildChapterMech
 import { MECHANISM_EMPTY as LEVEL_MECHANISM_EMPTY } from "../src/levelMechanicsText"
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round41-wiki-chapters/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-020-round41-wiki-chapters-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const generated = read("laiyipao/admin/src/api/types.gen.ts")
 const levelgen = read("laiyipao/server/internal/domain/levelgen.go")

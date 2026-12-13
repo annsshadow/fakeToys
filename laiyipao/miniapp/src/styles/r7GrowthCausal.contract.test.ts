@@ -36,11 +36,11 @@ const battleDetail = {
 
 describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后预计提升', () => {
   it('§1F.4 规范要求解释因果、收益字段与两步确认，且不编造数值', () => {
-    const spec = readRepo('docs/laiyipao/design/AI_VISUAL_SYSTEM.md')
+    const spec = readRepo('docs/work/laiyipao/notes/2026-11-22-001-ai-visual-system.md')
     for (const s of ['为什么是它', 'evidence[]', 'input_snapshot', 'expected_gain', '当前 vs 推荐', '确认替换', '禁止无确认']) {
       expect(spec, '规范缺少 ' + s).toContain(s)
     }
-    const quick = readRepo('docs/laiyipao/design/TOKENS_QUICK_REF.md')
+    const quick = readRepo('docs/work/laiyipao/notes/2026-11-22-026-tokens-quick-ref.md')
     expect(quick).toContain('两步 CTA')
   })
 

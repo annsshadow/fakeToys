@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildReactionTimelineView, R29_EMPTY_TEXT, R29_TRUNCATED_TEXT, R29_BASIS, R29_HONESTY, R29_UNKNOWN_SUFFIX } from './reactionTimelineView'
 
-const specPath = join(__dirname, '../../../../../docs/laiyipao/specs/round29-live-reaction-timeline/SPEC.md')
+const specPath = join(__dirname, '../../../../../docs/work/laiyipao/plans/2026-11-25-036-round29-live-reaction-timeline-spec.md')
 const srcRoot = join(__dirname, '../../..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const spec = readFileSync(specPath, 'utf-8')

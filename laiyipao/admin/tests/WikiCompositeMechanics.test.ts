@@ -8,7 +8,7 @@ import { MECHANISM_EMPTY, compositeUnlockText, buildCompositeMechanicsAi, COMPOS
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round36-wiki-composite-skills/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-010-round36-wiki-composite-skills-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const content = read("laiyipao/server/internal/domain/content.go")
 const service = read("laiyipao/server/internal/service/service.go")
