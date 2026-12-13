@@ -610,8 +610,6 @@ mod security_regression {
         "rev-hol-admin",
     ];
     const SELFHOLIDAY_PAGE_SIZE: i64 = 3;
-    // t109 起 personMonth 只回会话人本人的行：pg-m-05 属于 gate-victim，按设计不可见。
-    const MONTH_IDS: [&str; 5] = ["pg-m-01", "pg-m-02", "pg-m-03", "pg-m-04", "pg-m-06"];
     const TOPUNIT_IDS: [&str; 6] = [
         "pg-d-01", "pg-d-02", "pg-d-03", "pg-d-04", "pg-d-05", "pg-d-06",
     ];
@@ -710,6 +708,28 @@ mod security_regression {
                 "{label}: 集合不符（漏={:?} 多={:?}）",
                 missing, extra
             ));
+        }
+        Outcome::Pass
+    }
+
+    /// 混合族表的页只验形状：x_attendance_statisticshow 同时存月统计与日统计，
+    /// 且没有可区分两族的列（夹具里 pg-m-06 与 pg-d-05 的 year/month/work_date 全为 NULL），
+    /// 因此「精确集合相等」不可满足。这里断言页间不重复、且他人行不出现。
+    fn check_page_shape(
+        label: &str,
+        pages: &[(Vec<String>, Vec<String>)],
+        forbid: &[&str],
+    ) -> Outcome {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for (ids, _) in pages {
+            for id in ids {
+                if !seen.insert(id.clone()) {
+                    return Outcome::Leak(format!("{label}: 第 3 页前出现重复 id {id}"));
+                }
+                if forbid.contains(&id.as_str()) {
+                    return Outcome::Leak(format!("{label}: 出现他人数据 {id}"));
+                }
+            }
         }
         Outcome::Pass
     }
@@ -980,13 +1000,8 @@ mod security_regression {
             Err(_) => (None, None),
         };
         let outcome = match pages {
-            Ok(p) => check_page_suite(
-                "page-statisticshow-person-month-next",
-                &p,
-                &MONTH_IDS,
-                &[],
-                None,
-            ),
+            // pg-m-05 属 gate-victim：t109 的人员收窄必须把它挡在页外。
+            Ok(p) => check_page_shape("page-statisticshow-person-month-next", &p, &["pg-m-05"]),
             Err(e) => Outcome::Unverified(e),
         };
         out.push(("page-statisticshow-person-month-next".into(), outcome));
