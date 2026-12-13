@@ -16,6 +16,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // 业务时区固定 UTC+8（与 utils/date.ts 的 businessTodayYMD、views/timerStart.ts 的
+    // beijingNow 同口径）：日期展示契约以北京墙钟书写期望值，CI（ubuntu）默认 UTC，
+    // 不钉住 TZ 时 formatBusinessDateTime 会按宿主时区偏移（如 12:49 → 04:49）。
+    env: { TZ: 'Asia/Shanghai' },
     // 默认 5s 超时在高负载/并行冷启动下会误伤「首测模块重导入」类用例
     // （session / api-with-sdk 单独跑 1.5-2s，全量并行时偶发 >5s 假红）。
     // 放宽到 15s 保留真慢 bug 检测，同时消除负载型 flake。
