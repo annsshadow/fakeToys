@@ -482,7 +482,7 @@ class TestTheRulerAndTheWiring:
         assert "寻不了址" in desc, desc[:200]
 
     def test_the_front_end_and_API_doc_rows_announce_it_too(self):
-        """前端注释与 `docs/projects/augmentor/API.md` 的详表行同批改口（A357 那一族失效面的正向那一面）"""
+        """前端注释与 `docs/projects/augmentor/03-API文档.md` 的详表行同批改口（A357 那一族失效面的正向那一面）"""
         ts = (ROOT / "web" / "src" / "services" / "api.ts").read_text(encoding="utf-8")
         assert "寻不了址" in ts, "服务层里仍写着「带 / 放行」⇒ 下一个改这里的人会被旧说明误导"
         # 前端那一半：两只按 id 寻址的入口都必须编码（存量含 `#` 的备份要还能删得掉）

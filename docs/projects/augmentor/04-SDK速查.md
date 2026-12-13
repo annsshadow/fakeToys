@@ -1,6 +1,6 @@
 # 04 · SDK 速查
 
-> **现量复核**：依据 `augmentor/augmentor/__init__.py:24`（`__version__ = 3.0.0`）、`augmentor/augmentor/pipeline.py`、`augmentor/augmentor/quality.py`、`augmentor/augmentor/health.py`。端点契约以 [03-API文档.md](03-API文档.md) 为唯一权威；本册只讲 Python 侧调用。
+> **现量复核**：依据 `augmentor/augmentor/__init__.py:24`（`__version__ = 3.0.0`）、`augmentor/augmentor/pipeline.py`、`augmentor/augmentor/quality.py`、`augmentor/augmentor/health_score.py`。端点契约以 [03-API文档.md](03-API文档.md) 为唯一权威；本册只讲 Python 侧调用。
 
 ## 1. 导入与版本
 
@@ -18,8 +18,8 @@ print(augmentor.__version__)  # 3.0.0
 | `AugmentorPipeline` | `augmentor.pipeline` | 组装增强 / 质量 / 版本 / 导出能力，是 SDK 的主入口 |
 | `PipelineConfig` | `augmentor.config` | 配置对象；模型类型取 `baidu / openai / ollama / claude / gemini` 五类 |
 | `QualityScorer` | `augmentor.quality` | 质量打分，产出 `DatasetQualityReport` |
-| `DatasetHealthScore` | `augmentor.health` | 数据集健康度评分，配合 `QualityGate` 形成门禁 |
-| `MemoryMonitor` | `augmentor.memory` | 采样进程内存与阈值告警 |
+| `DatasetHealthScore` | `augmentor.health_score` | 数据集健康度评分，配合 `QualityGate` 形成门禁 |
+| `MemoryMonitor` | `augmentor.memory_monitor` | 采样进程内存与阈值告警 |
 | `StreamProcessor` | `augmentor.stream` | 分块处理大文件，内存与文件大小无关 |
 | `ContextAugmentor` | `augmentor.context` | 基于上下文的批量增强 |
 
