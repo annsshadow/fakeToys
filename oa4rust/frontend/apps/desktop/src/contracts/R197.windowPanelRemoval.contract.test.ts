@@ -54,11 +54,11 @@ describe('R197 UI 零消费面板组件删除且四组件注册零误伤', () =>
     ]) expect(c.includes(imp), '四组件 import 须保留: ' + imp).toBe(true)
     expect(c.includes('export{AppShell,LoginScreen,OAuthCallback,OrganizationSelector}'), '四组件 export 须保留').toBe(true)
     for (const reg of [
-      "app.component('O2AppShell',AppShell)",
-      "app.component('O2LoginScreen',LoginScreen)",
-      "app.component('O2OAuthCallback',OAuthCallback)",
-      "app.component('O2OrganizationSelector',OrganizationSelector)",
-    ]) expect(c.includes(reg), 'installO2Ui 注册须保留: ' + reg).toBe(true)
+      "app.component('OAAppShell',AppShell)",
+      "app.component('OALoginScreen',LoginScreen)",
+      "app.component('OAOAuthCallback',OAuthCallback)",
+      "app.component('OAOrganizationSelector',OrganizationSelector)",
+    ]) expect(c.includes(reg), 'installOAUi 注册须保留: ' + reg).toBe(true)
   })
 
   it('③ vite lib entry 与 tsconfig include 须零误伤', () => {

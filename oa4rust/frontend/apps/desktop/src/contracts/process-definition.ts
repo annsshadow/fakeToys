@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export const O2_ACTIVITY_TYPES = [
+export const OA_ACTIVITY_TYPES = [
   'begin',
   'manual',
   'choice',
@@ -19,7 +19,7 @@ export const O2_ACTIVITY_TYPES = [
   'end',
 ] as const
 
-export type O2ActivityType = (typeof O2_ACTIVITY_TYPES)[number]
+export type OAActivityType = (typeof OA_ACTIVITY_TYPES)[number]
 export type JsonObject = Record<string, unknown>
 
 export interface ProcessCanvasNode extends JsonObject {
@@ -45,7 +45,7 @@ export interface ProcessCanvasDefinition {
   edges: ProcessCanvasEdge[]
 }
 
-const LIST_KEY: Record<O2ActivityType, string> = {
+const LIST_KEY: Record<OAActivityType, string> = {
   begin: 'begin',
   manual: 'manualList',
   choice: 'choiceList',
@@ -63,7 +63,7 @@ const LIST_KEY: Record<O2ActivityType, string> = {
   end: 'endList',
 }
 
-const ACTIVITY_TO_NODE: Record<O2ActivityType, string> = {
+const ACTIVITY_TO_NODE: Record<OAActivityType, string> = {
   begin: 'start',
   manual: 'task',
   choice: 'gate_xor',
@@ -81,7 +81,7 @@ const ACTIVITY_TO_NODE: Record<O2ActivityType, string> = {
   end: 'end',
 }
 
-const NODE_TO_ACTIVITY: Record<string, O2ActivityType> = {
+const NODE_TO_ACTIVITY: Record<string, OAActivityType> = {
   start: 'begin',
   task: 'manual',
   approval: 'manual',
@@ -133,10 +133,10 @@ function position(value: unknown, index: number): { x: number; y: number } {
   return { x: 80 + (index % 4) * 180, y: 80 + Math.floor(index / 4) * 110 }
 }
 
-function activityType(node: ProcessCanvasNode): O2ActivityType {
+function activityType(node: ProcessCanvasNode): OAActivityType {
   const explicit = text(node.activityType)
-  return O2_ACTIVITY_TYPES.includes(explicit as O2ActivityType)
-    ? (explicit as O2ActivityType)
+  return OA_ACTIVITY_TYPES.includes(explicit as OAActivityType)
+    ? (explicit as OAActivityType)
     : (NODE_TO_ACTIVITY[node.type] ?? 'manual')
 }
 
@@ -148,7 +148,7 @@ function activityType(node: ProcessCanvasNode): O2ActivityType {
  * 序列化出**空**活动名（任务中心显示空白任务名）。改用 `||` 级联：空串 label 不会
  * 压住 name，全部为空时回退到 type。
  */
-export function activityName(node: ProcessCanvasNode, type: O2ActivityType): string {
+export function activityName(node: ProcessCanvasNode, type: OAActivityType): string {
   return node.label || text(node.name) || type
 }
 
@@ -156,7 +156,7 @@ function activityArrays(definition: JsonObject): JsonObject[] {
   const activities = Array.isArray(definition.activities) ? definition.activities.map(object) : []
   if (activities.length) return activities
   const result: JsonObject[] = []
-  for (const type of O2_ACTIVITY_TYPES) {
+  for (const type of OA_ACTIVITY_TYPES) {
     const value = definition[LIST_KEY[type]]
     if (type === 'begin') {
       if (value) result.push({ ...object(value), type })
@@ -177,7 +177,7 @@ export function parseProcessDefinition(input: unknown): {
   )
   const activities = activityArrays(definition)
   const nodes = activities.map((activity, index) => {
-    const type = text(activity.type) as O2ActivityType
+    const type = text(activity.type) as OAActivityType
     const pos = position(activity.position, index)
     const eventScripts = Object.fromEntries(SCRIPT_KEYS.map((key) => [key, text(activity[key])]))
     return {
@@ -310,7 +310,7 @@ export function serializeProcessDefinition(
   definition.activities = activities
   definition.routes = routeList
   definition.routeList = routeList
-  for (const type of O2_ACTIVITY_TYPES) {
+  for (const type of OA_ACTIVITY_TYPES) {
     const matches = activities.filter((activity) => activity.type === type)
     definition[LIST_KEY[type]] = type === 'begin' ? (matches[0] ?? null) : matches
   }
