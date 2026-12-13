@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 const repoRoot = join(__dirname, '..', '..', '..', '..')
-const doc = readFileSync(join(repoRoot, 'docs', 'laiyipao', 'design', 'AI_VISUAL_SYSTEM.md'), 'utf-8')
-const quick = readFileSync(join(repoRoot, 'docs', 'laiyipao', 'design', 'TOKENS_QUICK_REF.md'), 'utf-8')
+const doc = readFileSync(join(repoRoot, 'docs', 'work', 'laiyipao', 'notes', '2026-11-22-001-ai-visual-system.md'), 'utf-8')
+const quick = readFileSync(join(repoRoot, 'docs', 'work', 'laiyipao', 'notes', '2026-11-22-026-tokens-quick-ref.md'), 'utf-8')
 const tokens = readFileSync(join(__dirname, 'tokens.css'), 'utf-8')
 const start = doc.indexOf('## 1I.')
 const end = doc.indexOf('## 2.', start)

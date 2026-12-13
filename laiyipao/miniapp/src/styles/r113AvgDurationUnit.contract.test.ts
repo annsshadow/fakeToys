@@ -25,7 +25,7 @@ const battles = read('pages/battles/battles.vue')
 const behaviorTest = read('pages/battles/battles_r20_efficiency.test.ts')
 const tokens = read('styles/tokens.css')
 const admin = readRepo('laiyipao/admin/src/views/DashboardView.vue')
-const spec = readRepo('docs/laiyipao/specs/round113-avg-duration-unit/SPEC.md')
+const spec = readRepo('docs/work/laiyipao/plans/2026-11-29-005-round113-avg-duration-unit-spec.md')
 
 // 按唯一 computed 名锚点定位其定义行，不依赖行号
 function lineWith(src: string, needle: string): string | null {

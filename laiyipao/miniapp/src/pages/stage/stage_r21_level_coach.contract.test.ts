@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // 测试位置：laiyipao/miniapp/src/pages/stage/；上 5 级到 worktree 根（docs 所在）
-const specPath = join(__dirname, '../../../../../docs/laiyipao/specs/round21-player-level-coach/SPEC.md')
+const specPath = join(__dirname, '../../../../../docs/work/laiyipao/plans/2026-11-25-020-round21-player-level-coach-spec.md')
 const srcRoot = join(__dirname, '../..')
 const readSpec = () => readFileSync(specPath, 'utf-8')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')

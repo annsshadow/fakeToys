@@ -8,7 +8,7 @@ import { MECHANISM_EMPTY, levelChapterText, buildLevelChapterAi, LEVEL_CHAPTER_A
 import { MECHANISM_EMPTY as LEVEL_MECHANISM_EMPTY } from "../src/levelMechanicsText"
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round42-wiki-level-chapter/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-022-round42-wiki-level-chapter-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const generated = read("laiyipao/admin/src/api/types.gen.ts")
 const levelgen = read("laiyipao/server/internal/domain/levelgen.go")

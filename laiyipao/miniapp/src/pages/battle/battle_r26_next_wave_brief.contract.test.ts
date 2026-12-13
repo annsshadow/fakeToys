@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildNextWaveBrief } from './nextWaveBrief'
 
-const specPath = join(__dirname, '../../../../../docs/laiyipao/specs/round26-next-wave-brief/SPEC.md')
+const specPath = join(__dirname, '../../../../../docs/work/laiyipao/plans/2026-11-25-030-round26-next-wave-brief-spec.md')
 const srcRoot = join(__dirname, '../../..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const spec = readFileSync(specPath, 'utf-8')

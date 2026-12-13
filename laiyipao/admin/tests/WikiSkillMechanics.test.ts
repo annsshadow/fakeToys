@@ -8,7 +8,7 @@ import { kindText, cooldownText, pierceText, aoeRadiusText, chainText, MECHANISM
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
-const spec = read("docs/laiyipao/specs/round32-wiki-skill-mechanics/SPEC.md")
+const spec = read("docs/work/laiyipao/plans/2026-11-26-002-round32-wiki-skill-mechanics-spec.md")
 const wiki = read("laiyipao/admin/src/views/WikiView.vue")
 const goSrc = read("laiyipao/server/internal/domain/content.go")
 const goCombat = read("laiyipao/server/internal/domain/engine_combat.go")

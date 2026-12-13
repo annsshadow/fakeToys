@@ -48,12 +48,12 @@ const impactPayload = {
 
 describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', () => {
   it('§1F.4 与速查 7D 的对比确认流程、因果解释与诚实口径已落盘', () => {
-    const spec = readRepo('docs/laiyipao/design/AI_VISUAL_SYSTEM.md')
+    const spec = readRepo('docs/work/laiyipao/notes/2026-11-22-001-ai-visual-system.md')
     expect(spec).toContain('1F.4')
     for (const s of ['当前 vs 推荐', '确认替换', '取消', 'expected_gain', '禁止无确认', 'evidence[]', 'config_version', '本地规则引擎', '三星']) {
       expect(spec, '规范缺少 ' + s).toContain(s)
     }
-    const quick = readRepo('docs/laiyipao/design/TOKENS_QUICK_REF.md')
+    const quick = readRepo('docs/work/laiyipao/notes/2026-11-22-026-tokens-quick-ref.md')
     expect(quick).toContain('7D')
     expect(quick).toContain('两步 CTA')
   })

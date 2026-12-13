@@ -8,7 +8,7 @@ import { REACTION_PAIRS } from '@/utils/reactionPairs'
 import { ELEMENT_ORDER, lookupReaction, REACTION_ORDER, type Element, type ReactionKey } from '@/game/elements'
 
 // 测试位置 laiyipao/miniapp/src/pages/skills/：上 5 级到 worktree 根（docs 所在），上 3 级到 miniapp
-const specPath = join(__dirname, '../../../../../docs/laiyipao/specs/round23-loadout-reaction-coverage/SPEC.md')
+const specPath = join(__dirname, '../../../../../docs/work/laiyipao/plans/2026-11-25-024-round23-loadout-reaction-coverage-spec.md')
 const srcRoot = join(__dirname, '../../..')
 const readSpec = () => readFileSync(specPath, 'utf-8')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')

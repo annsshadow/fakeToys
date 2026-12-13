@@ -244,7 +244,7 @@ func TestNoInfraIdentifiersInRepo(t *testing.T) {
 	}
 }
 
-// 历史遗留守卫：docs/ops/current-state.md 的本地代理记录只准写占位符。
+// 历史遗留守卫：docs/work/cross/ops/2026-11-14-001-current-state.md 的本地代理记录只准写占位符。
 //
 // 为什么单独一条：TestNoRealSecretsInRepo 依赖 .local.keys，CI / 干净 worktree 里
 // 该文件不存在会显式 Skip（不是通过）。这条只检查结构性事实，不需要真值，任何环境都执行。
@@ -252,7 +252,7 @@ var currentStateProxyRe = regexp.MustCompile(`本地代理\s+127\.0\.0\.1:\d+\s*
 
 func TestCurrentStateDocUsesDomainPlaceholder(t *testing.T) {
 	root := findRepoRoot(t)
-	p := filepath.Join(root, "docs", "ops", "current-state.md")
+	p := filepath.Join(root, "docs", "work", "cross", "ops", "2026-11-14-001-current-state.md")
 	b, err := os.ReadFile(p)
 	if err != nil {
 		t.Fatalf("读不到 %s：%v", p, err)
@@ -264,7 +264,7 @@ func TestCurrentStateDocUsesDomainPlaceholder(t *testing.T) {
 	for _, m := range ms {
 		// 失败信息绝不打印 m[1]：它一旦是真值，日志本身就成了泄露。
 		if strings.TrimSpace(m[1]) != "<YOUR_TEST_DOMAIN>" {
-			t.Errorf("docs/ops/current-state.md 的本地代理目标不是占位符；必须写 <YOUR_TEST_DOMAIN>")
+			t.Errorf("docs/work/cross/ops/2026-11-14-001-current-state.md 的本地代理目标不是占位符；必须写 <YOUR_TEST_DOMAIN>")
 		}
 	}
 }

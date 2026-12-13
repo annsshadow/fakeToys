@@ -36,7 +36,7 @@ type FocusPage = keyof typeof FOCUS
 
 describe('R6 H5 真实数据驱动推荐契约', () => {
   it('§1E 七个子条款、31 界面审计与接口字段齐全，且写明本轮不实现后端', () => {
-    const spec = readRepo('docs/laiyipao/design/AI_VISUAL_SYSTEM.md')
+    const spec = readRepo('docs/work/laiyipao/notes/2026-11-22-001-ai-visual-system.md')
     for (const clause of ['1E.1', '1E.2', '1E.3', '1E.4', '1E.5', '1E.6', '1E.7']) {
       expect(spec, '缺少 ' + clause).toContain(clause)
     }
