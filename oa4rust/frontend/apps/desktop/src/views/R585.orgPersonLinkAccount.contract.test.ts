@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R585：通讯录人员抽屉的「关联登录账号」入口。
  * 正向：1 七个 testid 结构齐全且复用既有 listLoginAccounts；2 提交调用 updatePerson(id, { person: account })；
