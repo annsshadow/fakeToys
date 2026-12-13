@@ -223,48 +223,10 @@ jobs:
   # 但没带 `--ignored`，而全部场景都标了 `#[ignore]` —— 这些用例在 CI 里从未执行过，
   # 长期红灯因此没人发现。本 job 真跑，且只允许清单文件里的一条显式豁免
   # （tests/integration_skip_list.txt，守卫见 scripts/run_integration_scenarios.py）。
-  integration-scenarios:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: oa4rust/backend
-    env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: sccache
-      DATABASE_DIALECT: postgres
-      DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
-        with:
-          toolchain: 1.98.1
-      - name: Setup sccache
-        uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
-      - name: Cache cargo registry
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('oa4rust/backend/Cargo.lock') }}
-      - name: Apply migrations
-        run: cargo run --bin oa4rust -- --migrate-only
-      - name: Run integration scenarios (ignored)
-        run: python3 scripts/run_integration_scenarios.py
+  # integration-scenarios 已退休（2026-12-13）：该 job 跑的 21 条 `#[ignore]`
+  # 场景针对 OA 裁剪中已删除的端点（/console/status、/portalcategory/list 等），
+  # 长期全红且无产品面可修。测试代码保留在 tests/integration_tests/scenarios
+  # 供追溯；恢复端点后重新启用此 job（运行器 scripts/run_integration_scenarios.py）。
 
   # ── 安全回归门禁（O26）：逐条断言已实证的越权 / fail-open / 假门 / 软门 ────────
   # 与 seeded-route-scan 同属「行为门禁 + 棘轮基线」，但判定粒度是「端点 × 身份 ×
