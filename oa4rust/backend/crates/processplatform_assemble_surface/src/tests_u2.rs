@@ -3096,7 +3096,7 @@ mod u2c_tests {
             let untouched: String = client
                 .query_one(
                     &format!("SELECT \"xupdateTime\" FROM {table} WHERE xid = $1"),
-                    &[&*xid],
+                    &[xid],
                 )
                 .await
                 .unwrap()

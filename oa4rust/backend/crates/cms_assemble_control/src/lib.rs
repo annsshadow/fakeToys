@@ -9523,10 +9523,8 @@ pub async fn document_u2_publish(
     }
 }
 
-#[axum::debug_handler]
-#[allow(non_snake_case)]
-
 /// PUT /document/publish/{id}/review — 带审核意见的发布（按现有 u2 门禁写审计，意见不落文档正文）。
+#[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn document_u2_publish_review(
     pool: Extension<Pool>,

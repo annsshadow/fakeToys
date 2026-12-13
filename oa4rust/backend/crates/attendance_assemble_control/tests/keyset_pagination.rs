@@ -106,18 +106,24 @@ async fn person_month_next(pool: Pool, cursor: String) -> Vec<String> {
 }
 
 async fn person_month_next_count(pool: Pool, cursor: String, count: i64) -> Vec<String> {
-    let res =
-        statisticshow_filter_personMonth_list_id_next_count(Extension(pool), Path((cursor, count)))
-            .await
-            .expect("personMonth next 不应失败");
+    let res = statisticshow_filter_personMonth_list_id_next_count(
+        Extension(pool),
+        Some(Extension(shared::testing::test_session("p"))),
+        Path((cursor, count)),
+    )
+    .await
+    .expect("personMonth next 不应失败");
     ids_of(res.0.data.as_ref().expect("list 缺 data"))
 }
 
 async fn unit_day_next(pool: Pool, cursor: String) -> Vec<String> {
-    let res =
-        statisticshow_filter_topUnitDay_list_id_next_count(Extension(pool), Path((cursor, 2_i64)))
-            .await
-            .expect("topUnitDay next 不应失败");
+    let res = statisticshow_filter_topUnitDay_list_id_next_count(
+        Extension(pool),
+        Some(Extension(shared::testing::test_session("p"))),
+        Path((cursor, 2_i64)),
+    )
+    .await
+    .expect("topUnitDay next 不应失败");
     ids_of(res.0.data.as_ref().expect("list 缺 data"))
 }
 
@@ -184,6 +190,7 @@ async fn desc_prev_returns_window_before_cursor_in_display_order() {
 
     let res = statisticshow_filter_personMonth_list_id_prev_count(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("p"))),
         Path(("k2".to_string(), 2_i64)),
     )
     .await
@@ -328,6 +335,7 @@ async fn desc_numeric_month_prev_returns_window_before_cursor_in_display_order()
 
     let res = statisticshow_filter_personMonth_list_id_prev_count(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("p"))),
         Path(("k4".to_string(), 2_i64)),
     )
     .await

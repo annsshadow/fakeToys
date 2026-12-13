@@ -19,6 +19,7 @@
 //!
 //! 需要真实 PostgreSQL：`cargo test -p processplatform_service_processing --lib`。
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests_u2 {
     use axum::extract::Extension;
     use axum::Json;
@@ -431,6 +432,7 @@ mod tests_u2 {
     /// - WORK_A + TASK_A(active) → task_complete
     /// - WORK_B + TASK_B(active) / TASK_C(pending) → work_complete（两条未完成任务）
     /// - WORK_C + TASK_D(active, activity_token) → u2 work_processing_signal
+    ///
     /// 应用/流程各定义一条 x_process_definition，名字与 id 不同，用于证名称列已解析。
     async fn seed_t113(pool: &Pool) {
         let c = pool.get().await.unwrap();

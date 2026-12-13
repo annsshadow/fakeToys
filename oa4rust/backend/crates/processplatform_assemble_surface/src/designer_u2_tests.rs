@@ -9,6 +9,7 @@
 //!      非属主 403 / 不存在 404 / 软删后列表不可见且详情 404，并清理夹具。
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod designer_u2_tests {
     use crate::designer_u2::u4_require_process_owner;
     use axum::body::Body;
