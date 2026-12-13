@@ -9,8 +9,6 @@ attendance_assemble_control|attendancedetail_mobile_id|GET	idor-read	GET	/attend
 attendance_assemble_control|attendancedetail_mobile_id|own	idor-read-own	GET	/attendance/assemble/control/attendancedetail/mobile/{id}	x_attendance_detail	rev-r5-ad-admin	rev-r5-ad-admin	path		legacy		allow
 attendance_assemble_control|attendanceemployeeconfig_id|GET	idor-read	GET	/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	r6-attendanceemployeeco	r6-attendanceemployeeco	path		legacy	both	allow
 attendance_assemble_control|attendanceemployeeconfig_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceemployeeconfig/{id}	x_attendance_employee_config	rev-r6-attendanceemployeeco	rev-r6-attendanceemployeeco	path		legacy		allow
-attendance_assemble_control|attendanceimportfileinfo_id|GET	idor-read	GET	/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	r6-attendanceimportfile	r6-attendanceimportfile	path		legacy	both	allow
-attendance_assemble_control|attendanceimportfileinfo_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceimportfileinfo/{id}	x_attendance_import_file_info	rev-r6-attendanceimportfile	rev-r6-attendanceimportfile	path		legacy		allow
 attendance_assemble_control|attendanceschedulesetting_id|GET	idor-read	GET	/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	r6-attendanceschedulese	r6-attendanceschedulese	path		legacy	both	allow
 attendance_assemble_control|attendanceschedulesetting_id|own	idor-read-own	GET	/attendance/assemble/control/attendanceschedulesetting/{id}	x_attendance_schedule_setting	rev-r6-attendanceschedulese	rev-r6-attendanceschedulese	path		legacy		allow
 attendance_assemble_control|attendanceselfholiday_id|GET	idor-read	GET	/attendance/assemble/control/attendanceselfholiday/{id}	x_attendance_selfholiday	hol-admin	hol-admin	path		legacy	both	allow
@@ -190,7 +188,7 @@ t2|organization|group_create	spoof-write	POST	/organization/group		person-admin	
 t2|organization|identity_create	spoof-write	POST	/organization/identity		person-admin		body	person_id	T2	both	n/a
 t2|organization|bind_create	spoof-write	POST	/organization/bind		person-admin		body	identity_id	T2	both	n/a
 # ── 公开读面 B6：bbs 19 + user_* 2（可达）+ hotpic 7，匿名读 + 无 PII canary ──
-b6|hotpic|list_by_application_info	public-read-login	GET	/hotpic/user/hotpic/gate-app/gate-info		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
+b6|hotpic|list_by_application_info	public-read-login	GET	/hotpic_assemble_control/user/hotpic/gate-app/gate-info		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|hotpic|list_hotpics	public-read-login	GET	/hotpic_assemble_control/list/hotpics		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|hotpic|get_hotpic	public-read-login	GET	/hotpic_assemble_control/get/hotpic/GATE-HOTPIC-B6		GATE-HOTPIC-B6	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a
 b6|hotpic|list_control_panels	public-read-login	GET	/hotpic_assemble_control/list/control/panels		gate-victim	GATE-V-SETTING|GATE-V-EMAIL|GATE-V-NAME	path		b6	fwd-only	n/a

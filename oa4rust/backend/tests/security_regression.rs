@@ -610,9 +610,8 @@ mod security_regression {
         "rev-hol-admin",
     ];
     const SELFHOLIDAY_PAGE_SIZE: i64 = 3;
-    const MONTH_IDS: [&str; 6] = [
-        "pg-m-01", "pg-m-02", "pg-m-03", "pg-m-04", "pg-m-05", "pg-m-06",
-    ];
+    // t109 起 personMonth 只回会话人本人的行：pg-m-05 属于 gate-victim，按设计不可见。
+    const MONTH_IDS: [&str; 5] = ["pg-m-01", "pg-m-02", "pg-m-03", "pg-m-04", "pg-m-06"];
     const TOPUNIT_IDS: [&str; 6] = [
         "pg-d-01", "pg-d-02", "pg-d-03", "pg-d-04", "pg-d-05", "pg-d-06",
     ];
