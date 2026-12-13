@@ -3802,7 +3802,9 @@ pub async fn statisticshow_filter_personMonth_list_id_next_count(
 
     let rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            // 这张表同时存月统计与日统计（日行只有 work_date）：月端点只取月族，
+            // 即「有年月」或「没有 work_date」的行，避免把纯日行混进 personMonth。
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE (year IS NOT NULL OR month IS NOT NULL OR work_date IS NULL) AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&month_keyset("x_attendance_statisticshow")),
                 month_keyset("x_attendance_statisticshow").order_by(false)),
             &[&id, &count, &scope],
@@ -3859,7 +3861,7 @@ pub async fn statisticshow_filter_personMonth_list_id_prev_count(
 
     let mut rows = client
         .query(
-            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            &format!("SELECT id, person_id, year, month, status FROM x_attendance_statisticshow WHERE (year IS NOT NULL OR month IS NOT NULL OR work_date IS NULL) AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 month_keyset("x_attendance_statisticshow").predicate(false),
                 month_keyset("x_attendance_statisticshow").order_by(true)),
             &[&id, &count, &scope],
