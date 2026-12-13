@@ -23,7 +23,7 @@ RUN npm run build
 # ============================================================
 # Stage 2 — Python 运行时
 # ============================================================
-FROM python:3.11-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 # 设为 1 时额外安装全部可选依赖（语义模型 / 向量库 / 多模态 / LLM 框架）
 ARG INSTALL_OPTIONAL=0
