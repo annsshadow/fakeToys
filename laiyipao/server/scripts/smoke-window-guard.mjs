@@ -65,7 +65,7 @@ const longestMs = Math.max(0, ...timeouts);
 const MIN_WINDOW_MS = 2 * longestMs;
 
 // 停机实现仍必须在：否则「窗口下限」守的是一个不存在的生命周期。
-for (const anchor of ['signal.Notify(stop, os.Interrupt, syscall.SIGTERM)', 'app.Listen(cfg.Addr)']) {
+for (const anchor of ['signal.Notify(stop, os.Interrupt, syscall.SIGTERM)', 'app.Listen(cfg.Addr']) {
   if (!mainSrc.includes(anchor)) {
     errors(`锚点失效：cmd/api/main.go 缺少 \`${anchor}\` —— 优雅停机/监听被改写了，请同步更新本守卫`);
   }
