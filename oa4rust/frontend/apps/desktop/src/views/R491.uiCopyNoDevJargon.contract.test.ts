@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R491 用户可见文案守卫：产品界面不得暴露后端实现细节（路由路径、HTTP 方法、Rust 文件名、字段列名、ActionResult 术语）。
  * 口径：只扫 template 的文本节点（去掉 {{ 插值 }}、HTML 注释与标签属性），外加点名的人工清单（开发自证语气）；

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // R484 通讯录新增人员入口契约：后端已有 person_create，前端必须提供可达入口且只走门面。
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
