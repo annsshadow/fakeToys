@@ -56,10 +56,7 @@ async fn create_work(
     process_id: &str,
 ) -> (String, String) {
     let response = client
-        .post(format!(
-            "{}/processplatform/service/processing/work",
-            base
-        ))
+        .post(format!("{}/processplatform/service/processing/work", base))
         .header("Authorization", auth)
         .json(&json!({"processId": process_id, "title": format!("work-{process_id}")}))
         .send()

@@ -1187,7 +1187,14 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
     );
 
     // A: 新负责人读得到团队，旧负责人读不到。
-    let (_, json) = team_request(pool.clone(), Method::GET, "/org/team/members", m2_unique, "").await;
+    let (_, json) = team_request(
+        pool.clone(),
+        Method::GET,
+        "/org/team/members",
+        m2_unique,
+        "",
+    )
+    .await;
     let members = json["data"]["members"].as_array().unwrap();
     assert_eq!(members.len(), 1);
     assert_eq!(members[0]["id"], m2);
@@ -1208,7 +1215,14 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
     // B: 组织人员缺 mobile/email 或映射不到 auth_person → 明确 400，绝不静默写。
     for flag in [nomap, ghost] {
         let body = format!(r#"{{"newLeaderId":"{flag}"}}"#);
-        let (status, _) = team_request(pool.clone(), Method::PUT, "/org/team/leader", m2_unique, &body).await;
+        let (status, _) = team_request(
+            pool.clone(),
+            Method::PUT,
+            "/org/team/leader",
+            m2_unique,
+            &body,
+        )
+        .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{flag} 必须明确 400");
     }
     // 失败后 leader_id 不得被改动。
@@ -1296,18 +1310,27 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
 
     // 清理（幂等）：只动 t108- 前缀数据。
     client
-        .execute("DELETE FROM x_org_login_record WHERE stream = $1", &[&STREAM.to_string()])
+        .execute(
+            "DELETE FROM x_org_login_record WHERE stream = $1",
+            &[&STREAM.to_string()],
+        )
         .await
         .unwrap();
     client
-        .execute("DELETE FROM x_org_login_record WHERE id = $1", &[&SEEDED_E2E_ID.to_string()])
+        .execute(
+            "DELETE FROM x_org_login_record WHERE id = $1",
+            &[&SEEDED_E2E_ID.to_string()],
+        )
         .await
         .unwrap();
 
     // 夹具人：本人 / 他人 / admin（admin 判定口径：unique_id 命中 + admin 角色）。
     for uid in [SELF, OTHER, ADMIN] {
         client
-            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid.to_string()])
+            .execute(
+                "DELETE FROM auth_person WHERE unique_id = $1",
+                &[&uid.to_string()],
+            )
             .await
             .unwrap();
         shared::testing::upsert_fixture_person(&client, uid, uid, "t108 登录记录夹具").await;
@@ -1340,7 +1363,12 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
             .execute(
                 "INSERT INTO x_org_login_record (id, person_id, stream, login_time, ip, device) \
                  VALUES ($1, $2, $3, NOW(), $4, 't108-device')",
-                &[&id.to_string(), &person.to_string(), &STREAM.to_string(), &ip.to_string()],
+                &[
+                    &id.to_string(),
+                    &person.to_string(),
+                    &STREAM.to_string(),
+                    &ip.to_string(),
+                ],
             )
             .await
             .unwrap();
@@ -1396,12 +1424,21 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
             .unwrap();
     }
     let real_total = real_before + if seeded { 1 } else { 0 };
-    let non_admin_real = t108_read(pool.clone(), Some(SELF), REAL_STREAM).await.unwrap();
+    let non_admin_real = t108_read(pool.clone(), Some(SELF), REAL_STREAM)
+        .await
+        .unwrap();
     assert!(
-        non_admin_real.data.expect("缺 data").as_array().unwrap().is_empty(),
+        non_admin_real
+            .data
+            .expect("缺 data")
+            .as_array()
+            .unwrap()
+            .is_empty(),
         "非 admin 读真实 stream 必须 0 行（跨人不可读）"
     );
-    let admin_real = t108_read(pool.clone(), Some(ADMIN), REAL_STREAM).await.unwrap();
+    let admin_real = t108_read(pool.clone(), Some(ADMIN), REAL_STREAM)
+        .await
+        .unwrap();
     assert_eq!(
         admin_real.data.expect("缺 data").as_array().unwrap().len() as i64,
         real_total.min(100),
@@ -1410,24 +1447,39 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
 
     // 清理。
     client
-        .execute("DELETE FROM x_org_login_record WHERE stream = $1", &[&STREAM.to_string()])
+        .execute(
+            "DELETE FROM x_org_login_record WHERE stream = $1",
+            &[&STREAM.to_string()],
+        )
         .await
         .unwrap();
     client
-        .execute("DELETE FROM x_org_login_record WHERE id = $1", &[&SEEDED_E2E_ID.to_string()])
+        .execute(
+            "DELETE FROM x_org_login_record WHERE id = $1",
+            &[&SEEDED_E2E_ID.to_string()],
+        )
         .await
         .unwrap();
     client
-        .execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN.to_string()])
+        .execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&ADMIN.to_string()],
+        )
         .await
         .unwrap();
     client
-        .execute("DELETE FROM auth_role WHERE id = $1", &[&ADMIN_ROLE.to_string()])
+        .execute(
+            "DELETE FROM auth_role WHERE id = $1",
+            &[&ADMIN_ROLE.to_string()],
+        )
         .await
         .unwrap();
     for uid in [SELF, OTHER, ADMIN] {
         client
-            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid.to_string()])
+            .execute(
+                "DELETE FROM auth_person WHERE unique_id = $1",
+                &[&uid.to_string()],
+            )
             .await
             .unwrap();
     }
@@ -1537,8 +1589,15 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
         Some(serde_json::json!({"name": "t203 人员甲", "person": ACCOUNT})),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "create 带合法 person 必须成功：{json}");
-    let pid = json["data"]["id"].as_str().expect("create 必须回 id").to_string();
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "create 带合法 person 必须成功：{json}"
+    );
+    let pid = json["data"]["id"]
+        .as_str()
+        .expect("create 必须回 id")
+        .to_string();
     assert_eq!(
         t203_person_of(&client, &pid).await.as_deref(),
         Some(ACCOUNT),
@@ -1578,8 +1637,15 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
         Some(serde_json::json!({"name": "t203 人员丙"})),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "create 不带 person 必须成功：{json}");
-    let pid_plain = json["data"]["id"].as_str().expect("create 必须回 id").to_string();
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "create 不带 person 必须成功：{json}"
+    );
+    let pid_plain = json["data"]["id"]
+        .as_str()
+        .expect("create 必须回 id")
+        .to_string();
     assert_eq!(
         t203_person_of(&client, &pid_plain).await,
         None,
@@ -1613,7 +1679,11 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
         Some(serde_json::json!({"person": null})),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "edit 传 person=null 必须成功：{json}");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "edit 传 person=null 必须成功：{json}"
+    );
     assert_eq!(
         t203_person_of(&client, &pid).await,
         None,
@@ -1680,7 +1750,11 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
         Some(serde_json::json!({"name": "t203 人员甲改"})),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "edit 不带 person 键必须成功：{json}");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "edit 不带 person 键必须成功：{json}"
+    );
     assert_eq!(
         t203_person_of(&client, &pid).await.as_deref(),
         Some(ACCOUNT2),
@@ -1720,7 +1794,13 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
         .execute(
             "INSERT INTO x_org_person (id, name, mobile, email, person, creator) \
              VALUES ($1, $2, $3, NULL, $4, $5)",
-            &[&ORG_FALLBACK, &"t203 回落", &"t203-tel-2", &GHOST_ACCOUNT, &ADMIN],
+            &[
+                &ORG_FALLBACK,
+                &"t203 回落",
+                &"t203-tel-2",
+                &GHOST_ACCOUNT,
+                &ADMIN,
+            ],
         )
         .await
         .unwrap();
@@ -1768,12 +1848,9 @@ async fn t203_person_login_link_write_read_and_leader_resolution() {
     // 注意：这里刻意不用 .route()——生成器会把 src/tests_u2.rs 里的 .route() 当成产品路由
     // 扫描（is_test_source 只排除 tests.rs / _tests / tests/ 目录），闭包 handler 会顶掉
     // 真实登记的 u2_person::person_create。用 fallback + 同一层中间件即可验证路径级 401。
-    let guarded = axum::Router::new()
-        .fallback(|| async { "ok" })
-        .layer(axum::middleware::from_fn_with_state(
-            state,
-            shared::middleware::auth_middleware,
-        ));
+    let guarded = axum::Router::new().fallback(|| async { "ok" }).layer(
+        axum::middleware::from_fn_with_state(state, shared::middleware::auth_middleware),
+    );
     for (method, uri) in [
         (Method::POST, create_uri.clone()),
         (Method::PUT, edit_uri.clone()),

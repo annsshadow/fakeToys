@@ -8639,7 +8639,10 @@ pub async fn queryview_search(
                 // x_query_view 无 category 列；query_type 是真实列，映射到前端期望的 desc 键，不造假。
                 (
                     "category".to_string(),
-                    Value::String(row.get::<_, Option<String>>("query_type").unwrap_or_default()),
+                    Value::String(
+                        row.get::<_, Option<String>>("query_type")
+                            .unwrap_or_default(),
+                    ),
                 ),
             ]))
         })
@@ -8707,7 +8710,9 @@ pub async fn queryview_search(
                         ),
                         (
                             "status".to_string(),
-                            Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
+                            Value::String(
+                                row.get::<_, Option<String>>("status").unwrap_or_default(),
+                            ),
                         ),
                         // x_cms_data_document 无 category 列，既有 category 键保持空串；
                         // 新增 categoryName 由 category_id 批量解析 x_cms_column（t188）。
@@ -8716,7 +8721,10 @@ pub async fn queryview_search(
                             "categoryName".to_string(),
                             Value::String(
                                 doc_category_names
-                                    .get(&row.get::<_, Option<String>>("category_id").unwrap_or_default())
+                                    .get(
+                                        &row.get::<_, Option<String>>("category_id")
+                                            .unwrap_or_default(),
+                                    )
                                     .cloned()
                                     .unwrap_or_default(),
                             ),
@@ -8746,7 +8754,9 @@ pub async fn queryview_search(
                         ),
                         (
                             "category".to_string(),
-                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                            Value::String(
+                                row.get::<_, Option<String>>("category").unwrap_or_default(),
+                            ),
                         ),
                     ]))
                 })
@@ -8778,7 +8788,9 @@ pub async fn queryview_search(
                         &[&unit_ids],
                     )
                     .await
-                    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+                    .map_err(|e| {
+                        AppError::internal_with_source(concat!(file!(), ":", line!()), e)
+                    })?;
                 for unit in unit_rows {
                     unit_names.insert(
                         unit.get::<_, String>("id"),
@@ -8797,14 +8809,19 @@ pub async fn queryview_search(
                         ),
                         (
                             "category".to_string(),
-                            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
+                            Value::String(
+                                row.get::<_, Option<String>>("category").unwrap_or_default(),
+                            ),
                         ),
                         // unitName：unit_id 批量解析 x_org_unit.name（软删/空 → 空串，t188）。
                         (
                             "unitName".to_string(),
                             Value::String(
                                 unit_names
-                                    .get(&row.get::<_, Option<String>>("category").unwrap_or_default())
+                                    .get(
+                                        &row.get::<_, Option<String>>("category")
+                                            .unwrap_or_default(),
+                                    )
                                     .cloned()
                                     .unwrap_or_default(),
                             ),
@@ -9189,7 +9206,8 @@ pub async fn document_u2_list_mine(
         clauses.push(format!("d.status = ${}", binds.len()));
     }
     let where_sql = clauses.join(" AND ");
-    let filter_refs: Vec<&(dyn ToSql + Sync)> = binds.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
+    let filter_refs: Vec<&(dyn ToSql + Sync)> =
+        binds.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
 
     let client = shared::db::acquire(&pool).await?;
     let total: i64 = client
@@ -9516,7 +9534,15 @@ pub async fn document_u2_publish_review(
     axum::extract::Path(id): axum::extract::Path<String>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let allowed = match u2_check_owner(&pool, "x_cms_data_document", "creator", &id, &session.person_unique).await? {
+    let allowed = match u2_check_owner(
+        &pool,
+        "x_cms_data_document",
+        "creator",
+        &id,
+        &session.person_unique,
+    )
+    .await?
+    {
         U2Gate::NotFound => false,
         U2Gate::Forbidden => return Err(AppError::Forbidden),
         U2Gate::Allowed => true,
@@ -9569,7 +9595,15 @@ pub async fn document_u2_publish_cancel_review(
     axum::extract::Path(id): axum::extract::Path<String>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    match u2_check_owner(&pool, "x_cms_data_document", "creator", &id, &session.person_unique).await? {
+    match u2_check_owner(
+        &pool,
+        "x_cms_data_document",
+        "creator",
+        &id,
+        &session.person_unique,
+    )
+    .await?
+    {
         U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
         U2Gate::Forbidden => return Err(AppError::Forbidden),
         U2Gate::Allowed => {}

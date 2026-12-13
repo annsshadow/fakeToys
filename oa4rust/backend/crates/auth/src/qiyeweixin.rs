@@ -370,8 +370,5 @@ pub fn router() -> Router {
             "/qiyeweixin/update/person/detail/{code}",
             get(qiyeweixin_update_person_detail),
         )
-        .route(
-            "/qiyeweixin/jssdk/sign/info",
-            post(qiyeweixin_jssdk_sign),
-        )
+        .route("/qiyeweixin/jssdk/sign/info", post(qiyeweixin_jssdk_sign))
 }

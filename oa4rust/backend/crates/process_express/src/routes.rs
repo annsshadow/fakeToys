@@ -6,17 +6,8 @@ use deadpool_postgres::Pool;
 
 pub fn process_express_router(pool: Pool) -> Router {
     Router::new()
-        .route(
-            "/process/task/count/{credential}",
-            get(super::task_count),
-        )
-        .route(
-            "/process/read/count/{credential}",
-            get(super::read_count),
-        )
-        .route(
-            "/process/application/list",
-            get(super::application_list),
-        )
+        .route("/process/task/count/{credential}", get(super::task_count))
+        .route("/process/read/count/{credential}", get(super::read_count))
+        .route("/process/application/list", get(super::application_list))
         .layer(Extension(pool))
 }

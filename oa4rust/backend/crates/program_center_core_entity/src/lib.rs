@@ -37,10 +37,7 @@ pub fn program_center_core_entity_router(pool: Pool) -> Router {
 pub fn program_center_mock_router(_db: sea_orm::DatabaseConnection) -> Router {
     use axum::routing::get;
     Router::new()
-        .route(
-            "/program/application/list",
-            get(|| async { "ok" }),
-        )
+        .route("/program/application/list", get(|| async { "ok" }))
         .route("/program/script/list", get(|| async { "ok" }))
         .route("/program/invoke/list", get(|| async { "ok" }))
         .route("/program/agent/list", get(|| async { "ok" }))
@@ -51,9 +48,9 @@ pub fn program_center_mock_router(_db: sea_orm::DatabaseConnection) -> Router {
 #[allow(clippy::module_inception)]
 mod tests;
 #[cfg(test)]
-mod tests_generated;
-#[cfg(test)]
 mod tests_collect;
+#[cfg(test)]
+mod tests_generated;
 
 #[cfg(test)]
 pub fn test_router(pool: deadpool_postgres::Pool) -> axum::Router {

@@ -256,7 +256,10 @@ fn parity_verify() {
         let o2_rec = match o2.get(name) {
             Some(r) => r,
             None => {
-                findings.push(format!("{}: present in oa4rust, missing in reference", name));
+                findings.push(format!(
+                    "{}: present in oa4rust, missing in reference",
+                    name
+                ));
                 continue;
             }
         };
@@ -274,7 +277,10 @@ fn parity_verify() {
     }
     for name in o2.keys() {
         if !baseline.contains_key(name) {
-            findings.push(format!("{}: present in reference, missing in oa4rust", name));
+            findings.push(format!(
+                "{}: present in reference, missing in oa4rust",
+                name
+            ));
         }
     }
 

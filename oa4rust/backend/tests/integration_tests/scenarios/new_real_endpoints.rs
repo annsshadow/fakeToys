@@ -432,10 +432,7 @@ pub async fn org_assemble_control_flow() {
         &base,
         &client,
         &auth,
-        &format!(
-            "/organization/assemble/control/personcard/{}",
-            person_id
-        ),
+        &format!("/organization/assemble/control/personcard/{}", person_id),
     )
     .await;
     assert_eq!(person["data"]["id"].as_str(), Some(person_id.as_str()));
@@ -726,10 +723,7 @@ pub async fn process_timestamp_columns_regression() {
         &base,
         &client,
         &auth,
-        &format!(
-            "/processplatform/service/processing/instance/{}",
-            work_id
-        ),
+        &format!("/processplatform/service/processing/instance/{}", work_id),
     )
     .await;
     assert_eq!(

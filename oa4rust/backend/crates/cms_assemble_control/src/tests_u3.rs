@@ -93,11 +93,7 @@ mod u3_tests {
             StatusCode::NOT_FOUND
         );
         assert_ne!(
-            status_of(
-                "POST",
-                "/document/filter/list/i-1/next/10/mockputtopost"
-            )
-            .await,
+            status_of("POST", "/document/filter/list/i-1/next/10/mockputtopost").await,
             StatusCode::NOT_FOUND
         );
         assert_ne!(
@@ -169,8 +165,6 @@ mod u3_tests {
             StatusCode::NOT_FOUND
         );
     }
-
-
 
     // ── 2. 门禁单元测试（mock pool，fail-closed） ────────────────
 
@@ -297,7 +291,6 @@ mod u3_tests {
         }
     }
 
-
     #[tokio::test]
     async fn review_audit_endpoints_fail_closed_without_owner() {
         let r = crate::document_u2_publish_review(
@@ -307,7 +300,10 @@ mod u3_tests {
             axum::extract::Json(json!({"opinion": "ok"})),
         )
         .await;
-        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner review must not publish");
+        assert!(
+            matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)),
+            "non-owner review must not publish"
+        );
         let r = crate::document_u2_publish_cancel_review(
             Extension(mock_pool()),
             Extension(session(STRANGER)),
@@ -315,7 +311,10 @@ mod u3_tests {
             axum::extract::Json(json!({"opinion": "ok"})),
         )
         .await;
-        assert!(matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)), "non-owner cancel review must not write");
+        assert!(
+            matches!(r, Err(AppError::Unavailable(_)) | Err(AppError::Internal)),
+            "non-owner cancel review must not write"
+        );
     }
 
     #[tokio::test]
@@ -432,13 +431,7 @@ mod u3_tests {
             person_unique: "__admin__".to_string(),
             ..session(STRANGER)
         };
-        let (status, body) = call(
-            "DELETE",
-            "/document/batch/u3-batch-x",
-            None,
-            Some(admin),
-        )
-        .await;
+        let (status, body) = call("DELETE", "/document/batch/u3-batch-x", None, Some(admin)).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["data"]["deleted"], serde_json::json!(2));
 
@@ -449,7 +442,6 @@ mod u3_tests {
             )
             .await;
     }
-
 
     #[tokio::test]
     async fn u3_comment_commend_roundtrip_real_db() {
@@ -472,13 +464,8 @@ mod u3_tests {
             .await
             .unwrap();
 
-        let (status, body) = call(
-            "GET",
-            "/comment/u3-cmt/commend",
-            None,
-            Some(session(OWNER)),
-        )
-        .await;
+        let (status, body) =
+            call("GET", "/comment/u3-cmt/commend", None, Some(session(OWNER))).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["commended"], serde_json::json!(true));
 
@@ -1030,11 +1017,41 @@ mod u3_tests {
         seed_t22_admin(&pool).await;
 
         let docs = [
-            ("u3-t22-owner-draft", "u3-t22 alpha draft", OWNER, OWNER, "draft"),
-            ("u3-t22-owner-pub", "u3-t22 beta published", OWNER, OWNER, "published"),
-            ("u3-t22-stranger-draft", "u3-t22 gamma draft", STRANGER, STRANGER, "draft"),
-            ("u3-t22-stranger-pub", "u3-t22 delta published", STRANGER, STRANGER, "published"),
-            ("u3-t22-author-draft", "u3-t22 epsilon author", STRANGER, OWNER, "draft"),
+            (
+                "u3-t22-owner-draft",
+                "u3-t22 alpha draft",
+                OWNER,
+                OWNER,
+                "draft",
+            ),
+            (
+                "u3-t22-owner-pub",
+                "u3-t22 beta published",
+                OWNER,
+                OWNER,
+                "published",
+            ),
+            (
+                "u3-t22-stranger-draft",
+                "u3-t22 gamma draft",
+                STRANGER,
+                STRANGER,
+                "draft",
+            ),
+            (
+                "u3-t22-stranger-pub",
+                "u3-t22 delta published",
+                STRANGER,
+                STRANGER,
+                "published",
+            ),
+            (
+                "u3-t22-author-draft",
+                "u3-t22 epsilon author",
+                STRANGER,
+                OWNER,
+                "draft",
+            ),
         ];
         for (id, title, creator, author, status) in docs {
             client
@@ -1241,7 +1258,10 @@ mod u3_tests {
             )
             .await;
         let _ = client
-            .execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T22_ADMIN])
+            .execute(
+                "DELETE FROM auth_person_role WHERE person_id = $1",
+                &[&T22_ADMIN],
+            )
             .await;
         let _ = client
             .execute("DELETE FROM auth_person WHERE id = $1", &[&T22_ADMIN])
@@ -1405,7 +1425,11 @@ mod u3_tests {
             let rows_of = pick(rows, ty);
             assert_eq!(rows_of.len(), 1, "{ty} rows: {logs}");
             assert_eq!(rows_of[0]["app_id"], json!(app_id), "{ty}: {logs}");
-            assert_eq!(rows_of[0]["category_id"], json!(category_id), "{ty}: {logs}");
+            assert_eq!(
+                rows_of[0]["category_id"],
+                json!(category_id),
+                "{ty}: {logs}"
+            );
         }
 
         // 清理：审计日志、审核留痕与文档本身（delete 是软删，测试用硬删）。

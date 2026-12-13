@@ -104,12 +104,7 @@ mod exempt_authorize_parity {
     /// 设计上必须匿名可达（登录/注册前置流程）
     fn must_reach_anonymous() -> Vec<(&'static str, Method, &'static str, Value)> {
         vec![
-            (
-                "person_regist",
-                Method::POST,
-                "/person/regist",
-                json!({}),
-            ),
+            ("person_regist", Method::POST, "/person/regist", json!({})),
             (
                 "captcha_verify",
                 Method::POST,

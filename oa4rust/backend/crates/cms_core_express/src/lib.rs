@@ -175,10 +175,7 @@ pub async fn content_detail(
 pub fn cms_core_express_router(pool: Pool) -> Router {
     Router::new()
         .route("/cms/core/express/content/list", get(content_list))
-        .route(
-            "/cms/core/express/content/detail/{id}",
-            get(content_detail),
-        )
+        .route("/cms/core/express/content/detail/{id}", get(content_detail))
         .layer(Extension(pool))
 }
 

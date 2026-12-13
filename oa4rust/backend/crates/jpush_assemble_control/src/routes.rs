@@ -19,10 +19,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     Router::new()
         .route("/jpush_assemble_control/list/jpushs", get(list_jpushs))
         .route("/jpush_assemble_control/get/jpush/{id}", get(get_jpush))
-        .route(
-            "/jpush_assemble_control/create/jpush",
-            get(create_jpush),
-        )
+        .route("/jpush_assemble_control/create/jpush", get(create_jpush))
         .route(
             "/jpush_assemble_control/get/control/config",
             get(get_control_config),
@@ -57,10 +54,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/jpush/create", post(create_jpush))
         .route("/jpush/save/{id}", post(save_jpush))
         .route("/jpush/delete/{id}", post(delete_jpush))
-        .route(
-            "/jpush/assemble/control/config",
-            get(get_control_config),
-        )
+        .route("/jpush/assemble/control/config", get(get_control_config))
         .route(
             "/jpush/assemble/control/list/control/apps",
             get(list_control_apps),
@@ -103,10 +97,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/jpush_assemble_control/device/unbind/{deviceName}/{deviceType}",
             delete(device_unbind_deviceName_deviceType),
         )
-        .route(
-            "/jpush_assemble_control/message/send",
-            post(message_send),
-        )
+        .route("/jpush_assemble_control/message/send", post(message_send))
         .route(
             "/jpush_assemble_control/message/test/send",
             post(message_test_send),

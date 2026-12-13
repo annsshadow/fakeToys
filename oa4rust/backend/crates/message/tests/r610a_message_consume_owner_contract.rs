@@ -150,13 +150,7 @@ async fn update_single_owner_guard() {
     let pool = fresh_scratch(SCRATCH_SINGLE).await;
     seed(&pool).await;
     let app = router(pool.clone());
-    assert_paths(
-        &app,
-        &pool,
-        "/message/consume/b-xid/type/read",
-        "updated",
-    )
-    .await;
+    assert_paths(&app, &pool, "/message/consume/b-xid/type/read", "updated").await;
     drop_scratch(SCRATCH_SINGLE).await;
 }
 

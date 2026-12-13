@@ -532,10 +532,7 @@ pub fn router() -> Router {
     Router::new()
         .route("/mpweixin/login/code/{code}", get(mpweixin_login))
         .route("/mpweixin/bind/code/{code}", get(mpweixin_bind_code))
-        .route(
-            "/mpweixin/bind/openid/{openid}",
-            get(mpweixin_bind_openid),
-        )
+        .route("/mpweixin/bind/openid/{openid}", get(mpweixin_bind_openid))
         .route(
             "/mpweixin/menu/test/send/to/{person}",
             post(mpweixin_test_send),

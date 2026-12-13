@@ -17,10 +17,7 @@ pub fn build_router(pool: Pool) -> Router {
         .route("/base/openapi/info", get(openapi_info))
         // plan002 U2：契约全集对齐（补齐 5 条）
         .route("/base/cache", post(crate::cache_receive))
-        .route(
-            "/base/cache/config/flush",
-            get(crate::cache_config_flush),
-        )
+        .route("/base/cache/config/flush", get(crate::cache_config_flush))
         .route(
             "/base/cache/commonscript/flush",
             get(crate::cache_commonscript_flush),

@@ -112,10 +112,7 @@ mod tests {
 
         let cases = [
             ("/general/assemble/control/area/w1-area", "w1-area"),
-            (
-                "/general/assemble/control/attendscope/w1-scope",
-                "w1-scope",
-            ),
+            ("/general/assemble/control/attendscope/w1-scope", "w1-scope"),
             ("/general/assemble/control/invoice/get/w1-inv", "w1-inv"),
             ("/general/assemble/control/qrcode/w1-qr", "w1-qr"),
             (

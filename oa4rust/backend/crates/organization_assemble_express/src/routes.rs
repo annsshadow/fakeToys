@@ -163,24 +163,15 @@ pub fn router(pool: Pool) -> axum::Router {
         .route("/role/list/person", post(role_list_person))
         // unitduty（2）
         .route("/unitduty/list/name", post(unitduty_list_name))
-        .route(
-            "/unitduty/list/name/unit",
-            post(unitduty_list_name_unit),
-        )
+        .route("/unitduty/list/name/unit", post(unitduty_list_name_unit))
         // ── U2 收尾新增（98 条）───────────────────────────────────────────
         // person 剩余（27）
-        .route(
-            "/person/list/login/after",
-            post(person_list_login_after),
-        )
+        .route("/person/list/login/after", post(person_list_login_after))
         .route(
             "/person/list/login/after/object",
             post(person_list_login_after_object),
         )
-        .route(
-            "/person/list/login/recent",
-            post(person_list_login_recent),
-        )
+        .route("/person/list/login/recent", post(person_list_login_recent))
         .route(
             "/person/list/login/recent/object",
             post(person_list_login_recent_object),
@@ -190,10 +181,7 @@ pub fn router(pool: Pool) -> axum::Router {
             post(person_list_pair_identity),
         )
         .route("/person/detail/{flag}", post(person_detail_flag))
-        .route(
-            "/person/list/group/object",
-            post(person_list_group_object),
-        )
+        .route("/person/list/group/object", post(person_list_group_object))
         .route(
             "/person/list/identity/object",
             post(person_list_identity_object),
@@ -238,10 +226,7 @@ pub fn router(pool: Pool) -> axum::Router {
             "/person/list/person/sup/nested/object",
             post(person_list_person_sup_nested_object),
         )
-        .route(
-            "/person/list/role/object",
-            post(person_list_role_object),
-        )
+        .route("/person/list/role/object", post(person_list_role_object))
         .route(
             "/person/list/unit/sub/direct",
             post(person_list_unit_sub_direct),
@@ -311,10 +296,7 @@ pub fn router(pool: Pool) -> axum::Router {
             post(unit_list_level_name_object),
         )
         .route("/unit/list/person", post(unit_list_person))
-        .route(
-            "/unit/list/person/object",
-            post(unit_list_person_object),
-        )
+        .route("/unit/list/person/object", post(unit_list_person_object))
         .route(
             "/unit/list/person/sup/nested",
             post(unit_list_person_sup_nested),
@@ -323,10 +305,7 @@ pub fn router(pool: Pool) -> axum::Router {
             "/unit/list/person/sup/nested/object",
             post(unit_list_person_sup_nested_object),
         )
-        .route(
-            "/unit/list/unitattribute",
-            post(unit_list_unitattribute),
-        )
+        .route("/unit/list/unitattribute", post(unit_list_unitattribute))
         .route(
             "/unit/list/unitattribute/object",
             post(unit_list_unitattribute_object),
@@ -357,10 +336,7 @@ pub fn router(pool: Pool) -> axum::Router {
             "/unit/check/unit/has/identity",
             post(unit_check_unit_has_identity),
         )
-        .route(
-            "/unit/check/unit/has/unit",
-            post(unit_check_unit_has_unit),
-        )
+        .route("/unit/check/unit/has/unit", post(unit_check_unit_has_unit))
         .route("/unit/check/{id}", get(unit_check_id))
         .route("/unit/list/types", post(unit_list_types))
         .route("/unit/list/types/object", post(unit_list_types_object))
@@ -436,10 +412,7 @@ pub fn router(pool: Pool) -> axum::Router {
             "/group/list/group/sup/nested/object",
             post(group_list_group_sup_nested_object),
         )
-        .route(
-            "/group/list/person/object",
-            post(group_list_person_object),
-        )
+        .route("/group/list/person/object", post(group_list_person_object))
         .route("/group/list/identity", post(group_list_identity))
         .route(
             "/group/list/identity/object",
@@ -448,10 +421,7 @@ pub fn router(pool: Pool) -> axum::Router {
         .route("/group/list/group/tree", post(group_list_group_tree))
         // role 剩余（2）
         .route("/role/list/object", post(role_list_object))
-        .route(
-            "/role/list/person/object",
-            post(role_list_person_object),
-        )
+        .route("/role/list/person/object", post(role_list_person_object))
         // unitduty 剩余（5）
         .route(
             "/unitduty/list/identity/unit/name",
@@ -507,10 +477,7 @@ pub fn router(pool: Pool) -> axum::Router {
             "/unitattribute/list/unit/object",
             post(unitattr_list_unit_object),
         )
-        .route(
-            "/unitattribute/set/unit/name",
-            post(unitattr_set_unit_name),
-        )
+        .route("/unitattribute/set/unit/name", post(unitattr_set_unit_name))
         .route(
             "/unitattribute/append/unit/name",
             post(unitattr_append_unit_name),

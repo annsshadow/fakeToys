@@ -41,9 +41,7 @@ use shared::{
 const U4_MAX_LIST: i64 = 200;
 
 /// 会话门：未登录 → 401。
-pub(crate) fn u4_require_session(
-    session: Option<Extension<Session>>,
-) -> Result<Session, AppError> {
+pub(crate) fn u4_require_session(session: Option<Extension<Session>>) -> Result<Session, AppError> {
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
 }
 

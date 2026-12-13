@@ -138,10 +138,7 @@ async fn r6_routes_reject_anonymous_writes() {
     let cases: Vec<(&str, Request<Body>)> = vec![
         (
             "excel_upload",
-            json(
-                "/general/assemble/control/excel/upload",
-                r#"{"name":"e"}"#,
-            ),
+            json("/general/assemble/control/excel/upload", r#"{"name":"e"}"#),
         ),
         (
             "excel_upload_with_url",

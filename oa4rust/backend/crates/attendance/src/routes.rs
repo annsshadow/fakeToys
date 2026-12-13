@@ -18,15 +18,9 @@ pub fn attendance_router(pool: Pool) -> Router {
             "/attendance/statistical/cycle/list/all",
             get(crate::list_statistical_cycles),
         )
-        .route(
-            "/attendance/record/list",
-            get(crate::list_check_in_records),
-        )
+        .route("/attendance/record/list", get(crate::list_check_in_records))
         .route("/attendance/rule/list", get(crate::list_schedule_rules))
-        .route(
-            "/attendance/appeal/list",
-            get(crate::list_appeal_records),
-        )
+        .route("/attendance/appeal/list", get(crate::list_appeal_records))
         .route("/attendance/appeal/submit", post(crate::submit_appeal))
         .route("/attendance/appeal/audit", post(crate::audit_appeal))
         .route(

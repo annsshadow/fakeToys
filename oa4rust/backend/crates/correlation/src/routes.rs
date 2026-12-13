@@ -13,10 +13,7 @@ pub fn correlation_router(pool: Pool) -> Router {
             "/correlation/type/processplatform/list",
             get(list_process_platform_correlations),
         )
-        .route(
-            "/correlation/type/cms/readable",
-            get(check_cms_readable),
-        )
+        .route("/correlation/type/cms/readable", get(check_cms_readable))
         .layer(Extension(pool))
 }
 

@@ -1461,7 +1461,11 @@ pub async fn attendancedetail_filter_list(
     let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
-    let month = query.get("month").map(|m| m.trim()).unwrap_or("").to_string();
+    let month = query
+        .get("month")
+        .map(|m| m.trim())
+        .unwrap_or("")
+        .to_string();
     let page = query
         .get("page")
         .and_then(|v| v.trim().parse::<i64>().ok())
@@ -1499,7 +1503,10 @@ pub async fn attendancedetail_filter_list(
     // t168：先把本页 person_id 批量解析成姓名（一次或两次 ANY 查询，不逐行查库）。
     let person_ids: Vec<String> = rows
         .iter()
-        .map(|row| row.get::<_, Option<String>>("person_id").unwrap_or_default())
+        .map(|row| {
+            row.get::<_, Option<String>>("person_id")
+                .unwrap_or_default()
+        })
         .collect();
     let names = resolve_person_names(&client, &person_ids).await?;
 
@@ -1508,7 +1515,9 @@ pub async fn attendancedetail_filter_list(
     let mut user_ids: Vec<String> = Vec::new();
     let mut dates: Vec<String> = Vec::new();
     for row in rows.iter() {
-        let pid = row.get::<_, Option<String>>("person_id").unwrap_or_default();
+        let pid = row
+            .get::<_, Option<String>>("person_id")
+            .unwrap_or_default();
         let day = row.get::<_, Option<String>>("date").unwrap_or_default();
         if !pid.is_empty() && !user_ids.contains(&pid) {
             user_ids.push(pid);
@@ -1532,11 +1541,14 @@ pub async fn attendancedetail_filter_list(
         for rec in rec_rows.iter() {
             let key = (
                 rec.get::<_, Option<String>>("user_id").unwrap_or_default(),
-                rec.get::<_, Option<String>>("record_date_string").unwrap_or_default(),
+                rec.get::<_, Option<String>>("record_date_string")
+                    .unwrap_or_default(),
             );
             checkins.entry(key).or_default().push((
-                rec.get::<_, Option<String>>("check_in_type").unwrap_or_default(),
-                rec.get::<_, Option<String>>("create_time").unwrap_or_default(),
+                rec.get::<_, Option<String>>("check_in_type")
+                    .unwrap_or_default(),
+                rec.get::<_, Option<String>>("create_time")
+                    .unwrap_or_default(),
             ));
         }
     }
@@ -1544,7 +1556,9 @@ pub async fn attendancedetail_filter_list(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            let person_id = row.get::<_, Option<String>>("person_id").unwrap_or_default();
+            let person_id = row
+                .get::<_, Option<String>>("person_id")
+                .unwrap_or_default();
             let day = row.get::<_, Option<String>>("date").unwrap_or_default();
             let mut check_in_time = String::new();
             let mut check_out_time = String::new();
@@ -5971,7 +5985,6 @@ pub async fn v2_group_refresh_participate(
         return Ok(Json(ActionResult::error("attendance group not found")));
     }
 
-
     // ── 真实重算参与人名单 ────────────────────────────────────────────
     // 旧实现只 UPDATE update_time 就回 participateRefreshed=true，名单一字未变，
     // H5 打卡永远命中不到考勤组。现在：unit_list（参与单位）→ x_org_person 名册
@@ -5986,8 +5999,10 @@ pub async fn v2_group_refresh_participate(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let (unit_list, current_list) = match cfg {
         Some(row) => (
-            row.get::<_, Option<String>>("unit_list").unwrap_or_default(),
-            row.get::<_, Option<String>>("participate_list").unwrap_or_default(),
+            row.get::<_, Option<String>>("unit_list")
+                .unwrap_or_default(),
+            row.get::<_, Option<String>>("participate_list")
+                .unwrap_or_default(),
         ),
         None => (String::new(), String::new()),
     };
@@ -6059,7 +6074,10 @@ pub async fn v2_group_refresh_participate(
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        let valid: Vec<String> = rows.iter().map(|r| r.get::<_, String>("unique_id")).collect();
+        let valid: Vec<String> = rows
+            .iter()
+            .map(|r| r.get::<_, String>("unique_id"))
+            .collect();
         for e in existing {
             if valid.contains(&e) && !merged.contains(&e) {
                 merged.push(e);
@@ -6255,9 +6273,13 @@ pub async fn v2_group_update(
     } else {
         None
     };
-    let check_type = payload.get("checkType").map(|_| json_str(&payload, "checkType"));
+    let check_type = payload
+        .get("checkType")
+        .map(|_| json_str(&payload, "checkType"));
     let top_unit = json_opt_str(&payload, "topUnit");
-    let unit_list = payload.get("unitList").map(|_| json_join(&payload, "unitList"));
+    let unit_list = payload
+        .get("unitList")
+        .map(|_| json_join(&payload, "unitList"));
     let shift_id = json_opt_str(&payload, "shiftId");
     let participate_list = payload
         .get("participateList")
@@ -6268,10 +6290,15 @@ pub async fn v2_group_update(
     let work_place_id_list = payload
         .get("workPlaceIdList")
         .map(|_| json_join(&payload, "workPlaceIdList"));
-    let work_date_list = payload.get("workDateList").map(|_| json_str(&payload, "workDateList"));
+    let work_date_list = payload
+        .get("workDateList")
+        .map(|_| json_str(&payload, "workDateList"));
     let start_date = json_opt_str(&payload, "startDate");
     let end_date = json_opt_str(&payload, "endDate");
-    let status = payload.get("status").and_then(|v| v.as_i64()).map(|v| v as i32);
+    let status = payload
+        .get("status")
+        .and_then(|v| v.as_i64())
+        .map(|v| v as i32);
 
     let client = shared::db::acquire(&pool).await?;
     let n = client

@@ -30,7 +30,10 @@ mod tests {
 
     #[test]
     fn activity_name_none_on_missing_or_bad_definition() {
-        assert_eq!(crate::resolve_activity_name_from_definition(None, "a1"), None);
+        assert_eq!(
+            crate::resolve_activity_name_from_definition(None, "a1"),
+            None
+        );
         assert_eq!(
             crate::resolve_activity_name_from_definition(Some("not-json"), "a1"),
             None
@@ -46,17 +49,36 @@ mod tests {
     fn get_process_tasks_projection_has_task_status_without_limit() {
         let src = include_str!("lib.rs");
         let marker = "let task_list: Vec<Value> = tasks";
-        let start = src.find(marker).expect("get_process task_list projection missing");
-        let query_start = src[..start].rfind("let tasks = client").expect("get_process tasks query missing");
+        let start = src
+            .find(marker)
+            .expect("get_process task_list projection missing");
+        let query_start = src[..start]
+            .rfind("let tasks = client")
+            .expect("get_process tasks query missing");
         let block = &src[query_start..start];
-        assert!(block.contains("FROM x_task WHERE work = $1"), "tasks must be queried by exact work id");
-        assert!(!block.contains("LIMIT"), "get_process tasks query must not truncate early tasks");
-        assert!(block.contains("task_status"), "tasks query must select task_status for urge ranking");
+        assert!(
+            block.contains("FROM x_task WHERE work = $1"),
+            "tasks must be queried by exact work id"
+        );
+        assert!(
+            !block.contains("LIMIT"),
+            "get_process tasks query must not truncate early tasks"
+        );
+        assert!(
+            block.contains("task_status"),
+            "tasks query must select task_status for urge ranking"
+        );
         let tail = &src[start..];
         let end = tail.find(".collect();").expect("task_list collect missing");
         let projection = &tail[..end];
-        assert!(projection.contains("\"taskStatus\""), "task projection must expose taskStatus");
-        assert!(projection.contains("row.get::<_, Option<String>>(\"task_status\")"), "taskStatus must read real task_status");
+        assert!(
+            projection.contains("\"taskStatus\""),
+            "task projection must expose taskStatus"
+        );
+        assert!(
+            projection.contains("row.get::<_, Option<String>>(\"task_status\")"),
+            "taskStatus must read real task_status"
+        );
     }
 
     // ---- 静态门禁：7 处生产 INSERT 全写 application_name ----
@@ -149,7 +171,10 @@ mod tests {
 
         // application 为空 → 经 process → 定义 name 兜底
         let via_process = crate::resolve_application_name(&c, &work_id).await.unwrap();
-        assert_eq!(via_process.as_deref(), Some(format!("{tag}-proc-name").as_str()));
+        assert_eq!(
+            via_process.as_deref(),
+            Some(format!("{tag}-proc-name").as_str())
+        );
 
         // application 非空 → 优先直取
         c.execute(
@@ -159,13 +184,22 @@ mod tests {
         .await
         .unwrap();
         let via_column = crate::resolve_application_name(&c, &work_id).await.unwrap();
-        assert_eq!(via_column.as_deref(), Some(format!("{tag}-app-name").as_str()));
+        assert_eq!(
+            via_column.as_deref(),
+            Some(format!("{tag}-app-name").as_str())
+        );
 
         // 不存在的 work → None，不伪造
-        let missing = crate::resolve_application_name(&c, &format!("{tag}-none")).await.unwrap();
+        let missing = crate::resolve_application_name(&c, &format!("{tag}-none"))
+            .await
+            .unwrap();
         assert_eq!(missing, None);
 
-        c.execute("DELETE FROM x_work WHERE id = $1", &[&work_id]).await.unwrap();
-        c.execute("DELETE FROM x_process_definition WHERE id = $1", &[&def_id]).await.unwrap();
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_process_definition WHERE id = $1", &[&def_id])
+            .await
+            .unwrap();
     }
 }

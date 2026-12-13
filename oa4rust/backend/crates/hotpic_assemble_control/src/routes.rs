@@ -17,18 +17,9 @@ use crate::{
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     Router::new()
-        .route(
-            "/hotpic_assemble_control/list/hotpics",
-            get(list_hotpics),
-        )
-        .route(
-            "/hotpic_assemble_control/get/hotpic/{id}",
-            get(get_hotpic),
-        )
-        .route(
-            "/hotpic_assemble_control/create/hotpic",
-            get(create_hotpic),
-        )
+        .route("/hotpic_assemble_control/list/hotpics", get(list_hotpics))
+        .route("/hotpic_assemble_control/get/hotpic/{id}", get(get_hotpic))
+        .route("/hotpic_assemble_control/create/hotpic", get(create_hotpic))
         .route(
             "/hotpic_assemble_control/get/control/config",
             get(get_control_config),
@@ -68,10 +59,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
         .route("/hotpic/list/hotpics", get(list_hotpics))
         .route("/hotpic/get/hotpic/{id}", get(get_hotpic))
         .route("/hotpic/create/hotpic", post(create_hotpic))
-        .route(
-            "/hotpic/assemble/control/config",
-            get(get_control_config),
-        )
+        .route("/hotpic/assemble/control/config", get(get_control_config))
         .route(
             "/hotpic/assemble/control/list/control/panels",
             get(list_control_panels),
@@ -133,10 +121,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
             "/hotpic/assemble/control/cipher/hotpic/filter/list/page/{page}/count/{count}",
             put(cipher_hotpic_filter_list_page_page_count_count),
         )
-        .route(
-            "/hotpic/assemble/control/user/hotpic",
-            post(create_hotpic),
-        )
+        .route("/hotpic/assemble/control/user/hotpic", post(create_hotpic))
         .route(
             "/hotpic/assemble/control/user/hotpic/filter/list/page/{page}/count/{count}",
             put(user_hotpic_filter_list_page_page_count_count),

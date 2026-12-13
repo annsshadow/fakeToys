@@ -252,7 +252,9 @@ mod tests_u2 {
             "本人 work 的 terminate 必须可见: {own_term_ids:?}"
         );
         assert!(
-            !own_term_ids.iter().any(|id| id.starts_with("t107-rec-other")),
+            !own_term_ids
+                .iter()
+                .any(|id| id.starts_with("t107-rec-other")),
             "terminate 不得出现他人 work 的记录: {own_term_ids:?}"
         );
         expect_forbidden(
@@ -565,7 +567,10 @@ mod tests_u2 {
             let row = projection_row(&pool, task_id).await;
             assert_eq!(row.0, task_id, "work_complete 必须给 {task_id} 补已办投影");
             assert_eq!(row.1, T113_OWNER, "{task_id} 的 xperson 必须是任务负责人");
-            assert_eq!(row.2, T113_OWNER, "{task_id} 的 xcreatorPerson 必须是操作人");
+            assert_eq!(
+                row.2, T113_OWNER,
+                "{task_id} 的 xcreatorPerson 必须是操作人"
+            );
             assert_eq!(
                 row.3, T113_PROC_NAME,
                 "{task_id} 的 xprocessName 必须是可读名"
@@ -583,7 +588,10 @@ mod tests_u2 {
             axum::extract::Path(T113_WORK_B.to_string()),
         )
         .await;
-        assert!(again.is_err(), "重复 work_complete 必须失败，不得静默重插投影");
+        assert!(
+            again.is_err(),
+            "重复 work_complete 必须失败，不得静默重插投影"
+        );
         assert_eq!(
             projection_count(&pool, T113_WORK_B).await,
             2,
@@ -647,7 +655,10 @@ mod tests_u2 {
             let application_name: String = r
                 .get::<_, Option<String>>("xapplicationName")
                 .unwrap_or_default();
-            assert_ne!(process_name, process, "xprocessName 不得回退成裸 xprocess id");
+            assert_ne!(
+                process_name, process,
+                "xprocessName 不得回退成裸 xprocess id"
+            );
             assert!(!process_name.trim().is_empty(), "xprocessName 必须是可读名");
             // xapplication 列本身就是「应用名」（create_process 原样写 category），
             // 不是 id，所以这里只断言名称非空且与解析结果一致，不做 ne 断言。
@@ -696,12 +707,18 @@ mod tests_u2 {
 
     async fn cleanup_t144(pool: &Pool) {
         let c = pool.get().await.unwrap();
-        c.execute("DELETE FROM x_task WHERE work LIKE 't144-%' OR id LIKE 't144-%'", &[])
-            .await
-            .unwrap();
-        c.execute("DELETE FROM x_process_transition WHERE id LIKE 't144-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE work LIKE 't144-%' OR id LIKE 't144-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_process_transition WHERE id LIKE 't144-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM x_work WHERE id LIKE 't144-%'", &[])
             .await
             .unwrap();
@@ -936,7 +953,11 @@ mod tests_u2 {
         .await
         .expect("admin 触发并行网关 fork 必须成功");
         let forked_ids = str_array_t144(&forked);
-        assert_eq!(forked_ids.len(), 2, "该网关实例有两条 transition: {forked_ids:?}");
+        assert_eq!(
+            forked_ids.len(),
+            2,
+            "该网关实例有两条 transition: {forked_ids:?}"
+        );
         let mut owner_forked = 0;
         let mut admin_forked = 0;
         for id in &forked_ids {
@@ -972,7 +993,7 @@ mod tests_u2 {
 
         cleanup_t144(&pool).await;
     }
-// ──────────────────────────────────────────────────────────────────────────────
+    // ──────────────────────────────────────────────────────────────────────────────
     // t148：催办不进流转记录 —— task/{id}/urge 写 x_record 只落 task_id、creator 硬编码 system
     // ──────────────────────────────────────────────────────────────────────────────
     // 缺陷（真机）：task_id_urge 在事务里 UPDATE x_task.task_status='urged' 后，插
@@ -1003,15 +1024,21 @@ mod tests_u2 {
         )
         .await
         .unwrap();
-        c.execute("DELETE FROM x_task WHERE id LIKE 't148-%' OR work LIKE 't148-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE id LIKE 't148-%' OR work LIKE 't148-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM x_work WHERE id LIKE 't148-%'", &[])
             .await
             .unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T148_OWNER])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&T148_OWNER],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM auth_person WHERE id = $1", &[&T148_OWNER])
             .await
             .unwrap();
@@ -1040,10 +1067,7 @@ mod tests_u2 {
     }
 
     /// 某条催办记录的三元组：(work_id, creator, content)；work_id 为 NULL 时给 None。
-    async fn urge_record_t148(
-        pool: &Pool,
-        task_id: &str,
-    ) -> (Option<String>, String, String) {
+    async fn urge_record_t148(pool: &Pool, task_id: &str) -> (Option<String>, String, String) {
         let c = pool.get().await.unwrap();
         let rows = c
             .query(
@@ -1191,21 +1215,33 @@ mod tests_u2 {
     async fn cleanup_t157(pool: &Pool, prefix: &str, owner: &str) {
         let c = pool.get().await.unwrap();
         let like = format!("{prefix}%");
-        c.execute("DELETE FROM x_record WHERE task_id LIKE $1 OR work_id LIKE $1", &[&like])
-            .await
-            .unwrap();
-        c.execute("DELETE FROM x_task WHERE id LIKE $1 OR work LIKE $1", &[&like])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_record WHERE task_id LIKE $1 OR work_id LIKE $1",
+            &[&like],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE id LIKE $1 OR work LIKE $1",
+            &[&like],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM x_work WHERE id LIKE $1", &[&like])
             .await
             .unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&owner.to_string()])
-            .await
-            .unwrap();
-        c.execute("DELETE FROM auth_person WHERE id = $1", &[&owner.to_string()])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&owner.to_string()],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person WHERE id = $1",
+            &[&owner.to_string()],
+        )
+        .await
+        .unwrap();
     }
 
     async fn seed_t157(pool: &Pool, work: &str, owner: &str, tasks: &[(&str, &str)]) {
@@ -1236,19 +1272,25 @@ mod tests_u2 {
 
     async fn task_status_t157(pool: &Pool, task_id: &str) -> String {
         let c = pool.get().await.unwrap();
-        c.query_one("SELECT task_status FROM x_task WHERE id = $1", &[&task_id.to_string()])
-            .await
-            .unwrap()
-            .get::<_, Option<String>>("task_status")
-            .unwrap_or_default()
+        c.query_one(
+            "SELECT task_status FROM x_task WHERE id = $1",
+            &[&task_id.to_string()],
+        )
+        .await
+        .unwrap()
+        .get::<_, Option<String>>("task_status")
+        .unwrap_or_default()
     }
 
     async fn record_rows_t157(pool: &Pool, task_id: &str) -> i64 {
         let c = pool.get().await.unwrap();
-        c.query_one("SELECT COUNT(*) AS n FROM x_record WHERE task_id = $1", &[&task_id.to_string()])
-            .await
-            .unwrap()
-            .get::<_, i64>("n")
+        c.query_one(
+            "SELECT COUNT(*) AS n FROM x_record WHERE task_id = $1",
+            &[&task_id.to_string()],
+        )
+        .await
+        .unwrap()
+        .get::<_, i64>("n")
     }
 
     async fn todo_predicate_hits_t157(pool: &Pool, task_id: &str) -> i64 {
@@ -1342,7 +1384,13 @@ mod tests_u2 {
         }
         let pool = shared::testing::test_pool();
         cleanup_t157(&pool, "t157-b-", T157_B_OWNER).await;
-        seed_t157(&pool, T157_B_WORK, T157_B_OWNER, &[(T157_B_DONE, "completed")]).await;
+        seed_t157(
+            &pool,
+            T157_B_WORK,
+            T157_B_OWNER,
+            &[(T157_B_DONE, "completed")],
+        )
+        .await;
 
         match crate::task_id_urge(
             Extension(pool.clone()),
@@ -1353,7 +1401,10 @@ mod tests_u2 {
         {
             Err(AppError::BadRequest(msg)) => {
                 assert!(msg.contains("已完成"), "中文提示应带当前状态，实得：{msg}");
-                assert!(msg.contains("无需催办"), "中文提示应说明无需催办，实得：{msg}");
+                assert!(
+                    msg.contains("无需催办"),
+                    "中文提示应说明无需催办，实得：{msg}"
+                );
             }
             Err(other) => panic!("已完成任务催办应返回 BadRequest，实得错误 {other:?}"),
             Ok(_) => panic!("已完成任务催办必须被拒绝，实得成功"),
@@ -1409,9 +1460,12 @@ mod tests_u2 {
         c.execute("DELETE FROM x_work WHERE id LIKE 't165-%'", &[])
             .await
             .unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T165_OWNER])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&T165_OWNER],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM auth_person WHERE id = $1", &[&T165_OWNER])
             .await
             .unwrap();
@@ -1575,12 +1629,23 @@ mod tests_u2 {
         ] {
             let got = field_t165(&full, key)
                 .and_then(|v| v.as_str())
-                .unwrap_or_else(|| panic!("{key} 必须是字符串且存在，实得 {:?}", field_t165(&full, key)));
-            assert_eq!(got, want, "{key} 的取值必须逐字不变（R51/R526/R532 按这些键读）");
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{key} 必须是字符串且存在，实得 {:?}",
+                        field_t165(&full, key)
+                    )
+                });
+            assert_eq!(
+                got, want,
+                "{key} 的取值必须逐字不变（R51/R526/R532 按这些键读）"
+            );
         }
         for key in ["start_time", "end_time", "due_time"] {
             let v = field_t165(&full, key).unwrap_or_else(|| panic!("{key} 必须是字符串且存在"));
-            assert!(v.is_string(), "{key} 必须是字符串（row_to_json 时间口径），实得 {v}");
+            assert!(
+                v.is_string(),
+                "{key} 必须是字符串（row_to_json 时间口径），实得 {v}"
+            );
         }
 
         // ── ④ 无 x_data 行 → 空对象（不是 null）──
@@ -1597,7 +1662,10 @@ mod tests_u2 {
             json!({}),
             "该 work 没有 x_data 行时 formData 必须是空对象"
         );
-        assert!(bare_form.is_object(), "缺数据时 formData 仍必须是对象，不能是 null");
+        assert!(
+            bare_form.is_object(),
+            "缺数据时 formData 仍必须是对象，不能是 null"
+        );
 
         // ── ⑤ work 为空串 → 空对象，且不拼非法 SQL、不 panic ──
         let no_work = crate::task_id(
@@ -1658,9 +1726,12 @@ mod tests_u2 {
         c.execute("DELETE FROM x_work WHERE id LIKE 't177-%'", &[])
             .await
             .unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&T177_OWNER])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&T177_OWNER],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM auth_person WHERE id = $1", &[&T177_OWNER])
             .await
             .unwrap();
@@ -1955,4 +2026,3 @@ mod tests_u2 {
         cleanup_t178(&pool).await;
     }
 }
-

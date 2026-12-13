@@ -307,8 +307,7 @@ mod tests {
         }
         let request = builder
             .body(
-                body
-                    .map(|b| Body::from(serde_json::to_vec(&b).unwrap()))
+                body.map(|b| Body::from(serde_json::to_vec(&b).unwrap()))
                     .unwrap_or_else(Body::empty),
             )
             .unwrap();
@@ -317,7 +316,10 @@ mod tests {
         let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024)
             .await
             .unwrap();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
     }
 
     async fn cleanup(client: &deadpool_postgres::Client) {
@@ -340,8 +342,20 @@ mod tests {
         let pool = shared::testing::test_pool();
         let client = pool.get().await.expect("test db");
         cleanup(&client).await;
-        shared::testing::upsert_fixture_person(&client, "t145-admin-pid", "t145-admin-uid", "t145 管理员").await;
-        shared::testing::upsert_fixture_person(&client, "t145-plain-pid", "t145-plain-uid", "t145 普通用户").await;
+        shared::testing::upsert_fixture_person(
+            &client,
+            "t145-admin-pid",
+            "t145-admin-uid",
+            "t145 管理员",
+        )
+        .await;
+        shared::testing::upsert_fixture_person(
+            &client,
+            "t145-plain-pid",
+            "t145-plain-uid",
+            "t145 普通用户",
+        )
+        .await;
         client
             .execute(
                 "INSERT INTO auth_role (id, name) VALUES ('t145-admin-role', 'admin') ON CONFLICT (id) DO NOTHING",
@@ -361,7 +375,13 @@ mod tests {
         let body = json!({ "title": "t145-公告-门禁", "content": "t145 公告正文" });
 
         // 匿名：无会话 → 401
-        let (status, _) = send(crate::router(pool.clone()), "POST", create_uri, Some(body.clone())).await;
+        let (status, _) = send(
+            crate::router(pool.clone()),
+            "POST",
+            create_uri,
+            Some(body.clone()),
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名发布公告必须 401");
 
         // 非 admin → 403
@@ -373,7 +393,10 @@ mod tests {
         let admin = crate::router(pool.clone()).layer(Extension(admin_session()));
         let (status, payload) = send(admin.clone(), "POST", create_uri, Some(body.clone())).await;
         assert_eq!(status, StatusCode::OK, "管理员发布公告应成功: {payload}");
-        let id = payload["data"]["id"].as_str().expect("create 必须返回新行 id").to_string();
+        let id = payload["data"]["id"]
+            .as_str()
+            .expect("create 必须返回新行 id")
+            .to_string();
         let row = client
             .query_opt(
                 "SELECT creator, title FROM x_ai_ann WHERE id = $1 AND deleted_at IS NULL",
@@ -394,7 +417,10 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "管理员删除公告应成功: {payload}");
         assert_eq!(payload["data"]["deleted"], json!(true));
         let still_live: bool = client
-            .query_one("SELECT deleted_at IS NOT NULL AS del FROM x_ai_ann WHERE id = $1", &[&id])
+            .query_one(
+                "SELECT deleted_at IS NOT NULL AS del FROM x_ai_ann WHERE id = $1",
+                &[&id],
+            )
             .await
             .unwrap()
             .get("del");
@@ -403,7 +429,11 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         let ids: Vec<String> = list["data"]
             .as_array()
-            .map(|rows| rows.iter().filter_map(|r| r["id"].as_str().map(str::to_string)).collect())
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|r| r["id"].as_str().map(str::to_string))
+                    .collect()
+            })
             .unwrap_or_default();
         assert!(!ids.contains(&id), "ann_list 不得返回已删公告");
         cleanup(&client).await;
@@ -414,7 +444,9 @@ mod tests {
     #[tokio::test]
     async fn t196_ann_update_writes_and_rejects_empty_title_real_db() {
         if !shared::testing::is_db_available().await {
-            eprintln!("skip t196_ann_update_writes_and_rejects_empty_title_real_db: DATABASE_URL 不可达");
+            eprintln!(
+                "skip t196_ann_update_writes_and_rejects_empty_title_real_db: DATABASE_URL 不可达"
+            );
             return;
         }
         let pool = shared::testing::test_pool();
@@ -427,8 +459,20 @@ mod tests {
         ] {
             let _ = client.execute(sql, &[]).await;
         }
-        shared::testing::upsert_fixture_person(&client, "t196-admin-pid", "t196-admin-uid", "t196 管理员").await;
-        shared::testing::upsert_fixture_person(&client, "t196-plain-pid", "t196-plain-uid", "t196 普通用户").await;
+        shared::testing::upsert_fixture_person(
+            &client,
+            "t196-admin-pid",
+            "t196-admin-uid",
+            "t196 管理员",
+        )
+        .await;
+        shared::testing::upsert_fixture_person(
+            &client,
+            "t196-plain-pid",
+            "t196-plain-uid",
+            "t196 普通用户",
+        )
+        .await;
         client
             .execute(
                 "INSERT INTO auth_role (id, name) VALUES ('t196-admin-role', 'admin') ON CONFLICT (id) DO NOTHING",
@@ -475,7 +519,10 @@ mod tests {
         .await;
         assert_eq!(status, StatusCode::OK, "管理员编辑公告应成功: {payload}");
         for key in ["id", "title", "content", "update_time"] {
-            assert!(payload["data"].get(key).is_some(), "data 必须含 {key}: {payload}");
+            assert!(
+                payload["data"].get(key).is_some(),
+                "data 必须含 {key}: {payload}"
+            );
         }
         assert_eq!(payload["data"]["title"], json!("t196-新标题"));
         let client = pool.get().await.expect("test db");
@@ -504,10 +551,17 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{payload}");
         let client = pool.get().await.expect("test db");
         let row = client
-            .query_one("SELECT title, content FROM x_ai_ann WHERE id = 't196-ann-1'", &[])
+            .query_one(
+                "SELECT title, content FROM x_ai_ann WHERE id = 't196-ann-1'",
+                &[],
+            )
             .await
             .unwrap();
-        assert_eq!(row.get::<_, String>("title"), "t196-新标题", "只传 content 时 title 不得变");
+        assert_eq!(
+            row.get::<_, String>("title"),
+            "t196-新标题",
+            "只传 content 时 title 不得变"
+        );
         assert_eq!(row.get::<_, String>("content"), "t196 只改正文");
         drop(client);
 
@@ -522,7 +576,10 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST, "空标题必须 400: {payload}");
         let client = pool.get().await.expect("test db");
         let row = client
-            .query_one("SELECT title, content FROM x_ai_ann WHERE id = 't196-ann-1'", &[])
+            .query_one(
+                "SELECT title, content FROM x_ai_ann WHERE id = 't196-ann-1'",
+                &[],
+            )
             .await
             .unwrap();
         assert_eq!(row.get::<_, String>("title"), "t196-新标题");
@@ -537,7 +594,11 @@ mod tests {
             Some(json!({ "id": "t196-missing", "title": "t196 不存在" })),
         )
         .await;
-        assert_eq!(status, StatusCode::NOT_FOUND, "不存在 id 必须 404: {payload}");
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "不存在 id 必须 404: {payload}"
+        );
 
         // e) 软删行不可改。
         let (status, payload) = send(
@@ -592,7 +653,6 @@ mod tests {
         }
     }
 }
-
 
 /// PostgreSQL full-text document search that preserves the endpoint's
 /// historical empty-list fallback when the database query is unavailable.
@@ -715,11 +775,21 @@ pub async fn ann_create(
     if !shared::middleware::is_admin(&pool, &sess.person_unique).await {
         return Err(AppError::Forbidden);
     }
-    let title = body.0.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let title = body
+        .0
+        .get("title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
     if title.is_empty() {
         return Err(AppError::BadRequest("公告标题不能为空".to_string()));
     }
-    let content = body.0.get("content").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let content = body
+        .0
+        .get("content")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_one(
@@ -780,7 +850,12 @@ pub async fn ann_update(
     if !shared::middleware::is_admin(&pool, &sess.person_unique).await {
         return Err(AppError::Forbidden);
     }
-    let id = body.0.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let id = body
+        .0
+        .get("id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
     if id.is_empty() {
         return Err(AppError::BadRequest("公告 ID 不能为空".to_string()));
     }
@@ -831,7 +906,10 @@ pub async fn ann_update(
             ),
             (
                 "update_time".to_string(),
-                Value::String(row.get::<_, Option<String>>("update_time").unwrap_or_default()),
+                Value::String(
+                    row.get::<_, Option<String>>("update_time")
+                        .unwrap_or_default(),
+                ),
             ),
         ]),
     ))))

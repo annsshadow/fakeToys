@@ -158,11 +158,7 @@ mod u2_tests {
         );
         // 静态段 delete 优先于 {id} 参数段
         assert_eq!(
-            status_of(
-                "GET",
-                "/attendance/assemble/control/v2/shift/delete/abc"
-            )
-            .await,
+            status_of("GET", "/attendance/assemble/control/v2/shift/delete/abc").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
     }
@@ -176,11 +172,7 @@ mod u2_tests {
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
-            status_of(
-                "GET",
-                "/attendance/assemble/control/v2/leave/delete/l-1"
-            )
-            .await,
+            status_of("GET", "/attendance/assemble/control/v2/leave/delete/l-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(
@@ -877,9 +869,12 @@ mod u2_tests {
         }
 
         // 先清后插：本用例可重复执行
-        c.execute("DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for pid in [&owner, &other, &admin] {
             c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
                 .await
@@ -1017,7 +1012,12 @@ mod u2_tests {
         .await
         .expect("本人 docId 读必须成功");
         assert_eq!(
-            own_doc.0.data.as_ref().and_then(|d| d.get("id")).and_then(|v| v.as_str()),
+            own_doc
+                .0
+                .data
+                .as_ref()
+                .and_then(|d| d.get("id"))
+                .and_then(|v| v.as_str()),
             Some("t105-owner-1")
         );
         let other_doc = crate::selfholidaysimple_docId_docId(
@@ -1028,7 +1028,10 @@ mod u2_tests {
         .await
         .expect("他人 docId 读走错误信封而不是 500");
         assert_eq!(other_doc.0.r#type.as_deref(), Some("error"));
-        assert_eq!(other_doc.0.message.as_deref(), Some("self holiday not found"));
+        assert_eq!(
+            other_doc.0.message.as_deref(),
+            Some("self holiday not found")
+        );
         assert!(other_doc.0.data.is_none());
         let anon_doc = match crate::selfholidaysimple_docId_docId(
             Extension(pool.clone()),
@@ -1069,9 +1072,12 @@ mod u2_tests {
         assert_eq!(adm_doc.0.message.as_deref(), Some("self holiday not found"));
 
         // 清理
-        c.execute("DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_selfholiday WHERE id LIKE 't105-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for pid in [&owner, &other, &admin] {
             c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[pid])
                 .await
@@ -1231,44 +1237,73 @@ mod u2_tests {
         .unwrap();
 
         // ① 匿名 401 遍历：点名族每个端点无会话都必须 401，不许回落全表
-        let e = expect_unauthorized(crate::list_statistics(Extension(pool.clone()), None), "list_statistics").await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "list_statistics 匿名: {e:?}");
+        let e = expect_unauthorized(
+            crate::list_statistics(Extension(pool.clone()), None),
+            "list_statistics",
+        )
+        .await;
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "list_statistics 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceadmin_list_all(Extension(pool.clone()), None),
             "attendanceadmin_list_all",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "attendanceadmin 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "attendanceadmin 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendancedetail_filter_list_topUnit(Extension(pool.clone()), None),
             "detail_filter_list_topUnit",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnit 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "topUnit 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendancedetail_filter_list_unit(Extension(pool.clone()), None),
             "detail_filter_list_unit",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendancedetail_filter_list_user(Extension(pool.clone()), None),
             "detail_filter_list_user",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "user 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "user 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), None),
             "detail_list_persons_nonesign",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "nonesign 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "nonesign 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::attendancedetail_list_file_id(Extension(pool.clone()), None, Path("t109-file-owner".to_string())),
+            crate::attendancedetail_list_file_id(
+                Extension(pool.clone()),
+                None,
+                Path("t109-file-owner".to_string()),
+            ),
             "detail_list_file_id",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "file_id 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "file_id 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceappealInfo_filter_list_id_next_count(
                 Extension(pool.clone()),
@@ -1278,7 +1313,10 @@ mod u2_tests {
             "appeal next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "appeal next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceappealInfo_filter_list_id_prev_count(
                 Extension(pool.clone()),
@@ -1288,7 +1326,10 @@ mod u2_tests {
             "appeal prev",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal prev 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "appeal prev 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceappealInfo_manager_list_id_next_count(
                 Extension(pool.clone()),
@@ -1298,7 +1339,10 @@ mod u2_tests {
             "appeal manager next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "appeal manager 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "appeal manager 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceworkdayconfig_filter(
                 Extension(pool.clone()),
@@ -1308,19 +1352,33 @@ mod u2_tests {
             "workdayconfig_filter",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "workdayconfig filter 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "workdayconfig filter 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::attendanceworkdayconfig_list_all(Extension(pool.clone()), None),
             "workdayconfig_list_all",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "workdayconfig list 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "workdayconfig list 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::v2_record_list_page_size(Extension(pool.clone()), None, Path((1i64, 20i64)), None),
+            crate::v2_record_list_page_size(
+                Extension(pool.clone()),
+                None,
+                Path((1i64, 20i64)),
+                None,
+            ),
             "v2_record_list",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "v2 record 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "v2 record 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::v2_my_rest_date_check(
                 Extension(pool.clone()),
@@ -1330,44 +1388,89 @@ mod u2_tests {
             "v2_my_rest_date_check",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "v2 rest 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "v2 rest 匿名: {e:?}"
+        );
         // statisticshow：10 个 keyset 端 + 抽样业务键端，全部匿名 401
         let e = expect_unauthorized(
-            crate::statisticshow_filter_personMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            crate::statisticshow_filter_personMonth_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
             "stat personMonth next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "personMonth next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "personMonth next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::statisticshow_filter_personMonth_list_id_prev_count(Extension(pool.clone()), None, Path(("t109-stat-owner".to_string(), 20i64))),
+            crate::statisticshow_filter_personMonth_list_id_prev_count(
+                Extension(pool.clone()),
+                None,
+                Path(("t109-stat-owner".to_string(), 20i64)),
+            ),
             "stat personMonth prev",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "personMonth prev 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "personMonth prev 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::statisticshow_filter_topUnitDay_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            crate::statisticshow_filter_topUnitDay_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
             "stat topUnitDay next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnitDay next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "topUnitDay next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::statisticshow_filter_unitDay_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            crate::statisticshow_filter_unitDay_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
             "stat unitDay next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unitDay next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unitDay next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::statisticshow_filter_unitMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            crate::statisticshow_filter_unitMonth_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
             "stat unitMonth next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unitMonth next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unitMonth next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
-            crate::statisticshow_filter_topUnitMonth_list_id_next_count(Extension(pool.clone()), None, Path((String::new(), 20i64))),
+            crate::statisticshow_filter_topUnitMonth_list_id_next_count(
+                Extension(pool.clone()),
+                None,
+                Path((String::new(), 20i64)),
+            ),
             "stat topUnitMonth next",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "topUnitMonth next 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "topUnitMonth next 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_person_name_year_month(
                 Extension(pool.clone()),
@@ -1377,17 +1480,27 @@ mod u2_tests {
             "stat person_name_year_month",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "person_name 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "person_name 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_persons_unit_name_year_month(
                 Extension(pool.clone()),
                 None,
-                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                Path((
+                    "t109-unit-stat".to_string(),
+                    "2026".to_string(),
+                    "6".to_string(),
+                )),
             ),
             "stat persons_unit",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "persons_unit 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "persons_unit 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_unit_day_name_date(
                 Extension(pool.clone()),
@@ -1397,64 +1510,100 @@ mod u2_tests {
             "stat unit_day_name_date",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_day_name_date 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit_day_name_date 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_unit_sum_name_year_month(
                 Extension(pool.clone()),
                 None,
-                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                Path((
+                    "t109-unit-stat".to_string(),
+                    "2026".to_string(),
+                    "6".to_string(),
+                )),
             ),
             "stat unit_sum",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_sum 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit_sum 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_unit_name_year_month(
                 Extension(pool.clone()),
                 None,
-                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                Path((
+                    "t109-unit-stat".to_string(),
+                    "2026".to_string(),
+                    "6".to_string(),
+                )),
             ),
             "stat unit_name_year_month",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_name 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit_name 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_unit_subnested_name_year_month(
                 Extension(pool.clone()),
                 None,
-                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                Path((
+                    "t109-unit-stat".to_string(),
+                    "2026".to_string(),
+                    "6".to_string(),
+                )),
             ),
             "stat unit_subnested",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_subnested 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit_subnested 匿名: {e:?}"
+        );
         let e = expect_unauthorized(
             crate::statisticshow_unit_topUnit_name_year_month(
                 Extension(pool.clone()),
                 None,
-                Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                Path((
+                    "t109-unit-stat".to_string(),
+                    "2026".to_string(),
+                    "6".to_string(),
+                )),
             ),
             "stat unit_topUnit",
         )
         .await;
-        assert!(matches!(e, shared::error::AppError::Unauthorized), "unit_topUnit 匿名: {e:?}");
+        assert!(
+            matches!(e, shared::error::AppError::Unauthorized),
+            "unit_topUnit 匿名: {e:?}"
+        );
 
         // ② 考勤明细四族：本人只看本人，admin 看全公司
-        let user_read = crate::attendancedetail_filter_list_user(Extension(pool.clone()), owner_sess())
-            .await
-            .expect("本人 user 列表必须成功");
+        let user_read =
+            crate::attendancedetail_filter_list_user(Extension(pool.clone()), owner_sess())
+                .await
+                .expect("本人 user 列表必须成功");
         assert_eq!(
             ids_of(&user_read),
-            vec!["t109-detail-owner-2".to_string(), "t109-detail-owner-1".to_string()],
+            vec![
+                "t109-detail-owner-2".to_string(),
+                "t109-detail-owner-1".to_string()
+            ],
             "filter/list/user 只回本人行（date DESC）: {:?}",
             ids_of(&user_read)
         );
         assert_eq!(user_read.0.count, Some(2), "count 是本批行数");
         assert_eq!(user_read.0.r#type.as_deref(), Some("success"));
 
-        let user_admin = crate::attendancedetail_filter_list_user(Extension(pool.clone()), admin_sess())
-            .await
-            .expect("admin user 列表必须成功");
+        let user_admin =
+            crate::attendancedetail_filter_list_user(Extension(pool.clone()), admin_sess())
+                .await
+                .expect("admin user 列表必须成功");
         assert!(
             ids_of(&user_admin).contains(&"t109-detail-other-1".to_string()),
             "admin 必须能看到他人行: {:?}",
@@ -1468,36 +1617,40 @@ mod u2_tests {
             user_admin.0.count
         );
 
-        let top_owner = crate::attendancedetail_filter_list_topUnit(Extension(pool.clone()), owner_sess())
-            .await
-            .expect("本人 topUnit 列表必须成功");
+        let top_owner =
+            crate::attendancedetail_filter_list_topUnit(Extension(pool.clone()), owner_sess())
+                .await
+                .expect("本人 topUnit 列表必须成功");
         assert_eq!(
             ids_of(&top_owner),
             vec!["t109-detail-owner-1".to_string()],
             "topUnit（unit_id IS NULL）只回本人那行: {:?}",
             ids_of(&top_owner)
         );
-        let unit_owner = crate::attendancedetail_filter_list_unit(Extension(pool.clone()), owner_sess())
-            .await
-            .expect("本人 unit 列表必须成功");
+        let unit_owner =
+            crate::attendancedetail_filter_list_unit(Extension(pool.clone()), owner_sess())
+                .await
+                .expect("本人 unit 列表必须成功");
         assert_eq!(
             ids_of(&unit_owner),
             vec!["t109-detail-owner-2".to_string()],
             "unit（unit_id IS NOT NULL）只回本人那行: {:?}",
             ids_of(&unit_owner)
         );
-        let nonsign_owner = crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), owner_sess())
-            .await
-            .expect("本人 nonesign 列表必须成功");
+        let nonsign_owner =
+            crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), owner_sess())
+                .await
+                .expect("本人 nonesign 列表必须成功");
         assert_eq!(
             ids_of(&nonsign_owner),
             vec!["t109-detail-owner-1".to_string()],
             "nonesign 只回本人那行: {:?}",
             ids_of(&nonsign_owner)
         );
-        let nonsign_admin = crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), admin_sess())
-            .await
-            .expect("admin nonesign 列表必须成功");
+        let nonsign_admin =
+            crate::attendancedetail_list_persons_nonesign(Extension(pool.clone()), admin_sess())
+                .await
+                .expect("admin nonesign 列表必须成功");
         assert!(
             ids_of(&nonsign_admin).contains(&"t109-detail-other-1".to_string()),
             "admin nonesign 必须能看到他人: {:?}",
@@ -1512,7 +1665,12 @@ mod u2_tests {
         )
         .await
         .expect("本人 file 列表必须成功");
-        assert_eq!(ids_of(&file_owner).len(), 2, "本人 file 应回 2 行: {:?}", ids_of(&file_owner));
+        assert_eq!(
+            ids_of(&file_owner).len(),
+            2,
+            "本人 file 应回 2 行: {:?}",
+            ids_of(&file_owner)
+        );
         let file_cross = crate::attendancedetail_list_file_id(
             Extension(pool.clone()),
             owner_sess(),
@@ -1520,7 +1678,11 @@ mod u2_tests {
         )
         .await
         .expect("跨人 file 查询必须成功但为空");
-        assert!(ids_of(&file_cross).is_empty(), "本人不得用 file_id 摸到他人行: {:?}", ids_of(&file_cross));
+        assert!(
+            ids_of(&file_cross).is_empty(),
+            "本人不得用 file_id 摸到他人行: {:?}",
+            ids_of(&file_cross)
+        );
         let file_admin = crate::attendancedetail_list_file_id(
             Extension(pool.clone()),
             admin_sess(),
@@ -1528,15 +1690,30 @@ mod u2_tests {
         )
         .await
         .expect("admin file 列表必须成功");
-        assert_eq!(ids_of(&file_admin).len(), 2, "admin 应能查到他人 file 2 行: {:?}", ids_of(&file_admin));
+        assert_eq!(
+            ids_of(&file_admin).len(),
+            2,
+            "admin 应能查到他人 file 2 行: {:?}",
+            ids_of(&file_admin)
+        );
 
         // ④ 考勤按日统计（聚合面）：本人 2 个日期组，admin 4 个
         let stat_owner = crate::list_statistics(Extension(pool.clone()), owner_sess())
             .await
             .expect("本人 list/statistics 必须成功");
-        let owner_rows = stat_owner.0.data.as_ref().and_then(|d| d.as_array()).cloned().unwrap_or_default();
+        let owner_rows = stat_owner
+            .0
+            .data
+            .as_ref()
+            .and_then(|d| d.as_array())
+            .cloned()
+            .unwrap_or_default();
         assert_eq!(owner_rows.len(), 2, "本人应只有 2 个日期组: {owner_rows:?}");
-        assert_eq!(stat_owner.0.count, Some(2), "count 应是本人日期组数（独立 COUNT(*)）");
+        assert_eq!(
+            stat_owner.0.count,
+            Some(2),
+            "count 应是本人日期组数（独立 COUNT(*)）"
+        );
         let stat_admin = crate::list_statistics(Extension(pool.clone()), admin_sess())
             .await
             .expect("admin list/statistics 必须成功");
@@ -1607,8 +1784,14 @@ mod u2_tests {
         .await
         .expect("本人 personMonth next 必须成功");
         let pm_ids = ids_of(&pm_next);
-        assert!(!pm_ids.contains(&"t109-stat-other".to_string()), "personMonth 不得含他人行: {pm_ids:?}");
-        assert!(pm_ids.contains(&"t109-stat-owner".to_string()), "personMonth 必须含本人行: {pm_ids:?}");
+        assert!(
+            !pm_ids.contains(&"t109-stat-other".to_string()),
+            "personMonth 不得含他人行: {pm_ids:?}"
+        );
+        assert!(
+            pm_ids.contains(&"t109-stat-owner".to_string()),
+            "personMonth 必须含本人行: {pm_ids:?}"
+        );
         let pm_admin = crate::statisticshow_filter_personMonth_list_id_next_count(
             Extension(pool.clone()),
             admin_sess(),
@@ -1630,8 +1813,15 @@ mod u2_tests {
         )
         .await
         .expect("跨人 person 查询走错误信封");
-        assert_eq!(cross_person.0.r#type.as_deref(), Some("error"), "跨人 person 读必须查不到");
-        assert_eq!(cross_person.0.message.as_deref(), Some("statisticshow not found"));
+        assert_eq!(
+            cross_person.0.r#type.as_deref(),
+            Some("error"),
+            "跨人 person 读必须查不到"
+        );
+        assert_eq!(
+            cross_person.0.message.as_deref(),
+            Some("statisticshow not found")
+        );
         let cross_person_admin = crate::statisticshow_person_name_year_month(
             Extension(pool.clone()),
             admin_sess(),
@@ -1639,7 +1829,11 @@ mod u2_tests {
         )
         .await
         .expect("admin person 查询必须成功");
-        assert_eq!(cross_person_admin.0.r#type.as_deref(), Some("success"), "admin 应能读到他人统计行");
+        assert_eq!(
+            cross_person_admin.0.r#type.as_deref(),
+            Some("success"),
+            "admin 应能读到他人统计行"
+        );
 
         for (ids, label) in [
             (
@@ -1647,7 +1841,11 @@ mod u2_tests {
                     &crate::statisticshow_persons_unit_subnested_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("unit_subnested 本人查询"),
@@ -1659,7 +1857,11 @@ mod u2_tests {
                     &crate::statisticshow_persons_unit_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("persons_unit 本人查询"),
@@ -1671,7 +1873,11 @@ mod u2_tests {
                     &crate::statisticshow_unit_subnested_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("unit_subnested 本人查询"),
@@ -1683,7 +1889,11 @@ mod u2_tests {
                     &crate::statisticshow_unit_day_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("unit_day_name_year_month 本人查询"),
@@ -1695,7 +1905,11 @@ mod u2_tests {
                     &crate::statisticshow_unit_topUnit_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("unit_topUnit 本人查询"),
@@ -1707,7 +1921,11 @@ mod u2_tests {
                     &crate::statisticshow_unit_name_year_month(
                         Extension(pool.clone()),
                         owner_sess(),
-                        Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+                        Path((
+                            "t109-unit-stat".to_string(),
+                            "2026".to_string(),
+                            "6".to_string(),
+                        )),
                     )
                     .await
                     .expect("unit_name 本人查询"),
@@ -1719,7 +1937,10 @@ mod u2_tests {
                 !ids.contains(&"t109-stat-other".to_string()),
                 "{label} 本人会话下不得含他人行: {ids:?}"
             );
-            assert!(ids.contains(&"t109-stat-owner".to_string()), "{label} 应含本人行: {ids:?}");
+            assert!(
+                ids.contains(&"t109-stat-owner".to_string()),
+                "{label} 应含本人行: {ids:?}"
+            );
         }
         // 他人 work_date 反查：本人会话下必须空（admin 才看得到）
         let cross_day = crate::statisticshow_unit_day_name_date(
@@ -1729,7 +1950,11 @@ mod u2_tests {
         )
         .await
         .expect("跨人 unit_day 查询必须成功但为空");
-        assert!(ids_of(&cross_day).is_empty(), "本人不得按他人 work_date 摸到行: {:?}", ids_of(&cross_day));
+        assert!(
+            ids_of(&cross_day).is_empty(),
+            "本人不得按他人 work_date 摸到行: {:?}",
+            ids_of(&cross_day)
+        );
         let cross_day_admin = crate::statisticshow_unit_day_name_date(
             Extension(pool.clone()),
             admin_sess(),
@@ -1746,13 +1971,26 @@ mod u2_tests {
         let sum_owner = crate::statisticshow_unit_sum_name_year_month(
             Extension(pool.clone()),
             owner_sess(),
-            Path(("t109-unit-stat".to_string(), "2026".to_string(), "6".to_string())),
+            Path((
+                "t109-unit-stat".to_string(),
+                "2026".to_string(),
+                "6".to_string(),
+            )),
         )
         .await
         .expect("unit_sum 本人查询必须成功");
-        assert_eq!(sum_owner.0.r#type.as_deref(), Some("success"), "unit_sum 应回信封");
         assert_eq!(
-            sum_owner.0.data.as_ref().and_then(|d| d.get("id")).and_then(|v| v.as_str()),
+            sum_owner.0.r#type.as_deref(),
+            Some("success"),
+            "unit_sum 应回信封"
+        );
+        assert_eq!(
+            sum_owner
+                .0
+                .data
+                .as_ref()
+                .and_then(|d| d.get("id"))
+                .and_then(|v| v.as_str()),
             Some("t109-stat-owner"),
             "unit_sum 命中行必须是自己那行: {:?}",
             sum_owner.0.data
@@ -1818,7 +2056,11 @@ mod u2_tests {
         .await
         .expect("v2/my/rest/date/check 必须成功");
         assert_eq!(
-            rest.0.data.as_ref().and_then(|d| d.get("restDay")).and_then(|v| v.as_bool()),
+            rest.0
+                .data
+                .as_ref()
+                .and_then(|d| d.get("restDay"))
+                .and_then(|v| v.as_bool()),
             Some(true),
             "配置 2026-06-06 为休息日: {:?}",
             rest.0.data
@@ -1904,9 +2146,12 @@ mod u2_tests {
         }
 
         // 先清后插，保证用例可重复执行
-        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't168-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't168-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         c.execute("DELETE FROM x_org_person WHERE id LIKE 't168-%'", &[])
             .await
             .unwrap();
@@ -1935,9 +2180,13 @@ mod u2_tests {
         .unwrap();
 
         // ① admin 视角：既有四键逐字不变，只在末尾多一个 personName
-        let res = crate::attendancedetail_filter_list(Extension(pool.clone()), admin_sess(), axum::extract::Query(std::collections::HashMap::new()))
-            .await
-            .expect("admin 明细列表必须成功");
+        let res = crate::attendancedetail_filter_list(
+            Extension(pool.clone()),
+            admin_sess(),
+            axum::extract::Query(std::collections::HashMap::new()),
+        )
+        .await
+        .expect("admin 明细列表必须成功");
         let all = res
             .0
             .data
@@ -1951,10 +2200,26 @@ mod u2_tests {
         };
 
         let hit = pick("t168-detail-owner");
-        assert_eq!(hit["id"], serde_json::json!("t168-detail-owner"), "id 键必须原样: {hit:?}");
-        assert_eq!(hit["personId"], serde_json::json!(OWNER), "personId 键必须原样: {hit:?}");
-        assert_eq!(hit["date"], serde_json::json!("2026-06-11"), "date 键必须原样: {hit:?}");
-        assert_eq!(hit["status"], serde_json::json!("normal"), "status 键必须原样: {hit:?}");
+        assert_eq!(
+            hit["id"],
+            serde_json::json!("t168-detail-owner"),
+            "id 键必须原样: {hit:?}"
+        );
+        assert_eq!(
+            hit["personId"],
+            serde_json::json!(OWNER),
+            "personId 键必须原样: {hit:?}"
+        );
+        assert_eq!(
+            hit["date"],
+            serde_json::json!("2026-06-11"),
+            "date 键必须原样: {hit:?}"
+        );
+        assert_eq!(
+            hit["status"],
+            serde_json::json!("normal"),
+            "status 键必须原样: {hit:?}"
+        );
         assert_eq!(
             hit.as_object().map(|o| o.len()),
             Some(8),
@@ -2004,9 +2269,13 @@ mod u2_tests {
         );
 
         // ⑤ 本人视角：收窄语义不变，且收窄后的行同样带姓名
-        let own = crate::attendancedetail_filter_list(Extension(pool.clone()), owner_sess(), axum::extract::Query(std::collections::HashMap::new()))
-            .await
-            .expect("本人明细列表必须成功");
+        let own = crate::attendancedetail_filter_list(
+            Extension(pool.clone()),
+            owner_sess(),
+            axum::extract::Query(std::collections::HashMap::new()),
+        )
+        .await
+        .expect("本人明细列表必须成功");
         assert_eq!(
             ids_of(&own),
             vec!["t168-detail-owner".to_string()],
@@ -2026,7 +2295,11 @@ mod u2_tests {
 
         // ⑥ 匿名 401（门禁在任何 db 调用之前，语义不变）
         let e = expect_unauthorized(
-            crate::attendancedetail_filter_list(Extension(pool.clone()), None, axum::extract::Query(std::collections::HashMap::new())),
+            crate::attendancedetail_filter_list(
+                Extension(pool.clone()),
+                None,
+                axum::extract::Query(std::collections::HashMap::new()),
+            ),
             "attendancedetail_filter_list",
         )
         .await;
@@ -2084,12 +2357,26 @@ mod u2_tests {
         let c = pool.get().await.expect("db");
 
         // 先清后插：本用例可重复执行
-        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for pid in [ADMIN, PLAIN] {
-            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
-            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .await
+                .unwrap();
         }
-        c.execute("DELETE FROM auth_role WHERE id = 't200-upd-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM auth_role WHERE id = 't200-upd-role-admin'",
+            &[],
+        )
+        .await
+        .unwrap();
         c.execute(
             "INSERT INTO auth_role (id, name, disable) VALUES ('t200-upd-role-admin', 'admin', false)",
             &[],
@@ -2116,7 +2403,10 @@ mod u2_tests {
         };
         let anon_app = || crate::attendance_assemble_control_router(pool.clone());
 
-        async fn put(app: axum::Router, body: serde_json::Value) -> (StatusCode, serde_json::Value) {
+        async fn put(
+            app: axum::Router,
+            body: serde_json::Value,
+        ) -> (StatusCode, serde_json::Value) {
             let response = app
                 .oneshot(
                     Request::builder()
@@ -2129,8 +2419,13 @@ mod u2_tests {
                 .await
                 .unwrap();
             let status = response.status();
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
-            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (
+                status,
+                serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+            )
         }
 
         // a) 管理员改 participateList / groupName / status：响应与库都一致
@@ -2142,19 +2437,34 @@ mod u2_tests {
                 "participateList": ["t200-a", "t200-b"],
                 "status": 2
             }),
-        ).await;
-        assert_eq!(status, StatusCode::OK, "PUT v2/group 必须已注册可用: {body}");
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "PUT v2/group 必须已注册可用: {body}"
+        );
         assert_eq!(body["type"], "success", "成功信封: {body}");
         for key in [
-            "id", "groupName", "checkType", "unitList", "shiftId", "status", "participateList",
-            "startDate", "endDate",
+            "id",
+            "groupName",
+            "checkType",
+            "unitList",
+            "shiftId",
+            "status",
+            "participateList",
+            "startDate",
+            "endDate",
         ] {
             assert!(
                 body["data"].get(key).is_some(),
                 "返回必须与 v2_group_get 同形（缺 {key}）: {body}"
             );
         }
-        assert_eq!(body["data"]["groupName"], "t200 新名", "groupName 必须 trim 后写: {body}");
+        assert_eq!(
+            body["data"]["groupName"], "t200 新名",
+            "groupName 必须 trim 后写: {body}"
+        );
         assert_eq!(body["data"]["participateList"], "t200-a,t200-b", "{body}");
         assert_eq!(body["data"]["status"], 2, "{body}");
         let row = c
@@ -2164,18 +2474,30 @@ mod u2_tests {
             )
             .await
             .unwrap();
-        assert_eq!(row.get::<_, Option<String>>("group_name").unwrap_or_default(), "t200 新名");
-        assert_eq!(row.get::<_, Option<String>>("participate_list").unwrap_or_default(), "t200-a,t200-b");
+        assert_eq!(
+            row.get::<_, Option<String>>("group_name")
+                .unwrap_or_default(),
+            "t200 新名"
+        );
+        assert_eq!(
+            row.get::<_, Option<String>>("participate_list")
+                .unwrap_or_default(),
+            "t200-a,t200-b"
+        );
         assert_eq!(row.get::<_, Option<i32>>("status").unwrap_or_default(), 2);
 
         // b) 只传 groupName：participateList 等未给出的键保持原值
         let (status, body) = put(
             admin_app(),
             serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 只改名" }),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["data"]["groupName"], "t200 只改名");
-        assert_eq!(body["data"]["participateList"], "t200-a,t200-b", "未给出的键不得被清空: {body}");
+        assert_eq!(
+            body["data"]["participateList"], "t200-a,t200-b",
+            "未给出的键不得被清空: {body}"
+        );
         let row = c
             .query_one(
                 "SELECT group_name, participate_list FROM x_attendance_v2_group WHERE id = 't200-upd-group-1'",
@@ -2183,32 +2505,48 @@ mod u2_tests {
             )
             .await
             .unwrap();
-        assert_eq!(row.get::<_, Option<String>>("group_name").unwrap_or_default(), "t200 只改名");
-        assert_eq!(row.get::<_, Option<String>>("participate_list").unwrap_or_default(), "t200-a,t200-b");
+        assert_eq!(
+            row.get::<_, Option<String>>("group_name")
+                .unwrap_or_default(),
+            "t200 只改名"
+        );
+        assert_eq!(
+            row.get::<_, Option<String>>("participate_list")
+                .unwrap_or_default(),
+            "t200-a,t200-b"
+        );
 
         // c) 非管理员 403、匿名 401
         let (status, _) = put(
             plain_app(),
             serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 越权" }),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::FORBIDDEN, "非管理员必须 403");
         let (status, _) = put(
             anon_app(),
             serde_json::json!({ "id": "t200-upd-group-1", "groupName": "t200 匿名" }),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名必须 401");
 
         // d) 行不存在 404；groupName 显式空串 400 且不写库
         let (status, _) = put(
             admin_app(),
             serde_json::json!({ "id": "t200-upd-missing", "groupName": "t200" }),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::NOT_FOUND, "行不存在必须 404");
         let (status, _) = put(
             admin_app(),
             serde_json::json!({ "id": "t200-upd-group-1", "groupName": "   " }),
-        ).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "groupName 显式空串必须 400");
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "groupName 显式空串必须 400"
+        );
         let row = c
             .query_one(
                 "SELECT group_name FROM x_attendance_v2_group WHERE id = 't200-upd-group-1'",
@@ -2217,18 +2555,33 @@ mod u2_tests {
             .await
             .unwrap();
         assert_eq!(
-            row.get::<_, Option<String>>("group_name").unwrap_or_default(),
+            row.get::<_, Option<String>>("group_name")
+                .unwrap_or_default(),
             "t200 只改名",
             "400 不得写库"
         );
 
         // 清理
-        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-upd-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for pid in [ADMIN, PLAIN] {
-            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
-            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .await
+                .unwrap();
         }
-        c.execute("DELETE FROM auth_role WHERE id = 't200-upd-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM auth_role WHERE id = 't200-upd-role-admin'",
+            &[],
+        )
+        .await
+        .unwrap();
     }
 
     #[tokio::test]
@@ -2246,11 +2599,22 @@ mod u2_tests {
         let c = pool.get().await.expect("db");
 
         // 先清后插：本用例可重复执行
-        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[])
+            .await
+            .unwrap();
         for pid in [OWNER, KEEP, ACCOUNT] {
-            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
-            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .await
+                .unwrap();
         }
         shared::testing::upsert_fixture_person(&c, OWNER, OWNER, "t200 owner").await;
         shared::testing::upsert_fixture_person(&c, KEEP, KEEP, "t200 keep").await;
@@ -2264,22 +2628,35 @@ mod u2_tests {
             "INSERT INTO x_org_person (id, name, unit_id, person, deleted_at) \
              VALUES ('t200-ref-roster-1', 't200 名册人', 't200-ref-unit', NULL, NULL)",
             &[],
-        ).await.unwrap();
+        )
+        .await
+        .unwrap();
 
         // d) 展开不出登录账号：诚实 false + 中文 reason，既有名单不得被清空
         let res = crate::v2_group_refresh_participate(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(OWNER))),
             Path("t200-ref-group".to_string()),
-        ).await.expect("刷新必须成功返回信封");
+        )
+        .await
+        .expect("刷新必须成功返回信封");
         let data = res.0.data.clone().expect("data");
         assert_eq!(data["id"], "t200-ref-group");
-        assert_eq!(data["refreshed"], false, "无可映射账号时必须诚实回 false: {data}");
-        assert!(!data["reason"].as_str().unwrap_or("").is_empty(), "必须有中文 reason: {data}");
+        assert_eq!(
+            data["refreshed"], false,
+            "无可映射账号时必须诚实回 false: {data}"
+        );
+        assert!(
+            !data["reason"].as_str().unwrap_or("").is_empty(),
+            "必须有中文 reason: {data}"
+        );
         assert_eq!(data["matched"], 0, "{data}");
         assert_eq!(data["written"], 0, "{data}");
         assert!(
-            data["unresolved"].as_array().map(|a| !a.is_empty()).unwrap_or(false),
+            data["unresolved"]
+                .as_array()
+                .map(|a| !a.is_empty())
+                .unwrap_or(false),
             "名册里映射不出账号的人要计入 unresolved: {data}"
         );
         let plist: String = c
@@ -2297,15 +2674,22 @@ mod u2_tests {
         c.execute(
             "UPDATE x_org_person SET person = $1 WHERE id = 't200-ref-roster-1'",
             &[&ACCOUNT.to_string()],
-        ).await.unwrap();
+        )
+        .await
+        .unwrap();
         shared::testing::upsert_fixture_person(&c, ACCOUNT, ACCOUNT, "t200 account").await;
         let res = crate::v2_group_refresh_participate(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(OWNER))),
             Path("t200-ref-group".to_string()),
-        ).await.expect("刷新必须成功返回信封");
+        )
+        .await
+        .expect("刷新必须成功返回信封");
         let data = res.0.data.clone().expect("data");
-        assert_eq!(data["refreshed"], true, "映射到登录账号后必须回 true: {data}");
+        assert_eq!(
+            data["refreshed"], true,
+            "映射到登录账号后必须回 true: {data}"
+        );
         assert!(data["matched"].as_i64().unwrap_or(0) >= 1, "{data}");
         assert!(data["written"].as_i64().unwrap_or(0) >= 1, "{data}");
         assert_eq!(data["reason"], "", "{data}");
@@ -2319,16 +2703,35 @@ mod u2_tests {
             .get::<_, Option<String>>("participate_list")
             .unwrap_or_default();
         let accounts: Vec<&str> = plist.split(',').collect();
-        assert!(accounts.contains(&ACCOUNT), "participate_list 必须真的含 {ACCOUNT}: {plist}");
+        assert!(
+            accounts.contains(&ACCOUNT),
+            "participate_list 必须真的含 {ACCOUNT}: {plist}"
+        );
         assert!(accounts.contains(&KEEP), "既有有效账号必须保留: {plist}");
 
         // 清理：名册 person 改回 NULL，删测试账号 / 组 / 名册
-        c.execute("UPDATE x_org_person SET person = NULL WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[]).await.unwrap();
+        c.execute(
+            "UPDATE x_org_person SET person = NULL WHERE id LIKE 't200-ref-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_group WHERE id LIKE 't200-ref-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_org_person WHERE id LIKE 't200-ref-%'", &[])
+            .await
+            .unwrap();
         for pid in [OWNER, KEEP, ACCOUNT] {
-            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid]).await.unwrap();
-            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid]).await.unwrap();
+            c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&pid])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .await
+                .unwrap();
         }
     }
 
@@ -2352,8 +2755,18 @@ mod u2_tests {
         let c = pool.get().await.expect("db");
 
         // 先清后插：本用例可重复执行
-        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for row in [
             ("t208-l-d1", PERSON, "2026-01-05"),
             ("t208-l-d2", PERSON, "2026-01-20"),
@@ -2381,12 +2794,23 @@ mod u2_tests {
         };
         async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
             let response = app
-                .oneshot(Request::builder().uri(uri).method("GET").body(Body::empty()).unwrap())
+                .oneshot(
+                    Request::builder()
+                        .uri(uri)
+                        .method("GET")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
                 .await
                 .unwrap();
             let status = response.status();
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
-            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (
+                status,
+                serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+            )
         }
         fn ids(body: &serde_json::Value) -> Vec<String> {
             body["data"]
@@ -2415,12 +2839,20 @@ mod u2_tests {
             vec!["t208-l-d2", "t208-l-d3", "t208-l-d1"],
             "month 过滤必须只回 2026-01 且按 date DESC: {body}"
         );
-        assert_eq!(body["count"].as_i64(), Some(3), "count 必须来自独立 COUNT(*): {body}");
+        assert_eq!(
+            body["count"].as_i64(),
+            Some(3),
+            "count 必须来自独立 COUNT(*): {body}"
+        );
 
         // b) 分页生效：size=2 第一页两行、count 仍 3；第二页一行
         let (_, page1) = get_json(app(), &format!("{BASE}?month=2026-01&size=2&page=1")).await;
         assert_eq!(ids(&page1), vec!["t208-l-d2", "t208-l-d3"], "{page1}");
-        assert_eq!(page1["count"].as_i64(), Some(3), "count 不随分页变化: {page1}");
+        assert_eq!(
+            page1["count"].as_i64(),
+            Some(3),
+            "count 不随分页变化: {page1}"
+        );
         let (_, page2) = get_json(app(), &format!("{BASE}?month=2026-01&size=2&page=2")).await;
         assert_eq!(ids(&page2), vec!["t208-l-d1"], "{page2}");
 
@@ -2437,14 +2869,30 @@ mod u2_tests {
         // e) 匿名 401（会话门在任何 db 调用之前）
         let anon = crate::attendance_assemble_control_router(pool.clone());
         let response = anon
-            .oneshot(Request::builder().uri(BASE).method("GET").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri(BASE)
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "匿名必须 401");
 
         // 清理
-        c.execute("DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE id LIKE 't208-l-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-l-%'",
+            &[],
+        )
+        .await
+        .unwrap();
     }
 
     #[tokio::test]
@@ -2461,11 +2909,30 @@ mod u2_tests {
         let c = pool.get().await.expect("db");
 
         // 先清后插：本用例可重复执行
-        c.execute("DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN]).await.unwrap();
-        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN]).await.unwrap();
-        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[])
+            .await
+            .unwrap();
         c.execute(
             "INSERT INTO auth_role (id, name, disable) VALUES ('t208-r-role-admin', 'admin', false)",
             &[],
@@ -2482,16 +2949,26 @@ mod u2_tests {
         };
         async fn get_json(app: axum::Router, uri: &str) -> (StatusCode, serde_json::Value) {
             let response = app
-                .oneshot(Request::builder().uri(uri).method("GET").body(Body::empty()).unwrap())
+                .oneshot(
+                    Request::builder()
+                        .uri(uri)
+                        .method("GET")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
                 .await
                 .unwrap();
             let status = response.status();
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
-            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (
+                status,
+                serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+            )
         }
-        let uri = format!(
-            "/attendance/assemble/control/v2/detail/rebuild/person/{PERSON}/date/{DATE}"
-        );
+        let uri =
+            format!("/attendance/assemble/control/v2/detail/rebuild/person/{PERSON}/date/{DATE}");
         let statuses = |rows: Vec<deadpool_postgres::tokio_postgres::Row>| -> Vec<String> {
             rows.iter()
                 .map(|r| r.get::<_, Option<String>>("status").unwrap_or_default())
@@ -2506,8 +2983,17 @@ mod u2_tests {
         ).await.unwrap();
         let (status, body) = get_json(app(), &uri).await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert!(body["data"]["detailId"].is_string(), "有记录必须写行: {body}");
-        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        assert!(
+            body["data"]["detailId"].is_string(),
+            "有记录必须写行: {body}"
+        );
+        let rows = c
+            .query(
+                "SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
+                &[&PERSON, &DATE],
+            )
+            .await
+            .unwrap();
         assert_eq!(statuses(rows), vec!["init"], "只有签到必须是 init");
 
         // ② checkIn + checkOut → normal，且先删后插只剩一行
@@ -2518,11 +3004,26 @@ mod u2_tests {
         ).await.unwrap();
         let (_, body) = get_json(app(), &uri).await;
         assert!(body["data"]["detailId"].is_string(), "{body}");
-        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
-        assert_eq!(statuses(rows), vec!["normal"], "有出有入必须 normal 且不得累积多行");
+        let rows = c
+            .query(
+                "SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
+                &[&PERSON, &DATE],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            statuses(rows),
+            vec!["normal"],
+            "有出有入必须 normal 且不得累积多行"
+        );
 
         // ③ 只有 checkOut（无签到）→ nonesign
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         c.execute(
             "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, check_in_type, create_time) \
              VALUES ('t208-r-c3', $1, $2, 'checkOut', '2026-12-11 12:01:05.1+08')",
@@ -2530,26 +3031,65 @@ mod u2_tests {
         ).await.unwrap();
         let (_, body) = get_json(app(), &uri).await;
         assert!(body["data"]["detailId"].is_string(), "{body}");
-        let rows = c.query("SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        let rows = c
+            .query(
+                "SELECT status FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
+                &[&PERSON, &DATE],
+            )
+            .await
+            .unwrap();
         assert_eq!(statuses(rows), vec!["nonesign"], "无签到必须 nonesign");
 
         // ④ 无任何打卡记录 → 不写行、detailId 为 null、reason 非空
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         let (status, body) = get_json(app(), &uri).await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert!(body["data"]["detailId"].is_null(), "无记录 detailId 必须 null: {body}");
+        assert!(
+            body["data"]["detailId"].is_null(),
+            "无记录 detailId 必须 null: {body}"
+        );
         assert!(
             !body["data"]["reason"].as_str().unwrap_or("").is_empty(),
             "无记录必须给 reason: {body}"
         );
-        let rows = c.query("SELECT id FROM x_attendance_detail WHERE person_id = $1 AND date = $2", &[&PERSON, &DATE]).await.unwrap();
+        let rows = c
+            .query(
+                "SELECT id FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
+                &[&PERSON, &DATE],
+            )
+            .await
+            .unwrap();
         assert!(rows.is_empty(), "无记录不得留下空行");
 
         // 清理
-        c.execute("DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'", &[]).await.unwrap();
-        c.execute("DELETE FROM auth_person_role WHERE person_id = $1", &[&ADMIN]).await.unwrap();
-        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN]).await.unwrap();
-        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[]).await.unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_detail WHERE person_id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM x_attendance_v2_checkin_record WHERE id LIKE 't208-r-%'",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "DELETE FROM auth_person_role WHERE person_id = $1",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM auth_person WHERE id = $1", &[&ADMIN])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM auth_role WHERE id = 't208-r-role-admin'", &[])
+            .await
+            .unwrap();
     }
 }

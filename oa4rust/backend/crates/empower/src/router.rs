@@ -29,10 +29,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
         .route("/person/empower/{id}", delete(empower_delete))
         // enable/disable 主注册为 POST（防 CSRF），追加 GET 变体对齐既定契约
         .route("/person/empower/{id}/enable", post(enable).get(enable))
-        .route(
-            "/person/empower/{id}/disable",
-            post(disable).get(disable),
-        )
+        .route("/person/empower/{id}/disable", post(disable).get(disable))
         // 管理员端点
         .route("/person/empower/manager", post(manager_create))
         .route("/person/empower/manager/{id}", put(manager_update))
@@ -100,10 +97,7 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
             "/organization/assemble/personal/empower/{id}",
             get(empower_get),
         ) // <- GET /person/empower/{id} [empower_get]
-        .route(
-            "/organization/assemble/personal/empower/{id}",
-            put(update),
-        ) // <- PUT /person/empower/{id} [update]
+        .route("/organization/assemble/personal/empower/{id}", put(update)) // <- PUT /person/empower/{id} [update]
         .route(
             "/organization/assemble/personal/empower/{id}/disable",
             get(disable),

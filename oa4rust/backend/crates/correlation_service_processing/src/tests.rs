@@ -401,7 +401,9 @@ async fn test_correlation_delete_type_cms_document_route_exists() {
                 .uri("/correlation/service/processing/correlation/delete/type/cms/document/doc-1")
                 .method(Method::POST)
                 .header("content-type", "application/json")
-                .body(Body::from(serde_json::json!({"idList": ["probe-id"]}).to_string()))
+                .body(Body::from(
+                    serde_json::json!({"idList": ["probe-id"]}).to_string(),
+                ))
                 .unwrap(),
         )
         .await
@@ -520,9 +522,7 @@ async fn test_correlation_readable_type_processplatform_route_exists() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri(
-                    "/correlation/service/processing/correlation/readable/type/processplatform",
-                )
+                .uri("/correlation/service/processing/correlation/readable/type/processplatform")
                 .method(Method::POST)
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"person":"p","job":"j"}"#))
@@ -963,7 +963,9 @@ mod u2_contract {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/correlation/service/processing/correlation/readable/type/processplatform")
+                    .uri(
+                        "/correlation/service/processing/correlation/readable/type/processplatform",
+                    )
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"person":"someone@P","job":"job-empty"}"#))
@@ -995,7 +997,9 @@ mod u2_contract {
         let response = app()
             .oneshot(
                 Request::builder()
-                    .uri("/correlation/service/processing/correlation/readable/type/processplatform")
+                    .uri(
+                        "/correlation/service/processing/correlation/readable/type/processplatform",
+                    )
                     .method(Method::POST)
                     .header("content-type", "application/json")
                     .body(Body::from(r#"{"person":"creator-a@P","job":"job-target"}"#))

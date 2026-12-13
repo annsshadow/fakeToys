@@ -419,11 +419,7 @@ pub const AUTH_RATE_LIMIT_PREFIXES: &[&str] = &[
 // 四轮 §三.7 补齐销毁侧：`path_matches` 按段数相等匹配，`/secret/set` 不吞
 // `/secret/set/cancel`，所以少列一条就等于让「删掉初始化密钥」这一 GET 永久匿名可达，
 // 只剩 handler 体内 `has_person` 一道锁（全库用户锁定/软删的维护态下那道锁也会失效）。
-pub const SECRET_INIT_PATHS: &[&str] = &[
-    "/secret/check",
-    "/secret/set",
-    "/secret/set/cancel",
-];
+pub const SECRET_INIT_PATHS: &[&str] = &["/secret/check", "/secret/set", "/secret/set/cancel"];
 
 // ── 速率限制（轮72）────────────────────────────────────────────────────
 // 历史上 AUTH/GENERAL 均为 10000/分钟（等于不设防），与注释「10 次/分钟」不符，

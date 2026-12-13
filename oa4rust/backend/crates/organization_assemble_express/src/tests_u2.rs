@@ -358,10 +358,7 @@ mod u2_tests {
                 .unwrap();
         }
         client
-            .execute(
-                "DELETE FROM x_org_unit WHERE id = $1",
-                &[&"r46-detail-u1"],
-            )
+            .execute("DELETE FROM x_org_unit WHERE id = $1", &[&"r46-detail-u1"])
             .await
             .unwrap();
         // 有 unit 的人：mobile + unit_id 都应投影出来，且 unitName 取 unit 的名字。
@@ -375,7 +372,12 @@ mod u2_tests {
         client
             .execute(
                 "INSERT INTO x_org_person (id, name, mobile, unit_id) VALUES ($1, $2, $3, $4)",
-                &[&"r46-detail-p1", &"r46-name-1", &"r46-mobile", &"r46-detail-u1"],
+                &[
+                    &"r46-detail-p1",
+                    &"r46-name-1",
+                    &"r46-mobile",
+                    &"r46-detail-u1",
+                ],
             )
             .await
             .unwrap();
@@ -435,10 +437,7 @@ mod u2_tests {
                 .unwrap();
         }
         client
-            .execute(
-                "DELETE FROM x_org_unit WHERE id = $1",
-                &[&"r46-detail-u1"],
-            )
+            .execute("DELETE FROM x_org_unit WHERE id = $1", &[&"r46-detail-u1"])
             .await
             .unwrap();
     }

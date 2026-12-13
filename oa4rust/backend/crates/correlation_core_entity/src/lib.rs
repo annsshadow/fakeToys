@@ -262,10 +262,7 @@ pub fn correlation_core_entity_router(db: DatabaseConnection) -> Router {
             get(list_by_source),
         )
         .route("/correlation/core/entity/create", post(create))
-        .route(
-            "/correlation/core/entity/delete/{id}",
-            delete(delete_by_id),
-        )
+        .route("/correlation/core/entity/delete/{id}", delete(delete_by_id))
         .layer(Extension(db))
 }
 
