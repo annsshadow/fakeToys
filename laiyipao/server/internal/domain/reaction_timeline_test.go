@@ -101,10 +101,26 @@ func TestReactionTimelineUnmarshalCompatibility(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"events":"oops"}`), &bad); err == nil {
 		t.Fatal("坏 jsonb 必须报错")
 	}
-	// 非空数组不是合法包装对象。
-	var arr ReactionTimeline
-	if err := json.Unmarshal([]byte(`[1]`), &arr); err == nil {
-		t.Fatal("非空数组必须报错")
+	// 非空数组是结算请求的 wire 形状（miniapp 直接发事件数组），必须可解析。
+	var wire ReactionTimeline
+	if err := json.Unmarshal([]byte(`[{"wave":1,"tick":0,"reaction":"overheat","enemy_uid":7,"damage":12}]`), &wire); err != nil {
+		t.Fatalf("wire 数组必须可解析：%v", err)
+	}
+	if len(wire.Events) != 1 || wire.Events[0].Reaction != "overheat" || wire.Total != 1 {
+		t.Fatalf("wire 数组解析不符：%+v", wire)
+	}
+	// 元素类型不对仍然是坏输入。
+	var badArr ReactionTimeline
+	if err := json.Unmarshal([]byte(`[1]`), &badArr); err == nil {
+		t.Fatal("非对象元素必须报错")
+	}
+	// 结算入参整体绑定：请求体里的 reaction_timeline 是数组，不能被 Bind 拒绝。
+	var in SettleInput
+	if err := json.Unmarshal([]byte(`{"reaction_timeline":[{"wave":1,"tick":0,"reaction":"overheat","enemy_uid":7,"damage":12}]}`), &in); err != nil {
+		t.Fatalf("SettleInput 必须接受 wire 数组：%v", err)
+	}
+	if len(in.ReactionTimeline.Events) != 1 {
+		t.Fatalf("SettleInput 未解析出事件：%+v", in.ReactionTimeline)
 	}
 }
 
