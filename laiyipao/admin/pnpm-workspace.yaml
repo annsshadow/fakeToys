@@ -11,5 +11,8 @@ onlyBuiltDependencies:
 # （GHSA-3g3m-2fjr-6pw4），经 @vue/test-utils → js-beautify 和 vue-tsc →
 # @vue/language-core 进入 dev 链，不进构建产物。补丁线 11.0.1 / 14.0.2。
 overrides:
-  minimatch: 11.0.1
-  glob: 14.0.2
+  # 2026-12-13：11.0.1 / 14.0.2 又落进新公告（minimatch 二次复杂度编译、
+  # escape() 语义偏差；glob ignore 模式绕过），补丁线 11.0.12 / 14.0.6，
+  # 与 miniapp 的 2026-12-10 第二轮治理取值一致。均只挂在测试链，不进产物。
+  minimatch: 11.0.12
+  glob: 14.0.6
