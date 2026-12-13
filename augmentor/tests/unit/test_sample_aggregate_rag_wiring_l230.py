@@ -55,7 +55,7 @@
   `conflict_count`、多出 `output_file`），conflicts 明细两侧都整份上线——与本组「写盘变换类只回
   写到哪、写了多少」的成文约定相反（实测那份 conflicts 明细 133 字节，四计数响应的十几倍）。
 * **`target_size` 只对 weighted 生效（A294）**：实测 `target_size=1` 配 union ⇒ **20 条**、
-  配 consistent ⇒ **20 条**、配 weighted ⇒ **1 条**。请求模型与 `docs/projects/augmentor/API.md` 都没写这件事，
+  配 consistent ⇒ **20 条**、配 weighted ⇒ **1 条**。请求模型与 `docs/projects/augmentor/03-API文档.md` 都没写这件事，
   所以页面把那一格标成「只 weighted 吃这一格」。`target_size=0` 是合法档（200 交空产物），
   `-1` 才是 400「target_size 必须是不小于 0 的整数，当前是 -1」；不给时走 SDK 的
   `DEFAULT_TARGET_SIZE = 100`（`augmentor/aggregator.py:22`），够不着就交全量。
@@ -626,7 +626,7 @@ class TestEveryArmTheUiCanSendForAggregate:
         L334 把回执收成一份权威，并把明细收窄、不带回执的条数单独报出来。
         判据仍逐键列出两份，但差集只剩「端点自有的路径 / 计数」这几格真差异。
 
-        明细截断这一格与 `docs/projects/augmentor/API.md` 给 dataset 那组定的「写盘变换类只回写到哪、
+        明细截断这一格与 `docs/projects/augmentor/03-API文档.md` 给 dataset 那组定的「写盘变换类只回写到哪、
         写了多少」仍有张力，所以页面逐字渲出前 20 条并写明收窄了多少、总数多少。
         """
         sdk_keys = set(AggregationResult(aggregated=[], source_counts={}).to_dict())
@@ -883,7 +883,7 @@ def doc_row(path: pathlib.Path, needle: str) -> str:
 
 
 class TestTheDocRowsSayWhatTheEndpointDoes:
-    """`docs/projects/augmentor/API.md` 那两行散文注必须与实测同口径——本轮订正过两处，判据住在这里防回潮
+    """`docs/projects/augmentor/03-API文档.md` 那两行散文注必须与实测同口径——本轮订正过两处，判据住在这里防回潮
 
     **改前实测**（L230 收口时逐条量，两句话都与端点行为不符）：
 

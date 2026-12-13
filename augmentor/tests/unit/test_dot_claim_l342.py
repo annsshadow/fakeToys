@@ -9,10 +9,12 @@
 
 import pytest
 
-from tests.unit.test_comment_refs_a184 import census, probe, tick
+from tests.unit.test_comment_refs_a184 import FLOOR, census, probe, tick
 
 #: 现量按真身普查钉死；往账本里新写一条真点号主张就要按现量重钉（题 7 接受的成本）
-MEASURED_DOT_CLAIM_LIVE = 45
+#: 2026-12-12 文档重组（8933f1dde）后重钉 45 → **36**：被删的 docs/augmentor/API.md 与
+#: ARCHITECTURE.md 合计带 9 条真点号主张（逐份现量 1 + 8），新文档一条也没有 ⇒ 45 − 9。
+MEASURED_DOT_CLAIM_LIVE = 36
 MEASURED_DOT_EXAMPLE = 30
 
 
@@ -34,7 +36,9 @@ def test_no_dot_claim_points_at_an_absent_symbol(face):
 
 def test_dot_claims_are_counted_separately_from_paren_claims(face):
     """反空转：内容维的括弧主张一格未动，新增的是另一条通道"""
-    assert face["anchor_claims"] == 36
+    # 不再抄第二份字面量：括弧主张的权威读数只在 a184 的 FLOOR 里（2026-12-12 文档重组时
+    # 这里抄的 36 没跟着 FLOOR 的 35 走，正是「两份字面量必然漂移」的现成例子）。
+    assert face["anchor_claims"] == FLOOR["anchor_claims"]
 
 
 def test_a_fabricated_dot_claim_lands_in_the_dead_bucket():
