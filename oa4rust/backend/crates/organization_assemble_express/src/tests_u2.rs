@@ -426,9 +426,7 @@ mod u2_tests {
         assert_eq!(orphan["unitName"], Value::String(String::new()));
         assert_eq!(orphan["unit_id"], Value::String("r46 dirty v2".into()));
         // 无 mobile 时该键被省略（或空串），不得编造值。
-        assert!(orphan
-            .get("mobile")
-            .map_or(true, |v| v.as_str() == Some("")));
+        assert!(orphan.get("mobile").is_none_or(|v| v.as_str() == Some("")));
 
         for id in ["r46-detail-p1", "r46-detail-p2"] {
             client
