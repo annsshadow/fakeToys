@@ -248,7 +248,8 @@ turbofish_re = re.compile(
     r'\(\s*"([A-Za-z0-9_]+)"\s*\)'
 )
 typed_let_re = re.compile(
-    r'let\s+[a-z0-9_]+\s*:\s*(Option<[^>]+>|[A-Za-z0-9_:<>, ]+?)\s*=\s*\w+\s*\.'
+    # 接收者必须是 Row 之类的变量；`body`/`payload` 是请求体，不是数据库行。
+    r'let\s+[a-z0-9_]+\s*:\s*(Option<[^>]+>|[A-Za-z0-9_:<>, ]+?)\s*=\s*(?!body\b|payload\b)\w+\s*\.'
     r'(get|try_get)\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
 )
 # `Value::String(row.get("col"))`：隐式 String，是 O31/O35/O36 连续踩雷的形态。
