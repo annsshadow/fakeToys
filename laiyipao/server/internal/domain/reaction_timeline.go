@@ -39,21 +39,22 @@ type ReactionTimeline struct {
 	Total         int                     `json:"total"`
 }
 
-// UnmarshalJSON 兼容两种合法存储形状：
-//   - {"schema_version":...,"events":[...],...}：R15 新结算写入的包装对象；
-//   - []：迁移前旧行 / NULL 归一化后的诚实空态（不编造事件）。
+// UnmarshalJSON 兼容两种合法形状：
+//   - {"schema_version":...,"events":[...],...}：R15 新结算落库后的包装对象；
+//   - 事件数组：结算请求的 wire 契约（miniapp engine.reactionTimeline() 直接发
+//     []ReactionTimelineEvent）。空数组同时是迁移前旧行 / NULL 归一化后的诚实空态。
 //
-// 其他形状（坏 jsonb）一律报错，由调用方 fail loud。
+// 其他形状（坏 jsonb、元素类型不对）一律报错，由调用方 fail loud。
 func (t *ReactionTimeline) UnmarshalJSON(data []byte) error {
-	var empty []json.RawMessage
-	if err := json.Unmarshal(data, &empty); err == nil {
-		if len(empty) != 0 {
-			return fmt.Errorf("reaction_timeline 不能是非空数组")
+	var events []ReactionTimelineEvent
+	if err := json.Unmarshal(data, &events); err == nil {
+		if events == nil {
+			events = []ReactionTimelineEvent{}
 		}
 		t.SchemaVersion = ReactionTimelineSchemaVersion
-		t.Events = []ReactionTimelineEvent{}
-		t.Truncated = false
-		t.Total = 0
+		t.Events = events
+		t.Truncated = len(events) > ReactionTimelineMaxEvents
+		t.Total = len(events)
 		return nil
 	}
 	type plain ReactionTimeline
