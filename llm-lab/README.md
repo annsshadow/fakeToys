@@ -67,14 +67,14 @@ llm-lab/
 
 ## 课程讲义
 
-讲义已汇总到仓库根 `docs/llm-lab/`（2026-10-14 从本项目的 `docs/` 迁出），
+讲义已汇总到仓库根 `docs/projects/llm-lab/`（2026-10-14 从本项目的 `docs/` 迁出），
 **在线浏览：<https://annsshadow.github.io/fakeToys/llm-lab/00-学习路线/>**。
-从 [`docs/llm-lab/00-学习路线.md`](https://annsshadow.github.io/fakeToys/llm-lab/00-学习路线/) 开始，按顺序读讲义 + 读对应代码 + 做练习：
+从 [`docs/projects/llm-lab/00-学习路线.md`](https://annsshadow.github.io/fakeToys/llm-lab/00-学习路线/) 开始，按顺序读讲义 + 读对应代码 + 做练习：
 
 | # | 讲义 | 关键词 |
 | --- | --- | --- |
 | 01 | [分词与词表](https://annsshadow.github.io/fakeToys/llm-lab/01-分词与词表/) | 字符级 / BPE / 中文分词 |
-| 02 | [嵌入与位置编码](https://annsshadow.github.io/fakeToys/llm-lab/02-嵌入与位置编码/) | token 嵌入 / 位置编码 / RoPE |
+| 02 | [嵌入与位置编码](https://annsshadow.github.io/fakeToys/llm-lab/02-嵌入与位置编码/) | token 嵌入 / 可学习绝对位置编码 / RoPE（未实现的延伸概念） |
 | 03 | [自注意力机制](https://annsshadow.github.io/fakeToys/llm-lab/03-自注意力机制/) | QKV / 缩放点积 / 因果 mask / 多头 |
 | 04 | [Transformer 结构](https://annsshadow.github.io/fakeToys/llm-lab/04-Transformer结构/) | 残差 / Pre-LN / MLP / 参数量 |
 | 05 | [预训练与训练循环](https://annsshadow.github.io/fakeToys/llm-lab/05-预训练与训练循环/) | autograd / 交叉熵 / AdamW / 过拟合 |
@@ -83,6 +83,7 @@ llm-lab/
 | 08 | [对齐 RLHF·PPO·DPO](https://annsshadow.github.io/fakeToys/llm-lab/08-对齐-RLHF-PPO-DPO/) | 偏好对齐 / 奖励模型 / DPO |
 | 09 | [评估](https://annsshadow.github.io/fakeToys/llm-lab/09-评估/) | 困惑度 / 基准 / 采样策略 |
 | 10 | [推理优化](https://annsshadow.github.io/fakeToys/llm-lab/10-推理优化/) | KV cache / 量化 / 投机解码 |
+| 11 | [现代 LLM 组件](https://annsshadow.github.io/fakeToys/llm-lab/11-现代LLM组件/) | RMSNorm / RoPE / SwiGLU / GQA（延伸实现，主线未采用） |
 
 ## 设计原则
 

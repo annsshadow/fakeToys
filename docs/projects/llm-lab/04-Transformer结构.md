@@ -27,14 +27,19 @@
 先看 `minigrad/nn.py` 里 `GPT.forward` 的主干（来源：`minigrad/nn.py`）：
 
 ```python
-def forward(self, idx):
-    """idx: 整型数组 (B, T)，返回 logits (B, T, vocab)。"""
+def forward(self, idx, caches=None):
+    """idx: 整型数组 (B, T)，返回 logits (B, T, vocab)。
+
+    caches 传入时做增量前向：新 token 的位置从已有 KV 长度接续，各层把
+    K/V 追加进对应缓存；训练/整段前向传 None 即可，行为不变。
+    """
     idx = np.asarray(idx)
     B, T = idx.shape
-    assert T <= self.cfg.block_size, "序列超过 block_size"
-    x = self.wte(idx) + self.wpe(np.arange(T))  # token + 位置嵌入
-    for block in self.blocks:
-        x = block(x)
+    T_past = caches[0]["k"].shape[2] if caches and caches[0].get("k") is not None else 0
+    assert T_past + T <= self.cfg.block_size, "序列超过 block_size"
+    x = self.wte(idx) + self.wpe(np.arange(T_past, T_past + T))  # token + 位置嵌入
+    for i, block in enumerate(self.blocks):
+        x = block(x, caches[i] if caches is not None else None)
     x = self.ln_f(x)
     return self.head(x)
 ```
@@ -42,23 +47,28 @@ def forward(self, idx):
 五步，一一对应上面的直觉：
 
 1. `self.wte(idx)`：token 嵌入，`(B,T) → (B,T,C)`，`C = n_embd`。
-2. `+ self.wpe(np.arange(T))`：加上位置嵌入。注意力本身对位置是"无感"的（打乱顺序结果一样），所以必须显式注入位置信息。这里用的是**可学习的位置嵌入表** `wpe`（见 `GPT.__init__` 里 `self.wpe = Embedding(cfg.block_size, cfg.n_embd)`），而不是原始论文的正弦编码——这正是 GPT-2 的做法。
-3. `for block in self.blocks`：穿过 `n_layer` 个相同的 `Block`。
+2. `+ self.wpe(np.arange(T_past, T_past + T))`：加上位置嵌入。注意力本身对位置是"无感"的（打乱顺序结果一样），所以必须显式注入位置信息。这里用的是**可学习的位置嵌入表** `wpe`（见 `GPT.__init__` 里 `self.wpe = Embedding(cfg.block_size, cfg.n_embd)`），而不是原始论文的正弦编码——这正是 GPT-2 的做法。整段前向时 `T_past=0`；缓存解码时从已有 KV 长度接续，新 token 不会错从位置 0 重新算。
+3. `for i, block in enumerate(self.blocks)`：穿过 `n_layer` 个相同的 `Block`，并把 `caches[i]`（若有）传给第 i 层做增量前向。
 4. `self.ln_f(x)`：终层 LayerNorm，输出头之前再归一化一次。
 5. `self.head(x)`：投影到词表，得到 `(B,T,vocab)` 的 logits。
 
 `torchgpt/model.py` 的 `GPT.forward` 一字不差地对应（来源：`torchgpt/model.py`）：
 
 ```python
-pos = torch.arange(T, device=idx.device)
-x = self.transformer.drop(self.transformer.wte(idx) + self.transformer.wpe(pos))
-for block in self.transformer.h:
-    x = block(x)
-x = self.transformer.ln_f(x)
-logits = self.lm_head(x)
+def forward(self, idx, targets=None, kv_caches=None, pos_offset=0):
+    B, T = idx.size()
+    assert pos_offset + T <= self.cfg.block_size
+    pos = torch.arange(pos_offset, pos_offset + T, device=idx.device)
+    x = self.transformer.drop(self.transformer.wte(idx) + self.transformer.wpe(pos))
+    for layer, block in enumerate(self.transformer.h):
+        cache = None if kv_caches is None else kv_caches[layer]
+        x = block(x, cache)
+    x = self.transformer.ln_f(x)
+    logits = self.lm_head(x)
+    ...
 ```
 
-区别只有两点：PyTorch 版多了一个 `drop`（dropout，`minigrad` 为教学清晰省去了），以及把子模块装进 `nn.ModuleDict`。结构骨架完全相同。
+区别只有几点：PyTorch 版多了一个 `drop`（dropout，`minigrad` 为教学清晰省去了），把子模块装进 `nn.ModuleDict`，并用 `kv_caches` / `pos_offset` 支持增量解码（`minigrad` 用 `caches` / `T_past`，语义对应）。结构骨架完全相同。
 
 ---
 
@@ -233,11 +243,11 @@ self.transformer.wte.weight = self.lm_head.weight
 
 ## 10. 常见坑
 
-1. **忘了位置嵌入**。只做 `wte(idx)` 不加 `wpe`，模型对词序完全无感，"狗咬人"和"人咬狗"没区别。本项目在 `forward` 第一行就 `wte(idx) + wpe(arange(T))`，别漏掉。
+1. **忘了位置嵌入**。只做 `wte(idx)` 不加 `wpe`，模型对词序完全无感，"狗咬人"和"人咬狗"没区别。本项目在 `forward` 里做 `wte(idx) + wpe(arange(T_past, T_past + T))`（整段前向时等价于 `arange(T)`），别漏掉，更别在缓存解码时把 `T_past` 丢了。
 2. **Pre-LN 却忘了终层 `ln_f`**。Pre-LN 的残差主干会越加越大，不在输出前补一次归一化，logits 数值会漂、训练不稳。`GPT` 里的 `self.ln_f` 不是可有可无的装饰。
 3. **LayerNorm 归一化错了维度**。必须沿最后一维（特征维）`axis=-1`，不是沿 batch 或时间维。`engine.layernorm` 写死了 `axis=-1`，自己改实现时极易弄错。
 4. **残差写成了覆盖而非相加**。写成 `x = self.attn(self.ln1(x))`（丢了 `x +`）就退化成没有残差的普通堆叠，深了就训不动。
-5. **序列超过 `block_size`**。位置嵌入表只有 `block_size` 行，`forward` 里的 `assert T <= block_size` 就是防线。推理时超长要像 `torchgpt` 的 `generate` 那样 `idx[:, -block_size:]` 截断。
+5. **序列超过 `block_size`**。位置嵌入表只有 `block_size` 行，`forward` 里的 `assert T_past + T <= block_size` 就是防线。推理时超长要像 `torchgpt` 的 `generate` 那样截断并清缓存，从窗口起点重新算位置。
 6. **以为 `minigrad` 和 `torchgpt` 结构不同**。它们结构相同，差异只在：权重共享（仅 torchgpt）、dropout（仅 torchgpt）、Q/K/V 合并与 FlashAttention（仅 torchgpt）、以及初始化细节。
 
 ---
@@ -260,5 +270,3 @@ self.transformer.wte.weight = self.lm_head.weight
 - He et al., *Deep Residual Learning for Image Recognition* (ResNet, 2015) —— 残差连接的奠基工作。
 - Xiong et al., *On Layer Normalization in the Transformer Architecture* (2020) —— 系统分析 Pre-LN vs Post-LN 的训练稳定性。
 - Hendrycks & Gimpel, *Gaussian Error Linear Units (GELUs)* (2016) —— GELU 激活。
-
-
