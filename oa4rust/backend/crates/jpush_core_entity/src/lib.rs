@@ -56,7 +56,7 @@ async fn device_read_allowed(
     );
     let values: Vec<SeaValue> = vec![id.into(), me.into()];
     let row = db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             values,
@@ -101,7 +101,7 @@ pub async fn device_list(
     );
     let values: Vec<SeaValue> = vec![sess.person_unique.clone().into()];
     let rows =
-        db.0.query_all(Statement::from_sql_and_values(
+        db.0.query_all_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             values,

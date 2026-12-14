@@ -28,7 +28,7 @@ mod tests {
     }
 
     async fn exec(db: &DatabaseConnection, sql: &str, params: Vec<Value>) {
-        db.execute(Statement::from_sql_and_values(
+        db.execute_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             params,
@@ -111,7 +111,7 @@ mod tests {
     }
 
     async fn definition_name(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT name FROM x_org_definition WHERE id = $1",
             vec![Value::from(id)],
@@ -122,7 +122,7 @@ mod tests {
     }
 
     async fn definition_deleted(db: &DatabaseConnection, id: &str) -> bool {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT deleted_at FROM x_org_definition WHERE id = $1",
             vec![Value::from(id)],
@@ -138,7 +138,7 @@ mod tests {
     }
 
     async fn identity_name(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT name FROM x_org_identity WHERE id = $1",
             vec![Value::from(id)],
@@ -149,7 +149,7 @@ mod tests {
     }
 
     async fn identity_deleted(db: &DatabaseConnection, id: &str) -> bool {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT deleted_at FROM x_org_identity WHERE id = $1",
             vec![Value::from(id)],
@@ -165,7 +165,7 @@ mod tests {
     }
 
     async fn creator_of(db: &DatabaseConnection, table: &str, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             format!("SELECT creator FROM {table} WHERE id = $1"),
             vec![Value::from(id)],

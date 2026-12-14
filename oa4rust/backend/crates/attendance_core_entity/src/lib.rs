@@ -38,7 +38,7 @@ fn require_actor(session: Option<Extension<shared::session::Session>>) -> Result
 /// 故就地实现；查询失败按「非管理员」处理（fail-closed）。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
     let row = db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT EXISTS(SELECT 1 FROM auth_person p \
                LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
@@ -254,7 +254,7 @@ pub async fn record_update(
          WHERE {RECORD_OWNER_PREDICATE} RETURNING id"
     );
     let updated =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![
@@ -294,7 +294,7 @@ pub async fn record_delete(
     let sql =
         format!("DELETE FROM x_attendance_record WHERE {RECORD_OWNER_PREDICATE} RETURNING id");
     let deleted =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![id.clone().into(), actor.into()],

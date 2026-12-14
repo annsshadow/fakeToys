@@ -46,7 +46,7 @@ const HOTPIC_OWNER_PREDICATE: &str = "(\
 async fn ownership_error(db: &DatabaseConnection, table: &str, id: &str) -> AppError {
     let sql = format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE id = $1) AS row_exists");
     let stmt = Statement::from_sql_and_values(DbBackend::Postgres, sql, [id.into()]);
-    match db.query_one(stmt).await {
+    match db.query_one_raw(stmt).await {
         Ok(Some(row)) => match row.try_get::<bool>("", "row_exists") {
             Ok(true) => AppError::Forbidden,
             Ok(false) => AppError::NotFound,
@@ -92,7 +92,7 @@ pub async fn list(
         ) ORDER BY create_time DESC LIMIT 20"#;
     let stmt = Statement::from_sql_and_values(DbBackend::Postgres, sql, [actor.into()]);
     let rows =
-        db.0.query_all(stmt)
+        db.0.query_all_raw(stmt)
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<Value> = rows
@@ -282,7 +282,7 @@ pub async fn delete_by_id(
     let stmt =
         Statement::from_sql_and_values(DbBackend::Postgres, sql, [id.clone().into(), actor.into()]);
     let res =
-        db.0.execute(stmt)
+        db.0.execute_raw(stmt)
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 

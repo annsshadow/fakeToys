@@ -9,7 +9,7 @@ use axum::{
 use chrono::Utc;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, Statement,
+    ExprTrait, QueryFilter, QueryOrder, QuerySelect, Set, Statement,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -44,7 +44,7 @@ async fn actor_is_admin(db: &DatabaseConnection, actor: &str) -> Result<bool, Ap
           WHERE (p.unique_id = $1 OR p.id = $1) \
             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin";
     match db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             vec![actor.into()],
@@ -222,7 +222,7 @@ pub async fn calendar_list_my(
          ORDER BY create_time DESC LIMIT 50"
     );
     let rows =
-        db.0.query_all(Statement::from_sql_and_values(
+        db.0.query_all_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![actor.into()],
@@ -319,7 +319,7 @@ pub async fn calendar_get(
         WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL AND {CALENDAR_READ_PREDICATE}"
     );
     let row =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![id.clone().into(), actor.into()],
@@ -330,7 +330,7 @@ pub async fn calendar_get(
     let Some(row) = row else {
         // 授权已在主查询 WHERE 内；这里只决定错误码：行存在但无权读 → 403。
         let exists =
-            db.0.query_one(Statement::from_sql_and_values(
+            db.0.query_one_raw(Statement::from_sql_and_values(
                 DbBackend::Postgres,
                 "SELECT EXISTS(SELECT 1 FROM x_cal_calendar \
                   WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL) AS row_exists",
@@ -803,7 +803,7 @@ pub async fn event_list_by_calendar(
     // R602：事件列表此前裸读。先查 x_cal_calendar 归属；私有日历走会话+归属校验
     // （复用本文件 actor_is_admin / require_owner，同 calendar_get 口径），公开日历保持可读。
     let cal =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT createor, is_public FROM x_cal_calendar \
               WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL",

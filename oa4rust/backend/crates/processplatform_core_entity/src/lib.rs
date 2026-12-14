@@ -31,7 +31,7 @@ async fn db_is_admin(db: &DatabaseConnection, person: &str) -> Result<bool, AppE
         [person.into()],
     );
     let row = db
-        .query_one(stmt)
+        .query_one_raw(stmt)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(row

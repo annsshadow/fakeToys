@@ -8,7 +8,7 @@ use axum::{
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, Statement,
+    ExprTrait, QueryFilter, QueryOrder, QuerySelect, Set, Statement,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -49,7 +49,7 @@ const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
 async fn ownership_error(db: &DatabaseConnection, table: &str, id: &str) -> AppError {
     let sql = format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE id = $1) AS row_exists");
     match db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![id.into()],
@@ -76,7 +76,7 @@ async fn actor_is_admin(db: &DatabaseConnection, actor: &str) -> Result<bool, Ap
           WHERE (p.unique_id = $1 OR p.id = $1) \
             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin";
     match db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             vec![actor.into()],
@@ -106,7 +106,7 @@ async fn ensure_identity_owner(
         "SELECT EXISTS(SELECT 1 FROM x_org_identity WHERE {CREATOR_OWNER_PREDICATE}) AS ok"
     );
     let allowed = db
-        .query_one(Statement::from_sql_and_values(
+        .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![identity_id.into(), actor.into()],
@@ -507,7 +507,7 @@ pub async fn definition_update(
          WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
     );
     let updated =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![
@@ -547,7 +547,7 @@ pub async fn definition_delete(
          WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
     );
     let deleted =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![id.clone().into(), actor.into()],
@@ -730,7 +730,7 @@ pub async fn identity_update(
          WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
     );
     let updated =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![
@@ -770,7 +770,7 @@ pub async fn identity_delete(
          WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
     );
     let deleted =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &sql,
             vec![id.clone().into(), actor.into()],
@@ -1017,7 +1017,7 @@ pub async fn bind_create(
          AND deleted_at IS NULL) AS allowed"
     );
     let allowed =
-        db.0.query_one(Statement::from_sql_and_values(
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             &ownership_sql,
             vec![req.identity_id.clone().into(), actor.into()],

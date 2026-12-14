@@ -24,7 +24,7 @@ mod tests {
     }
 
     async fn exec(db: &DatabaseConnection, sql: &str, params: Vec<Value>) {
-        db.execute(Statement::from_sql_and_values(
+        db.execute_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             params,
@@ -105,7 +105,7 @@ mod tests {
     }
 
     async fn row_status(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT status FROM x_attendance_record WHERE id = $1",
             vec![Value::from(id)],
@@ -116,7 +116,7 @@ mod tests {
     }
 
     async fn count_owned_by(db: &DatabaseConnection, owner: &str) -> i64 {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT count(*) AS n FROM x_attendance_record WHERE user_id = $1",
             vec![Value::from(owner)],

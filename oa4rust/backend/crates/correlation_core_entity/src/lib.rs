@@ -7,8 +7,8 @@ use axum::{
     routing::{delete, get, post},
 };
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QueryOrder, QuerySelect, Set,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, ExprTrait,
+    QueryFilter, QueryOrder, QuerySelect, Set,
 };
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
@@ -34,7 +34,7 @@ fn require_session(
 /// 因此采用 admin-only 门; 不用 source_id 当 owner(它是任意对象 id, 非 person_unique)。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
     let row = db
-        .query_one(sea_orm::Statement::from_sql_and_values(
+        .query_one_raw(sea_orm::Statement::from_sql_and_values(
             sea_orm::DbBackend::Postgres,
             "SELECT EXISTS(SELECT 1 FROM auth_person p LEFT JOIN auth_person_role pr ON pr.person_id = p.id LEFT JOIN auth_role r ON r.id = pr.role_id WHERE (p.unique_id = $1 OR p.id = $1) AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
             vec![person_unique.into()],

@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_client_events_user_occurred
 CREATE INDEX IF NOT EXISTS idx_client_events_event_occurred
   ON client_events (event, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_client_events_day
-  ON client_events ((occurred_at AT TIME ZONE 'Asia/Shanghai')::date);
+  ON client_events (CAST(occurred_at AT TIME ZONE 'Asia/Shanghai' AS date));
 
 COMMENT ON TABLE client_events IS 'C13: 客户端埋点明细（event_id 幂等去重，保留期 90 天）';
 

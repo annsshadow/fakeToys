@@ -28,7 +28,7 @@ mod tests {
     }
 
     async fn exec(db: &DatabaseConnection, sql: &str, params: Vec<Value>) {
-        db.execute(Statement::from_sql_and_values(
+        db.execute_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             params,
@@ -90,7 +90,7 @@ mod tests {
 
     async fn creator_of(db: &DatabaseConnection, table: &str, id: &str) -> String {
         let row = db
-            .query_one(Statement::from_sql_and_values(
+            .query_one_raw(Statement::from_sql_and_values(
                 DbBackend::Postgres,
                 format!("SELECT creator FROM {table} WHERE id = $1"),
                 vec![Value::from(id)],

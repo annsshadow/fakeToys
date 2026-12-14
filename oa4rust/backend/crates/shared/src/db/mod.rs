@@ -383,21 +383,24 @@ pub fn classify_orm_error(e: sea_orm::DbErr) -> crate::AppError {
         _ => None,
     };
     match sqlx_err {
-        Some(sqlx::Error::Database(db)) => match db.code() {
-            Some(code) if sqlstate_is_retryable(&code) => {
-                AppError::Unavailable(format!("database error {code}: {}", db.message()))
+        Some(sqlx_err) => match &**sqlx_err {
+            sqlx::Error::Database(db) => match db.code() {
+                Some(code) if sqlstate_is_retryable(&code) => {
+                    AppError::Unavailable(format!("database error {code}: {}", db.message()))
+                }
+                // 无 SQLSTATE 或不可重试 → 500
+                _ => AppError::Internal,
+            },
+            sqlx::Error::PoolTimedOut => {
+                AppError::Unavailable("database pool timeout (sea-orm)".to_string())
             }
-            // 无 SQLSTATE 或不可重试 → 500
+            sqlx::Error::PoolClosed => {
+                AppError::Unavailable("database pool closed (sea-orm)".to_string())
+            }
+            sqlx::Error::Io(io) => AppError::Unavailable(format!("database io error: {io}")),
             _ => AppError::Internal,
         },
-        Some(sqlx::Error::PoolTimedOut) => {
-            AppError::Unavailable("database pool timeout (sea-orm)".to_string())
-        }
-        Some(sqlx::Error::PoolClosed) => {
-            AppError::Unavailable("database pool closed (sea-orm)".to_string())
-        }
-        Some(sqlx::Error::Io(io)) => AppError::Unavailable(format!("database io error: {io}")),
-        _ => AppError::Internal,
+        None => AppError::Internal,
     }
 }
 
@@ -1139,7 +1142,7 @@ mod o8_orm_error_tests {
         match e {
             DbErr::Conn(RuntimeErr::SqlxError(s))
             | DbErr::Exec(RuntimeErr::SqlxError(s))
-            | DbErr::Query(RuntimeErr::SqlxError(s)) => match s {
+            | DbErr::Query(RuntimeErr::SqlxError(s)) => match &**s {
                 sqlx::Error::Database(db) => db.code().map(|c| c.to_string()),
                 _ => None,
             },
@@ -1159,7 +1162,7 @@ mod o8_orm_error_tests {
             .await
             .expect("set local");
         let err = tx
-            .execute(Statement::from_string(
+            .execute_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Postgres,
                 "SELECT pg_sleep(3)",
             ))
@@ -1187,7 +1190,7 @@ mod o8_orm_error_tests {
         }
         let db = test_sea_orm_pool().await.expect("sea-orm pool");
         let err = db
-            .execute(Statement::from_string(
+            .execute_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Postgres,
                 "SELECT 1 FROM o8_no_such_table",
             ))
@@ -1218,7 +1221,7 @@ mod o8_orm_error_tests {
         // 事务占住唯一连接；池内再取连必超时
         let tx = db.begin().await.expect("begin tx");
         let err = db
-            .execute(Statement::from_string(
+            .execute_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Postgres,
                 "SELECT 1",
             ))
@@ -1247,7 +1250,7 @@ mod o8_orm_error_tests {
         }
         let db = test_sea_orm_pool().await.expect("sea-orm pool");
         let row = db
-            .query_one(Statement::from_string(
+            .query_one_raw(Statement::from_string(
                 sea_orm::DatabaseBackend::Postgres,
                 "SELECT 'not-an-int' AS v",
             ))

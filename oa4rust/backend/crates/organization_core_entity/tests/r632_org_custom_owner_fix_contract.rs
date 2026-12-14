@@ -73,7 +73,7 @@ async fn sea() -> DatabaseConnection {
 }
 
 async fn exec(db: &DatabaseConnection, sql: &str, params: Vec<Value>) {
-    db.execute(Statement::from_sql_and_values(
+    db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         sql,
         params,
@@ -126,7 +126,7 @@ async fn call(
 }
 
 async fn custom_value(db: &DatabaseConnection, id: &str) -> Option<String> {
-    db.query_one(Statement::from_sql_and_values(
+    db.query_one_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "SELECT field_value FROM x_org_custom WHERE id = $1",
         vec![Value::from(id)],
@@ -137,7 +137,7 @@ async fn custom_value(db: &DatabaseConnection, id: &str) -> Option<String> {
 }
 
 async fn custom_deleted(db: &DatabaseConnection, id: &str) -> bool {
-    db.query_one(Statement::from_sql_and_values(
+    db.query_one_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "SELECT deleted_at FROM x_org_custom WHERE id = $1",
         vec![Value::from(id)],
@@ -153,7 +153,7 @@ async fn custom_deleted(db: &DatabaseConnection, id: &str) -> bool {
 }
 
 async fn custom_count(db: &DatabaseConnection, identity: &str) -> i64 {
-    db.query_one(Statement::from_sql_and_values(
+    db.query_one_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "SELECT COUNT(*)::bigint AS n FROM x_org_custom WHERE identity_id = $1",
         vec![Value::from(identity)],

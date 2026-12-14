@@ -27,7 +27,7 @@ mod tests {
     }
 
     async fn exec(db: &DatabaseConnection, sql: &str, params: Vec<Value>) {
-        db.execute(Statement::from_sql_and_values(
+        db.execute_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             sql,
             params,
@@ -108,7 +108,7 @@ mod tests {
     }
 
     async fn file_name(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT name FROM x_general_file WHERE id = $1",
             vec![Value::from(id)],
@@ -119,7 +119,7 @@ mod tests {
     }
 
     async fn invoice_number(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT number FROM x_general_invoice WHERE id = $1",
             vec![Value::from(id)],
@@ -130,7 +130,7 @@ mod tests {
     }
 
     async fn file_creator(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT creator FROM x_general_file WHERE id = $1",
             vec![Value::from(id)],
@@ -141,7 +141,7 @@ mod tests {
     }
 
     async fn invoice_creator(db: &DatabaseConnection, id: &str) -> Option<String> {
-        db.query_one(Statement::from_sql_and_values(
+        db.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT creator FROM x_general_invoice WHERE id = $1",
             vec![Value::from(id)],

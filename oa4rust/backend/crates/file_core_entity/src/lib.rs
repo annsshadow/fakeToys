@@ -8,7 +8,7 @@ use axum::{
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, Statement,
+    ExprTrait, QueryFilter, QueryOrder, QuerySelect, Set, Statement,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -44,7 +44,7 @@ async fn ownership_error(db: &DatabaseConnection, id: &str) -> AppError {
         "SELECT EXISTS(SELECT 1 FROM file_folder WHERE id = $1) AS row_exists",
         [id.into()],
     );
-    match db.query_one(stmt).await {
+    match db.query_one_raw(stmt).await {
         Ok(Some(row)) => match row.try_get::<bool>("", "row_exists") {
             Ok(true) => AppError::Forbidden,
             Ok(false) => AppError::NotFound,
@@ -394,7 +394,7 @@ pub async fn folder_delete(
     let stmt =
         Statement::from_sql_and_values(DbBackend::Postgres, sql, [id.clone().into(), actor.into()]);
     let res = db
-        .execute(stmt)
+        .execute_raw(stmt)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     if res.rows_affected() == 0 {
