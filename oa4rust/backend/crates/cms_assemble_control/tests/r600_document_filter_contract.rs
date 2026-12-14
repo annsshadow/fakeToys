@@ -3,9 +3,9 @@
 //! R600 契约：document_filter_paging_u3 / document_filter_paging_manager_u3
 //! 必须按 body 中的 type(status) / keyword(title ILIKE) 参数化过滤；无 body 仍兼容全量。
 
-use axum::extract::Extension;
 use axum::Json;
-use serde_json::{json, Value};
+use axum::extract::Extension;
+use serde_json::{Value, json};
 
 const SCRATCH_DB: &str = "oa_r600_docfilter";
 

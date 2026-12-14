@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json,
     extract::{Extension, Path},
     http::HeaderMap,
-    Json,
 };
 use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};

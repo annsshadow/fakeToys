@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Router,
     extract::Extension,
     routing::{delete, get, post, put},
-    Router,
 };
 use deadpool_postgres::Pool;
 
@@ -158,9 +158,9 @@ use crate::{
     log_list_level_operationLevel, output_appInfoFlag_select,
     output_appInfoFlag_select_mockputtopost, output_list, permission_appInfo_id_manageable,
     permission_appInfo_id_managers, permission_appInfo_id_publishers,
-    permission_appInfo_id_viewers, permission_categoryInfo_id_manageable,
-    permission_category_id_managers, permission_category_id_publishers,
-    permission_category_id_viewers, permission_management_refresh_all,
+    permission_appInfo_id_viewers, permission_category_id_managers,
+    permission_category_id_publishers, permission_category_id_viewers,
+    permission_categoryInfo_id_manageable, permission_management_refresh_all,
     permission_management_refresh_category_categoryId, permission_save_manager_app_u3,
     permission_save_manager_category_u3, permission_save_publisher_app_u3,
     permission_save_publisher_category_u3, permission_save_viewer_app_u3,

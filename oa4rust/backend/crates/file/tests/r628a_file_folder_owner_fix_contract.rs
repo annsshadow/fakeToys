@@ -6,13 +6,13 @@
 //! SELECT person, require_owner before the write.
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 const UPDATE_SCRATCH: &str = "oa_r628a_file_update";

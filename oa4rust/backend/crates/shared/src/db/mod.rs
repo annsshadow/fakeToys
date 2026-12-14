@@ -464,7 +464,7 @@ pub fn numeric_text_i32_sort_expr(column: &str) -> String {
     )
 }
 
-pub use dialect::{dialect, MySQLDialect, PostgresDialect, SqlDialect};
+pub use dialect::{MySQLDialect, PostgresDialect, SqlDialect, dialect};
 pub use rewriter::rewrite_pg_to_mysql;
 
 #[cfg(test)]
@@ -627,8 +627,8 @@ mod pool_construction_tests {
                 .collect();
             for (key, value) in vars {
                 match value {
-                    Some(value) => env::set_var(key, value),
-                    None => env::remove_var(key),
+                    Some(value) => unsafe { env::set_var(key, value) },
+                    None => unsafe { env::remove_var(key) },
                 }
             }
             Self(saved)
@@ -639,8 +639,8 @@ mod pool_construction_tests {
         fn drop(&mut self) {
             for (key, value) in &self.0 {
                 match value {
-                    Some(value) => env::set_var(key, value),
-                    None => env::remove_var(key),
+                    Some(value) => unsafe { env::set_var(key, value) },
+                    None => unsafe { env::remove_var(key) },
                 }
             }
         }

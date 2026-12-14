@@ -23,12 +23,12 @@
 //! 旧版遗留列（type/target_id/person_id）仅由既有非契约端点继续使用，互不干扰。
 
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult};
 
 pub const TYPE_PROCESSPLATFORM: &str = "processplatform";

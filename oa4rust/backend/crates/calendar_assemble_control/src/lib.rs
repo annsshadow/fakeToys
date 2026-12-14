@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[allow(dead_code, non_snake_case)]
-use axum::{extract::Extension, Json, Router};
+use axum::{Json, Router, extract::Extension};
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
@@ -112,7 +112,7 @@ pub async fn update_control_config(
     match session.as_deref() {
         None => return Err(AppError::Unauthorized),
         Some(s) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }

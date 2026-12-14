@@ -3,8 +3,8 @@
 
 use super::u2_helpers::*;
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;

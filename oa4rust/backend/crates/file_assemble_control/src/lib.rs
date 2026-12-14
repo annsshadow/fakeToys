@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[allow(dead_code)]
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use base64::Engine;
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{
     db::dialect,
     error::AppError,
-    response::{row_opt_json, ActionResult},
+    response::{ActionResult, row_opt_json},
 };
 use std::sync::Arc;
 
@@ -2376,11 +2376,7 @@ fn docx_to_html(bytes: &[u8]) -> Option<String> {
         rest = &rest[start + close_rel + 6..];
     }
 
-    if html.is_empty() {
-        None
-    } else {
-        Some(html)
-    }
+    if html.is_empty() { None } else { Some(html) }
 }
 
 fn extract_wt_text(para: &str) -> String {
@@ -2501,11 +2497,7 @@ fn xlsx_to_html(bytes: &[u8]) -> Option<String> {
     }
     html.push_str("</table>");
 
-    if row_count == 0 {
-        None
-    } else {
-        Some(html)
-    }
+    if row_count == 0 { None } else { Some(html) }
 }
 
 /// .pptx：按编号顺序读取 ppt/slides/slideN.xml，每张幻灯片的
@@ -2565,11 +2557,7 @@ fn pptx_to_html(bytes: &[u8]) -> Option<String> {
         }
     }
 
-    if html.is_empty() {
-        None
-    } else {
-        Some(html)
-    }
+    if html.is_empty() { None } else { Some(html) }
 }
 
 /// ZIP 条目解压上限（四轮审计 N4-01，与 `DOCX_MAX_XML_BYTES` 同族同值）：
@@ -2915,7 +2903,7 @@ pub async fn file_clean_unused_referencetype_cmsdocument_manage(
     match session {
         None => return Err(AppError::Unauthorized),
         Some(Extension(s)) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }

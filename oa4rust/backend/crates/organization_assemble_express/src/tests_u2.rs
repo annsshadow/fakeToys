@@ -10,7 +10,7 @@
 
 #[cfg(test)]
 mod u2_tests {
-    use crate::endpoints::{capped, include_pii, string_list, ID_COUNT_LIMIT};
+    use crate::endpoints::{ID_COUNT_LIMIT, capped, include_pii, string_list};
     use crate::router as express_router;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
@@ -208,7 +208,7 @@ mod u2_tests {
     // preserves the pre-refactor shape without needing a live database.
     #[test]
     fn u2_fold_group_members_aggregates_members_per_group() {
-        use crate::endpoints_org::{fold_group_members, GroupMemberRow};
+        use crate::endpoints_org::{GroupMemberRow, fold_group_members};
         fn row(id: &str, person: Option<&str>) -> GroupMemberRow {
             GroupMemberRow {
                 id: Some(id.to_string()),
@@ -237,7 +237,7 @@ mod u2_tests {
     // while memberCount is always present even for an empty group.
     #[test]
     fn u2_fold_group_members_omits_null_cols_keeps_count() {
-        use crate::endpoints_org::{fold_group_members, GroupMemberRow};
+        use crate::endpoints_org::{GroupMemberRow, fold_group_members};
         let data = fold_group_members(vec![GroupMemberRow {
             id: Some("g9".to_string()),
             name: Some("g9".to_string()),
@@ -446,8 +446,8 @@ mod u2_tests {
     // 无会话必须 401（门在 pool.get() 之前，dead pool 即证）。
     #[tokio::test]
     async fn b49_attr_writes_reject_without_session() {
-        use axum::extract::Extension;
         use axum::Json;
+        use axum::extract::Extension;
         use deadpool_postgres::tokio_postgres::{Config, NoTls};
         use deadpool_postgres::{Manager, Pool};
         use serde_json::json;

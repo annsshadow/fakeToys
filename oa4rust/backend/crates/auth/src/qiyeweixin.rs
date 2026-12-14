@@ -3,11 +3,11 @@
 
 use axum::response::{IntoResponse, Response};
 use axum::{
-    extract::Extension, extract::Path, routing::get, routing::post, Json as AxumJson, Router,
+    Json as AxumJson, Router, extract::Extension, extract::Path, routing::get, routing::post,
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 // sha1 0.11 自带 Digest trait（digest 0.11）；不可再用 sha2 0.10 的
 // re-export——两个 digest 大版本不互通（2026-10-24 修构建断裂）。
 use sha1::Digest;

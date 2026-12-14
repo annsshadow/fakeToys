@@ -885,7 +885,9 @@ mod u2_tests {
             cleanup(
                 &client,
                 &[
-                    &format!("DELETE FROM x_cms_fileinfo WHERE doc_id IN ('{d1}', '{d2}') OR id = '{fi}'"),
+                    &format!(
+                        "DELETE FROM x_cms_fileinfo WHERE doc_id IN ('{d1}', '{d2}') OR id = '{fi}'"
+                    ),
                     &format!("DELETE FROM x_cms_data_document WHERE id IN ('{d1}', '{d2}')"),
                 ],
             )
@@ -957,7 +959,9 @@ mod u2_tests {
     async fn u2_queryview_search_covers_document_process_person_real_db() {
         use shared::testing::test_pool as tp;
         if !is_db_available().await {
-            eprintln!("skipping u2_queryview_search_covers_document_process_person_real_db: db not reachable");
+            eprintln!(
+                "skipping u2_queryview_search_covers_document_process_person_real_db: db not reachable"
+            );
             return;
         }
         // 唯一检索词，避免与库里既有数据互相干扰。

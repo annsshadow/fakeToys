@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(store.verify(&id, "0000"), VerifyResult::WrongAnswer); // attempts=2
         assert_eq!(store.verify(&id, "0000"), VerifyResult::WrongAnswer); // attempts=3
         assert_eq!(store.verify(&id, "0000"), VerifyResult::WrongAnswer); // attempts=4
-                                                                          // 5th wrong attempt triggers TooManyAttempts (attempts=5 >= MAX_ATTEMPTS=5)
+        // 5th wrong attempt triggers TooManyAttempts (attempts=5 >= MAX_ATTEMPTS=5)
         assert_eq!(store.verify(&id, "0000"), VerifyResult::TooManyAttempts);
         assert_eq!(store.verify(&id, "1234"), VerifyResult::NotFound);
     }

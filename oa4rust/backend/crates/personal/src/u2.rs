@@ -15,20 +15,20 @@
 //! - Person/Password/Regist/Reset/Signature 的契约路径补齐
 
 use axum::{
+    Json,
     extract::{Extension, Multipart, Path, Query},
     http::HeaderMap,
-    Json,
 };
 use base64::Engine;
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, middleware::is_admin, response::ActionResult};
 
 use auth::SessionManager;
 
-use crate::reset::is_password_acceptable;
 use crate::reset::ResetCodeStore;
+use crate::reset::is_password_acceptable;
 use crate::resolve_current_person_unique;
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -738,8 +738,7 @@ pub async fn empower_list_with_person(
 // EmpowerLogAction —— 授权日志（x_org_empower_log）
 // ═════════════════════════════════════════════════════════════════════════════
 
-const LOG_COLUMNS: &str =
-    "id, COALESCE(from_person,'') AS from_person, COALESCE(to_person,'') AS to_person, \
+const LOG_COLUMNS: &str = "id, COALESCE(from_person,'') AS from_person, COALESCE(to_person,'') AS to_person, \
      COALESCE(from_identity,'') AS from_identity, COALESCE(to_identity,'') AS to_identity, \
      COALESCE(application,'') AS application, COALESCE(title,'') AS title";
 
@@ -1051,7 +1050,7 @@ pub async fn exmail_new_count(
         _ => {
             return Ok(Json(ActionResult::error(
                 "exmail active count requires EXMAIL_NEW_COUNT_URL",
-            )))
+            )));
         }
     };
 
@@ -1144,7 +1143,7 @@ pub async fn exmail_sso(
         Ok(_) | Err(_) => {
             return Ok(Json(ActionResult::error(
                 "exmail sso requires EXMAIL_SSO_URL with {userid} placeholder",
-            )))
+            )));
         }
     };
     Ok(Json(ActionResult::success(
@@ -1200,7 +1199,7 @@ fn verify_callback_signature(q: &CallbackQuery, encrypt_text: Option<&str>) -> R
 /// msg_len(4, network order) + msg + receiveid，PKCS7 填充。
 /// receive_id 为空时跳过尾部匹配校验。
 fn decrypt_echostr(encode_aes_key: &str, text: &str, receive_id: &str) -> Result<String, String> {
-    use aes::cipher::{block_padding::Pkcs7, BlockModeDecrypt, KeyIvInit};
+    use aes::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
 
     type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
     const BLOCK: usize = 16;
@@ -1341,7 +1340,7 @@ pub async fn signature_list_person(
 #[cfg(test)]
 mod exmail_decrypt_tests {
     use super::decrypt_echostr;
-    use aes::cipher::{block_padding::Pkcs7, BlockModeEncrypt, KeyIvInit};
+    use aes::cipher::{BlockModeEncrypt, KeyIvInit, block_padding::Pkcs7};
     use base64::Engine;
 
     type Aes128CbcEnc = cbc::Encryptor<aes::Aes128>;

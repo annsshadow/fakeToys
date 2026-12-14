@@ -3,8 +3,8 @@
 
 use super::u2_helpers::*;
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -13,12 +13,10 @@ use shared::error::AppError;
 type PgRow = deadpool_postgres::tokio_postgres::Row;
 
 const PERSON_TABLE: &str = "x_org_person";
-const PERSON_COLS: &str =
-    "id, name, mobile, email, unit_id, icon, status, status_des, creator, create_time::text, person";
+const PERSON_COLS: &str = "id, name, mobile, email, unit_id, icon, status, status_des, creator, create_time::text, person";
 /// DISTINCT + JOIN 场景专用：裸列名在多表（x_org_group_member/sub_groups/auth_person_role
 /// 均含 id）下歧义（42702 → 500，O10 PG 日志实证），必须带 `p.` 前缀。
-const PERSON_COLS_P: &str =
-    "p.id, p.name, p.mobile, p.email, p.unit_id, p.icon, p.status, p.status_des, p.creator, p.create_time::text, p.person";
+const PERSON_COLS_P: &str = "p.id, p.name, p.mobile, p.email, p.unit_id, p.icon, p.status, p.status_des, p.creator, p.create_time::text, p.person";
 
 /// 人员读归属谓词（写进 SQL WHERE，NULL fail-closed）：
 /// 行的 `creator` 为本人，或调用者具备 admin 角色。
@@ -94,8 +92,8 @@ pub(crate) async fn resolve_team_leader(
         1 => &org_rows[0],
         _ => {
             return Err(AppError::BadRequest(format!(
-            "newLeaderId {flag} is ambiguous: several organization persons match, pass an exact id"
-        )))
+                "newLeaderId {flag} is ambiguous: several organization persons match, pass an exact id"
+            )));
         }
     };
     let org_id: String = org.get("id");
@@ -308,7 +306,7 @@ pub async fn person_edit(
         Some(_) => {
             return Err(AppError::BadRequest(
                 "person must be a login account string or null".to_string(),
-            ))
+            ));
         }
     };
     // 单条 UPDATE 内拼 SET：person 键缺省时不出现该列，语义与其余字段一致。

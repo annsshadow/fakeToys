@@ -72,11 +72,7 @@ pub fn test_pool() -> Pool {
     let password = url.password().unwrap_or("password");
     let dbname = {
         let p = url.path().trim_start_matches('/');
-        if p.is_empty() {
-            "oa4rust"
-        } else {
-            p
-        }
+        if p.is_empty() { "oa4rust" } else { p }
     };
     let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
     cfg.host(host)
@@ -216,7 +212,7 @@ pub async fn send(
     xff: Option<&str>,
 ) -> axum::http::StatusCode {
     use axum::body::Body;
-    use axum::http::{header, Request};
+    use axum::http::{Request, header};
     use tower::ServiceExt;
 
     let mut req = Request::builder()
@@ -246,7 +242,7 @@ pub async fn send_request(
     xff: Option<&str>,
 ) -> (axum::http::StatusCode, serde_json::Value) {
     use axum::body::Body;
-    use axum::http::{header, Request};
+    use axum::http::{Request, header};
     use tower::ServiceExt;
 
     let mut req = Request::builder().method(method).uri(uri);
@@ -378,7 +374,9 @@ mod e2e_chain_tests {
         let _env_guard = crate::testing::ENV_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "3");
+        unsafe {
+            std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "3");
+        }
         let state = SecurityState {
             session_manager: crate::session::SessionManager::new(),
             rate_limiter: crate::rate_limit::RateLimiter::new(),
@@ -400,9 +398,13 @@ mod e2e_chain_tests {
                 break;
             }
         }
-        std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        unsafe {
+            std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        }
         assert!(saw_429, "超过阈值后登录必须 429");
-        std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        unsafe {
+            std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        }
     }
 }
 

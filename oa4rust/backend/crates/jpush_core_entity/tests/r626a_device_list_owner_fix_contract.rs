@@ -8,10 +8,10 @@
 //!       admin sees all (aligned with device_get/device_delete).
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use jpush_core_entity::jpush_core_entity_router;

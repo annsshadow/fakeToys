@@ -3,9 +3,9 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::password::ChangePasswordRequest;
-    use crate::reset::{ResetCodeError, ResetCodeStore, MAX_ATTEMPTS};
     use crate::EditPersonRequest;
+    use crate::password::ChangePasswordRequest;
+    use crate::reset::{MAX_ATTEMPTS, ResetCodeError, ResetCodeStore};
     use shared::response::ActionResult;
 
     #[test]
@@ -253,7 +253,9 @@ mod tests {
         use axum::extract::Extension;
 
         if !shared::testing::is_db_available().await {
-            eprintln!("skipping r328_signature_list_decodes_timestamp_created_at: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping r328_signature_list_decodes_timestamp_created_at: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = shared::testing::test_pool();
@@ -1144,7 +1146,9 @@ mod u2_contract {
 
     #[tokio::test]
     async fn u2_regist_mode_defaults_disabled() {
-        std::env::remove_var("PERSON_REGISTER");
+        unsafe {
+            std::env::remove_var("PERSON_REGISTER");
+        }
         let v = u2::regist_mode().await.unwrap();
         let j = serde_json::to_value(&v.0).unwrap();
         // Rust returns {"value": "disable"} vs legacy "false" — Rust uses enable/disable semantics

@@ -1,15 +1,15 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, http::HeaderMap, Json};
+use axum::{Json, extract::Extension, http::HeaderMap};
 use deadpool_postgres::Pool;
 use serde::Deserialize;
 use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
-use auth::password::{hash_password, verify_password};
 use auth::SessionManager;
+use auth::password::{hash_password, verify_password};
 
 use crate::resolve_current_person_unique;
 

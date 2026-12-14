@@ -6,16 +6,16 @@
 //! 对齐 RoleAction / UnitDutyAction 其余方法。约定见 endpoints.rs。
 
 use axum::{
-    extract::{Extension, Json},
     Json as AxumJson,
+    extract::{Extension, Json},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 use crate::endpoints::{
-    capped, named_list, normalize_flags, ok_json, ok_legacy_list, row_to_map, string_field,
-    string_list, PICK_ANY,
+    PICK_ANY, capped, named_list, normalize_flags, ok_json, ok_legacy_list, row_to_map,
+    string_field, string_list,
 };
 
 /// POST /role/list/object (ActionListObject)：批量角色对象。

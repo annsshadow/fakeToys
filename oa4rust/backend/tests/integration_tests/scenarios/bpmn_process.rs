@@ -7,7 +7,7 @@ use reqwest::Client;
 use serde_json::json;
 use tracing::info;
 
-use crate::integration_tests::db::{TestPool, TEST_DB};
+use crate::integration_tests::db::{TEST_DB, TestPool};
 
 // ──────────────────────────────────────────────────────────────────────────────
 // BPMN / workflow execution semantics (U2.2 core)

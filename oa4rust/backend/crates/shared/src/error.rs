@@ -282,7 +282,7 @@ mod unavailable_tests {
 
 #[cfg(test)]
 mod o23_tests {
-    use super::{AppError, RequestContext, REQUEST_CONTEXT};
+    use super::{AppError, REQUEST_CONTEXT, RequestContext};
     use axum::response::IntoResponse;
     use std::io::Write;
     use std::sync::{Arc, Mutex};

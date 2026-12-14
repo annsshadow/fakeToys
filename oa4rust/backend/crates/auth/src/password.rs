@@ -9,7 +9,7 @@
 
 use aes_gcm::aead::{Aead, AeadCore, Generate};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
-use base64::{engine::general_purpose::URL_SAFE, Engine as _};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE};
 use cipher::{Block, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use des::{Des, TdesEde2};
 use sha2::Digest;

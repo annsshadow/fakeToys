@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, http::HeaderMap, Json};
+use axum::{Json, extract::Extension, http::HeaderMap};
 use deadpool_postgres::Pool;
 use serde::Deserialize;
 use shared::error::AppError;
@@ -396,7 +396,7 @@ pub async fn face_create(
             None => {
                 return Err(AppError::BadRequest(
                     "payload must be an object".to_string(),
-                ))
+                ));
             }
         }
     }

@@ -3,10 +3,10 @@
 
 use std::time::Duration;
 
+use axum::Router;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
-use axum::Router;
 
 use crate::Pool;
 
@@ -83,9 +83,9 @@ async fn ready(State(pool): State<Pool>) -> (StatusCode, &'static str) {
 mod tests {
     use std::time::Duration;
 
-    use super::{router, READY_CHECK_TIMEOUT};
+    use super::{READY_CHECK_TIMEOUT, router};
     use crate::testing::{is_db_available, mock_pool, test_pool};
-    use axum::body::{to_bytes, Body};
+    use axum::body::{Body, to_bytes};
     use axum::http::{Request, StatusCode};
     use tower::ServiceExt;
 

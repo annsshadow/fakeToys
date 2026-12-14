@@ -540,8 +540,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth route should be registered"
+            );
         }
     }
 
@@ -790,8 +792,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "attendancedetail_mobile_filter_list_page_page_count_count route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "attendancedetail_mobile_filter_list_page_page_count_count route should be registered"
+            );
         }
     }
 

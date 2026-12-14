@@ -5,14 +5,14 @@
 //! Conventions: see endpoints.rs module docs.
 
 use axum::{
-    extract::{Extension, Json},
     Json as AxumJson,
+    extract::{Extension, Json},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
-use crate::endpoints::{capped, named_list_response, ok_legacy_list, string_list, PICK_ANY};
+use crate::endpoints::{PICK_ANY, capped, named_list_response, ok_legacy_list, string_list};
 
 /// POST /unit/list: batch unit lookup (UnitAction#list; GET variant is control's).
 pub async fn unit_list(

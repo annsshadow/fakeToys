@@ -7,8 +7,8 @@
 //! 066 提供；群组维度经由 x_org_group_member(person) 关联解析。
 
 use axum::{
-    extract::{Extension, Json},
     Json as AxumJson,
+    extract::{Extension, Json},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -232,8 +232,7 @@ pub async fn identity_list_unit_sub_direct_object(
     pool: Extension<Pool>,
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
-    const OBJ_SQL: &str =
-        "SELECT DISTINCT i.id, i.name, i.unit_id, i.person_id FROM x_org_identity i \
+    const OBJ_SQL: &str = "SELECT DISTINCT i.id, i.name, i.unit_id, i.person_id FROM x_org_identity i \
          JOIN x_org_unit u ON u.id = i.unit_id AND u.deleted_at IS NULL \
          WHERE i.deleted_at IS NULL AND (u.id = ANY($1) OR u.name = ANY($1)) ORDER BY i.id";
     let flags = normalize_flags(string_list(&body, "unitList"));

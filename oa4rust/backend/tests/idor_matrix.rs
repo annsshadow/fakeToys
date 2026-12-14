@@ -438,8 +438,12 @@ mod idor_matrix {
         }
         // 穷举量级请求会打爆默认 300/分钟 限流——探针环境把限流阈值抬高
         // （只影响本测试进程；限流本身的用例在 middleware 测试中已覆盖）。
-        std::env::set_var("OA4RUST_GENERAL_RATE_LIMIT", "1000000");
-        std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "1000000");
+        unsafe {
+            std::env::set_var("OA4RUST_GENERAL_RATE_LIMIT", "1000000");
+        }
+        unsafe {
+            std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "1000000");
+        }
 
         // 探针写流量全部落在 scratch 库（见文件头「探针卫生」）
         fresh_scratch(dbname).await;
@@ -1078,7 +1082,9 @@ mod idor_matrix {
             .await
             .is_err()
         {
-            eprintln!("WARN: 无法关闭 FK/触发器（session_replication_role 需超级用户），依赖 FK 的种子会失败并列出");
+            eprintln!(
+                "WARN: 无法关闭 FK/触发器（session_replication_role 需超级用户），依赖 FK 的种子会失败并列出"
+            );
         }
 
         let mut enums: BTreeMap<String, String> = BTreeMap::new();

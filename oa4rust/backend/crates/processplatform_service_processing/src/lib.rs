@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![allow(dead_code, clippy::type_complexity)]
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use chrono::NaiveDateTime;
 use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use shared::{error::AppError, response::row_to_json, response::ActionResult};
+use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -4551,7 +4551,7 @@ pub mod timer {
     use super::*;
     use std::sync::Arc;
     use tokio::sync::RwLock;
-    use tokio::time::{interval, Duration};
+    use tokio::time::{Duration, interval};
 
     #[derive(Clone)]
     pub struct TimerRegistry {
@@ -4664,10 +4664,7 @@ pub mod timer {
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
                 == 1;
-            if !claimed {
-                return Ok(false);
-            }
-            Ok(true)
+            Ok(claimed)
         }
 
         pub async fn start(

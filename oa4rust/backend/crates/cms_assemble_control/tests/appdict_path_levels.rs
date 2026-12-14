@@ -9,7 +9,7 @@
 
 use axum::extract::{Extension, Path, Query};
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 
 const SCRATCH_DB: &str = "oa_o37b_appdict_path";

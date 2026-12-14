@@ -7,14 +7,14 @@
 //! 修复: person/sender 一律取会话人, body 不再自证; 身份门在首个 DB 写前。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use message_assemble_communicate::router;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::testing::test_session;
 use tower::ServiceExt;
 

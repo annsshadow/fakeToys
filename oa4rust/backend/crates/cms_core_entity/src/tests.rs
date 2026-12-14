@@ -272,8 +272,8 @@ mod tests {
     // dead pool + 无会话，require_admin_opt 在 pool.get() 之前先 401（出现 Internal 说明门插在读库之后）。
     #[tokio::test]
     async fn b46_r7_writes_reject_without_session() {
-        use axum::extract::{Extension, Path};
         use axum::Json;
+        use axum::extract::{Extension, Path};
         use serde_json::json;
 
         let mgr = Manager::new(

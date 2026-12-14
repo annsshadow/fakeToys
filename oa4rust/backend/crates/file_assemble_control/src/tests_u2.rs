@@ -1429,11 +1429,13 @@ mod u2_tests {
         drop(client);
         let (_, body) =
             call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
-        assert!(!body["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["id"] == "t51-recycle-doc-1"));
+        assert!(
+            !body["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["id"] == "t51-recycle-doc-1")
+        );
 
         // ②b 文档域永久删除：自己软删的文档 → 200，行被物理删除。
         let (status, body) = call_router(
@@ -2080,11 +2082,13 @@ mod u2_tests {
         drop(client);
         let (_, body) =
             call_router(with_session(pool.clone(), person), "GET", "/recycle/list").await;
-        assert!(!body["data"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|r| r["id"] == "t193-file-1"));
+        assert!(
+            !body["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["id"] == "t193-file-1")
+        );
         let client = pool.get().await.unwrap();
         client
             .execute(

@@ -5,10 +5,10 @@
 //! Fixed: reuse device_read_allowed + device_get existence check (403 existing / 404 missing).
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use jpush_core_entity::jpush_core_entity_router;

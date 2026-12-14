@@ -299,8 +299,8 @@ async fn attendance_assemble_control_26d916_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_dingding_all_dingding_delete_all_delete(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_dingding_all_dingding_delete_all_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/attendance/assemble/control/qywx/all",
@@ -327,8 +327,8 @@ async fn attendance_assemble_control_attendance_assemble_control_qywx_all_qywx_d
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_rule_id_delete_control_rule_delete(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_rule_id_delete_control_rule_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/attendance/assemble/control/selfholidaysimple/docId/{docId}",
@@ -357,8 +357,8 @@ async fn attendance_assemble_control_b9c34d_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_workplace_id_v2_workplace_delete_delete(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_workplace_id_v2_workplace_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/attendance/assemble/control/workplace/{id}",
@@ -373,8 +373,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_workplace_id
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_workplace_id_workplace_delete_delete(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_workplace_id_workplace_delete_delete()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/attendanceadmin/list/all",
@@ -400,8 +400,8 @@ async fn attendance_assemble_control_c22a1b_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_attendanceadmin_id_attendanceadmin_id_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_attendanceadmin_id_attendanceadmin_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/attendanceappealInfo/archive/{id}",
@@ -697,8 +697,8 @@ async fn attendance_assemble_control_05138d_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_attendancedetail_id_attendancedetail_id_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_attendancedetail_id_attendancedetail_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/attendanceemployeeconfig/list/all",
@@ -1029,8 +1029,8 @@ async fn attendance_assemble_control_5ff3dd_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_dingding_sync_list_dingding_sync_list_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_dingding_sync_list_dingding_sync_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/dingdingstatistic/person/unit/{unit}/{year}/{month}",
@@ -1235,8 +1235,8 @@ async fn attendance_assemble_control_attendance_assemble_control_statistic_do_st
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_statistics_list_list_statistics_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_statistics_list_list_statistics_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}",
@@ -1666,8 +1666,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_config_v2_co
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_config_person_v2_config_person_get_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_config_person_v2_config_person_get_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/detail/rebuild/person/{person}/date/{date}",
@@ -1755,8 +1755,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_group_id_v2_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_group_id_delete_v2_group_delete_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_group_id_delete_v2_group_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/group/{id}/refresh/participate",
@@ -1814,8 +1814,8 @@ async fn attendance_assemble_control_df8be7_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_leave_delete_id_v2_leave_delete_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_leave_delete_id_v2_leave_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/leave/import/result/flag/{flag}",
@@ -1841,8 +1841,8 @@ async fn attendance_assemble_control_d87726_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_leave_template_v2_leave_template_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_leave_template_v2_leave_template_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/mobile/check/pre",
@@ -1854,8 +1854,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_leave_templa
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_mobile_check_pre_v2_mobile_pre_check_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_mobile_check_pre_v2_mobile_pre_check_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/my/controls",
@@ -1907,8 +1907,8 @@ async fn attendance_assemble_control_d528a4_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_record_template_v2_record_template_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_record_template_v2_record_template_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/record/{id}",
@@ -1937,8 +1937,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_record_id_v2
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_shift_delete_id_v2_shift_delete_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_shift_delete_id_v2_shift_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/v2/shift/{id}",
@@ -1975,8 +1975,8 @@ async fn attendance_assemble_control_f00785_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_workplace_list_all_workplace_list_all_get(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_workplace_list_all_workplace_list_all_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attendance/assemble/control/workplace/{id}",
@@ -2002,8 +2002,8 @@ async fn attendance_assemble_control_attendance_assemble_control_workplace_id_wo
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_attendanceadmin_attendanceadmin_create_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_attendanceadmin_attendanceadmin_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/attendanceappealInfo/appeal/{id}",
@@ -2335,8 +2335,8 @@ async fn attendance_assemble_control_045816_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_rule_create_create_control_rule_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_rule_create_create_control_rule_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/rule/{id}/toggle",
@@ -2351,8 +2351,8 @@ async fn attendance_assemble_control_attendance_assemble_control_rule_create_cre
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_rule_id_toggle_toggle_control_rule_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_rule_id_toggle_toggle_control_rule_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/selfholidaysimple",
@@ -2455,8 +2455,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_config_v2_co
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_config_person_v2_config_person_post_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_config_person_v2_config_person_post_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/detail/list/{page}/size/{size}",
@@ -2531,8 +2531,8 @@ async fn attendance_assemble_control_bf0643_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_groupschedule_v2_groupschedule_post_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_groupschedule_v2_groupschedule_post_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/groupschedule/list/filter",
@@ -2566,8 +2566,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_leave_v2_lea
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_leave_import_v2_leave_import_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_leave_import_v2_leave_import_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/leave/list/{page}/size/{size}",
@@ -2594,8 +2594,8 @@ async fn attendance_assemble_control_0e743d_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_mobile_check_v2_mobile_check_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_mobile_check_v2_mobile_check_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/mobile/check/ from/out",
@@ -2629,8 +2629,8 @@ async fn attendance_assemble_control_6f34d6_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_my_detail_list_v2_my_detail_list_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_my_detail_list_v2_my_detail_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/my/rest/date/check",
@@ -2653,8 +2653,8 @@ async fn attendance_assemble_control_749866_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_my_statistic_v2_my_statistic_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_my_statistic_v2_my_statistic_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/record/import",
@@ -2666,8 +2666,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_my_statistic
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_record_import_v2_record_import_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_record_import_v2_record_import_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/record/import/daily",
@@ -2705,8 +2705,8 @@ async fn attendance_assemble_control_b10644_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_shift_create_v2_shift_create_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_shift_create_v2_shift_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/shift/list/{page}/size/{size}",
@@ -2733,8 +2733,8 @@ async fn attendance_assemble_control_8f8ebe_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_shift_update_v2_shift_update_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_shift_update_v2_shift_update_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/workplace",
@@ -2746,8 +2746,8 @@ async fn attendance_assemble_control_attendance_assemble_control_v2_shift_update
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_v2_workplace_v2_workplace_post_post(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_v2_workplace_v2_workplace_post_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attendance/assemble/control/v2/workplace/list/ids",
@@ -3073,8 +3073,8 @@ async fn attendance_assemble_control_c47202_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn attendance_assemble_control_attendance_assemble_control_rule_id_toggle_toggle_control_rule_put(
-) {
+async fn attendance_assemble_control_attendance_assemble_control_rule_id_toggle_toggle_control_rule_put()
+ {
 }
 #[utoipa::path(put,
     path = "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}",
@@ -3465,8 +3465,8 @@ async fn auth_authentication_group_list_group_list_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn auth_authentication_oauth_bind_name_name_code_code_redirecturi_redirecturi_oauth_bind_name_get(
-) {
+async fn auth_authentication_oauth_bind_name_name_code_code_redirecturi_redirecturi_oauth_bind_name_get()
+ {
 }
 #[utoipa::path(get,
     path = "/authentication/oauth/dingding/config",
@@ -3519,8 +3519,8 @@ async fn auth_authentication_oauth_login_dingding_code_code_oauth_login_dingding
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn auth_authentication_oauth_login_name_name_code_code_redirecturi_redirecturi_oauth_login_name_get(
-) {
+async fn auth_authentication_oauth_login_name_name_code_code_redirecturi_redirecturi_oauth_login_name_get()
+ {
 }
 #[utoipa::path(get,
     path = "/authentication/oauth/login/qywx/code/{code}",
@@ -4339,8 +4339,8 @@ async fn calendar_assemble_control_event_single_id_event_delete_single_delete() 
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn calendar_assemble_control_calendar_assemble_control_calendar_detail_id_get_calendar_detail_get(
-) {
+async fn calendar_assemble_control_calendar_assemble_control_calendar_detail_id_get_calendar_detail_get()
+ {
 }
 #[utoipa::path(get,
     path = "/calendar_assemble_control/calendar/follow/{id}",
@@ -4432,8 +4432,8 @@ async fn calendar_assemble_control_calendar_list_public_calendar_list_public_get
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn calendar_assemble_control_calendar_manager_list_with_person_id_calendar_manager_list_with_person_get(
-) {
+async fn calendar_assemble_control_calendar_manager_list_with_person_id_calendar_manager_list_with_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/calendar_assemble_control/calendar/{id}",
@@ -4614,8 +4614,8 @@ async fn calendar_assemble_control_event_event_create_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn calendar_assemble_control_event_list_filter_sample_manager_event_list_filter_sample_manager_post(
-) {
+async fn calendar_assemble_control_event_list_filter_sample_manager_event_list_filter_sample_manager_post()
+ {
 }
 #[utoipa::path(post,
     path = "/calendar_assemble_control/event/manage",
@@ -4775,8 +4775,8 @@ async fn calendar_core_entity_calendar_core_entity_calendar_id_calendar_get_get(
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn calendar_core_entity_calendar_core_entity_event_list_calendarid_event_list_by_calendar_get(
-) {
+async fn calendar_core_entity_calendar_core_entity_event_list_calendarid_event_list_by_calendar_get()
+ {
 }
 #[utoipa::path(post,
     path = "/calendar/core/entity/calendar/create",
@@ -5016,8 +5016,8 @@ async fn cms_assemble_control_data_document_id_path0_data_document_id_path0_dele
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_data_document_id_path0_path1_data_document_id_path0_path1_delete_delete(
-) {
+async fn cms_assemble_control_data_document_id_path0_path1_data_document_id_path0_path1_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/data/document/{id}/{path0}/{path1}/{path2}",
@@ -5516,8 +5516,8 @@ async fn cms_assemble_control_0413d8_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_anonymous_fileinfo_id_document_documentid_fileinfo_id_document_documentId_get(
-) {
+async fn cms_assemble_control_anonymous_fileinfo_id_document_documentid_fileinfo_id_document_documentId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/anonymous/form/v2/lookup/document/{docId}",
@@ -5830,8 +5830,8 @@ async fn cms_assemble_control_appinfo_alias_alias_appinfo_alias_alias_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_appinfo_erase_app_id_mockdeletetoget_appinfo_erase_app_id_mockdeletetoget_get(
-) {
+async fn cms_assemble_control_appinfo_erase_app_id_mockdeletetoget_appinfo_erase_app_id_mockdeletetoget_get()
+ {
 }
 #[utoipa::path(get,
     path = "/appinfo/flag",
@@ -5912,8 +5912,8 @@ async fn cms_assemble_control_appinfo_list_has_document_appinfo_list_has_documen
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_appinfo_list_has_document_app_type_appinfo_list_has_document_appType_get(
-) {
+async fn cms_assemble_control_appinfo_list_has_document_app_type_appinfo_list_has_document_appType_get()
+ {
 }
 #[utoipa::path(get,
     path = "/appinfo/list/has/document/type/{appType}",
@@ -5953,8 +5953,8 @@ async fn cms_assemble_control_appinfo_list_manage_appinfo_list_manage_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_appinfo_list_manage_type_apptype_appinfo_list_manage_type_appType_get(
-) {
+async fn cms_assemble_control_appinfo_list_manage_type_apptype_appinfo_list_manage_type_appType_get()
+ {
 }
 #[utoipa::path(get,
     path = "/appinfo/list/user/publish",
@@ -6186,8 +6186,8 @@ async fn cms_assemble_control_categoryinfo_list_all_categoryinfo_list_all_get() 
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_list_manage_app_appid_categoryinfo_list_manage_app_appId_get(
-) {
+async fn cms_assemble_control_categoryinfo_list_manage_app_appid_categoryinfo_list_manage_app_appId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/categoryinfo/list/publish/app/{appId}",
@@ -6202,8 +6202,8 @@ async fn cms_assemble_control_categoryinfo_list_manage_app_appid_categoryinfo_li
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_list_publish_app_appid_categoryinfo_list_publish_app_appId_get(
-) {
+async fn cms_assemble_control_categoryinfo_list_publish_app_appid_categoryinfo_list_publish_app_appId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/categoryinfo/list/view/app/{appId}",
@@ -6218,8 +6218,8 @@ async fn cms_assemble_control_categoryinfo_list_publish_app_appid_categoryinfo_l
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_list_view_app_appid_categoryinfo_list_view_app_appId_get(
-) {
+async fn cms_assemble_control_categoryinfo_list_view_app_appid_categoryinfo_list_view_app_appId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/categoryinfo/list/view/app/{appId}/all",
@@ -6234,8 +6234,8 @@ async fn cms_assemble_control_categoryinfo_list_view_app_appid_categoryinfo_list
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_list_view_app_appid_all_categoryinfo_list_view_app_appId_all_get(
-) {
+async fn cms_assemble_control_categoryinfo_list_view_app_appid_all_categoryinfo_list_view_app_appId_all_get()
+ {
 }
 #[utoipa::path(get,
     path = "/categoryinfo/list/view/app/{appId}/data",
@@ -6250,8 +6250,8 @@ async fn cms_assemble_control_categoryinfo_list_view_app_appid_all_categoryinfo_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_list_view_app_appid_data_categoryinfo_list_view_app_appId_data_get(
-) {
+async fn cms_assemble_control_categoryinfo_list_view_app_appid_data_categoryinfo_list_view_app_appId_data_get()
+ {
 }
 #[utoipa::path(get,
     path = "/categoryinfo/{id}",
@@ -6511,8 +6511,8 @@ async fn cms_assemble_control_correlation_list_doc_docid_correlation_list_doc_do
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_correlation_list_doc_docid_site_site_correlation_list_doc_docId_site_site_get(
-) {
+async fn cms_assemble_control_correlation_list_doc_docid_site_site_correlation_list_doc_docId_site_site_get()
+ {
 }
 #[utoipa::path(get,
     path = "/data/document/{id}",
@@ -6541,8 +6541,8 @@ async fn cms_assemble_control_data_document_id_data_document_id_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_data_document_id_mockdeletetoget_data_document_id_mockdeletetoget_get(
-) {
+async fn cms_assemble_control_data_document_id_mockdeletetoget_data_document_id_mockdeletetoget_get()
+ {
 }
 #[utoipa::path(get,
     path = "/data/document/{id}/{path0}",
@@ -6622,8 +6622,8 @@ async fn cms_assemble_control_c66c0c_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_data_document_id_path0_path1_path2_data_document_id_path0_path1_path2_get(
-) {
+async fn cms_assemble_control_data_document_id_path0_path1_path2_data_document_id_path0_path1_path2_get()
+ {
 }
 #[utoipa::path(get,
     path = "/data/document/{id}/{path0}/{path1}/{path2}/mockdeletetoget",
@@ -7229,8 +7229,8 @@ async fn cms_assemble_control_9a4b16_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_file_flag_app_info_appinfoflag_download_file_download_with_app_u3_get(
-) {
+async fn cms_assemble_control_file_flag_app_info_appinfoflag_download_file_download_with_app_u3_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/{id}",
@@ -7330,8 +7330,8 @@ async fn cms_assemble_control_fileinfo_download_document_id_fileinfo_download_do
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_fileinfo_download_document_id_stream_fileinfo_download_document_id_stream_get(
-) {
+async fn cms_assemble_control_fileinfo_download_document_id_stream_fileinfo_download_document_id_stream_get()
+ {
 }
 #[utoipa::path(get,
     path = "/fileinfo/download/transfer/flag/{flag}",
@@ -7346,8 +7346,8 @@ async fn cms_assemble_control_fileinfo_download_document_id_stream_fileinfo_down
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_fileinfo_download_transfer_flag_flag_fileinfo_download_transfer_flag_flag_get(
-) {
+async fn cms_assemble_control_fileinfo_download_transfer_flag_flag_fileinfo_download_transfer_flag_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/fileinfo/list/all",
@@ -7373,8 +7373,8 @@ async fn cms_assemble_control_fileinfo_list_all_fileinfo_list_all_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_fileinfo_list_document_documentid_fileinfo_list_document_documentId_get(
-) {
+async fn cms_assemble_control_fileinfo_list_document_documentid_fileinfo_list_document_documentId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/fileinfo/{id}",
@@ -7516,8 +7516,8 @@ async fn cms_assemble_control_form_list_app_appid_form_list_app_appId_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_form_list_formfield_app_info_appid_form_list_formfield_appInfo_appId_get(
-) {
+async fn cms_assemble_control_form_list_formfield_app_info_appid_form_list_formfield_appInfo_appId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/form/list/{id}/formfield",
@@ -7560,8 +7560,8 @@ async fn cms_assemble_control_form_v2_lookup_document_docid_form_v2_lookup_docum
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_form_v2_lookup_document_docid_mobile_form_v2_lookup_document_docId_mobile_get(
-) {
+async fn cms_assemble_control_form_v2_lookup_document_docid_mobile_form_v2_lookup_document_docId_mobile_get()
+ {
 }
 #[utoipa::path(get,
     path = "/form/v2/{id}",
@@ -7781,8 +7781,8 @@ async fn cms_assemble_control_output_list_output_list_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_app_info_id_manageable_permission_appInfo_id_manageable_get(
-) {
+async fn cms_assemble_control_permission_app_info_id_manageable_permission_appInfo_id_manageable_get()
+ {
 }
 #[utoipa::path(get,
     path = "/permission/appInfo/{id}/managers",
@@ -7812,8 +7812,8 @@ async fn cms_assemble_control_permission_app_info_id_managers_permission_appInfo
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_app_info_id_publishers_permission_appInfo_id_publishers_get(
-) {
+async fn cms_assemble_control_permission_app_info_id_publishers_permission_appInfo_id_publishers_get()
+ {
 }
 #[utoipa::path(get,
     path = "/permission/appInfo/{id}/viewers",
@@ -7858,8 +7858,8 @@ async fn cms_assemble_control_permission_category_id_managers_permission_categor
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_category_id_publishers_permission_category_id_publishers_get(
-) {
+async fn cms_assemble_control_permission_category_id_publishers_permission_category_id_publishers_get()
+ {
 }
 #[utoipa::path(get,
     path = "/permission/category/{id}/viewers",
@@ -7899,8 +7899,8 @@ async fn cms_assemble_control_f7770a_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_management_refresh_all_permission_management_refresh_all_get(
-) {
+async fn cms_assemble_control_permission_management_refresh_all_permission_management_refresh_all_get()
+ {
 }
 #[utoipa::path(get,
     path = "/permission/management/refresh/category/{categoryId}",
@@ -8019,8 +8019,8 @@ async fn cms_assemble_control_queryview_flag_view_flag_queryview_flag_list_get()
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_queryview_flag_view_flag_definition_query_flag_queryview_flag_definition_get(
-) {
+async fn cms_assemble_control_queryview_flag_view_flag_definition_query_flag_queryview_flag_definition_get()
+ {
 }
 #[utoipa::path(get,
     path = "/queryview/list",
@@ -8075,8 +8075,8 @@ async fn cms_assemble_control_queryview_table_row_flag_row_id_queryview_table_ro
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_queryview_view_list_query_query_flag_queryview_view_list_by_query_get(
-) {
+async fn cms_assemble_control_queryview_view_list_query_query_flag_queryview_view_list_by_query_get()
+ {
 }
 #[utoipa::path(get,
     path = "/queryview/view/{id}",
@@ -8195,8 +8195,8 @@ async fn cms_assemble_control_script_id_mockdeletetoget_script_id_mockdeletetoge
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_script_uniquename_app_flag_imported_script_uniqueName_app_flag_imported_get(
-) {
+async fn cms_assemble_control_script_uniquename_app_flag_imported_script_uniqueName_app_flag_imported_get()
+ {
 }
 #[utoipa::path(get,
     path = "/scriptversion/list/script/{scriptId}",
@@ -8211,8 +8211,8 @@ async fn cms_assemble_control_script_uniquename_app_flag_imported_script_uniqueN
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_scriptversion_list_script_scriptid_scriptversion_list_script_scriptId_get(
-) {
+async fn cms_assemble_control_scriptversion_list_script_scriptid_scriptversion_list_script_scriptId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/scriptversion/{id}",
@@ -8794,8 +8794,8 @@ async fn cms_assemble_control_viewcategory_list_all_viewcategory_list_all_get() 
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_viewcategory_list_category_categoryid_viewcategory_list_category_categoryId_get(
-) {
+async fn cms_assemble_control_viewcategory_list_category_categoryid_viewcategory_list_category_categoryId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/viewcategory/list/view/{viewId}",
@@ -8865,8 +8865,8 @@ async fn cms_assemble_control_viewfieldconfig_list_all_viewfieldconfig_list_all_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_viewfieldconfig_list_view_viewid_viewfieldconfig_list_view_viewId_get(
-) {
+async fn cms_assemble_control_viewfieldconfig_list_view_viewid_viewfieldconfig_list_view_viewId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/viewfieldconfig/{id}",
@@ -8895,8 +8895,8 @@ async fn cms_assemble_control_viewfieldconfig_id_viewfieldconfig_id_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_viewfieldconfig_id_mockdeletetoget_viewfieldconfig_id_mockdeletetoget_get(
-) {
+async fn cms_assemble_control_viewfieldconfig_id_mockdeletetoget_viewfieldconfig_id_mockdeletetoget_get()
+ {
 }
 #[utoipa::path(get,
     path = "/viewrecord/document/{docId}/filter/list/{id}/next/{count}",
@@ -8927,8 +8927,8 @@ async fn cms_assemble_control_68f3e3_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_viewrecord_document_docid_has_view_viewrecord_document_docId_has_view_get(
-) {
+async fn cms_assemble_control_viewrecord_document_docid_has_view_viewrecord_document_docId_has_view_get()
+ {
 }
 #[utoipa::path(get,
     path = "/viewrecord/person/{person}",
@@ -9165,8 +9165,8 @@ async fn cms_assemble_control_categoryinfo_list_objects_categoryinfo_list_object
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_id_execute_projection_categoryinfo_id_execute_projection_post(
-) {
+async fn cms_assemble_control_categoryinfo_id_execute_projection_categoryinfo_id_execute_projection_post()
+ {
 }
 #[utoipa::path(post,
     path = "/categoryinfo/{id}/permission",
@@ -9352,8 +9352,8 @@ async fn cms_assemble_control_cms_assemble_control_xform_save_id_xform_save_post
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_commend_list_paging_page_size_size_commend_list_paging_page_size_size_post(
-) {
+async fn cms_assemble_control_commend_list_paging_page_size_size_commend_list_paging_page_size_size_post()
+ {
 }
 #[utoipa::path(post,
     path = "/comment",
@@ -9410,8 +9410,8 @@ async fn cms_assemble_control_8bdba3_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_comment_list_page_size_size_mockputtopost_comment_u2_list_page_size_size_post(
-) {
+async fn cms_assemble_control_comment_list_page_size_size_mockputtopost_comment_u2_list_page_size_size_post()
+ {
 }
 #[utoipa::path(post,
     path = "/correlation/doc/{docId}",
@@ -9527,8 +9527,8 @@ async fn cms_assemble_control_data_document_id_path0_data_document_id_path0_crea
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_data_document_id_path0_mockputtopost_data_document_id_path0_mockputtopost_post(
-) {
+async fn cms_assemble_control_data_document_id_path0_mockputtopost_data_document_id_path0_mockputtopost_post()
+ {
 }
 #[utoipa::path(post,
     path = "/data/document/{id}/{path0}/{path1}",
@@ -9545,8 +9545,8 @@ async fn cms_assemble_control_data_document_id_path0_mockputtopost_data_document
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_data_document_id_path0_path1_data_document_id_path0_path1_create_post(
-) {
+async fn cms_assemble_control_data_document_id_path0_path1_data_document_id_path0_path1_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/data/document/{id}/{path0}/{path1}/mockputtopost",
@@ -9830,8 +9830,8 @@ async fn cms_assemble_control_document_document_u2_create_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_batch_data_modify_mockputtopost_document_batch_modify_mock_u3_post(
-) {
+async fn cms_assemble_control_document_batch_data_modify_mockputtopost_document_batch_modify_mock_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/category/change/mockputtopost",
@@ -9843,8 +9843,8 @@ async fn cms_assemble_control_document_batch_data_modify_mockputtopost_document_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_category_change_mockputtopost_document_u2_category_change_post(
-) {
+async fn cms_assemble_control_document_category_change_mockputtopost_document_u2_category_change_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/cipher/filter/list/{page}/size/{size}/mockputtopost",
@@ -9900,8 +9900,8 @@ async fn cms_assemble_control_4cedd5_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_draft_list_id_next_count_mockputtopost_document_draft_next_u3_post(
-) {
+async fn cms_assemble_control_document_draft_list_id_next_count_mockputtopost_document_draft_next_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/filter/count/mockputtopost",
@@ -9928,8 +9928,8 @@ async fn cms_assemble_control_document_filter_count_mockputtopost_document_u2_fi
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_filter_list_id_next_count_mockputtopost_document_filter_next_u3_post(
-) {
+async fn cms_assemble_control_document_filter_list_id_next_count_mockputtopost_document_filter_next_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/filter/list/{id}/prev/{count}/mockputtopost",
@@ -9945,8 +9945,8 @@ async fn cms_assemble_control_document_filter_list_id_next_count_mockputtopost_d
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_filter_list_id_prev_count_mockputtopost_document_filter_prev_u3_post(
-) {
+async fn cms_assemble_control_document_filter_list_id_prev_count_mockputtopost_document_filter_prev_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/filter/list/{page}/size/{size}/manager",
@@ -10010,8 +10010,8 @@ async fn cms_assemble_control_document_list_document_data_document_list_document
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_publish_content_mockputtopost_document_publish_content_mock_u3_post(
-) {
+async fn cms_assemble_control_document_publish_content_mockputtopost_document_publish_content_mock_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/publish/{id}/cancel/mockputtopost",
@@ -10026,8 +10026,8 @@ async fn cms_assemble_control_document_publish_content_mockputtopost_document_pu
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_publish_id_cancel_mockputtopost_document_u2_publish_cancel_post(
-) {
+async fn cms_assemble_control_document_publish_id_cancel_mockputtopost_document_u2_publish_cancel_post()
+ {
 }
 #[utoipa::path(post,
     path = "/document/publish/{id}/mockputtopost",
@@ -10433,8 +10433,8 @@ async fn cms_assemble_control_input_create_mockputtopost_input_create_mockputtop
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_input_prepare_cover_mockputtopost_input_prepare_cover_mockputtopost_post(
-) {
+async fn cms_assemble_control_input_prepare_cover_mockputtopost_input_prepare_cover_mockputtopost_post()
+ {
 }
 #[utoipa::path(post,
     path = "/input/prepare/create/mockputtopost",
@@ -10446,8 +10446,8 @@ async fn cms_assemble_control_input_prepare_cover_mockputtopost_input_prepare_co
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_input_prepare_create_mockputtopost_input_prepare_create_mockputtopost_post(
-) {
+async fn cms_assemble_control_input_prepare_create_mockputtopost_input_prepare_create_mockputtopost_post()
+ {
 }
 #[utoipa::path(post,
     path = "/output/{appInfoFlag}/select/mockputtopost",
@@ -10491,8 +10491,8 @@ async fn cms_assemble_control_permission_manager_app_info_id_permission_save_man
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_manager_category_info_id_permission_save_manager_category_u3_post(
-) {
+async fn cms_assemble_control_permission_manager_category_info_id_permission_save_manager_category_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/permission/publisher/appInfo/{id}",
@@ -10507,8 +10507,8 @@ async fn cms_assemble_control_permission_manager_category_info_id_permission_sav
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_publisher_app_info_id_permission_save_publisher_app_u3_post(
-) {
+async fn cms_assemble_control_permission_publisher_app_info_id_permission_save_publisher_app_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/permission/publisher/categoryInfo/{id}",
@@ -10551,8 +10551,8 @@ async fn cms_assemble_control_permission_viewer_app_info_id_permission_save_view
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_permission_viewer_category_info_id_permission_save_viewer_category_u3_post(
-) {
+async fn cms_assemble_control_permission_viewer_category_info_id_permission_save_viewer_category_u3_post()
+ {
 }
 #[utoipa::path(post,
     path = "/queryview/bundle/v2/{view}",
@@ -10610,8 +10610,8 @@ async fn cms_assemble_control_queryview_execute_view_queryview_execute_body_post
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_queryview_importmodel_list_query_flag_queryview_import_model_list_post(
-) {
+async fn cms_assemble_control_queryview_importmodel_list_query_flag_queryview_import_model_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/queryview/search",
@@ -10728,8 +10728,8 @@ async fn cms_assemble_control_script_list_manager_script_u2_list_manager_post() 
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_script_list_paging_page_size_size_script_list_paging_page_size_size_post(
-) {
+async fn cms_assemble_control_script_list_paging_page_size_size_script_list_paging_page_size_size_post()
+ {
 }
 #[utoipa::path(post,
     path = "/script/{id}/mockputtopost",
@@ -11158,8 +11158,8 @@ async fn cms_assemble_control_view_view_u2_create_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_view_viewdata_list_id_next_count_view_viewdata_list_id_next_count_post(
-) {
+async fn cms_assemble_control_view_viewdata_list_id_next_count_view_viewdata_list_id_next_count_post()
+ {
 }
 #[utoipa::path(post,
     path = "/view/{id}/mockputtopost",
@@ -11210,8 +11210,8 @@ async fn cms_assemble_control_viewfieldconfig_viewfieldconfig_u2_create_post() {
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_viewfieldconfig_id_mockputtopost_viewfieldconfig_id_mockputtopost_post(
-) {
+async fn cms_assemble_control_viewfieldconfig_id_mockputtopost_viewfieldconfig_id_mockputtopost_post()
+ {
 }
 #[utoipa::path(post,
     path = "/viewrecord/list/install/log/paging/{page}/size/{size}",
@@ -11283,8 +11283,8 @@ async fn cms_assemble_control_a8681d_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_appinfo_filter_list_id_next_count_appinfo_filter_list_id_next_count_put(
-) {
+async fn cms_assemble_control_appinfo_filter_list_id_next_count_appinfo_filter_list_id_next_count_put()
+ {
 }
 #[utoipa::path(put,
     path = "/appinfo/filter/list/{id}/prev/{count}",
@@ -11300,8 +11300,8 @@ async fn cms_assemble_control_appinfo_filter_list_id_next_count_appinfo_filter_l
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_appinfo_filter_list_id_prev_count_appinfo_filter_list_id_prev_count_put(
-) {
+async fn cms_assemble_control_appinfo_filter_list_id_prev_count_appinfo_filter_list_id_prev_count_put()
+ {
 }
 #[utoipa::path(put,
     path = "/categoryinfo/bind/{categoryId}/view",
@@ -11316,8 +11316,8 @@ async fn cms_assemble_control_appinfo_filter_list_id_prev_count_appinfo_filter_l
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_categoryinfo_bind_categoryid_view_categoryinfo_bind_categoryId_view_put(
-) {
+async fn cms_assemble_control_categoryinfo_bind_categoryid_view_categoryinfo_bind_categoryId_view_put()
+ {
 }
 #[utoipa::path(put,
     path = "/categoryinfo/filter/list/{id}/next/{count}/app/{appId}",
@@ -11689,8 +11689,8 @@ async fn cms_assemble_control_f453ac_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_cipher_publish_content_document_cipher_publish_workflow_u3_put(
-) {
+async fn cms_assemble_control_document_cipher_publish_content_document_cipher_publish_workflow_u3_put()
+ {
 }
 #[utoipa::path(put,
     path = "/document/draft/list/{id}/next/{count}",
@@ -11815,8 +11815,8 @@ async fn cms_assemble_control_document_publish_id_cancel_document_u2_publish_can
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_assemble_control_document_publish_id_cancel_review_document_u2_publish_cancel_review_put(
-) {
+async fn cms_assemble_control_document_publish_id_cancel_review_document_u2_publish_cancel_review_put()
+ {
 }
 #[utoipa::path(put,
     path = "/document/publish/{id}/review",
@@ -12275,8 +12275,8 @@ async fn cms_core_entity_cms_core_entity_column_delete_id_cms_entity_column_dele
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_core_entity_cms_core_entity_column_manager_delete_id_cms_entity_column_manager_delete_delete(
-) {
+async fn cms_core_entity_cms_core_entity_column_manager_delete_id_cms_entity_column_manager_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/cms/core/entity/index/delete/{id}",
@@ -12496,8 +12496,8 @@ async fn cms_core_entity_cms_core_entity_column_save_id_cms_entity_column_save_p
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_core_entity_cms_core_entity_column_manager_create_cms_entity_column_manager_create_post(
-) {
+async fn cms_core_entity_cms_core_entity_column_manager_create_cms_entity_column_manager_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/cms/core/entity/column_manager/delete/{id}",
@@ -12512,8 +12512,8 @@ async fn cms_core_entity_cms_core_entity_column_manager_create_cms_entity_column
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_core_entity_cms_core_entity_column_manager_delete_id_cms_entity_column_manager_delete_post(
-) {
+async fn cms_core_entity_cms_core_entity_column_manager_delete_id_cms_entity_column_manager_delete_post()
+ {
 }
 #[utoipa::path(post,
     path = "/cms/core/entity/column_manager/save/{id}",
@@ -12528,8 +12528,8 @@ async fn cms_core_entity_cms_core_entity_column_manager_delete_id_cms_entity_col
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn cms_core_entity_cms_core_entity_column_manager_save_id_cms_entity_column_manager_save_post(
-) {
+async fn cms_core_entity_cms_core_entity_column_manager_save_id_cms_entity_column_manager_save_post()
+ {
 }
 #[utoipa::path(post,
     path = "/cms/core/entity/index/create",
@@ -12957,8 +12957,8 @@ async fn component_assemble_control_update_control_config_update_control_config_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn component_assemble_control_component_assemble_control_component_delete_all_component_delete_all_post(
-) {
+async fn component_assemble_control_component_assemble_control_component_delete_all_component_delete_all_post()
+ {
 }
 #[utoipa::path(post,
     path = "/component_assemble_control/component",
@@ -13459,8 +13459,8 @@ async fn correlation_core_entity_correlation_core_entity_list_list_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_core_entity_correlation_core_entity_list_by_sourcetype_sourceid_list_by_source_get(
-) {
+async fn correlation_core_entity_correlation_core_entity_list_by_sourcetype_sourceid_list_by_source_get()
+ {
 }
 #[utoipa::path(post,
     path = "/correlation/core/entity/create",
@@ -13519,8 +13519,8 @@ async fn correlation_core_express_correlation_core_express_sync_sync_correlation
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_delete_id_delete_correlation_delete(
-) {
+async fn correlation_service_processing_correlation_service_processing_delete_id_delete_correlation_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/correlation/service/processing/unlink/{sourceType}/{sourceId}/{targetType}/{targetId}",
@@ -13639,8 +13639,8 @@ async fn correlation_service_processing_4aa553_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_link_sourcetype_sourceid_get_link_get(
-) {
+async fn correlation_service_processing_correlation_service_processing_link_sourcetype_sourceid_get_link_get()
+ {
 }
 #[utoipa::path(get,
     path = "/correlation/service/processing/list/{personId}",
@@ -13655,8 +13655,8 @@ async fn correlation_service_processing_correlation_service_processing_link_sour
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_list_personid_list_correlations_get(
-) {
+async fn correlation_service_processing_correlation_service_processing_list_personid_list_correlations_get()
+ {
 }
 #[utoipa::path(get,
     path = "/correlation/service/processing/{id}",
@@ -13788,8 +13788,8 @@ async fn correlation_service_processing_bb72d8_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_create_create_correlation_post(
-) {
+async fn correlation_service_processing_correlation_service_processing_create_create_correlation_post()
+ {
 }
 #[utoipa::path(post,
     path = "/correlation/service/processing/delete/{id}",
@@ -13804,8 +13804,8 @@ async fn correlation_service_processing_correlation_service_processing_create_cr
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_delete_id_delete_correlation_post(
-) {
+async fn correlation_service_processing_correlation_service_processing_delete_id_delete_correlation_post()
+ {
 }
 #[utoipa::path(post,
     path = "/correlation/service/processing/link",
@@ -13831,8 +13831,8 @@ async fn correlation_service_processing_correlation_service_processing_link_link
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_save_id_save_correlation_post(
-) {
+async fn correlation_service_processing_correlation_service_processing_save_id_save_correlation_post()
+ {
 }
 #[utoipa::path(post,
     path = "/correlation/service/processing/unlink/{sourceType}/{sourceId}/{targetType}/{targetId}",
@@ -13865,8 +13865,8 @@ async fn correlation_service_processing_af7b0d_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn correlation_service_processing_correlation_service_processing_save_id_save_correlation_put(
-) {
+async fn correlation_service_processing_correlation_service_processing_save_id_save_correlation_put()
+ {
 }
 #[utoipa::path(delete,
     path = "/organization/assemble/personal/empower/manager/{id}",
@@ -14687,8 +14687,8 @@ async fn file_assemble_control_anonymous_file_id_download_anonymous_file_id_down
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_anonymous_file_id_download_stream_anonymous_file_id_download_stream_get(
-) {
+async fn file_assemble_control_anonymous_file_id_download_stream_anonymous_file_id_download_stream_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attachment/download/{attid}/stream",
@@ -14904,8 +14904,8 @@ async fn file_assemble_control_attachment2_list_filter_name_attachment2_list_fil
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_attachment2_list_folder_folderid_attachment2_list_folder_folderId_get(
-) {
+async fn file_assemble_control_attachment2_list_folder_folderid_attachment2_list_folder_folderId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/attachment2/list/share/{owner}",
@@ -15187,8 +15187,8 @@ async fn file_assemble_control_76d004_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_list_referencetype_u2_file_list_reference_types_get(
-) {
+async fn file_assemble_control_file_assemble_control_file_list_referencetype_u2_file_list_reference_types_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/assemble/control/file/list/referencetype/{referenceType}/reference/{reference}",
@@ -15244,8 +15244,8 @@ async fn file_assemble_control_file_assemble_control_file_list_id_list_files_get
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_list_id_next_count_file_list_id_next_count_get(
-) {
+async fn file_assemble_control_file_assemble_control_file_list_id_next_count_file_list_id_next_count_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/assemble/control/file/list/{id}/next/{count}/all",
@@ -15292,8 +15292,8 @@ async fn file_assemble_control_16627b_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_list_id_prev_count_file_list_id_prev_count_get(
-) {
+async fn file_assemble_control_file_assemble_control_file_list_id_prev_count_file_list_id_prev_count_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/assemble/control/file/list/{id}/prev/{count}/all",
@@ -15353,8 +15353,8 @@ async fn file_assemble_control_file_assemble_control_file_id_get_file_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_id_binary_base64_file_id_binary_base64_get(
-) {
+async fn file_assemble_control_file_assemble_control_file_id_binary_base64_file_id_binary_base64_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/assemble/control/file/{id}/download",
@@ -15383,8 +15383,8 @@ async fn file_assemble_control_file_assemble_control_file_id_download_file_id_do
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_attachment_list_folder_folderid_attachment_list_folder_folderId_get(
-) {
+async fn file_assemble_control_file_attachment_list_folder_folderid_attachment_list_folder_folderId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/attachment/list/top",
@@ -15483,8 +15483,8 @@ async fn file_assemble_control_29ae1e_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_attachment2_exist_file_filemd5_attachment2_exist_file_fileMd5_get(
-) {
+async fn file_assemble_control_file_attachment2_exist_file_filemd5_attachment2_exist_file_fileMd5_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/attachment2/list/filter/{name}",
@@ -15515,8 +15515,8 @@ async fn file_assemble_control_file_attachment2_list_filter_name_attachment2_lis
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_attachment2_list_folder_folderid_attachment2_list_folder_folderId_get(
-) {
+async fn file_assemble_control_file_attachment2_list_folder_folderid_attachment2_list_folder_folderId_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/attachment2/list/top",
@@ -15602,8 +15602,8 @@ async fn file_assemble_control_186859_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_attachment2_id_download_stream_attachment2_id_download_stream_get(
-) {
+async fn file_assemble_control_file_attachment2_id_download_stream_attachment2_id_download_stream_get()
+ {
 }
 #[utoipa::path(get,
     path = "/file/attachment2/{id}/image/scale/{scale}/binary/base64",
@@ -16220,8 +16220,8 @@ async fn file_assemble_control_share_list_my_share_list_my_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_share_list_my2_sharetype_filetype_share_list_my2_shareType_fileType_get(
-) {
+async fn file_assemble_control_share_list_my2_sharetype_filetype_share_list_my2_shareType_fileType_get()
+ {
 }
 #[utoipa::path(get,
     path = "/share/list/to/me",
@@ -16303,8 +16303,8 @@ async fn file_assemble_control_anonymous_file_id_download_anonymous_file_id_down
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_anonymous_file_id_download_stream_anonymous_file_id_download_stream_post(
-) {
+async fn file_assemble_control_anonymous_file_id_download_stream_anonymous_file_id_download_stream_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attachment/update/callback/callback/{id}",
@@ -16319,8 +16319,8 @@ async fn file_assemble_control_anonymous_file_id_download_stream_anonymous_file_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_attachment_update_callback_id_attachment_id_update_callback_callback_post(
-) {
+async fn file_assemble_control_attachment_update_callback_id_attachment_id_update_callback_callback_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attachment/update/{id}",
@@ -16363,8 +16363,8 @@ async fn file_assemble_control_a4ff26_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_attachment_upload_folder_folderid_attachment_upload_folder_folderId_post(
-) {
+async fn file_assemble_control_attachment_upload_folder_folderid_attachment_upload_folder_folderId_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attachment/upload/folder/{folderId}/callback/{callback}",
@@ -16452,8 +16452,8 @@ async fn file_assemble_control_b52d5c_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_attachment2_upload_folder_folderid_attachment2_upload_folder_folderId_post(
-) {
+async fn file_assemble_control_attachment2_upload_folder_folderid_attachment2_upload_folder_folderId_post()
+ {
 }
 #[utoipa::path(post,
     path = "/attachment2/{id}/download",
@@ -16581,8 +16581,8 @@ async fn file_assemble_control_053c17_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_upload_with_url_file_upload_with_url_post(
-) {
+async fn file_assemble_control_file_assemble_control_file_upload_with_url_file_upload_with_url_post()
+ {
 }
 #[utoipa::path(post,
     path = "/file/assemble/control/file/{id}/download",
@@ -16613,8 +16613,8 @@ async fn file_assemble_control_file_assemble_control_file_id_download_file_id_do
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_file_id_download_stream_file_id_download_stream_post(
-) {
+async fn file_assemble_control_file_assemble_control_file_id_download_stream_file_id_download_stream_post()
+ {
 }
 #[utoipa::path(post,
     path = "/file/core/entity/file/create",
@@ -16791,8 +16791,8 @@ async fn file_assemble_control_share_u2_share_create_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_share_shareid_file_fileid_folder_folderid_u2_share_save_to_folder_post(
-) {
+async fn file_assemble_control_share_shareid_file_fileid_folder_folderid_u2_share_save_to_folder_post()
+ {
 }
 #[utoipa::path(put,
     path = "/attachment/update/callback/callback/{id}",
@@ -16807,8 +16807,8 @@ async fn file_assemble_control_share_shareid_file_fileid_folder_folderid_u2_shar
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_attachment_update_callback_id_attachment_id_update_callback_callback_put(
-) {
+async fn file_assemble_control_attachment_update_callback_id_attachment_id_update_callback_callback_put()
+ {
 }
 #[utoipa::path(put,
     path = "/attachment/update/{id}",
@@ -16892,8 +16892,8 @@ async fn file_assemble_control_bb8dbb_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn file_assemble_control_file_assemble_control_update_control_config_update_control_config_put(
-) {
+async fn file_assemble_control_file_assemble_control_update_control_config_update_control_config_put()
+ {
 }
 #[utoipa::path(put,
     path = "/file/core/entity/file/update/{id}",
@@ -17085,8 +17085,8 @@ async fn general_assemble_control_general_assemble_control_area_delete_id_area_d
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_attendscope_delete_id_attendscope_delete_delete(
-) {
+async fn general_assemble_control_general_assemble_control_attendscope_delete_id_attendscope_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/general/assemble/control/delete/{id}",
@@ -17117,8 +17117,8 @@ async fn general_assemble_control_general_assemble_control_delete_id_general_con
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_invoice_delete_id_invoice_delete_id_delete(
-) {
+async fn general_assemble_control_general_assemble_control_invoice_delete_id_invoice_delete_id_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/general/assemble/control/qrcode/delete/{id}",
@@ -17269,8 +17269,8 @@ async fn general_assemble_control_general_assemble_control_ecnet_check_ecnet_che
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_excel_result_flag_flag_excel_result_flag_get(
-) {
+async fn general_assemble_control_general_assemble_control_excel_result_flag_flag_excel_result_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/excel/{excelName}",
@@ -17285,8 +17285,8 @@ async fn general_assemble_control_general_assemble_control_excel_result_flag_fla
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_excel_excelname_excel_excelName_excelName_get(
-) {
+async fn general_assemble_control_general_assemble_control_excel_excelname_excel_excelName_excelName_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/excel/{excelName}/sheetList",
@@ -17329,8 +17329,8 @@ async fn general_assemble_control_c7e2dd_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_generalfile_flag_flag_generalfile_flag_flag_get(
-) {
+async fn general_assemble_control_general_assemble_control_generalfile_flag_flag_generalfile_flag_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/generalfile/flag/{flag}/binary/base64",
@@ -17457,8 +17457,8 @@ async fn general_assemble_control_e20255_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_permissions_module_get_module_permissions_get(
-) {
+async fn general_assemble_control_general_assemble_control_permissions_module_get_module_permissions_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/qrcode/list",
@@ -17511,8 +17511,8 @@ async fn general_assemble_control_general_assemble_control_qrcode_id_qrcode_get_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_securityclearance_securityclearance_create_get(
-) {
+async fn general_assemble_control_general_assemble_control_securityclearance_securityclearance_create_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/securityclearance/object",
@@ -17560,8 +17560,8 @@ async fn general_assemble_control_5d2173_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_securityclearance_id_securityclearance_get_get(
-) {
+async fn general_assemble_control_general_assemble_control_securityclearance_id_securityclearance_get_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/status",
@@ -17585,8 +17585,8 @@ async fn general_assemble_control_general_assemble_control_status_get_general_co
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_upgrade_2021090901_upgrade_2021090901_get(
-) {
+async fn general_assemble_control_general_assemble_control_upgrade_2021090901_upgrade_2021090901_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/upgrade/2021090902",
@@ -17598,8 +17598,8 @@ async fn general_assemble_control_general_assemble_control_upgrade_2021090901_up
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_upgrade_2021090902_upgrade_2021090902_get(
-) {
+async fn general_assemble_control_general_assemble_control_upgrade_2021090902_upgrade_2021090902_get()
+ {
 }
 #[utoipa::path(get,
     path = "/general/assemble/control/worktime/between/holiday/count/start/{startDate}/end/{endDate}",
@@ -17932,8 +17932,8 @@ async fn general_assemble_control_general_assemble_control_area_update_id_area_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_attendscope_create_attendscope_create_post(
-) {
+async fn general_assemble_control_general_assemble_control_attendscope_create_attendscope_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/attendscope/delete/{id}",
@@ -17948,8 +17948,8 @@ async fn general_assemble_control_general_assemble_control_attendscope_create_at
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_attendscope_delete_id_attendscope_delete_post(
-) {
+async fn general_assemble_control_general_assemble_control_attendscope_delete_id_attendscope_delete_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/attendscope/save/{id}",
@@ -17964,8 +17964,8 @@ async fn general_assemble_control_general_assemble_control_attendscope_delete_id
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_attendscope_save_id_attendscope_save_post(
-) {
+async fn general_assemble_control_general_assemble_control_attendscope_save_id_attendscope_save_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/create",
@@ -18053,8 +18053,8 @@ async fn general_assemble_control_general_assemble_control_excel_upload_excel_up
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_excel_upload_with_url_excel_upload_with_url_post(
-) {
+async fn general_assemble_control_general_assemble_control_excel_upload_with_url_excel_upload_with_url_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/generalfile",
@@ -18091,8 +18091,8 @@ async fn general_assemble_control_general_assemble_control_invoice_create_invoic
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_invoice_delete_id_invoice_delete_id_post(
-) {
+async fn general_assemble_control_general_assemble_control_invoice_delete_id_invoice_delete_id_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/invoice/list/paging/{page}/size/{size}",
@@ -18136,8 +18136,8 @@ async fn general_assemble_control_b40d46_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_invoice_update_id_invoice_update_id_post(
-) {
+async fn general_assemble_control_general_assemble_control_invoice_update_id_invoice_update_id_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/invoice/upload",
@@ -18193,8 +18193,8 @@ async fn general_assemble_control_general_assemble_control_office_office_html_to
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_office_html_to_word_office_html_to_word_post(
-) {
+async fn general_assemble_control_general_assemble_control_office_html_to_word_office_html_to_word_post()
+ {
 }
 #[utoipa::path(post,
     path = "/general/assemble/control/qrcode",
@@ -18311,8 +18311,8 @@ async fn general_assemble_control_3a57ce_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_status_update_update_general_control_status_post(
-) {
+async fn general_assemble_control_general_assemble_control_status_update_update_general_control_status_post()
+ {
 }
 #[utoipa::path(put,
     path = "/general/assemble/control/area/update/{id}",
@@ -18341,8 +18341,8 @@ async fn general_assemble_control_general_assemble_control_area_update_id_area_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_attendscope_save_id_attendscope_save_put(
-) {
+async fn general_assemble_control_general_assemble_control_attendscope_save_id_attendscope_save_put()
+ {
 }
 #[utoipa::path(put,
     path = "/general/assemble/control/invoice/update/apply/status/{id}",
@@ -18412,8 +18412,8 @@ async fn general_assemble_control_b6fddc_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn general_assemble_control_general_assemble_control_status_update_update_general_control_status_put(
-) {
+async fn general_assemble_control_general_assemble_control_status_update_update_general_control_status_put()
+ {
 }
 #[utoipa::path(get,
     path = "/general/dict/item/list/{dictId}",
@@ -18701,8 +18701,8 @@ async fn general_core_entity_general_invoice_update_id_invoice_update_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_cipher_hotpic_bbs_id_delete(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_cipher_hotpic_bbs_id_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/hotpic/assemble/control/cipher/hotpic/cms/{id}",
@@ -18717,8 +18717,8 @@ async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_ci
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_cipher_hotpic_cms_id_delete(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_cipher_hotpic_cms_id_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/hotpic/assemble/control/user/hotpic/{id}",
@@ -18748,8 +18748,8 @@ async fn hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_user_hot
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_id2_user_hotpic_delete_by_ids_delete(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_id2_user_hotpic_delete_by_ids_delete()
+ {
 }
 #[utoipa::path(get,
     path = "/hotpic/assemble/control/cipher/hotpic/bbs/{id}",
@@ -18764,8 +18764,8 @@ async fn hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_id2_user
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_cipher_hotpic_bbs_id_get(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_cipher_hotpic_bbs_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/hotpic/assemble/control/cipher/hotpic/cms/{id}",
@@ -18780,8 +18780,8 @@ async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_ci
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_cipher_hotpic_cms_id_get(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_cipher_hotpic_cms_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/hotpic/assemble/control/cipher/hotpic/filter/list/page/{page}/count/{count}",
@@ -18844,8 +18844,8 @@ async fn hotpic_assemble_control_5a2d5d_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_list_control_panels_list_control_panels_get(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_list_control_panels_list_control_panels_get()
+ {
 }
 #[utoipa::path(get,
     path = "/hotpic/assemble/control/user/hotpic/exists/check",
@@ -19084,8 +19084,8 @@ async fn hotpic_assemble_control_user_hotpic_id_user_hotpic_id_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn hotpic_assemble_control_hotpic_assemble_control_update_control_config_update_control_config_post(
-) {
+async fn hotpic_assemble_control_hotpic_assemble_control_update_control_config_update_control_config_post()
+ {
 }
 #[utoipa::path(post,
     path = "/hotpic/assemble/control/user/hotpic",
@@ -19353,8 +19353,8 @@ async fn jpush_assemble_control_e070c2_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn jpush_assemble_control_jpush_assemble_control_device_config_push_type_device_config_push_type_get(
-) {
+async fn jpush_assemble_control_jpush_assemble_control_device_config_push_type_device_config_push_type_get()
+ {
 }
 #[utoipa::path(get,
     path = "/jpush/assemble/control/device/list/{pushType}",
@@ -19369,8 +19369,8 @@ async fn jpush_assemble_control_jpush_assemble_control_device_config_push_type_d
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn jpush_assemble_control_jpush_assemble_control_device_list_pushtype_device_list_pushType_get(
-) {
+async fn jpush_assemble_control_jpush_assemble_control_device_list_pushtype_device_list_pushType_get()
+ {
 }
 #[utoipa::path(get,
     path = "/jpush/assemble/control/list/control/apps",
@@ -19577,8 +19577,8 @@ async fn jpush_assemble_control_jpush_assemble_control_device_bind_device_bind_p
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn jpush_assemble_control_jpush_assemble_control_update_control_config_update_control_config_post(
-) {
+async fn jpush_assemble_control_jpush_assemble_control_update_control_config_update_control_config_post()
+ {
 }
 #[utoipa::path(post,
     path = "/jpush/create",
@@ -19833,8 +19833,8 @@ async fn message_mark_read_id_mark_read_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_mass_id_mass_id_mockdeletetoget_delete(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_mass_id_mass_id_mockdeletetoget_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/message/assemble/communicate/mass/{id}/mockdeletetoget",
@@ -19909,8 +19909,8 @@ async fn message_assemble_communicate_91b26d_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_consume_type_type_consume_type_type_get(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_consume_type_type_consume_type_type_get()
+ {
 }
 #[utoipa::path(get,
     path = "/message/assemble/communicate/consume/{id}/type/{type}",
@@ -20087,8 +20087,8 @@ async fn message_assemble_communicate_1d12e6_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_mass_enable_type_mass_enable_type_get_get(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_mass_enable_type_mass_enable_type_get_get()
+ {
 }
 #[utoipa::path(get,
     path = "/message/assemble/communicate/mass/list/{id}/next/{count}",
@@ -20202,8 +20202,8 @@ async fn message_assemble_communicate_8acee9_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_receive_consume_receive_list_get(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_receive_consume_receive_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/message/assemble/communicate/ws/count/person",
@@ -20215,8 +20215,8 @@ async fn message_assemble_communicate_message_assemble_communicate_receive_consu
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_ws_count_person_ws_count_person_get(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_ws_count_person_ws_count_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/message/assemble/communicate/ws/list/person",
@@ -20228,8 +20228,8 @@ async fn message_assemble_communicate_message_assemble_communicate_ws_count_pers
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_ws_list_person_ws_list_person_get(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_ws_list_person_ws_list_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/message/assemble/communicate/ws/list/person/current/node",
@@ -20330,8 +20330,8 @@ async fn message_assemble_communicate_message_assemble_communicate_mass_mass_cre
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn message_assemble_communicate_message_assemble_communicate_mass_enable_type_mass_enable_type_post(
-) {
+async fn message_assemble_communicate_message_assemble_communicate_mass_enable_type_mass_enable_type_post()
+ {
 }
 #[utoipa::path(post,
     path = "/message/assemble/communicate/message/custom/create",
@@ -20575,8 +20575,8 @@ async fn organization_assemble_authentication_5127eb_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_authentication_organization_assemble_authentication_bind_list_bind_list_get(
-) {
+async fn organization_assemble_authentication_organization_assemble_authentication_bind_list_bind_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/authentication/bind/meta/{meta}",
@@ -20672,8 +20672,8 @@ async fn organization_assemble_authentication_organization_assemble_authenticati
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_authentication_organization_assemble_authentication_captcha_captcha_login_post(
-) {
+async fn organization_assemble_authentication_organization_assemble_authentication_captcha_captcha_login_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/authentication/authentication/check/token",
@@ -20745,8 +20745,8 @@ async fn organization_assemble_authentication_bcd856_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_authentication_organization_assemble_authentication_sso_sso_post_login_post(
-) {
+async fn organization_assemble_authentication_organization_assemble_authentication_sso_sso_post_login_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/authentication/sso/encrypt",
@@ -20769,8 +20769,8 @@ async fn organization_assemble_authentication_d551c0_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_authentication_organization_assemble_authentication_switchuser_switch_user_put(
-) {
+async fn organization_assemble_authentication_organization_assemble_authentication_switchuser_switch_user_put()
+ {
 }
 #[utoipa::path(delete,
     path = "/org/team/members",
@@ -20796,8 +20796,8 @@ async fn organization_assemble_control_org_team_members_team_remove_member_delet
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_group_flag_group_delete_delete(
-) {
+async fn organization_assemble_control_organization_assemble_control_group_flag_group_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/organization/assemble/control/group/{flag}/delete/member",
@@ -20854,8 +20854,8 @@ async fn organization_assemble_control_7f83df_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_delete_delete(
-) {
+async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/organization/assemble/control/identity/{flag}/mockdeletetoget",
@@ -20912,8 +20912,8 @@ async fn organization_assemble_control_550b2f_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_flag_person_delete_delete(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_flag_person_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/organization/assemble/control/person/{flag}/reserve",
@@ -21086,8 +21086,8 @@ async fn organization_assemble_control_c39f10_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unitduty_flag_duty_delete_delete(
-) {
+async fn organization_assemble_control_organization_assemble_control_unitduty_flag_duty_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/organization/assemble/control/unitduty/{flag}/mockdeletetoget",
@@ -21149,8 +21149,8 @@ async fn organization_assemble_control_org_team_members_team_members_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_export_all_export_export_all_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_export_all_export_export_all_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/export/result/flag/{flag}",
@@ -21187,8 +21187,8 @@ async fn organization_assemble_control_d40f2a_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_group_list_like_group_list_like_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_group_list_like_group_list_like_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/group/list/like/mockputtopost",
@@ -21637,8 +21637,8 @@ async fn organization_assemble_control_ea6c29_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_flag_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/identity/{flag}/mockdeletetoget",
@@ -21718,8 +21718,8 @@ async fn organization_assemble_control_700c95_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_inputperson_wipe_inputperson_wipe_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_inputperson_wipe_inputperson_wipe_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/loginrecord/{stream}",
@@ -21873,8 +21873,8 @@ async fn organization_assemble_control_fb2e6b_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_unlock_flag_person_unlock_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_unlock_flag_person_unlock_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/person/{flag}",
@@ -21903,8 +21903,8 @@ async fn organization_assemble_control_organization_assemble_control_person_flag
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_flag_icon_person_get_icon_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_flag_icon_person_get_icon_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/person/{flag}/mockdeletetoget",
@@ -22186,8 +22186,8 @@ async fn organization_assemble_control_9cc30e_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_personcard_mylist_personcard_mylist_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_personcard_mylist_personcard_mylist_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/personcard/{flag}",
@@ -22202,8 +22202,8 @@ async fn organization_assemble_control_organization_assemble_control_personcard_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_personcard_flag_personcard_flag_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_personcard_flag_personcard_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/personcard/{flag}/mockdeletetoget",
@@ -22243,8 +22243,8 @@ async fn organization_assemble_control_c8cbe6_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_role_list_like_role_list_like_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_role_list_like_role_list_like_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/role/list/like/mockputtopost",
@@ -22397,8 +22397,8 @@ async fn organization_assemble_control_855f31_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_threemember_list_threemember_list_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_threemember_list_threemember_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/unit/get/root",
@@ -22410,8 +22410,8 @@ async fn organization_assemble_control_organization_assemble_control_threemember
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unit_get_root_unit_get_root_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_unit_get_root_unit_get_root_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/unit/identity/{identityFlag}/level/{level}",
@@ -22464,8 +22464,8 @@ async fn organization_assemble_control_52c50f_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unit_list_top_unit_list_top_root_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_unit_list_top_unit_list_top_root_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/unit/list/top/type/{type}",
@@ -22491,8 +22491,8 @@ async fn organization_assemble_control_691277_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unit_list_type_unit_list_types_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_unit_list_type_unit_list_types_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/unit/list/{flag}/next/{count}",
@@ -22856,8 +22856,8 @@ async fn organization_assemble_control_5e04c8_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unitduty_flag_unitduty_flag_get(
-) {
+async fn organization_assemble_control_organization_assemble_control_unitduty_flag_unitduty_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/control/unitduty/{flag}/mockdeletetoget",
@@ -23065,8 +23065,8 @@ async fn organization_assemble_control_132e68_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_inputperson_input_person_import_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_inputperson_input_person_import_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/permissionsetting",
@@ -23117,8 +23117,8 @@ async fn organization_assemble_control_organization_assemble_control_person_pers
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_ban_flag_person_ban_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_ban_flag_person_ban_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/person/check/password",
@@ -23218,8 +23218,8 @@ async fn organization_assemble_control_b38868_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_lock_flag_person_lock_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_lock_flag_person_lock_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/person/unban/{flag}",
@@ -23234,8 +23234,8 @@ async fn organization_assemble_control_organization_assemble_control_person_lock
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_unban_flag_person_unban_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_unban_flag_person_unban_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/person/{flag}/icon/mockputtopost",
@@ -23314,8 +23314,8 @@ async fn organization_assemble_control_46fb1f_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_personcard_person_card_create_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_personcard_person_card_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}/mockputtopost",
@@ -23465,8 +23465,8 @@ async fn organization_assemble_control_organization_assemble_control_unit_unit_c
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unit_list_unit_list_by_body_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_unit_list_unit_list_by_body_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/unit/list/controller",
@@ -23547,8 +23547,8 @@ async fn organization_assemble_control_ec7cd2_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unitattribute_unit_attribute_create_post(
-) {
+async fn organization_assemble_control_organization_assemble_control_unitattribute_unit_attribute_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/control/unitattribute/{flag}/mockputtopost",
@@ -23621,8 +23621,8 @@ async fn organization_assemble_control_org_team_leader_team_set_leader_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_group_list_like_group_list_like_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_group_list_like_group_list_like_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/group/list/like/pinyin",
@@ -23734,8 +23734,8 @@ async fn organization_assemble_control_00328a_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_edit_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_identity_flag_identity_edit_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/permissionsetting/{flag}",
@@ -23761,8 +23761,8 @@ async fn organization_assemble_control_20d624_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_list_like_person_list_like_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_list_like_person_list_like_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/person/list/like/pinyin",
@@ -23814,8 +23814,8 @@ async fn organization_assemble_control_organization_assemble_control_person_flag
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_person_flag_icon_person_set_icon_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_person_flag_icon_person_set_icon_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/person/{flag}/set/password",
@@ -23888,8 +23888,8 @@ async fn organization_assemble_control_fa3349_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_personcard_flag_person_card_edit_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_personcard_flag_person_card_edit_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/role/list/like",
@@ -23901,8 +23901,8 @@ async fn organization_assemble_control_organization_assemble_control_personcard_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_role_list_like_role_list_like_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_role_list_like_role_list_like_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/role/list/like/pinyin",
@@ -23953,8 +23953,8 @@ async fn organization_assemble_control_organization_assemble_control_role_flag_r
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_threemember_save_id_threemember_save_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_threemember_save_id_threemember_save_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/unit/list/like",
@@ -23966,8 +23966,8 @@ async fn organization_assemble_control_organization_assemble_control_threemember
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unit_list_like_unit_list_like_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_unit_list_like_unit_list_like_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/unit/list/like/pinyin",
@@ -24040,8 +24040,8 @@ async fn organization_assemble_control_739ae0_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_control_organization_assemble_control_unitduty_list_like_duty_list_like_put(
-) {
+async fn organization_assemble_control_organization_assemble_control_unitduty_list_like_duty_list_like_put()
+ {
 }
 #[utoipa::path(put,
     path = "/organization/assemble/control/unitduty/update/member",
@@ -24079,8 +24079,8 @@ async fn organization_assemble_control_organization_assemble_control_unitduty_fl
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_organization_assemble_express_config_get_get_express_config_get(
-) {
+async fn organization_assemble_express_organization_assemble_express_config_get_get_express_config_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/express/data/sync",
@@ -24092,8 +24092,8 @@ async fn organization_assemble_express_organization_assemble_express_config_get_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_organization_assemble_express_data_sync_sync_organization_data_get(
-) {
+async fn organization_assemble_express_organization_assemble_express_data_sync_sync_organization_data_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/express/status/get",
@@ -24105,8 +24105,8 @@ async fn organization_assemble_express_organization_assemble_express_data_sync_s
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_organization_assemble_express_status_get_get_express_status_get(
-) {
+async fn organization_assemble_express_organization_assemble_express_status_get_get_express_status_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/express/units/list",
@@ -24118,8 +24118,8 @@ async fn organization_assemble_express_organization_assemble_express_status_get_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_organization_assemble_express_units_list_list_organization_units_get(
-) {
+async fn organization_assemble_express_organization_assemble_express_units_list_list_organization_units_get()
+ {
 }
 #[utoipa::path(get,
     path = "/person/auth/info/{flag}",
@@ -24258,8 +24258,8 @@ async fn organization_assemble_express_distinguishedname_list_distinguishedname_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_empower_list_identity_object_empower_list_identity_object_post(
-) {
+async fn organization_assemble_express_empower_list_identity_object_empower_list_identity_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/empowerlog",
@@ -24307,8 +24307,8 @@ async fn organization_assemble_express_group_list_group_list_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_group_list_group_sub_direct_group_list_group_sub_direct_post(
-) {
+async fn organization_assemble_express_group_list_group_sub_direct_group_list_group_sub_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/group/list/group/sub/direct/object",
@@ -24333,8 +24333,8 @@ async fn organization_assemble_express_ff8df0_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_group_list_group_sub_nested_group_list_group_sub_nested_post(
-) {
+async fn organization_assemble_express_group_list_group_sub_nested_group_list_group_sub_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/group/list/group/sub/nested/object",
@@ -24359,8 +24359,8 @@ async fn organization_assemble_express_993432_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_group_list_group_sup_direct_group_list_group_sup_direct_post(
-) {
+async fn organization_assemble_express_group_list_group_sup_direct_group_list_group_sup_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/group/list/group/sup/direct/object",
@@ -24385,8 +24385,8 @@ async fn organization_assemble_express_dc98c6_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_group_list_group_sup_nested_group_list_group_sup_nested_post(
-) {
+async fn organization_assemble_express_group_list_group_sup_nested_group_list_group_sup_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/group/list/group/sup/nested/object",
@@ -24573,8 +24573,8 @@ async fn organization_assemble_express_identity_list_person_identity_list_person
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_identity_list_person_object_identity_list_person_object_post(
-) {
+async fn organization_assemble_express_identity_list_person_object_identity_list_person_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/identity/list/unit/person",
@@ -24599,8 +24599,8 @@ async fn organization_assemble_express_identity_list_unit_person_identity_list_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_identity_list_unit_person_object_identity_list_unit_person_object_post(
-) {
+async fn organization_assemble_express_identity_list_unit_person_object_identity_list_unit_person_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/identity/list/unit/sub/direct",
@@ -24613,8 +24613,8 @@ async fn organization_assemble_express_identity_list_unit_person_object_identity
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_identity_list_unit_sub_direct_identity_list_unit_sub_direct_post(
-) {
+async fn organization_assemble_express_identity_list_unit_sub_direct_identity_list_unit_sub_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/identity/list/unit/sub/direct/object",
@@ -24639,8 +24639,8 @@ async fn organization_assemble_express_7d814a_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_identity_list_unit_sub_nested_identity_list_unit_sub_nested_post(
-) {
+async fn organization_assemble_express_identity_list_unit_sub_nested_identity_list_unit_sub_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/identity/list/unit/sub/nested/object",
@@ -24708,8 +24708,8 @@ async fn organization_assemble_express_person_list_person_list_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_filter_page_size_size_person_list_filter_page_size_post(
-) {
+async fn organization_assemble_express_person_list_filter_page_size_size_person_list_filter_page_size_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/group",
@@ -24758,8 +24758,8 @@ async fn organization_assemble_express_person_list_identity_person_list_identity
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_identity_object_person_list_identity_object_post(
-) {
+async fn organization_assemble_express_person_list_identity_object_person_list_identity_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/login/after",
@@ -24784,8 +24784,8 @@ async fn organization_assemble_express_person_list_login_after_person_list_login
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_login_after_object_person_list_login_after_object_post(
-) {
+async fn organization_assemble_express_person_list_login_after_object_person_list_login_after_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/login/recent",
@@ -24810,8 +24810,8 @@ async fn organization_assemble_express_person_list_login_recent_person_list_logi
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_login_recent_object_person_list_login_recent_object_post(
-) {
+async fn organization_assemble_express_person_list_login_recent_object_person_list_login_recent_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/object",
@@ -24848,8 +24848,8 @@ async fn organization_assemble_express_person_list_pair_identity_person_list_pai
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_person_sub_direct_person_list_person_sub_direct_post(
-) {
+async fn organization_assemble_express_person_list_person_sub_direct_person_list_person_sub_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/person/sub/direct/object",
@@ -24874,8 +24874,8 @@ async fn organization_assemble_express_48ad67_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_person_sub_nested_person_list_person_sub_nested_post(
-) {
+async fn organization_assemble_express_person_list_person_sub_nested_person_list_person_sub_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/person/sub/nested/object",
@@ -24900,8 +24900,8 @@ async fn organization_assemble_express_a8584f_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_person_sup_direct_person_list_person_sup_direct_post(
-) {
+async fn organization_assemble_express_person_list_person_sup_direct_person_list_person_sup_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/person/sup/direct/object",
@@ -24926,8 +24926,8 @@ async fn organization_assemble_express_d4c85a_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_person_sup_nested_person_list_person_sup_nested_post(
-) {
+async fn organization_assemble_express_person_list_person_sup_nested_person_list_person_sup_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/person/sup/nested/object",
@@ -24952,8 +24952,8 @@ async fn organization_assemble_express_b32e52_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_personattribute_person_list_personattribute_post(
-) {
+async fn organization_assemble_express_person_list_personattribute_person_list_personattribute_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/personattribute/object",
@@ -25002,8 +25002,8 @@ async fn organization_assemble_express_person_list_role_object_person_list_role_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_unit_sub_direct_person_list_unit_sub_direct_post(
-) {
+async fn organization_assemble_express_person_list_unit_sub_direct_person_list_unit_sub_direct_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/unit/sub/direct/like",
@@ -25016,8 +25016,8 @@ async fn organization_assemble_express_person_list_unit_sub_direct_person_list_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_unit_sub_direct_like_person_list_unit_sub_direct_like_post(
-) {
+async fn organization_assemble_express_person_list_unit_sub_direct_like_person_list_unit_sub_direct_like_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/unit/sub/direct/like/object",
@@ -25054,8 +25054,8 @@ async fn organization_assemble_express_9878df_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_unit_sub_nested_person_list_unit_sub_nested_post(
-) {
+async fn organization_assemble_express_person_list_unit_sub_nested_person_list_unit_sub_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/unit/sub/nested/like",
@@ -25068,8 +25068,8 @@ async fn organization_assemble_express_person_list_unit_sub_nested_person_list_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_person_list_unit_sub_nested_like_person_list_unit_sub_nested_like_post(
-) {
+async fn organization_assemble_express_person_list_unit_sub_nested_like_person_list_unit_sub_nested_like_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/list/unit/sub/nested/like/object",
@@ -25105,8 +25105,8 @@ async fn organization_assemble_express_b2deac_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_personattribute_append_person_name_personattr_append_person_name_post(
-) {
+async fn organization_assemble_express_personattribute_append_person_name_personattr_append_person_name_post()
+ {
 }
 #[utoipa::path(post,
     path = "/personattribute/list/attribute/person/name",
@@ -25129,8 +25129,8 @@ async fn organization_assemble_express_b22e36_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_personattribute_list_name_person_personattr_list_name_person_post(
-) {
+async fn organization_assemble_express_personattribute_list_name_person_personattr_list_name_person_post()
+ {
 }
 #[utoipa::path(post,
     path = "/personattribute/list/person/object",
@@ -25142,8 +25142,8 @@ async fn organization_assemble_express_personattribute_list_name_person_personat
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_personattribute_list_person_object_personattr_list_person_object_post(
-) {
+async fn organization_assemble_express_personattribute_list_person_object_personattr_list_person_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/personattribute/set/person/name",
@@ -25155,8 +25155,8 @@ async fn organization_assemble_express_personattribute_list_person_object_person
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_personattribute_set_person_name_personattr_set_person_name_post(
-) {
+async fn organization_assemble_express_personattribute_set_person_name_personattr_set_person_name_post()
+ {
 }
 #[utoipa::path(post,
     path = "/role/list",
@@ -25217,8 +25217,8 @@ async fn organization_assemble_express_role_list_person_object_role_list_person_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_check_unit_has_identity_unit_check_unit_has_identity_post(
-) {
+async fn organization_assemble_express_unit_check_unit_has_identity_unit_check_unit_has_identity_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/check/unit/has/person",
@@ -25295,8 +25295,8 @@ async fn organization_assemble_express_unit_identity_type_unit_get_with_identity
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_identity_type_object_unit_get_with_identity_with_type_object_post(
-) {
+async fn organization_assemble_express_unit_identity_type_object_unit_get_with_identity_with_type_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list",
@@ -25345,8 +25345,8 @@ async fn organization_assemble_express_unit_list_identity_object_unit_list_ident
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_identity_sup_nested_unit_list_identity_sup_nested_post(
-) {
+async fn organization_assemble_express_unit_list_identity_sup_nested_unit_list_identity_sup_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/identity/sup/nested/object",
@@ -25383,8 +25383,8 @@ async fn organization_assemble_express_unit_list_level_unit_list_level_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_level_name_object_unit_list_level_name_object_post(
-) {
+async fn organization_assemble_express_unit_list_level_name_object_unit_list_level_name_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/level/object",
@@ -25445,8 +25445,8 @@ async fn organization_assemble_express_unit_list_person_object_unit_list_person_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_person_sup_nested_unit_list_person_sup_nested_post(
-) {
+async fn organization_assemble_express_unit_list_person_sup_nested_unit_list_person_sup_nested_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/person/sup/nested/object",
@@ -25507,8 +25507,8 @@ async fn organization_assemble_express_unit_list_unit_sub_direct_unit_list_unit_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_unit_sub_direct_object_unit_list_unit_sub_direct_object_post(
-) {
+async fn organization_assemble_express_unit_list_unit_sub_direct_object_unit_list_unit_sub_direct_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/unit/sub/nested",
@@ -25533,8 +25533,8 @@ async fn organization_assemble_express_unit_list_unit_sub_nested_unit_list_unit_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_unit_sub_nested_object_unit_list_unit_sub_nested_object_post(
-) {
+async fn organization_assemble_express_unit_list_unit_sub_nested_object_unit_list_unit_sub_nested_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/unit/sup/direct",
@@ -25559,8 +25559,8 @@ async fn organization_assemble_express_unit_list_unit_sup_direct_unit_list_unit_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_unit_sup_direct_object_unit_list_unit_sup_direct_object_post(
-) {
+async fn organization_assemble_express_unit_list_unit_sup_direct_object_unit_list_unit_sup_direct_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/unit/sup/nested",
@@ -25585,8 +25585,8 @@ async fn organization_assemble_express_unit_list_unit_sup_nested_unit_list_unit_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_unit_sup_nested_object_unit_list_unit_sup_nested_object_post(
-) {
+async fn organization_assemble_express_unit_list_unit_sup_nested_object_unit_list_unit_sup_nested_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/unit/tree",
@@ -25623,8 +25623,8 @@ async fn organization_assemble_express_unit_list_unitattribute_unit_list_unitatt
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unit_list_unitattribute_object_unit_list_unitattribute_object_post(
-) {
+async fn organization_assemble_express_unit_list_unitattribute_object_unit_list_unitattribute_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unit/list/unitduty",
@@ -25660,8 +25660,8 @@ async fn organization_assemble_express_unit_list_unitduty_object_unit_list_unitd
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unitattribute_append_unit_name_unitattr_append_unit_name_post(
-) {
+async fn organization_assemble_express_unitattribute_append_unit_name_unitattr_append_unit_name_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unitattribute/list/attribute/unit/name",
@@ -25696,8 +25696,8 @@ async fn organization_assemble_express_unitattribute_list_name_unit_unitattr_lis
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unitattribute_list_unit_object_unitattr_list_unit_object_post(
-) {
+async fn organization_assemble_express_unitattribute_list_unit_object_unitattr_list_unit_object_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unitattribute/set/unit/name",
@@ -25733,8 +25733,8 @@ async fn organization_assemble_express_unitduty_find_by_unit_name_unitduty_find_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unitduty_list_identity_unit_name_unitduty_list_identity_unit_name_post(
-) {
+async fn organization_assemble_express_unitduty_list_identity_unit_name_unitduty_list_identity_unit_name_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unitduty/list/identity/unit/name/object",
@@ -25768,8 +25768,8 @@ async fn organization_assemble_express_unitduty_list_name_unitduty_list_name_pos
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_express_unitduty_list_name_identity_unitduty_list_name_identity_post(
-) {
+async fn organization_assemble_express_unitduty_list_name_identity_unitduty_list_name_identity_post()
+ {
 }
 #[utoipa::path(post,
     path = "/unitduty/list/name/unit",
@@ -25806,8 +25806,8 @@ async fn organization_assemble_express_unitduty_list_unit_object_unitduty_list_u
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn organization_assemble_personal_organization_assemble_personal_id_role_list_user_role_list_get(
-) {
+async fn organization_assemble_personal_organization_assemble_personal_id_role_list_user_role_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/{id}/setting",
@@ -26329,8 +26329,8 @@ async fn personal_organization_assemble_personal_definition_name_definition_get_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_definition_name_mockdeletetoget_definition_delete_get(
-) {
+async fn personal_organization_assemble_personal_definition_name_mockdeletetoget_definition_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/empower/list/person/{flag}",
@@ -26345,8 +26345,8 @@ async fn personal_organization_assemble_personal_definition_name_mockdeletetoget
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_empower_list_person_flag_empower_list_with_person_get(
-) {
+async fn personal_organization_assemble_personal_empower_list_person_flag_empower_list_with_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/empower/list/{id}/next/{count}",
@@ -26395,8 +26395,8 @@ async fn personal_organization_assemble_personal_empower_list_id_prev_count_empo
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_empower_manager_id_mockdeletetoget_manager_delete_get(
-) {
+async fn personal_organization_assemble_personal_empower_manager_id_mockdeletetoget_manager_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/empower/{id}/mockdeletetoget",
@@ -26479,8 +26479,8 @@ async fn personal_organization_assemble_personal_exmail_exmail_callback_get_get(
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_exmail_list_title_passive_exmail_list_title_passive_get(
-) {
+async fn personal_organization_assemble_personal_exmail_list_title_passive_exmail_list_title_passive_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/exmail/new/count",
@@ -26503,8 +26503,8 @@ async fn personal_organization_assemble_personal_exmail_new_count_exmail_new_cou
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_exmail_new_count_passive_exmail_new_count_passive_get(
-) {
+async fn personal_organization_assemble_personal_exmail_new_count_passive_exmail_new_count_passive_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/exmail/sso",
@@ -26625,8 +26625,8 @@ async fn personal_organization_assemble_personal_regist_mode_regist_mode_get() {
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_reset_check_credential_credential_check_credential_get(
-) {
+async fn personal_organization_assemble_personal_reset_check_credential_credential_check_credential_get()
+ {
 }
 #[utoipa::path(get,
     path = "/organization/assemble/personal/reset/code/credential/{credential}",
@@ -26680,8 +26680,8 @@ async fn personal_organization_assemble_personal_signature_list_list_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_signature_list_person_flag_signature_list_person_get(
-) {
+async fn personal_organization_assemble_personal_signature_list_person_flag_signature_list_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/person",
@@ -27138,8 +27138,8 @@ async fn personal_29e10b_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_definition_name_mockputtopost_definition_edit_post(
-) {
+async fn personal_organization_assemble_personal_definition_name_mockputtopost_definition_edit_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/personal/empower/manager/{id}/mockputtopost",
@@ -27154,8 +27154,8 @@ async fn personal_organization_assemble_personal_definition_name_mockputtopost_d
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_empower_manager_id_mockputtopost_manager_update_post(
-) {
+async fn personal_organization_assemble_personal_empower_manager_id_mockputtopost_manager_update_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/personal/empower/{id}/mockputtopost",
@@ -27259,8 +27259,8 @@ async fn personal_organization_assemble_personal_person_icon_set_icon_octet_stre
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_person_icon_mockputtopost_upload_multipart_alias_post(
-) {
+async fn personal_organization_assemble_personal_person_icon_mockputtopost_upload_multipart_alias_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/personal/person/mockputtopost",
@@ -27305,8 +27305,8 @@ async fn personal_organization_assemble_personal_regist_register_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_reset_mockputtopost_reset_password_mockputtopost_post(
-) {
+async fn personal_organization_assemble_personal_reset_mockputtopost_reset_password_mockputtopost_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/personal/reset/password/anonymous",
@@ -27318,8 +27318,8 @@ async fn personal_organization_assemble_personal_reset_mockputtopost_reset_passw
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_organization_assemble_personal_reset_password_anonymous_reset_password_anonymous_post(
-) {
+async fn personal_organization_assemble_personal_reset_password_anonymous_reset_password_anonymous_post()
+ {
 }
 #[utoipa::path(post,
     path = "/organization/assemble/personal/signature/upload",
@@ -27347,8 +27347,8 @@ async fn personal_organization_assemble_personal_signature_upload_upload_post() 
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_person_custom_manager_person_person_name_name_mockputtopost_custom_manager_edit_post(
-) {
+async fn personal_person_custom_manager_person_person_name_name_mockputtopost_custom_manager_edit_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/custom/{name}",
@@ -27440,8 +27440,8 @@ async fn personal_person_empower_id_mockputtopost_update_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn personal_person_empowerlog_list_currentperson_paging_page_size_size_log_currentperson_paging_post(
-) {
+async fn personal_person_empowerlog_list_currentperson_paging_page_size_size_log_currentperson_paging_post()
+ {
 }
 #[utoipa::path(post,
     path = "/person/empowerlog/list/to/currentperson/paging/{page}/size/{size}",
@@ -27994,8 +27994,8 @@ async fn personal_extend_personal_update_update_info_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn portal_assemble_surface_portal_assemble_surface_page_list_portal_portal_page_list_portal_portal_get(
-) {
+async fn portal_assemble_surface_portal_assemble_surface_page_list_portal_portal_page_list_portal_portal_get()
+ {
 }
 #[utoipa::path(get,
     path = "/portal/assemble/surface/page/v2/{flag}/portal/{portalFlag}",
@@ -28137,8 +28137,8 @@ async fn process_surface_process_list_ids_list_ids_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn process_surface_process_record_list_workorworkcompleted_workorworkcompleted_record_list_get(
-) {
+async fn process_surface_process_record_list_workorworkcompleted_workorworkcompleted_record_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/process/{flag}",
@@ -28357,8 +28357,8 @@ async fn processplatform_assemble_surface_553dca_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_attachment_id_delete(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_attachment_id_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/assemble/surface/attachment/{id}/work/{workId}",
@@ -28403,8 +28403,8 @@ async fn processplatform_assemble_surface_1da525_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_delete(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/assemble/surface/data/work/{id}/{path0}",
@@ -28567,8 +28567,8 @@ async fn processplatform_assemble_surface_05d3b5_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete_delete(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_draft_id_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/assemble/surface/process/{flag}/{onlyRemoveNotCompleted}",
@@ -28699,8 +28699,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_sign_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_snap_id_snap_u2_delete_delete(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_snap_id_snap_u2_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/assemble/surface/task/{id}/manage",
@@ -28801,8 +28801,8 @@ async fn processplatform_assemble_surface_65fd5e_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_designer_get_id_designer_get_flow_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_designer_get_id_designer_get_flow_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/designer/list/{category}",
@@ -30108,8 +30108,8 @@ async fn processplatform_assemble_surface_f326a1_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_data_job_job_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_data_job_job_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/data/job/{job}/{path0}",
@@ -30286,8 +30286,8 @@ async fn processplatform_assemble_surface_8b6820_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/data/work/{id}/mockdeletetoget",
@@ -31106,8 +31106,8 @@ async fn processplatform_assemble_surface_312338_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_start_draft_id_start_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_id_start_draft_id_start_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/file/application/content/{flag}/{applicationFlag}",
@@ -31324,8 +31324,8 @@ async fn processplatform_assemble_surface_778147_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_form_v2_id_form_v2_id_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_form_v2_id_form_v2_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/form/v2/{id}/mobile",
@@ -31474,8 +31474,8 @@ async fn processplatform_assemble_surface_18a268_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_handover_id_handover_id_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_handover_id_handover_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/job/latest/work/workcompleted/serial/{serial}",
@@ -31558,8 +31558,8 @@ async fn processplatform_assemble_surface_327e6b_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_list_category_list_surfaces_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_list_category_list_surfaces_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/mode/clear/person/person/{p0}",
@@ -31588,8 +31588,8 @@ async fn processplatform_assemble_surface_a1543a_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_id_delete_mode_id_delete_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_id_delete_mode_id_delete_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/openapi",
@@ -31617,8 +31617,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_opena
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_preview_id_preview_surface_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_preview_id_preview_surface_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/process/activity/activity/{activityType}/{activityType}",
@@ -31762,8 +31762,8 @@ async fn processplatform_assemble_surface_a21308_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_process_flag_process_flag_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_process_flag_process_flag_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/process/{flag}/allowrerouteto",
@@ -32263,8 +32263,8 @@ async fn processplatform_assemble_surface_5a3e99_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_read_manage_id_read_id_manage_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_read_manage_id_read_id_manage_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/read/mockputtopost/{id}",
@@ -34349,8 +34349,8 @@ async fn processplatform_assemble_surface_19d34c_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_manage_id_task_id_manage_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_manage_id_task_id_manage_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/task/mockputtopost/{id}",
@@ -34481,8 +34481,8 @@ async fn processplatform_assemble_surface_bf0ad4_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_pin_id_task_v3_id_pin_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_pin_id_task_v3_id_pin_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/task/v3/{id}/pin",
@@ -34497,8 +34497,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_task_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_id_pin_task_v3_id_pin_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_id_pin_task_v3_id_pin_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/task/{count}/{credential}",
@@ -34584,8 +34584,8 @@ async fn processplatform_assemble_surface_55e080_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_id_will_task_id_will_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_id_will_task_id_will_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/taskcompleted/count/{credential}",
@@ -35159,8 +35159,8 @@ async fn processplatform_assemble_surface_62ab23_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/touch/passexpired",
@@ -35791,8 +35791,8 @@ async fn processplatform_assemble_surface_ebf09d_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_work_manage_id_work_id_manage_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_work_manage_id_work_id_manage_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/process/force/{processFlag}",
@@ -35849,8 +35849,8 @@ async fn processplatform_assemble_surface_dbf8a3_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_work_refer_id_work_id_refer_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_work_refer_id_work_id_refer_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/relative/manage/{id}",
@@ -36234,8 +36234,8 @@ async fn processplatform_assemble_surface_1552f4_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_work_id_manage_work_id_manage_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_work_id_manage_work_id_manage_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/{id}/mockdeletetoget",
@@ -36278,8 +36278,8 @@ async fn processplatform_assemble_surface_d57d31_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_work_id_refer_work_id_refer_get(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_work_id_refer_work_id_refer_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/{id}/relative/manage",
@@ -37543,8 +37543,8 @@ async fn processplatform_assemble_surface_f73e3c_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_create_create_surface_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_create_create_surface_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/data/fetch/job/{job}",
@@ -37763,8 +37763,8 @@ async fn processplatform_assemble_surface_1da80d_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/data/work/{id}/mockputtopost",
@@ -38251,8 +38251,8 @@ async fn processplatform_assemble_surface_63d458_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_delete_id_delete_surface_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_delete_id_delete_surface_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/documentversion/work/{work}",
@@ -38335,8 +38335,8 @@ async fn processplatform_assemble_surface_5e16dc_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_start_id_draft_id_start_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_draft_start_id_draft_id_start_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/handover",
@@ -38348,8 +38348,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_draft
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_handover_handover_u2_create_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_handover_handover_u2_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/handover/list/paging/{page}/size/{size}",
@@ -38432,8 +38432,8 @@ async fn processplatform_assemble_surface_f62ea7_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_delete_id_mode_id_delete_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_delete_id_mode_id_delete_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/mode/list",
@@ -38445,8 +38445,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_list_mode_list_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_list_mode_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/mode/save",
@@ -38458,8 +38458,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_save_mode_save_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_mode_save_mode_save_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/process/list/application/{applicationFlag}/filter",
@@ -38499,8 +38499,8 @@ async fn processplatform_assemble_surface_4eb395_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_publish_id_publish_surface_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_publish_id_publish_surface_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/read/count/filter",
@@ -38720,8 +38720,8 @@ async fn processplatform_assemble_surface_41807f_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_read_v2_count_read_v2_count_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_read_v2_count_read_v2_count_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/read/v2/list",
@@ -38733,8 +38733,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_read_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_read_v2_list_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_read_v2_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/read/v2/list/create/next/{id}/{count}",
@@ -39391,8 +39391,8 @@ async fn processplatform_assemble_surface_add3eb_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_review_v2_list_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_review_v2_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/review/v2/list/create/next/{id}/{count}",
@@ -39580,8 +39580,8 @@ async fn processplatform_assemble_surface_93f939_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_save_id_save_surface_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_save_id_save_surface_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/script/{flag}/application/{applicationFlag}",
@@ -39837,8 +39837,8 @@ async fn processplatform_assemble_surface_597dd5_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_snap_upload_snap_u2_upload_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_snap_upload_snap_u2_upload_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/count/filter",
@@ -40116,8 +40116,8 @@ async fn processplatform_assemble_surface_8b8119_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v2_count_task_v2_count_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v2_count_task_v2_count_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/v2/list",
@@ -40129,8 +40129,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_task_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_task_v2_list_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_task_v2_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/v2/list/create/next/{id}/{count}",
@@ -40351,8 +40351,8 @@ async fn processplatform_assemble_surface_26c2c1_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_add_id_task_v3_id_add_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_add_id_task_v3_id_add_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/v3/{id}/add",
@@ -40367,8 +40367,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_task_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_id_add_task_v3_id_add_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_v3_id_add_task_v3_id_add_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/will/{id}",
@@ -40383,8 +40383,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_task_
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_task_will_id_task_id_will_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_task_will_id_task_id_will_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/task/{id}/mockputtopost",
@@ -41074,8 +41074,8 @@ async fn processplatform_assemble_surface_3dddfd_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_work_v2_list_post(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_work_v2_list_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/work/v2/list/paging/{page}/size/{size}",
@@ -41665,8 +41665,8 @@ async fn processplatform_assemble_surface_fe2fcd_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_data_job_job_put(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_data_job_job_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/assemble/surface/data/job/{job}/{path0}",
@@ -41829,8 +41829,8 @@ async fn processplatform_assemble_surface_f15090_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_put(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_data_work_id_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/assemble/surface/data/work/{id}/{path0}",
@@ -42181,8 +42181,8 @@ async fn processplatform_assemble_surface_processplatform_assemble_surface_draft
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_keylock_u2_lock_put(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_keylock_u2_lock_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/assemble/surface/read/{id}",
@@ -42264,8 +42264,8 @@ async fn processplatform_assemble_surface_6dcca6_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_route_list_route_list_put(
-) {
+async fn processplatform_assemble_surface_processplatform_assemble_surface_route_list_route_list_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/assemble/surface/serialnumber/{id}",
@@ -42548,8 +42548,8 @@ async fn processplatform_core_entity_process_workcompleted_list_workcompleted_li
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_core_express_processplatform_task_count_with_person_id_task_count_with_person_get(
-) {
+async fn processplatform_core_express_processplatform_task_count_with_person_id_task_count_with_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/task/processing/{id}",
@@ -42578,8 +42578,8 @@ async fn processplatform_core_express_processplatform_task_processing_id_task_pr
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_core_express_processplatform_work_count_with_person_id_work_count_with_person_get(
-) {
+async fn processplatform_core_express_processplatform_work_count_with_person_id_work_count_with_person_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/work/processing/{id}",
@@ -42828,8 +42828,8 @@ async fn processplatform_service_processing_5e81fe_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_job_job_job_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_job_job_job_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/read/{id}",
@@ -42844,8 +42844,8 @@ async fn processplatform_service_processing_processplatform_service_processing_j
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_read_id_read_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_read_id_read_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/readcompleted/{id}",
@@ -42874,8 +42874,8 @@ async fn processplatform_service_processing_c372ea_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_record_id_record_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_record_id_record_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/review/{id}",
@@ -42890,8 +42890,8 @@ async fn processplatform_service_processing_processplatform_service_processing_r
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_review_id_review_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_review_id_review_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/snap/{id}",
@@ -42906,8 +42906,8 @@ async fn processplatform_service_processing_processplatform_service_processing_r
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_snap_id_snap_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_snap_id_snap_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/task/{id}",
@@ -42922,8 +42922,8 @@ async fn processplatform_service_processing_processplatform_service_processing_s
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_id_task_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_id_task_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/taskcompleted/{id}",
@@ -42952,8 +42952,8 @@ async fn processplatform_service_processing_ba7fd1_delete() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_work_id_work_delete_delete(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_work_id_work_delete_delete()
+ {
 }
 #[utoipa::path(delete,
     path = "/processplatform/service/processing/work/{id}/draft",
@@ -43085,8 +43085,8 @@ async fn processplatform_service_processing_ce91c6_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_data_job_job_data_job_job_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_data_job_job_data_job_job_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/documentversion/{work}/{work}",
@@ -43145,8 +43145,8 @@ async fn processplatform_service_processing_501207_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_get_id_get_process_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_get_id_get_process_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/instance/{executionId}",
@@ -43323,8 +43323,8 @@ async fn processplatform_service_processing_827a01_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_record_id_record_id_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_record_id_record_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/record/{job}/{job}",
@@ -43354,8 +43354,8 @@ async fn processplatform_service_processing_388f7b_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_review_id_review_id_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_review_id_review_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/snap/abandoned/{work}/{workId}/{type}",
@@ -43559,8 +43559,8 @@ async fn processplatform_service_processing_b93c74_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_list_task_list_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_list_task_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/task/pass/expired/{id}",
@@ -43603,8 +43603,8 @@ async fn processplatform_service_processing_e8a693_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_urge_id_task_id_urge_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_urge_id_task_id_urge_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/task/v2/pause/{id}",
@@ -43633,8 +43633,8 @@ async fn processplatform_service_processing_5f1b4d_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_v2_id_task_v2_id_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_v2_id_task_v2_id_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/task/v2/{id}/pause",
@@ -43721,8 +43721,8 @@ async fn processplatform_service_processing_2ba5c0_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_id_urge_task_id_urge_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_id_urge_task_id_urge_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/task/{id}/will",
@@ -43737,8 +43737,8 @@ async fn processplatform_service_processing_processplatform_service_processing_t
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_id_will_task_id_will_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_id_will_task_id_will_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/taskcompleted/task/identity/{next}",
@@ -43885,8 +43885,8 @@ async fn processplatform_service_processing_f47081_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_work_list_work_list_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_work_list_work_list_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/work/v2/{id}/terminate",
@@ -43915,8 +43915,8 @@ async fn processplatform_service_processing_ad6b77_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_work_id_work_get_get(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_work_id_work_get_get()
+ {
 }
 #[utoipa::path(get,
     path = "/processplatform/service/processing/work/{id}/projection",
@@ -44253,8 +44253,8 @@ async fn processplatform_service_processing_288729_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_create_create_process_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_create_create_process_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/data/delete/{work}/{id}",
@@ -44466,8 +44466,8 @@ async fn processplatform_service_processing_f6e968_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_read_id_reset_read_reset_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_read_id_reset_read_reset_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/record/job/{job}",
@@ -44604,8 +44604,8 @@ async fn processplatform_service_processing_b0238c_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_snap_upload_snap_upload_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_snap_upload_snap_upload_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/task/press/{id}",
@@ -44704,8 +44704,8 @@ async fn processplatform_service_processing_c4565b_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_will_id_task_id_will_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_will_id_task_id_will_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/task/{id}/replace",
@@ -44747,8 +44747,8 @@ async fn processplatform_service_processing_eb9dc6_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_timer_start_start_timer_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_timer_start_start_timer_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/timer/{job_id}/cancel",
@@ -44818,8 +44818,8 @@ async fn processplatform_service_processing_ffcd4e_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_touch_merge_touch_merge_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_touch_merge_touch_merge_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/touch/mergeitem",
@@ -44853,8 +44853,8 @@ async fn processplatform_service_processing_4b8c51_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_touch_urge_touch_urge_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_touch_urge_touch_urge_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/v2/add/split/{work}/{id}",
@@ -44881,8 +44881,8 @@ async fn processplatform_service_processing_72e689_post() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_work_work_create_post(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_work_work_create_post()
+ {
 }
 #[utoipa::path(post,
     path = "/processplatform/service/processing/work/manual/after/processing",
@@ -45318,8 +45318,8 @@ async fn processplatform_service_processing_062e5a_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_attachment_id_att_edit_id_put(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_attachment_id_att_edit_id_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/service/processing/data/job/{job}",
@@ -45334,8 +45334,8 @@ async fn processplatform_service_processing_processplatform_service_processing_a
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_data_job_job_data_job_put_put(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_data_job_job_data_job_put_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/service/processing/data/job/{job}/{path}",
@@ -45437,8 +45437,8 @@ async fn processplatform_service_processing_3384c5_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_record_id_record_edit_put(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_record_id_record_edit_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/service/processing/service/work/{id}/touch",
@@ -45467,8 +45467,8 @@ async fn processplatform_service_processing_02a9d4_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_task_v2_id_task_v2_id_put(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_task_v2_id_task_v2_id_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/service/processing/task/v2/{id}/reset",
@@ -45578,8 +45578,8 @@ async fn processplatform_service_processing_bf8692_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_service_processing_processplatform_service_processing_work_id_work_edit_put(
-) {
+async fn processplatform_service_processing_processplatform_service_processing_work_id_work_edit_put()
+ {
 }
 #[utoipa::path(put,
     path = "/processplatform/service/processing/work/{id}/add/split",
@@ -45830,8 +45830,8 @@ async fn query_service_processing_bada09_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn query_service_processing_query_service_processing_neural_learn_model_modelflag_neural_learn_get(
-) {
+async fn query_service_processing_query_service_processing_neural_learn_model_modelflag_neural_learn_get()
+ {
 }
 #[utoipa::path(get,
     path = "/query/service/processing/neural/list/calculate/model/{modelFlag}/work/{workId}",
@@ -45897,8 +45897,8 @@ async fn query_service_processing_query_service_processing_status_get_service_st
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn query_service_processing_query_service_processing_table_reload_dynamic_table_reload_dynamic_get(
-) {
+async fn query_service_processing_query_service_processing_table_reload_dynamic_table_reload_dynamic_get()
+ {
 }
 #[utoipa::path(get,
     path = "/query/service/processing/touch/high/freq/document/node/{node}/reset",

@@ -249,12 +249,13 @@ mod tests {
         let root = temp_root("nested");
         let fs = FsBlobStorage::new(&root);
         fs.put("bbs/2026/08/pic.png", &[1, 2, 3]).await.unwrap();
-        assert!(root
-            .join("bbs")
-            .join("2026")
-            .join("08")
-            .join("pic.png")
-            .is_file());
+        assert!(
+            root.join("bbs")
+                .join("2026")
+                .join("08")
+                .join("pic.png")
+                .is_file()
+        );
         assert_eq!(fs.get("bbs/2026/08/pic.png").await.unwrap(), vec![1, 2, 3]);
         std::fs::remove_dir_all(root).unwrap();
     }

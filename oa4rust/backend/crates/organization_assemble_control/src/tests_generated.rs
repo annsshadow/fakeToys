@@ -30,8 +30,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "organization_assemble_control_role_list_flag_next_count route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "organization_assemble_control_role_list_flag_next_count route should be registered"
+            );
         }
     }
 
@@ -84,8 +86,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "organization_assemble_control_unit_list_flag_next_count route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "organization_assemble_control_unit_list_flag_next_count route should be registered"
+            );
         }
     }
 
@@ -138,8 +142,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "organization_assemble_control_unit_list_flag_sub_nested route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "organization_assemble_control_unit_list_flag_sub_nested route should be registered"
+            );
         }
     }
 
@@ -164,8 +170,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "organization_assemble_control_unit_list_flag_sup_nested route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "organization_assemble_control_unit_list_flag_sup_nested route should be registered"
+            );
         }
     }
 
@@ -190,8 +198,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "organization_assemble_control_unit_list_flag_sup_nested_type_type route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "organization_assemble_control_unit_list_flag_sup_nested_type_type route should be registered"
+            );
         }
     }
 
@@ -1086,8 +1096,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "personcard_listpaging_page_page_size_size_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "personcard_listpaging_page_page_size_size_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -1112,8 +1124,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "personcard_listpagingwithgroup_page_page_size_size_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "personcard_listpagingwithgroup_page_page_size_size_mockputtopost route should be registered"
+            );
         }
     }
 

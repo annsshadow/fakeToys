@@ -3,10 +3,10 @@
 
 #[allow(dead_code, non_snake_case)]
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     routing::get,
     routing::post,
-    Json, Router,
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;

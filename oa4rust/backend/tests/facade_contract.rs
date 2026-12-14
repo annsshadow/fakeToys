@@ -7,11 +7,20 @@
 //! 1. 五个 canonical 只读路径已注册；
 //! 2. 门面层零写端点（只导入 axum::routing::get）；
 //! 3. 权威日志端点字面保留，非权威日志/控制台旧端点按裁剪清单删除（不保留新旧两套）。
+//! 4. C4：管理面前端直连的后端端点必须在 RBAC 注册表要求 Admin —— 前端
+//!    `/admin/*` 守卫只是 UX，不能当安全边界（Now 层计划的硬约束）。
 
 fn repo_src(rel: &str) -> String {
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(manifest.join(rel))
         .unwrap_or_else(|e| panic!("读取 {} 失败: {}", rel, e))
+}
+
+/// 工作区根：`CARGO_MANIFEST_DIR` 是 `oa4rust/backend`，前端在 `../frontend`。
+fn frontend_src(rel: &str) -> String {
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(manifest.join("../frontend").join(rel))
+        .unwrap_or_else(|e| panic!("读取前端 {} 失败: {}", rel, e))
 }
 
 #[test]
@@ -80,4 +89,43 @@ fn authoritative_log_endpoints_are_preserved() {
     }
     // 非权威日志端点（/log/list/filter、/console/logs/{type}）随裁剪删除，
     // 由上方 /log/list 权威变体 + /audit/logs 门面承担审计读取。
+}
+
+#[test]
+fn admin_log_viewer_endpoint_requires_admin_not_just_frontend_guard() {
+    // C4 前后端路由对照：前端 LogViewerApp.vue 的 listEp 直连 `/log/list`，
+    // 而 main.ts 的 `/admin` 守卫只存在于浏览器。注册表必须对同一路径要求 Admin，
+    // 否则带任意合法会话即可绕过 UI 读到整张 x_cms_log（IP、操作人、操作详情）。
+    let view = frontend_src("apps/desktop/src/views/LogViewerApp.vue");
+    assert!(
+        view.contains("const listEp = '/log/list'"),
+        "LogViewerApp.vue 直连端点漂移：对照测试需同步更新预期"
+    );
+
+    let main = frontend_src("apps/desktop/src/main.ts");
+    assert!(
+        main.contains("path: '/admin/log-viewer'"),
+        "日志页 admin 路由被删除或改名"
+    );
+    assert!(
+        main.contains("to.path.startsWith('/admin')"),
+        "前端 admin 角色守卫被移除：需在后端补齐等价或更强的边界"
+    );
+
+    let registry = shared::middleware::rbac::PermissionRegistry::with_defaults();
+    use shared::middleware::rbac::PermissionLevel;
+    for path in [
+        "/log/list",
+        "/log/list/app/a-1",
+        "/log/list/category/c-1",
+        "/log/list/document/d-1",
+        "/log/list/level/INFO",
+        "/log/log-r55-01",
+    ] {
+        assert_eq!(
+            registry.get_permission(path),
+            Some(PermissionLevel::Admin),
+            "管理面日志端点 {path} 未要求 Admin：前端隐藏不是安全边界"
+        );
+    }
 }

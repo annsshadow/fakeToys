@@ -20,7 +20,7 @@ mod queryview_u4_tests {
     use axum::body::Body;
     use axum::extract::Extension;
     use axum::http::{Request, StatusCode};
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use shared::error::AppError;
     use shared::session::Session;
     use shared::testing::{is_db_available, mock_pool, test_pool};

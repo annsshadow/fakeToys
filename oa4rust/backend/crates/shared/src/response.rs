@@ -3,8 +3,8 @@
 
 use crate::AppError;
 use axum::response::{IntoResponse, Json};
-use deadpool_postgres::tokio_postgres::types::{FromSql, Type};
 use deadpool_postgres::tokio_postgres::Row;
+use deadpool_postgres::tokio_postgres::types::{FromSql, Type};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -437,10 +437,12 @@ mod tests {
             assert_eq!(status.as_u16(), want, "status for {label}");
             assert_eq!(body["type"], "error");
             assert_eq!(body["size"], -1);
-            assert!(body["prompt"]
-                .as_str()
-                .unwrap()
-                .starts_with("com.x.base.core.project.exception."));
+            assert!(
+                body["prompt"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("com.x.base.core.project.exception.")
+            );
         }
     }
 

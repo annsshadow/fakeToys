@@ -687,8 +687,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_file_copy_attachment_attachmentId_referencetype_referenceType_reference_reference_scale_scale(
-    ) {
+    async fn test_file_copy_attachment_attachmentId_referencetype_referenceType_reference_reference_scale_scale()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -708,8 +708,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "file_copy_attachment_attachmentId_referencetype_referenceType_reference_reference_scale_scale route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "file_copy_attachment_attachmentId_referencetype_referenceType_reference_reference_scale_scale route should be registered"
+            );
         }
     }
 
