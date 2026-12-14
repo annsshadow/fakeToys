@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/laiyipao/server/internal/service"
@@ -34,6 +35,10 @@ const (
 	BaselineSlowSQLMs int64 = 500
 	// BaselinePoolBusyBudget 是连接池占用率的告警线（0.90 = 90%）。
 	BaselinePoolBusyBudget float64 = 0.90
+	// Baseline5xxRateBudget 是 HTTP 5xx 比率告警线（0.05 = 5%）。
+	// 独立成项：failure_rate 来自 run record（客户端重试后口径），5xx_rate 是
+	// 服务端响应码口径，两者不互相替代；探针可直接按 service 指标映射。
+	Baseline5xxRateBudget float64 = 0.05
 )
 
 // alertState 是告警状态的**封闭集合**，避免用自由文本表达健康度。
@@ -49,6 +54,8 @@ const (
 type baselineInput struct {
 	RunP95Ms    *int64
 	FailureRate *float64
+	// HTTP5xxRate 是服务端 5xx 占总请求比率（无样本时为 nil）。
+	HTTP5xxRate *float64
 	PoolBusyPct *float64
 	SettleStats service.SettleStats
 	SettleOK    bool // 是否真的取到了结算统计（service 不可用时为 false）
@@ -73,6 +80,8 @@ func evaluateBaselineAlerts(in baselineInput) []baselineAlert {
 		float64(BaselineP95BudgetMs), fmt.Sprintf("<=%dms", BaselineP95BudgetMs)))
 	out = append(out, evalNumericAlert("failure_rate", in.FailureRate,
 		BaselineFailureRateBudget, fmt.Sprintf("<=%.0f%%", BaselineFailureRateBudget*100)))
+	out = append(out, evalNumericAlert("http_5xx_rate", in.HTTP5xxRate,
+		Baseline5xxRateBudget, fmt.Sprintf("<=%.0f%%", Baseline5xxRateBudget*100)))
 	out = append(out, evalNumericAlert("db_pool_busy", in.PoolBusyPct,
 		BaselinePoolBusyBudget, fmt.Sprintf("<=%.0f%%", BaselinePoolBusyBudget*100)))
 
@@ -124,6 +133,44 @@ type slowSQLReport struct {
 	Bounded          []string `json:"bounded"`
 	Unbounded        []string `json:"unbounded"`
 	AlertThresholdMs int64    `json:"alert_threshold_ms"`
+	// SlowSQLTopN 是按"未 LIMIT 优先、出现次数降序、文本字典序"排序的 Top N
+	// 清单用例；仅作修复范式样例，不代表已全量修复 617 处历史欠账。
+	SlowSQLTopN []slowSQLCase `json:"slow_sql_top_n,omitempty"`
+}
+
+// slowSQLCase 是一条待修复的查询用例（清单，不含真值）。
+type slowSQLCase struct {
+	Query    string `json:"query"`
+	HasLimit bool   `json:"has_limit"`
+	Count    int    `json:"count"`
+}
+
+// slowSQLTopN 从审计结果里归纳 Top N 用例，供"清单 + Top N 修复"落地。
+// 排序键：未 LIMIT 优先（更该先修）→ 出现次数降序 → 查询文本字典序（稳定）。
+func slowSQLTopN(r slowSQLReport, n int) []slowSQLCase {
+	if n <= 0 {
+		return nil
+	}
+	cases := make([]slowSQLCase, 0, len(r.Bounded)+len(r.Unbounded))
+	for _, q := range r.Unbounded {
+		cases = append(cases, slowSQLCase{Query: q, HasLimit: false, Count: 1})
+	}
+	for _, q := range r.Bounded {
+		cases = append(cases, slowSQLCase{Query: q, HasLimit: true, Count: 1})
+	}
+	sort.SliceStable(cases, func(i, j int) bool {
+		if cases[i].HasLimit != cases[j].HasLimit {
+			return !cases[i].HasLimit // 无 LIMIT 的排前面
+		}
+		if cases[i].Count != cases[j].Count {
+			return cases[i].Count > cases[j].Count
+		}
+		return cases[i].Query < cases[j].Query
+	})
+	if len(cases) > n {
+		cases = cases[:n]
+	}
+	return cases
 }
 
 var (

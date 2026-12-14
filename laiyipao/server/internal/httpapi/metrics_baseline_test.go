@@ -24,6 +24,9 @@ func TestBaselineThresholdsAreDocumentedNotZero(t *testing.T) {
 	if BaselineSlowSQLMs <= 0 {
 		t.Errorf("BaselineSlowSQLMs 必须为正（慢 SQL 阈值），实际 %d", BaselineSlowSQLMs)
 	}
+	if Baseline5xxRateBudget <= 0 || Baseline5xxRateBudget >= 1 {
+		t.Errorf("Baseline5xxRateBudget 必须在 (0,1)，实际 %v", Baseline5xxRateBudget)
+	}
 }
 
 func TestEvaluateBaselineAlertsNoSamplesIsInsufficientData(t *testing.T) {
@@ -41,9 +44,9 @@ func TestEvaluateBaselineAlertsNoSamplesIsInsufficientData(t *testing.T) {
 
 func TestEvaluateBaselineAlertsBreaches(t *testing.T) {
 	input := baselineInput{
-		RunP95Ms:     ptrInt64(800), // > 预算
-		FailureRate:  ptrFloat64(0.35),
-		PoolBusyPct:  ptrFloat64(0.95),
+		RunP95Ms:    ptrInt64(800), // > 预算
+		FailureRate: ptrFloat64(0.35),
+		PoolBusyPct: ptrFloat64(0.95),
 		SettleStats: service.SettleStats{Total: 100, Slow: 20, TotalMs: 50000},
 		SettleOK:    true,
 	}
@@ -56,6 +59,30 @@ func TestEvaluateBaselineAlertsBreaches(t *testing.T) {
 		if byName[name] != alertBreach {
 			t.Errorf("%s 超阈值应报 %s，实际 %s", name, alertBreach, byName[name])
 		}
+	}
+}
+
+func TestEvaluateBaseline5xxRate(t *testing.T) {
+	// 5xx 比率独立的三项状态：缺样本、超预算、在预算内。
+	byName := func(alerts []baselineAlert) map[string]alertState {
+		m := map[string]alertState{}
+		for _, a := range alerts {
+			m[a.Name] = a.State
+		}
+		return m
+	}
+	if got := byName(evaluateBaselineAlerts(baselineInput{}))["http_5xx_rate"]; got != alertInsufficientData {
+		t.Errorf("缺 5xx 样本应为 %s，实际 %s", alertInsufficientData, got)
+	}
+	if got := byName(evaluateBaselineAlerts(baselineInput{
+		HTTP5xxRate: ptrFloat64(0.12),
+	}))["http_5xx_rate"]; got != alertBreach {
+		t.Errorf("5xx=12%% 超预算应为 %s，实际 %s", alertBreach, got)
+	}
+	if got := byName(evaluateBaselineAlerts(baselineInput{
+		HTTP5xxRate: ptrFloat64(0.01),
+	}))["http_5xx_rate"]; got != alertOK {
+		t.Errorf("5xx=1%% 在预算内应为 %s，实际 %s", alertOK, got)
 	}
 }
 
@@ -98,6 +125,27 @@ func TestSlowSQLLimitAuditUsesRealSourceNotHardcoded(t *testing.T) {
 	}
 	if report.AlertThresholdMs != BaselineSlowSQLMs {
 		t.Errorf("报告阈值应引用统一常量，实际 %d vs %d", report.AlertThresholdMs, BaselineSlowSQLMs)
+	}
+}
+
+func TestSlowSQLTopNPrioritizesUnbounded(t *testing.T) {
+	// Top N 排序纪律：无 LIMIT 的优先 → 次数降序 → 文本字典序；n 截断。
+	report := slowSQLReport{
+		Unbounded: []string{"SELECT * FROM zeta", "SELECT * FROM alpha"},
+		Bounded:   []string{"SELECT 1 FROM t LIMIT 1"},
+	}
+	top := slowSQLTopN(report, 2)
+	if len(top) != 2 {
+		t.Fatalf("Top 2 应返回 2 条，实际 %d", len(top))
+	}
+	if top[0].HasLimit || top[1].HasLimit {
+		t.Errorf("无 LIMIT 的用例应排在有 LIMIT 之前，实际 %+v", top)
+	}
+	if top[0].Query != "SELECT * FROM alpha" {
+		t.Errorf("同为无 LIMIT 时应按文本字典序稳定排序，实际首条 %q", top[0].Query)
+	}
+	if slowSQLTopN(report, 0) != nil {
+		t.Error("n<=0 应返回 nil，避免无界清单")
 	}
 }
 
