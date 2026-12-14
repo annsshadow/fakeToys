@@ -267,6 +267,7 @@ urlencoding = "2"
   openapi = { path = "crates/openapi" }
   futures-util = "0.3"
   lopdf = "0.48"
+  printpdf = { version = "0.13.1", default-features = false, features = ["images", "png"] }
   x509-parser = "0.18"
   p256 = "0.14"
 

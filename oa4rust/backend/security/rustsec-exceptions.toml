@@ -27,18 +27,8 @@ reason = "libsqlite3-sys 0.30.1 is lockfile-only: no workspace crate enables sql
 compensating_control = "Not compiled or linked into any binary: the sqlite feature is off and cargo tree confirms absence from the active graph. The production database is PostgreSQL. The exception expires after 30 days to force re-triage (upgrade sea-orm 2.x / sqlx 0.9)."
 approved_by = "project-owner"
 
-[[exception]]
-advisory = "RUSTSEC-2026-0187"
-package = "lopdf"
-version = "0.26.0"
-dependency_path = "processplatform_assemble_surface 0.1.0 -> genpdf 0.2.0 -> lopdf 0.26.0"
-owner = "oa4rust-security"
-tracking_url = "https://github.com/annsshadow/fakeToys/pull/29"
-created = "2026-11-30"
-expires = "2026-12-30"
-reason = "Re-triaged 2026-11-30 at the 30-day expiry: genpdf 0.2.0 (published 2021-06-17) is still the newest genpdf release and its maintained fork genpdfi 0.2.7 (published 2026-01-27) still pins lopdf ^0.26, so there is no patched upgrade chain for this dependency path. lopdf 0.26.0 remains in Cargo.lock; RUSTSEC-2026-0187 is patched only in >= 0.42.0. processplatform_assemble_surface uses genpdf for PDF generation only (fonts/paragraphs/images); genpdf exposes no PDF-loading API, so the vulnerable lopdf::Document::load* entry points are unreachable from untrusted input. PDF parsing/signing lives in crates/signature on patched lopdf 0.45.0. Renewed for another 30 days; follow-up: replace genpdf or drop the export feature."
-compensating_control = "Untrusted-PDF parsing is confined to crates/signature on lopdf >= 0.42 (patched); the genpdf chain never invokes lopdf load paths. Exception expires after 30 days to force re-triage (replace genpdf or drop the export feature)."
-approved_by = "project-owner"
+# RUSTSEC-2026-0187 (lopdf 0.26.0 via genpdf) exception removed 2026-12-14:
+# genpdf was replaced by printpdf 0.13.1; lopdf 0.26.0 is no longer in Cargo.lock.
 
 # ── zip「Zip Cloaking」解析差分（GHSA-m665-v7pm-7grj / CVE-2026-115905，2026-10-29 登记）──
 # Dependabot 报 Critical（≤9.0.4 受影响，OSV 查询 fixed=None——连 9.1.3 都未修）。
