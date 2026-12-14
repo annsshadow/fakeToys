@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{area_list, is_workday, security_clearance_enable};
-use axum::{extract::Extension, Router};
+use axum::{Router, extract::Extension};
 use deadpool_postgres::Pool;
 
 pub fn general_router(pool: Pool) -> Router {

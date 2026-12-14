@@ -83,7 +83,6 @@ pub const AUTH_EXEMPT_PATHS: &[&str] = &[
     "/organization/assemble/personal/custom/manager/person/{person}/name/{name}/mockputtopost",
     "/organization/assemble/personal/definition/{name}",
     "/organization/assemble/personal/definition/{name}/mockputtopost",
-
     "/organization/assemble/personal/person/icon",
     "/organization/assemble/personal/person/icon/mockputtopost",
     // 系统初始化（仅系统未初始化时；见 system_uninitialized）

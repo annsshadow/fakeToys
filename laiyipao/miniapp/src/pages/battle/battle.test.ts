@@ -1586,3 +1586,92 @@ describe('battle.vue R29 完整反应时间线抽屉（2026-11-24）', () => {
     expect(renderer.paused).toBe(false)
   })
 })
+
+describe('battle.vue 战斗中断 token 自动兜底（C14）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+
+  function seedSnapshot(overrides: Record<string, unknown> = {}) {
+    um.mock.setStorageSync(
+      SNAPSHOT_KEY,
+      JSON.stringify({
+        schema_version: 1,
+        token_id: 909,
+        seed: '999',
+        expires_at: new Date(Date.now() + 600_000).toISOString(),
+        level_id: 3,
+        level: makeLevel(),
+        build: { skills: [{ skillId: 1, slot: 0 }], active_slots: 5 },
+        extra_base_hp: 0,
+        ...overrides,
+      }),
+    )
+  }
+
+  it('开局成功后写入 token 快照；结算成功即清除', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    expect(raw, '开局后必须有快照').toBeTruthy()
+    const snap = JSON.parse(raw as string)
+    expect(snap.token_id).toBe(77)
+    expect(snap.seed).toBe('12345')
+    expect(snap.level_id).toBe(3)
+
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    expect(mockApi.settleBattle).toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY), '结算成功后必须清快照').toBe(false)
+  })
+
+  it('有未过期同关快照 → 恢复该 token，不重复调用 startBattle（不再扣体力）', async () => {
+    seedSnapshot()
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+
+    expect(mockApi.startBattle, '恢复路径绝不能二次申请凭证').not.toHaveBeenCalled()
+    const eng = FakeEngine.instances[0]!
+    expect(eng.options.seed, '必须沿用快照 seed').toBe(999n)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('快照关卡不匹配 / 已过期 / 旧版本 → 忽略并走正常开局（重新扣体力）', async () => {
+    for (const bad of [
+      { level_id: 2 },
+      { expires_at: new Date(Date.now() - 1000).toISOString() },
+      { schema_version: 0 },
+    ]) {
+      mockApi.startBattle.mockClear()
+      seedSnapshot(bad)
+      const Battle = await loadPage()
+      const { wrapper } = mountPage(Battle)
+      await setupDone(wrapper)
+      expect(mockApi.startBattle, `无效快照 ${JSON.stringify(bad)} 应正常开局`).toHaveBeenCalledTimes(1)
+      expect(FakeEngine.instances[0]!.options.seed).toBe(12345n)
+    }
+  })
+
+  it('放弃成功后清除快照，避免二次恢复已退体力的 token', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(true)
+    um.mock.showModal.mockImplementation((opts: any) => { opts.success?.({ confirm: true }) })
+    await wrapper.find('.abandon-btn').trigger('click')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('onUnload 不清除未结算快照，留给下次进页面恢复', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = Infinity // 别触发结算
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(um.storage.has(SNAPSHOT_KEY), '未结算卸载必须保留快照').toBe(true)
+  })
+})

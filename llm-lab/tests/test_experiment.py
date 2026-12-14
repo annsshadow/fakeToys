@@ -5,8 +5,6 @@
 
 import csv
 
-import pytest
-
 import experiments.scaling_law as sl
 
 

@@ -105,7 +105,7 @@ A348 原文给出三条互斥口径：
   tests/unit/test_self_line_claim_l268.py
   tests/unit/test_ledger_hash_reachability_l270.py -q -p no:cacheprovider --no-cov`
   ⇒ **136 passed**（114.46 s）。
-- 提交：`da6426a7f`（`test,docs(augmentor): L302 A348① 清单行保留原哈希并追加真身说明`）。
+- 提交：`68e5e9c3`（`test,docs(augmentor): L302 A348① 清单行保留原哈希并追加真身说明`）。
 - 全量定标**本轮未跑**：L301 记账批的基线仍是 `37 failed / 10272 passed / 6 skipped /
   99.62%`，37 项红全部落在既有基线族。本批没有把它说成全绿。
 
@@ -133,7 +133,7 @@ A348 原文给出三条互斥口径：
 ## 参考
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L302 清单行、A348 行、L265 块 ⑰⑱
-- 提交：`da6426a7f`（L302 账本批）
+- 提交：`68e5e9c3`（L302 账本批）
 - 守卫：`augmentor/tests/unit/test_ledger_hash_reachability_l270.py`（可达性五档与游离名册）
 - 同族：A344（可达性这一维的立尺）、A349（`not_a_commit` 的批次短哈希子集）、
   A333（名册随账本变长的代价）、L264（逐格点名名册）

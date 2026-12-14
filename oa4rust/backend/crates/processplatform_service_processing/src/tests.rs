@@ -378,7 +378,7 @@ mod u2_contract {
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode};
     use deadpool_postgres::Pool;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use shared::testing::is_db_available;
 
     use shared::testing::test_pool;
@@ -545,7 +545,10 @@ mod u2_contract {
             "admin 写深度路径字典应放行，实际 {status}"
         );
         assert_eq!(v["type"], "success");
-        assert_eq!(v["data"]["value"]["p0"]["k1"]["k2"], "v", "\u{8def}\u{5f84}\u{5bfb}\u{5740}\u{5199}\u{5165}\u{5e94}\u{6302}\u{5728} p0 \u{952e}\u{4e0b}");
+        assert_eq!(
+            v["data"]["value"]["p0"]["k1"]["k2"], "v",
+            "\u{8def}\u{5f84}\u{5bfb}\u{5740}\u{5199}\u{5165}\u{5e94}\u{6302}\u{5728} p0 \u{952e}\u{4e0b}"
+        );
         // R4-2：PUT applicationdict/{id}（写 name / 整只 data）收紧为仅 admin。
         // 本臂钉住「非 admin 会话 403」；admin 放行侧与真实落库见
         // security_gate_tests::dict_edit_allowed_for_admin_and_lands。
@@ -581,11 +584,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_data_work_create_then_update_conflict_semantics() {
         if !is_db_available().await {
-            eprintln!("skipping u2_data_work_create_then_update_conflict_semantics: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_data_work_create_then_update_conflict_semantics: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_data_work_create_then_update_conflict_semantics: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_data_work_create_then_update_conflict_semantics: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -713,11 +720,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_attachment_delete_with_wrong_work_is_idor_rejected() {
         if !is_db_available().await {
-            eprintln!("skipping u2_attachment_delete_with_wrong_work_is_idor_rejected: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_attachment_delete_with_wrong_work_is_idor_rejected: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_attachment_delete_with_wrong_work_is_idor_rejected: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_attachment_delete_with_wrong_work_is_idor_rejected: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -781,11 +792,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_review_create_dedups_same_reviewer_per_work() {
         if !is_db_available().await {
-            eprintln!("skipping u2_review_create_dedups_same_reviewer_per_work: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_review_create_dedups_same_reviewer_per_work: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_review_create_dedups_same_reviewer_per_work: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_review_create_dedups_same_reviewer_per_work: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -856,11 +871,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_read_processing_moves_row_into_completed_exactly_once() {
         if !is_db_available().await {
-            eprintln!("skipping u2_read_processing_moves_row_into_completed_exactly_once: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_read_processing_moves_row_into_completed_exactly_once: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_read_processing_moves_row_into_completed_exactly_once: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_read_processing_moves_row_into_completed_exactly_once: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -971,11 +990,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_documentversion_versions_increment_monotonically() {
         if !is_db_available().await {
-            eprintln!("skipping u2_documentversion_versions_increment_monotonically: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_documentversion_versions_increment_monotonically: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_documentversion_versions_increment_monotonically: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_documentversion_versions_increment_monotonically: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -1181,11 +1204,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_taskcompleted_press_cross_work_rejected_then_dedup() {
         if !is_db_available().await {
-            eprintln!("skipping u2_taskcompleted_press_cross_work_rejected_then_dedup: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_taskcompleted_press_cross_work_rejected_then_dedup: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_taskcompleted_press_cross_work_rejected_then_dedup: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_taskcompleted_press_cross_work_rejected_then_dedup: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -1268,11 +1295,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_touch_clean_event_removes_only_stale_events() {
         if !is_db_available().await {
-            eprintln!("skipping u2_touch_clean_event_removes_only_stale_events: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_touch_clean_event_removes_only_stale_events: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_touch_clean_event_removes_only_stale_events: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_touch_clean_event_removes_only_stale_events: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -1370,7 +1401,9 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_business_day_bucket_is_utc8_in_early_morning_window() {
         if !is_db_available().await {
-            eprintln!("skipping u2_business_day_bucket_is_utc8_in_early_morning_window: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_business_day_bucket_is_utc8_in_early_morning_window: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -1403,7 +1436,9 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_work_v3_retract_cancels_active_tasks_transactionally() {
         if !is_db_available().await {
-            eprintln!("skipping u2_work_v3_retract_cancels_active_tasks_transactionally: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_work_v3_retract_cancels_active_tasks_transactionally: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();
@@ -1605,11 +1640,15 @@ mod u2_contract {
     #[tokio::test]
     async fn u2_work_create_via_process_path_bootstraps_instance() {
         if !is_db_available().await {
-            eprintln!("skipping u2_work_create_via_process_path_bootstraps_instance: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_work_create_via_process_path_bootstraps_instance: DATABASE_URL not reachable"
+            );
             return;
         }
         if !is_db_available().await {
-            eprintln!("skipping u2_work_create_via_process_path_bootstraps_instance: DATABASE_URL not reachable");
+            eprintln!(
+                "skipping u2_work_create_via_process_path_bootstraps_instance: DATABASE_URL not reachable"
+            );
             return;
         }
         let pool = test_pool();

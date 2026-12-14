@@ -11,8 +11,8 @@ mod tests {
     use axum::body::Body;
     use axum::extract::Extension;
     use axum::http::{Method, Request, StatusCode};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use sea_orm::DatabaseConnection;
     use tower::ServiceExt;
 

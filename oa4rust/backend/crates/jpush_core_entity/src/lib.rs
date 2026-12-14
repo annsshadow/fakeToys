@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
-    extract::Extension, extract::Path, routing::delete, routing::get, routing::post, Json, Router,
+    Json, Router, extract::Extension, extract::Path, routing::delete, routing::get, routing::post,
 };
 use sea_orm::{
     ActiveModelTrait, ConnectionTrait, DatabaseConnection, DbBackend, EntityTrait, QueryOrder,

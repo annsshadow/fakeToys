@@ -3,7 +3,7 @@
 
 use axum::body::Body;
 use axum::extract::ConnectInfo;
-use axum::http::{header, HeaderName, HeaderValue, Request, StatusCode};
+use axum::http::{HeaderName, HeaderValue, Request, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use deadpool_postgres::Pool;
@@ -15,7 +15,7 @@ use tracing::{info, warn};
 
 use super::constants::*;
 use crate::config::AuthConfig;
-use crate::error::{AppError, RequestContext, REQUEST_CONTEXT};
+use crate::error::{AppError, REQUEST_CONTEXT, RequestContext};
 use crate::rate_limit::RateLimiter;
 use crate::session::SessionManager;
 
@@ -36,9 +36,11 @@ pub fn cors_middleware_for_origin(public_origin: &str) -> CorsLayer {
     // 除配置的 public_origin 外，放行其回环镜像（localhost ⇄ 127.0.0.1）：
     // 同源访问经 127.0.0.1 时浏览器同样携带 Origin，精确单源白名单会把它
     // 当跨域拒绝（实测 POST 同源 403）。
-    let mut origins = vec![public_origin
-        .parse::<HeaderValue>()
-        .expect("validated APP_PUBLIC_ORIGIN must be a valid header value")];
+    let mut origins = vec![
+        public_origin
+            .parse::<HeaderValue>()
+            .expect("validated APP_PUBLIC_ORIGIN must be a valid header value"),
+    ];
     if let Ok(url) = url::Url::parse(public_origin) {
         let port = url.port();
         if let Some(host) = url.host_str() {
@@ -655,7 +657,7 @@ mod security_audit_tests {
 mod contract_alias_parity_tests {
     use super::{is_auth_exempt, is_auth_rate_limited, requires_admin};
     use crate::middleware::contract_alias::CONTRACT_ALIAS_PAIRS;
-    use crate::middleware::rbac::{is_registry_public, PermissionLevel, PermissionRegistry};
+    use crate::middleware::rbac::{PermissionLevel, PermissionRegistry, is_registry_public};
     use axum::http::Method;
 
     /// 复刻 `check_permission` 的控制流算「有效 admin 要求」。
@@ -772,8 +774,8 @@ mod contract_alias_parity_tests {
 #[cfg(test)]
 mod cov_middleware_tests {
     use super::*;
-    use axum::routing::get;
     use axum::Router;
+    use axum::routing::get;
     use tower::ServiceExt;
 
     #[test]

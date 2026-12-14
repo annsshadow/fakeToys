@@ -10,7 +10,7 @@
 mod tests {
     use crate::{ApiDoc, SecurityAddon};
     use utoipa::Modify;
-    use utoipa::{openapi::OpenApi as OpenApiDoc, OpenApi as OpenApiTrait};
+    use utoipa::{OpenApi as OpenApiTrait, openapi::OpenApi as OpenApiDoc};
 
     #[test]
     fn test_api_doc_has_title() {

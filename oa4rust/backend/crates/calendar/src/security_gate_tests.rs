@@ -15,8 +15,8 @@ mod security_gate_tests {
     use shared::error::AppError;
 
     use crate::{
-        calendar_create, calendar_remove, calendar_update, CreateCalendarRequest,
-        DeleteCalendarRequest, UpdateCalendarRequest,
+        CreateCalendarRequest, DeleteCalendarRequest, UpdateCalendarRequest, calendar_create,
+        calendar_remove, calendar_update,
     };
 
     fn build_session(person_unique: &str) -> shared::session::Session {

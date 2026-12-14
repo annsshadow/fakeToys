@@ -3,8 +3,8 @@
 //! R597b contract test: appeal list status domain alignment (RED -> GREEN).
 //! Zero source changes. Deterministic source guard + DB-gated real-handler cases.
 use axum::extract::Extension;
-use deadpool_postgres::tokio_postgres::Client as PgClient;
 use deadpool_postgres::Pool;
+use deadpool_postgres::tokio_postgres::Client as PgClient;
 use serde_json::Value;
 use std::path::PathBuf;
 

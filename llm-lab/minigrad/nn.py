@@ -156,7 +156,8 @@ class CausalSelfAttention(Module):
         # 上三角 mask：禁掉 j - i >= T_total - T + 1 的位置；无 cache 时
         # T_total == T，恰好退化为普通的 k=1 因果 mask。
         mask = _causal_mask(T, T_total)
-        att = engine.softmax((q @ k.transpose((0, 1, 3, 2))) * (1.0 / np.sqrt(d)) + Tensor(mask), axis=-1)
+        scale = (q @ k.transpose((0, 1, 3, 2))) * (1.0 / np.sqrt(d))
+        att = engine.softmax(scale + Tensor(mask), axis=-1)
         self.last_att = att.data  # (B, H, T, T_total)，可视化用
         y = att @ v  # (B,H,T,d)
         y = y.transpose((0, 2, 1, 3)).reshape(B, T, C)  # 合并多头

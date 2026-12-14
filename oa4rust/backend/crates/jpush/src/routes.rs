@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, routing::get, routing::post, Router};
+use axum::{Router, extract::Extension, routing::get, routing::post};
 use deadpool_postgres::Pool;
 
 use crate::{device_create, device_get, device_list, hello, template_get, template_list};

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, extract::Query, Json};
+use axum::{Json, extract::Extension, extract::Query};
 use deadpool_postgres::Pool;
 use serde::Deserialize;
 use serde_json::Value;

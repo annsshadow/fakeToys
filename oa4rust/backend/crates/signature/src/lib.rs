@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use axum::{extract::State, Json, Router};
+use axum::{Json, Router, extract::State};
 use chrono::Utc;
 use ring::{rand::SystemRandom, signature};
 use serde::{Deserialize, Serialize};
@@ -602,7 +602,7 @@ impl PdfSignatureService {
                 lopdf::Object::Integer((file_size - pos - sig_len) as i64),
             ];
 
-            if let Some(lopdf::Object::Dictionary(ref mut dict)) = doc.objects.get_mut(&sig_id) {
+            if let Some(lopdf::Object::Dictionary(dict)) = doc.objects.get_mut(&sig_id) {
                 dict.set("ByteRange", lopdf::Object::Array(byte_range));
             }
 
@@ -1023,8 +1023,7 @@ S8ARr2vqmeZSYIJABzClXMa1aS2XpA4=
         assert!(
             links[0].is_self_signed,
             "夹具证书必须自签（subject == issuer），否则它不是测试夹具而是真签发链：subject={} issuer={}",
-            links[0].subject,
-            links[0].issuer
+            links[0].subject, links[0].issuer
         );
         assert!(
             links[0].subject.to_lowercase().contains("test"),

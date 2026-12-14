@@ -24,7 +24,8 @@ class LoRALinear(nn.Module):
         self.r = r
         self.scaling = alpha / r
         self.lora_a = nn.Parameter(torch.randn(r, base.in_features) * 0.01)
-        self.lora_b = nn.Parameter(torch.zeros(base.out_features, r))  # 初始为 0，训练起点等于原模型
+        # 初始为 0，训练起点等于原模型
+        self.lora_b = nn.Parameter(torch.zeros(base.out_features, r))
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x):

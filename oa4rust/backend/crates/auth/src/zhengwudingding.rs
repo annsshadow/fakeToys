@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::response::{IntoResponse, Response};
-use axum::{extract::Extension, extract::Path, routing::get, Json, Router};
+use axum::{Json, Router, extract::Extension, extract::Path, routing::get};
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::error::AppError;
 use shared::response::ActionResult;
 use shared::session::SessionManager;

@@ -131,5 +131,5 @@ ValueError)` ⇒ 400 + 原文照回）。摘之前必须先回答一个问题：
   **L316** 清单行与日志块、A386 行的 `~~S~~ 已收口（L316）`
 - 守卫：`augmentor/tests/unit/test_quality_boundary_l313.py`（零 parametrize，17 支）；
   `augmentor/tests/unit/test_client_fault_tier_l316.py`（零 parametrize，15 支）
-- 同族：`docs/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`、
-  `docs/solutions/best-practices/input-validation-pattern.md`
+- 同族：`docs/shared/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`、
+  `docs/shared/solutions/best-practices/input-validation-pattern.md`

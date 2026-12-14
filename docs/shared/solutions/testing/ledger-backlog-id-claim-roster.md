@@ -123,7 +123,7 @@ L300 的 ② 只订正了 L269 块 ⑫，块 ② 里同一句「A344 的「失�
   逐格按守卫红读数重钉，没有一把尺子被改松。
 - 全量定标：本轮不跑全量；L301 的基线仍是 `37 failed / 10272 passed / 6 skipped / 99.62%`，
   37 项红全部落在既有基线族，不声称全绿。
-- 提交：`473c43811`（`test,docs(augmentor): L303 A350① A344 说法名册与 L269② 订正`）。
+- 提交：`bb3cc927`（`test,docs(augmentor): L303 A350① A344 说法名册与 L269② 订正`）。
 
 ## 余面
 
@@ -149,7 +149,7 @@ L300 的 ② 只订正了 L269 块 ⑫，块 ② 里同一句「A344 的「失�
 ## 参考
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L303 清单行与日志块、A350 行
-- 提交：`473c43811`（守卫 + 账本 + 六把常数）
+- 提交：`bb3cc927`（守卫 + 账本 + 六把常数）
 - 守卫：`augmentor/tests/unit/test_backlog_claim_roster_l303.py`
 - 复用：`augmentor/tests/unit/test_backlog_mark_vocab_l253.py` 的 `load_volumes()` /
   `log_boundary()` / `table_rows()`

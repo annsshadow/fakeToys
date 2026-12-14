@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use super::constants::*;
 use super::security::{
-    client_ip, is_auth_exempt, is_auth_rate_limited, requires_admin, SecurityState,
+    SecurityState, client_ip, is_auth_exempt, is_auth_rate_limited, requires_admin,
 };
 use crate::error::AppError;
 use crate::response::error_response;
@@ -406,6 +406,15 @@ impl PermissionRegistry {
         registry.register_prefix("/unit", PermissionLevel::Authenticated);
         registry.register_prefix("/role", PermissionLevel::Authenticated);
         registry.register_prefix("/group", PermissionLevel::Authenticated);
+        // C4 管理面越权读收口（2026-12-15）：/log 家族挂在**根路径**（不在 /cms 下），
+        // 且全部是 GET —— security.rs 的 requires_admin() 只覆盖 POST/PUT/DELETE，
+        // check_permission 对未注册路径兜底 Authenticated，结果任何登录用户都能读
+        // x_cms_log 全表（含 IP、操作人、操作详情），前端 /admin 隐藏只是纸糊的门。
+        // 注册为 Admin 后由 authorize_middleware 的 Admin 分支统一 is_admin 校验，
+        // 该分支与 HTTP method 无关，GET 同样被拦。
+        // 前缀**带尾部斜杠**：命中 /log/list 与 /log/{id} 全部六条路由，但不误伤
+        // /login（get_permission 用字符串 starts_with，见 registry_string_prefix_semantics）。
+        registry.register_prefix("/log/", PermissionLevel::Admin);
         // 组织核心实体写操作端点
         registry.register_prefix("/organization/person", PermissionLevel::Authenticated);
         registry.register_prefix("/organization/group", PermissionLevel::Authenticated);
@@ -785,6 +794,31 @@ mod tests {
             reg.get_permission("/document/batch"),
             Some(PermissionLevel::Public)
         );
+    }
+
+    #[test]
+    fn defaults_log_family_requires_admin_but_login_not_affected() {
+        // C4 管理面越权读收口（2026-12-15）：/log/* 六条 GET 路由直接挂根路径，
+        // 原本 check_permission 对未注册路径兜底 Authenticated，任何登录用户可读
+        // 整张 x_cms_log。注册为 Admin 后由 authorize_middleware 的 method-agnostic
+        // Admin 分支拦住。尾部斜杠前缀必须**不**误伤 /login（starts_with 语义）。
+        let reg = PermissionRegistry::with_defaults();
+        for path in [
+            "/log/list",
+            "/log/list/app/a-1",
+            "/log/list/category/c-1",
+            "/log/list/document/d-1",
+            "/log/list/level/INFO",
+            "/log/log-r55-01",
+        ] {
+            assert_eq!(
+                reg.get_permission(path),
+                Some(PermissionLevel::Admin),
+                "管理面日志端点 {path} 必须要求 admin"
+            );
+        }
+        // 不能因为注册了 "/log/" 就把认证入口 "/login" 一起收紧成 Admin。
+        assert_ne!(reg.get_permission("/login"), Some(PermissionLevel::Admin));
     }
 
     #[test]

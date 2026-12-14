@@ -212,7 +212,7 @@ parity_test!(
     method: GET,
     handler: calendar_list_my,
     test_name: parity_behavior__calendar__calendar_list_my,
-    behavior: "list_returns_array",
+    behavior: "object_returns_nonempty",
     session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
@@ -309,7 +309,7 @@ parity_test!(
     method: GET,
     handler: status_list,
     test_name: parity_behavior__component_assemble_control__status_list,
-    behavior: "list_returns_array",
+    behavior: "object_returns_nonempty",
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );

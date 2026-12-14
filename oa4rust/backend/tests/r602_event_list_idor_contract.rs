@@ -5,10 +5,10 @@
 //! 真父版本无 session 提取器也无归属查询，本契约定点 RED；修复后 GREEN。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use calendar::calendar_router;
 use calendar_core_entity::calendar_core_entity_router;

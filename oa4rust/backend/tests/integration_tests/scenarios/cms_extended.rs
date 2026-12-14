@@ -93,9 +93,10 @@ pub async fn cms_extended_crud_flow() {
     let apps = list_app_body["data"]
         .as_array()
         .expect("appinfo list data array missing");
-    assert!(apps
-        .iter()
-        .any(|a| a["id"].as_str() == Some(app_id.as_str())));
+    assert!(
+        apps.iter()
+            .any(|a| a["id"].as_str() == Some(app_id.as_str()))
+    );
 
     let get_app = client
         .get(format!("{}/appinfo/{}", base, app_id))
@@ -540,9 +541,11 @@ pub async fn cms_extended_crud_flow() {
     let views3 = list_view3_body["data"]
         .as_array()
         .expect("view list data array missing");
-    assert!(!views3
-        .iter()
-        .any(|v| v["id"].as_str() == Some(view_id.as_str())));
+    assert!(
+        !views3
+            .iter()
+            .any(|v| v["id"].as_str() == Some(view_id.as_str()))
+    );
     info!(id = %view_id, "view created, updated and soft-deleted");
 
     // ── appinfo 收尾：category/file/form/view 都以它为 appId 门，放在最后删 ──

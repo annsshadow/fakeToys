@@ -9,15 +9,15 @@
 //! 行为变化: 原"本人凭自己 id 删除 200"在新语义下非 admin 变 403。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use correlation_core_entity::router;
 use deadpool_postgres::{Manager, Pool};
 use sea_orm::{Database, DatabaseConnection};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 fn pg_pool_to(dbname: &str) -> Pool {

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     routing::{get, post},
-    Json, Router,
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -35,8 +35,7 @@ mod tests_generated;
 mod tests_manual;
 // 安全审计（读 IDOR 批次 2）：个人设置/角色的读归属「本人 OR 管理员」。
 // 归属谓词直接进 SQL 的 WHERE，先授权后取数。
-pub(crate) const PERSON_SETTING_OWNER_PREDICATE: &str =
-    "id = $1 AND (id = $2 OR unique_id = $2 OR EXISTS(\
+pub(crate) const PERSON_SETTING_OWNER_PREDICATE: &str = "id = $1 AND (id = $2 OR unique_id = $2 OR EXISTS(\
      SELECT 1 FROM auth_person p \
        JOIN auth_person_role pr ON pr.person_id = p.id \
        JOIN auth_role r ON r.id = pr.role_id \

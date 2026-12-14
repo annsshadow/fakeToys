@@ -21,7 +21,9 @@ def reference_get_batch(data, batch_size, block_size, device):
     """第 76 轮之前的实现（仅用于等价性对照）"""
     ix = torch.randint(len(data) - block_size - 1, (batch_size,))
     x = torch.stack([torch.from_numpy(data[i : i + block_size].astype(np.int64)) for i in ix])
-    y = torch.stack([torch.from_numpy(data[i + 1 : i + 1 + block_size].astype(np.int64)) for i in ix])
+    y = torch.stack(
+        [torch.from_numpy(data[i + 1 : i + 1 + block_size].astype(np.int64)) for i in ix]
+    )
     return x.to(device), y.to(device)
 
 

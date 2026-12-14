@@ -3,21 +3,21 @@
 
 use axum::response::{IntoResponse, Response};
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     http::HeaderMap,
     routing::{delete, get, post},
-    Json, Router,
 };
 use chrono::{DateTime, Duration, Utc};
-use cookie::{time::Duration as CookieDuration, Cookie, Expiration, SameSite};
+use cookie::{Cookie, Expiration, SameSite, time::Duration as CookieDuration};
 use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{
     db::dialect,
     error::AppError,
-    middleware::{extract_authentication, SESSION_COOKIE_NAME},
-    response::{row_opt_json, ActionResult},
+    middleware::{SESSION_COOKIE_NAME, extract_authentication},
+    response::{ActionResult, row_opt_json},
 };
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -809,7 +809,7 @@ pub async fn code(
             return Ok(Json(ActionResult::<TwoFactorLoginResponse>::error(
                 "invalid or expired session",
             ))
-            .into_response())
+            .into_response());
         }
     };
 

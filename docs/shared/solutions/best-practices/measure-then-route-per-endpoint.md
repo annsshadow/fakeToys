@@ -102,5 +102,5 @@ DataFormatError)`）后**那两格仍是 400、同一句判决**，而其余异�
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L314 清单行与日志块；A280 行的 `S 半修（L314）`
 - 守卫：`augmentor/tests/unit/test_boundary_narrowing_l314.py`（零 parametrize，17 支）
-- 同族：`docs/solutions/best-practices/narrow-by-type-not-by-superclass.md`、
-  `docs/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`
+- 同族：`docs/shared/solutions/best-practices/narrow-by-type-not-by-superclass.md`、
+  `docs/shared/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`

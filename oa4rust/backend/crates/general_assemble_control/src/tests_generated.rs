@@ -258,8 +258,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "area_list_province_province_city_city_district_district route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "area_list_province_province_city_city_district_district route should be registered"
+            );
         }
     }
 
@@ -1064,8 +1066,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "worktime_betweenholidaycount_start_startDate_end_endDate route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "worktime_betweenholidaycount_start_startDate_end_endDate route should be registered"
+            );
         }
     }
 

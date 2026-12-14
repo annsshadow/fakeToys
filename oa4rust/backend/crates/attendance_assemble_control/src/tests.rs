@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::{attendance_assemble_control_router, ControlRule};
+    use crate::{ControlRule, attendance_assemble_control_router};
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode};
     use shared::response::ActionResult;
@@ -379,10 +379,7 @@ mod tests {
                 "INSERT INTO x_attendance_v2_group (id, group_name, participate_list, create_time) \
                  VALUES ('u2-grp-a', 'victim-grp', $1, '2026-10-09 00:00:00'), \
                         ('u2-grp-b', 'attacker-grp', $2, '2026-10-09 00:00:01')",
-                &[
-                    &format!(",{victim},"),
-                    &format!(",{attacker},"),
-                ],
+                &[&format!(",{victim},"), &format!(",{attacker},")],
             )
             .await
             .unwrap();

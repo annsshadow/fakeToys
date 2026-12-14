@@ -14,9 +14,9 @@
 // 中间件判定层的单元级 parity 见 shared crate 的
 // contract_alias_parity_tests（security.rs 尾部）；本文件是**全栈**证据。
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request};
-use axum::Router;
 use deadpool_postgres::tokio_postgres::{Config, NoTls};
 use deadpool_postgres::{Manager, Pool};
 use tower::util::ServiceExt;

@@ -22,13 +22,13 @@
 //!   GET  sso/encrypt/client/{c}/key/{k}/credential/{cred} SSO 加密（query 版）
 
 use axum::{
+    Json,
     extract::{Extension, Path},
     http::HeaderMap,
-    Json,
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult, session::SessionManager};
 
 // ── mode ────────────────────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ pub async fn captcha_login(
         VerifyResult::Ok => {}
         VerifyResult::Expired => return Ok(Json(ActionResult::error("captcha expired"))),
         VerifyResult::TooManyAttempts => {
-            return Ok(Json(ActionResult::error("too many captcha attempts")))
+            return Ok(Json(ActionResult::error("too many captcha attempts")));
         }
         _ => return Ok(Json(ActionResult::error("invalid captcha"))),
     }

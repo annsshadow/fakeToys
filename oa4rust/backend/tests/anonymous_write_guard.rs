@@ -46,7 +46,7 @@
 #[cfg(test)]
 mod anonymous_write_guard {
     use axum::body::Body;
-    use axum::http::{header, Method, Request, StatusCode};
+    use axum::http::{Method, Request, StatusCode, header};
     use deadpool_postgres::Pool;
     use serde_json::json;
     use tower::ServiceExt;
@@ -485,8 +485,7 @@ mod anonymous_write_guard {
         );
         if has_person > 0 {
             assert!(
-                cancel_status == StatusCode::UNAUTHORIZED
-                    || cancel_status == StatusCode::FORBIDDEN,
+                cancel_status == StatusCode::UNAUTHORIZED || cancel_status == StatusCode::FORBIDDEN,
                 "系统已有 {has_person} 个在册可用用户，/secret/set/cancel 必须与 set 同锁（仅初始化窗口匿名），实测 {cancel_status}"
             );
             assert!(
@@ -494,7 +493,9 @@ mod anonymous_write_guard {
                 "匿名 GET /secret/set/cancel 真的删掉了初始化密钥行（销毁侧未与 set 同锁）"
             );
         } else {
-            println!("警告：测试库无在册用户，/secret/set/cancel 处于设计上的未初始化匿名窗口，本臂只验哨兵行不被删");
+            println!(
+                "警告：测试库无在册用户，/secret/set/cancel 处于设计上的未初始化匿名窗口，本臂只验哨兵行不被删"
+            );
         }
         if !existed_before {
             client2

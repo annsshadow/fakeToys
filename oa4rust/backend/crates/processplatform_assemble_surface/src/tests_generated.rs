@@ -726,8 +726,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -752,8 +754,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_data route should be registered"
+            );
         }
     }
 
@@ -778,14 +782,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -805,14 +811,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -832,8 +840,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -859,14 +869,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -886,14 +898,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -913,14 +927,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -940,14 +956,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -967,14 +985,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -994,14 +1014,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1021,14 +1043,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1048,14 +1072,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1075,14 +1101,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1102,14 +1130,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1129,14 +1159,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1156,14 +1188,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1183,14 +1217,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1210,14 +1246,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1237,14 +1275,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1264,14 +1304,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1291,14 +1333,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1318,14 +1362,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockputtopost route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1345,14 +1391,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockdeletetoget(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockdeletetoget()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1372,14 +1420,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockdeletetoget route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockputtopost(
-    ) {
+    async fn test_applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1399,8 +1449,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -1954,8 +2006,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_job_job_path0_path1_path2_path3_path4_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_job_job_path0_path1_path2_path3_path4_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2008,8 +2062,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_job_job_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_job_job_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2062,8 +2118,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2088,8 +2146,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered"
+            );
         }
     }
 
@@ -2114,8 +2174,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2585,8 +2647,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_mockdeletetoget route should be registered"
+            );
         }
     }
 
@@ -2611,8 +2675,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2665,8 +2731,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget route should be registered"
+            );
         }
     }
 
@@ -2691,8 +2759,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2745,8 +2815,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeletetoget route should be registered"
+            );
         }
     }
 
@@ -2771,8 +2843,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2797,8 +2871,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered"
+            );
         }
     }
 
@@ -2823,8 +2899,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockdeletetoget route should be registered"
+            );
         }
     }
 
@@ -2849,8 +2927,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3183,8 +3263,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3237,8 +3319,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3263,8 +3347,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5 route should be registered"
+            );
         }
     }
 
@@ -3289,8 +3375,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3315,8 +3403,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6 route should be registered"
+            );
         }
     }
 
@@ -3341,8 +3431,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3367,14 +3459,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7 route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost(
-    ) {
+    async fn test_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -3394,8 +3488,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -3534,8 +3630,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "documentversion_list_workorworkcompleted_workOrWorkCompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "documentversion_list_workorworkcompleted_workOrWorkCompleted route should be registered"
+            );
         }
     }
 
@@ -3560,14 +3658,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3(
-    ) {
+    async fn test_documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -3587,8 +3687,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 route should be registered"
+            );
         }
     }
 
@@ -4114,8 +4216,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "form_v2_lookup_workorworkcompleted_workOrWorkCompleted_mobile route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "form_v2_lookup_workorworkcompleted_workOrWorkCompleted_mobile route should be registered"
+            );
         }
     }
 
@@ -6502,8 +6606,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readcompleted_list_count_application_applicationFlag_process route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_count_application_applicationFlag_process route should be registered"
+            );
         }
     }
 
@@ -6528,8 +6634,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
         }
     }
 
@@ -6806,8 +6914,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readcompleted_list_workorworkcompleted_workOrWorkCompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_workorworkcompleted_workOrWorkCompleted route should be registered"
+            );
         }
     }
 
@@ -6862,8 +6972,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readcompleted_list_id_next_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_id_next_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -6974,8 +7086,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readcompleted_list_id_prev_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readcompleted_list_id_prev_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -7504,8 +7618,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "readrecord_list_workorworkcompleted_workOrWorkCompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "readrecord_list_workorworkcompleted_workOrWorkCompleted route should be registered"
+            );
         }
     }
 
@@ -7644,8 +7760,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size route should be registered"
+            );
         }
     }
 
@@ -7670,8 +7788,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4 route should be registered"
+            );
         }
     }
 
@@ -8421,8 +8541,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "review_id_application_applicationFlag_manage_mockdeletetoget route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "review_id_application_applicationFlag_manage_mockdeletetoget route should be registered"
+            );
         }
     }
 
@@ -8609,8 +8731,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "serialnumber_generate_process_processId_name_name_serial route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "serialnumber_generate_process_processId_name_name_serial route should be registered"
+            );
         }
     }
 
@@ -9248,8 +9372,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "task_list_date_date_hour_hour_exclude_draft_isExcludeDraft_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "task_list_date_date_hour_hour_exclude_draft_isExcludeDraft_manage route should be registered"
+            );
         }
     }
 
@@ -9470,8 +9596,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "task_list_person_person_exclude_draft_isExcludeDraft_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "task_list_person_person_exclude_draft_isExcludeDraft_manage route should be registered"
+            );
         }
     }
 
@@ -10861,8 +10989,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "taskcompleted_list_count_application_applicationFlag_process route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_count_application_applicationFlag_process route should be registered"
+            );
         }
     }
 
@@ -10887,8 +11017,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "taskcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
         }
     }
 
@@ -11193,8 +11325,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "taskcompleted_list_workorworkcompleted_workOrWorkCompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_workorworkcompleted_workOrWorkCompleted route should be registered"
+            );
         }
     }
 
@@ -11249,8 +11383,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "taskcompleted_list_id_next_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_id_next_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -11361,8 +11497,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "taskcompleted_list_id_prev_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "taskcompleted_list_id_prev_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -12198,8 +12336,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_filter_attribute_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_filter_attribute_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -12308,8 +12448,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_count_application_applicationFlag_process_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_count_application_applicationFlag_process_manage route should be registered"
+            );
         }
     }
 
@@ -12334,8 +12476,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_count_application_applicationFlag_process_manage_p2 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_count_application_applicationFlag_process_manage_p2 route should be registered"
+            );
         }
     }
 
@@ -12472,8 +12616,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered"
+            );
         }
     }
 
@@ -12498,8 +12644,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered"
+            );
         }
     }
 
@@ -12552,8 +12700,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_next_count_application_applicationFlag_filter route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_next_count_application_applicationFlag_filter route should be registered"
+            );
         }
     }
 
@@ -12578,8 +12728,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_next_count_application_applicationFlag_filter_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_next_count_application_applicationFlag_filter_manage route should be registered"
+            );
         }
     }
 
@@ -12604,8 +12756,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_next_count_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_next_count_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -12742,8 +12896,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_prev_count_application_applicationFlag_filter route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_prev_count_application_applicationFlag_filter route should be registered"
+            );
         }
     }
 
@@ -12768,8 +12924,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_prev_count_application_applicationFlag_filter_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_prev_count_application_applicationFlag_filter_manage route should be registered"
+            );
         }
     }
 
@@ -12794,8 +12952,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_list_id_prev_count_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_list_id_prev_count_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -13491,8 +13651,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_v3_workorworkcompleted_workOrWorkCompleted_permission route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_v3_workorworkcompleted_workOrWorkCompleted_permission route should be registered"
+            );
         }
     }
 
@@ -13906,8 +14068,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_filter_attribute_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_filter_attribute_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -13932,8 +14096,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_filter_attribute_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_filter_attribute_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -13958,8 +14124,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_filter_list_id_prev_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_filter_list_id_prev_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -14012,8 +14180,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_count_application_applicationFlag_process route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process route should be registered"
+            );
         }
     }
 
@@ -14038,8 +14208,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_count_application_applicationFlag_process_p2 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process_p2 route should be registered"
+            );
         }
     }
 
@@ -14064,8 +14236,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_count_application_applicationFlag_process_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process_manage route should be registered"
+            );
         }
     }
 
@@ -14090,8 +14264,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_count_application_applicationFlag_process_manage_p2 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_count_application_applicationFlag_process_manage_p2 route should be registered"
+            );
         }
     }
 
@@ -14152,8 +14328,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage(
-    ) {
+    async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -14173,14 +14349,16 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage route should be registered"
+            );
         }
     }
 
     #[tokio::test]
-    async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4(
-    ) {
+    async fn test_workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4()
+     {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -14200,8 +14378,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4 route should be registered"
+            );
         }
     }
 
@@ -14226,8 +14406,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_next_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_next_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -14252,8 +14434,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_next_count_application_applicationFlag_filter route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_next_count_application_applicationFlag_filter route should be registered"
+            );
         }
     }
 
@@ -14278,8 +14462,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_next_count_application_applicationFlag_filter_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_next_count_application_applicationFlag_filter_manage route should be registered"
+            );
         }
     }
 
@@ -14304,8 +14490,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_next_count_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_next_count_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -14330,8 +14518,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_prev_count_application_applicationFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_prev_count_application_applicationFlag route should be registered"
+            );
         }
     }
 
@@ -14356,8 +14546,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_prev_count_application_applicationFlag_filter route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_prev_count_application_applicationFlag_filter route should be registered"
+            );
         }
     }
 
@@ -14382,8 +14574,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "workcompleted_list_id_prev_count_application_applicationFlag_manage route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "workcompleted_list_id_prev_count_application_applicationFlag_manage route should be registered"
+            );
         }
     }
 
@@ -14690,8 +14884,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "worklog_list_rollback_workorworkcompleted_workOrWorkCompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "worklog_list_rollback_workorworkcompleted_workOrWorkCompleted route should be registered"
+            );
         }
     }
 

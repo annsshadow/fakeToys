@@ -63,7 +63,10 @@ def to_html(maps, tokens, path, title="Attention Maps"):
         parts.append(f"<h2>layer {li}</h2><div class='wrap'>")
         for hi, head in enumerate(layer):
             parts.append(f"<p style='margin:4px 0 2px;font-size:12px'>head {hi}</p><table>")
-            parts.append("<tr><td class='lbl'></td>" + "".join(f"<td class='lbl'>{l}</td>" for l in labels) + "</tr>")
+            header = "<tr><td class='lbl'></td>" + "".join(
+                f"<td class='lbl'>{lab}</td>" for lab in labels
+            )
+            parts.append(header + "</tr>")
             for qi in range(T):
                 row = [f"<tr><td class='lbl'>{labels[qi]}</td>"]
                 for ki in range(T):
@@ -86,7 +89,6 @@ def demo(text=None, ckpt=None, out_path=None, sample_text=None):
     """训练（或加载）一个小模型，生成注意力可视化 HTML，返回文件路径。"""
     from .checkpoint import load, make_tokenizer
     from .train import train
-    from .tokenizer import CharTokenizer
 
     if out_path is None:
         out_path = os.path.join(os.path.dirname(__file__), "..", "data", "attention_demo.html")
@@ -95,7 +97,9 @@ def demo(text=None, ckpt=None, out_path=None, sample_text=None):
     if ckpt:
         model, stoi = load(ckpt)
         if stoi is None:
-            raise ValueError("checkpoint 未含词表，无法解码 token；请用 train(out_ckpt=...) 重新保存")
+            raise ValueError(
+                "checkpoint 未含词表，无法解码 token；请用 train(out_ckpt=...) 重新保存"
+            )
         tok = make_tokenizer(stoi)
     else:
         model, tok = train(text=text, steps=150, block_size=48, n_embd=48,

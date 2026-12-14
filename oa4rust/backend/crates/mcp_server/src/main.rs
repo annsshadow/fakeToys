@@ -5,7 +5,7 @@ use std::env;
 use std::sync::Arc;
 
 use anyhow::{Context as _, Result};
-use mcp_server::tool_bridge::{run_stdio, ToolBridge};
+use mcp_server::tool_bridge::{ToolBridge, run_stdio};
 use shared::db::create_pool;
 use shared::session::SessionManager;
 use tokio::net::TcpListener;

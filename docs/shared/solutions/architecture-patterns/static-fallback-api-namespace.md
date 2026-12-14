@@ -160,6 +160,6 @@ l200 / l210 / l224 / l233 / l251 / l252 / l265 等），未声称全绿。
 ## References
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L296 清单行与日志块，A361 行（`~~S~~ **已收口（L296）**`）
-- 提交：`e6b0cffaf`（`fix,test,docs(augmentor): L296 A361① 静态兜底只接非 API 命名空间`）
+- 提交：`6007b388`（`fix,test,docs(augmentor): L296 A361① 静态兜底只接非 API 命名空间`）
 - 守卫：`augmentor/tests/unit/test_static_mount_api_scope_l296.py`
 - 旧守卫同步：`augmentor/tests/unit/test_dataset_text_field_l274.py`、`augmentor/tests/unit/test_backup_name_path_segment_l277.py`、`augmentor/tests/unit/test_backup_wiring_l231.py`

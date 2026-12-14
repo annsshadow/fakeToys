@@ -3,8 +3,8 @@
 
 #[allow(dead_code)]
 use axum::{
-    extract::{Extension, Json},
     Router,
+    extract::{Extension, Json},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;

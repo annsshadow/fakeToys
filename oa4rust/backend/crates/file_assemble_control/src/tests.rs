@@ -4,9 +4,8 @@
 #[cfg(test)]
 mod tests {
     use crate::{
-        file_assemble_control_router, get_control_config, list_control_categories,
-        list_storage_pools, update_control_config, ControlClient, ControlPool, DynControlPool,
-        RowGet,
+        ControlClient, ControlPool, DynControlPool, RowGet, file_assemble_control_router,
+        get_control_config, list_control_categories, list_storage_pools, update_control_config,
     };
     use axum::body::Body;
     use axum::extract::Extension;

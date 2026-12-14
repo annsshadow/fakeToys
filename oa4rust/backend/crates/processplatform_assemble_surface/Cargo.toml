@@ -25,7 +25,7 @@ tower.workspace = true
 zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "lzma", "time", "xz"] }
 cfb = "0.16.0"
 image.workspace = true
-genpdf = { version = "0.2.0", features = ["images"] }
+printpdf = { workspace = true }
 ab_glyph = "0.2.32"
 
 [lints]

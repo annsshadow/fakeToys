@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::response::{IntoResponse, Response};
-use axum::{extract::Extension, extract::Path, Json};
+use axum::{Json, extract::Extension, extract::Path};
 use chrono::{Duration, Utc};
 use deadpool_postgres::Pool;
 use serde::Serialize;

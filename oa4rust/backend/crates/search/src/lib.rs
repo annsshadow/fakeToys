@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     routing::{delete, get, post, put},
-    Json, Router,
 };
 use deadpool_postgres::Pool;
 use serde::Serialize;
@@ -153,7 +153,7 @@ pub async fn search_messages(
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod tests {
-    use crate::{search_documents, search_messages, search_subjects, Document, Message, Subject};
+    use crate::{Document, Message, Subject, search_documents, search_messages, search_subjects};
     use deadpool_postgres::{Manager, Pool};
 
     fn build_test_pool() -> Pool {
@@ -281,10 +281,10 @@ mod tests {
     // 匿名 401、非 admin 403、admin 才真正落库；删除必须软删且 ann_list 不再返回。
     // 与 ftsearch 家族同口径（A3-N9：搜索文档索引为系统数据）。
 
+    use axum::Extension;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
-    use axum::Extension;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use tower::util::ServiceExt;
 
     fn admin_session() -> shared::session::Session {

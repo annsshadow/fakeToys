@@ -811,6 +811,85 @@ const SPEED_STEPS = BATTLE_SPEED_STEPS
 const SPEED_KEY = 'lyp_battle_speed'
 
 /**
+ * 战斗中断自动兜底：开局凭证快照的持久化键（C14 / 第 154 轮）。
+ *
+ * 为什么需要：token 与体力在同一服务端事务产生，token 此前只在内存
+ * （`tokenId.value`），刷新/杀进程即丢 —— 体力已扣却既没战报也没奖励。
+ * 这里把未结算的 token 快照落本地，下次进战斗页先恢复它继续打，
+ * **不再调 startBattle**（那会再扣一次体力）。
+ *
+ * 语义边界：这是「恢复未结算的同一枚 token」，不是「放弃」。
+ * 放弃走 `abandon()` → `/battle/abandon` 退体力，与本快照互斥。
+ * 带 `schema_version` 是为了回滚安全：回退代码后旧快照版本失配会被忽略并清除。
+ */
+const TOKEN_SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+const TOKEN_SNAPSHOT_VERSION = 1
+
+interface BattleTokenSnapshot {
+  schema_version: number
+  token_id: number
+  seed: string
+  expires_at: string
+  level_id: number
+  level: unknown
+  build: any
+  extra_base_hp?: number
+}
+
+/** 读取未过期且版本匹配的 token 快照；任何异常一律当作没有（不阻断开局）。 */
+function loadTokenSnapshot(): BattleTokenSnapshot | null {
+  try {
+    const raw = uni.getStorageSync(TOKEN_SNAPSHOT_KEY)
+    if (!raw) return null
+    const snap = JSON.parse(raw) as BattleTokenSnapshot
+    if (snap?.schema_version !== TOKEN_SNAPSHOT_VERSION) {
+      clearTokenSnapshot()
+      return null
+    }
+    if (!snap.token_id || !snap.seed || !snap.expires_at) {
+      clearTokenSnapshot()
+      return null
+    }
+    // expires_at 是服务端 UTC 时间字符串；过期就不再恢复（服务端也不会认这枚 token）
+    if (Number.isFinite(Date.parse(snap.expires_at)) && Date.parse(snap.expires_at) <= Date.now()) {
+      clearTokenSnapshot()
+      return null
+    }
+    return snap
+  } catch {
+    return null
+  }
+}
+
+/** 写入开局快照（try/catch 范式照抄 SPEED_KEY，存储不可用不影响本局）。 */
+function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: number): void {
+  try {
+    const snap: BattleTokenSnapshot = {
+      schema_version: TOKEN_SNAPSHOT_VERSION,
+      token_id: bt.token_id,
+      seed: bt.seed,
+      expires_at: bt.expires_at,
+      level_id: levelId,
+      level: bt.level,
+      build: bt.build,
+      extra_base_hp: bt.extra_base_hp,
+    }
+    uni.setStorageSync(TOKEN_SNAPSHOT_KEY, JSON.stringify(snap))
+  } catch {
+    // 写失败只意味着下次刷新无法兜底，不影响本局
+  }
+}
+
+/** 清除快照（结算/放弃成功、或读到无效快照时）。 */
+function clearTokenSnapshot(): void {
+  try {
+    uni.removeStorageSync(TOKEN_SNAPSHOT_KEY)
+  } catch {
+    // 清失败无副作用：下次进页面的版本/过期校验仍会忽略陈旧快照
+  }
+}
+
+/**
  * 倍速（2026-10-22，测试便利）。
  *
  * 为什么持久化：调数值时同一关要反复重开，每次进战斗都重新点一遍
@@ -1302,13 +1381,33 @@ async function setup() {
   // 第 137 轮：login 的 await 期间可能已退出页面
   if (pageUnloaded) return
 
+  // C14：先尝试恢复上次中断、未结算的 token 快照。命中则直接用它建引擎，
+  // 跳过 startBattle（那会再扣一次体力）。恢复成功即清快照，避免二次恢复。
+  // 注意：恢复路径与下面的新开局路径共用同一段「建引擎 + 渲染」代码，
+  // 差别只在 bt 的来源与是否已落快照。
+  const restored = loadTokenSnapshot()
+  // 快照必须属于本页请求的同一关：否则（例如从别的关切过来）恢复会拿错 token
+  const usable = restored && restored.level_id === levelId.value ? restored : null
+  if (restored && !usable) clearTokenSnapshot()
+  const bt = usable
+    ? ({
+        token_id: usable.token_id,
+        seed: usable.seed,
+        expires_at: usable.expires_at,
+        level: usable.level,
+        build: usable.build,
+        extra_base_hp: usable.extra_base_hp,
+      } as import('@/api/client').BattleTokenResp)
+    : null
+  if (bt) clearTokenSnapshot()
+
   // 启动战斗：向服务端申请一次性凭证（扣体力 + 服务端种子）
   try {
-    const bt = await api.startBattle(levelId.value)
+    const token = bt ?? (await api.startBattle(levelId.value))
     // startBattle 的 await 期间可能已退出页面
     if (pageUnloaded) return
-    tokenId.value = bt.token_id
-    const level = bt.level as GeneratedLevel
+    tokenId.value = token.token_id
+    const level = token.level as GeneratedLevel
     const skills = store.skillMap
 
     /**
@@ -1328,7 +1427,7 @@ async function setup() {
      *  - 技能等级系数只在一个地方烘进 baseDamage（见 skill.ts），
      *    两份拼法必然有一份漏掉等级
      */
-    const equipped: EquippedSkill[] = equippedFromSnapshot(bt.build, skills)
+    const equipped: EquippedSkill[] = equippedFromSnapshot(token.build, skills)
     if (equipped.length === 0) {
       startError.value = '未装备任何技能，请先到「背包」页配置出战技能'
       return
@@ -1340,7 +1439,7 @@ async function setup() {
       equipped.map((e) => e.applyElement).filter((e): e is Element => e !== ''),
     ))
     // 攻方属性以服务端下发为准（I-6 的前提）
-    store.setBuild(bt.build)
+    store.setBuild(token.build)
 
     const eng = new BattleEngine({
       level,
@@ -1349,18 +1448,18 @@ async function setup() {
       equipped,
       attacker: store.attacker,
       // seed 服务端以字符串下发（避免 JSON number 精度损失），转 bigint 供 PRNG 用
-      seed: BigInt(bt.seed),
+      seed: BigInt(token.seed),
       // 复活币的额外血量（第 153 轮）。**只加当前血量、不动 baseHpMax** ——
       // 漏怪伤害以 baseHpMax 为分母，改 level.base_hp 会把加成整个抵掉
       // （第 148–152 轮踩过的坑，见 domain/revive.go）。
-      extraBaseHp: BigInt(bt.extra_base_hp ?? 0),
+      extraBaseHp: BigInt(token.extra_base_hp ?? 0),
       // 可用槽位数同样由服务端权威下发（基础 5 槽 + 专精「额外插槽」）。
       //
       // ⚠️ 缺省绝不能变：绝大多数战报是 4 槽的，
       // 引擎缺省取 ACTIVE_SLOTS = 4 才让历史战报照常重放。
       // 专精那 8 个「额外插槽」节点此前完全惰性 ——
       // 客户端用编译期常量，根本不读服务端下发的槽位数。
-      activeSlots: bt.build?.active_slots,
+      activeSlots: token.build?.active_slots,
       // 第 133 轮：分数规则同样必须来自服务端 /config 的 score_rules。
       // 修前引擎恒用编译期 DEFAULT_SCORE_RULES —— 一旦服务端重标定
       // DefaultScoreRules，客户端星级/得分与结算、I-6 验真全部漂移。
@@ -1369,6 +1468,8 @@ async function setup() {
         ? scoreRulesFromServer(store.config.score_rules)
         : undefined,
     })
+    // 新开局（非恢复）才需要落快照：恢复路径已经把它清掉了，别再写回。
+    if (!bt) saveTokenSnapshot(token, levelId.value)
     recentReactions.value = []
     r28Ai.value = buildLiveFeedAi({ rows: [], matchedCount: 0, unavailableCount: 0 })
     reactionTimelineVisible.value = false
@@ -1486,6 +1587,8 @@ async function settle(eng: BattleEngine) {
       payload = { ...payload, token_id: bt.token_id }
       res = await api.settleBattle(payload)
     }
+    // 结算成功 → 这枚 token 已终结，清掉快照，避免下次进页面二次恢复。
+    clearTokenSnapshot()
     settleResult.value = {
       battle_id: res.battle_id,
       win: res.win,
@@ -1642,6 +1745,8 @@ async function abandon() {
     // 停掉引擎：画面继续跑 800ms 与「已放弃」矛盾，
     // 而且引擎终局会触发 settle() —— 与 abandon() 并发。
     stopLoop()
+    // 放弃成功 → 服务端已退体力并标记 used，清掉快照避免二次恢复。
+    clearTokenSnapshot()
     abandonNavTimer = setTimeout(() => {
       abandonNavTimer = null
       uni.navigateBack()
@@ -1682,6 +1787,8 @@ onUnload(() => {
   pageUnloaded = true
   if (renderer.value) renderer.value.stop()
   if (timerId) clearInterval(timerId)
+  // C14：这里**不清** token 快照 —— 未结算就卸载正是需要兜底的场景，
+  // 快照留给下次进页面恢复（结算/放弃成功时已在各自分支清掉）。
 })
 
 // ── 暂停（2026-10-23）─────────────────────────────────────────────

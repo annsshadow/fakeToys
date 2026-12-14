@@ -23,7 +23,7 @@ related_components:
   - laiyipao/server/internal/httpapi/routes.go
   - laiyipao/miniapp/src/pages/login/login.vue
   - laiyipao/miniapp/src/store/game.ts
-  - docs/laiyipao/OPERATIONS.md
+  - docs/projects/laiyipao/06-运维手册.md
 ---
 
 # 测试环境的共享账号登录
@@ -83,6 +83,6 @@ related_components:
 
 ## Related
 
-- 部署与运维：`docs/laiyipao/OPERATIONS.md`「`PLAYER_LOGIN_REQUIRED` 怎么用」
-- 接口契约：`docs/laiyipao/system/05-api-reference.md`「`POST /api/v1/auth/login`」
+- 部署与运维：`docs/projects/laiyipao/06-运维手册.md`「`PLAYER_LOGIN_REQUIRED` 怎么用」
+- 接口契约：`docs/projects/laiyipao/11-API参考.md`「`POST /api/v1/auth/login`」
 - 实现：`laiyipao/server/internal/service/player_account.go`

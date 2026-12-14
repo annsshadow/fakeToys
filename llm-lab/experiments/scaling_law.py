@@ -68,7 +68,11 @@ def run(steps=300, batch_size=16, block_size=32, out_csv=None, seed=1337, verbos
         print("| size | params | train loss | val loss |")
         print("| --- | --- | --- | --- |")
         for r in rows:
-            print(f"| {r['size']} | {r['params']:,} | {r['final_train_loss']} | {r['final_val_loss']} |")
+            row = (
+                f"| {r['size']} | {r['params']:,} | "
+                f"{r['final_train_loss']} | {r['final_val_loss']} |"
+            )
+            print(row)
     return rows
 
 

@@ -3,22 +3,22 @@
 
 #[cfg(test)]
 mod tests {
+    use axum::Router;
     use axum::body::Body;
     use axum::extract::ConnectInfo;
-    use axum::http::{header, Method, Request, StatusCode};
+    use axum::http::{Method, Request, StatusCode, header};
     use axum::middleware;
     use axum::response::IntoResponse;
     use axum::routing::{get, post};
-    use axum::Router;
     use deadpool_postgres::Pool;
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
     use tower::ServiceExt;
 
     use crate::error::AppError;
     use crate::middleware::{
-        auth_middleware, authorize_middleware, client_ip, csrf_middleware, extract_authentication,
-        rate_limit_middleware, security_headers_middleware, trace_middleware, Authentication,
-        SecurityState, SESSION_COOKIE_NAME,
+        Authentication, SESSION_COOKIE_NAME, SecurityState, auth_middleware, authorize_middleware,
+        client_ip, csrf_middleware, extract_authentication, rate_limit_middleware,
+        security_headers_middleware, trace_middleware,
     };
     use crate::rate_limit::RateLimiter;
     use crate::response::ActionResult;
@@ -626,7 +626,9 @@ mod tests {
         let _env_guard = crate::testing::ENV_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "10");
+        unsafe {
+            std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "10");
+        }
         let app = test_app(security_state());
 
         let mut handles = Vec::new();
@@ -653,7 +655,9 @@ mod tests {
                 other => panic!("意外状态码 {other}"),
             }
         }
-        std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        unsafe {
+            std::env::remove_var("OA4RUST_AUTH_RATE_LIMIT");
+        }
 
         assert_eq!(passed, 10, "阈值 10 必须恰好放行 10 次");
         assert_eq!(limited, 10, "其余 10 次必须全部 429");
@@ -1100,9 +1104,11 @@ mod tests {
             )
             .await
             .unwrap();
-        assert!(!crate::crud_save(&pool, &spec, &id, &serde_json::json!({}))
-            .await
-            .unwrap());
+        assert!(
+            !crate::crud_save(&pool, &spec, &id, &serde_json::json!({}))
+                .await
+                .unwrap()
+        );
         assert!(
             !crate::crud_save(&pool, &spec, "no-such-id", &serde_json::json!({}))
                 .await

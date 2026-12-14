@@ -10,7 +10,7 @@
 #[cfg(test)]
 mod closure_tests {
     use crate::endpoints::{
-        bool_field, int_list, normalize_flags, string_field, wrap_bool, ID_COUNT_LIMIT,
+        ID_COUNT_LIMIT, bool_field, int_list, normalize_flags, string_field, wrap_bool,
     };
     use crate::router as express_router;
     use axum::body::Body;

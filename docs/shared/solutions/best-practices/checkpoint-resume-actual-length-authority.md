@@ -117,5 +117,5 @@ remaining_indices = self.checkpoint_manager.get_remaining_indices(
 ## References
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L295 清单行与日志块，A406 行（`~~M~~ **已收口（L295）**`）
-- 提交：`d98af7723`（`fix,test,docs(augmentor): L295 A406 checkpoint actual_length 校平`）
+- 提交：`e4520d3a`（`fix,test,docs(augmentor): L295 A406 checkpoint actual_length 校平`）
 - 相关守卫：`augmentor/tests/unit/test_async_checkpoint_resume_l277.py`（monkeypatch lambda 接受 `actual_length=None`）

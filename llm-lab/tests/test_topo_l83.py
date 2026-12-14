@@ -10,7 +10,6 @@
 2. 拓扑序语义不变：每个节点都排在它的全部操作数之后（含菱形/共享子图）。
 """
 
-import numpy as np
 import pytest
 
 from minigrad.engine import Tensor, _topo

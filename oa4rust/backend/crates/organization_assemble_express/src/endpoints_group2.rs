@@ -7,16 +7,16 @@
 //! x_org_group.parent_id（o2 Group.groupList 的关系化表达）。
 
 use axum::{
-    extract::{Extension, Json},
     Json as AxumJson,
+    extract::{Extension, Json},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 use crate::endpoints::{
-    capped, normalize_flags, ok_legacy_list, row_to_map, string_field, string_list, wrap_bool,
-    PICK_ANY,
+    PICK_ANY, capped, normalize_flags, ok_legacy_list, row_to_map, string_field, string_list,
+    wrap_bool,
 };
 
 const GROUP_COLS: &str = "g.id, g.name, g.parent_id, \"type\", g.unit_id";
@@ -323,7 +323,7 @@ pub async fn group_list_group_tree(
         for r in &rows {
             let gid: String = r.get(0);
             let cnt: i64 = r.get(1);
-            if let Some(Value::Object(ref mut m)) = base.get_mut(&gid) {
+            if let Some(Value::Object(m)) = base.get_mut(&gid) {
                 m.insert(key.to_string(), Value::Number(cnt.into()));
             }
         }

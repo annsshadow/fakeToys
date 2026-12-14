@@ -3,9 +3,9 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::password::verify_password;
     use crate::RateLimiter;
     use crate::SessionManager;
+    use crate::password::verify_password;
     use base64::Engine;
     use shared::response::ActionResult;
 
@@ -75,10 +75,12 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
-        assert!(response.headers()["set-cookie"]
-            .to_str()
-            .unwrap()
-            .starts_with("oa4rust_session="));
+        assert!(
+            response.headers()["set-cookie"]
+                .to_str()
+                .unwrap()
+                .starts_with("oa4rust_session=")
+        );
         assert!(manager.validate_session("old").await.is_none());
 
         for _ in 0..2 {
@@ -95,10 +97,12 @@ mod tests {
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()["cache-control"], "no-store");
-            assert!(response.headers()["set-cookie"]
-                .to_str()
-                .unwrap()
-                .contains("Max-Age=0"));
+            assert!(
+                response.headers()["set-cookie"]
+                    .to_str()
+                    .unwrap()
+                    .contains("Max-Age=0")
+            );
         }
     }
 
@@ -619,7 +623,9 @@ mod tests {
         fn set(mut self, key: &'static str, value: impl Into<String>) -> Self {
             let prev = std::env::var(key).ok();
             self.vars.push((key, prev));
-            std::env::set_var(key, value.into());
+            unsafe {
+                std::env::set_var(key, value.into());
+            }
             self
         }
     }
@@ -628,8 +634,8 @@ mod tests {
         fn drop(&mut self) {
             for (key, prev) in self.vars.drain(..).rev() {
                 match prev {
-                    Some(v) => std::env::set_var(key, v),
-                    None => std::env::remove_var(key),
+                    Some(v) => unsafe { std::env::set_var(key, v) },
+                    None => unsafe { std::env::remove_var(key) },
                 }
             }
         }

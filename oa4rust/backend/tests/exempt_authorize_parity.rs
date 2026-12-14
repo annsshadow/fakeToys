@@ -30,7 +30,7 @@
 #[cfg(test)]
 mod exempt_authorize_parity {
     use axum::http::Method;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     /// 带会话也必须可达的路由（可达性下限，与公开/登录意图无关）。
     /// 用函数而非 `const`：`json!` 不是 const 函数，探针体需要真实对象。

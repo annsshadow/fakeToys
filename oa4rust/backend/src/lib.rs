@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::Router;
+use shared::Pool;
 use shared::rate_limit::RateLimiter;
 use shared::session::SessionManager;
-use shared::Pool;
 
 // R4：只读 canonical 领域门面（根 crate 模块，不进生成物，见 facade.rs 文档）。
 pub mod facade;

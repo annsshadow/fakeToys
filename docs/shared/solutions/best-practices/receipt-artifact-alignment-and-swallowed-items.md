@@ -135,7 +135,7 @@ A403 改口径后，`tests/unit/test_merge_truncation_attribution_l291.py` 里�
   schema + 页面渲染（本轮还补了一条前端用例点名两条告警都被渲染）。前端用 zod 的
   `z.object`（非 strict）⇒ 后端多出的键不会让前端解析失败，但**仍要显式补上**，否则前端
   拿不到那一维。
-- **文档示例会骗人**：`docs/augmentor/API.md` 那个端点的示例里写着一个根本不存在的键
+- **文档示例会骗人**：`docs/projects/augmentor/03-API文档.md` 那个端点的示例里写着一个根本不存在的键
   （`modality_distribution`）⇒ 本轮顺带改成真实键名。
 
 ## 参考

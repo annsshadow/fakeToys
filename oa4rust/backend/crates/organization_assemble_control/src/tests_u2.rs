@@ -1129,10 +1129,12 @@ async fn team_member_writes_roundtrip_and_scope_guard() {
     assert_eq!(members.len(), 2, "leader_id 归属必须被读端看到");
     assert!(members.iter().all(|m| m["teamName"] == "研发一组"));
     assert!(members.iter().all(|m| m["leaderId"] == leader));
-    assert!(json["data"]["attendanceExceptions"]
-        .as_array()
-        .expect("attendanceExceptions array")
-        .is_empty());
+    assert!(
+        json["data"]["attendanceExceptions"]
+            .as_array()
+            .expect("attendanceExceptions array")
+            .is_empty()
+    );
 
     let (status, json) = team_request(
         pool.clone(),

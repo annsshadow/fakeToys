@@ -14,7 +14,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use auth::mpweixin::{enqueue_template_message, spawn_template_queue_worker, TemplateMessageTask};
+use auth::mpweixin::{TemplateMessageTask, enqueue_template_message, spawn_template_queue_worker};
 
 /// 记录到内存的日志 writer（`tracing_subscriber::fmt` 的 MakeWriter）。
 struct CaptureWriter(Arc<Mutex<Vec<u8>>>);
@@ -122,9 +122,15 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String)> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn delivery_outcomes_are_observable_for_success_and_rejection() {
     let fake = start_fake_wechat();
-    std::env::set_var("MPWEXIN_API_BASE", &fake.base_url);
-    std::env::set_var("MPWEXIN_APP_ID", "probe-app-id");
-    std::env::set_var("MPWEXIN_APP_SECRET", "probe-app-secret");
+    unsafe {
+        std::env::set_var("MPWEXIN_API_BASE", &fake.base_url);
+    }
+    unsafe {
+        std::env::set_var("MPWEXIN_APP_ID", "probe-app-id");
+    }
+    unsafe {
+        std::env::set_var("MPWEXIN_APP_SECRET", "probe-app-secret");
+    }
 
     let logs = Arc::new(Mutex::new(Vec::new()));
     install_log_capture(logs.clone());

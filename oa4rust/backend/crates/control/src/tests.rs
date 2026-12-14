@@ -564,7 +564,9 @@ mod tests {
             assert_eq!(reset.0.r#type, Some("error".to_string()));
             assert_eq!(
                 reset.0.message.as_deref(),
-                Some("password must be 6-64 characters and contain at least one letter and one digit")
+                Some(
+                    "password must be 6-64 characters and contain at least one letter and one digit"
+                )
             );
             let after: String = client
                 .query_one(

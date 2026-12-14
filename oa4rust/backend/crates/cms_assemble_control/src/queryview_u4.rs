@@ -23,17 +23,17 @@
 //! 不伪造查询结果行。
 
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::{
-    tokio_postgres::{types::ToSql, Row},
     Pool,
+    tokio_postgres::{Row, types::ToSql},
 };
 use serde_json::{Map, Value};
 use shared::{
     error::AppError,
-    response::{page_window, row_to_json, ActionResult},
+    response::{ActionResult, page_window, row_to_json},
     session::Session,
 };
 
@@ -320,7 +320,14 @@ pub async fn queryview_view_list_paging(
                AND ($4::text IS NULL OR query_flag = $4::text) \
              ORDER BY create_time DESC NULLS LAST \
              LIMIT $5::bigint OFFSET $6::bigint",
-            &[&admin, &session.person_unique, &name, &query_flag, &size, &offset],
+            &[
+                &admin,
+                &session.person_unique,
+                &name,
+                &query_flag,
+                &size,
+                &offset,
+            ],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json as AxumJson, Router,
     extract::{Extension, Json, Path},
     routing::{get, post},
-    Json as AxumJson, Router,
 };
 use chrono::Utc;
 use sea_orm::{
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{
     error::AppError,
-    response::{option_to_json, ActionResult},
+    response::{ActionResult, option_to_json},
 };
 
 pub mod entities;
