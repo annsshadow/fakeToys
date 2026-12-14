@@ -3,7 +3,7 @@ title: "逐处处置完毕 = 逐处写下处置结论：45 处逐处量、10 处
 date: 2026-11-11
 last_refreshed: 2026-11-11
 category: best-practices
-module: augmentor/OPTIMIZATION_LOOP_2.md + augmentor/api/deps.py + docs/augmentor/API.md
+module: augmentor/OPTIMIZATION_LOOP_2.md + augmentor/api/deps.py + docs/projects/augmentor/03-API文档.md
 problem_type: a_family_is_closed_only_when_every_site_has_a_written_verdict_not_just_a_code_change
 component: close_a_family_by_writing_every_verdict
 severity: medium
@@ -65,7 +65,7 @@ A280 那一格写的是「8 个路由文件把下游异常一刀切收敛成 500
 
 ## 三、契约要写进文档，不只钉在代码里
 
-`docs/augmentor/API.md` 新增「错误语义（三档）」一节：三档的表 + 三扇门口的逐处现状 +
+`docs/projects/augmentor/03-API文档.md` 新增「错误语义（三档）」一节：三档的表 + 三扇门口的逐处现状 +
 **已知的一格**（泛档那一格归 A386 / A155①，不在 A280 那一行）。
 
 点名「已知的一格」是关键：把不属于本行的东西显式指到它自己的账目上，下一轮才不会顺手把它
@@ -118,7 +118,7 @@ L315 的全量门禁比基线**多一条红**：`test_scratch_pair_matches_its_c
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L315 清单行与日志块；A280 行的 `~~S~~ 已收口（L315）`
 - 守卫：`augmentor/tests/unit/test_error_routing_roster_l315.py`（零 parametrize，20 支）
-- 上一轮：`docs/solutions/best-practices/measure-then-route-per-endpoint.md`（逐处先实测再决定
+- 上一轮：`docs/shared/solutions/best-practices/measure-then-route-per-endpoint.md`（逐处先实测再决定
   放行口径：收窄 8 格、保持 10 格）
-- 同族：`docs/solutions/best-practices/narrow-by-type-not-by-superclass.md`、
-  `docs/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`
+- 同族：`docs/shared/solutions/best-practices/narrow-by-type-not-by-superclass.md`、
+  `docs/shared/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`

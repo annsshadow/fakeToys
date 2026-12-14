@@ -3,7 +3,7 @@ title: "名字的形状不许静默变形：盘符相对、拼接口径、判决
 date: 2026-11-11
 last_refreshed: 2026-11-11
 category: best-practices
-module: augmentor/augmentor/validation.py + augmentor/api/routes/system_ops.py + augmentor/augmentor/visualizer.py + docs/augmentor/API.md
+module: augmentor/augmentor/validation.py + augmentor/api/routes/system_ops.py + augmentor/augmentor/visualizer.py + docs/projects/augmentor/03-API文档.md
 problem_type: a_name_is_reinterpreted_or_a_contract_word_is_imprecise
 component: name_shape_and_contract_precision
 severity: medium
@@ -25,7 +25,7 @@ related_components:
   - augmentor/augmentor/validation.py
   - augmentor/api/routes/system_ops.py
   - augmentor/augmentor/visualizer.py
-  - docs/augmentor/API.md
+  - docs/projects/augmentor/03-API文档.md
   - augmentor/tests/unit/test_colon_shape_l312.py
   - augmentor/tests/unit/test_dir_self_landing_l286.py
 ---
@@ -133,6 +133,6 @@ FastAPI 会在**有请求体参数**的端点上自动挂一档 422。对 list /
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L312 清单行与日志块；A374 / A336 / A342 / A318 / A284 行的
   L312 收口
 - 守卫：`augmentor/tests/unit/test_colon_shape_l312.py`（零 parametrize，十格）
-- 同族：`docs/solutions/best-practices/input-validation-pattern.md`、
-  `docs/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`、
-  `docs/solutions/testing/gfm-table-pipe-escaping.md`
+- 同族：`docs/shared/solutions/best-practices/input-validation-pattern.md`、
+  `docs/shared/solutions/best-practices/verdict-narrowing-and-failure-honesty.md`、
+  `docs/shared/solutions/testing/gfm-table-pipe-escaping.md`

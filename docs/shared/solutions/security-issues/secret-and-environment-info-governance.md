@@ -137,7 +137,7 @@ fn test_fixture_key_pair_is_self_signed_and_marked_as_test() { /* … */ }
 
 ### 噪声边界：哪些不动
 
-- **上游镜像文档正文**（`docs/linux-7.1.3/` 里 `/home/jdike/`、`/home/rob/proj`）—— 那是 Linux 内核上游作者的路径，不是本仓信息；改它反而破坏翻译保真度。
+- **上游镜像文档正文**（上游内核文档 `linux-7.1.3/` 里 `/home/jdike/`、`/home/rob/proj`）—— 那是 Linux 内核上游作者的路径，不是本仓信息；改它反而破坏翻译保真度。
 - **历史账本里的仓外探针引用**（`D:/<LOCAL_ROOT>/l248_probe.py`）—— 是取证记录的事实陈述。但路径前缀要脱敏 ⇒ `<OUTSIDE_REPO>/l248_probe.py`。
 - **账本的行内真实 CR 字符** —— 见下。
 

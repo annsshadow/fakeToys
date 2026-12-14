@@ -83,7 +83,7 @@ current 改指到新版本**了 ⇒ prune 时读到的是新版本，用户回�
 | 运行时判据 | `VersioningConfig.__post_init__` 的 `require_count(..., minimum=1)` |
 | 静态规格表 | `augmentor/config_validator.py` 的 `KNOWN_FIELDS` |
 | 配置模板 | `config.yaml` 的 `versioning` 节（写出 + 注释两态都要有） |
-| 文档表 | `docs/augmentor/README.md` 的配置表 |
+| 文档表 | `docs/projects/augmentor/README.md` 的配置表 |
 | 键数普查 | l154 的逐节键数（`versioning` 3 → 4 只、全账 30 → 31 只） |
 | 三侧计数 | l222 的三侧同数（70 → 71 键） |
 | 数值规格键计数 | l154 的 `numeric` 现量（21 → 22） |

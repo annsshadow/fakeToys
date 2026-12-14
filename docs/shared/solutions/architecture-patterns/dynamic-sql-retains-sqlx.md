@@ -2,7 +2,7 @@
 title: "Dynamic SQL Retains SQLx: When Not to Migrate"
 date: 2026-08-10
 category: architecture-patterns
-module: oa4rust/crates/control
+module: oa4rust/backend/crates/control
 problem_type: architecture_pattern
 component: database
 severity: medium
@@ -14,8 +14,8 @@ root_cause: wrong_api
 resolution_type: code_fix
 tags: [seaorm, sqlx, dynamic-sql, person-flag-clause, migration-strategy]
 related_components:
-  - oa4rust/crates/control/src/person.rs
-  - oa4rust/crates/shared/src/middleware.rs
+  - oa4rust/backend/crates/control/src/person.rs
+  - oa4rust/backend/crates/shared/src/middleware.rs
 applies_when:
   - "Deciding which queries to migrate from SQLx to SeaORM"
   - "Queries involve dynamic WHERE clause construction"
@@ -105,5 +105,5 @@ In each migrated crate's documentation or code comments, explicitly declare whic
 
 - [SeaORM Dual-Pool Coexistence](seaorm-dual-pool-coexistence.md)
 - [Nested Tokio Runtime Panic](../integration-issues/nested-tokio-runtime-panic.md)
-- **Reference:** `oa4rust/crates/control/src/person.rs` (person_flag_clause)
-- **Decision:** `docs/archived-plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (Key Technical Decisions)
+- **Reference:** `oa4rust/backend/crates/control/src/person.rs` (person_flag_clause)
+- **Decision:** `docs/work/oa4rust/plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (Key Technical Decisions)

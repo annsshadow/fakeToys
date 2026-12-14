@@ -63,5 +63,12 @@ jobs:
         run: npm ci
 
       # 第 64 轮：license 项（全仓源码 SPDX header 扫描，秒级）也纳入 CI 门禁。
+      # 第 86 轮：docs-integrity 项（文档里写的路径必须真实存在，秒级）同样纳入。
+      # ⚠️ 新增检查项必须**同时**加进 scripts/check-warnings.mjs 的 CHECKS 和这里的
+      # --only 列表；只加 CHECKS 不改这里 = CI 静默不跑（本地能跑，CI 永远绿）。
       - name: Cross-subproject warning gates
-        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license
+        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity
+
+      # 注入式自测：证明上面那个门禁**确实会红**。只跑绿的门禁等于没门禁。
+      - name: docs-integrity gate must actually fail on a dead path
+        run: node --test scripts/tests/docs-integrity.test.mjs

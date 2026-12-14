@@ -72,5 +72,5 @@ v5 是单参数 `useQuery(options & {queryKey, queryFn})`；多传的对象会�
 
 ## Related
 
-- 计划：`docs/plans/2026-09-09-001-...-biome-2-5-11-plan.md`「/app/* blank-shell defect fixed」节
+- 计划：`docs/work/oa4rust/plans/2026-11-08-053-refactor-httponly-cookie-cargo-audit-rustsec-db-biome-2-5-11-plan.md`「/app/* blank-shell defect fixed」节
 - HttpOnly Cookie 迁移同计划的 Pinia 解包坑：`../security-issues/browser-session-cookie-httponly-migration.md`

@@ -148,4 +148,4 @@ def require_sheet_safe_fieldnames(fieldnames, container) -> List[str]:
 - 提交：`75342b9e1`（`fix,test,docs(augmentor): L297 A391② CSV/TSV 表头拒收公式前导`）
 - 守卫：`augmentor/tests/unit/test_sheet_header_injection_l297.py`
 - 同族前一轮：账本 L287 / A389（值面前缀转义）
-- 契约：`docs/augmentor/API.md` `/api/dataset/convert` 行（CSV / TSV 危险列名回 400）
+- 契约：`docs/projects/augmentor/03-API文档.md` `/api/dataset/convert` 行（CSV / TSV 危险列名回 400）
