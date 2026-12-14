@@ -1,0 +1,32 @@
+# C24 gate contract: every job must appear in exactly one of always_on/gated.
+# `gated` jobs must be skipped only when their dorny/paths-filter output is false.
+ai-platform-cd.yml:
+  always_on: [changes, publish-image, deploy, release-notes]
+  gated: []
+ai-platform-ci.yml:
+  always_on: [changes]
+  gated: [backend-test, frontend-build, docker-build]
+auto-checkin-ci.yml:
+  always_on: [changes]
+  gated: [test]
+docs.yml:
+  always_on: [build, deploy]
+  gated: []
+laiyipao-ci.yml:
+  always_on: [changes, dependency-audit]
+  gated: [server, admin, miniapp]
+llm-lab-ci.yml:
+  always_on: [changes]
+  gated: [numpy-gate, torch-observe]
+oa4rust-ci.yml:
+  always_on: [changes, quality, security-regression, openapi-guard, fi002-column-scan, column-nullability-scan, limit-scan, shared-coverage]
+  gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke]
+oa4rust-supply-chain.yml:
+  always_on: [changes, floating-rustsec]
+  gated: [pinned-rustsec]
+oa4rust-web.yml:
+  always_on: [changes]
+  gated: [frontend-qa]
+warnings-gate.yml:
+  always_on: [changes]
+  gated: [warnings-gate]

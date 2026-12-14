@@ -27,6 +27,7 @@ jobs:
   changes:
     runs-on: ubuntu-24.04
     outputs:
+      matched:  ${{ steps.filter.outputs.matched }}
       backend:  ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       mobile:   ${{ steps.filter.outputs.mobile }}
@@ -38,6 +39,10 @@ jobs:
         id: filter
         with:
           filters: |
+            matched:
+              - 'oa4rust/backend/**'
+              - 'scripts/postgres-service/**'
+              - '.github/workflows/oa4rust-ci.yml'
             backend:
               - 'oa4rust/backend/**'
             frontend:
@@ -113,25 +118,14 @@ jobs:
       # sccache 编译缓存（同 quality job）：GHA cache 后端跨 run 复用编译产物。
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
-    services:
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       # crates/shared/src/testing.rs 的 test_pool() 硬编码
       # postgres://oa4rust:password@localhost:5432/oa4rust，且 parity 的
       # behavior 契约测试（list_returns_array 断言 HTTP 200）会真实查库。
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
@@ -201,22 +195,11 @@ jobs:
       # sccache 编译缓存（同 quality job）：GHA cache 后端跨 run 复用编译产物。
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
@@ -283,22 +266,11 @@ jobs:
       RUSTC_WRAPPER: sccache
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
@@ -334,22 +306,11 @@ jobs:
       RUSTC_WRAPPER: sccache
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
@@ -395,22 +356,11 @@ jobs:
       RUSTC_WRAPPER: sccache
       DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
       DATABASE_DIALECT: postgres
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
@@ -589,22 +539,11 @@ jobs:
     defaults:
       run:
         working-directory: oa4rust/backend
-    services:
-      postgres:
-        image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
-        env:
-          POSTGRES_USER: oa4rust
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: oa4rust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:

@@ -40,6 +40,7 @@ jobs:
   changes:
     runs-on: ubuntu-24.04
     outputs:
+      matched:  ${{ steps.filter.outputs.matched }}
       backend:  ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       docs:     ${{ steps.filter.outputs.docs }}
@@ -50,6 +51,10 @@ jobs:
         id: filter
         with:
           filters: |
+            matched:
+              - 'laiyipao/server/**'
+              - 'scripts/postgres-service/**'
+              - '.github/workflows/laiyipao-ci.yml'
             backend:
               - 'laiyipao/server/**'
               - 'laiyipao/deploy/**'
@@ -80,24 +85,20 @@ jobs:
     defaults:
       run:
         working-directory: laiyipao/server
-    services:
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       # 测试夹具的默认 DSN 是 postgres://postgres@127.0.0.1:5432/laiyipao
       # （无密码，见 store_test.go / routes_e2e_test.go 的硬编码缺省），
       # 因此用 trust 认证而不是密码 —— 与 README 的开发库配置一致。
       # digest 钉法对齐 oa4rust-ci.yml；18 是本地全量实测过的版本。
-      postgres:
-        image: postgres@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
-        env:
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+          user: postgres
+          password: postgres
+          database: postgres
+          host_auth_method: trust
+          database_name: laiyipao
       - name: Set up Go
         uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
         with:
@@ -113,7 +114,6 @@ jobs:
       # ubuntu 镜像自带 psql 客户端，无需额外安装。
       - name: Prepare laiyipao database (create + migrate + seed)
         run: |
-          psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE laiyipao ENCODING 'UTF8';"
           go run ./cmd/migrate
           go run ./cmd/seed
         env:

@@ -89,3 +89,44 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  gate:
+    name: Docs site gate
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='{}'
+          ALWAYS_ON_JSON='["build", "deploy"]'
+          GATED_JSON='[]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          matched = json.loads(sys.argv[2])
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched.get(name) and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

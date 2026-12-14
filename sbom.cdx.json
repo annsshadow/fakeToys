@@ -1,0 +1,37 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "bom-ref": "npm/augmentor-web:ai-augmentor-web",
+      "type": "application",
+      "name": "ai-augmentor-web",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "npm/laiyipao-admin:laiyipao-admin",
+      "type": "application",
+      "name": "laiyipao-admin",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "npm/laiyipao-miniapp:laiyipao-miniapp",
+      "type": "application",
+      "name": "laiyipao-miniapp",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "npm/oa4rust:oa4rust-web",
+      "type": "application",
+      "name": "oa4rust-web",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "npm/root:fakeToys",
+      "type": "application",
+      "name": "fakeToys",
+      "version": "0.0.0"
+    }
+  ]
+}

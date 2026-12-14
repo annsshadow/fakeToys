@@ -1,0 +1,78 @@
+{
+  "requirements-core.txt": {
+    "sha256": "1cf8fe30041c7d3fbaa02b35294ea88d40fafb9669253f17913f99a133a68003",
+    "packages": [
+      "requests",
+      "pyyaml",
+      "ruamel.yaml",
+      "numpy",
+      "fastapi",
+      "uvicorn",
+      "pydantic",
+      "python-multipart",
+      "httpx"
+    ]
+  },
+  "requirements-dev.txt": {
+    "sha256": "93bdfa253dfcdbb81c81eb0ba158c2e83114610d692c05c7015217f5f5e8f450",
+    "packages": [
+      "requests",
+      "pyyaml",
+      "ruamel.yaml",
+      "numpy",
+      "fastapi",
+      "uvicorn",
+      "pydantic",
+      "python-multipart",
+      "httpx",
+      "pytest",
+      "pytest-cov",
+      "pandas",
+      "openpyxl"
+    ]
+  },
+  "requirements-legacy.txt": {
+    "sha256": "7a956f4e9ff2202ae5318e575c17f7c582ed2f7f761d953332c08d920595cf58",
+    "packages": [
+      "nlpaug",
+      "nlpcda"
+    ]
+  },
+  "requirements.txt": {
+    "sha256": "7b889aa429fd1710664127899ce0bc763c75f4a203bc2d4153c1a85c37bd8c59",
+    "packages": [
+      "requests",
+      "pyyaml",
+      "numpy",
+      "sentence-transformers",
+      "scikit-learn",
+      "wordcloud",
+      "matplotlib",
+      "fastapi",
+      "uvicorn",
+      "pydantic",
+      "python-multipart",
+      "anthropic",
+      "faiss-cpu",
+      "chromadb",
+      "pillow",
+      "soundfile",
+      "langchain",
+      "langchain-core",
+      "llama-index-core",
+      "requests",
+      "pyyaml",
+      "ruamel.yaml",
+      "numpy",
+      "fastapi",
+      "uvicorn",
+      "pydantic",
+      "python-multipart",
+      "httpx",
+      "pytest",
+      "pytest-cov",
+      "pandas",
+      "openpyxl"
+    ]
+  }
+}

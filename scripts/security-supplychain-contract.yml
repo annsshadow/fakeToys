@@ -1,0 +1,53 @@
+# C25 supply-chain security gate contract. Jobs below are classified for the
+# aggregate gate; every job must appear in exactly one list and gate.needs must
+# match the union. `changes.*` filters are consumed by the gated jobs only.
+supplychain-security.yml:
+  always_on:
+    - changes
+    - secrets-baseline
+    - python-lock-consistency
+    - sbom
+  gated:
+    - gitleaks-baseline
+    - npm-audit
+    - pip-audit
+  paths:
+    gitleaks-baseline:
+      - '**/*.py'
+      - '**/*.js'
+      - '**/*.mjs'
+      - '**/*.ts'
+      - '**/*.tsx'
+      - '**/*.go'
+      - '**/*.rs'
+      - '**/*.sh'
+      - '**/*.yml'
+      - '**/*.yaml'
+      - '**/*.json'
+      - '**/*.toml'
+      - '.gitleaks.toml'
+      - '.gitleaks.baseline.json'
+      - 'scripts/security-baseline-tools.py'
+      - 'scripts/tests/security-baseline-tools.test.mjs'
+      - 'scripts/tests/supplychain-contract.test.mjs'
+      - '.github/workflows/supplychain-security.yml'
+    npm-audit:
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'package-lock.json'
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/package-lock.json'
+      - 'scripts/security-baseline-tools.py'
+      - 'scripts/tests/supplychain-contract.test.mjs'
+      - '.github/workflows/supplychain-security.yml'
+    pip-audit:
+      - '**/requirements*.txt'
+      - '**/requirements.lock.json'
+      - '**/pyproject.toml'
+      - '**/poetry.lock'
+      - 'augmentor/setup.py'
+      - 'scripts/generate-python-lock.py'
+      - 'scripts/security-baseline-tools.py'
+      - 'scripts/tests/supplychain-contract.test.mjs'
+      - '.github/workflows/supplychain-security.yml'

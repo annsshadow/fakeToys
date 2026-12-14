@@ -25,8 +25,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      numpy: ${{ steps.filter.outputs.numpy }}
+      torch: ${{ steps.filter.outputs.torch }}
+      matched: ${{ steps.filter.outputs.matched }}
+    steps:
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
+        id: filter
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            numpy:
+              - 'llm-lab/**'
+              - '!llm-lab/requirements-torch.txt'
+              - '.github/workflows/llm-lab-ci.yml'
+            torch:
+              - 'llm-lab/requirements-torch.txt'
+              - '.github/workflows/llm-lab-ci.yml'
+            matched:
+              - 'llm-lab/**'
+              - '.github/workflows/llm-lab-ci.yml'
+
   # NumPy 必过轨：ruff 静态门禁 + pytest（未装 torch 时相关用例自动 skip）。
   numpy-gate:
+    needs: changes
+    if: needs.changes.outputs.numpy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -72,6 +100,8 @@ jobs:
   # torch 可选观察轨：版本漂移（requirements-torch.txt 钉 torch>=2.15.0，本机实测
   # 2.14.1）不应误伤主干，故 continue-on-error，不作 required check。
   torch-observe:
+    needs: changes
+    if: needs.changes.outputs.torch == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     continue-on-error: true
@@ -96,3 +126,44 @@ jobs:
       - name: pytest (torch track, observation only)
         working-directory: llm-lab
         run: python -m pytest tests/ -q --no-header -p no:cacheprovider
+
+  gate:
+    name: llm-lab CI gate
+    needs: [changes, numpy-gate, torch-observe]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='${{ needs.changes.outputs.matched }}'
+          ALWAYS_ON_JSON='["changes"]'
+          GATED_JSON='["numpy-gate", "torch-observe"]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          matched = json.loads(sys.argv[2])
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched.get(name) and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

@@ -9,14 +9,8 @@ name: AI platform CI
 on:
   push:
     branches: [main, master]
-    paths:
-      - "augmentor/**"
-      - ".github/workflows/ai-platform-ci.yml"
   pull_request:
     branches: [main, master]
-    paths:
-      - "augmentor/**"
-      - ".github/workflows/ai-platform-ci.yml"
   workflow_dispatch:
 
 permissions:
@@ -27,11 +21,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # §4 D3-A：无 paths 触发器的 PR 必须靠 workflow 内 changes job 分流。
+  changes:
+    name: Classify changed paths
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docker: ${{ steps.filter.outputs.docker }}
+      matched: ${{ toJSON(steps.filter.outputs) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'augmentor/**'
+              - '!augmentor/web/**'
+              - '.github/workflows/ai-platform-ci.yml'
+            frontend:
+              - 'augmentor/web/**'
+              - '.github/workflows/ai-platform-ci.yml'
+            docker:
+              - 'augmentor/docker/**'
+              - 'augmentor/requirements*.txt'
+              - 'augmentor/pyproject.toml'
+              - '.github/workflows/ai-platform-ci.yml'
+
   # ============================================================
   # 后端：语法检查 + 单元/集成/E2E 测试 + 覆盖率门禁
   # ============================================================
   backend-test:
     name: Backend tests & coverage
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -146,6 +171,8 @@ jobs:
   # ============================================================
   frontend-build:
     name: Frontend build
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -201,6 +228,8 @@ jobs:
   # ============================================================
   docker-build:
     name: Docker image smoke test
+    needs: changes
+    if: ${{ needs.changes.outputs.docker == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -261,3 +290,47 @@ jobs:
         if: always()
         run: |
           docker rm -f ai-ci || true
+
+  # 聚合 required check：名称保持不变，所有触发场景均落一个终态。
+  gate:
+    name: AI platform CI gate
+    needs: [changes, backend-test, frontend-build, docker-build]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Decide gate result
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          MATCHED_JSON: ${{ needs.changes.outputs.matched }}
+          ALWAYS_ON_JSON: '["changes"]'
+          GATED_JSON: '["backend-test", "frontend-build", "docker-build"]'
+        run: |
+          set -euo pipefail
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          matched = json.loads(sys.argv[2])
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs 未分类: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} 被跳过（核心 job 不允许 skipped）")
+              if name in gated and matched.get(name) and state == "skipped":
+                  failures.append(f"{name} 在其 paths 命中时被跳过")
+
+          if failures:
+              print("::error::workflow gate 未通过：" + "；".join(failures))
+              sys.exit(1)
+          print("workflow gate 通过")
+          PY

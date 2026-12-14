@@ -29,6 +29,23 @@ env:
   IMAGE_NAME: ai-data-platform
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matched: ${{ steps.filter.outputs.matched }}
+    steps:
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
+        id: filter
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            matched:
+              - 'augmentor/**'
+              - '.github/workflows/ai-platform-cd.yml'
+
   # ============================================================
   # 构建并推送镜像到 GitHub Container Registry
   # ============================================================
@@ -190,3 +207,44 @@ jobs:
             --title "$tag" \
             --generate-notes \
             --notes "Docker 镜像：\`${{ needs.publish-image.outputs.image_ref }}:${tag#ai-platform-v}\`"
+
+  gate:
+    name: AI platform CD gate
+    needs: [changes, publish-image, deploy, release-notes]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='{}'
+          ALWAYS_ON_JSON='["changes", "publish-image", "deploy", "release-notes"]'
+          GATED_JSON='[]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          matched = json.loads(sys.argv[2])
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched.get(name) and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

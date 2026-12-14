@@ -1,0 +1,74 @@
+name: Reusable PostgreSQL service
+description: Start a loopback PostgreSQL container for CI jobs that need a database.
+
+inputs:
+  image:
+    description: Container image digest.
+    required: true
+  user:
+    description: Database user.
+    required: false
+    default: oa4rust
+  password:
+    description: Local loopback-only password placeholder.
+    required: false
+    default: password
+  database:
+    description: Database name.
+    required: false
+    default: oa4rust
+  port:
+    description: Loopback port published to the runner.
+    required: false
+    default: "5432"
+  host_auth_method:
+    description: Optional PostgreSQL host auth method (e.g. trust).
+    required: false
+    default: ""
+  database_name:
+    description: Optional database to create after the service is ready.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Start PostgreSQL service container
+      shell: bash
+      env:
+        PG_IMAGE: ${{ inputs.image }}
+        PG_USER: ${{ inputs.user }}
+        PG_PASSWORD: ${{ inputs.password }}
+        PG_DATABASE: ${{ inputs.database }}
+        PG_PORT: ${{ inputs.port }}
+        PG_HOST_AUTH_METHOD: ${{ inputs.host_auth_method }}
+        PG_DATABASE_NAME: ${{ inputs.database_name }}
+      run: |
+        set -euo pipefail
+        container_name="ci-postgres-${GITHUB_RUN_ID}-${GITHUB_JOB}"
+        container_env=()
+        if [ -n "$PG_HOST_AUTH_METHOD" ]; then
+          container_env+=(--env "POSTGRES_HOST_AUTH_METHOD=$PG_HOST_AUTH_METHOD")
+        else
+          container_env+=(--env "POSTGRES_USER=${PG_USER}")
+          container_env+=(--env "POSTGRES_PASSWORD=${PG_PASSWORD}")
+        fi
+        docker run --detach --name "$container_name" \
+          "${container_env[@]}" \
+          --env "POSTGRES_DB=${PG_DATABASE}" \
+          --publish "127.0.0.1:$PG_PORT:$PG_PORT" \
+          "$PG_IMAGE" >/dev/null
+        for attempt in $(seq 1 30); do
+          if docker exec "$container_name" pg_isready -U "$PG_USER" -d "$PG_DATABASE" >/dev/null 2>&1; then
+            break
+          fi
+          sleep 2
+        done
+        if [ "$attempt" -eq 30 ]; then
+          docker logs "$container_name"
+          exit 1
+        fi
+        if [ -n "$PG_DATABASE_NAME" ]; then
+          docker exec "$container_name" psql -U "$PG_USER" -d "$PG_DATABASE" \
+            -c "CREATE DATABASE $PG_DATABASE_NAME ENCODING 'UTF8';"
+        fi
