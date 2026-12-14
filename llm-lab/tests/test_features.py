@@ -6,10 +6,9 @@
 import numpy as np
 import pytest
 
-from minigrad import engine
 from minigrad.checkpoint import load, make_tokenizer, save
 from minigrad.nn import GPT, GPTConfig
-from minigrad.tokenizer import BPETokenizer, CharTokenizer
+from minigrad.tokenizer import BPETokenizer
 from minigrad.train import train
 from minigrad.visualize import attention_maps, to_html
 
@@ -27,7 +26,8 @@ def _tiny_train(tmp_path, **kw):
 
 def test_checkpoint_roundtrip_same_logits(tmp_path):
     model, tok = _tiny_train(tmp_path, out_ckpt=tmp_path / "ckpt.npz")
-    ckpt_path = tmp_path / "ckpt.npz.npz" if not (tmp_path / "ckpt.npz").exists() else tmp_path / "ckpt.npz"
+    default_ckpt = tmp_path / "ckpt.npz"
+    ckpt_path = tmp_path / "ckpt.npz.npz" if not default_ckpt.exists() else default_ckpt
     model2, stoi = load(ckpt_path)
     assert stoi is not None and len(stoi) == tok.vocab_size
 
