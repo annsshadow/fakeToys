@@ -23,7 +23,9 @@ def perplexity(model, data, block_size, device="cpu", stride=None, max_blocks=No
     nll_sum, token_count, blocks = 0.0, 0, 0
     for start in range(0, len(data) - block_size - 1, stride):
         x = torch.from_numpy(data[start : start + block_size].astype("int64"))[None].to(device)
-        y = torch.from_numpy(data[start + 1 : start + 1 + block_size].astype("int64"))[None].to(device)
+        y = torch.from_numpy(
+            data[start + 1 : start + 1 + block_size].astype("int64")
+        )[None].to(device)
         _, loss = model(x, y)
         nll_sum += loss.item() * block_size
         token_count += block_size

@@ -67,8 +67,12 @@ def test_dpo_prefers_chosen():
     from torchgpt.dpo import dpo_loss
 
     # chosen 对数似然更高 → loss 应较小
-    good = dpo_loss(torch.tensor([2.0]), torch.tensor([0.0]), torch.tensor([0.0]), torch.tensor([0.0]))[0]
-    bad = dpo_loss(torch.tensor([0.0]), torch.tensor([2.0]), torch.tensor([0.0]), torch.tensor([0.0]))[0]
+    good = dpo_loss(
+        torch.tensor([2.0]), torch.tensor([0.0]), torch.tensor([0.0]), torch.tensor([0.0])
+    )[0]
+    bad = dpo_loss(
+        torch.tensor([0.0]), torch.tensor([2.0]), torch.tensor([0.0]), torch.tensor([0.0])
+    )[0]
     assert good.item() < bad.item()
 
 

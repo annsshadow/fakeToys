@@ -21,7 +21,7 @@ import torch
 from .config import GPTConfig, TrainConfig
 from .data import CharDataset
 from .model import GPT
-from .sample import load_model, sample
+from .sample import sample
 
 
 def cmd_train(args):

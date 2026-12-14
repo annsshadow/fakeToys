@@ -24,7 +24,6 @@ from minigrad.nn import GPT, GPTConfig
 from minigrad.optim import SGD, AdamW
 from minigrad.tokenizer import CharTokenizer
 
-
 # ───────────────────────────────────────────────────────────────────── SGD
 
 
@@ -166,7 +165,9 @@ def test_adamw_zero_grad_and_step_counter():
 
 
 def _tiny_model(vocab=8, block=12, n_layer=2, n_head=2):
-    return GPT(GPTConfig(vocab_size=vocab, block_size=block, n_layer=n_layer, n_head=n_head, n_embd=8))
+    return GPT(
+        GPTConfig(vocab_size=vocab, block_size=block, n_layer=n_layer, n_head=n_head, n_embd=8)
+    )
 
 
 def test_attention_maps_shape_and_causal_mask():
