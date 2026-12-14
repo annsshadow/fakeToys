@@ -7,7 +7,7 @@
 //! - `docToWord`：o2 本地分支（`local()`）把 content（HTML 片段）包进
 //!   OLE2/CFB 容器（POIFSFileSystem.createDocument("WordDocument")），Word 可
 //!   直接打开显示。这里用 `cfb` crate 忠实复刻该行为。
-//! - `htmlToPdf`：o2 用 iText html2pdf 本地排版。这里用 `genpdf` 做**简化排版**
+//! - `htmlToPdf`：o2 用 iText html2pdf 本地排版。这里用 `printpdf` 做**简化排版**
 //!   真实现：提取块级结构（h1-h6/p/div/li/tr/br）渲染为 A4 段落，产出真实 PDF、
 //!   内容完整，但非浏览器级排版保真——不谎称保真，超出简化排版能力的样式会被丢弃。
 //! - `previewPdf`/`previewImage`：o2 该路径把附件 POST 给 **O2 云转换服务**
@@ -20,6 +20,10 @@
 
 use ab_glyph::{Font as _, ScaleFont as _};
 use base64::Engine as _;
+use printpdf::{
+    Mm, Op, PdfDocument, PdfFontHandle, PdfPage, PdfSaveOptions, Pt, RawImage, TextItem,
+    XObjectTransform,
+};
 use std::io::{Cursor, Write as _};
 
 use axum::Json;
@@ -211,43 +215,64 @@ pub fn html_to_pdf_bytes(html: &str) -> Result<Option<Vec<u8>>, AppError> {
     let Some(font_bytes) = probe_cjk_font() else {
         return Ok(None);
     };
-    // bold/italic/合成体统一复用 regular 字形（简化排版无字重变化）
-    let mk_font = || {
-        genpdf::fonts::FontData::new(font_bytes.clone(), None)
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+    let mut warnings = Vec::new();
+    let parsed =
+        printpdf::ParsedFont::from_bytes(&font_bytes, 0, &mut warnings).ok_or_else(|| {
+            tracing::warn!(?warnings, "cjk font parse failed");
+            AppError::internal_with_source(concat!(file!(), ":", line!()), "cjk font parse failed")
+        })?;
+    let mut doc = PdfDocument::new("oa4rust simplified html render");
+    let font_id = doc.add_font(&parsed);
+    // 从页顶向下排版，越过页底时开新页。
+    let mut ops = Vec::new();
+    let mut y = 280.0f32; // A4 297mm 顶边距 17mm
+    let start_page = || {
+        vec![
+            Op::SetFillColor {
+                col: printpdf::Color::Rgb(printpdf::Rgb::new(0.0, 0.0, 0.0, None)),
+            },
+            Op::StartTextSection,
+        ]
     };
-    let family = genpdf::fonts::FontFamily {
-        regular: mk_font()?,
-        bold: mk_font()?,
-        italic: mk_font()?,
-        bold_italic: mk_font()?,
-    };
-    let mut doc = genpdf::Document::new(family);
-    doc.set_title("oa4rust simplified html render");
+    ops.extend(start_page());
     for (style, text) in html_blocks(html) {
         let font_size = match style {
-            1 => 24,
-            2 => 20,
-            3 => 17,
-            4 => 15,
-            5 => 13,
-            6 => 12,
-            _ => 11,
+            1 => 24.0,
+            2 => 20.0,
+            3 => 17.0,
+            4 => 15.0,
+            5 => 13.0,
+            6 => 12.0,
+            _ => 11.0,
         };
-        let para = genpdf::elements::Paragraph::new(genpdf::style::StyledString::new(
-            text,
-            genpdf::style::Style::new().bold().with_font_size(font_size),
-        ));
-        doc.push(para);
-        doc.push(genpdf::elements::Paragraph::new(
-            genpdf::style::StyledString::new(" ", genpdf::style::Style::new().with_font_size(6)),
-        ));
+        if y < 20.0 {
+            ops.push(Op::EndTextSection);
+            doc.pages
+                .push(PdfPage::new(Mm(210.0), Mm(297.0), std::mem::take(&mut ops)));
+            ops.extend(start_page());
+            y = 280.0;
+        }
+        ops.push(Op::SetTextCursor {
+            pos: printpdf::Point::new(Mm(20.0), Mm(y)),
+        });
+        ops.push(Op::SetFont {
+            font: PdfFontHandle::External(font_id.clone()),
+            size: Pt(font_size),
+        });
+        ops.push(Op::ShowText {
+            items: vec![TextItem::Text(text)],
+        });
+        y -= font_size * 1.6 + 4.0;
     }
+    ops.push(Op::EndTextSection);
+    doc.pages.push(PdfPage::new(Mm(210.0), Mm(297.0), ops));
     let mut out = Vec::new();
-    doc.render(&mut out).map_err(|e| {
-        tracing::warn!(error = %e, "pdf render failed");
-        AppError::Internal
-    })?;
+    let mut pdf_warnings = Vec::new();
+    let bytes = doc.save(&PdfSaveOptions::default(), &mut pdf_warnings);
+    if !pdf_warnings.is_empty() {
+        tracing::warn!(?pdf_warnings, "pdf save emitted warnings");
+    }
+    out.extend_from_slice(&bytes);
     Ok(Some(out))
 }
 
@@ -380,12 +405,13 @@ pub fn html_to_image_bytes(html: &str) -> Result<Option<Vec<u8>>, AppError> {
 
 /// 图片嵌入单页 PDF（A4，按宽适配）。
 pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
-    let Some(font_bytes) = probe_cjk_font() else {
+    // 与 html_to_pdf_bytes 同构：无 CJK 字体时诚实 501，不产出内容不完整的 PDF。
+    if probe_cjk_font().is_none() {
         return Ok(None);
-    };
+    }
     let img = image::load_from_memory(bytes)
         .map_err(|_| AppError::BadRequest("attachment is not a decodable image".to_string()))?;
-    // genpdf Image 不支持 alpha；预缩放到 170mm@300dpi 内，避免巨图溢出 A4
+    // 预缩放到 170mm@300dpi 内，避免巨图溢出 A4
     let rgb = img.to_rgb8();
     let (w, h) = rgb.dimensions();
     let max_px = ((170.0 / 25.4) * 300.0) as u32;
@@ -399,32 +425,31 @@ pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
     } else {
         image::DynamicImage::ImageRgb8(rgb)
     };
-    // bold/italic/合成体统一复用 regular 字形（简化排版无字重变化）
-    let mk_font = || {
-        genpdf::fonts::FontData::new(font_bytes.clone(), None)
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
-    };
-    let family = genpdf::fonts::FontFamily {
-        regular: mk_font()?,
-        bold: mk_font()?,
-        italic: mk_font()?,
-        bold_italic: mk_font()?,
-    };
-    let mut doc = genpdf::Document::new(family);
-    // genpdf 0.2 内部依赖 image 0.23，不能直接接收 0.25 的 DynamicImage；
-    // 先编码为 PNG 字节，交由 genpdf 自身的解码器读取，规避跨版本类型混用。
     let mut png = Vec::new();
     scaled
         .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let image = genpdf::elements::Image::from_reader(Cursor::new(png)).map_err(|e| {
+    let mut warnings = Vec::new();
+    let raw = RawImage::decode_from_bytes(&png, &mut warnings).map_err(|e| {
         tracing::warn!(error = %e, "image embed failed");
         AppError::BadRequest("attachment is not an embeddable image".to_string())
     })?;
-    doc.push(image);
-    let mut out = Vec::new();
-    doc.render(&mut out)
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut doc = PdfDocument::new("oa4rust image preview");
+    let image_id = doc.add_image(&raw);
+    let ops = vec![Op::UseXobject {
+        id: image_id,
+        transform: XObjectTransform {
+            translate_x: Some(Mm(20.0).into()),
+            translate_y: Some(Mm(20.0).into()),
+            dpi: Some(150.0),
+            ..Default::default()
+        },
+    }];
+    doc.pages.push(PdfPage::new(Mm(210.0), Mm(297.0), ops));
+    let out = doc.save(&PdfSaveOptions::default(), &mut warnings);
+    if !warnings.is_empty() {
+        tracing::warn!(?warnings, "pdf save emitted warnings");
+    }
     Ok(Some(out))
 }
 
