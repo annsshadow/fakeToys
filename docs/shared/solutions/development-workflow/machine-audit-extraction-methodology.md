@@ -3,7 +3,7 @@ title: "机器提取 + 回源码核验的审计方法论：提取器可信度、
 date: 2026-09-20
 last_refreshed: 2026-10-14
 category: development-workflow
-module: docs/audits/three-ends-2026-09-20/ + oa4rust 三端
+module: general
 problem_type: workflow_improvement
 component: audit_tooling
 severity: medium
@@ -20,7 +20,7 @@ applies_when:
   - "为审计结论建立防回归门禁"
   - "汇报「消费率/覆盖率」类指标"
 related_components:
-  - docs/audits/three-ends-2026-09-20/（extract_routes / extract_calls / compare / schema_audit）
+  - （已移除）原 docs/audits/three-ends-2026-09-20/：extract_routes / extract_calls / compare / schema_audit
   - .github/workflows/three-ends-contract.yml
   - oa4rust/frontend/apps/desktop/src/views/*.vue（rev116 注释踩坑现场）
 ---
@@ -79,6 +79,6 @@ related_components:
 
 ## Related
 
-- 计划：`docs/archived-plans/2026-11-08-002-audit-oa4rust-three-ends-completeness-plan.md`（§〇 方法与可复现性、§6.8 提取器缺陷、§九 rev6/rev11-12/rev116）
+- 计划：`docs/work/oa4rust/plans/2026-11-08-002-audit-oa4rust-three-ends-completeness-plan.md`（§〇 方法与可复现性、§6.8 提取器缺陷、§九 rev6/rev11-12/rev116）
 - 绿地切流判据：`../architecture-patterns/greenfield-cutover-replaceability-criteria.md`
 - 门禁红绿验证思想同 `../best-practices/test-hygiene-ast-triage-and-coverage-traps.md`

@@ -117,5 +117,5 @@ raise DataFormatError(f"无法从 {source_format} 转换到 JSON")
 - 守卫：`augmentor/tests/unit/test_verdict_subject_and_cli_blind_spots_l310.py`（零 parametrize）
 - 判据住一处的名册：`augmentor/tests/unit/test_dataset_text_field_l274.py`
   的 `WIRING_ROSTER` / `BLIND_ROSTER`
-- 同族：`docs/solutions/best-practices/receipt-artifact-alignment-and-swallowed-items.md`、
-  `docs/solutions/testing/ledger-backlog-id-claim-roster.md`
+- 同族：`docs/shared/solutions/best-practices/receipt-artifact-alignment-and-swallowed-items.md`、
+  `docs/shared/solutions/testing/ledger-backlog-id-claim-roster.md`

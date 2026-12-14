@@ -112,5 +112,5 @@ if failures:
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L311 清单行与日志块；A310 / A340 / A360 行的 L311 收口
 - 守卫：`augmentor/tests/unit/test_verdict_and_dependency_cycles_l311.py`（零 parametrize）
-- 同族：`docs/solutions/best-practices/receipt-artifact-alignment-and-swallowed-items.md`、
-  `docs/solutions/best-practices/read-endpoint-artifact-boundary-and-receipt-redaction.md`
+- 同族：`docs/shared/solutions/best-practices/receipt-artifact-alignment-and-swallowed-items.md`、
+  `docs/shared/solutions/testing/read-endpoint-artifact-boundary-and-receipt-redaction.md`

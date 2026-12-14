@@ -28,7 +28,7 @@ docs/work/
 - `archive/` — 归档、废弃、遗留旧文档。
 - `notes/` — 其它过程笔记（兜底）。
 
-当前分布：oa4rust（ROOT 134）；augmentor（ROOT 11）；laiyipao（ROOT 450）；cross（ROOT 66）。
+当前分布：oa4rust（ROOT 134）；augmentor（ROOT 11）；laiyipao（ROOT 450）；cross（ROOT 76）。
 
 laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，不发布；站点首页写明「详细报告仅留在仓库」。
 

@@ -3,7 +3,7 @@ title: "PostgreSQL Uppercase Identifier Trap in SeaORM"
 date: 2026-08-10
 last_refreshed: 2026-08-25
 category: database-issues
-module: oa4rust/crates/orm
+module: oa4rust/backend/crates/orm
 problem_type: database_issue
 component: database
 severity: high
@@ -16,7 +16,7 @@ resolution_type: migration
 tags: [postgresql, seaorm, identifier, case-sensitivity, migration]
 related_components:
   - oa4rust/migrations/011_normalize_schema.sql
-  - oa4rust/crates/orm/src/entity.rs
+  - oa4rust/backend/crates/orm/src/entity.rs
 ---
 
 # PostgreSQL Uppercase Identifier Trap in SeaORM
@@ -113,4 +113,4 @@ orm_entity! {
 - [Nested Tokio Runtime Panic](../integration-issues/nested-tokio-runtime-panic.md)
 - **Migration:** `oa4rust/migrations/011_normalize_schema.sql`
 - **Audit script:** `oa4rust/scripts/audit_uppercase_tables.py`
-- **Plan:** `docs/archived-plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U2)
+- **Plan:** `docs/work/oa4rust/plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U2)

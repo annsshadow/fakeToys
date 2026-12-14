@@ -3,7 +3,7 @@ title: "ActionResult<T> 9-Field Contract Preservation"
 date: 2026-08-10
 last_refreshed: 2026-08-25
 category: architecture-patterns
-module: oa4rust/crates/shared/src/response.rs
+module: oa4rust/backend/crates/shared/src/response.rs
 problem_type: architecture_pattern
 component: authentication
 severity: high
@@ -15,7 +15,7 @@ root_cause: config_error
 resolution_type: code_fix
 tags: [actionresult, frontend-contract, serialization, oa4rust]
 related_components:
-  - oa4rust/crates/shared/src/response.rs
+  - oa4rust/backend/crates/shared/src/response.rs
 applies_when:
   - "Adding new API endpoints to oa4rust"
   - "Migrating data access layers (SQLx → SeaORM)"
@@ -113,7 +113,7 @@ return Err(AppError::BadRequest("name is required".to_string()));
 
 - Every new handler must follow this pattern
 - During ORM migration, verify that the new SeaORM-based handler returns the same JSON shape as the old SQLx handler
-- The behavior comparison test framework serves as an automated safety net for contract drift — currently `oa4rust/tests/behavior_compare.rs` plus a `behavior-compare` CI job (`oa4rust/.github/workflows/ci.yml`); current route inventory is 4,573 `.route(` registrations / 4,155 unique normalized paths (see `docs/audits/2026-11-08-005-final-coverage-sweep.md`, 99.77% coverage as of 2026-08-23)
+- The behavior comparison test framework serves as an automated safety net for contract drift — currently `oa4rust/tests/behavior_compare.rs` plus a `behavior-compare` CI job (`oa4rust/.github/workflows/ci.yml`); current route inventory is 4,573 `.route(` registrations / 4,155 unique normalized paths (see `docs/work/cross/audits/2026-11-08-005-final-coverage-sweep.md`, 99.77% coverage as of 2026-08-23)
 
 ## Prevention
 
@@ -126,5 +126,5 @@ return Err(AppError::BadRequest("name is required".to_string()));
 - [SeaORM Dual-Pool Coexistence](seaorm-dual-pool-coexistence.md)
 - [Input Validation Pattern](../best-practices/input-validation-pattern.md)
 - **Source:** frontend response consumer (`json.data`)
-- **Struct:** `oa4rust/crates/shared/src/response.rs`
-- **Behavior compare:** `oa4rust/tests/behavior_compare.rs` (+ `behavior-compare` job in `oa4rust/.github/workflows/ci.yml`); route inventory 4,573 registrations / 4,155 unique paths per `docs/audits/2026-11-08-005-final-coverage-sweep.md`
+- **Struct:** `oa4rust/backend/crates/shared/src/response.rs`
+- **Behavior compare:** `oa4rust/tests/behavior_compare.rs` (+ `behavior-compare` job in `oa4rust/.github/workflows/ci.yml`); route inventory 4,573 registrations / 4,155 unique paths per `docs/work/cross/audits/2026-11-08-005-final-coverage-sweep.md`
