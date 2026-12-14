@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Router,
     extract::{Json, Path},
     routing::{get, post},
-    Router,
 };
 use base64::Engine;
 use captcha_store::{
-    generate as captcha_generate, verify as captcha_verify, CaptchaError, VerifyResult,
+    CaptchaError, VerifyResult, generate as captcha_generate, verify as captcha_verify,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::error::AppError;
 use shared::response::ActionResult;
 

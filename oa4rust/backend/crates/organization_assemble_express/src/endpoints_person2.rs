@@ -15,16 +15,16 @@
 //! - 所有批量入口 capped(≤100) + normalize_flags 归一化查重。
 
 use axum::{
-    extract::{Extension, Json, Path},
     Json as AxumJson,
+    extract::{Extension, Json, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 use crate::endpoints::{
-    bool_field, capped, named_list, normalize_flags, ok_json, ok_legacy_list, row_to_map,
-    string_field, string_list, PICK_ANY,
+    PICK_ANY, bool_field, capped, named_list, normalize_flags, ok_json, ok_legacy_list, row_to_map,
+    string_field, string_list,
 };
 
 // ── 登录相关（x_org_login_record 提供 lastLoginTime 语义） ───────────────────
@@ -100,8 +100,7 @@ pub async fn person_list_login_after_object(
 const LOGIN_RECENT_IDS_SQL: &str = "SELECT p.id, MAX(lr.login_time) AS last_login \
      FROM x_org_person p JOIN x_org_login_record lr ON lr.person_id = p.id \
      WHERE p.deleted_at IS NULL GROUP BY p.id ORDER BY last_login DESC";
-const LOGIN_RECENT_OBJ_SQL: &str =
-    "SELECT p.id, p.name, p.unit_id, MAX(lr.login_time) AS last_login \
+const LOGIN_RECENT_OBJ_SQL: &str = "SELECT p.id, p.name, p.unit_id, MAX(lr.login_time) AS last_login \
      FROM x_org_person p JOIN x_org_login_record lr ON lr.person_id = p.id \
      WHERE p.deleted_at IS NULL GROUP BY p.id, p.name, p.unit_id ORDER BY last_login DESC";
 
@@ -818,9 +817,9 @@ person_unit_endpoint!(
 // （migrations/033_add_missing_assemble_columns.sql:61）。
 #[cfg(test)]
 mod t171_tests {
+    use axum::Extension;
     use axum::body::Body;
     use axum::http::{Method, Request, StatusCode};
-    use axum::Extension;
     use serde_json::Value;
     use shared::testing::{is_db_available, test_pool, test_session};
     use tower::util::ServiceExt;

@@ -7,8 +7,8 @@
 //! 约定沿用 endpoints.rs 模块注释（无认证、批量≤100、PII 门控不涉及本组）。
 
 use axum::{
-    extract::{Extension, Json, Path},
     Json as AxumJson,
+    extract::{Extension, Json, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -409,8 +409,7 @@ pub async fn unit_list_person_object(
     units_of_persons(pool, body, true).await
 }
 
-const SEED_UNITS_OF_PERSONS_SUP: &str =
-    "SELECT DISTINCT par.id, par.parent_id FROM x_org_unit par \
+const SEED_UNITS_OF_PERSONS_SUP: &str = "SELECT DISTINCT par.id, par.parent_id FROM x_org_unit par \
      WHERE par.deleted_at IS NULL AND par.id IN (\
          SELECT p.unit_id FROM x_org_person p WHERE p.deleted_at IS NULL \
          AND p.unit_id IS NOT NULL AND (p.id = ANY($1) OR p.name = ANY($1)))";

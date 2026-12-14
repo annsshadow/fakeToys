@@ -12,8 +12,8 @@ mod security_gate_tests {
     use shared::error::AppError;
 
     use crate::{
-        component_delete_all, create_component, delete_component, save_component,
-        update_control_config, ComponentRequest,
+        ComponentRequest, component_delete_all, create_component, delete_component, save_component,
+        update_control_config,
     };
 
     fn build_session(person_unique: &str) -> shared::session::Session {

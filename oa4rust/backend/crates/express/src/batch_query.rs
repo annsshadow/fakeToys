@@ -1,14 +1,14 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use deadpool_postgres::Pool;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
 use shared::error::AppError;
-use shared::response::{row_opt_json, ActionResult};
+use shared::response::{ActionResult, row_opt_json};
 
 const ID_COUNT_LIMIT: usize = 100;
 

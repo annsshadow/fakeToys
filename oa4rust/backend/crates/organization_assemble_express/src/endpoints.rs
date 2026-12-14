@@ -12,8 +12,8 @@
 //! - all handlers run real parameterized SQL against existing x_org_* tables
 
 use axum::{
-    extract::{Extension, Json, Path},
     Json as AxumJson,
+    extract::{Extension, Json, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -536,8 +536,7 @@ pub async fn person_list_filter_page_size(
         .map(str::to_string);
 
     let client = shared::db::acquire(&pool).await?;
-    let where_clause =
-        "WHERE deleted_at IS NULL AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%') \
+    let where_clause = "WHERE deleted_at IS NULL AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%') \
          AND ($2::text IS NULL OR unit_id = $2)";
     let total_rows = client
         .query_one(

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::response::{IntoResponse, Response};
-use axum::{extract::Extension, extract::Path, routing::get, Json, Router};
+use axum::{Json, Router, extract::Extension, extract::Path, routing::get};
 use deadpool_postgres::Pool;
 use serde::Serialize;
 use serde_json::Value;
@@ -167,7 +167,7 @@ pub async fn welink_login(
                 return Ok(Json(ActionResult::<WelinkLoginResponse>::error(
                     "user not bound to WeLink",
                 ))
-                .into_response())
+                .into_response());
             }
         };
 

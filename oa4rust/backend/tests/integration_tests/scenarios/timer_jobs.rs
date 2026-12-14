@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use chrono::{NaiveDateTime, Utc};
 use reqwest::{Client, StatusCode};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::time::sleep;
 
 use crate::integration_tests::db::{TestContext, TestPool};

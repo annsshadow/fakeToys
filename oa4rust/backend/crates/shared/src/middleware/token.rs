@@ -3,13 +3,13 @@
 
 use axum::body::Body;
 use axum::extract::State;
-use axum::http::{header, HeaderMap, Method, Request};
+use axum::http::{HeaderMap, Method, Request, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use deadpool_postgres::Pool;
 
 use super::constants::*;
-use super::security::{is_auth_exempt, path_matches, SecurityState};
+use super::security::{SecurityState, is_auth_exempt, path_matches};
 use crate::error::AppError;
 
 pub const SESSION_COOKIE_NAME: &str = "oa4rust_session";

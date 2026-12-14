@@ -8,14 +8,14 @@
 //! 修复: 逐条取属主(sender / person) + require_owner 门 + UPDATE 带属主谓词防 TOCTOU。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use message_assemble_communicate::router;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 fn pg_pool_to(dbname: &str) -> Pool {
@@ -318,5 +318,7 @@ async fn r645_consumed_owner_gate() {
     );
 
     let _ = is_error; // 保留辅助供后续扩展, 当前臂全用状态码判定
-    println!("R645 two consumed endpoints owner gate OK: cross 403, self 200, anon 401, admin 200, source guards passed");
+    println!(
+        "R645 two consumed endpoints owner gate OK: cross 403, self 200, anon 401, admin 200, source guards passed"
+    );
 }

@@ -10,8 +10,8 @@ mod tests {
     use axum::body::Body;
     use axum::extract::Extension;
     use axum::http::{Method, Request, StatusCode};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use tower::ServiceExt;
 
     const A: &str = "r6b4j-a";

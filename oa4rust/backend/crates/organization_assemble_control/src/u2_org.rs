@@ -3,8 +3,8 @@
 
 use super::u2_helpers::*;
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -1650,12 +1650,12 @@ pub async fn departments_tree(pool: Extension<Pool>) -> HandlerResult {
         if parent.is_empty() || parent == self_id {
             continue;
         }
-        if let Some(&p) = index.get(parent.as_str()) {
-            if p != c {
-                let child = nodes[c].clone();
-                if let Some(arr) = nodes[p].get_mut("children").and_then(Value::as_array_mut) {
-                    arr.push(child);
-                }
+        if let Some(&p) = index.get(parent.as_str())
+            && p != c
+        {
+            let child = nodes[c].clone();
+            if let Some(arr) = nodes[p].get_mut("children").and_then(Value::as_array_mut) {
+                arr.push(child);
             }
         }
     }

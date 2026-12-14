@@ -286,8 +286,12 @@ mod security_regression {
             eprintln!("SKIP: no database available");
             return None;
         }
-        std::env::set_var("OA4RUST_GENERAL_RATE_LIMIT", "1000000");
-        std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "1000000");
+        unsafe {
+            std::env::set_var("OA4RUST_GENERAL_RATE_LIMIT", "1000000");
+        }
+        unsafe {
+            std::env::set_var("OA4RUST_AUTH_RATE_LIMIT", "1000000");
+        }
 
         fresh_scratch(SCRATCH_DB).await;
         let pool = pool_to(SCRATCH_DB);
@@ -1679,7 +1683,7 @@ mod security_regression {
                 return CMS_B_IDS
                     .iter()
                     .map(|id| (id.to_string(), Outcome::Integrity(e.clone())))
-                    .collect()
+                    .collect();
             }
         };
         let mut out = Vec::new();

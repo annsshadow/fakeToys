@@ -24,11 +24,11 @@ mod tests {
     }
 
     fn cleanup_env() {
-        env::remove_var("LDAP_ENABLE");
-        env::remove_var("LDAP_URL");
-        env::remove_var("LDAP_BASE_DN");
-        env::remove_var("LDAP_BIND_USER");
-        env::remove_var("LDAP_BIND_PWD");
+        unsafe { env::remove_var("LDAP_ENABLE") };
+        unsafe { env::remove_var("LDAP_URL") };
+        unsafe { env::remove_var("LDAP_BASE_DN") };
+        unsafe { env::remove_var("LDAP_BIND_USER") };
+        unsafe { env::remove_var("LDAP_BIND_PWD") };
     }
 
     #[test]
@@ -42,7 +42,9 @@ mod tests {
     fn test_from_env_enabled_no_url() {
         let _guard = lock_env_blocking();
         cleanup_env();
-        env::set_var("LDAP_ENABLE", "true");
+        unsafe {
+            env::set_var("LDAP_ENABLE", "true");
+        }
         assert!(LdapConfig::from_env().is_none());
     }
 
@@ -50,8 +52,12 @@ mod tests {
     fn test_from_env_enabled_with_url() {
         let _guard = lock_env_blocking();
         cleanup_env();
-        env::set_var("LDAP_ENABLE", "true");
-        env::set_var("LDAP_URL", "ldap://localhost:389");
+        unsafe {
+            env::set_var("LDAP_ENABLE", "true");
+        }
+        unsafe {
+            env::set_var("LDAP_URL", "ldap://localhost:389");
+        }
         let config = LdapConfig::from_env().expect("should have config");
         assert_eq!(config.url, "ldap://localhost:389");
         assert_eq!(config.base_dn, "");
@@ -61,11 +67,21 @@ mod tests {
     fn test_from_env_with_all_vars() {
         let _guard = lock_env_blocking();
         cleanup_env();
-        env::set_var("LDAP_ENABLE", "true");
-        env::set_var("LDAP_URL", "ldap://example.com:389");
-        env::set_var("LDAP_BASE_DN", "dc=example,dc=com");
-        env::set_var("LDAP_BIND_USER", "cn=admin,dc=example,dc=com");
-        env::set_var("LDAP_BIND_PWD", "secret");
+        unsafe {
+            env::set_var("LDAP_ENABLE", "true");
+        }
+        unsafe {
+            env::set_var("LDAP_URL", "ldap://example.com:389");
+        }
+        unsafe {
+            env::set_var("LDAP_BASE_DN", "dc=example,dc=com");
+        }
+        unsafe {
+            env::set_var("LDAP_BIND_USER", "cn=admin,dc=example,dc=com");
+        }
+        unsafe {
+            env::set_var("LDAP_BIND_PWD", "secret");
+        }
         let config = LdapConfig::from_env().expect("should have config");
         assert_eq!(config.url, "ldap://example.com:389");
         assert_eq!(config.base_dn, "dc=example,dc=com");
@@ -103,8 +119,12 @@ mod tests {
     fn test_authenticator_from_env_enabled() {
         let _guard = lock_env_blocking();
         cleanup_env();
-        env::set_var("LDAP_ENABLE", "true");
-        env::set_var("LDAP_URL", "ldap://localhost:389");
+        unsafe {
+            env::set_var("LDAP_ENABLE", "true");
+        }
+        unsafe {
+            env::set_var("LDAP_URL", "ldap://localhost:389");
+        }
         let auth = authenticator_from_env();
         assert!(auth.is_some());
     }
@@ -113,8 +133,12 @@ mod tests {
     async fn test_authenticate_returns_error_without_server() {
         let _guard = lock_env_async().await;
         cleanup_env();
-        env::set_var("LDAP_ENABLE", "true");
-        env::set_var("LDAP_URL", "ldap://localhost:1");
+        unsafe {
+            env::set_var("LDAP_ENABLE", "true");
+        }
+        unsafe {
+            env::set_var("LDAP_URL", "ldap://localhost:1");
+        }
         let config = LdapConfig::from_env().unwrap();
         let auth = LdapAuthenticator::new(config);
         let result = auth.authenticate("testuser", "testpass").await;

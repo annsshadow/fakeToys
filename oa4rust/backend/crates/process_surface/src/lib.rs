@@ -3,22 +3,26 @@
 
 #[allow(dead_code, non_snake_case)]
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
+use shared::AppError;
 use shared::response::ActionResult;
 
 pub mod routes;
 
 pub use routes::process_surface_router;
 
-pub async fn list_ids(pool: Extension<Pool>) -> Json<ActionResult<Value>> {
+pub async fn list_ids(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = match pool.get().await {
         Ok(client) => client,
-        Err(_) => {
-            return Json(ActionResult::legacy_success(Value::Array(vec![]), 0, 0));
+        Err(e) => {
+            return Err(AppError::internal_with_source(
+                concat!(file!(), ":", line!()),
+                e,
+            ));
         }
     };
 
@@ -30,8 +34,11 @@ pub async fn list_ids(pool: Extension<Pool>) -> Json<ActionResult<Value>> {
         .await
     {
         Ok(rows) => rows,
-        Err(_) => {
-            return Json(ActionResult::legacy_success(Value::Array(vec![]), 0, 0));
+        Err(e) => {
+            return Err(AppError::internal_with_source(
+                concat!(file!(), ":", line!()),
+                e,
+            ));
         }
     };
 
@@ -52,7 +59,11 @@ pub async fn list_ids(pool: Extension<Pool>) -> Json<ActionResult<Value>> {
         .collect();
 
     let count = data.len() as i64;
-    Json(ActionResult::legacy_success(Value::Array(data), count, 0))
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 pub async fn get_by_flag(

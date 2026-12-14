@@ -643,8 +643,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "work_id_series_series_activitytoken_activityToken_processing_signal route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "work_id_series_series_activitytoken_activityToken_processing_signal route should be registered"
+            );
         }
     }
 
@@ -1295,8 +1297,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "snap_workcompleted_workCompletedId_type_abandonedworkcompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "snap_workcompleted_workCompletedId_type_abandonedworkcompleted route should be registered"
+            );
         }
     }
 
@@ -1321,8 +1325,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "snap_workcompleted_workCompletedId_type_snapworkcompleted route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "snap_workcompleted_workCompletedId_type_snapworkcompleted route should be registered"
+            );
         }
     }
 

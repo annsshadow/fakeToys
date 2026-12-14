@@ -6,14 +6,14 @@
 //! 修复后: 保留 Session + u2_check_owner 属主门(Forbidden -> 403) + INSERT 写 creator 且 ON CONFLICT 不改属主。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use cms_assemble_control::cms_assemble_control_router;
 use deadpool_postgres::{Manager, Pool};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 fn pg_pool_to(dbname: &str) -> Pool {
@@ -238,5 +238,7 @@ async fn r642_file_upload_owner_gate() {
         "R642 arm5: ON CONFLICT must not set creator"
     );
 
-    println!("R642 five arms OK: cross-user 403+unchanged, owner 200+retained, new 200+creator, anon 401+no-write, source guards passed");
+    println!(
+        "R642 five arms OK: cross-user 403+unchanged, owner 200+retained, new 200+creator, anon 401+no-write, source guards passed"
+    );
 }

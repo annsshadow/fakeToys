@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
-    extract::{Extension, Path},
     Json, Router,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use sea_orm::{
@@ -16,7 +16,7 @@ use shared::{
     error::AppError, middleware::require_owner, response::ActionResult, session::Session,
 };
 
-use crate::{entities, MAX_NAME_LEN, MAX_TEXT_LEN};
+use crate::{MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 #[derive(utoipa::ToSchema, Debug, Deserialize)]
 pub struct InvokeCreateRequest {
     pub name: String,

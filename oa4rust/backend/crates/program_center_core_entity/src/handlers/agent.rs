@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
-    extract::{Extension, Path},
     Json, Router,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use sea_orm::{
@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, middleware::is_admin, response::ActionResult, session::Session};
 
-use crate::{entities, MAX_LONG_TEXT_LEN, MAX_NAME_LEN, MAX_TEXT_LEN};
+use crate::{MAX_LONG_TEXT_LEN, MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 
 #[derive(Debug, Deserialize)]
 pub struct AgentCreateRequest {

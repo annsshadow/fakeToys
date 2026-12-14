@@ -34,7 +34,7 @@ pub mod storage;
 pub mod testing;
 
 pub use crate::error::AppError;
-pub use crud::{crud_create, crud_delete, crud_delete_owned, crud_save, crud_save_owned, CrudSpec};
+pub use crud::{CrudSpec, crud_create, crud_delete, crud_delete_owned, crud_save, crud_save_owned};
 pub use deadpool_postgres::Pool;
 pub use rate_limit::RateLimiter;
 pub use session::SessionManager;
@@ -262,7 +262,7 @@ impl ControlPool for DynControlPool {
 #[cfg(test)]
 mod dyn_control_pool_tests {
     use super::*;
-    use crate::mock_client::{mock_control_pool, MockQueryResult};
+    use crate::mock_client::{MockQueryResult, mock_control_pool};
     use std::sync::Arc;
 
     /// DynControlPool 是给下游 crate 测试注入 mock 池的包装器；本测试在 shared

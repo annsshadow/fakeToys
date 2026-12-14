@@ -6,15 +6,15 @@
 //! Fixed: reuse is_admin_db (403 for non-admin, 200 for admin, 401 for anonymous).
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use general_core_entity::general_core_entity_router;
 use sea_orm::{Database, DatabaseConnection};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 const SCRATCH: &str = "oa_r618a_dict_admin";

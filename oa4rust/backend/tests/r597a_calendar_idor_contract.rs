@@ -6,10 +6,10 @@
 //! 两版归属口径差异据实：SQL 版 createor/target；ORM 版 is_public/createor/admin。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use calendar::calendar_router;
 use calendar_core_entity::calendar_core_entity_router;

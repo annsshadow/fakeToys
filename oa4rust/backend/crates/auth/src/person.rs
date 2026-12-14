@@ -1,12 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::extract::{Extension, Path, Query};
 use axum::Json;
+use axum::extract::{Extension, Path, Query};
 use deadpool_postgres::Pool;
 use serde_json::Value;
-use shared::response::{option_to_json, row_opt_json, ActionResult};
 use shared::AppError;
+use shared::response::{ActionResult, option_to_json, row_opt_json};
 
 pub async fn get(pool: Extension<Pool>, Path(flag): Path<String>) -> Json<ActionResult<Value>> {
     let client = match pool.get().await {

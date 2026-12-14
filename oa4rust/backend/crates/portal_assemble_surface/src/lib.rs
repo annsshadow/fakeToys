@@ -12,9 +12,9 @@
 //! 与裁剪前实现一致；写端点不在本次恢复范围。
 
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     routing::get,
-    Json, Router,
 };
 use deadpool_postgres::Pool;
 use serde_json::{Map, Value};

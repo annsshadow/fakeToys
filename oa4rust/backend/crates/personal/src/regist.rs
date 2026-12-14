@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
@@ -11,7 +11,7 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
-use crate::reset::{is_password_acceptable, ResetCodeStore};
+use crate::reset::{ResetCodeStore, is_password_acceptable};
 
 // ──────────────────────────────────────────────────────────────────────────────
 // regist — 用户注册

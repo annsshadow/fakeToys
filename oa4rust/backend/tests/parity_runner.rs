@@ -30,7 +30,7 @@
 mod integration_tests;
 
 use integration_tests::db::init_test_database;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;

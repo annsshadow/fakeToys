@@ -483,7 +483,9 @@ mod r46_taskcompleted_serialization_tests {
         let helper = helper_block(&src);
         let c = compact(&helper);
         for (field, column) in EXPECTED_FIELDS {
-            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            let pattern = format!(
+                "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))"
+            );
             assert!(
                 c.contains(&pattern),
                 "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
@@ -610,7 +612,9 @@ pub async fn task_filter_attribute_filter(",
         let helper = helper_block(&src);
         let c = compact(&helper);
         for (field, column) in EXPECTED_FIELDS {
-            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            let pattern = format!(
+                "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))"
+            );
             assert!(
                 c.contains(&pattern),
                 "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
@@ -730,7 +734,9 @@ mod r48_read_list_serialization_tests {
         let helper = helper_block(&src);
         let c = compact(&helper);
         for (field, column) in EXPECTED_FIELDS {
-            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            let pattern = format!(
+                "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))"
+            );
             assert!(
                 c.contains(&pattern),
                 "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"
@@ -838,7 +844,9 @@ mod r63_read_id_serialization_tests {
         let helper = helper_block(&src);
         let c = compact(&helper);
         for (field, column) in EXPECTED_FIELDS {
-            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            let pattern = format!(
+                "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))"
+            );
             assert!(
                 c.contains(&pattern),
                 "read_id 映射未序列化真实字段 {field}←{column}（17→3 吞噬回归）"
@@ -951,7 +959,9 @@ mod r79_record_title_serialization_tests {
                 ("createTime", "xcreateTime"),
                 ("updateTime", "xupdateTime"),
             ] {
-                let p = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\"");
+                let p = format!(
+                    "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\""
+                );
                 assert!(c.contains(&p), "{name} 丢失原三字段兼容 {field}←{column}");
             }
             for bogus in ["status", "source", "text", "opinion"] {
@@ -1052,7 +1062,9 @@ mod r53b_worklog_serialization_tests {
         let helper = helper_block(&src);
         let c = compact(&helper);
         for (field, column) in EXPECTED_FIELDS {
-            let pattern = format!("(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))");
+            let pattern = format!(
+                "(\"{field}\".to_string(),Value::String(row.get::<_,Option<String>>(\"{column}\").unwrap_or_default()))"
+            );
             assert!(
                 c.contains(&pattern),
                 "共享映射未序列化真实字段 {field}←{column}（旧三字段吞噬回归）"

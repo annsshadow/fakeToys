@@ -1,12 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{body::Body, http::Request, Router};
+use axum::{Router, body::Body, http::Request};
 use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{
-    middleware::{cors_middleware, security_headers_middleware, trace_middleware, SecurityState},
+    middleware::{SecurityState, cors_middleware, security_headers_middleware, trace_middleware},
     session::SessionManager,
 };
 use std::collections::HashMap;
@@ -1542,7 +1542,7 @@ impl ToolBridge {
             .clone()
             .oneshot(req)
             .await
-            .map_err(|e| McpError::internal(e.to_string()))?;
+            .map_err(|_| McpError::internal("tool dispatch failed"))?;
 
         let status = response.status();
         let bytes = axum::body::to_bytes(response.into_body(), 4096)

@@ -5,8 +5,8 @@ use std::env;
 use std::sync::Arc;
 
 use anyhow::Context as _;
-use axum::response::IntoResponse;
 use axum::Router;
+use axum::response::IntoResponse;
 use mcp_server::tool_bridge::ToolBridge;
 use openapi::ApiDoc;
 use shared::db::create_pool;
@@ -439,10 +439,10 @@ mod spa_cache_tests {
 #[cfg(test)]
 mod mcp_guard_tests {
     use super::apply_mcp_request_guards;
+    use axum::Router;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::routing::{get, post};
-    use axum::Router;
     use std::time::{Duration, Instant};
     use tower::ServiceExt;
 
@@ -540,7 +540,7 @@ mod mcp_guard_tests {
 #[cfg(test)]
 mod docs_router_tests {
     use super::docs_router;
-    use axum::body::{to_bytes, Body};
+    use axum::body::{Body, to_bytes};
     use axum::http::{Request, StatusCode};
     use tower::ServiceExt;
     use utoipa_swagger_ui::{Config, SwaggerUi};

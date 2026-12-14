@@ -6,7 +6,7 @@ use deadpool_postgres::{Client, Pool};
 use serde_json::Value;
 use shared::{
     error::AppError,
-    response::{row_to_json, ActionResult},
+    response::{ActionResult, row_to_json},
 };
 
 pub const MAX_BATCH_IDS: usize = 100;

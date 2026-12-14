@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json, Router,
     extract::{Extension, Path},
     response::Redirect,
-    Json, Router,
 };
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult};
 
 pub mod routes;

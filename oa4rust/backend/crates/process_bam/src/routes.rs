@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{routing::get, Router};
+use axum::{Router, routing::get};
 use deadpool_postgres::Pool;
 
 use crate::{state_organization, state_running, state_summary};

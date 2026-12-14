@@ -425,68 +425,203 @@ mod security_gate_tests {
     fn work_alias_routes() -> Vec<(Method, &'static str)> {
         let v: Vec<(Method, &'static str)> = vec![
             // ← data_work_id_mockdeletetoget
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/mockdeletetoget"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/mockdeletetoget/{id}"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/mockdeletetoget",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/mockdeletetoget/{id}",
+            ),
             // ← data_work_id_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/mockputtopost"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/mockputtopost/{id}"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/mockputtopost",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/mockputtopost/{id}",
+            ),
             // ← data_work_id_path0_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_path3_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_path3_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockdeletetoget
-            (Method::DELETE, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}"),
-            (Method::GET, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockdeletetoget"),
+            (
+                Method::DELETE,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
+            ),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockdeletetoget",
+            ),
             // ← data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}"),
-            (Method::PUT, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}"),
-            (Method::POST, "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
+            ),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
+            ),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost",
+            ),
         ];
         assert_eq!(
             v.len(),
@@ -705,77 +840,185 @@ mod security_gate_tests {
     fn ppc_alias_routes() -> Vec<(Method, &'static str)> {
         let v: Vec<(Method, &'static str)> = vec![
             // ← data_job_job_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/mockputtopost",
+            ),
             // ← data_job_job_path0_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/path7/mockputtopost"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/path7/mockputtopost",
+            ),
             // ← data_workcompleted_id_mockputtopost
-            (Method::GET, "/processplatform/assemble/surface/data/workcompleted/mockputtopost/{id}"),
+            (
+                Method::GET,
+                "/processplatform/assemble/surface/data/workcompleted/mockputtopost/{id}",
+            ),
             // ← data_job_job_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/mockputtopost",
+            ),
             // ← data_job_job_path0_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost",
+            ),
             // ← data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost",
+            ),
             // ← data_workcompleted_id_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost
-            (Method::POST, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost"),
+            (
+                Method::POST,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost",
+            ),
             // ← data_workcompleted_id_path0_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}",
+            ),
             // ← data_workcompleted_id_path0_path1_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
+            ),
             // ← data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost
-            (Method::PUT, "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}"),
+            (
+                Method::PUT,
+                "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
+            ),
         ];
         assert_eq!(
             v.len(),
@@ -1035,28 +1278,314 @@ mod security_gate_tests {
         (&'static str, &'static str),
     );
     const MOCK_ALIAS_ARMS: &[MockAliasArm] = &[
-        ( "draft_id_mockdeletetoget", "pp_c_draft", "xperson", "del", ("POST", "/processplatform/assemble/surface/draft/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/draft/{id}/mockdeletetoget") ),
-        ( "read_id_manage_mockdeletetoget", "pp_c_read", "xperson", "del", ("POST", "/processplatform/assemble/surface/read/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/read/{id}/manage/mockdeletetoget") ),
-        ( "readcompleted_id_manage_mockdeletetoget", "pp_c_readcompleted", "xperson", "del", ("POST", "/processplatform/assemble/surface/readcompleted/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/readcompleted/{id}/manage/mockdeletetoget") ),
-        ( "record_id_manage_mockdeletetoget", "pp_c_record", "", "del", ("POST", "/processplatform/assemble/surface/record/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/record/{id}/manage/mockdeletetoget") ),
-        ( "review_id_application_applicationFlag_manage_mockdeletetoget", "pp_c_review", "xcreatorPerson", "del", ("POST", "/processplatform/assemble/surface/review/application/manage/mockdeletetoget/{id}/{applicationFlag}"), ("GET", "/processplatform/assemble/surface/review/{id}/application/{applicationFlag}/manage/mockdeletetoget") ),
-        ( "serialnumber_id_mockdeletetoget", "pp_c_serialnumber", "xperson", "del", ("POST", "/processplatform/assemble/surface/serialnumber/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/serialnumber/{id}/mockdeletetoget") ),
-        ( "sign_task_taskId_mockdeletetoget", "pp_c_doc_sign", "xperson", "del", ("POST", "/processplatform/assemble/surface/sign/task/mockdeletetoget/{taskId}"), ("GET", "/processplatform/assemble/surface/sign/task/{taskId}/mockdeletetoget") ),
-        ( "sign_id_mockdeletetoget", "pp_c_doc_sign", "xperson", "del", ("POST", "/processplatform/assemble/surface/sign/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/sign/{id}/mockdeletetoget") ),
-        ( "task_id_manage_mockdeletetoget", "pp_c_task", "xperson", "del", ("POST", "/processplatform/assemble/surface/task/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/task/{id}/manage/mockdeletetoget") ),
-        ( "taskcompleted_id_manage_mockdeletetoget", "pp_c_taskcompleted", "xperson", "del", ("POST", "/processplatform/assemble/surface/taskcompleted/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/taskcompleted/{id}/manage/mockdeletetoget") ),
-        ( "work_id_mockdeletetoget", "pp_c_work", "xcreatorPerson", "del", ("POST", "/processplatform/assemble/surface/work/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/work/{id}/mockdeletetoget") ),
-        ( "work_id_relative_manage_mockdeletetoget", "pp_c_work", "xcreatorPerson", "del", ("POST", "/processplatform/assemble/surface/work/relative/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/work/{id}/relative/manage/mockdeletetoget") ),
-        ( "work_id_single_manage_mockdeletetoget", "pp_c_work", "xcreatorPerson", "del", ("POST", "/processplatform/assemble/surface/work/single/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/work/{id}/single/manage/mockdeletetoget") ),
-        ( "workcompleted_id_delete_manage_mockdeletetoget", "pp_c_workcompleted", "xcreatorPerson", "del", ("POST", "/processplatform/assemble/surface/workcompleted/delete/manage/mockdeletetoget/{id}"), ("GET", "/processplatform/assemble/surface/workcompleted/{id}/delete/manage/mockdeletetoget") ),
-        ( "read_id_mockputtopost", "pp_c_read", "xperson", "touch", ("GET", "/processplatform/assemble/surface/read/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/read/{id}/mockputtopost") ),
-        ( "record_id_manage_mockputtopost", "pp_c_record", "", "touch", ("GET", "/processplatform/assemble/surface/record/manage/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/record/{id}/manage/mockputtopost") ),
-        ( "serialnumber_id_mockputtopost", "pp_c_serialnumber", "xperson", "touch", ("GET", "/processplatform/assemble/surface/serialnumber/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/serialnumber/{id}/mockputtopost") ),
-        ( "task_id_mockputtopost", "pp_c_task", "xperson", "touch", ("GET", "/processplatform/assemble/surface/task/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/task/{id}/mockputtopost") ),
-        ( "work_v2_id_reroute_mockputtopost", "pp_c_work", "xcreatorPerson", "touch", ("GET", "/processplatform/assemble/surface/work/v2/reroute/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/work/v2/{id}/reroute/mockputtopost") ),
-        ( "work_v2_id_retract_mockputtopost", "pp_c_work", "xcreatorPerson", "touch", ("GET", "/processplatform/assemble/surface/work/v2/retract/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/work/v2/{id}/retract/mockputtopost") ),
-        ( "work_v2_id_rollback_mockputtopost", "pp_c_work", "xcreatorPerson", "touch", ("GET", "/processplatform/assemble/surface/work/v2/rollback/mockputtopost/{id}"), ("POST", "/processplatform/assemble/surface/work/v2/{id}/rollback/mockputtopost") ),
-        ( "workcompleted_flag_rollback_mockputtopost", "pp_c_workcompleted", "xcreatorPerson", "touch", ("GET", "/processplatform/assemble/surface/workcompleted/rollback/mockputtopost/{flag}"), ("POST", "/processplatform/assemble/surface/workcompleted/{flag}/rollback/mockputtopost") ),
+        (
+            "draft_id_mockdeletetoget",
+            "pp_c_draft",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/draft/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/draft/{id}/mockdeletetoget",
+            ),
+        ),
+        (
+            "read_id_manage_mockdeletetoget",
+            "pp_c_read",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/read/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/read/{id}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "readcompleted_id_manage_mockdeletetoget",
+            "pp_c_readcompleted",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/readcompleted/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/readcompleted/{id}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "record_id_manage_mockdeletetoget",
+            "pp_c_record",
+            "",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/record/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/record/{id}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "review_id_application_applicationFlag_manage_mockdeletetoget",
+            "pp_c_review",
+            "xcreatorPerson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/review/application/manage/mockdeletetoget/{id}/{applicationFlag}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/review/{id}/application/{applicationFlag}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "serialnumber_id_mockdeletetoget",
+            "pp_c_serialnumber",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/serialnumber/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/serialnumber/{id}/mockdeletetoget",
+            ),
+        ),
+        (
+            "sign_task_taskId_mockdeletetoget",
+            "pp_c_doc_sign",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/sign/task/mockdeletetoget/{taskId}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/sign/task/{taskId}/mockdeletetoget",
+            ),
+        ),
+        (
+            "sign_id_mockdeletetoget",
+            "pp_c_doc_sign",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/sign/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/sign/{id}/mockdeletetoget",
+            ),
+        ),
+        (
+            "task_id_manage_mockdeletetoget",
+            "pp_c_task",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/task/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/task/{id}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "taskcompleted_id_manage_mockdeletetoget",
+            "pp_c_taskcompleted",
+            "xperson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/taskcompleted/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/taskcompleted/{id}/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "work_id_mockdeletetoget",
+            "pp_c_work",
+            "xcreatorPerson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/{id}/mockdeletetoget",
+            ),
+        ),
+        (
+            "work_id_relative_manage_mockdeletetoget",
+            "pp_c_work",
+            "xcreatorPerson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/relative/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/{id}/relative/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "work_id_single_manage_mockdeletetoget",
+            "pp_c_work",
+            "xcreatorPerson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/single/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/{id}/single/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "workcompleted_id_delete_manage_mockdeletetoget",
+            "pp_c_workcompleted",
+            "xcreatorPerson",
+            "del",
+            (
+                "POST",
+                "/processplatform/assemble/surface/workcompleted/delete/manage/mockdeletetoget/{id}",
+            ),
+            (
+                "GET",
+                "/processplatform/assemble/surface/workcompleted/{id}/delete/manage/mockdeletetoget",
+            ),
+        ),
+        (
+            "read_id_mockputtopost",
+            "pp_c_read",
+            "xperson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/read/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/read/{id}/mockputtopost",
+            ),
+        ),
+        (
+            "record_id_manage_mockputtopost",
+            "pp_c_record",
+            "",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/record/manage/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/record/{id}/manage/mockputtopost",
+            ),
+        ),
+        (
+            "serialnumber_id_mockputtopost",
+            "pp_c_serialnumber",
+            "xperson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/serialnumber/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/serialnumber/{id}/mockputtopost",
+            ),
+        ),
+        (
+            "task_id_mockputtopost",
+            "pp_c_task",
+            "xperson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/task/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/task/{id}/mockputtopost",
+            ),
+        ),
+        (
+            "work_v2_id_reroute_mockputtopost",
+            "pp_c_work",
+            "xcreatorPerson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/v2/reroute/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/v2/{id}/reroute/mockputtopost",
+            ),
+        ),
+        (
+            "work_v2_id_retract_mockputtopost",
+            "pp_c_work",
+            "xcreatorPerson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/v2/retract/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/v2/{id}/retract/mockputtopost",
+            ),
+        ),
+        (
+            "work_v2_id_rollback_mockputtopost",
+            "pp_c_work",
+            "xcreatorPerson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/work/v2/rollback/mockputtopost/{id}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/work/v2/{id}/rollback/mockputtopost",
+            ),
+        ),
+        (
+            "workcompleted_flag_rollback_mockputtopost",
+            "pp_c_workcompleted",
+            "xcreatorPerson",
+            "touch",
+            (
+                "GET",
+                "/processplatform/assemble/surface/workcompleted/rollback/mockputtopost/{flag}",
+            ),
+            (
+                "POST",
+                "/processplatform/assemble/surface/workcompleted/{flag}/rollback/mockputtopost",
+            ),
+        ),
     ];
 
     fn mock_uri_at(xid: &str, tpl: &str) -> String {

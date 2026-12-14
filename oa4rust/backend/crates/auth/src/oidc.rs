@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Router,
     extract::{Extension, Query},
     response::{Redirect, Response},
     routing::get,
-    Router,
 };
 use deadpool_postgres::Pool;
-use ring::signature::{RsaPublicKeyComponents, RSA_PKCS1_2048_8192_SHA256};
+use ring::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{error::AppError, response::row_to_json, session::SessionManager};
@@ -343,24 +343,28 @@ mod tests {
 
     #[test]
     fn test_oidc_verify_id_token_wrong_issuer_rejected() {
-        assert!(verify_id_token_with_jwks(
-            VALID_TOKEN,
-            &test_jwks(),
-            "https://evil-idp.example.com",
-            "test-client-id",
-        )
-        .is_err());
+        assert!(
+            verify_id_token_with_jwks(
+                VALID_TOKEN,
+                &test_jwks(),
+                "https://evil-idp.example.com",
+                "test-client-id",
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn test_oidc_verify_id_token_expired_rejected() {
-        assert!(verify_id_token_with_jwks(
-            EXPIRED_TOKEN,
-            &test_jwks(),
-            "https://idp.test.example.com",
-            "test-client-id",
-        )
-        .is_err());
+        assert!(
+            verify_id_token_with_jwks(
+                EXPIRED_TOKEN,
+                &test_jwks(),
+                "https://idp.test.example.com",
+                "test-client-id",
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -369,13 +373,15 @@ mod tests {
         tampered.pop();
         tampered.push('A');
 
-        assert!(verify_id_token_with_jwks(
-            &tampered,
-            &test_jwks(),
-            "https://idp.test.example.com",
-            "test-client-id",
-        )
-        .is_err());
+        assert!(
+            verify_id_token_with_jwks(
+                &tampered,
+                &test_jwks(),
+                "https://idp.test.example.com",
+                "test-client-id",
+            )
+            .is_err()
+        );
     }
 
     #[tokio::test]

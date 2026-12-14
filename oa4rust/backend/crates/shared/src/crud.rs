@@ -501,9 +501,11 @@ mod batch_insert_tests {
             .unwrap()
             .get::<_, i64>(0);
         assert_eq!(n, 0, "硬删必须物理移除");
-        assert!(!crud_delete(&pool, &COV_SPEC_HARD, "cov-nope")
-            .await
-            .unwrap());
+        assert!(
+            !crud_delete(&pool, &COV_SPEC_HARD, "cov-nope")
+                .await
+                .unwrap()
+        );
         cov_teardown().await;
     }
 
@@ -567,16 +569,18 @@ mod batch_insert_tests {
         };
         let session = cov_session("cov-owner");
         // 行不存在：保 not-found 语义（Ok(false)），即使请求者是陌生人也不报 Forbidden
-        assert!(!crud_save_owned(
-            &pool,
-            &COV_SPEC_SOFT,
-            "cov-missing",
-            &serde_json::json!({ "name": "x" }),
-            "owner_id",
-            &session,
-        )
-        .await
-        .unwrap());
+        assert!(
+            !crud_save_owned(
+                &pool,
+                &COV_SPEC_SOFT,
+                "cov-missing",
+                &serde_json::json!({ "name": "x" }),
+                "owner_id",
+                &session,
+            )
+            .await
+            .unwrap()
+        );
         assert!(
             !crud_delete_owned(&pool, &COV_SPEC_SOFT, "cov-missing", "owner_id", &session,)
                 .await

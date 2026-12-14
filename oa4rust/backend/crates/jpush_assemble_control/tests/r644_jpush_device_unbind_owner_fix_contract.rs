@@ -8,10 +8,10 @@
 //! UPDATE 保留 deleted_at IS NULL 防 TOCTOU。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use jpush_assemble_control::jpush_assemble_control_router;
@@ -194,5 +194,7 @@ async fn r644_device_unbind_owner_gate() {
         "UPDATE must keep deleted_at IS NULL guard"
     );
 
-    println!("R644 five arms OK: cross 403, self 200, anon 401, not-found error, admin 200, source guard passed");
+    println!(
+        "R644 five arms OK: cross 403, self 200, anon 401, not-found error, admin 200, source guard passed"
+    );
 }

@@ -11,8 +11,8 @@
 #[cfg(test)]
 mod tests {
     use axum::extract::{Extension, Path};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use shared::error::AppError;
 
     const A: &str = "r6a2-a";
@@ -369,11 +369,7 @@ mod tests {
                 &pool,
                 "INSERT INTO x_cms_script (id, app_id, name, unique_name, script_content, creator) \
                  VALUES ($1, 'r6a2-app', 'r6a2-name', 'r6a2-unique', $2, $3)",
-                vec![
-                    id.to_string(),
-                    content.to_string(),
-                    creator.to_string(),
-                ],
+                vec![id.to_string(), content.to_string(), creator.to_string()],
             )
             .await;
         }

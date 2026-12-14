@@ -95,53 +95,27 @@ macro_rules! parity_test {
                 .expect("oneshot dispatch");
 
             // Check route exists
-            if response.status() == axum::http::StatusCode::NOT_FOUND {
-                panic!("parity: route missing on {}::{} → {} ({}) handler={}",
-                    stringify!($crate_name), stringify!($router_fn), $route,
-                    stringify!($method), stringify!($handler));
-            }
+            $crate::assert_route_exists(
+                response.status(),
+                concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route,
+                    " (", stringify!($method), ") handler=", stringify!($handler)),
+            );
 
             // Behavior contract validation
             match $behavior {
                 "login_returns_token" => {
-                    assert!(response.status().is_success() || response.status().is_client_error(),
-                        "login handler should return 2xx or 4xx, got {}",
-                        response.status());
+                    let status = response.status();
                     let body = axum::body::to_bytes(response.into_body(), usize::MAX)
                         .await
                         .expect("read response body");
-                    let json: serde_json::Value =
-                        serde_json::from_slice(&body).expect("parse JSON");
-                    assert!(
-                        json.get("data").is_some(),
-                        "login response should have data field, got: {}",
-                        json
-                    );
+                    $crate::assert_login_returns_token(status, &body);
                 }
                 "list_returns_array" => {
-                    assert_eq!(response.status(), axum::http::StatusCode::OK,
-                        "list handler should return 200, got {}",
-                        response.status());
+                    let status = response.status();
                     let body = axum::body::to_bytes(response.into_body(), usize::MAX)
                         .await
                         .expect("read response body");
-                    let json: serde_json::Value =
-                        serde_json::from_slice(&body).expect("parse JSON");
-                    assert!(
-                        json.get("data").is_some(),
-                        "list response should have data field, got: {}",
-                        json
-                    );
-                    let data = &json["data"];
-                    if data.is_object() {
-                        if let Some(nested) = data.get("data") {
-                            assert!(nested.is_array() || nested.is_object(),
-                                "list nested data should be array or object, got: {}", nested);
-                        }
-                    } else {
-                        assert!(data.is_array() || data.is_object(),
-                            "list data should be array or object, got: {}", data);
-                    }
+                    $crate::assert_list_returns_array(status, &body);
                 }
                 "route_exists" => {}
                 _ => {}
@@ -221,15 +195,10 @@ macro_rules! parity_test {
                 )
                 .await
                 .expect("oneshot dispatch");
-            assert_ne!(
+            $crate::assert_route_exists(
                 response.status(),
-                axum::http::StatusCode::NOT_FOUND,
-                "parity: route missing on {}::{} → {} ({}) handler={}",
-                stringify!($crate_name),
-                stringify!($router_fn),
-                $route,
-                stringify!($method),
-                stringify!($handler),
+                concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route,
+                    " (", stringify!($method), ") handler=", stringify!($handler)),
             );
         }
     };
@@ -279,6 +248,67 @@ macro_rules! parity_test {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
+// Behavior assertion helpers (C1 最小切片：可独立验证「改坏变红」)
+// ──────────────────────────────────────────────────────────────────────────────
+
+/// `route_exists` 行为断言：响应不得为 404。
+///
+/// 提取为独立函数使「路由改坏（返回 404）→ panic 变红」可被单测复现。
+pub fn assert_route_exists(status: axum::http::StatusCode, context: &str) {
+    assert_ne!(
+        status,
+        axum::http::StatusCode::NOT_FOUND,
+        "parity: route missing on {}",
+        context
+    );
+}
+
+/// `login_returns_token` 行为断言：状态码 2xx/4xx 且响应体含 `data` 字段。
+///
+/// 提取为独立函数使「故意改坏响应体 → panic 变红」可被单测直接复现
+/// （见 `behavior_assertion_tests`）：无需起 DB、无需编译整个 router。
+pub fn assert_login_returns_token(status: axum::http::StatusCode, body: &[u8]) {
+    assert!(
+        status.is_success() || status.is_client_error(),
+        "login handler should return 2xx or 4xx, got {}",
+        status
+    );
+    let json: serde_json::Value = serde_json::from_slice(body).expect("parse JSON");
+    assert!(
+        json.get("data").is_some(),
+        "login response should have data field, got: {}",
+        json
+    );
+}
+
+/// `list_returns_array` 行为断言（C1 加严）：状态码 200 且 `data` 是
+/// 「裸数组」或「`{ total, list: [...] }`」；任意其它 object 一律 panic。
+///
+/// 旧实现 `array 或 object 都放行`，改坏 handler 返回体也不会变红；
+/// 现在任意非列表 object 都会被拒，断言具备可失败性。
+pub fn assert_list_returns_array(status: axum::http::StatusCode, body: &[u8]) {
+    assert_eq!(
+        status,
+        axum::http::StatusCode::OK,
+        "list handler should return 200, got {}",
+        status
+    );
+    let json: serde_json::Value = serde_json::from_slice(body).expect("parse JSON");
+    let data = json
+        .get("data")
+        .expect("list response should have data field");
+    let is_list = data.is_array()
+        || (data.is_object()
+            && data.get("total").is_some()
+            && data.get("list").is_some_and(|v| v.is_array()));
+    assert!(
+        is_list,
+        "list data must be an array or {{ total, list: [...] }}, got: {}",
+        data
+    );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
 // Auto-generated test runner
 // ──────────────────────────────────────────────────────────────────────────────
 //
@@ -313,6 +343,9 @@ mod behavior_tests {
         "/src/behavior_tests.rs"
     ));
 }
+
+#[cfg(test)]
+mod behavior_specs;
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Parity report types (used by tests/parity_runner.rs)
@@ -392,4 +425,77 @@ mod macro_self_test {
         behavior: "route_exists",
         router_args: (shared::testing::test_pool()),
     );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 「故意改坏 → 变红」可复现变异证明（C1 最小切片，45 条行为共享 3 类断言）
+// ──────────────────────────────────────────────────────────────────────────────
+//
+// behavior_specs.rs 的 45 条行为只用到 3 类断言：route_exists(18)、
+// list_returns_array(26)、login_returns_token(1)。其中 route_exists 的断言是
+// 「非 404」，由宏内 :98-102 直接实现；另两类委托给上面的独立函数。下面每个
+// should_panic 用例即一条「改坏 handler 返回体」的变异记录：喂入被改坏的
+// 输入 → 断言 panic（测试变红）。45 条逐条清单见
+// `docs/work/cross/research/.../03-oa4rust-opportunities.md` 的 C1 试点表，
+// 每条按其 behavior 分类复用对应的一条变异（同构，无需 45 份重复代码）。
+
+#[cfg(test)]
+mod behavior_assertion_tests {
+    use super::*;
+
+    // 变异 R1：route 被改坏（返回 404）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "parity: route missing on")]
+    fn mutation_route_missing_turns_red() {
+        assert_route_exists(axum::http::StatusCode::NOT_FOUND, "crate::router → /x");
+    }
+
+    // 变异 L1：list handler 返回 503（模拟池/SQL 失败）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "list handler should return 200")]
+    fn mutation_list_wrong_status_turns_red() {
+        assert_list_returns_array(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            br#"{"data":[]}"#,
+        );
+    }
+
+    // 变异 L2：list handler 返回体 data 是任意 object（旧实现会误放行）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "list data must be an array")]
+    fn mutation_list_arbitrary_object_turns_red() {
+        assert_list_returns_array(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"message":"handler changed to object"}}"#,
+        );
+    }
+
+    // 变异 L3：list handler 返回 {total, list} 但 list 非数组 → 必须变红。
+    #[test]
+    #[should_panic(expected = "list data must be an array")]
+    fn mutation_list_bad_shape_turns_red() {
+        assert_list_returns_array(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"total":3,"list":"not-an-array"}}"#,
+        );
+    }
+
+    // 变异 T1：login handler 响应体删掉 data 字段 → 必须变红。
+    #[test]
+    #[should_panic(expected = "login response should have data field")]
+    fn mutation_login_missing_data_turns_red() {
+        assert_login_returns_token(axum::http::StatusCode::OK, br#"{"token":"x"}"#);
+    }
+
+    // 反向证明（非变异）：合法响应不被误杀，说明断言只拒绝「改坏」。
+    #[test]
+    fn list_valid_shapes_stay_green() {
+        assert_route_exists(axum::http::StatusCode::OK, "crate::router → /x");
+        assert_list_returns_array(axum::http::StatusCode::OK, br#"{"data":[]}"#);
+        assert_list_returns_array(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"total":2,"list":[1,2]}}"#,
+        );
+        assert_login_returns_token(axum::http::StatusCode::OK, br#"{"data":{"token":"ok"}}"#);
+    }
 }

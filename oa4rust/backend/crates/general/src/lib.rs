@@ -3,7 +3,7 @@
 
 mod routes;
 
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};

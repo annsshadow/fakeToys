@@ -4,7 +4,7 @@
 //! R610a：message 已读标记两端点身份盲 IDOR 写回归。
 //! 真父版 alice 凭 bob 裸 xid 翻 xconsumed=true；修复版按 xconsumer 归属门 403。
 
-use axum::{body::Body, extract::Extension, http::Request, Router};
+use axum::{Router, body::Body, extract::Extension, http::Request};
 use deadpool_postgres::{Manager, Pool};
 use message::routes::router;
 use serde_json::Value;

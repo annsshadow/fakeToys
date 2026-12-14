@@ -3,7 +3,7 @@
 
 use std::env;
 
-use anyhow::{bail, Context};
+use anyhow::{Context, bail};
 use url::Url;
 
 pub const DEFAULT_SESSION_TTL_SECONDS: u64 = 7200;
@@ -117,18 +117,24 @@ mod tests {
         fn capture() -> Self {
             let saved = KEYS.iter().map(|k| (*k, std::env::var(k).ok())).collect();
             for k in KEYS {
-                std::env::remove_var(k);
+                unsafe {
+                    std::env::remove_var(k);
+                }
             }
             Self { saved }
         }
 
         fn set(&self, key: &str, value: &str) {
-            std::env::set_var(key, value);
+            unsafe {
+                std::env::set_var(key, value);
+            }
         }
 
         fn clear_all(&self) {
             for k in KEYS {
-                std::env::remove_var(k);
+                unsafe {
+                    std::env::remove_var(k);
+                }
             }
         }
     }
@@ -137,8 +143,8 @@ mod tests {
         fn drop(&mut self) {
             for (key, value) in &self.saved {
                 match value {
-                    Some(v) => std::env::set_var(key, v),
-                    None => std::env::remove_var(key),
+                    Some(v) => unsafe { std::env::set_var(key, v) },
+                    None => unsafe { std::env::remove_var(key) },
                 }
             }
         }

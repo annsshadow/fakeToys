@@ -64,10 +64,12 @@ fn form_definition_rejects_malformed_or_wrong_module_list() {
     assert!(crate::FormDefinition::parse(json!("{not-json")).is_err());
     assert!(crate::FormDefinition::parse(json!([])).is_err());
     assert!(crate::FormDefinition::parse(json!({"moduleList": []})).is_err());
-    assert!(crate::FormDefinition::parse(json!({
-        "pcData": {"json": {"moduleList": []}}
-    }))
-    .is_err());
+    assert!(
+        crate::FormDefinition::parse(json!({
+            "pcData": {"json": {"moduleList": []}}
+        }))
+        .is_err()
+    );
 }
 
 #[tokio::test]
