@@ -5,8 +5,9 @@ use std::env;
 use std::sync::Arc;
 
 use anyhow::{Context as _, Result};
+use mcp_server::runtime_guard::{require_database_url, validate_bind_security};
 use mcp_server::tool_bridge::{ToolBridge, run_stdio};
-use shared::db::create_pool;
+use shared::db::create_pool_with_url;
 use shared::session::SessionManager;
 use tokio::net::TcpListener;
 
@@ -21,12 +22,21 @@ async fn main() -> anyhow::Result<()> {
 
     dotenvy::dotenv().ok();
 
-    // Always create a real pool so internal tool calls can hit the database.
-    // Falls back to a mock pool when DATABASE_URL is not set (e.g., stdio-only
-    // discovery scenarios).
-    let pool = match create_pool().await {
-        Ok(p) => p,
-        Err(_) => shared::testing::mock_pool(),
+    // C2 — mock database fallback disabled: a missing DATABASE_URL is a hard
+    // failure, not a silent in-memory mock (the MCP bridge routes can write).
+    // OA4RUST_ALLOW_MOCK_DB=1 is the explicit local-test escape hatch.
+    let explicit_mock = std::env::var("OA4RUST_ALLOW_MOCK_DB").as_deref() == Ok("1");
+    let pool = if explicit_mock {
+        shared::testing::mock_pool()
+    } else {
+        let database_url = match require_database_url(std::env::var("DATABASE_URL").ok().as_deref())
+        {
+            Ok(url) => url.to_string(),
+            Err(msg) => return Err(anyhow::anyhow!(msg)),
+        };
+        create_pool_with_url(database_url)
+            .await
+            .with_context(|| "failed to create database pool")?
     };
 
     let session_manager = SessionManager::with_pool(pool.clone());
@@ -41,12 +51,10 @@ async fn main() -> anyhow::Result<()> {
             let bind_addr =
                 std::env::var("MCP_BIND_ADDR").unwrap_or_else(|_| "127.0.0.1".to_string());
             let api_key = std::env::var("MCP_API_KEY").ok();
-            if api_key.is_none() && !matches!(bind_addr.as_str(), "127.0.0.1" | "localhost" | "::1")
-            {
-                tracing::warn!(
-                    "MCP server binds to non-loopback address {bind_addr} without MCP_API_KEY: \
-                     tool calls are UNAUTHENTICATED. Set MCP_API_KEY to require an X-API-Key header."
-                );
+            if let Err(msg) = validate_bind_security(&bind_addr, api_key.as_deref()) {
+                // warn→fail: an unauthenticated non-loopback MCP server would
+                // expose DB-capable tools, so refuse to start instead.
+                return Err(anyhow::anyhow!(msg));
             }
             let listen_port = port.unwrap_or(3001);
             let listener = TcpListener::bind(format!("{bind_addr}:{listen_port}"))

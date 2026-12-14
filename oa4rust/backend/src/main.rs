@@ -201,6 +201,18 @@ async fn main() -> anyhow::Result<()> {
 
     // 监听地址默认 0.0.0.0:3000；OA4RUST_BIND_ADDR 供部署与重启回归使用。
     let bind_addr = env::var("OA4RUST_BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
+    // C2 硬失败门禁：仅当 --http 把 DB 直通的 MCP 子应用挂上来时生效。
+    // 绑定非回环且未配置 MCP_API_KEY（/mcp 子应用的 header 门禁）时拒绝启动，
+    // 将原 warn 升级为 fail；默认（不带 --http）的主服务有完整 session 鉴权，
+    // 不受此门禁影响。
+    if http_flag {
+        if let Err(msg) = mcp_server::runtime_guard::validate_bind_security(
+            &bind_addr,
+            env::var("MCP_API_KEY").ok().as_deref(),
+        ) {
+            return Err(anyhow::anyhow!(msg));
+        }
+    }
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;
     tracing::info!("listening on {}", listener.local_addr()?);
     // 优雅停机：SIGINT/SIGTERM 后停止接新连接，等在途请求跑完（最多 10s）。

@@ -139,9 +139,9 @@ describe('main.ts executable verification', () => {
       expect(mainSource).toContain('render: () => h(')
     })
 
-    test('Wraps app with NConfigProvider', () => {
-      expect(mainSource).toContain('NConfigProvider')
-      expect(mainSource).toContain('h(NConfigProvider, null')
+    test('Renders RouterView directly without a Naive UI provider', () => {
+      expect(mainSource).not.toContain('NConfigProvider')
+      expect(mainSource).toContain('createApp({ render: () => h(RouterView) })')
     })
 
     test('Mounts to #o2-app-root', () => {
@@ -212,8 +212,8 @@ describe('main.ts executable verification', () => {
       expect(mainSource).toContain("import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'")
     })
 
-    test('Imports Naive UI', () => {
-      expect(mainSource).toContain("import { NConfigProvider } from 'naive-ui'")
+    test('Does not import Naive UI (design system converges to o2-design.css)', () => {
+      expect(mainSource).not.toContain("from 'naive-ui'")
     })
 
     test('Imports OA4Rust SDK', () => {

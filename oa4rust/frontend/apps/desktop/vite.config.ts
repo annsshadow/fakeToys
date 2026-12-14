@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { resolve } from 'node:path'
-import UnoCSS from '@unocss/vite'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
@@ -11,7 +10,7 @@ export default defineConfig({
   // 测试服与其它项目统一挂在 testmall 域名的子路径下（/oa4rust/）。
   // 产物内所有静态资源、favicon、manifest 均自动加此前缀。
   base: '/oa4rust/',
-  plugins: [vue(), UnoCSS(), tailwindcss()],
+  plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
       // 用 import.meta.dirname 而非 __dirname：Vite 的 configLoader 'native'（未来默认）
@@ -66,7 +65,6 @@ export default defineConfig({
           if (!id.includes('/node_modules/')) return undefined
           const groups: Record<string, string[]> = {
             vue: ['vue', 'vue-router', 'pinia'],
-            naive: ['naive-ui'],
             query: ['@tanstack/vue-query'],
             echarts: ['echarts'],
             codemirror: [
@@ -88,6 +86,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia', '@tanstack/vue-query', 'naive-ui'],
+    include: ['vue', 'vue-router', 'pinia', '@tanstack/vue-query'],
   },
 })

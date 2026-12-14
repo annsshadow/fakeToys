@@ -1,3 +1,8 @@
+/*
+ * 桌面端唯一令牌源（C9 四层收敛）。
+ * 层级：tokens（@theme/:root）→ primitives（@layer base）→ components（下方共享组件规则）。
+ * 桌面端不再使用 Naive UI / UnoCSS；Tailwind 插件仅用于编译 @import + @theme 令牌。
+ */
 @import "tailwindcss";
 
 @theme {

@@ -79,7 +79,7 @@ pub struct ToolCallParams {
 // ──────────────────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum HttpMethod {
+pub(crate) enum HttpMethod {
     Get,
     Post,
     Put,
@@ -109,12 +109,20 @@ impl HttpMethod {
 
 #[derive(Debug, Clone, Copy)]
 pub struct RouteDef {
-    tool_name: &'static str,
-    method: HttpMethod,
-    path: &'static str,
+    pub(crate) tool_name: &'static str,
+    pub(crate) method: HttpMethod,
+    pub(crate) path: &'static str,
     description: &'static str,
     path_params: &'static [&'static str],
     body_params: &'static [&'static str],
+}
+
+impl RouteDef {
+    /// Method as an uppercase string — used by the C2 catalog cross-check.
+    #[allow(dead_code)]
+    pub(crate) fn method_as_str(self) -> &'static str {
+        self.method.as_str()
+    }
 }
 
 macro_rules! register_tool {
@@ -1395,10 +1403,21 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .layer(axum::Extension(session_manager))
 }
 
-fn all_route_defs() -> Vec<RouteDef> {
+/// Unfiltered registry (authoritative source for the catalog cross-check).
+pub(crate) fn all_route_defs_for_test() -> Vec<RouteDef> {
     let mut all = ROUTE_DEFS.to_vec();
     all.extend_from_slice(GENERATED_ROUTE_DEFS);
     all
+}
+
+/// C2 — the MCP-visible surface is the curated allow-list, not the full HTTP
+/// route set.  The internal router still serves every route ("未误伤端点");
+/// only tool discovery/dispatch is converged.
+fn all_route_defs() -> Vec<RouteDef> {
+    all_route_defs_for_test()
+        .into_iter()
+        .filter(|r| crate::tool_catalog::is_curated(r.tool_name))
+        .collect()
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

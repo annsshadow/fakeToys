@@ -3,7 +3,6 @@
 
 import { api, createThemeProvider, setWebSocketBase, useSession } from '@oa4rust/sdk'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { NConfigProvider } from 'naive-ui'
 import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
@@ -289,7 +288,7 @@ const queryClient = new QueryClient({
 const themeProvider = createThemeProvider()
 themeProvider.init()
 
-const app = createApp({ render: () => h(NConfigProvider, null, { default: () => h(RouterView) }) })
+const app = createApp({ render: () => h(RouterView) })
 // 全局兜底：未捕获渲染/Promise 错误进 console 与用户可见 toast，不静默吞。
 // 3s 节流防连环错误触发 toast 风暴。
 let lastUnhandledToast = 0
