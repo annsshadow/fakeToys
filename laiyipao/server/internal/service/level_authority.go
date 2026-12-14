@@ -1,0 +1,243 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/laiyipao/server/internal/domain"
+	"github.com/laiyipao/server/internal/store"
+)
+
+// D1（2026-12-15 产品拍板 (a) 表权威）：玩家的关卡内容来自 levels / level_waves 表，
+// 不再来自纯生成器。生成器只负责首次播种与「重新生成」；一旦运营改表，玩家侧必须读到。
+//
+// 假设（PRD Outstanding Questions，无新指令时取最小实现）：
+//   - 读库策略 = 进程内缓存 + 写后失效（不是每请求查库），因为 /config 是最热端点；
+//   - 失效 = 后台关卡写 / 重新生成成功后显式 InvalidatePlayerLevels，
+//     并加 30 秒 TTL 兜底多实例部署下的写后短暂不一致；
+//   - error 语义 = LoadGameConfig 保持不返回 error：缓存有效就用缓存（含陈旧缓存），
+//     冷启动且读库失败才退回生成器；失败原因记在最近一次错误里供管理端观测，
+//     绝不把错误转成 500 或空配置。
+//   - 元素上限 / 护甲 / 最大反应层 / 理论满分等派生字段仍由生成器按关号计算，
+//     因为表里没有这些列，且它们不随运营调参变化。
+
+const playerAuthorityTable = "table"
+const tableAuthorityAppliedToPlayers = true
+
+type generatedLevelRow struct {
+	domain.GeneratedLevel
+	UpdatedAt time.Time
+}
+
+type waveRow struct {
+	WaveIndex int
+	Spawns    []byte
+}
+
+type levelTableSource interface {
+	load(ctx context.Context) ([]generatedLevelRow, error)
+	loadWaves(ctx context.Context, id int) ([]waveRow, error)
+	invalidate()
+}
+
+type dbLevelTableSource struct {
+	pool *store.Pool
+}
+
+func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, chapter, name, seed, base_hp, wave_count, difficulty, energy_cost,
+		       star_targets, terrain_config, is_boss, updated_at
+		  FROM levels ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("load levels: %w", err)
+	}
+	defer rows.Close()
+	var out []generatedLevelRow
+	for rows.Next() {
+		var (
+			gl       domain.GeneratedLevel
+			starRaw  []byte
+			terrain  []byte
+			updated  time.Time
+		)
+		if err := rows.Scan(&gl.ID, &gl.Chapter, &gl.Name, &gl.Seed, &gl.BaseHP,
+			&gl.WaveCount, &gl.Difficulty, &gl.EnergyCost, &starRaw, &terrain,
+			&gl.IsBoss, &updated); err != nil {
+			return nil, fmt.Errorf("scan level: %w", err)
+		}
+		if err := json.Unmarshal(starRaw, &gl.StarTargets); err != nil {
+			return nil, fmt.Errorf("level %d star_targets: %w", gl.ID, err)
+		}
+		if err := json.Unmarshal(terrain, &gl.Terrain); err != nil {
+			return nil, fmt.Errorf("level %d terrain_config: %w", gl.ID, err)
+		}
+		out = append(out, generatedLevelRow{GeneratedLevel: gl, UpdatedAt: updated})
+	}
+	return out, rows.Err()
+}
+
+func (s *dbLevelTableSource) loadWaves(ctx context.Context, id int) ([]waveRow, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT wave_index, spawns FROM level_waves WHERE level_id=$1 ORDER BY wave_index`, id)
+	if err != nil {
+		return nil, fmt.Errorf("load level %d waves: %w", id, err)
+	}
+	defer rows.Close()
+	var out []waveRow
+	for rows.Next() {
+		var wr waveRow
+		if err := rows.Scan(&wr.WaveIndex, &wr.Spawns); err != nil {
+			return nil, fmt.Errorf("scan level %d wave: %w", id, err)
+		}
+		out = append(out, wr)
+	}
+	return out, rows.Err()
+}
+
+func (*dbLevelTableSource) invalidate() {}
+
+type playerLevelSnapshot struct {
+	levels []domain.GeneratedLevel
+	waves  map[int][]domain.Wave
+}
+
+type levelAuthorityCache struct {
+	mu       sync.RWMutex
+	source   levelTableSource
+	ttl      time.Duration
+	loadedAt time.Time
+	snapshot playerLevelSnapshot
+	lastErr  error
+}
+
+func newLevelAuthorityCache(source levelTableSource) *levelAuthorityCache {
+	return &levelAuthorityCache{source: source, ttl: 30 * time.Second}
+}
+
+func (c *levelAuthorityCache) invalidate() {
+	c.mu.Lock()
+	c.loadedAt = time.Time{}
+	c.mu.Unlock()
+	c.source.invalidate()
+}
+
+func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, error) {
+	if c.source == nil {
+		return playerLevelSnapshot{}, fmt.Errorf("关卡表数据源未初始化")
+	}
+	c.mu.RLock()
+	if !c.loadedAt.IsZero() && time.Since(c.loadedAt) < c.ttl {
+		snap := c.snapshot
+		c.mu.RUnlock()
+		return snap, nil
+	}
+	c.mu.RUnlock()
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.loadedAt.IsZero() && time.Since(c.loadedAt) < c.ttl {
+		return c.snapshot, nil
+	}
+	rows, err := c.source.load(ctx)
+	if err != nil {
+		c.lastErr = err
+		return c.snapshot, err
+	}
+	snap := playerLevelSnapshot{levels: make([]domain.GeneratedLevel, 0, len(rows)), waves: make(map[int][]domain.Wave)}
+	for _, row := range rows {
+		gl := row.GeneratedLevel
+		// 派生字段不进表：沿用生成器的确定性值（每关一次纯函数）。
+		g := domain.GenerateLevel(gl.ID)
+		gl.ElementCap, gl.ArmorPermille, gl.MaxReactionTier, gl.MaxScore =
+			g.ElementCap, g.ArmorPermille, g.MaxReactionTier, g.MaxScore
+		if gl.Seed == 0 {
+			gl.Seed = g.Seed
+		}
+		snap.levels = append(snap.levels, gl)
+	}
+	for _, lv := range snap.levels {
+		wrows, err := c.source.loadWaves(ctx, lv.ID)
+		if err != nil {
+			c.lastErr = err
+			return c.snapshot, err
+		}
+		ws := make([]domain.Wave, 0, len(wrows))
+		for _, wr := range wrows {
+			var spawns []domain.Spawn
+			if err := json.Unmarshal(wr.Spawns, &spawns); err != nil {
+				return c.snapshot, fmt.Errorf("level %d wave %d spawns: %w", lv.ID, wr.WaveIndex, err)
+			}
+			ws = append(ws, domain.Wave{Index: wr.WaveIndex, Spawns: spawns})
+		}
+		sort.Slice(ws, func(i, j int) bool { return ws[i].Index < ws[j].Index })
+		snap.waves[lv.ID] = ws
+	}
+	c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
+	return snap, nil
+}
+
+func (c *levelAuthorityCache) summaryLevels(ctx context.Context) ([]domain.LevelSummary, error) {
+	snap, err := c.get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(snap.levels) == 0 {
+		return nil, fmt.Errorf("关卡表为空")
+	}
+	out := make([]domain.LevelSummary, 0, len(snap.levels))
+	for _, gl := range snap.levels {
+		out = append(out, domain.Summarize(gl))
+	}
+	return out, nil
+}
+
+func (c *levelAuthorityCache) level(ctx context.Context, id int) (domain.GeneratedLevel, error) {
+	snap, err := c.get(ctx)
+	if err != nil {
+		return domain.GeneratedLevel{}, err
+	}
+	for _, gl := range snap.levels {
+		if gl.ID == id {
+			gl.Waves = snap.waves[id]
+			return gl, nil
+		}
+	}
+	if len(snap.levels) == 0 {
+		// 冷启动读库失败且无缓存：退回生成器，保证 /levels/:id 不 500。
+		gl := domain.CachedLevel(id)
+		return gl, nil
+	}
+	return domain.GeneratedLevel{}, fmt.Errorf("%w: 关卡 %d 不存在", ErrNotFound, id)
+}
+
+// PlayerLevel 是玩家侧 /levels/:id 的关卡详情入口。
+func (s *Service) PlayerLevel(ctx context.Context, id int) (domain.GeneratedLevel, error) {
+	if s.levelAuthority != nil {
+		gl, err := s.levelAuthority.level(ctx, id)
+		if err == nil {
+			return gl, nil
+		}
+		if !errors.Is(err, ErrNotFound) {
+			// 读库失败且无缓存：降级到生成器，保持 /levels/:id 不 500。
+			return domain.CachedLevel(id), nil
+		}
+		return domain.GeneratedLevel{}, err
+	}
+	return domain.CachedLevel(id), nil
+}
+
+// InvalidatePlayerLevels 在后台关卡写 / 重新生成成功后调用，
+// 让下一次玩家读立即重建表快照（D1 表权威的写后失效约定）。
+func (s *Service) InvalidatePlayerLevels() {
+	if s.levelAuthority != nil {
+		s.levelAuthority.invalidate()
+	}
+}

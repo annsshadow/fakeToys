@@ -167,6 +167,9 @@ type Service struct {
 	// configJSON 是 /config 序列化字节的缓存（第 11 轮）：
 	// 在 server_time 值处切开的 prefix/suffix，见 ConfigJSON。
 	configJSON configJSONCache
+	// levelAuthority 是 D1（2026-12-15 产品拍板 (a) 表权威）的玩家关卡缓存：
+	// 关卡内容来自 levels / level_waves 表，派生字段沿用生成器。
+	levelAuthority *levelAuthorityCache
 }
 
 // leaderboardCacheKinds 是与 `leaderboardKinds` 同步的三个榜。
@@ -196,6 +199,7 @@ func New(db *store.DB, cfg config.Config) *Service {
 		pool:      db.Pool,
 		settleAgg: newSettleAgg(),
 	}
+	s.levelAuthority = newLevelAuthorityCache(&dbLevelTableSource{pool: s.pool})
 	s.cfg.Store(&cfg)
 	s.leaderboardCache = make(map[string]*ttlCache[[]LeaderboardEntry], len(leaderboardCacheKinds))
 	for _, kind := range leaderboardCacheKinds {
@@ -1599,13 +1603,30 @@ type ChapterInfo struct {
 // 若将来有调用方要改配置内容，必须先改成深拷贝 —— 否则会污染缓存，
 // 而且症状是「配置在运行中慢慢变了」，极难排查。
 func (s *Service) LoadGameConfig() GameConfig {
-	cfg := staticConfig()
+	cfg := s.gameConfig(context.Background())
 	// 唯一每请求不同的字段：服务端当时挂钟，客户端拿它校准本地时钟偏移。
 	cfg.ServerTime = time.Now()
 	// ⚠️ 这一条**依赖实例**（config 里来的开关），所以不能放进 staticConfig
 	// —— 那个 OnceValue 是全局静态的，与 Service 实例无关。
 	cfg.RequireLogin = s.Cfg().PlayerLoginRequired
 	return cfg
+}
+
+// gameConfig 组装不含每请求字段（ServerTime/RequireLogin）的配置。
+// D1 表权威后关卡摘要来自 levels 表；读库失败且无缓存时退回纯生成器，
+// 保持 /config「绝不失败」的历史约定。
+func (s *Service) gameConfig(ctx context.Context) GameConfig {
+	base := staticConfig()
+	if s.levelAuthority != nil {
+		levels, err := s.levelAuthority.summaryLevels(ctx)
+		if err == nil && len(levels) > 0 {
+			base.Levels = levels
+		}
+	}
+	// 关卡内容进入版本哈希：运营改表后 version 变化，客户端按 if_version
+	// 能拿到新的 /config；哈希本身仍排除 version/server_time 两个易变字段。
+	base.Version = configVersionHash(base)
+	return base
 }
 
 // staticConfig 是 /config 的静态部分，进程内只组装一次。
@@ -1658,7 +1679,7 @@ var staticConfig = sync.OnceValue(func() GameConfig {
 })
 
 // ConfigVersion 返回 /config 的内容版本（304 条件请求的判定值）。
-func (s *Service) ConfigVersion() string { return staticConfig().Version }
+func (s *Service) ConfigVersion() string { return s.gameConfig(context.Background()).Version }
 
 // configJSONCache 是 /config 序列化字节的缓存位（零值可用）。
 //
@@ -1674,8 +1695,8 @@ type configJSONCache struct {
 
 // buildConfigJSONParts 把 /config 的序列化输出在 **server_time 的值**处切开。
 // 这是 /config 唯一每请求不同的字节区（Version/RequireLogin 由缓存键覆盖）。
-func buildConfigJSONParts(requireLogin bool) (prefix, suffix []byte, err error) {
-	cfg := staticConfig()
+func (s *Service) buildConfigJSONParts(ctx context.Context, requireLogin bool) (prefix, suffix []byte, err error) {
+	cfg := s.gameConfig(ctx)
 	cfg.RequireLogin = requireLogin
 	// ServerTime 零值：占位内容不重要，只为让 MarshalJSON 把值区写进字节流。
 	body, err := json.Marshal(cfg)
@@ -1718,11 +1739,12 @@ func buildConfigJSONParts(requireLogin bool) (prefix, suffix []byte, err error) 
 // 的输出必须与 json.Marshal(LoadGameConfig()) 逐字节相同。
 func (s *Service) ConfigJSON() ([]byte, error) {
 	rl := s.Cfg().PlayerLoginRequired
-	version := staticConfig().Version
+	cfg := s.gameConfig(context.Background())
+	version := cfg.Version
 
 	s.configJSON.mu.Lock()
 	if s.configJSON.prefix == nil || s.configJSON.requireLogin != rl || s.configJSON.version != version {
-		prefix, suffix, err := buildConfigJSONParts(rl)
+		prefix, suffix, err := s.buildConfigJSONParts(context.Background(), rl)
 		if err != nil {
 			s.configJSON.mu.Unlock()
 			return nil, err

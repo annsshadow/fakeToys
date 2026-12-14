@@ -43,11 +43,9 @@ import (
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
-// playerAuthorityGenerator 说明「玩家侧关卡由生成器产出」这一事实。
-//
-// 第 23 条产品决策（2026-10-20，路线 b）。它是**机器可读**的：
-// 后台界面据此提示「记录在案，不影响线上」，而不是把写入回执显示成「已生效」。
-const playerAuthorityGenerator = "generator"
+// D1（2026-12-15 产品拍板 (a) 表权威）：玩家的关卡内容来自 levels 表，
+// 不再是纯生成器。机器可读字段让后台把写入回执显示成「已生效」。
+const playerAuthorityGenerator = playerAuthorityTable
 
 // AdminShopUpdateResp 是 `PUT /admin/shop/:id` 的响应。
 //

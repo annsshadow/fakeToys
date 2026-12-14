@@ -261,8 +261,8 @@ async function submitEdit() {
     })
     Object.assign(editRow.value, res.level)
     editOpen.value = false
-    // 不显示「已保存」——那会让运营以为玩家侧也变了（第 23 条：生成器权威）
-    ElMessage.success('已保存到规划表（不影响线上玩家）')
+    // 表权威（2026-12-15 产品拍板 (a)）：写后即失效玩家侧缓存，下一次刷新生效
+    ElMessage.success('已保存，玩家侧下次刷新生效')
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -367,10 +367,9 @@ const asRow = (r: unknown) => r as AdminLevelView
         若出现断崖，说明生成器的章节边界算错了 —— 这会让玩家在某一关突然卡死。
       </p>
       <p class="page-subtitle">
-        <strong>注意：本页的编辑只写 `levels` 表（规划记录），不影响线上玩家。</strong>
-        玩家侧关卡由生成器按种子产出（`domain.GenerateLevel`），从不查库 ——
-        回执里 `applied_to_players` 恒为 false 就是这个意思。
-        要让改动真正生效，需要产品决策改走「表权威」路线（已知边界第 23 条）。
+        <strong>本页编辑写入 `levels` 表，保存后即生效。</strong>
+        玩家侧关卡详情与 /config 摘要都来自该表，写入后服务端缓存立即失效；
+        回执里 `applied_to_players` 为 true。波次由生成器派生、后台只读。
       </p>
       </div>
     </div>
@@ -509,8 +508,8 @@ const asRow = (r: unknown) => r as AdminLevelView
         type="warning"
         :closable="false"
         show-icon
-        title="这些修改记录在规划表里，不影响线上玩家"
-        description="玩家侧的关卡由生成器产出（第 23 条产品决策）。后台改的值不会立刻生效 —— 那是「已生效」与「已记录」的区别。" class="mb-1"
+        title="这些修改写入关卡表，保存后对玩家生效"
+        description="玩家侧关卡详情与 /config 摘要读取本表；保存后缓存立即失效，玩家下次刷新即可拿到新值。" class="mb-1"
       />
       <template #footer>
         <el-button @click="editOpen = false">取消</el-button>

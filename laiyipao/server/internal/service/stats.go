@@ -1677,6 +1677,9 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 	if err != nil {
 		return AdminLevelView{}, err
 	}
+	// D1 表权威：写入成功后立刻失效玩家侧快照，下一次 /config、/levels/:id
+	// 必须看到新值（失效放在提交后；失败时不碰缓存，避免「没写进去却生效」）。
+	s.InvalidatePlayerLevels()
 	//
 	// ⚠️ 第 107 轮：这里原来返回 `domain.GenerateLevel(levelID)`。
 	//
@@ -1911,6 +1914,7 @@ func (s *Service) AdminRegenerateLevels(ctx context.Context, audit ...AdminAudit
 	if err != nil {
 		return 0, err
 	}
+	s.InvalidatePlayerLevels()
 	return len(levels), nil
 }
 

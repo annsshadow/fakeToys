@@ -79,7 +79,7 @@ function levelFixture(overrides: Partial<AdminLevelView> = {}): AdminLevelView {
     difficulty: 1200, energy_cost: 6, is_boss: false, enabled: true,
     terrain_config: [{ kind: 'oil_drum', x: 600, y: 600, param: 50 }],
     star_targets: [60, 120, 180], attempts: 12, clears: 8,
-    player_authority: 'generator', applied_to_players: false,
+    player_authority: 'table', applied_to_players: true,
     clear_rate: 55, avg_wave: 3.2, ...overrides,
   }
 }

@@ -50,8 +50,8 @@ function levelFixture(overrides: Partial<AdminLevelView> = {}): AdminLevelView {
     clears: 8,
     // 第 23 条产品决策：这两个字段是**必填**（服务端一直返回）——
     // 此前夹具里没有，于是类型门禁红了。
-    player_authority: 'generator',
-    applied_to_players: false,
+    player_authority: 'table',
+    applied_to_players: true,
     clear_rate: 55,
     avg_wave: 3.2,
     ...overrides,

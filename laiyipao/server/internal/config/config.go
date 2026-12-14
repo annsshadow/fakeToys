@@ -427,6 +427,11 @@ type Config struct {
 	// 所以由运维显式打开（并配反向代理只放行内网/抓取端）—— 这是一个
 	// 需要人做的决定，与 CORS 白名单同一条纪律。
 	MetricsEnabled bool
+	// OTLPEndpoint 是 OTLP/OTel 导出端点；空串表示不上报（默认）。
+	// C11 纪律：仓库内只保存配置的"形状"，真实端点由部署环境通过
+	// OTEL_EXPORTER_OTLP_ENDPOINT 注入；normalizeOTLPEndpoint 只放行 http(s)，
+	// 仓库里绝不写真实域名或 IP。
+	OTLPEndpoint string
 
 	// PprofAddr 非空时在该地址（建议 `127.0.0.1:6060`）启动一个**独立**的
 	// pprof server（net/http/pprof），与主 API 端口分离；默认空 = 不启动。
@@ -460,6 +465,20 @@ func envFloat(key string, def float64) float64 {
 		}
 	}
 	return def
+}
+
+// normalizeOTLPEndpoint 只接受 http(s):// 开头的 OTLP 端点或空串（=不上报）。
+// 空串/非法 scheme 一律回退空串：宁可"没配置不上报"，也不把误配值当端点。
+// 纯函数、无网络副作用，便于无真实端点时单测（C11 禁止真值入库）。
+func normalizeOTLPEndpoint(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	if strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") {
+		return v
+	}
+	return ""
 }
 
 // envInt32 带范围裁剪：envInt 返回平台 int（64 位），直接 int32 截断会让
@@ -601,6 +620,7 @@ func Load() Config {
 		PlayerLoginRequired: envBool("PLAYER_LOGIN_REQUIRED", false),
 
 		MetricsEnabled: envBool("METRICS_ENABLED", false),
+		OTLPEndpoint:   normalizeOTLPEndpoint(env("OTEL_EXPORTER_OTLP_ENDPOINT", "")),
 		PprofAddr:      env("PPROF_ADDR", ""),
 	}
 

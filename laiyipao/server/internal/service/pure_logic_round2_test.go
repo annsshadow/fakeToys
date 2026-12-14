@@ -3,6 +3,7 @@
 package service
 
 import (
+	"context"
 	"reflect"
 	"testing"
 	"time"
@@ -111,11 +112,12 @@ func TestPureTaskScopesAndResultHelpers(t *testing.T) {
 }
 
 func TestPureConfigJSONPartsAndVersion(t *testing.T) {
-	prefix, suffix, err := buildConfigJSONParts(false)
+	svc := &Service{}
+	prefix, suffix, err := svc.buildConfigJSONParts(context.Background(), false)
 	if err != nil || len(prefix) == 0 || len(suffix) == 0 {
 		t.Fatalf("buildConfigJSONParts(false) = %d/%d bytes, %v", len(prefix), len(suffix), err)
 	}
-	prefix2, suffix2, err := buildConfigJSONParts(true)
+	prefix2, suffix2, err := svc.buildConfigJSONParts(context.Background(), true)
 	if err != nil || len(prefix2) == 0 || len(suffix2) == 0 {
 		t.Fatalf("buildConfigJSONParts(true) = %d/%d bytes, %v", len(prefix2), len(suffix2), err)
 	}

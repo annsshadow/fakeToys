@@ -11,6 +11,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -130,7 +131,7 @@ func TestConfigJSONRebuildsOnRequireLoginFlip(t *testing.T) {
 func TestBuildConfigJSONPartsFailsLoudOnShapeChange(t *testing.T) {
 	// 直接验证 marker 逻辑：把 GameConfig 序列化后确认 marker 唯一存在，
 	// 并把「marker 消失」的分支用构造输入钉住。
-	prefix, suffix, err := buildConfigJSONParts(false)
+	prefix, suffix, err := (&Service{}).buildConfigJSONParts(context.Background(), false)
 	if err != nil {
 		t.Fatalf("当前 GameConfig 形状下切分必须成功：%v", err)
 	}

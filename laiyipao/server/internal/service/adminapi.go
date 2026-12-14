@@ -199,8 +199,8 @@ func (s *Service) AdminListLevels(ctx context.Context, chapter int, keyword stri
 			// authoritative). List rows carry these too, otherwise ops sees
 			// the edited HP in the table with no way to know it does not
 			// reach players.
-			PlayerAuthority:  playerAuthorityGenerator,
-			AppliedToPlayers: false,
+			PlayerAuthority:  playerAuthorityTable,
+			AppliedToPlayers: tableAuthorityAppliedToPlayers,
 		})
 	}
 	return out, total, rows.Err()
@@ -292,8 +292,8 @@ func (s *Service) AdminLevelRow(ctx context.Context, levelID int) (AdminLevelVie
 		// These two fields make that machine-readable so the admin UI can say
 		// "recorded, does not affect live players" instead of rendering the
 		// write receipt as if it had taken effect.
-		PlayerAuthority:  playerAuthorityGenerator,
-		AppliedToPlayers: false,
+		PlayerAuthority:  playerAuthorityTable,
+		AppliedToPlayers: tableAuthorityAppliedToPlayers,
 	}, nil
 }
 

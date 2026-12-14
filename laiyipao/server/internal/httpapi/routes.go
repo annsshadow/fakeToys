@@ -806,8 +806,13 @@ func (s *Server) getLevel(c fiber.Ctx) error {
 	if err != nil || id < 1 || id > domain.TotalLevels {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "关卡 ID 非法")
 	}
-	// 2026-10-30（实质优化第 14 轮）：进程内缓存，不再每次请求重新生成。
-	return c.JSON(domain.CachedLevel(id))
+	// D1（2026-12-15 产品拍板 (a) 表权威）：玩家侧关卡详情读 levels/level_waves；
+	// 数据源带进程内缓存与读库失败降级，失败时由 service 返回生成器快照。
+	gl, err := s.Svc.PlayerLevel(c.RequestCtx(), id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(gl)
 }
 
 func (s *Server) startBattle(c fiber.Ctx) error {

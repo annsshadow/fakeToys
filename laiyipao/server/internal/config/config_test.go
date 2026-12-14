@@ -36,6 +36,7 @@ func clearEnv(t *testing.T) {
 		"BATTLE_TOKEN_TTL", "MIN_BATTLE_DURATION",
 		"SETTLE_RECOMPUTE_MODE",
 		"OFFLINE_CAP_HOURS",
+		"METRICS_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT",
 		"BOOTSTRAP_ADMIN_USER", "BOOTSTRAP_ADMIN_PASS",
 	} {
 		t.Setenv(k, "")
@@ -476,4 +477,41 @@ func stripComments(src string) string {
 		out.WriteByte(c)
 	}
 	return out.String()
+}
+
+// C11：OTLP 端点只接受 http(s) 或空串。仓库内不写真实域名/IP，测试用
+// 明确占位值验证"配置形状"，非法 scheme 一律回退空串（不上报）。
+func TestNormalizeOTLPEndpoint(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"", ""},
+		{"   ", ""},
+		{"http://<OTLP_HOST>:4318", "http://<OTLP_HOST>:4318"},
+		{" https://<OTLP_HOST>/v1/traces ", "https://<OTLP_HOST>/v1/traces"},
+		{"file:///tmp/otel", ""},       // 非 http(s) 一律拒绝
+		{"localhost:4318", ""},         // 缺 scheme 拒绝，避免误配
+		{"jdbc:mysql://<DB_HOST>", ""}, // 其它 scheme 拒绝
+	}
+	for _, c := range cases {
+		if got := normalizeOTLPEndpoint(c.in); got != c.want {
+			t.Errorf("normalizeOTLPEndpoint(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func TestLoadOTLPEndpointDefaultEmpty(t *testing.T) {
+	clearEnv(t)
+	cfg := Load()
+	if cfg.OTLPEndpoint != "" {
+		t.Errorf("默认不上报 OTLP，端点应为空，实际 %q", cfg.OTLPEndpoint)
+	}
+}
+
+func TestLoadOTLPEndpointFromEnvPlaceholder(t *testing.T) {
+	clearEnv(t)
+	// 占位符而非真实端点：验证 env 注入路径，不写入任何真值。
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://<OTLP_HOST>:4318")
+	cfg := Load()
+	if cfg.OTLPEndpoint != "http://<OTLP_HOST>:4318" {
+		t.Errorf("OTLP 端点应从 env 读取，实际 %q", cfg.OTLPEndpoint)
+	}
 }
