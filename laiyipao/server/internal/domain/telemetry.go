@@ -1,0 +1,116 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package domain
+
+import (
+	"sort"
+	"time"
+)
+
+// telemetryLocation 是 C13 埋点的业务日界时区，固定 +08:00。
+// Asia/Shanghai 自 1991 年起无夏令时，固定偏移与真实规则一致，
+// 且不依赖镜像里是否装了 tzdata。DAU / 留存 / 漏斗一律用它归一。
+var telemetryLocation = time.FixedZone("Asia/Shanghai", 8*60*60)
+
+// 漏斗口径常量：app_open → page_view(stage) → battle_start(level=1)
+// → battle_end(win, level=1) → 次日 app_open。集中定义避免各端各写一份。
+const (
+	TelemetryFunnelEntryPage  = "stage"
+	TelemetryFunnelFirstLevel = "1"
+	TelemetryFunnelWinResult  = "win"
+)
+
+// TelemetryDay 把时间戳归一到 Asia/Shanghai 业务日零点。
+// DAU 的「当日」、留存的「首访日 / D1 / D7 / D30」都基于它，
+// 绝不用 time.Local（那会随部署环境的 TZ 漂移）。
+func TelemetryDay(ts time.Time) time.Time {
+	y, m, d := ts.In(telemetryLocation).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, telemetryLocation)
+}
+
+// TelemetryEvents 是 C13 唯一权威事件白名单（客户端与服务端共同口径）。
+var TelemetryEvents = map[string]bool{
+	"app_open": true, "page_view": true, "battle_start": true,
+	"battle_end": true, "battle_abandon": true, "energy_block": true,
+	"shop_view": true, "purchase": true, "signin": true, "error": true,
+}
+
+// TelemetryAllowedProps 是服务端二次裁剪白名单：即便客户端发来额外键也不信任。
+var TelemetryAllowedProps = map[string]map[string]bool{
+	"app_open":       {"session_id": true, "config_version": true},
+	"page_view":      {"page": true},
+	"battle_start":   {"level_id": true, "token_id": true, "seed_prefix": true, "build_hash": true},
+	"battle_end":     {"token_id": true, "level_id": true, "result": true, "duration_ms": true, "reactions_used": true},
+	"battle_abandon": {"token_id": true, "reason": true},
+	"energy_block":   {"level_id": true},
+	"shop_view":      {"page": true},
+	"purchase":       {"item_id": true, "result": true},
+	"signin":         {"day_index": true},
+	"error":          {"error_code": true, "path": true, "http_status": true},
+}
+
+var telemetryDeniedFragments = []string{
+	"token", "authorization", "password", "secret", "device", "fingerprint",
+	"imei", "latitude", "longitude", "location", "nickname", "replay_hash",
+}
+
+// SanitizeTelemetryProps 按事件白名单裁剪属性：只保留字符串标量、去掉禁用词键、截断到 64 字符。
+// 服务端绝不信任客户端的键集合——这是隐私防线的第二道闸。
+func SanitizeTelemetryProps(event string, input map[string]string) map[string]string {
+	out := make(map[string]string, len(input))
+	allowed := TelemetryAllowedProps[event]
+	for k, v := range input {
+		if !allowed[k] {
+			continue
+		}
+		lower := k
+		for _, frag := range telemetryDeniedFragments {
+			if containsFold(lower, frag) {
+				goto next
+			}
+		}
+		if len(v) > 64 {
+			v = v[:64]
+		}
+		out[k] = v
+	next:
+	}
+	return out
+}
+
+func containsFold(s, sub string) bool {
+	if len(sub) > len(s) {
+		return false
+	}
+	for i := 0; i+len(sub) <= len(s); i++ {
+		match := true
+		for j := range sub {
+			if telemetryLowerByte(s[i+j]) != telemetryLowerByte(sub[j]) {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
+}
+
+func telemetryLowerByte(b byte) byte {
+	if b >= 'A' && b <= 'Z' {
+		return b + ('a' - 'A')
+	}
+	return b
+}
+
+// TelemetryEventNames 返回稳定排序的白名单事件名副本（供测试与文档对拍）。
+func TelemetryEventNames() []string {
+	names := make([]string, 0, len(TelemetryEvents))
+	for n := range TelemetryEvents {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}

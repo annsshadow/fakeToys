@@ -122,6 +122,15 @@ func (s *Server) Register(app *fiber.App) {
 	// 因此挂在 /me 路径下但只做可选鉴权；id/replace 仍完全由服务端裁决。
 	v1.Get("/me/advice/action", optionalUser(s.Svc), s.meAdviceAction)
 
+	// C13 埋点批量上报：鉴权 + 按用户限流，容量上限在 service 二次校验。
+	events := v1.Group("/events", requireUser(s.Svc))
+	events.Post("/batch", authRateLimit("telemetry_batch", economyWriteLimit), s.telemetryEventsPost)
+
+	// C15 邮件闭环：全部挂 requireUser，领取按 economyWriteLimit 限流。
+	mailAPI := v1.Group("/mail", requireUser(s.Svc))
+	mailAPI.Get("/", s.listMails)
+	mailAPI.Post("/:id/claim", authRateLimit("mail_claim", economyWriteLimit), s.claimMail)
+
 	me := v1.Group("/me", requireUser(s.Svc))
 	me.Get("/", s.me)
 	// R6 §1E：真实数据驱动的个性化推荐（用户侧），沿用同一登录态。

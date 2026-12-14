@@ -116,6 +116,18 @@
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/mail/mail",
+      "style": {
+        "navigationBarTitleText": "邮件"
+      }
+    },
+    {
+      "path": "pages/endgame/endgame",
+      "style": {
+        "navigationBarTitleText": "终局"
+      }
     }
   ],
   "globalStyle": {

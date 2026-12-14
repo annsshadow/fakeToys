@@ -434,10 +434,17 @@ page,
 }
 
 .btn-primary {
-  background: var(--accent-grad);
+  /* C12: 审计原渐变上的白字仅 1.67:1；改为深锈红实底后白字 ≥ 7:1。 */
+  background: #7a1f00;
   color: #fff;
   border: none;
   box-shadow: 0 4rpx 12rpx rgba(255, 107, 53, 0.25);
+}
+
+/* C12: 原审计里 .o2-title-dark 深字落深底（1.37:1）；显式钉住亮字深底。 */
+.o2-title-dark {
+  color: var(--text);
+  background: var(--bg);
 }
 
 .btn-disabled {
@@ -914,10 +921,13 @@ uni-page-body {
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 3rpx solid var(--accent);
   outline-offset: 2rpx;
+  /* C12: accent 环落在 accent 底上曾 1.0:1；加深色双描边保证边界可见。 */
+  box-shadow: 0 0 0 2rpx rgba(7, 10, 16, 0.85);
 }
 :focus-visible {
   outline: 3rpx solid var(--accent);
   outline-offset: 2rpx;
+  box-shadow: 0 0 0 2rpx rgba(7, 10, 16, 0.85);
 }
 
 /* R98 桌面宽屏卡片悬停微抬 */
@@ -1792,5 +1802,6 @@ page {
 @media (prefers-reduced-motion: reduce) {
   .r14-enter { animation: none !important; }
 }
+
 
 

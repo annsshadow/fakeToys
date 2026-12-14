@@ -1125,6 +1125,26 @@ export function claimTask(taskId: number) {
   return request<any>(`/tasks/${taskId}/claim`, { method: 'POST' })
 }
 
+/** C15 邮件：仅返回当前用户邮件，无全局收件箱入口。 */
+export interface MailItem {
+  id: number
+  code: string
+  title: string
+  body: string
+  period: string
+  reward_json: string
+  claimed: boolean
+  created_at: string
+}
+
+export function fetchMails() {
+  return request<{ items: MailItem[] }>('/mail')
+}
+
+export function claimMail(mailId: number) {
+  return request<{ reward: Record<string, number> }>(`/mail/${mailId}/claim`, { method: 'POST' })
+}
+
 export function signIn() {
   return request<any>('/signin', { method: 'POST' })
 }

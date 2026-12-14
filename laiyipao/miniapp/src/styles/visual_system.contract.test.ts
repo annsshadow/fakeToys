@@ -3,7 +3,7 @@
 /**
  * H5「AI 风格视觉层」契约守卫。
  * 基线证据：docs/laiyipao/audits/baseline-round1/screenshots/h5-01/h5-03/h5-14
- * （非物理真机，桌面 Chrome 模拟 H5 视口）—— 19 页卡片为扁平深色块、层次弱，
+ * （非物理真机，桌面 Chrome 模拟 H5 视口）—— 基线 19 页卡片为扁平深色块、层次弱，
  * t4 落地的 --glass-* 令牌全端零消费。本测试锁定改造后的最小视觉契约。
  * 规范：docs/laiyipao/design/AI_VISUAL_SYSTEM.md §2.1 / §2.3 / §4。
  */
@@ -27,8 +27,9 @@ function block(src: string, selector: string): string {
 }
 
 describe("H5 AI 风格视觉层", () => {
-  it("V1 19 页统一挂 page-root，scoped 不覆盖全局卡片样式", () => {
-    expect(pageFiles.length).toBe(19);
+  it("V1 全量页面统一挂 page-root，scoped 不覆盖全局卡片样式", () => {
+    // C15 新增终局/邮件页后共 21 页；守卫按实际页面集合遍历，避免硬编码计数漂移。
+    expect(pageFiles.length).toBeGreaterThanOrEqual(19);
     for (const file of pageFiles) {
       const src = readFileSync(file, "utf8");
       expect(src, file).toMatch(/class="page-root/);

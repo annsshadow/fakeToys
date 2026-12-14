@@ -88,6 +88,11 @@ var ownerScopedTables = map[string]string{
 	"level_stars":       "user_id",
 	"defense_works":     "user_id",
 	"settle_recomputes": "user_id",
+	// C15 邮件闭环：两张带 user_id 但无 user_ 前缀的玩家表。
+	"mailboxes":  "user_id",
+	"mail_items": "user_id",
+	// C13 埋点客户端事件按 user_id 分区聚合；上报强制走 requireUser。
+	"client_events": "user_id",
 }
 
 // nonOwnerScopedTables 是**查询不以归属为轴**的用户相关表。

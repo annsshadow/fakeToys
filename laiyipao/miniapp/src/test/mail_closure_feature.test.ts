@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const root = resolve(__dirname, '..')
+
+describe('C15 邮件闭环与每日/周常复用', () => {
+  it('注册终局与邮件页，且不改首页既有菜单', () => {
+    const pages = readFileSync(resolve(root, 'pages.json'), 'utf8')
+    expect(pages).toContain('"path": "pages/endgame/endgame"')
+    expect(pages).toContain('"path": "pages/mail/mail"')
+
+    const index = readFileSync(resolve(root, 'pages/index/index.vue'), 'utf8')
+    // 首页 9+6 入口由 a11y 契约守卫；C15 不改它们。
+    expect(index).toContain("path: '/pages/verify/verify', label: '验真'")
+    expect(index).not.toContain("path: '/pages/mail/mail'")
+  })
+
+  it('客户端只有一条邮件 API 出口且都带用户鉴权上下文', () => {
+    const client = readFileSync(resolve(root, 'api/client.ts'), 'utf8')
+    expect(client).toContain("export function fetchMails()")
+    expect(client).toContain("request<{ items: MailItem[] }>('/mail')")
+    expect(client).toContain("export function claimMail(mailId: number)")
+    expect(client).toContain("`/mail/${mailId}/claim`, { method: 'POST' }")
+  })
+
+  it('邮件页使用 C13 事件白名单上报且失败静默', () => {
+    const mail = readFileSync(resolve(root, 'pages/mail/mail.vue'), 'utf8')
+    expect(mail).toContain("track('page_view', { page: 'mail' })")
+    expect(mail).toContain("track('signin', {")
+    expect(mail).toContain('} catch {')
+  })
+
+  it('服务端不新增 scope，复用 periodStart 的日/周机制', () => {
+    const game = readFileSync(resolve(root, '../../server/internal/service/game.go'), 'utf8')
+    expect(game).toContain('func periodStart')
+    expect(game).toContain('case "weekly":')
+    expect(game).toContain('case "achievement":')
+    expect(game).toContain('businessLocation')
+  })
+})

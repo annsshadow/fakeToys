@@ -1,4 +1,4 @@
-﻿# 来一炮
+# 来一炮
 
 仿微信小游戏《向僵尸开炮》玩法内核自研的**塔防 + 元素反应** H5 游戏。美术 100% Canvas 程序化绘制，不使用任何原作名称、素材、UI 或文案。
 
@@ -39,7 +39,7 @@ cd laiyipao/server
 export DATABASE_URL="postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable"
 export BOOTSTRAP_ADMIN_PASS="admin12345"   # 少于 10 位会被拒绝引导
 
-go run ./cmd/migrate   # 建表（31 个 goose 迁移，55 处建表语句）
+go run ./cmd/migrate   # 建表（33 个 goose 迁移，58 处建表语句）
 go run ./cmd/seed      # 写入游戏内容（首次必须执行）
 go run ./cmd/api       # 监听 :8080
 ```
