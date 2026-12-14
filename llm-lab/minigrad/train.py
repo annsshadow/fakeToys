@@ -112,7 +112,10 @@ def train(
         if step % eval_every == 0 or step == steps - 1:
             final_val = estimate_loss(model, val_ids, batch_size, block_size, 5, rng)
             if verbose:
-                print(f"step {step:4d} | train {loss.data.item():.4f} | val {final_val:.4f} | lr {opt.lr:.2e}")
+                print(
+                    f"step {step:4d} | train {loss.data.item():.4f} | "
+                    f"val {final_val:.4f} | lr {opt.lr:.2e}"
+                )
 
     if out_ckpt:
         from .checkpoint import save
