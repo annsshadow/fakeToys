@@ -138,3 +138,23 @@ wc -l .git/filter-repo/commit-map 2>/dev/null   # 637（含表头）
 - 本裁决为事实裁决与状态收口，不含对共享远端的任何写操作；所有结论可由 §5 命令独立复跑验证。
 
 > 本文到此结束。D4-b 以方案 (a) 结案；任何破坏性历史重写都需重新拍板。
+
+---
+
+## 7. C26 收口补记（2026-12-15 01:47，用户全权授权范围内）
+
+在「继续剩下的所有进化方向」授权下，对 C26（MkDocs 遗留、work 清理、包管理归一）做了逐项复核，结论如下；本文不改变 §1–§6 的裁决，只补齐"哪些可做、哪些不做"的可追溯记录。
+
+### 7.1 已完成（已提交 `48b412a39`）
+
+- `mkdocs.yml` 顶部加 **LEGACY** 标注：说明 Hugo + OINK 才是现行文档站、MkDocs 三件套仅历史留存、不再被任何 workflow 部署；原 `:4` 的"推送 main 自动部署"表述由此被纠正。
+- `docs/STRUCTURE.md` 增「work/ 保留策略」节：接受 `docs/work/` 约 250 MB / 2169 张被跟踪截图的现状，明确 `filter-repo` 已 NO-GO、未来不新增截图、决策档案例外、报告正文保留。
+- `.gitignore` 补 7 条 `!` negation，使既已 tracked 却处于"被整体忽略规则覆盖"漂移态的 `oa4rust/backend/scripts/` 脚本规则与事实对齐（7 条 `git check-ignore --no-index` 已复核为不再忽略）。
+
+### 7.2 不做（需用户同意，本轮不实施）
+
+- **删除 mkdocs 三件套 / `gh-pages` 死分支**：属不可逆删除，Hugo+OINK 已是现行站；仅在文件头标注，不删文件、不动远端分支。
+- **删除 2169 张历史截图 / 一刀切清 `docs/work` / 全量迁 LFS**：与 §5 事实一致，D4 方案 (a) 只要求"未来不新增"，不追溯删除；历史截图仍 tracked，措辞不得称"已删"。
+- **根 `package-lock.json` 与 `pnpm-lock.yaml` 归一**：不可盲删。`supplychain-security.yml:149-157` 的 npm-audit 与 pnpm-audit 同时引用根两份 lock，dependabot 仍在维护根 `@playwright/test`；两份 lock 版本漂移（npm 1.62.1 / pnpm 1.65.2）虽是既存事实，但删任一份会缩小审计面，canonical 选择需用户拍板。
+
+所有结论可由 §5 命令加 `git show 48b412a39` 独立复跑验证。C26 以"自主项已做、破坏项 NO-GO"结案。
