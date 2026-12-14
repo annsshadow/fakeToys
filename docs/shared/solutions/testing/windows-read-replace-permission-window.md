@@ -98,7 +98,7 @@ docstring 明确写了：替身不是 `MoveFileExW` 本身，不能把它当成�
 ## 参考
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L298 清单行与日志块，A356 行
-- 提交：`b2e55f440`（`test,docs(augmentor): L298 A356① 读侧撞 os.replace 定向探针`）
+- 提交：`a15ff404`（`test,docs(augmentor): L298 A356① 读侧撞 os.replace 定向探针`）
 - 守卫：`augmentor/tests/integration/test_read_replace_collision_l298.py`
 - 同族：L273 / A355（`path_lock` 只管同进程）、A356（本格）
 - 产品：`augmentor/api/deps.py`、`augmentor/api/routes/data.py`、`augmentor/augmentor/atomic_write.py`

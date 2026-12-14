@@ -754,3 +754,11 @@ docs/site/.hugo_cache/
 
 # 本地工具缓存（Hugo 可执行文件等）
 .tools/
+
+# D4-b 后续策略：docs/work 下的过程截图不再入库
+docs/work/**/screenshots/
+docs/work/**/*.png
+docs/work/**/*.jpg
+docs/work/**/*.jpeg
+docs/work/**/*.gif
+docs/work/**/*.webp
