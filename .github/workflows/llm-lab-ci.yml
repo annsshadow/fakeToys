@@ -1,0 +1,98 @@
+# llm-lab 专属 CI 门禁（C22，2026-12-15）。
+#
+# 为什么单独一个 workflow：warnings-gate.yml 已覆盖 llm-lab 的字节码编译与 pytest
+# 行为面（--only ... llm-lab,llm-lab-tests），但那道门是「全仓廉价静态门禁」，
+# 不跑 ruff、没有 llm-lab 专属身份、也没有 torch 观察轨。本 workflow 补这三件，
+# 与 warnings-gate **并存**，不删 / 不迁移其既有两项（无 paths 的必过门禁）。
+#
+# ⚠️ 不带 paths 过滤：带 paths 的 workflow 永不可设为 required check（GitHub 对
+# 未触发的 PR 显示 Expected-waiting，PR 永远无法合并）——本仓既有教训，见
+# warnings-gate.yml:19-20 / 09-roadmap-final.md:166。
+#
+# actions 全部 SHA 钉住（供应链方向 C25），python 钉 3.12（3.x 漂移会让新解释器
+# 的 DeprecationWarning 误触门禁，见 warnings-gate.yml:53-55）。
+name: llm-lab-ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llm-lab-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # NumPy 必过轨：ruff 静态门禁 + pytest（未装 torch 时相关用例自动 skip）。
+  numpy-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12"
+
+      - name: Install llm-lab test deps (numpy + pytest + ruff)
+        run: python -m pip install --quiet -r llm-lab/requirements.txt ruff==0.17.3
+
+      # 选项 A（清存量）已落地：工作树 `ruff check .` 退出码为 0，直接设为必过。
+      - name: ruff gate
+        working-directory: llm-lab
+        run: python -m ruff check .
+
+      # 不硬编码用例数（62/95/130 都是过时快照）。断言退出码 + failures/errors==0，
+      # skipped 不得超过基线 13（无 torch 环境实测值，见 plan §0.2；t21 实施复测）。
+      # torch 未装时 pytest.importorskip / skipif 让相关用例干净跳过，不算失败。
+      - name: pytest (NumPy track)
+        working-directory: llm-lab
+        run: |
+          python -m pytest tests/ -q --no-header -p no:cacheprovider \
+            --junitxml=pytest-results.xml
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          SKIP_BASELINE = 13  # 无 torch 实测；新增跳过须显式更新并说明原因
+          root = ET.parse("pytest-results.xml").getroot()
+          suite = root.find("testsuite") if root.tag == "testsuites" else root
+          failures = int(suite.get("failures", 0))
+          errors = int(suite.get("errors", 0))
+          skipped = int(suite.get("skipped", 0))
+          print(f"failures={failures} errors={errors} skipped={skipped} (baseline={SKIP_BASELINE})")
+          if failures or errors:
+              sys.exit("pytest gate: failures/errors must be 0")
+          if skipped > SKIP_BASELINE:
+              sys.exit(f"pytest gate: skipped {skipped} > baseline {SKIP_BASELINE}")
+          PY
+
+  # torch 可选观察轨：版本漂移（requirements-torch.txt 钉 torch>=2.15.0，本机实测
+  # 2.14.1）不应误伤主干，故 continue-on-error，不作 required check。
+  torch-observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/pip
+          key: llm-lab-torch-${{ runner.os }}-py3.12-${{ hashFiles('llm-lab/requirements-torch.txt') }}
+
+      - name: Install torch track deps
+        # numpy/pytest 走默认 PyPI，仅 torch 走 CPU wheel index（pytorch index 不含 pytest）。
+        run: |
+          python -m pip install --quiet numpy pytest
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: pytest (torch track, observation only)
+        working-directory: llm-lab
+        run: python -m pytest tests/ -q --no-header -p no:cacheprovider

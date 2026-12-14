@@ -22,6 +22,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 判定本次 PR 触及哪些区域；触发器和 required check 都不带 paths，
+  # 这里只做 workflow 内部分流（见实施 plan §0/§2）。
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      backend:  ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      mobile:   ${{ steps.filter.outputs.mobile }}
+      docs:     ${{ steps.filter.outputs.docs }}
+      ci:       ${{ steps.filter.outputs.ci }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'oa4rust/backend/**'
+            frontend:
+              - 'oa4rust/frontend/**'
+              - 'oa4rust/package.json'
+              - 'oa4rust/pnpm-lock.yaml'
+              - 'oa4rust/vite.config.*'
+            mobile:
+              - 'oa4rust/mobile/**'
+            docs:
+              - 'docs/**'
+              - 'README.md'
+            ci:
+              - '.github/workflows/**'
+              - 'scripts/**'
+
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -39,10 +71,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          # 钉 1.98.1：rustc 1.99.0（stable 2026-09-28）编译 openapi crate 触发
-          # SIGSEGV（stack overflow ICE），CI 全部 rust job 失败；
-          # 2026-09-30 main 门禁在 1.98.1 上全绿。
-          toolchain: 1.98.1
+          # 1.100.1 实测 openapi crate 不再 ICE：2026-12-14 在本机跑
+          # `cargo +1.100.1 check -p openapi --locked` 通过（exit 0）；旧钉
+          # 1.98.1 因 1.99.0 编译 openapi 触发 stack overflow ICE 的历史已解除。
+          toolchain: 1.100.1
           # minimal profile 默认不含 rustfmt/clippy，显式补齐（Check formatting /
           # Clippy 两步依赖这两个组件，缺了即 "cargo-fmt is not installed" 红）。
           components: clippy, rustfmt
@@ -70,6 +102,8 @@ jobs:
         run: cargo test --test quoted_key_guard
 
   unit-tests:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -101,10 +135,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          # 钉 1.98.1：rustc 1.99.0（stable 2026-09-28）编译 openapi crate 触发
-          # SIGSEGV（stack overflow ICE），CI 全部 rust job 失败；
-          # 2026-09-30 main 门禁在 1.98.1 上全绿。
-          toolchain: 1.98.1
+          # 1.100.1 实测 openapi crate 不再 ICE：2026-12-14 在本机跑
+          # `cargo +1.100.1 check -p openapi --locked` 通过（exit 0）；旧钉
+          # 1.98.1 因 1.99.0 编译 openapi 触发 stack overflow ICE 的历史已解除。
+          toolchain: 1.100.1
       # sccache-action 安装 sccache 二进制；配合 job 级 env 的
       # RUSTC_WRAPPER=sccache + SCCACHE_GHA_ENABLED 走 GHA cache 后端。
       # 必须位于首个 cargo 调用（Cache cargo registry 之后的各 run）之前。
@@ -156,6 +190,8 @@ jobs:
           if-no-files-found: warn
 
   integration-tests:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -184,10 +220,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          # 钉 1.98.1：rustc 1.99.0（stable 2026-09-28）编译 openapi crate 触发
-          # SIGSEGV（stack overflow ICE），CI 全部 rust job 失败；
-          # 2026-09-30 main 门禁在 1.98.1 上全绿。
-          toolchain: 1.98.1
+          # 1.100.1 实测 openapi crate 不再 ICE：2026-12-14 在本机跑
+          # `cargo +1.100.1 check -p openapi --locked` 通过（exit 0）；旧钉
+          # 1.98.1 因 1.99.0 编译 openapi 触发 stack overflow ICE 的历史已解除。
+          toolchain: 1.100.1
       # sccache-action 安装 sccache 二进制；配合 job 级 env 的
       # RUSTC_WRAPPER=sccache + SCCACHE_GHA_ENABLED 走 GHA cache 后端。
       # 必须位于首个 cargo 调用（Cache cargo registry 之后的各 run）之前。
@@ -266,7 +302,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          toolchain: 1.98.1
+          toolchain: 1.100.1
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - name: Cache cargo registry
@@ -286,6 +322,8 @@ jobs:
   # 基线只许变小：行数必须等于 tests/idor_matrix.rs 的 BASELINE_COUNT，
   # 每修一条删一行并下调该常量，diff 强制可见。
   seeded-route-scan:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -315,7 +353,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          toolchain: 1.98.1
+          toolchain: 1.100.1
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - name: Cache cargo registry
@@ -345,6 +383,8 @@ jobs:
   # 其中唯一有真实覆盖价值的是「迁移 + 起服务 + /health」：迁移坏没坏、进程
   # 起不起得来，这两个问题与 Java 无关。保留成独立 job，成本不到 1 分钟。
   startup-smoke:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -374,8 +414,9 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          # 与 integration-tests 同钉 1.98.1（1.99.0 编译 openapi crate 会 ICE）。
-          toolchain: 1.98.1
+          # 与其余 rust job 同钉 1.100.1（1.100.1 实测 openapi 不再 ICE，
+          # 2026-12-14 `cargo +1.100.1 check -p openapi --locked` exit 0）。
+          toolchain: 1.100.1
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - name: Cache cargo registry
@@ -567,7 +608,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
         with:
-          toolchain: 1.98.1
+          toolchain: 1.100.1
           # llvm-cov 依赖 llvm-tools 组件（minimal profile 默认不含）
           components: llvm-tools
       - name: Cache cargo registry
@@ -592,8 +633,67 @@ jobs:
             cargo llvm-cov -p shared --lib --summary-only | tee /tmp/cov.txt
           LINE_PCT=$(awk '/^TOTAL/ {gsub(/%/,"",$10); print $10}' /tmp/cov.txt)
           echo "shared 行覆盖：${LINE_PCT}%"
-          # 台账地板 92 以 oa4rust-cov 容器（cargo 1.99.1）实测为准；本 job 用 1.98.1，
-          # 插桩行数有 ~0.1pt 工具链差异（2026-10-29 双实测：容器 92.02 / 本 job 91.93），
+          # 台账地板 92 以 oa4rust-cov 容器（cargo 1.99.1）实测为准；本 job 用 1.100.1，
+          # 插桩行数有工具链差异（原 1.98.1 时 2026-10-29 双实测：容器 92.02 / 本 job 91.93），
           # 故 CI 断言留 0.7pt 工具链余量（92.5）——低于它说明覆盖真回退了。
           # 与台账地板对撞；抬高地板前先看台账的「下一轮」约定（92 → 94 → 上限 95.6）。
           awk -v pct="${LINE_PCT}" 'BEGIN { if (pct+0 < 92.5) { print "::error::shared 行覆盖 " pct "% 低于地板 92.5%（容器口径 93.28）"; exit 1 } }'
+
+  # 聚合 gate：永远存在（if: always），把「因 paths 未命中而 skipped」折算成通过；
+  # 只有真 failure/cancelled、或 backend 变更却漏跑重型 job 才让门禁红。
+  # required check 指向本 job（name: oa4rust CI gate），不指向单个重型 job。
+  #
+  # 注：shared-coverage 是 workflow_dispatch-only（见上方自身 if:），在所有 PR 上
+  # 必然 skipped，故不放进 backend_gated —— 否则每个 backend PR 都会被 gate 判漏跑。
+  gate:
+    name: oa4rust CI gate
+    if: always()
+    needs:
+      - changes
+      - quality
+      - unit-tests
+      - integration-tests
+      - security-regression
+      - seeded-route-scan
+      - startup-smoke
+      - openapi-guard
+      - fi002-column-scan
+      - column-nullability-scan
+      - limit-scan
+      - shared-coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Decide gate result
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+        run: |
+          set -euo pipefail
+          python3 - "$NEEDS_JSON" "$BACKEND_CHANGED" <<'PY'
+          import json, sys
+          results = json.loads(sys.argv[1])
+          backend_changed = sys.argv[2] == "true"
+
+          # 无条件门禁：任何情况下都不允许 skipped
+          always_on = ["changes", "quality", "security-regression",
+                       "openapi-guard", "fi002-column-scan"]
+          # backend 变更时必须跑的重型 job
+          # （shared-coverage 为 dispatch-only，不在此列）
+          backend_gated = ["unit-tests", "integration-tests",
+                           "seeded-route-scan", "startup-smoke"]
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} 被跳过（核心门禁不允许 skipped）")
+              if backend_changed and name in backend_gated and state == "skipped":
+                  failures.append(f"{name} 在 backend 变更时被跳过")
+
+          if failures:
+              print("::error::oa4rust CI gate 未通过：" + "；".join(failures))
+              sys.exit(1)
+          print("oa4rust CI gate 通过")
+          PY
