@@ -56,7 +56,7 @@ Score = 0.40×Impact + 0.25×(6−Effort) + 0.20×Evidence + 0.15×(6−Risk)   
 | 4= | C6 | SW 缓存认证 GET 串号修复 | 03#14 | 安全 | `sw.js:22-34` 对所有 GET `cache.put`（含 Authorization/Cookie）；退出登录不清；缓存键不含用户身份 | 仅离线 | 4 | 2 | 2 | 4 | **4.00** |
 | 8= | C2 | oa4rust API/MCP 面收敛：路由分类 + 工具收敛 50–100 + 非回环强制鉴权、禁 mock 回退 | 03#4、02-T01/B4 | 安全 | 3302 处 `.route()` / 3294 MCP 工具 vs 前端约 323 端点；无 key、非回环仅 warn、无 `DATABASE_URL` 回退 mock；线上 MCP 2026-07-28 无状态规范待适配 | 离线+线上 | 5 | 4 | 3 | 5 | **3.95** |
 | 8= | C19 | augmentor 真实语义嵌入 + token/费用账本 + 降级可见 | 05-A1/A2/A6、02-C03/T08 | AI | `semantic.py:17-21` 用 `zlib.crc32` 伪语义；Web 写"按 token 计费"却无 token 计数（`DataManagement.tsx:502`）；线上 DataDesigner v0.10.0 转向校验 | 离线+线上 | 4 | 3 | 2 | 5 | **3.95** |
-| 8= | C25 | 供应链与发布安全：补齐钉 SHA + dependabot actions + secret scanning + 全依赖审计 + Python 锁 + SBOM | 06-A1/E1/E2/E3/E5/E6、02-T03 | 安全 | 6 处浮动 tag 全在 `docs.yml`（唯一带 `pages:write`）；`warnings-gate.yml:41/43/51` **已钉 SHA**（本次只补遗留）；dependabot 无 `github-actions` 生态；代码侧 secret scanning 0 命中 | 离线+线上 | 4 | 3 | 2 | 5 | **3.95** |
+| 8= | C25 | 供应链与发布安全：补齐钉 SHA + dependabot actions + secret scanning + 全依赖审计 + Python 锁 + SBOM | 06-A1/E1/E2/E3/E5/E6、02-T03 | 安全 | 6 处浮动 tag 全在 `docs.yml`（唯一带 `pages:write`）；`warnings-gate.yml:41/43/51` **已钉 SHA**（本次只补遗留）；dependabot 无 `github-actions` 生态；代码侧 secret scanning 0 命中。**【t22 实测回填 2026-12-14】上述 Now 项缺口已消除**：`docs.yml:33/38/44/77/78/91` 六处浮动 tag 已钉 40 位 SHA、`dependabot.yml:163-172` 已新增 `github-actions` 生态（含 group）；GitHub Settings 实测 `secret_scanning=enabled`、`push_protection=enabled`，当前 open alerts=0（3 条历史告警全 `resolved`），无自定义 pattern（无需 in-repo 配置）。gitleaks 第二道线/全历史 baseline、全依赖审计、Python 锁、SBOM 仍属 Next | 离线+线上 | 4 | 3 | 2 | 5 | **3.95** |
 | 11 | C24 | CI 瘦身：`changes` job + 聚合 gate + reusable workflow 抽 PG + 4 静态 job 合并 | 06-A2/A3/A5、06§2.1-2.2 | 交付 | 每 PR 17–18 job；postgres service 6 份 / Rust 1.98.1 硬编码 7 处；composite 不能声明 `services`（须 reusable workflow） | 离线+线上 | 4 | 3 | 3 | 5 | **3.80** |
 | 12= | C11 | 可观测性与性能基线（OTLP + DB 池/5xx/慢 SQL 告警 + p95 预算 + LIMIT） | 03#10/11、02-T02、04#8 | 交付 | 只 2 个 HTTP 指标、无告警；617 处无 LIMIT 查询；线上 OTel 语义约定成熟 | 离线+线上 | 4 | 3 | 2 | 4 | **3.75** |
 | 12= | C12 | a11y 门禁（axe-core + WCAG 2.2，修 H5 亮/暗色违例） | 03#16、04#16、02-T04 | 体验 | H5 亮色 6 类违例、焦点 1.0/主按钮 1.67/暗色标题 1.37；线上 axe-core/WCAG 2.2 成熟（WCAG 3 仍是草案，不做） | 离线+线上 | 3 | 2 | 1 | 4 | **3.75** |
@@ -111,7 +111,7 @@ Score = 0.40×Impact + 0.25×(6−Effort) + 0.20×Evidence + 0.15×(6−Risk)   
 | 6 | C27 治理文件 | CONTRIBUTING / SECURITY / PR 模板三份 | 2 | 零代码风险；SECURITY.md 给漏洞报告渠道 |
 | 7 | C6 SW 缓存 | API 改 network-only、只缓存带 hash 静态产物、登出清缓存 | 2 | 隐私串号；revert 安全，注意一次性缓存失效（§7） |
 | 8 | C14 体力蒸发 | 在三选一里定自动兜底方案（推荐 storage 恢复 token） | 2 | 用户可感知；手动放弃已存在，本次**只补自动兜底**，不重造按钮（§7） |
-| 9 | C25 低成本安全项 | 补 `docs.yml` 等遗留钉 SHA + dependabot `github-actions` + **回填** secret scanning 判定 | 1–2 | 仓库已在 `warnings-gate.yml` 等处钉 SHA，只补遗留；判定口径见 §7 |
+| 9 | C25 低成本安全项 | 补 `docs.yml` 等遗留钉 SHA + dependabot `github-actions` + **回填** secret scanning 判定（**t22 已于 2026-12-14 实测完成，见 §7**） | 1–2 | 仓库已在 `warnings-gate.yml` 等处钉 SHA，只补遗留；判定口径见 §7。实测：6 处浮动 tag 已钉 SHA、`dependabot.yml:163-172` 已加 `github-actions`、Settings 侧 secret scanning / push protection 均 enabled、open alerts=0（3 条历史全 resolved）、无自定义 pattern |
 
 **依赖**：1–9 中 1/2/4/5/6/9 互相独立可并行；3 必须在 C2/C3 任何 oa4rust 重构之前拿到首批行为断言；7/8 各自回归。**C12（a11y）已从 Now 移至 Next**（容量约束，finding C2）。
 
@@ -213,7 +213,7 @@ Score = 0.40×Impact + 0.25×(6−Effort) + 0.20×Evidence + 0.15×(6−Risk)   
 | C14 体力蒸发 | 三选一方案若选错会重复扣体力或引入新状态 | 优先 storage 恢复 token；**手动放弃路径已存在（`battle.vue:1614` / `battleabandon.go:48`），本次只补自动兜底，不重造放弃按钮**；改动前确认 R151 重取再扣体力是已知代价（`battle_token_recovery_test.go:11-21,54-63`） |
 | C1 行为断言 | 改生成器可能污染生成物 | 只增断言不改生产代码；若改生成器保留原生成物 diff；用变异分数（试点 ≥60%）证明断言会失败 |
 | C13 埋点闭环 | 新增表与上报端点的迁移/隐私风险 | ① 三表迁移提供 **up/down 脚本**，分批：建表 → 上报 → 回填看板；② 客户端上报失败**静默丢弃、不阻断战斗**；③ 隐私字段白名单：不采设备指纹/精确位置/`guest_token`/`Authorization`（`client.ts:185-203` 凭证键），DAU/留存/漏斗口径统一 Asia/Shanghai |
-| C25 secret scanning | 误报与基线缺失 | 代码侧确认 0 命中（workflows 无 gitleaks/trufflehog/codeql/zizmor）；GitHub 原生 secret scanning 对公开仓库默认免费启用，但启用状态在仓库 Settings 中、**本稿无法从代码核实**——作为 Now#9 的明确交付物：到 Settings→Security 核实并在此回填"已覆盖/未覆盖"，勿悬置。gitleaks 作第二道线，先全历史建 baseline 再增量拦 |
+| C25 secret scanning | 误报与基线缺失 | 代码侧确认 0 命中（workflows 无 gitleaks/trufflehog/codeql/zizmor）。**【t22 实测回填 2026-12-14】Settings→Code security 实测：`secret_scanning=enabled`、`push_protection=enabled`，当前 open alerts=0（3 条历史告警全部 `resolved`），Secret scanning 无自定义 pattern（无需 in-repo 配置）——Now#9 判定已闭环，原"本稿无法从代码核实"的悬置已消除。gitleaks 作第二道线，先全历史建 baseline 再增量拦，仍属 Next** |
 | C24 CI 瘦身 | `if` 漏配让真变更跳过门禁 | 保留 `pull_request` 无 paths；用**总是存在的聚合 `gate` job（`if: always()`）**兜底 required check；写"paths 命中必跑"注入式自测（同 `laiyipao-ci.yml:176-185` 范式）；先本地建基线再进 PR，避免首次就卡红主干 |
 | C26/D4 docs/work | 审计证据不可重建 + 自指（路线图也是证据） | 排除 01–09 + README（见 D4 例外）；只做"未来不新增截图"，历史清理需用户同意 |
 | C28 工具链升级 | 1.99 ICE / rustfmt 1186 hunk / SQLx 动态 SQL / SeaORM 实体重生成 | 独立分支，edition 迁移与工具链升级拆两提交；先查 Rust 1.100.x 是否修 ICE；SQLx 0.9 全仓检索 `format!` 拼接 SQL 改常量+绑定 |
