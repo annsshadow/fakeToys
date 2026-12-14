@@ -145,7 +145,7 @@ def require_sheet_safe_fieldnames(fieldnames, container) -> List[str]:
 ## References
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L297 清单行与日志块，A391 行（`~~S~~ **已收口（L297）**`）
-- 提交：`75342b9e1`（`fix,test,docs(augmentor): L297 A391② CSV/TSV 表头拒收公式前导`）
+- 提交：`c7cd124d`（`fix,test,docs(augmentor): L297 A391② CSV/TSV 表头拒收公式前导`）
 - 守卫：`augmentor/tests/unit/test_sheet_header_injection_l297.py`
 - 同族前一轮：账本 L287 / A389（值面前缀转义）
 - 契约：`docs/projects/augmentor/03-API文档.md` `/api/dataset/convert` 行（CSV / TSV 危险列名回 400）

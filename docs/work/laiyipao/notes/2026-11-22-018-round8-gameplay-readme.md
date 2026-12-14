@@ -28,7 +28,7 @@
 - RED：stage.test.ts 新测试逐字失败 "AssertionError: expected 崩塌掩体第 22、22 关 to contain 第 22 关"。
 - GREEN：stage.vue:367 改为 Map<string, Set<number>>，ids.add(l.id) 后排序输出，总数按唯一关卡计。
 - 复测 DOM：蓄能塔「第 22、34、41、42、43、53、57、59、62、82、96、97 关 等 13 关」，其余地形无重复。
-- 截图：[r8-01-terrain-index-deduped.png](screenshots/r8-01-terrain-index-deduped.png)（1258×588，非物理真机/本地回环）。
+- 截图：[r8-01-terrain-index-deduped.png：D4-b 历史重写后移至工作树外归档 docs-work-screenshots/laiyipao/audits/round8-gameplay/screenshots/，内容不可从仓内链接重建]（原路径 screenshots/r8-01-terrain-index-deduped.png，1258×588，非物理真机/本地回环）。
 
 ### 缺陷 2：敌人组成预览看不出威胁类型
 
@@ -37,7 +37,7 @@
 - RED：新测试先因漏 import 报 ReferenceError: makeEnemy is not defined，补 import 后业务失败 "AssertionError: expected false to be true"。
 - GREEN：stage.vue import EnemyDef，新增 enemyDefMap 与 enemyThreatTag(id)（优先级 boss→飞行→潜地→远程），模板加 .threat-tag。
 - 复测 DOM：出现「电鳍兽 ×4[远程]」「浮空囊 ×6[飞行]」「铁罐炮 ×2[远程]」「蜂巢母 ×7[远程]」等。
-- 截图：[r8-02-enemy-threat-tags.png](screenshots/r8-02-enemy-threat-tags.png)（1258×588，非物理真机/本地回环）。
+- 截图：[r8-02-enemy-threat-tags.png：D4-b 历史重写后移至工作树外归档 docs-work-screenshots/laiyipao/audits/round8-gameplay/screenshots/，内容不可从仓内链接重建]（原路径 screenshots/r8-02-enemy-threat-tags.png，1258×588，非物理真机/本地回环）。
 
 ## 4. 第 1 关完整实战
 
@@ -45,7 +45,7 @@
 - 每波选卡遮罩真实点击「全部不要了，直接下一波」；注意泛化 view/text/div/button 文本选择器会命中不可点击父元素，必须定位 .btn。
 - 结算 DOM：通关/C、击杀 39、漏怪 0、反应 73、分数 11056、0 星；服务端钳分「75s 内得分上限 19708，实得 11056；距 1 星门槛 11941 还差 885」；金币 +1190、体力 +5、hash 7b2b6e051fc73f8c。
 - 首关时长：游戏内 75s（服务端钳分日志给出），8× 下五波清完；真实自动化墙钟包含失败选择器循环，不作为首关时长依据。
-- 截图：[r8-03-level1-result.png](screenshots/r8-03-level1-result.png)（1258×588，非物理真机/本地回环）。
+- 截图：[r8-03-level1-result.png：D4-b 历史重写后移至工作树外归档 docs-work-screenshots/laiyipao/audits/round8-gameplay/screenshots/，内容不可从仓内链接重建]（原路径 screenshots/r8-03-level1-result.png，1258×588，非物理真机/本地回环）。
 
 ## 5. 最值得优先升级的 3 个玩法缺口
 
