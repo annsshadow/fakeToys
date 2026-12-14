@@ -58,6 +58,19 @@ func run() error {
 	}
 	fmt.Println("[来一炮 server] 启动配置:", cfg.Redacted())
 
+	// C18：单实例启动守卫。默认关闭（SINGLE_INSTANCE_LOCK 未设置时 acquire
+	// 返回 nil，行为与今天一致）；显式开启后，连库之前先抢锁 —— 抢不到就
+	// fail fast，避免第二个实例把进程内限流/缓存/结算的"全局"假设撕成两半。
+	// 锁随进程存活（defer 释放），崩溃时由 OS 自动回收，无需人工清理。
+	lock, err := acquireInstanceLock()
+	if err != nil {
+		return err
+	}
+	if lock != nil {
+		defer func() { _ = lock.Close() }()
+		fmt.Printf("[来一炮 server] 单实例守卫已启用：%s\n", lock.path)
+	}
+
 	// 第 154 轮：默认值本身是公开的（写在源码与 README 里），
 	// 而「忘设 APP_ENV=prod」的部署会安静地拿到它们 —— 启动日志里
 	// 与正常启动**一模一样**。所以把「正在用开发默认凭证」显式喊出来。
