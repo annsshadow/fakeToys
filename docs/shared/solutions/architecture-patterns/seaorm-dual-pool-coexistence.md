@@ -3,7 +3,7 @@ title: "SeaORM Dual-Pool Coexistence Pattern"
 date: 2026-08-10
 last_refreshed: 2026-08-25
 category: architecture-patterns
-module: oa4rust/crates/shared
+module: oa4rust/backend/crates/shared
 problem_type: architecture_pattern
 component: database
 severity: high
@@ -15,8 +15,8 @@ root_cause: config_error
 resolution_type: code_fix
 tags: [seaorm, sqlx, dual-pool, migration, deadpool]
 related_components:
-  - oa4rust/crates/shared/src/db/mod.rs
-  - oa4rust/crates/orm
+  - oa4rust/backend/crates/shared/src/db/mod.rs
+  - oa4rust/backend/crates/orm
   - oa4rust/src/main.rs
 applies_when:
   - "Migrating a large Rust project from raw SQLx to an ORM like SeaORM"
@@ -146,6 +146,6 @@ pub async fn person_by_flag(pool: Extension<Pool>, flag: String) -> Result<Json<
 
 - [Nested Tokio Runtime Panic](../integration-issues/nested-tokio-runtime-panic.md)
 - [Dynamic SQL Retains SQLx](dynamic-sql-retains-sqlx.md)
-- **Origin:** `docs/brainstorms/2026-11-08-044-oa4rust-orm-migration-and-write-ops-requirements.md`
-- **Plan:** `docs/archived-plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U1-U3)
-- **Status (2026-08-25):** dual-pool is sustained; SQLx removal vetoed (sea-orm depends on sqlx). Current endpoint coverage state: `docs/audits/2026-11-08-005-final-coverage-sweep.md` (99.77% as of 2026-08-23). The 2026-08-08 migration-status brainstorm is a historical snapshot.
+- **Origin:** `docs/work/oa4rust/plans/2026-11-08-044-oa4rust-orm-migration-and-write-ops-requirements.md`
+- **Plan:** `docs/work/oa4rust/plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U1-U3)
+- **Status (2026-08-25):** dual-pool is sustained; SQLx removal vetoed (sea-orm depends on sqlx). Current endpoint coverage state: `docs/work/cross/audits/2026-11-08-005-final-coverage-sweep.md` (99.77% as of 2026-08-23). The 2026-08-08 migration-status brainstorm is a historical snapshot.

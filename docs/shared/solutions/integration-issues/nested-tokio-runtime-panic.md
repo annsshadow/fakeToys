@@ -83,7 +83,7 @@ This pattern was applied atomically across all 17 core_entity crates in a single
 - Always use `catch_unwind` around `block_on` calls in sync factory functions
 - Never `.expect()` on pool creation in router factories — tests will fail
 - Apply the pattern consistently across all crates in a single commit (don't fix one at a time)
-- The pattern is documented in `docs/solutions/architecture-patterns/seaorm-dual-pool-coexistence.md`
+- The pattern is documented in `docs/shared/solutions/architecture-patterns/seaorm-dual-pool-coexistence.md`
 
 ## Related
 
@@ -91,4 +91,4 @@ This pattern was applied atomically across all 17 core_entity crates in a single
 - [Plan Document Lifecycle Management](../development-workflow/plan-status-lifecycle.md)
 - **Fix commit:** `ba8d1368` — fix: catch panic in all core_entity routers with catch_unwind
 - **Prior attempts:** `2c47b3a0` → `a01d9832` → `6fcf5646` → `3cbb5fd1` → `ba8d1368`
-- **Plan:** `docs/archived-plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U1, Wave 1)
+- **Plan:** `docs/work/oa4rust/plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U1, Wave 1)

@@ -17,7 +17,7 @@ tags: [authorization, admin-gate, require-owner, assemble-control, oa4rust, roun
 related_components:
   - oa4rust/backend/crates/shared/src/middleware/rbac.rs
   - oa4rust/backend/docs/audits/2026-10-13-security-audit-round2.md
-  - docs/solutions/security-issues/idor-vulnerability-write-handlers.md
+  - docs/shared/solutions/security-issues/idor-vulnerability-write-handlers.md
 ---
 
 # assemble/control 管理写族 handler 内门禁模式

@@ -3,7 +3,7 @@ title: "浏览器认证从 JS 可读 token 迁移到 HttpOnly Cookie"
 date: 2026-09-09
 last_refreshed: 2026-10-14
 category: security-issues
-module: oa4rust/crates/auth + oa4rust/frontend/packages/sdk
+module: oa4rust/backend/crates/auth + oa4rust/frontend/packages/sdk
 problem_type: security_migration
 component: authentication
 severity: high
@@ -73,7 +73,7 @@ A 后端双通道（Cookie+Bearer）→ B 新前端 Cookie-only 并观测旧 Bea
 
 - **Pinia 状态解包**：`store.state` 是 ref，模板/JS 中 `session.state.user` 而非 `session.state.value?.user`——对象字面量 getter 快照恒 false 的 bug 只有行为测试能抓到。
 - **登录必须经 requestSubmit 触发**：IAB 指针/键盘 actuator 取不到点击点，真实浏览器黑盒登录只有表单提交路径可验证。
-- 回滚演练要产出脱敏 manifest（功能矩阵 + `nginx -t` + sha256），证据归档 `docs/ops/`。
+- 回滚演练要产出脱敏 manifest（功能矩阵 + `nginx -t` + sha256），证据归档 `oa4rust/backend/docs/ops/`。
 
 ## Why This Matters
 
@@ -86,6 +86,6 @@ HttpOnly 迁移的失败模式不是"安全功能没生效"而是"登录全挂"�
 
 ## Related
 
-- 计划：`docs/archived-plans/2026-11-08-053-refactor-httponly-cookie-cargo-audit-rustsec-db-biome-2-5-11-plan.md`（U2-U5、U12、Local Closure Evidence）
+- 计划：`docs/work/oa4rust/plans/2026-11-08-053-refactor-httponly-cookie-cargo-audit-rustsec-db-biome-2-5-11-plan.md`（U2-U5、U12、Local Closure Evidence）
 - 回滚演练证据：`oa4rust/backend/docs/ops/`（auth-rollback-drill-2026-09-10）
 - 前端 SPA 壳层路由陷阱：`../integration-issues/vue-spa-shell-routing-pitfalls.md`

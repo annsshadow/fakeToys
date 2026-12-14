@@ -78,7 +78,7 @@ history。CLI 的 `version` 命令走前者、pipeline 的自动快照走后者 
 ## 新增配置键的固定代价
 
 与 A409 同款：新增 `versioning.history_limit`（出厂 1000）要同时进四处——静态规格表、
-`config.yaml` 的 `versioning` 节（写出 + 注释两态）、`docs/augmentor/README.md` 的配置表、
+`config.yaml` 的 `versioning` 节（写出 + 注释两态）、`docs/projects/augmentor/README.md` 的配置表、
 以及三把计数尺（l154 键数普查、l222 三侧计数、l154 数值规格键、l77 落地矩阵）。漏一处就有
 尺子当场喊红。
 

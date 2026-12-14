@@ -108,7 +108,7 @@ applies_when:
 
 1. **PR 收尾实况（API 复核）**：18 条在 push 后由 GitHub 判定为 merged（含 #42/#44/#45/#46/#47/#48/#50/#52/#53/#54/#56/#57/#59/#61/#62/#63/#64/#73）；#72 与 #49 以 `Closes #N` 关闭（均为 closed-未合并，符合"不接受该 PR 的改动/被等价改造取代"的意图）。
 2. **oa4rust-web 两处既有红（已修，2026-10-19）**：biome 的 15 条里 6 条真红（自动修 + `BBSForum.vue` 手修为 `/[\p{Cc}\u0020]/gu`），另 8 条是**本机 CRLF 造成的假红**（`git ls-files --eol` 证 index=lf）；mp-weixin 按 §4.3 根因把 mobile 的 vite 回钉 6.4.3。全过程见 `main-existing-reds-fix-2026-10-19.md`。
-3. **供应链例外到期**：`lopdf` 的 `RUSTSEC-2026-0187` 例外 2026-10-28 到期（见 `docs/solutions/security-issues/rustsec-pinned-audit-double-track-gate.md`），本次 #59 升级到 0.45.0 后需复扫。
+3. **供应链例外到期**：`lopdf` 的 `RUSTSEC-2026-0187` 例外 2026-10-28 到期（见 `docs/shared/solutions/security-issues/rustsec-pinned-audit-double-track-gate.md`），本次 #59 升级到 0.45.0 后需复扫。
 4. **push 后 CI 归因**：main 上 `CI`/`AI platform CI`/`OA4Rust web quality` 的既有红已全部修掉（见 §7），
    此后新一轮 CI 若仍红，可直接用"与 main 基线逐字比对"的口径判"本次引入"。
 

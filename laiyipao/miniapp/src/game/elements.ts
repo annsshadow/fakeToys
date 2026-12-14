@@ -114,7 +114,9 @@ export interface ReactionSpec {
  * - `steam_burst` 的「范围伤害」**已实现**（2026-10-10，aoeRadius 120）
  * - `overheat` 的「爆炸」**已实现**（第 160 轮，aoeRadius 90；眩晕只作用主目标）
  * - `burn_cloud` 的「持续火区」仍不存在 —— 它整条都是空的
- * - `corrosion_spread` 的「层数传播」仍不存在
+ * - `corrosion_spread` 的「层数传播」**已实现**（2026-10-20，aoeRadius 120、
+ *   spreadStacks 1；`engine.ts triggerCorrosionSpread` + 服务端 `engine_combat.go`
+ *   镜像同逻辑，见本文件该条注释）
  * - `armor_break` 的「击退」与「削甲」**已实现**（armorShredPermille / knockback，
  *   见下方该条注释）
  *
@@ -122,7 +124,8 @@ export interface ReactionSpec {
  * （字段保留：它已经在 `/config` 的公开 JSON 契约里，删字段是破坏性变更）。
  * 此后 steam_burst（120）与 overheat（90）相继恢复历史值并接上真实溅射伤害。
  *
- * 「火区 / 传播要不要实现」仍是**产品决策**，已记入 README 已知边界第 19 条。
+ * 「火区要不要实现」仍是**产品决策**，已记入 README 已知边界第 19 条
+ * （传播已于 2026-10-20 落地，不再属于待决策项）。
  */
 
 export const REACTIONS: Record<ReactionKey, ReactionSpec> = {

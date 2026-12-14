@@ -2,7 +2,7 @@
 title: "OA Component Card Generation from Source Metadata"
 date: 2026-08-10
 category: tooling-decisions
-module: docs/oa4rust/scripts
+module: general
 problem_type: tooling_decision
 component: tooling
 severity: medium
@@ -14,10 +14,10 @@ root_cause: missing_tooling
 resolution_type: tooling_addition
 tags: [documentation, component-cards, code-generation, oa-documentation]
 related_components:
-  - docs/oa4rust/scripts/generate_cards.py
+  - （已删除）docs/oa4rust/scripts/generate_cards.py
   - docs/oa4rust/scripts/fill_responsibility.py
   - docs/oa4rust/templates/module-card.md
-  - docs/oa4rust/templates/component-card.md
+  - （已删除）docs/oa4rust/templates/component-card.md
 applies_when:
   - "Generating documentation for a large number of similar components"
   - "Documentation needs to stay in sync with source code"
@@ -28,7 +28,7 @@ applies_when:
 
 ## Context
 
-The `docs/oa4rust/` documentation project needed 55 module cards and 86 component cards, each with a `Responsibility` field describing what the module/component does. Manually writing these would take days. The solution was a code-driven generation pipeline: extract metadata from source code, generate card skeletons, then fill Responsibility fields programmatically based on component name and API dependencies.
+The `docs/oa4rust/` documentation project（已移除）needed 55 module cards and 86 component cards, each with a `Responsibility` field describing what the module/component does. Manually writing these would take days. The solution was a code-driven generation pipeline: extract metadata from source code, generate card skeletons, then fill Responsibility fields programmatically based on component name and API dependencies.
 
 ## Guidance
 
@@ -55,7 +55,7 @@ Generated from each component source directory (`x_component_*/`):
 ### Generation Script
 
 ```python
-# docs/oa4rust/scripts/generate_cards.py
+# （已删除）docs/oa4rust/scripts/generate_cards.py
 import os, re, json
 
 source_dir = r'components'
@@ -147,7 +147,7 @@ Get-ChildItem docs/oa4rust/modules/*.md | ForEach-Object {
 
 ## Related
 
-- **Script:** `docs/oa4rust/scripts/generate_cards.py`
-- **Template:** `docs/oa4rust/templates/component-card.md`
-- **Plan:** `docs/archived-plans/2026-11-08-006-feat-oa-project-documentation-plan.md` (U3, U4)
-- **Completion:** `docs/archived-plans/2026-11-08-012-prod-readiness-plan.md` (U4, U5)
+- **Script:** `（已删除）docs/oa4rust/scripts/generate_cards.py`
+- **Template:** `（已删除）docs/oa4rust/templates/component-card.md`
+- **Plan:** `docs/work/oa4rust/plans/2026-11-08-006-feat-oa-project-documentation-plan.md` (U3, U4)
+- **Completion:** `docs/work/cross/archive/2026-11-08-012-prod-readiness-plan.md` (U4, U5)

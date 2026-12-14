@@ -356,6 +356,18 @@ const CHECKS = [
     pattern: /生成物与生成器不一致|执行失败|生成物缺失|生成器不存在/,
     timeout: 2 * 60 * 1000,
   },
+  {
+    id: 'docs-integrity',
+    label: 'docs/shared/solutions 的 module 路径与互链真实存在',
+    cwd: '.',
+    cmd: 'node scripts/check-docs-integrity.mjs',
+    // 第 86 轮：solutions 的 frontmatter `module` 里凡严格路径形态的 token 必须存在；
+    // 内部引用不得残留旧前缀 `docs/solutions/`；内部互链必须指向真实文件。
+    // 脚本非零退出即 FAIL；pattern 只匹配失败时的「失效：」详情行
+    // （成功时输出的是「失效 0」，不能被 pattern 命中误判 FAIL）。
+    pattern: /(?:module|路径|互链)失效：/,
+    timeout: 2 * 60 * 1000,
+  },
 ]
 
 const args = process.argv.slice(2)

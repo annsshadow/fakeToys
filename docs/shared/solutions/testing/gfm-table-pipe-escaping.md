@@ -28,7 +28,7 @@ related_components:
 
 ## 现象
 
-L278 把 `docs/augmentor/API.md` 的表行竖线改按 GFM 转义，并把「数格子」收进
+L278 把 `docs/projects/augmentor/03-API文档.md` 的表行竖线改按 GFM 转义，并把「数格子」收进
 `test_api_doc_endpoint_coverage_l210.py` 的 `column_count` / `split_cells` 单一权威。
 同一把尺普查两卷账本后在 A372 立账，量到三处余面：
 
