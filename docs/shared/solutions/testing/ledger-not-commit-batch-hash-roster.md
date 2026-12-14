@@ -121,7 +121,7 @@ A349 的缺陷形是「写错一位的 commit 哈希」——错一位必产生*
 ## 参考
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L299 清单行与日志块，A349 行
-- 提交：`07bc9b0c2`（`test,docs(augmentor): L299 A349② 批次短哈希子集 254 枚名册`）
+- 提交：`4d9b1167`（`test,docs(augmentor): L299 A349② 批次短哈希子集 254 枚名册`）
 - 守卫：`augmentor/tests/unit/test_ledger_hash_reachability_l270.py`
 - 同族：A333（名册随账本变长的代价）、A348（`dangling` 那一族的重钉）、l264（逐格点名名册）
 - 立尺：L270（五档可达性尺子）、A349（本格）

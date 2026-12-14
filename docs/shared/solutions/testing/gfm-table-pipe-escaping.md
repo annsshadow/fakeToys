@@ -87,7 +87,7 @@ GFM 表格只按**未转义**竖线切列；`` `a\|b` `` 里的 `\|` 是内容�
 ## 参考
 
 - 账本：`augmentor/OPTIMIZATION_LOOP_2.md` L301 清单行与日志块，A372 行
-- 提交：`a4c93b729`（`test,docs(augmentor): L301 A372 两卷账本 GFM 竖线口径收口`）
+- 提交：`4828d3b6`（`test,docs(augmentor): L301 A372 两卷账本 GFM 竖线口径收口`）
 - 判据：`augmentor/tests/unit/test_backlog_mark_vocab_l253.py`、
   `augmentor/tests/unit/test_api_doc_endpoint_coverage_l210.py`
 - 同族：L278（API.md 竖线转义与列数权威）、A372（本格）
