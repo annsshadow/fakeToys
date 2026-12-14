@@ -417,8 +417,8 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       expect(fields!.length, `${model.className} 解析出 0 个字段`).toBeGreaterThan(0)
       pythonFields += fields!.length
     }
-    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型一共补到 420）
-    expect(pythonFields).toBe(420) // **L338**：解析器补读同行分号字段 + 两只新模型
+    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）
+    expect(pythonFields).toBe(421) // **C19**：token 账本字段进 TranslateResponse
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

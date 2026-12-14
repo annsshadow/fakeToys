@@ -692,7 +692,8 @@ CALLS = {
         # 所以这一格无论哪条路径都该被声明，少声明就是「落了盘却读不出落在哪」。
         keys=_keys("total", "batches", "batch_size", "target_lang",
                    "supported_langs", "items", "output_file",
-                   "failed", "failed_indices", "errors", "errors_truncated"),
+                   "failed", "failed_indices", "errors", "errors_truncated",
+                   "token_usage"),
     ),
     # ---------- system（运维 / 治理）----------
     ("GET", "/api/system/dependencies"): _Case(

@@ -185,29 +185,28 @@ const api = axios.create({
  * 质量画像 / 批量导出」这些动作**一律点不动**（A302）。L231 当时只量了备份那一族的
  * 3 只，规模被低估了一个量级；依赖登记那只是同一道门禁的第二次回声（A312）。
  *
- * 存哪儿：`localStorage`，**明文**、只在这一台浏览器上、不进构建产物也不进仓库。
- * 这不是保密措施——同源脚本读得到它——它解决的是「服务端开了鉴权时页面还能用」。
- * 要更强的存放位置就得配后端会话/CSRF 那一整套，超出这一格的范围。
+ * 存哪儿：当前标签页的**内存**（模块级变量）。不写 `localStorage` / `sessionStorage`：
+ * 明文存储同源脚本读得到、也不该把服务端凭据落在浏览器存储里。C20 的边界是
+ * 「刷新 / 换标签页后要重新填」，这是可接受的诚实代价；要跨刷新保留就得配后端
+ * 会话/CSRF 那一整套，超出这一格的范围。**注意**：它不是保密措施，也不替代 HTTPS。
  *
- * 留空即**不送这个头**（`setApiKey('')` 走的是 `removeItem`，不存空串）：服务端没设
+ * 留空即**不送这个头**（`setApiKey('')` 只清内存，不存空串）：服务端没设
  * `AUGMENTOR_API_KEY` 时零配置照旧可用，多送一个空头没有意义。头名的大小写在真链路
  * 上无关（实测送 `X-Api-Key` 同样放行，HTTP 头名不区分大小写），这里仍与后端
  * `Header(alias=...)` 逐字一致，免得读代码时以为是两个不同的头。
  */
 export const API_KEY_HEADER = 'X-API-Key'
 
-/** `localStorage` 的键名 */
+/** 仅为兼容旧调用方保留的键名；现在 key 不写入任何浏览器存储 */
 export const API_KEY_STORAGE_KEY = 'augmentor.api_key'
 
-export const getApiKey = (): string => localStorage.getItem(API_KEY_STORAGE_KEY) ?? ''
+let apiKey = ''
+
+export const getApiKey = (): string => apiKey
 
 export const setApiKey = (key: string): void => {
   const trimmed = key.trim()
-  if (trimmed) {
-    localStorage.setItem(API_KEY_STORAGE_KEY, trimmed)
-  } else {
-    localStorage.removeItem(API_KEY_STORAGE_KEY)
-  }
+  apiKey = trimmed
 }
 
 api.interceptors.request.use((config) => {
@@ -279,8 +278,10 @@ export const apiErrorDetail = (error: unknown, fallback: string): string => {
   if (response?.status !== 401) {
     return text
   }
-  const cause = getApiKey() ? '浏览器里存着的那一份与服务端不一致' : '这台浏览器还没有存 key'
-  return `${text}——${cause}：到「配置管理 → 写操作鉴权」填服务端 AUGMENTOR_API_KEY 的那一份`
+  return (
+    `${text}——当前标签页里没有存 key，或存的那一份与服务端不一致：` +
+    '到「配置管理 → 写操作鉴权」填服务端 AUGMENTOR_API_KEY 的那一份'
+  )
 }
 
 /**

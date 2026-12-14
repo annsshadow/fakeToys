@@ -158,8 +158,10 @@ def test_scanned_corpus_scale():
     # 改数不改判据：这一族判的是「语料规模现量」这一个数，逐条判据一字未动。
     # **L338 重量**：469 → **470**（新增 `test_contract_hardening_l333.py` ⇒ 测试面 +1；
     # 产品面 133 一格未动 —— 本轮改的是既有产品文件的内容，没新增产品文件）。
-    assert (n_products, n_tests) == (134, 479), \
-        f"语料规模现量 (134, 479)，实得 {(n_products, n_tests)}（L346 新增 1 支守卫，产品面只改既有文件）"
+    # C19 重量：产品面 +1（api/token_ledger.py）、测试面 +3（test_c19_semantic_mode /
+    # test_c19_token_ledger / test_c19_translate_token_receipt）⇒ (134, 479) → (135, 482)。
+    assert (n_products, n_tests) == (135, 482), \
+        f"语料规模现量 (135, 482)，实得 {(n_products, n_tests)}（C19 新增 1 只产品文件 + 3 支守卫）"
 
 
 def test_every_all_symbol_has_a_consumer():

@@ -54,6 +54,14 @@ const fx = vi.hoisted(() => {
     target_lang: 'en',
     supported_langs: ['zh', 'en'],
     items: [{ instruction: 'TRANSLATED' }] as Record<string, unknown>[],
+    token_usage: {
+      calls: 3,
+      prompt_tokens: 120,
+      completion_tokens: 30,
+      total_tokens: 150,
+      estimated: true,
+      estimated_cost_usd: 0.003,
+    },
   }
   const TR_OK = {
     ...BASE,
@@ -205,6 +213,10 @@ describe('翻译卡的初值与三道闸', () => {
     expect(receipt).toContain('分 3 批')
     expect(receipt).toContain('批宽 10')
     expect(receipt).toContain('D:\\data\\translated.json')
+    expect(receipt).toContain('Token 账本：调用 3 次')
+    expect(receipt).toContain('合计 150 token')
+    expect(receipt).toContain('0.003000')
+    expect(labeled('token 账本')).not.toBeNull()
     // 全成功时不该出现失败回执那一块（它只在 failed > 0 时渲染）
     expect(labeled('翻译失败回执')).toBeNull()
   })

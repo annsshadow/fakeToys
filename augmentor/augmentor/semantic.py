@@ -22,13 +22,15 @@
 """
 
 import logging
+import os
 import zlib
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from .exceptions import VectorError
+from .exceptions import DataValidationError, ModelNotConfiguredError, VectorError
 from .vector import create_vector_db
 from .vector.base import normalize_vectors
 
@@ -37,6 +39,68 @@ logger = logging.getLogger(__name__)
 #: 嵌入用的字符 n-gram 长度。取 2 与 `dedup` 的近似重复判据同一口径：中文逐字成对、
 #: 拉丁词内也够密，且对短指令与长文本都不需要分词器。
 NGRAM_SIZE = 2
+
+#: C19 语义后端选择：默认哈希降级（显式标记），配置真实模型才走 sentence-transformers。
+_SEMANTIC_BACKEND_ENV = "AUGMENTOR_SEMANTIC_BACKEND"
+_REAL_BACKEND = "sentence-transformers"
+_HASH_BACKEND = "hash_fallback"
+
+
+@dataclass
+class EmbeddedVectors:
+    """嵌入产物 + 降级可见性；任何伪语义都必须带 degraded_reasons 出声。"""
+
+    vectors: List[np.ndarray]
+    backend: str
+    dimension: int
+    degraded_reasons: Tuple[str, ...] = ()
+
+    @property
+    def is_real_embedding(self) -> bool:
+        return not self.degraded_reasons
+
+
+def load_sentence_model() -> Any:
+    """加载真实句子嵌入模型；依赖缺失/加载失败由调用方转换为显式降级。"""
+
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+
+
+def _hash_degrade(reason: str) -> Tuple[str, ...]:
+    return (reason,)
+
+
+def _requested_backend() -> str:
+    backend = os.environ.get(_SEMANTIC_BACKEND_ENV, _HASH_BACKEND).strip() or _HASH_BACKEND
+    if backend not in (_HASH_BACKEND, _REAL_BACKEND):
+        raise DataValidationError(
+            f"{_SEMANTIC_BACKEND_ENV} 只接受 {_HASH_BACKEND}/{_REAL_BACKEND}，当前 {backend!r}"
+        )
+    return backend
+
+
+def semantic_mode() -> str:
+    """当前请求的语义后端名（不含运行期降级判定）。"""
+
+    return _requested_backend()
+
+
+def to_search_hits(embedded: EmbeddedVectors, query: str, top_k: int) -> List[Dict[str, Any]]:
+    """把嵌入产物转成带降级标记的结果条目（供 API/UI 显式提示）。"""
+
+    degraded = not embedded.is_real_embedding
+    hits: List[Dict[str, Any]] = []
+    for i, vector in enumerate(embedded.vectors[:top_k]):
+        hits.append({
+            "index": i,
+            "vector": vector,
+            "degraded": degraded,
+            "degraded_reasons": list(embedded.degraded_reasons),
+            "backend": embedded.backend,
+        })
+    return hits
 
 
 def _ngrams(text: str, n: int = NGRAM_SIZE) -> List[str]:
@@ -72,27 +136,67 @@ def _require_persistence_surface(backend: str) -> None:
         )
 
 
-def embed_texts(texts: List[str], dimension: int) -> List[np.ndarray]:
-    """把文本嵌入成 `dimension` 维的 L2 归一化向量
+def embed_texts_with_mode(texts: List[str], dimension: int) -> Tuple[EmbeddedVectors, str]:
+    """把文本嵌入成 `dimension` 维的 L2 归一化向量，并带后端/降级标记。
 
     Args:
         texts: 待嵌入文本
         dimension: 向量宽度，必须是正整数（与 `create_vector_db` 同一道判）
 
     Returns:
-        长度为 `len(texts)` 的一维数组清单，逐个形状为 `(dimension,)`；L340/A268 宽度自检
+        `(EmbeddedVectors, 请求的后端名)`；默认哈希路径显式标记 `model_unavailable`，
+        真实 sentence-transformers 路径在加载/宽度失败时同样降级并出声。
     """
     if not isinstance(dimension, int) or isinstance(dimension, bool) or dimension <= 0:
         raise VectorError(f"向量维度必须为正整数，当前是 {dimension}")
 
-    rows = np.zeros((len(texts), dimension), dtype=np.float32); assert_model_dimension(rows.shape[1], dimension)  # L340/A268：写出的矩阵宽度必须等于配置
+    backend = _requested_backend()
+    if backend == _REAL_BACKEND:
+        try:
+            model = load_sentence_model()
+            raw = model.encode(list(texts))
+            rows = np.asarray(raw, dtype=np.float32)
+            if rows.ndim != 2 or rows.shape[1] != dimension:
+                raise VectorError(
+                    f"真实模型输出宽度 {rows.shape} 与配置 dimension={dimension} 冲突"
+                )
+            if rows.shape[0] != len(texts):
+                raise VectorError(
+                    f"真实模型输出条数 {rows.shape[0]} 与输入 {len(texts)} 不一致"
+                )
+            vectors = list(normalize_vectors(rows))
+            return EmbeddedVectors(vectors, _REAL_BACKEND, dimension), backend
+        except (ImportError, VectorError) as exc:
+            logger.warning("C19 真实语义嵌入不可用，降级为哈希嵌入：%s", exc)
+            reason = "model_unavailable" if isinstance(exc, ImportError) else f"dimension: {exc}"
+            degraded_reasons = _hash_degrade(reason)
+    else:
+        degraded_reasons = _hash_degrade("model_unavailable")
+
+    rows = np.zeros((len(texts), dimension), dtype=np.float32)
+    assert_model_dimension(rows.shape[1], dimension)  # L340/A268：写出的矩阵宽度必须等于配置
     for i, text in enumerate(texts):
         # crc32 而非 hash()：后者每进程随机化，同一份数据两次构建会出两套向量。
         for ngram in _ngrams(text):
             rows[i, zlib.crc32(ngram.encode("utf-8")) % dimension] += 1.0
     if not len(texts):
-        return []
-    return list(normalize_vectors(rows))
+        return EmbeddedVectors([], _HASH_BACKEND, dimension, degraded_reasons), backend
+    return (
+        EmbeddedVectors(
+            list(normalize_vectors(rows)), _HASH_BACKEND, dimension, degraded_reasons
+        ),
+        backend,
+    )
+
+
+def embed_texts(texts: List[str], dimension: int) -> List[np.ndarray]:
+    """兼容既有调用方的嵌入入口：只返回向量清单，不改变其形状/宽度口径。
+
+    C19 的降级可见性走 `embed_texts_with_mode()`；默认哈希与显式真实模型路径
+    均把降级信息写进 `EmbeddedVectors.degraded_reasons`，不再静默伪语义。
+    """
+    embedded, _mode = embed_texts_with_mode(texts, dimension)
+    return embedded.vectors
 
 
 def _texts_of(items: List[Dict], text_key: str) -> List[str]:
@@ -117,7 +221,8 @@ def build_index(items: List[Dict],
         已写入全部条目的 `VectorDB` 实例
     """
     texts = _texts_of(items, text_key)
-    vectors = embed_texts(texts, dimension)
+    embedded, _mode = embed_texts_with_mode(texts, dimension)
+    vectors = embedded.vectors
     db = create_vector_db(
         backend=backend,
         dimension=dimension,
@@ -160,7 +265,8 @@ def search_similar(query: str,
         storage_dir=None,
         text_key=text_key,
     )
-    query_vector = embed_texts([query], dimension)[0]
+    query_embedded, _mode = embed_texts_with_mode([query], dimension)
+    query_vector = query_embedded.vectors[0]
     results = []
     for hit in db.search(query_vector, top_k=top_k):
         index = int(hit["metadata"]["index"])

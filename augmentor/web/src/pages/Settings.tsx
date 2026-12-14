@@ -64,12 +64,11 @@ export default function Settings() {
   const [cfgBusy, setCfgBusy] = useState(false)
   const [cfgResult, setCfgResult] = useState<ConfigValidationResponse | null>(null)
   /**
-   * 写操作鉴权那一格：输入值与「这台浏览器现在存没存」分开记
+   * 写操作鉴权那一格：输入值与「当前标签页内存里有没有 key」分开记
    *
-   * 初值取 `getApiKey()`（读 localStorage）而不是空串：页面重开后输入框必须如实反映
-   * 「已经存过」，否则用户会以为每次都要重填。`apiKeyStored` 单独一格是因为输入框是
-   * 密码型、看不见内容，而「存着的那份不对」与「根本没存」在 401 的提示里是两句话
-   * （见 `apiErrorDetail` 的 401 那一支）。
+   * `getApiKey()` 读的是模块内存态：刷新 / 换标签页后为空，输入框如实反映「还没填」。
+   * `apiKeyStored` 单独一格是因为输入框是密码型、看不见内容，而「存着的那份不对」
+   * 与「根本没存」在 401 的提示里是两句话（见 `apiErrorDetail` 的 401 那一支）。
    */
   const [apiKeyInput, setApiKeyInput] = useState(getApiKey)
   const [apiKeyStored, setApiKeyStored] = useState(() => Boolean(getApiKey()))
@@ -225,7 +224,7 @@ export default function Settings() {
   /**
    * 存 / 清 写操作鉴权用的那份 key
    *
-   * 两个动作都不发请求：`setApiKey` 只写 localStorage，真正被校验是在**下一个**写操作
+   * 两个动作都不发请求：`setApiKey` 只写当前标签页内存，真正被校验是在**下一个**写操作
    * 请求上（拦截器把这份 key 挂到请求头，服务端 `verify_api_key` 拿它与环境变量
    * `AUGMENTOR_API_KEY` 做定长比较）。所以这里刻意**不**报「校验通过」——本层没有
    * 能力证明这份 key 是对的，说「已存进这台浏览器」才是真话；填错了要等第一次写操作
@@ -238,7 +237,7 @@ export default function Settings() {
     // 空输入走的是 `removeItem`，这时候说「已存进」就是假话
     message.success(
       trimmed
-        ? '已存进这台浏览器（localStorage 明文），后续每个请求都会带上它'
+        ? '已存进当前标签页内存，后续每个请求都会带上它；刷新后需重新填'
         : '输入是空的：等于清除，后续请求不再送鉴权头',
     )
   }
@@ -583,9 +582,9 @@ export default function Settings() {
           key——上面那条通道对所有请求生效，所以配了之后照样读得到。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          存哪儿：这台浏览器的 localStorage，<strong>明文</strong>。换浏览器、换机器、清站点数据
-          都要重填；同源脚本读得到它，所以它不是保密措施，也不替代 HTTPS。它更不是登录——
-          服务端只做一次定长比较，没有用户身份、没有过期、没有权限分级。
+           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
+           换机器都要重填；它不是保密措施，也不替代 HTTPS。它更不是登录——
+           服务端只做一次定长比较，没有用户身份、没有过期、没有权限分级。
         </div>
       </Card>
 

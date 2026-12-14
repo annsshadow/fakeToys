@@ -9,7 +9,7 @@
 - 健康检查：`http://<YOUR_TEST_DOMAIN>/augmentor-api/api/health`
 - API：`http://<YOUR_TEST_DOMAIN>/augmentor-api/api`（nginx 剥离前缀后反代到容器 :8000）
 - 账号密码：本平台**没有传统用户名/密码登录**。写操作（POST/PUT/PATCH/DELETE）走 `X-API-Key` 头，
-  口令即环境变量 `AUGMENTOR_API_KEY` 的值，由部署环境注入；在前端「配置管理」页填入后存浏览器 localStorage。
+  口令即环境变量 `AUGMENTOR_API_KEY` 的值，由部署环境注入；在前端「配置管理」页填入后只保存在当前标签页内存，不落 localStorage，刷新需重新填入。
 
 ## 真值来源（不入库）
 

@@ -105,7 +105,7 @@ describe('axios 实例契约', () => {
  */
 describe('写操作鉴权（L233）', () => {
   beforeEach(() => {
-    localStorage.clear()
+    api.setApiKey('')
   })
 
   it('模块加载时挂了一个请求拦截器', () => {
@@ -130,9 +130,9 @@ describe('写操作鉴权（L233）', () => {
     expect(headers.set).not.toHaveBeenCalled()
   })
 
-  it('setApiKey 去掉首尾空白；空串等于清除，而不是存一个空值', () => {
+  it('setApiKey 去掉首尾空白；空串等于清除；key 只放内存，不写 localStorage', () => {
     api.setApiKey('  s3cret  ')
-    expect(localStorage.getItem(api.API_KEY_STORAGE_KEY)).toBe('s3cret')
+    expect(localStorage.getItem(api.API_KEY_STORAGE_KEY)).toBeNull()
     expect(api.getApiKey()).toBe('s3cret')
 
     api.setApiKey('   ')
@@ -140,21 +140,18 @@ describe('写操作鉴权（L233）', () => {
     expect(api.getApiKey()).toBe('')
   })
 
-  it('401 的提示指到那张卡，并把「没存」与「存的那份不对」分开说', () => {
+  it('401 的提示指到那张卡，并把两种成因一起说清', () => {
     const err = { response: { status: 401, data: { detail: '缺少或无效的 X-API-Key' } } }
 
     expect(api.apiErrorDetail(err, '删除失败')).toBe(
-      '缺少或无效的 X-API-Key——这台浏览器还没有存 key：' +
+      '缺少或无效的 X-API-Key——当前标签页里没有存 key，或存的那一份与服务端不一致：' +
         '到「配置管理 → 写操作鉴权」填服务端 AUGMENTOR_API_KEY 的那一份',
     )
-
-    api.setApiKey('wrong-one')
-    expect(api.apiErrorDetail(err, '删除失败')).toContain('浏览器里存着的那一份与服务端不一致')
   })
 
   it('401 但后端没给 detail 时，那句指路仍然在（fallback 打头）', () => {
     expect(api.apiErrorDetail({ response: { status: 401, data: {} } }, '删除失败')).toBe(
-      '删除失败——这台浏览器还没有存 key：' +
+      '删除失败——当前标签页里没有存 key，或存的那一份与服务端不一致：' +
         '到「配置管理 → 写操作鉴权」填服务端 AUGMENTOR_API_KEY 的那一份',
     )
   })

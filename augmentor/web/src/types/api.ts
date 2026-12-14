@@ -781,6 +781,16 @@ export interface TranslateErrorSample {
   error: string
 }
 
+/** C19：单次翻译请求的 token / 费用账本读数（估算口径，不是模型分词器精确值）。 */
+export interface TokenUsage {
+  calls: number
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+  estimated: boolean
+  estimated_cost_usd: number
+}
+
 export interface TranslateResponse {
   total: number
   batches: number
@@ -793,6 +803,7 @@ export interface TranslateResponse {
   failed_indices: number[]
   errors: TranslateErrorSample[]
   errors_truncated: boolean
+  token_usage: TokenUsage
 }
 
 /**

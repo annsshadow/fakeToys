@@ -30,9 +30,10 @@ detail 逐字「缺少或无效的 X-API-Key」；错值 ⇒ 同样 **401**；�
    多挂一条门禁、或前端多接
    一条写操作，都会红 —— 那一格正是「页面上有多少动作会被鉴权掐死」的真值。
 2. **通道形状**（`TestTheChannelShape`）：头名的带引号字面量在前端**只有一处**
-   （`api.ts` 的 `API_KEY_HEADER`），拦截器用它、存取用同一个 localStorage 键、空值走
-   `removeItem` 而不是存空串，`localStorage` 也只在那一个文件里出现。第二处字面量就等于
-   第二条各自为政的通道（两处存法不一致时，一处清不掉另一处）。
+   （`api.ts` 的 `API_KEY_HEADER`），拦截器用它；写操作口令只保存在前端**当前标签页内存，
+   不落 localStorage**，空值等于清内存而不是存空串，前端源码里也不该再出现
+   `localStorage.getItem/setItem/removeItem`。第二处头名字面量就等于第二条各自为政的通道
+   （两处送法不一致时，一处配置清不掉另一处）。
 3. **口径**（`TestTheHonestProse`）：页面与文档不许再说「前端没有送这个头的通道」——
    那句在 L233 之后是假话，而假话比没有话更糟。
 
@@ -272,23 +273,18 @@ class TestTheChannelShape:
         assert re.search(r"if \(key\) \{", registered), registered
 
     @needs_web_src
-    def test_storage_has_one_home_and_an_empty_key_is_removed_not_stored(self):
+    def test_the_key_lives_in_memory_and_never_in_local_storage(self):
         code = _code(API_TS)
-        assert "export const API_KEY_STORAGE_KEY = 'augmentor.api_key'" in code
-        assert "localStorage.getItem(API_KEY_STORAGE_KEY)" in code
-        assert "localStorage.setItem(API_KEY_STORAGE_KEY, trimmed)" in code
-        assert "localStorage.removeItem(API_KEY_STORAGE_KEY)" in code
         body = code.split("export const setApiKey", 1)[1].split("\n}", 1)[0]
-        assert "if (trimmed)" in body and "removeItem" in body, (
-            f"空输入必须走 removeItem，否则「留空即不送头」变成「送一个空头」：{body}")
-        # 「第二处」只数**存取动作**，不数提到这个词：页面上那句「存哪儿：localStorage，明文」
-        # 是诚实口径要求的正文（首跑就是被它判红的 —— 尺子把回声当成了信号，与 L231 那条
-        # 「带引号字面量才算通道」同一个教训）。
+        assert "let apiKey = ''" in code, "key 必须是模块内内存态，不再从存储读取"
+        assert "apiKey = trimmed" in body, (
+            f"空输入必须清空内存 key，否则「留空即不送头」变成「送一个空头」：{body}")
+        reads = code.split("export const getApiKey", 1)[1].split("\n}", 1)[0]
+        assert "localStorage" not in reads, "getApiKey 不得再从 localStorage 读 key"
         others = [p.relative_to(SRC).as_posix() for p in _corpus()
-                  if p != API_TS and re.search(
-                      r"localStorage\.(?:get|set|remove)Item",
-                      strip_comments(p.read_text(encoding="utf-8")))]
-        assert not others, f"存取 key 的地方多了第二处：{others}"
+                  if re.search(r"localStorage\.(?:get|set|remove)Item",
+                               strip_comments(p.read_text(encoding="utf-8")))]
+        assert not others, f"前端任何地方都不许用 localStorage 存取 key：{others}"
 
     @needs_web_src
     def test_the_settings_page_is_the_one_input(self):
@@ -310,8 +306,7 @@ class TestTheChannelShape:
         assert "response?.status !== 401" in code, "401 不再单独指路 ⇒ 25 个动作又只剩一句判决原文"
         assert CARD in code
         # 两种成因要分开说：存着却 401 是「那份不对」，没存是「还没填」
-        assert "浏览器里存着的那一份与服务端不一致" in code
-        assert "这台浏览器还没有存 key" in code
+        assert "当前标签页里没有存 key，或存的那一份与服务端不一致" in code
 
 
 class TestTheHonestProse:

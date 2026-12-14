@@ -82,6 +82,20 @@ class TranslateRequest(BaseModel):
     output_file: Optional[str] = None
 
 
+class TokenUsage(BaseModel):
+    """C19 单次调用的 token / 费用账本读数（估算口径，estimated 恒 True）。
+
+    价格不臆造：`AUGMENTOR_TOKEN_COST_PER_1K_USD` 未配置时费用为 0，但 token 与调用次数
+    照实记账；estimated 字段让调用方一眼看出这不是模型分词器的精确值。
+    """
+    calls: int
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+    estimated: bool
+    estimated_cost_usd: float
+
+
 class TranslateResponse(BaseModel):
     """批量翻译结果
 
@@ -96,6 +110,9 @@ class TranslateResponse(BaseModel):
     `convert` / `aggregate` 同形）：调用方拿它去核对盘上那一份，而不是把响应体里的
     `items` 当唯一副本。请求没给时为 `None`——用「键在不在」区分不了「没落盘」与
     「落了盘但没回显」，所以两态都要在契约里可读。
+
+    `token_usage` 是本次请求的账本增量（C19）：逐条翻译无论成败都计 prompt token，
+    成功才计 completion token；费用是估算，未配置单价时为 0 而不是编一个价格。
     """
     total: int
     batches: int
@@ -108,6 +125,7 @@ class TranslateResponse(BaseModel):
     failed_indices: List[int]
     errors: List[Dict[str, Any]]
     errors_truncated: bool
+    token_usage: TokenUsage
 
 
 @router.post(
@@ -157,6 +175,7 @@ async def translate_endpoint(request: TranslateRequest,
     try:
         from augmentor.atomic_write import atomic_write_json
         from augmentor.language import translate_dataset
+        from api.token_ledger import delta, get_ledger, metered_backend, snapshot
 
         p = get_pipeline()
         multilingual = p.config.multilingual
@@ -173,9 +192,14 @@ async def translate_endpoint(request: TranslateRequest,
         items = await read_json_file(path)
 
         def run():
+            ledger = get_ledger()
+            before = snapshot()
+            backend = p.model_backend
+            if backend is not None:
+                backend = metered_backend(backend, ledger)
             result = translate_dataset(
                 items,
-                backend=p.model_backend,
+                backend=backend,
                 supported_langs=multilingual.supported_langs,
                 default_target_lang=multilingual.default_target_lang,
                 batch_size=multilingual.translate_batch_size,
@@ -183,6 +207,7 @@ async def translate_endpoint(request: TranslateRequest,
                 text_key=request.text_key,
                 keep_original=request.keep_original,
             )
+            result["token_usage"] = delta(before, snapshot())
             if output_path is not None:
                 atomic_write_json(output_path, result["items"])
                 result["output_file"] = str(output_path)

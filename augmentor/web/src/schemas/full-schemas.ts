@@ -580,7 +580,7 @@ export const testSuiteResponseSchema = z.object({
   results: z.array(testResultResponseSchema),
 })
 
-/** `api/routes/language.py:85` → TranslateResponse */
+/** `api/routes/language.py:99` → TranslateResponse */
 export const translateResponseSchema = z.object({
   total: z.number(),
   batches: z.number(),
@@ -593,6 +593,14 @@ export const translateResponseSchema = z.object({
   failed_indices: z.array(z.number()),
   errors: z.array(z.record(z.string(), z.unknown())),
   errors_truncated: z.boolean(),
+  token_usage: z.object({
+    calls: z.number(),
+    prompt_tokens: z.number(),
+    completion_tokens: z.number(),
+    total_tokens: z.number(),
+    estimated: z.boolean(),
+    estimated_cost_usd: z.number(),
+  }),
 })
 
 /** `api/routes/dataset_tools.py:260` → ValidationResponse */

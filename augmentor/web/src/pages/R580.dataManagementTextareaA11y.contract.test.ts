@@ -61,8 +61,9 @@ describe('R580 数据管理编辑弹窗 2 处 TextArea 可访问名', () => {
     expect(block.includes('value={editingItem.output}')).toBe(true)
   })
 
-  it('核心3：全页 aria-label 恰 37 处（真父 35），两处文案各一次', () => {
-    expect(count(src, 'aria-label=')).toBe(37)
+  it('核心3：全页 aria-label 恰 38 处（C19 token 账本可见性新增 1 处），两处文案各一次', () => {
+    // C19：token 账本面板新增 aria-label="token 账本" ⇒ 37 → 38。
+    expect(count(src, 'aria-label=')).toBe(38)
     expect(count(src, 'aria-label="问题内容"')).toBe(1)
     expect(count(src, 'aria-label="回答内容"')).toBe(1)
     expect(count(textareaBlock(1), 'aria-label=')).toBe(1)
