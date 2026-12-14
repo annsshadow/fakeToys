@@ -48,6 +48,20 @@ laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，�
 - laiyipao 逐轮审计排除规则：`projects/laiyipao` mount 的 `files` 列表里否定 glob 必须放在最前，才能短路包含规则。
 - 仓库根目录的 `README.md`、`AGENTS.md` 保持在根，不进入 `docs/`。
 
+## work/ 保留策略（C26 / D4 方案 a）
+
+- **接受现状**：`docs/work/` 现存约 250 MB、2169 张被 git 跟踪的历史截图不删除；
+  `git filter-repo` 重写历史已终裁 **NO-GO**（见 `work/cross/ops/2026-12-15-002-d4b-history-rewrite-verdict.md`）。
+  任何删除历史截图 / 一刀切清理 / 全量迁 LFS 都需用户同意，不在自主范围。
+- **未来不新增截图**：`.gitignore` 已忽略 `docs/work/**/screenshots/` 与
+  `*.png / *.jpg / *.jpeg / *.gif / *.webp`（见 `.gitignore` 对应行）；新轮次报告只提交
+  `.md`，截图外置（对象存储 / 工单附件）或在报告里写清外置位置，必要时压缩后再外置。
+- **决策档案例外**：`work/cross/research/2026-12-14-next-evolution/` 内 01–09 号文件与
+  `README.md` 是决策档案，排除在任何清理之外；如需外置，归档到 `shared/solutions/` 或
+  外部归档而非删除——否则第一批被删的正是路线图自己。
+- **报告文本是证据**：审计/复核/状态/调研报告 `.md` 长期保留，截图只是附属证据；
+  保留报告即可在需要时按报告描述重新取证，不应为"省空间"删掉报告正文。
+
 ## 例外
 
 - `linux-7.1.3/` 只有未跟踪的 `__pycache__`，保持原样。

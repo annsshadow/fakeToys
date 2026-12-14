@@ -101,6 +101,15 @@ oa4rust/backend/scripts/**
 # O10 族①诊断工具：sea-orm 实体字段类型 ↔ 迁移列类型不一致扫描（TEXT/BIGINT 解码失败族），
 # 台账引用其结果，入库保证可复现。
 !oa4rust/backend/scripts/scan_entity_column_mismatch.py
+# C26：以下 7 个脚本此前已 tracked 但因整体忽略规则处于 "被忽略却入库" 的漂移态，
+# 明确补 negation 使规则与已跟踪事实对齐（可复现，避免干净克隆上误判缺失）。
+!oa4rust/backend/scripts/audit_write_gating.mjs
+!oa4rust/backend/scripts/bench_endpoint_latency.sh
+!oa4rust/backend/scripts/bench_endpoint_latency_multi.sh
+!oa4rust/backend/scripts/bench_release_profile.sh
+!oa4rust/backend/scripts/fi002_column_scan.py
+!oa4rust/backend/scripts/pre_build.rs
+!oa4rust/backend/scripts/scan_row_get_column_mismatch.py
 
 # log
 *.log

@@ -1,3 +1,7 @@
+# ⚠️ LEGACY — 已不再部署（C26 / 2026-12-15）。
+# 现行文档站为 Hugo + OINK（见 docs/README.md 与 docs/site/，CI 走 docs.yml 的 actions/deploy-pages）；
+# 本文件与 requirements-docs.txt / docs/stylesheets/extra.css 仅为历史留存，不再被任何 workflow 使用。
+# 删除需用户同意（不可逆），故先明确标注，避免误以为推送 main 还会更新 Pages。
 # 文档站配置 —— 只发布 docs/ 下的 laiyipao / llm-lab / oa4rust 三个目录。
 # 本地预览：.venv-docs/Scripts/python.exe -m mkdocs serve
 # 本地构建：.venv-docs/Scripts/python.exe -m mkdocs build --strict
