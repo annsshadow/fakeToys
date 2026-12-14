@@ -159,3 +159,14 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+
+  # ── GitHub Actions：让 75 处 SHA 钉法有自动更新通道 ──────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      action-updates:
+        patterns:
+          - "*"

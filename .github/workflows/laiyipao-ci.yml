@@ -35,6 +35,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 判定本次 PR 触及哪些区域；触发器和 required check 都不带 paths（见上方铁律），
+  # 这里只做 workflow 内部分流（见实施 plan §0/§2）。
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      backend:  ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docs:     ${{ steps.filter.outputs.docs }}
+      ci:       ${{ steps.filter.outputs.ci }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'laiyipao/server/**'
+              - 'laiyipao/deploy/**'
+            frontend:
+              - 'laiyipao/admin/**'
+              - 'laiyipao/miniapp/**'
+            docs:
+              - 'docs/**'
+            ci:
+              - '.github/workflows/**'
+              - 'scripts/**'
+
   # ── Go 服务端：构建 + vet + 全量测试（带真库）────────────────────────────
   # ⚠️ 2026-10-10 起该 job 接 PostgreSQL service：此前无 PG 时约 259 个
   # DB 依赖用例整体 Skip，「全绿」里藏着没执行的代码 —— readonly_guard
@@ -46,6 +73,8 @@ jobs:
   # 用 -timeout 1200s 防假性超时。
   server:
     name: Server build, vet & test (PostgreSQL)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -151,6 +180,8 @@ jobs:
   # ── admin 管理端（Vue3 + Vite）：类型检查 + 单测 + 构建 ─────────────────
   admin:
     name: Admin type-check, test & build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -214,6 +245,8 @@ jobs:
   # 让这个 required check 长期红 —— 与依赖升级无关，属平台范围未同步。
   miniapp:
     name: Miniapp type-check, test & build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -400,3 +433,46 @@ jobs:
         # 13 个变异用例覆盖：涨基线、新增 critical、admin 冒泡、基线段缺失、
         # 删/改 4 条 override、overrides 整段清空。
         run: node laiyipao/scripts/audit-gate.test.cjs
+
+  # 聚合 gate：永远存在（if: always），把「因 paths 未命中而 skipped」折算成通过；
+  # 只有真 failure/cancelled、或 paths 命中却漏跑对应 job 才让门禁红。
+  # required check 指向本 job（name: laiyipao CI gate），不指向单个三端 job。
+  gate:
+    name: laiyipao CI gate
+    if: always()
+    needs: [changes, server, admin, miniapp, dependency-audit]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Decide gate result
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+          FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
+        run: |
+          set -euo pipefail
+          python3 - "$NEEDS_JSON" "$BACKEND_CHANGED" "$FRONTEND_CHANGED" <<'PY'
+          import json, sys
+          results = json.loads(sys.argv[1])
+          backend_changed = sys.argv[2] == "true"
+          frontend_changed = sys.argv[3] == "true"
+
+          always_on = ["changes", "dependency-audit"]
+          gated = {"server": backend_changed,
+                   "admin": frontend_changed,
+                   "miniapp": frontend_changed}
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} 被跳过（核心门禁不允许 skipped）")
+              if name in gated and gated[name] and state == "skipped":
+                  failures.append(f"{name} 在其 paths 命中时被跳过")
+
+          if failures:
+              print("::error::laiyipao CI gate 未通过：" + "；".join(failures))
+              sys.exit(1)
+          print("laiyipao CI gate 通过")
+          PY

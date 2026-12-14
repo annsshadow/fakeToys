@@ -1,0 +1,21 @@
+# CODEOWNERS —— 按子项目划分默认审阅人（2026-12-15 建立）。
+# 语法：每行 <路径模式> <所有者>；最后匹配的规则生效。
+# ⚠️ 所有者占位符 <YOUR_GITHUB_TEAM_OR_USER> 必须由维护者替换为真实 GitHub
+# 用户名/团队后再生效；本文件不内联个人邮箱或环境真值（见 AGENTS.md）。
+
+# 默认：整个仓库由维护者组兜底
+*                       <YOUR_GITHUB_TEAM_OR_USER>
+
+# 各子项目（按实际维护分工替换占位符）
+/oa4rust/               <YOUR_GITHUB_TEAM_OR_USER>
+/laiyipao/              <YOUR_GITHUB_TEAM_OR_USER>
+/augmentor/             <YOUR_GITHUB_TEAM_OR_USER>
+/auto-checkin/          <YOUR_GITHUB_TEAM_OR_USER>
+/llm-lab/               <YOUR_GITHUB_TEAM_OR_USER>
+
+# 工程平台 / CI / 治理文件
+/.github/               <YOUR_GITHUB_TEAM_OR_USER>
+/scripts/               <YOUR_GITHUB_TEAM_OR_USER>
+/AGENTS.md              <YOUR_GITHUB_TEAM_OR_USER>
+/CONTRIBUTING.md        <YOUR_GITHUB_TEAM_OR_USER>
+/SECURITY.md            <YOUR_GITHUB_TEAM_OR_USER>
