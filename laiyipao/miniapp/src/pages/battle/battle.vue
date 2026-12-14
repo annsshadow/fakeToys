@@ -1391,12 +1391,12 @@ async function setup() {
   if (restored && !usable) clearTokenSnapshot()
   const bt = usable
     ? ({
-        token_id: restored.token_id,
-        seed: restored.seed,
-        expires_at: restored.expires_at,
-        level: restored.level,
-        build: restored.build,
-        extra_base_hp: restored.extra_base_hp,
+        token_id: usable.token_id,
+        seed: usable.seed,
+        expires_at: usable.expires_at,
+        level: usable.level,
+        build: usable.build,
+        extra_base_hp: usable.extra_base_hp,
       } as import('@/api/client').BattleTokenResp)
     : null
   if (bt) clearTokenSnapshot()

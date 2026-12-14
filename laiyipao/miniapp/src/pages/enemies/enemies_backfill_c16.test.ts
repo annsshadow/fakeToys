@@ -11,7 +11,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { Element } from '@/game/elements'
 
 import Enemies from './enemies.vue'
 import { installUniMock } from '../../test/uni-mock'
