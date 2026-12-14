@@ -9,10 +9,10 @@ use std::path::PathBuf;
 use attendance_assemble_control::{
     v2_appeal_end_process, v2_appeal_reset_status, v2_appeal_start_check, v2_appeal_start_process,
 };
-use axum::extract::{Extension, Path};
 use axum::Json;
+use axum::extract::{Extension, Path};
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::response::ActionResult;
 
 const SCRATCH: &str = "oa_r605a_state";

@@ -9,8 +9,8 @@
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod security_gate_tests {
-    use axum::extract::Extension;
     use axum::Json;
+    use axum::extract::Extension;
     use serde_json::json;
     use shared::error::AppError;
 

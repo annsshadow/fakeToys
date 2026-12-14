@@ -143,8 +143,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "anonymous_document_filter_list_id_next_count_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_document_filter_list_id_next_count_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -197,8 +199,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "anonymous_document_filter_list_page_size_size_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_document_filter_list_page_size_size_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -1273,8 +1277,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "categoryinfo_filter_list_id_next_count_app_appId_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "categoryinfo_filter_list_id_next_count_app_appId_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -1327,8 +1333,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "categoryinfo_filter_list_id_prev_count_app_appId_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "categoryinfo_filter_list_id_prev_count_app_appId_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2082,8 +2090,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "document_cipher_filter_list_page_size_size_mockputtopost route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "document_cipher_filter_list_page_size_size_mockputtopost route should be registered"
+            );
         }
     }
 
@@ -2691,8 +2701,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "fileinfo_update_document_docId_attachment_id_callback_callback route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "fileinfo_update_document_docId_attachment_id_callback_callback route should be registered"
+            );
         }
     }
 
@@ -4354,8 +4366,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag route should be registered"
+            );
         }
     }
 
@@ -4408,8 +4422,10 @@ mod tests {
             let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
                 .unwrap_or_default();
-            assert!(!bytes.is_empty(),
-                "anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_data route should be registered");
+            assert!(
+                !bytes.is_empty(),
+                "anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag_data route should be registered"
+            );
         }
     }
 

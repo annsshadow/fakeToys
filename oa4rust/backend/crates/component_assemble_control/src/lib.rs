@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[allow(dead_code, non_snake_case)]
-use axum::{extract::Extension, Json, Router};
+use axum::{Json, Router, extract::Extension};
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};

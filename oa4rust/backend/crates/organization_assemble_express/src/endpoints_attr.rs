@@ -7,7 +7,7 @@
 //! 属性写入（set/append）在事务内执行真实 INSERT/DELETE，值经归一化查重
 //! （trim、去空、保序去重；append 额外跳过已存在值）。
 
-use axum::{extract::Extension, Json, Json as AxumJson};
+use axum::{Json, Json as AxumJson, extract::Extension};
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
@@ -501,8 +501,7 @@ pub async fn empower_list_identity_object(
     if flags.is_empty() {
         return ok_legacy_list(0, vec![]);
     }
-    const SQL: &str =
-        "SELECT id, from_person, to_person, from_identity, to_identity, role_id, enabled \
+    const SQL: &str = "SELECT id, from_person, to_person, from_identity, to_identity, role_id, enabled \
          FROM x_empower WHERE deleted_at IS NULL \
          AND (from_identity = ANY($1) OR to_identity = ANY($1)) ORDER BY id";
     let client = shared::db::acquire(&pool).await?;

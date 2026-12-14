@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Helper to create an isolated test database per test (no shared OnceLock).
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use super::db::{setup_postgres_database, TestContext, TestPool};
+use super::db::{TestContext, TestPool, setup_postgres_database};
 
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 

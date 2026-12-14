@@ -1,12 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use base64::Engine;
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{
-    db::keyset::{next_where, KeyColumn, KeySet, SortDir},
+    db::keyset::{KeyColumn, KeySet, SortDir, next_where},
     error::AppError,
     response::ActionResult,
 };
@@ -1660,7 +1660,7 @@ pub async fn im_msg_download_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    use axum::http::{header, StatusCode};
+    use axum::http::{StatusCode, header};
     use axum::response::IntoResponse;
 
     let client = shared::db::acquire(&pool).await?;
@@ -3713,7 +3713,7 @@ pub async fn im_conversation_id_single_delete_virtual(
         Some(t) if t != "single" => {
             return Ok(Json(ActionResult::error(
                 "only single conversation can be deleted",
-            )))
+            )));
         }
         _ => {}
     }

@@ -23,12 +23,12 @@
 //! x_query_table_data 存储并新增 bundle 定位列。所有 SQL 参数化。
 
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult};
 
 // ── design/search ───────────────────────────────────────────────────────────

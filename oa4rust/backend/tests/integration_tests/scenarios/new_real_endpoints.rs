@@ -4,8 +4,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use reqwest::{Client, StatusCode};
-use serde_json::json;
 use serde_json::Value;
+use serde_json::json;
 use tracing::info;
 
 use crate::integration_tests::db::TEST_DB;

@@ -9,8 +9,8 @@
 #[cfg(test)]
 mod tests {
     use axum::extract::{Extension, Path};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use shared::error::AppError;
 
     const A: &str = "b7jce-a";

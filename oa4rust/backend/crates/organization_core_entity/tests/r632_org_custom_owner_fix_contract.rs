@@ -13,7 +13,7 @@ use axum::http::{Method, Request, StatusCode};
 use sea_orm::{
     ConnectOptions, ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement, Value,
 };
-use serde_json::{json, Value as JsonValue};
+use serde_json::{Value as JsonValue, json};
 use tower::ServiceExt;
 
 const ALICE: &str = "r632-alice";

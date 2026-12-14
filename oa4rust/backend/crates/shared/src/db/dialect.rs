@@ -404,19 +404,27 @@ mod tests {
         let saved_db = std::env::var("DB_DIALECT").ok();
         let saved_database = std::env::var("DATABASE_DIALECT").ok();
 
-        std::env::set_var("DB_DIALECT", "mysql");
-        std::env::set_var("DATABASE_DIALECT", "postgres");
+        unsafe {
+            std::env::set_var("DB_DIALECT", "mysql");
+        }
+        unsafe {
+            std::env::set_var("DATABASE_DIALECT", "postgres");
+        }
         assert_eq!(dialect_name_from_env(), "mysql", "DB_DIALECT 必须优先");
         assert_eq!(dialect_from(&dialect_name_from_env()).name(), "mysql");
 
-        std::env::remove_var("DB_DIALECT");
+        unsafe {
+            std::env::remove_var("DB_DIALECT");
+        }
         assert_eq!(
             dialect_name_from_env(),
             "postgres",
             "缺 DB_DIALECT 时回落到 DATABASE_DIALECT"
         );
 
-        std::env::remove_var("DATABASE_DIALECT");
+        unsafe {
+            std::env::remove_var("DATABASE_DIALECT");
+        }
         assert_eq!(
             dialect_name_from_env(),
             "postgres",
@@ -428,12 +436,12 @@ mod tests {
         assert_eq!(dialect_from("UNKNOWN-DIALECT").name(), "postgres");
 
         match saved_db {
-            Some(v) => std::env::set_var("DB_DIALECT", v),
-            None => std::env::remove_var("DB_DIALECT"),
+            Some(v) => unsafe { std::env::set_var("DB_DIALECT", v) },
+            None => unsafe { std::env::remove_var("DB_DIALECT") },
         }
         match saved_database {
-            Some(v) => std::env::set_var("DATABASE_DIALECT", v),
-            None => std::env::remove_var("DATABASE_DIALECT"),
+            Some(v) => unsafe { std::env::set_var("DATABASE_DIALECT", v) },
+            None => unsafe { std::env::remove_var("DATABASE_DIALECT") },
         }
     }
 

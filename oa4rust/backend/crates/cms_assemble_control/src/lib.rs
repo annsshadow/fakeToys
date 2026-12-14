@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![allow(dead_code, non_snake_case)]
-use axum::{extract::Extension, Json, Router};
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
-use deadpool_postgres::tokio_postgres::types::ToSql;
+use axum::{Json, Router, extract::Extension};
+use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use deadpool_postgres::Pool;
+use deadpool_postgres::tokio_postgres::types::ToSql;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
-use shared::{error::AppError, response::row_to_json, response::ActionResult};
+use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -626,8 +626,15 @@ async fn upsert_by_id(pool: &Pool, table: &str, body: &Value) -> Result<Value, A
         "INSERT INTO {} (id, {}) VALUES ($1, {}) ON CONFLICT (id) DO UPDATE SET {} WHERE {}.id = $1",
         table,
         cols.join(", "),
-        (2..=cols.len()+1).map(|i| format!("${}", i)).collect::<Vec<_>>().join(", "),
-        cols.iter().enumerate().map(|(i, c)| format!("{} = ${}", c, i + 2)).collect::<Vec<_>>().join(", "),
+        (2..=cols.len() + 1)
+            .map(|i| format!("${}", i))
+            .collect::<Vec<_>>()
+            .join(", "),
+        cols.iter()
+            .enumerate()
+            .map(|(i, c)| format!("{} = ${}", c, i + 2))
+            .collect::<Vec<_>>()
+            .join(", "),
         table
     );
     let mut params: Vec<Box<dyn ToSql + Sync>> = vec![Box::new(id)];
@@ -2793,7 +2800,7 @@ async fn write_doc_fields_base(
         _ => {
             return Err(AppError::BadRequest(
                 "json object body required".to_string(),
-            ))
+            ));
         }
     };
     let client = shared::db::acquire(pool).await?;
@@ -3281,7 +3288,7 @@ pub async fn data_document_id_array_data(
                 Value::Array(vec![]),
                 0,
                 0,
-            )))
+            )));
         }
     }
     let client = shared::db::acquire(&pool).await?;
@@ -10492,7 +10499,7 @@ pub async fn form_submit(
         _ => {
             return Err(AppError::BadRequest(
                 "data must be a JSON object".to_string(),
-            ))
+            ));
         }
     };
 
@@ -11175,7 +11182,7 @@ async fn u2_write_permissions(
         _ => {
             return Err(AppError::BadRequest(
                 "roleType must be manager/publisher/viewer".to_string(),
-            ))
+            ));
         }
     };
     let person_ids = u2_body_strs(body, "personIds");
@@ -12693,7 +12700,10 @@ pub async fn document_publish_html_u3(
             };
             let title: String = row.get::<_, Option<String>>("title").unwrap_or_default();
             let content: String = row.get::<_, Option<String>>("content").unwrap_or_default();
-            let html = format!("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body>{}</body></html>", title, content);
+            let html = format!(
+                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body>{}</body></html>",
+                title, content
+            );
             u3_field_upsert(&client, &id, "__publish_html__", &html).await?;
             let url = format!("documents/{}.html", id);
             Ok(Json(ActionResult::success(Value::Object(

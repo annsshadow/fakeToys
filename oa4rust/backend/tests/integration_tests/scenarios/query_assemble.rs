@@ -180,10 +180,12 @@ pub async fn query_assemble_flow() {
         s_preview_body["data"]["preview_url"].as_str(),
         Some(format!("/preview/query/{}", surface_id).as_str())
     );
-    assert!(s_preview_body["data"]["html"]
-        .as_str()
-        .unwrap_or("")
-        .contains("Query Preview"));
+    assert!(
+        s_preview_body["data"]["html"]
+            .as_str()
+            .unwrap_or("")
+            .contains("Query Preview")
+    );
     info!(surface_id = %surface_id, surface_name = %surface_name, "surface preview returned canonical contract");
 
     server_handle.abort();

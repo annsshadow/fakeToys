@@ -3,7 +3,7 @@
 
 pub use crate::RowGet;
 
-use crate::{error::AppError, ControlClient, ControlPool, DynControlPool};
+use crate::{ControlClient, ControlPool, DynControlPool, error::AppError};
 use serde_json::Value;
 use std::sync::Arc;
 use tokio::sync::Mutex;

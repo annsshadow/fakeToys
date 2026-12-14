@@ -1,12 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{extract::Extension, extract::Path, extract::Query, response::Response, Json};
+use axum::{Json, extract::Extension, extract::Path, extract::Query, response::Response};
 use base64::Engine;
 use deadpool_postgres::Pool;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 // sha2 0.11 与 sha1 0.11 同用 digest 0.11，`Sha1::digest` 由 `sha2::Digest`
 // 这一个 trait 覆盖，不再需要匿名导入 sha1::Digest（2026-11-01 hmac/sha2 成对升级）。
@@ -405,11 +405,7 @@ fn validate_redirect_uri(redirect_uri: &str) -> Result<(), AppError> {
         };
         let host = host.to_string();
         let port = if port_str.is_empty() {
-            if scheme == "https" {
-                443
-            } else {
-                80
-            }
+            if scheme == "https" { 443 } else { 80 }
         } else {
             port_str.parse().ok()?
         };
@@ -580,7 +576,7 @@ async fn provider_login(
         _ => {
             return Err(AppError::BadRequest(format!(
                 "unknown oauth provider: {name}"
-            )))
+            )));
         }
     };
     let prefix = match name {
@@ -590,7 +586,7 @@ async fn provider_login(
         _ => {
             return Err(AppError::BadRequest(format!(
                 "unknown oauth provider: {name}"
-            )))
+            )));
         }
     };
     login_or_create_user(&pool, &session_manager, format!("{prefix}{user_id}")).await

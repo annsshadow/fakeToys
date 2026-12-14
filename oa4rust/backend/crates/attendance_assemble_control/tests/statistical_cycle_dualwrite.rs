@@ -17,10 +17,10 @@ use attendance_assemble_control::{
     attendancestatisticalcycle_create, attendancestatisticalcycle_cycleDetail_year_month,
     attendancestatisticalcycle_id, attendancestatisticalcycle_list_all,
 };
-use axum::extract::{Extension, Path};
 use axum::Json;
+use axum::extract::{Extension, Path};
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 const SCRATCH_CREATE: &str = "oa_o36_cycle_create";
 const SCRATCH_LEGACY: &str = "oa_o36_cycle_legacy";

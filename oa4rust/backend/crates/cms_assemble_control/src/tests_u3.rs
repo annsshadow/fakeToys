@@ -1403,10 +1403,12 @@ mod u3_tests {
         let reviews = pick(rows, "review");
         assert_eq!(reviews.len(), 1, "{logs}");
         assert_eq!(reviews[0]["operation_level"], json!("warn"));
-        assert!(reviews[0]["operation_detail"]
-            .as_str()
-            .unwrap()
-            .contains("ok-review"));
+        assert!(
+            reviews[0]["operation_detail"]
+                .as_str()
+                .unwrap()
+                .contains("ok-review")
+        );
         let deletes = pick(rows, "delete");
         assert_eq!(deletes.len(), 1, "{logs}");
         assert_eq!(deletes[0]["operation_level"], json!("warn"));

@@ -3,9 +3,9 @@
 
 use crate::{entities::cms_view, template_form_list, uuid_random, view_list_all};
 use axum::{
+    Router,
     extract::{Extension, Json, Path},
     routing::{get, post},
-    Router,
 };
 use deadpool_postgres::Pool;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, EntityTrait, Set};

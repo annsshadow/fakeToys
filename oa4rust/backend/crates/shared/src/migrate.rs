@@ -22,7 +22,7 @@
 //     防止"改了已上线迁移却悄悄跳过"的静默错误。
 // ──────────────────────────────────────────────────────────────────────────────
 
-use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use deadpool_postgres::Pool;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
@@ -351,7 +351,9 @@ mod tests {
         //    静默成功的后果是：部署时漏拷 migrations/，服务照常启动，
         //    然后在第一次查询时炸在缺表上——现场完全看不出根因。
         let saved = std::env::var(MIGRATIONS_DIR_KEY).ok();
-        std::env::set_var(MIGRATIONS_DIR_KEY, "definitely-not-a-real-dir-oa4rust");
+        unsafe {
+            std::env::set_var(MIGRATIONS_DIR_KEY, "definitely-not-a-real-dir-oa4rust");
+        }
         let err = run_migrations(&pool)
             .await
             .expect_err("missing dir must fail");
@@ -361,8 +363,8 @@ mod tests {
             "错误信息应点明目录缺失，实际: {msg}"
         );
         match saved {
-            Some(v) => std::env::set_var(MIGRATIONS_DIR_KEY, v),
-            None => std::env::remove_var(MIGRATIONS_DIR_KEY),
+            Some(v) => unsafe { std::env::set_var(MIGRATIONS_DIR_KEY, v) },
+            None => unsafe { std::env::remove_var(MIGRATIONS_DIR_KEY) },
         }
 
         // ⑤ 校验和变更分支（第八轮补）：已应用且文件被改（存储 checksum 与
@@ -414,7 +416,9 @@ mod tests {
         std::fs::create_dir_all(&empty_dir).expect("创建临时迁移目录");
         std::fs::write(empty_dir.join("000_empty.sql"), "").expect("写入空迁移");
         let saved2 = std::env::var(MIGRATIONS_DIR_KEY).ok();
-        std::env::set_var(MIGRATIONS_DIR_KEY, empty_dir.to_str().expect("UTF-8 路径"));
+        unsafe {
+            std::env::set_var(MIGRATIONS_DIR_KEY, empty_dir.to_str().expect("UTF-8 路径"));
+        }
         let fourth = run_migrations(&pool)
             .await
             .expect("empty migration must run");
@@ -425,8 +429,8 @@ mod tests {
         );
         assert!(fourth.skipped.is_empty(), "首次运行无 skip");
         match saved2 {
-            Some(v) => std::env::set_var(MIGRATIONS_DIR_KEY, v),
-            None => std::env::remove_var(MIGRATIONS_DIR_KEY),
+            Some(v) => unsafe { std::env::set_var(MIGRATIONS_DIR_KEY, v) },
+            None => unsafe { std::env::remove_var(MIGRATIONS_DIR_KEY) },
         }
         {
             let c = pool.get().await.expect("获取 client");
@@ -449,7 +453,9 @@ mod tests {
         ));
         std::fs::write(&file_path, "not a directory").expect("写临时文件");
         let saved3 = std::env::var(MIGRATIONS_DIR_KEY).ok();
-        std::env::set_var(MIGRATIONS_DIR_KEY, file_path.to_str().expect("UTF-8 路径"));
+        unsafe {
+            std::env::set_var(MIGRATIONS_DIR_KEY, file_path.to_str().expect("UTF-8 路径"));
+        }
         let err5 = run_migrations(&pool)
             .await
             .expect_err("迁移目录是文件时必须报错");
@@ -459,8 +465,8 @@ mod tests {
             "应点明无法读取迁移目录，实际: {msg5}"
         );
         match saved3 {
-            Some(v) => std::env::set_var(MIGRATIONS_DIR_KEY, v),
-            None => std::env::remove_var(MIGRATIONS_DIR_KEY),
+            Some(v) => unsafe { std::env::set_var(MIGRATIONS_DIR_KEY, v) },
+            None => unsafe { std::env::remove_var(MIGRATIONS_DIR_KEY) },
         }
         std::fs::remove_file(&file_path).ok();
 
@@ -477,7 +483,9 @@ mod tests {
         std::fs::create_dir_all(&bad_dir).expect("创建临时迁移目录");
         std::fs::write(bad_dir.join("001_bad.sql"), "THIS IS NOT SQL;").expect("写坏迁移");
         let saved5 = std::env::var(MIGRATIONS_DIR_KEY).ok();
-        std::env::set_var(MIGRATIONS_DIR_KEY, bad_dir.to_str().expect("UTF-8 路径"));
+        unsafe {
+            std::env::set_var(MIGRATIONS_DIR_KEY, bad_dir.to_str().expect("UTF-8 路径"));
+        }
         let err7 = run_migrations(&pool).await.expect_err("坏迁移必须失败");
         let msg7 = format!("{err7}");
         assert!(
@@ -497,8 +505,8 @@ mod tests {
             "不得退化成不透明的 \"db error\"，实际: {msg7}"
         );
         match saved5 {
-            Some(v) => std::env::set_var(MIGRATIONS_DIR_KEY, v),
-            None => std::env::remove_var(MIGRATIONS_DIR_KEY),
+            Some(v) => unsafe { std::env::set_var(MIGRATIONS_DIR_KEY, v) },
+            None => unsafe { std::env::remove_var(MIGRATIONS_DIR_KEY) },
         }
         std::fs::remove_dir_all(&bad_dir).ok();
     }
@@ -592,15 +600,17 @@ mod tests {
         .unwrap();
 
         let saved = std::env::var(MIGRATIONS_DIR_KEY).ok();
-        std::env::set_var(MIGRATIONS_DIR_KEY, dir.to_str().expect("UTF-8 路径"));
+        unsafe {
+            std::env::set_var(MIGRATIONS_DIR_KEY, dir.to_str().expect("UTF-8 路径"));
+        }
 
         let pool_a = pool_to_db(&dbname);
         let pool_b = pool_to_db(&dbname);
         let (ra, rb) = tokio::join!(run_migrations(&pool_a), run_migrations(&pool_b));
 
         match saved {
-            Some(v) => std::env::set_var(MIGRATIONS_DIR_KEY, v),
-            None => std::env::remove_var(MIGRATIONS_DIR_KEY),
+            Some(v) => unsafe { std::env::set_var(MIGRATIONS_DIR_KEY, v) },
+            None => unsafe { std::env::remove_var(MIGRATIONS_DIR_KEY) },
         }
 
         let ok_a = ra

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Json,
     extract::{Extension, Multipart, Path},
     http::HeaderMap,
-    Json,
 };
 use base64::Engine;
 use deadpool_postgres::Pool;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::error::AppError;
 use shared::middleware::is_admin;
 use shared::response::ActionResult;

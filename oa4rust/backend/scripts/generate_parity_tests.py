@@ -48,8 +48,12 @@ from generate_handler_tests import _fallback_path_from_expr
 # repo 根；crates 同在 oa4rust/backend/ 下（旧布局 oa4rust/crates 已不存在）。
 BASE = Path(__file__).resolve().parent.parent.parent.parent
 REPORT_PATH = BASE / "docs" / "audits" / "interface-alignment-report.json"
+# 仓库去历史化后 docs/audits/interface-alignment-report.json 已被移走（当前工作树
+# 不存在）；优先用仓库内历史路径，回退到根目录 .tmp-interface-alignment-report.json
+# （仅本地验证用，不入仓）。
 CRATES_DIR = BASE / "oa4rust" / "backend" / "crates"
 OUTPUT_PATH = CRATES_DIR / "parity" / "src" / "generated_tests.rs"
+SPEC_PATH = Path(__file__).resolve().parent.parent / "crates" / "parity" / "src" / "behavior_specs.rs"
 
 # ── Regexes ───────────────────────────────────────────────────────────────────
 # R219：ROUTE_RE 退役。旧版第 3 组 (\w+) 遇 crate:: 截成伪 handler，首参强制双引号
@@ -59,12 +63,52 @@ METHOD_HANDLER_RE = re.compile(
 )
 ROUTER_FN_RE = re.compile(r'pub\s+(async\s+)?fn\s+(\w*router\w*)\s*\(([^)]*)\)')
 
+# C1 最小切片：从 parity/src/behavior_specs.rs 读取 45 条行为真相表。
+# 键为 (method 大写, 请求路径)，路径归一规则与 generate_route_test_single 一致
+# （`{param}` → `test-id`），使 spec 能命中生成物的 .uri() 值。
+SPEC_ENTRY_RE = re.compile(
+    r'BehaviorSpec\s*\{\s*crate_name:\s*"([^"]+)",\s*'
+    r'route:\s*"([^"]+)",\s*method:\s*"([^"]+)",\s*'
+    r'handler:\s*"([^"]+)",\s*behavior:\s*"([^"]+)"\s*,?\s*\}'
+)
+
+
+def load_behavior_spec() -> dict:
+    """返回 {(METHOD, normalized_path): [(behavior, concrete_route), ...]}（FIFO）；spec 缺失返回空表。
+
+    spec 里的 handler 名是「测试名后缀」而非真实路由 handler（如 oauth_1）、
+    不能用于匹配；用 (method, 归一路径) 匹配，实测 45/45 命中。存在两条 spec
+    归一到同一 URI 的情形（cipher list count/1 与 count/10 → 同一
+    /page/test-id/count/test-id），用列表按生成顺序 FIFO 分配，不互相覆盖。
+    concrete_route 保留 spec 里的真实数字/query，供生成可执行的 .uri() 使用
+    （字符串 test-id 落到 Path<i64> 会 400 假红）。
+    """
+    if not SPEC_PATH.exists():
+        print(f"WARN: behavior spec not found at {SPEC_PATH}; generating route_exists only", file=sys.stderr)
+        return {}
+    source = SPEC_PATH.read_text(encoding="utf-8")
+    spec: dict = {}
+    for crate, route, method, _handler, behavior in SPEC_ENTRY_RE.findall(source):
+        normalized = re.sub(r'\{[^}]+\}', 'test-id', route)
+        # spec 中的具体示例段（如 /page/1/count/1）对应生成物里的占位归一化
+        # 路径（/page/test-id/count/test-id）；query string 亦不参与 .uri() 生成。
+        normalized = normalized.split('?', 1)[0]
+        normalized = re.sub(r'/(?<!test-id)\d+(?=/|$)', '/test-id', normalized)
+        key = (method.upper(), normalized)
+        spec.setdefault(key, []).append((behavior, route))
+    return spec
+
 
 def load_report() -> dict:
-    if not REPORT_PATH.exists():
+    report_path = REPORT_PATH
+    if not report_path.exists():
+        fallback = BASE / ".tmp-interface-alignment-report.json"
+        if fallback.exists():
+            report_path = fallback
+    if not report_path.exists():
         print(f"FATAL: parity report not found at {REPORT_PATH}", file=sys.stderr)
         sys.exit(1)
-    with open(REPORT_PATH, encoding="utf-8") as f:
+    with open(report_path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -293,6 +337,7 @@ def generate_crate_block(
     router_fn: Optional[str],
     router_params: str,
     is_async_router: bool = False,
+    behavior_spec: Optional[dict] = None,
 ) -> Tuple[str, int, int]:
     """Generate the test block for one crate. Returns (code_str, route_count, test_count)."""
     if not routes:
@@ -306,6 +351,7 @@ def generate_crate_block(
     # Track {base_name: count} and append _<n> for duplicates.
     name_counts: Dict[str, int] = {}
     emitted = 0
+    spec = behavior_spec or {}
 
     for handler, method, path in sorted(routes, key=lambda r: (r[2], r[1], r[0])):
         base = f"parity__{rust_safe_name(rust_crate)}__{rust_safe_name(handler)}"
@@ -316,8 +362,12 @@ def generate_crate_block(
             name_counts[base] = 0
             test_name = base
 
+        request_path = re.sub(r'\{[^}]+\}', 'test-id', path)
+        matches = spec.get((method.upper(), request_path), [])
+        behavior, concrete_route = matches.pop(0) if matches else ("route_exists", None)
         test_code = generate_route_test_single(
-            rust_crate, test_name, method, path, router_fn, router_params, is_async_router
+            rust_crate, test_name, method, path, router_fn, router_params, is_async_router,
+            behavior, concrete_route,
         )
         if test_code is not None:
             lines.append(test_code)
@@ -344,6 +394,8 @@ def generate_route_test_single(
     router_fn: Optional[str],
     router_params: str,
     is_async_router: bool,
+    behavior: str = "route_exists",
+    concrete_route: Optional[str] = None,
 ) -> Optional[str]:
     """Generate one #[tokio::test] fn (test_name is pre-computed, guaranteed unique).
 
@@ -352,7 +404,9 @@ def generate_route_test_single(
     """
     rust_path = path.replace('\\', '\\\\').replace('"', '\\"')
     rust_path_fmt = rust_path.replace('{', '{{').replace('}', '}}')
-    request_path = re.sub(r'\{[^}]+\}', 'test-id', path)
+    # C1：命中 spec 时优先使用 spec 里的真实数字路径（如 /page/1/count/1），
+    # 否则归一化的字符串 test-id 会让 handler 的 Path<i64> 解析失败返回 400。
+    request_path = concrete_route if concrete_route else re.sub(r'\{[^}]+\}', 'test-id', path)
 
     if INVALID_URI_CHARS_RE.search(request_path):
         return (
@@ -380,7 +434,24 @@ def generate_route_test_single(
             \"parity: route missing on {rust_crate}: {rust_path_fmt} ({method_upper})\"
         );"""
 
+    if behavior != "route_exists":
+        # C1：命中 spec 的路由直接生成带 behavior 的 parity_test!（宏自身产出
+        # #[tokio::test] 函数），不包一层 wrapper，避免嵌套 #[test]。
+        return f"""    parity_test!(
+        crate: {rust_crate},
+        router_fn: {router_fn or "router"},
+        route: "{request_path}",
+        method: {method_upper},
+        handler: {rust_safe_name(handler_name_from_test(test_name))},
+        test_name: {test_name},
+        behavior: "{behavior}",
+        session: shared::testing::test_session("parity-probe"),
+        router_args: ({build_args(router_params)}),
+        body: String::new(),
+    );"""
     if is_async_router:
+        # Async router 不走 parity_test!，沿用原形态 + 内联 behavior 断言所需 body 展开。
+        # C1 的 45 条均落在同步 router crate，此分支保持零回归。
         return f"""    #[tokio::test]
     async fn {test_name}() {{
         if !is_db_available().await {{ return; }}
@@ -397,8 +468,8 @@ def generate_route_test_single(
             .expect(\"oneshot dispatch\");
         {existence_check}
     }}"""
-    else:
-        return f"""    #[tokio::test]
+
+    return f"""    #[tokio::test]
     async fn {test_name}() {{
         let router = {router_expr};
         let response = router
@@ -443,6 +514,12 @@ def build_args(params_str: str) -> str:
     return ", ".join(args)
 
 
+def handler_name_from_test(test_name: str) -> str:
+    """从 parity__<crate>__<handler>[_n] 测试名中取回 handler 名（仅用于诊断）。"""
+    parts = test_name.split("__")
+    return parts[2] if len(parts) >= 3 else test_name
+
+
 def build_header(total_crates: int, total_routes: int, total_tests: int) -> str:
     return f"""// Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -467,6 +544,7 @@ use tower::util::ServiceExt;
 def main() -> None:
     report = load_report()
     module_comparison = report.get("module_comparison", [])
+    behavior_spec = load_behavior_spec()
 
     module_blocks: List[str] = []
     total_crates = 0
@@ -495,7 +573,8 @@ def main() -> None:
 
         if routes:
             block, route_count, test_count = generate_crate_block(
-                legacy_mod, rust_crate, routes, router_fn, router_params, is_async
+                legacy_mod, rust_crate, routes, router_fn, router_params, is_async,
+                behavior_spec,
             )
             module_blocks.append(block)
             total_routes += route_count
@@ -526,6 +605,7 @@ fn parity_generated_test_count() {{
         print(f"  Missing crate dirs     : {missing_crates}")
     print(f"  Total routes found     : {total_routes}")
     print(f"  Tests generated        : {total_tests}")
+    print(f"  Behavior specs loaded  : {len(behavior_spec)}")
     print()
     print("Per-crate breakdown:")
     for entry in module_comparison:

@@ -12,11 +12,11 @@
 //!   关注关系、留言、事件重复分组由 migrations/085_calendar_mind_u2_columns.sql 补齐。
 
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult};
 
 type ApiResult = Result<Json<ActionResult<Value>>, AppError>;

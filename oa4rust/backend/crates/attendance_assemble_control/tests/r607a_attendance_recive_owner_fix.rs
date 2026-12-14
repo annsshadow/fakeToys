@@ -8,13 +8,13 @@ use std::path::PathBuf;
 
 use attendance_assemble_control::attendance_assemble_control_router;
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::Pool;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::session::Session;
 use tower::ServiceExt;
 

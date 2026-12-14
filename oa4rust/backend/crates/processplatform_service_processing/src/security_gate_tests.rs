@@ -70,8 +70,8 @@
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod security_gate_tests {
-    use axum::extract::Extension;
     use axum::Json;
+    use axum::extract::Extension;
     use deadpool_postgres::Pool;
     use shared::error::AppError;
 
@@ -1511,7 +1511,9 @@ mod security_gate_tests {
     #[ignore = "requires a running PostgreSQL server"]
     async fn review_init_for_view_requires_admin_and_lands_no_rows_otherwise() {
         if !shared::testing::is_db_available().await {
-            eprintln!("skip: review_init_for_view_requires_admin_and_lands_no_rows_otherwise (no DATABASE_URL)");
+            eprintln!(
+                "skip: review_init_for_view_requires_admin_and_lands_no_rows_otherwise (no DATABASE_URL)"
+            );
             return;
         }
         let pool = shared::testing::test_pool();
@@ -3219,8 +3221,8 @@ mod security_gate_tests {
 // ──────────────────────────────────────────────────────────────────────────────
 #[cfg(test)]
 mod b53_gate_tests {
-    use axum::extract::{Extension, Path};
     use axum::Json;
+    use axum::extract::{Extension, Path};
     use deadpool_postgres::tokio_postgres::{Config, NoTls};
     use deadpool_postgres::{Manager, Pool};
     use serde_json::json;

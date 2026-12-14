@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
-    routing::{get, post},
     Router,
+    routing::{get, post},
 };
 use deadpool_postgres::Pool;
 

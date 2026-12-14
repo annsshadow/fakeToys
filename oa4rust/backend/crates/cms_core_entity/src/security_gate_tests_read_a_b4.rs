@@ -9,8 +9,8 @@
 #[cfg(test)]
 mod tests {
     use axum::extract::{Extension, Path};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use sea_orm::DatabaseConnection;
     use shared::error::AppError;
 

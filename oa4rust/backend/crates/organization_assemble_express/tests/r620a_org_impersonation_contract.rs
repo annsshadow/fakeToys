@@ -8,14 +8,14 @@
 //!       身份门在首个 DB 写之前; GET/路由零改。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
 use organization_assemble_express::router;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use shared::testing::test_session;
 use tower::ServiceExt;
 

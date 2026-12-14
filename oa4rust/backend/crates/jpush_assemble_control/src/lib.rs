@@ -4,8 +4,8 @@
 use async_trait::async_trait;
 #[allow(dead_code)]
 use axum::{
-    extract::{Extension, Path},
     Json, Router,
+    extract::{Extension, Path},
 };
 use base64::Engine;
 use chrono::Utc;
@@ -134,7 +134,7 @@ pub async fn update_control_config(
     match session.as_deref() {
         None => return Err(AppError::Unauthorized),
         Some(s) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }
@@ -318,7 +318,7 @@ pub async fn create_jpush(
     match session {
         None => return Err(AppError::Unauthorized),
         Some(Extension(s)) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }
@@ -465,7 +465,7 @@ pub async fn device_admin_unbind_all_person(
     match session {
         None => return Err(AppError::Unauthorized),
         Some(Extension(s)) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }
@@ -673,7 +673,7 @@ pub async fn device_unbind_new_deviceName_deviceType_pushType(
         _ => {
             return Ok(Json(ActionResult::error(
                 "device not found or already unbound",
-            )))
+            )));
         }
     };
     shared::middleware::require_owner(&pool, &sess, &owner).await?;
@@ -726,7 +726,7 @@ pub async fn device_unbind_deviceName_deviceType(
         _ => {
             return Ok(Json(ActionResult::error(
                 "device not found or already unbound",
-            )))
+            )));
         }
     };
     shared::middleware::require_owner(&pool, &sess, &owner).await?;
@@ -1028,7 +1028,7 @@ pub async fn message_send(
     match session {
         None => return Err(AppError::Unauthorized),
         Some(Extension(s)) if !shared::middleware::is_admin(&pool, &s.person_unique).await => {
-            return Err(AppError::Forbidden)
+            return Err(AppError::Forbidden);
         }
         Some(_) => {}
     }

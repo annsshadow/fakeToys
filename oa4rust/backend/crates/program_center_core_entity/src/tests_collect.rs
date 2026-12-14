@@ -107,22 +107,16 @@ async fn collect_owner_gate_semantics() {
     let pool = shared::testing::mock_pool();
     let session = shared::testing::test_session("Alice");
     // 本人（大小写/空白归一化）与 creator_person 回退均放行。
-    assert!(crate::handlers::collect::u4_require_collect_owner(
-        &pool,
-        &session,
-        Some(" alice "),
-        None
-    )
-    .await
-    .is_ok());
-    assert!(crate::handlers::collect::u4_require_collect_owner(
-        &pool,
-        &session,
-        None,
-        Some("ALICE")
-    )
-    .await
-    .is_ok());
+    assert!(
+        crate::handlers::collect::u4_require_collect_owner(&pool, &session, Some(" alice "), None)
+            .await
+            .is_ok()
+    );
+    assert!(
+        crate::handlers::collect::u4_require_collect_owner(&pool, &session, None, Some("ALICE"))
+            .await
+            .is_ok()
+    );
     // 他人与空归属 fail-closed（无库时 is_admin=false）。
     for (person_id, creator_person) in [
         (Some("bob"), None),
@@ -219,11 +213,13 @@ async fn collect_list_and_delete_lifecycle_with_real_db() {
 
     // 软删除后列表不再返回；重复删除按 404。
     let body = json_of(with_session(pool.clone(), "alice"), "/program/collect/list").await;
-    assert!(!body["data"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["id"] == "t8-collect-alice"));
+    assert!(
+        !body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == "t8-collect-alice")
+    );
     assert_eq!(
         status_of(
             with_session(pool.clone(), "alice"),
@@ -364,11 +360,13 @@ async fn collect_create_lifecycle_with_real_db() {
 
     // 读写闭环：列表能读到刚创建的行。
     let list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
-    assert!(list["data"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["id"] == created_id.as_str()));
+    assert!(
+        list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == created_id.as_str())
+    );
 
     // 同 person+url 再创建：created=false，返回既有行，表里仍只有 1 行。
     let (status, again) = post_json(
@@ -404,17 +402,21 @@ async fn collect_create_lifecycle_with_real_db() {
     let bob_id = bob_body["data"]["id"].as_str().unwrap().to_string();
     assert_ne!(bob_id, created_id);
     let alice_list = json_of(with_session(pool.clone(), alice), "/program/collect/list").await;
-    assert!(!alice_list["data"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["id"] == bob_id.as_str()));
+    assert!(
+        !alice_list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == bob_id.as_str())
+    );
     let bob_list = json_of(with_session(pool.clone(), bob), "/program/collect/list").await;
-    assert!(bob_list["data"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["id"] == bob_id.as_str()));
+    assert!(
+        bob_list["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == bob_id.as_str())
+    );
 
     // 去重只看未删行：软删后可重新创建。
     assert_eq!(

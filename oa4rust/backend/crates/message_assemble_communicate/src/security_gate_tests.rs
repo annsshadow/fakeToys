@@ -25,8 +25,8 @@
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod security_gate_tests {
-    use axum::extract::{Extension, Path};
     use axum::Json;
+    use axum::extract::{Extension, Path};
     use deadpool_postgres::tokio_postgres::{Config, NoTls};
     use deadpool_postgres::{Client, Manager, Pool};
     use serde_json::json;

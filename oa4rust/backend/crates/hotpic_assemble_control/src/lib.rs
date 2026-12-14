@@ -3,8 +3,8 @@
 
 #[allow(dead_code, non_snake_case)]
 use axum::{
-    extract::{Extension, Path},
     Json,
+    extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;
@@ -885,7 +885,7 @@ pub async fn user_hotpic_id(
                         ("id".to_string(), Value::String(id)),
                         ("deleted".to_string(), Value::Bool(false)),
                     ]),
-                ))))
+                ))));
             }
         };
         shared::middleware::require_owner(&pool, &sess, &owner).await?;

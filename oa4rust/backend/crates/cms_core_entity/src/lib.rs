@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::{
+    Router,
     extract::{Extension, Json, Path},
     routing::{delete, get, post, put},
-    Router,
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter,
@@ -13,7 +13,7 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{
     error::AppError,
-    response::{option_to_json, ActionResult},
+    response::{ActionResult, option_to_json},
 };
 
 pub mod entities;

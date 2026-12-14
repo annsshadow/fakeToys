@@ -9,13 +9,13 @@
 
 use attendance_assemble_control::attendance_assemble_control_router;
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use deadpool_postgres::{Manager, Pool};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 fn pg_pool_to(dbname: &str) -> Pool {

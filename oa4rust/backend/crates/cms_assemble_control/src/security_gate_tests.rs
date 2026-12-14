@@ -11,8 +11,8 @@
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod security_gate_tests {
-    use axum::extract::{Extension, Path};
     use axum::Json;
+    use axum::extract::{Extension, Path};
     use serde_json::Value;
     use shared::error::AppError;
 
@@ -313,40 +313,52 @@ mod security_gate_tests {
         let sqls: Vec<String> = match name {
             "appinfo_id_mockdeletetoget"
             | "appinfo_erase_app_id"
-            | "appinfo_erase_app_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_appinfo (id, app_type, alias, manager) VALUES ('{id}', 'cms', '{id}', '{OWNER}')"),
-            ],
+            | "appinfo_erase_app_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_appinfo (id, app_type, alias, manager) VALUES ('{id}', 'cms', '{id}', '{OWNER}')"
+            )],
             "categoryinfo_id_mockdeletetoget"
             | "categoryinfo_erase_category_id"
             | "categoryinfo_erase_category_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_appinfo (id, app_type, alias, manager) VALUES ('{SEED_APP}', 'cms', '{SEED_APP}', '{OWNER}') ON CONFLICT (id) DO NOTHING"),
-                format!("INSERT INTO x_cms_categoryinfo (id, name, app_id) VALUES ('{id}', 'r49 类别', '{SEED_APP}')"),
+                format!(
+                    "INSERT INTO x_cms_appinfo (id, app_type, alias, manager) VALUES ('{SEED_APP}', 'cms', '{SEED_APP}', '{OWNER}') ON CONFLICT (id) DO NOTHING"
+                ),
+                format!(
+                    "INSERT INTO x_cms_categoryinfo (id, name, app_id) VALUES ('{id}', 'r49 类别', '{SEED_APP}')"
+                ),
             ],
             "comment_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_data_document (id, title, creator) VALUES ('{SEED_DOC}', 'r49 文档', '{OWNER}') ON CONFLICT (id) DO NOTHING"),
-                format!("INSERT INTO x_cms_comment (id, doc_id, person_id) VALUES ('{id}', '{SEED_DOC}', '{OWNER}')"),
+                format!(
+                    "INSERT INTO x_cms_data_document (id, title, creator) VALUES ('{SEED_DOC}', 'r49 文档', '{OWNER}') ON CONFLICT (id) DO NOTHING"
+                ),
+                format!(
+                    "INSERT INTO x_cms_comment (id, doc_id, person_id) VALUES ('{id}', '{SEED_DOC}', '{OWNER}')"
+                ),
             ],
-            "file_flag_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_file (id, name, size, creator) VALUES ('{id}', 'r49.bin', 1, '{OWNER}')"),
-            ],
-            "fileinfo_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_fileinfo (id, doc_id, original_name, upload_person) VALUES ('{id}', '{SEED_DOC}', 'r49.pdf', '{OWNER}')"),
-            ],
-            "form_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_form (id, app_id, name, creator) VALUES ('{id}', '{SEED_APP}', 'r49Form', '{OWNER}')"),
-            ],
-            "script_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_script (id, app_id, name, creator) VALUES ('{id}', '{SEED_APP}', 'r49Script', '{OWNER}')"),
-            ],
-            "view_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_view (id, name, creator) VALUES ('{id}', 'r49View', '{OWNER}')"),
-            ],
-            "viewcategory_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_viewcategory (id, name, creator) VALUES ('{id}', 'r49VC', '{OWNER}')"),
-            ],
+            "file_flag_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_file (id, name, size, creator) VALUES ('{id}', 'r49.bin', 1, '{OWNER}')"
+            )],
+            "fileinfo_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_fileinfo (id, doc_id, original_name, upload_person) VALUES ('{id}', '{SEED_DOC}', 'r49.pdf', '{OWNER}')"
+            )],
+            "form_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_form (id, app_id, name, creator) VALUES ('{id}', '{SEED_APP}', 'r49Form', '{OWNER}')"
+            )],
+            "script_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_script (id, app_id, name, creator) VALUES ('{id}', '{SEED_APP}', 'r49Script', '{OWNER}')"
+            )],
+            "view_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_view (id, name, creator) VALUES ('{id}', 'r49View', '{OWNER}')"
+            )],
+            "viewcategory_id_mockdeletetoget" => vec![format!(
+                "INSERT INTO x_cms_viewcategory (id, name, creator) VALUES ('{id}', 'r49VC', '{OWNER}')"
+            )],
             "viewfieldconfig_id_mockdeletetoget" => vec![
-                format!("INSERT INTO x_cms_view (id, name, creator) VALUES ('{SEED_VIEW}', 'r49ParentView', '{OWNER}') ON CONFLICT (id) DO NOTHING"),
-                format!("INSERT INTO x_cms_viewfieldconfig (id, view_id, field_name) VALUES ('{id}', '{SEED_VIEW}', 'r49Field')"),
+                format!(
+                    "INSERT INTO x_cms_view (id, name, creator) VALUES ('{SEED_VIEW}', 'r49ParentView', '{OWNER}') ON CONFLICT (id) DO NOTHING"
+                ),
+                format!(
+                    "INSERT INTO x_cms_viewfieldconfig (id, view_id, field_name) VALUES ('{id}', '{SEED_VIEW}', 'r49Field')"
+                ),
             ],
             other => panic!("未点名的 owner/派生档别名：{other}"),
         };

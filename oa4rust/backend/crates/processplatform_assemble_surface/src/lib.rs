@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![allow(dead_code, non_snake_case, clippy::type_complexity)]
-use axum::{extract::Extension, Json};
+use axum::{Json, extract::Extension};
 use deadpool_postgres::Pool;
 use serde::Deserialize;
 use serde_json::Value;
@@ -25611,8 +25611,7 @@ pub async fn snap_u2_workcompleted_type_abandonedworkcompleted(
     .await
 }
 
-const U2_ATT_COLS: &str =
-    "\"xid\", \"xjob\", \"xname\", \"xextension\", \"xlength\", \"xsite\", \"xtype\", \
+const U2_ATT_COLS: &str = "\"xid\", \"xjob\", \"xname\", \"xextension\", \"xlength\", \"xsite\", \"xtype\", \
 \"xwork\", \"xworkCompleted\", \"xcompleted\", \"xperson\", \"xapplication\", \"xprocess\", \
 \"xlastUpdatePerson\", \"xcreateTime\", \"xupdateTime\"";
 
@@ -28003,11 +28002,7 @@ fn u2_like_pattern(key: &str) -> String {
 
 /// adjustPage：页码从 1 起；adjustSize：每页 1..=200。
 fn u2_adjust_page(page: i64) -> i64 {
-    if page < 1 {
-        1
-    } else {
-        page
-    }
+    if page < 1 { 1 } else { page }
 }
 
 fn u2_adjust_size(size: i64) -> Result<i64, AppError> {
@@ -28134,8 +28129,7 @@ async fn u2_is_admin(pool: &Pool, session: &shared::session::Session) -> Result<
 
 // ── snap manage 过滤族（admin 门禁 + FilterWi + LIMIT/OFFSET + total） ────────
 
-const U2_SNAP_MANAGE_COLS: &str =
-    "id, \"xid\", \"xtitle\", \"xjob\", \"xwork\", \"xworkCompleted\", \
+const U2_SNAP_MANAGE_COLS: &str = "id, \"xid\", \"xtitle\", \"xjob\", \"xwork\", \"xworkCompleted\", \
 \"xtype\", \"xperson\", \"xidentity\", \"xunit\", \"xapplication\", \"xapplicationName\", \
 \"xprocess\", \"xprocessName\", \"xcreatorPerson\", \"xactivity\", \"xactivityName\", \
 \"xcreateTime\", \"xupdateTime\", \"sequence\"";
@@ -28278,8 +28272,8 @@ pub async fn snap_u2_manage_prev_filter(
     let fs = wi.to_snap_filter_sql(None);
     let mut result = u2_snap_manage_cursor(&pool, &id, count, true, fs).await?;
     // prev 语义：按 createTime DESC 取回后需反转为时间正序（与既有 prev 族一致）
-    if let Some(Value::Object(ref mut m)) = result.0.data.as_mut() {
-        if let Some(Value::Array(ref mut arr)) = m.get_mut("data") {
+    if let Some(Value::Object(m)) = result.0.data.as_mut() {
+        if let Some(Value::Array(arr)) = m.get_mut("data") {
             arr.reverse();
         }
     }

@@ -3,9 +3,9 @@
 
 use axum::extract::Path;
 use axum::{
+    Router,
     extract::{Extension, Json},
     routing::{get, post},
-    Router,
 };
 use deadpool_postgres::Pool;
 use serde_json::Value;

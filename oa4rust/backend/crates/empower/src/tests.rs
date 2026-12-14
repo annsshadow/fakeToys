@@ -5,9 +5,9 @@
 mod tests {
     use crate::{EmpowerCreateRequest, EmpowerInfo, EmpowerUpdateRequest};
     use auth::SessionManager;
-    use axum::{body::Body, http::Request, Router};
+    use axum::{Router, body::Body, http::Request};
     use shared::{
-        middleware::{auth_middleware, authorize_middleware, rate_limit_middleware, SecurityState},
+        middleware::{SecurityState, auth_middleware, authorize_middleware, rate_limit_middleware},
         response::ActionResult,
     };
     use tower::ServiceExt;

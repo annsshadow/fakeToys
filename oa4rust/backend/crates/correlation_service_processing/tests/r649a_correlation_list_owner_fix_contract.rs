@@ -7,10 +7,10 @@
 //! 修复：对齐 get_correlation，取会话 + CORRELATION_READ_OWNER_PREDICATE（本人/creator/admin）。
 
 use axum::{
+    Router,
     body::Body,
     extract::Extension,
     http::{Request, StatusCode},
-    Router,
 };
 use correlation_service_processing::router;
 use deadpool_postgres::{Manager, Pool};
@@ -184,5 +184,7 @@ async fn r649a_list_correlations_owner_gate() {
         "predicate creator branch must exist"
     );
 
-    println!("R649A six arms OK: cross-person leak blocked, OR-predicate, self/admin 200, anon 401, source guard");
+    println!(
+        "R649A six arms OK: cross-person leak blocked, OR-predicate, self/admin 200, anon 401, source guard"
+    );
 }

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use axum::Json;
 use axum::extract::Extension;
 use axum::http::HeaderMap;
-use axum::Json;
 use serde::Deserialize;
 use serde_json::Value;
 use shared::error::AppError;

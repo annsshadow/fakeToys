@@ -9,8 +9,8 @@
 #[cfg(test)]
 mod tests {
     use axum::extract::{Extension, Json, Path};
-    use deadpool_postgres::tokio_postgres::types::ToSql;
     use deadpool_postgres::Pool;
+    use deadpool_postgres::tokio_postgres::types::ToSql;
     use serde_json::json;
     use shared::error::AppError;
 

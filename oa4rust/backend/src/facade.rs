@@ -16,7 +16,7 @@
 //! - 每个 canonical 路由复用既有 pub handler 且其提取器与 GET 语义兼容，避免
 //!   把需要 Path/Json 的 handler 错挂到无参 GET 上导致运行时 400/500。
 
-use axum::{routing::get, Router};
+use axum::{Router, routing::get};
 use shared::Pool;
 
 /// 仅含只读 canonical 路径的领域门面 Router。

@@ -3,8 +3,8 @@
 
 #[allow(dead_code)]
 use axum::{
-    extract::{Extension, Multipart},
     Json,
+    extract::{Extension, Multipart},
 };
 use deadpool_postgres::Pool;
 use serde::Serialize;

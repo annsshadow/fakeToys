@@ -107,7 +107,7 @@ mod tests {
     use axum::routing::get;
     use std::sync::Arc;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::sync::{oneshot, Notify};
+    use tokio::sync::{Notify, oneshot};
 
     /// 向本机端口发出一个 GET，并读到 EOF（服务端带 Connection: close）。
     async fn request(addr: SocketAddr, path: &str) -> String {

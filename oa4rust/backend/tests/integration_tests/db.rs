@@ -7,8 +7,8 @@ use std::sync::{Arc, OnceLock};
 use anyhow::Context as _;
 use deadpool_postgres::tokio_postgres::{Config, NoTls};
 use deadpool_postgres::{Manager, Pool};
-use mysql_async::prelude::Queryable;
 use mysql_async::Opts;
+use mysql_async::prelude::Queryable;
 use tokio::runtime::Handle;
 use tracing::info;
 
