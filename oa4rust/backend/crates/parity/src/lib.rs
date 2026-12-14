@@ -45,7 +45,8 @@
 ///   `handler`    — Handler fn name (informational, used in panic messages).
 ///   `test_name`  — Unique test fn name identifier (e.g. `parity_behavior__auth__login`).
 ///   `behavior`   — Optional behavior contract: "login_returns_token",
-///                   "list_returns_array", or "route_exists" (default).
+///                   "list_returns_array", "object_returns_nonempty",
+///                   or "route_exists" (default).
 ///
 /// The macro has two forms: with `behavior` (behavior contract validation)
 /// and without (backward-compatible, equivalent to `behavior: "route_exists"`).
@@ -116,6 +117,13 @@ macro_rules! parity_test {
                         .await
                         .expect("read response body");
                     $crate::assert_list_returns_array(status, &body);
+                }
+                "object_returns_nonempty" => {
+                    let status = response.status();
+                    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                        .await
+                        .expect("read response body");
+                    $crate::assert_object_returns_nonempty(status, &body);
                 }
                 "route_exists" => {}
                 _ => {}
@@ -308,6 +316,31 @@ pub fn assert_list_returns_array(status: axum::http::StatusCode, body: &[u8]) {
     );
 }
 
+/// `object_returns_nonempty` 行为断言：状态码 200 且 `data` 是非空 JSON 对象。
+///
+/// 用于聚合统计/分组端点（如 calendar_list_my 返回
+/// `{follow_calendars, my_calendars, unit_calendars}`、status_list 返回
+/// `{active, deleted, total}`）。它们**不是**列表端点，不能套用
+/// `assert_list_returns_array`；但也不能退回「object 都放行」的弱断言——
+/// 空对象、数组、标量、错误状态码都必须变红。
+pub fn assert_object_returns_nonempty(status: axum::http::StatusCode, body: &[u8]) {
+    assert_eq!(
+        status,
+        axum::http::StatusCode::OK,
+        "object handler should return 200, got {}",
+        status
+    );
+    let json: serde_json::Value = serde_json::from_slice(body).expect("parse JSON");
+    let data = json
+        .get("data")
+        .expect("object response should have data field");
+    assert!(
+        data.as_object().is_some_and(|m| !m.is_empty()),
+        "object data must be a non-empty JSON object, got: {}",
+        data
+    );
+}
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Auto-generated test runner
 // ──────────────────────────────────────────────────────────────────────────────
@@ -480,6 +513,23 @@ mod behavior_assertion_tests {
         );
     }
 
+    // 变异 O1：聚合对象 handler 返回空对象（字段被删光）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "object data must be a non-empty JSON object")]
+    fn mutation_object_empty_turns_red() {
+        assert_object_returns_nonempty(axum::http::StatusCode::OK, br#"{"data":{}}"#);
+    }
+
+    // 变异 O2：聚合对象 handler 改坏状态码（503）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "object handler should return 200")]
+    fn mutation_object_wrong_status_turns_red() {
+        assert_object_returns_nonempty(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            br#"{"data":{"total":1}}"#,
+        );
+    }
+
     // 变异 T1：login handler 响应体删掉 data 字段 → 必须变红。
     #[test]
     #[should_panic(expected = "login response should have data field")]
@@ -497,5 +547,9 @@ mod behavior_assertion_tests {
             br#"{"data":{"total":2,"list":[1,2]}}"#,
         );
         assert_login_returns_token(axum::http::StatusCode::OK, br#"{"data":{"token":"ok"}}"#);
+        assert_object_returns_nonempty(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"follow_calendars":[],"my_calendars":[],"unit_calendars":[]}}"#,
+        );
     }
 }

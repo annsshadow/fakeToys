@@ -4,7 +4,8 @@
 //! 45 条 parity 行为契约的真相表（C1 最小切片）。
 //!
 //! 每条记录：`route`（请求路径，占位符已归一为 test-id）、`method`、
-//! `behavior`（route_exists / list_returns_array / login_returns_token）、
+//! `behavior`（route_exists / list_returns_array / object_returns_nonempty /
+//! login_returns_token）、
 //! `crate` 与 `handler` 供生成器诊断。生成脚本
 //! `scripts/generate_parity_tests.py` 读取本文件：命中（method + 归一路径）
 //! 则注入 `behavior:` 断言，未命中仍生成 route_exists，零路由回归。
@@ -146,7 +147,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/calendar/calendar/list/my",
         method: "GET",
         handler: "calendar_list_my",
-        behavior: "list_returns_array",
+        behavior: "object_returns_nonempty",
     },
     BehaviorSpec {
         crate_name: "calendar",
@@ -202,7 +203,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/component/assemble/control/status/list",
         method: "GET",
         handler: "status_list",
-        behavior: "list_returns_array",
+        behavior: "object_returns_nonempty",
     },
     BehaviorSpec {
         crate_name: "component_assemble_control",
@@ -355,6 +356,7 @@ pub fn mutation_case_for(spec: &BehaviorSpec) -> &'static str {
     match spec.behavior {
         "route_exists" => "mutation_route_missing_turns_red",
         "list_returns_array" => "mutation_list_bad_shape_turns_red",
+        "object_returns_nonempty" => "mutation_object_empty_turns_red",
         "login_returns_token" => "mutation_login_missing_data_turns_red",
         other => panic!("BehaviorSpec 有未知 behavior: {}", other),
     }
@@ -379,9 +381,13 @@ mod tests {
             .iter()
             .filter(|s| s.behavior == "login_returns_token")
             .count();
+        let object = BEHAVIOR_SPECS
+            .iter()
+            .filter(|s| s.behavior == "object_returns_nonempty")
+            .count();
         assert_eq!(
-            (array, route, token),
-            (26, 18, 1),
+            (array, route, token, object),
+            (24, 18, 1, 2),
             "behavior 分类必须与 behavior_tests.rs 一致"
         );
     }
