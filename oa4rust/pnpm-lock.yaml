@@ -6,10 +6,10 @@ settings:
 
 overrides:
   '@babel/core@7.25.2': 7.29.6
-  '@intlify/core-base@<11.4.22': 11.4.24
-  '@intlify/message-compiler@<11.4.22': 11.4.24
+  '@intlify/core-base@>=11.4.0 <11.4.22': 11.4.24
+  '@intlify/message-compiler@>=11.4.0 <11.4.22': 11.4.24
   '@intlify/message-resolver@9.1.9': 9.1.11
-  '@intlify/shared@<11.4.22': 11.4.24
+  '@intlify/shared@>=11.4.0 <11.4.22': 11.4.24
   adm-zip@0.5.16: 0.6.1
   body-parser@<1.20.9: 1.20.9
   cookie@0.6.0: 0.7.0
@@ -1413,6 +1413,14 @@ packages:
     resolution: {integrity: sha512-lFEs4lR28ek9FP4AUoPQch5H2m4Jbf9jOUnIpHmapDda9ZNQueRGqac9hiIrQC2AxUXMMxSNceUhn9mNe/FuCQ==}
     engines: {node: '>= 22'}
 
+  '@intlify/core-base@9.1.9':
+    resolution: {integrity: sha512-x5T0p/Ja0S8hs5xs+ImKyYckVkL4CzcEXykVYYV6rcbXxJTe2o58IquSqX9bdncVKbRZP7GlBU1EcRaQEEJ+vw==}
+    engines: {node: '>= 10'}
+
+  '@intlify/devtools-if@9.1.9':
+    resolution: {integrity: sha512-oKSMKjttG3Ut/1UGEZjSdghuP3fwA15zpDPcjkf/1FjlOIm6uIBGMNS5jXzsZy593u+P/YcnrZD6cD3IVFz9vQ==}
+    engines: {node: '>= 10'}
+
   '@intlify/devtools-types@11.4.24':
     resolution: {integrity: sha512-ffL2YMfN3+yKxPs4f2jp9H7crgTHi0okIDhYD/ygoE86WC+jcL6VTpGdL4Wx7qktSRo6M43jZnoUqXGRlVK4HQ==}
     engines: {node: '>= 22'}
@@ -1420,6 +1428,10 @@ packages:
   '@intlify/message-compiler@11.4.24':
     resolution: {integrity: sha512-RrA+avo7TIUI4RXh410RbZ8L5W9J/clVOesrjvBQXb/zzHadwW1ZoKRJAYZb6F8mHkt3CpmZwD73FVykT8QDiA==}
     engines: {node: '>= 22'}
+
+  '@intlify/message-compiler@9.1.9':
+    resolution: {integrity: sha512-6YgCMF46Xd0IH2hMRLCssZI3gFG4aywidoWQ3QP4RGYQXQYYfFC54DxhSgfIPpVoPLQ+4AD29eoYmhiHZ+qLFQ==}
+    engines: {node: '>= 10'}
 
   '@intlify/message-resolver@9.1.11':
     resolution: {integrity: sha512-N16uzYnPGTWjZSKPNVQkI9jezyUVcZnShVoDytexBk5Bvwvs8BGSZDvRXDeNuakdtcg7/HHR7bSBe1sUEPHp/Q==}
@@ -1432,6 +1444,10 @@ packages:
   '@intlify/shared@11.4.24':
     resolution: {integrity: sha512-EHpLWIRIp6OkrvXSGlvSnNmtiTQofV5pPqc0eyvA1YrbOLMSzTnVnZUoDexT8DPGOxsaAXq28oxB4jkqgh+2xQ==}
     engines: {node: '>= 22'}
+
+  '@intlify/shared@9.1.9':
+    resolution: {integrity: sha512-xKGM1d0EAxdDFCWedcYXOm6V5Pfw/TMudd6/qCdEb4tv0hk9EKeg7lwQF1azE0dP2phvx0yXxrt7UQK+IZjNdw==}
+    engines: {node: '>= 10'}
 
   '@intlify/vue-devtools@9.1.9':
     resolution: {integrity: sha512-YPehH9uL4vZcGXky4Ev5qQIITnHKIvsD2GKGXgqf+05osMUI6WSEQHaN9USRa318Rs8RyyPCiDfmA0hRu3k7og==}
@@ -5484,8 +5500,8 @@ snapshots:
       '@dcloudio/uni-i18n': 3.0.0-alpha-5020620260914001
       '@dcloudio/uni-nvue-styler': 3.0.0-alpha-5020620260914001
       '@dcloudio/uni-shared': 3.0.0-alpha-5020620260914001
-      '@intlify/core-base': 11.4.24
-      '@intlify/shared': 11.4.24
+      '@intlify/core-base': 9.1.9
+      '@intlify/shared': 9.1.9
       '@intlify/vue-devtools': 9.1.9
       '@rollup/pluginutils': 5.1.0(rollup@4.63.1)
       '@vue/compiler-core': 3.4.21
@@ -5961,6 +5977,19 @@ snapshots:
       '@intlify/message-compiler': 11.4.24
       '@intlify/shared': 11.4.24
 
+  '@intlify/core-base@9.1.9':
+    dependencies:
+      '@intlify/devtools-if': 9.1.9
+      '@intlify/message-compiler': 9.1.9
+      '@intlify/message-resolver': 9.1.11
+      '@intlify/runtime': 9.1.9
+      '@intlify/shared': 9.1.9
+      '@intlify/vue-devtools': 9.1.9
+
+  '@intlify/devtools-if@9.1.9':
+    dependencies:
+      '@intlify/shared': 9.1.9
+
   '@intlify/devtools-types@11.4.24':
     dependencies:
       '@intlify/core-base': 11.4.24
@@ -5971,21 +6000,29 @@ snapshots:
       '@intlify/shared': 11.4.24
       source-map-js: 1.2.2
 
+  '@intlify/message-compiler@9.1.9':
+    dependencies:
+      '@intlify/message-resolver': 9.1.11
+      '@intlify/shared': 9.1.9
+      source-map: 0.6.1
+
   '@intlify/message-resolver@9.1.11': {}
 
   '@intlify/runtime@9.1.9':
     dependencies:
-      '@intlify/message-compiler': 11.4.24
+      '@intlify/message-compiler': 9.1.9
       '@intlify/message-resolver': 9.1.11
-      '@intlify/shared': 11.4.24
+      '@intlify/shared': 9.1.9
 
   '@intlify/shared@11.4.24': {}
+
+  '@intlify/shared@9.1.9': {}
 
   '@intlify/vue-devtools@9.1.9':
     dependencies:
       '@intlify/message-resolver': 9.1.11
       '@intlify/runtime': 9.1.9
-      '@intlify/shared': 11.4.24
+      '@intlify/shared': 9.1.9
 
   '@jimp/bmp@0.10.3(@jimp/custom@0.10.3(debug@4.4.3(supports-color@5.5.0)))':
     dependencies:

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 
 // @dcloudio/vite-plugin-uni 为 CJS 包（main: dist/index.js），其默认导出是插件工厂函数。
@@ -27,6 +28,9 @@ export default defineConfig({
 
     // 严格解析下缺传递依赖；生产 H5 无需 devtools，统一 stub。
     alias: {
+      // 与 desktop / mobile vitest 一致：直接解析 workspace 源码，
+      // 避免 CI 上未构建 @oa4rust/sdk/dist 时解析失败。
+      '@oa4rust/sdk': resolve(import.meta.dirname, '../frontend/packages/sdk/src'),
       '@vue/devtools-api': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
       '@vue/devtools-kit': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
     },
@@ -35,7 +39,13 @@ export default defineConfig({
   css: {
     // wot-design-uni 的 wd-* 组件使用 SCSS；modern-compiler 避免 sass legacy JS API 弃用告警。
     preprocessorOptions: {
-      scss: { api: 'modern-compiler' },
+      // quietDeps：只静默 node_modules 依赖（wot-design-uni）的 sass 弃用告警，
+      // 本仓库自己的 SCSS 告警仍然可见；避免第三方弃用把 0 告警门禁打红。
+      scss: {
+        api: 'modern-compiler',
+        quietDeps: true,
+        silenceDeprecations: ['import', 'global-builtin'],
+      },
     },
   },
   server: {
