@@ -103,6 +103,7 @@
 3. 加严 `parity/src/lib.rs:121-145` 的 `list_returns_array`：把 `array 或 object 都放行` 收紧为「array 或 `{ total, list:[] }` 形状」，让断言会失败（机会报告 :312）。
 4. 以现有 45 条 `behavior_tests.rs` 为试点底稿逐条加严（:303），重新生成 `generated_tests.rs`（不手改）。
 5. 每条记录一条「故意改坏能变红」的变异（:312）；本次**不做变异评分全量统计、不做前端 205 个读源码测试迁移**（放 Next，路线图 :123、硬约束 §0.3）。
+6. **2026-12-14 语义纠偏（CI 红灯驱动）**：CI `integration-tests` job 首次跑加严断言即 4 red——`calendar_list_my` 返回 `{follow_calendars, my_calendars, unit_calendars}`、`status_list` 返回 `{active, deleted, total}`，二者是**聚合对象端点**，被原始 45 条清单误标为 `list_returns_array`。修正不是放宽断言，而是新增第四类契约 `object_returns_nonempty`（200 + `data` 为非空 JSON 对象；空对象/数组/标量/错误码全部变红，`lib.rs::behavior_assertion_tests` 的 O1/O2 变异用例证明），两条 spec 及对应手工/生成用例改挂此契约。分类计数从 `route_exists 18 / list 26 / token 1` 变为 `18 / 24 / 1 / object 2`；生成器读 spec 重新生成，生成物 diff 仅此两行。此纠偏保留「加严会失败」的初衷，同时不再把真实对象响应判为缺陷。
 
 ### 验证命令
 
