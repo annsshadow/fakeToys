@@ -43,6 +43,43 @@ export interface AppConfig {
   };
 }
 
+/**
+ * C21/B2：结构化失败分类。
+ * 与 C23/D1 的 ERROR_CLASSES 共用一套词表——同一失败在 run record 与面板里
+ * 必须归入同一类，否则可观测口径会自相矛盾。此处独立定义（不 import C23），
+ * 避免把观测副产物反向耦合进领域类型；一致性由测试钉住。
+ */
+export const FAILURE_REASONS = [
+  "auth_expired",
+  "challenge_required",
+  "network",
+  "selector_drift",
+  "site_error",
+  "model_error",
+  "validation",
+  "unknown",
+] as const;
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+/** 自由文本 → 结构化失败原因；只输出枚举，不回传原文。 */
+export function classifyFailure(message: string): FailureReason {
+  if (!message) return "unknown";
+  if (/WAF|人机|滑块|challenge|captcha|验证/i.test(message)) return "challenge_required";
+  if (/会话已过期|会话或领取状态无法确认|重新登录|登录失败|auth|unauthor/i.test(message)) {
+    return "auth_expired";
+  }
+  if (/网络|timeout|timed?\s*out|fetch|ECONN|DNS|ETIMEDOUT/i.test(message)) return "network";
+  if (/selector|元素|定位|selector_drift/i.test(message)) return "selector_drift";
+  if (/配置|跳过|未配置|disabled/i.test(message)) return "validation";
+  if (/异常|失败|error|failed/i.test(message)) return "site_error";
+  return "unknown";
+}
+
+/** 分层重试判据：人机验证/登录失效/配置错误重试只会重复撞墙或毫无意义。 */
+export function isRetryableFailure(reason: FailureReason): boolean {
+  return reason === "network" || reason === "site_error";
+}
+
 /** 单次签到的结果 */
 export interface CheckinResult {
   siteId: string;

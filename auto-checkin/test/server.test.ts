@@ -127,7 +127,7 @@ test("未设置口令时接口直接放行", async () => {
   });
 });
 
-test("口令启用时：面板静态资源放行、API 仍守（2026-10-24 面板 401 缺陷回归）", async () => {
+test("口令启用时：面板静态资源放行、API 与截图仍守（2026-10-24 面板 401 缺陷回归 / C21）", async () => {
   await withServer("secret", async (base) => {
     // 曾经的放行清单是 "/" 与 /assets*，与实际文件布局（根路径 style.css/app.js）
     // 不符，导致设了 PANEL_TOKEN 后 CSS/JS 全 401、面板不可用。
@@ -135,10 +135,9 @@ test("口令启用时：面板静态资源放行、API 仍守（2026-10-24 面�
       const r = await fetch(`${base}${p}`);
       assert.equal(r.status, 200, `${p} 应放行（静态资源不属敏感面）`);
     }
-    // 静态面不存在的文件：应落到 static 的 404，而非被口令中间件 401——
-    // 证明放行规则没有把"任意路径都返回 200"
+    // C21/B5：截图含失败页面像素，必须受口令保护，即使文件不存在也先 401
     const missing = await fetch(`${base}/screenshots/definitely-not-here.png`);
-    assert.equal(missing.status, 404, "静态缺失文件应为 404（static 落空），而非 401");
+    assert.equal(missing.status, 401, "截图面必须口令保护（C21）");
     // API 面依旧只认 X-Token 头
     const api = await fetch(`${base}/api/stats`);
     assert.equal(api.status, 401);

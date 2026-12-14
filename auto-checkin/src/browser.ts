@@ -92,6 +92,51 @@ export async function closeContext(context: BrowserContext): Promise<void> {
   }
 }
 
+/**
+ * C21/B1：事件驱动等待——条件满足即返回，不靠固定 sleep 吃满等待时间。
+ *
+ * 调用方（站点适配器）应传入「页面已到达目标状态」的谓词（例如
+ * `() => page.locator(...).count().then((n) => n > 0)`），而不是
+ * `await page.waitForTimeout(3000)`。总预算由 config.browser.timeoutMs 派生，
+ * 通过 timeoutMs 传入；intervalMs 是两次探测间隔（默认 100ms）。
+ *
+ * now/sleep 可注入仅为测试用假时钟推进，运行时使用真实时钟。
+ */
+export interface WaitForConditionOptions {
+  /** 总超时预算（毫秒）；<=0 表示只探测一次 */
+  timeoutMs: number;
+  /** 两次探测的间隔（毫秒），默认 100 */
+  intervalMs?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface WaitForConditionResult {
+  ok: boolean;
+  /** 实际探测次数，供日志/测试归因「是没等到还是根本没探测」 */
+  polls: number;
+}
+
+export async function waitForCondition(
+  condition: () => Promise<boolean> | boolean,
+  opts: WaitForConditionOptions,
+): Promise<WaitForConditionResult> {
+  const now = opts.now ?? (() => Date.now());
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  // 负预算夹到 0；负间隔同样夹到 0（只探测一次，不用固定 sleep 兜底）
+  const timeoutMs = Math.max(0, opts.timeoutMs);
+  const intervalMs = opts.timeoutMs <= 0 ? 0 : Math.max(0, opts.intervalMs ?? 100);
+  const deadline = now() + timeoutMs;
+  let polls = 0;
+  for (;;) {
+    polls++;
+    if (await condition()) return { ok: true, polls };
+    const remaining = deadline - now();
+    if (remaining <= 0 || intervalMs <= 0) return { ok: false, polls };
+    await sleep(Math.min(intervalMs, remaining));
+  }
+}
+
 /** 保存截图到 screenshots/，返回相对路径（供面板展示，不含隐私路径） */
 export async function saveScreenshot(page: Page, tag: string): Promise<string | null> {
   try {

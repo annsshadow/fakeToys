@@ -19,6 +19,32 @@ import { existsSync } from "node:fs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const log = createLogger("server");
 
+/**
+ * C21/B5：面板出口脱敏。记录库原样存证，只在 HTTP 出口做最后一道清洗——
+ * 邮箱、余额数值、会话/凭据字段可能由远端站点写进 message，直接回显会
+ * 把隐私从签到日志搬运到浏览器/CSV 下载中。
+ */
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// 余额/金额形态：带小数点的数字，或紧跟在「余额/￥/$」后的数字。
+// 不用 `\b\d+\b` 通配——那会把 `l93-page-0` 这类记录标识里的整数也吞掉。
+const MONEY_RE = /(\d+\.\d+|(?:余额|￥|\$)\s*\d+(?:\.\d+)?)/g;
+
+/**
+ * 面板可见记录：message 完全由远端站点控制，可能夹带邮箱与余额数值。
+ * 在响应层统一脱敏（不改存储库、不影响内部统计）；balance 置空——
+ * 面板只需「已签到」的状态，具体余额请到站点自查。currency 是币种符号
+ * （如 "+1" 积分），不是余额数值，保留以兼容既有 CSV 导出语义。
+ */
+function redactRecord(r: CheckinResult): CheckinResult {
+  return {
+    ...r,
+    balance: null,
+    message: r.message
+      .replace(EMAIL_RE, "[email redacted]")
+      .replace(MONEY_RE, "[amount redacted]"),
+  };
+}
+
 /** 站点是否已就绪：password 类看 .env 凭据；oauth 类看是否已建立持久化会话 */
 function isSiteReady(siteId: string, authType: "password" | "oauth"): boolean {
   if (authType === "password") return getCredentials(siteId) !== null;
@@ -143,16 +169,14 @@ export function createApp(config: AppConfig): express.Express {
   const app = express();
   app.use(express.json());
 
-  // 可选访问口令：设置了 PANEL_TOKEN 时，仅 /api/ 需带 X-Token 头。
+  // 可选访问口令：设置了 PANEL_TOKEN 时，/api/ 与 /screenshots/ 需带 X-Token 头。
   // 不接受 ?token= 查询参数——查询串会进入代理/访问日志，容易泄漏。
+  // C21/B5：截图含失败页面的 DOM/账号/余额像素，此前与静态前端一起整体放行，
+  // 是未授权读取的口子；HTML/CSS/JS 仍放行，保证带 token 登录后面板可用。
   app.use((req, res, next) => {
     if (!config.panel.token) return next();
-    // 只守 API：静态资源（面板 HTML/CSS/JS 与失败截图）不带头即可访问。
-    // 曾经的放行清单是 "/" 与 /assets*，但 public/ 实际只有 index.html、
-    // style.css、app.js（根路径），截图在 /screenshots/ 下——设了 PANEL_TOKEN
-    // 后 CSS/JS/截图全部 401，面板不可用（2026-10-24 修）。敏感数据全在
-    // /api/ 之下，静态面不含敏感内容，故按前缀整体放行。
-    if (!req.path.startsWith("/api/")) return next();
+    const needsToken = req.path.startsWith("/api/") || req.path.startsWith("/screenshots/");
+    if (!needsToken) return next();
     const token = req.header("X-Token");
     if (token !== config.panel.token) {
       res.status(401).json({ error: "unauthorized" });
@@ -242,7 +266,8 @@ export function createApp(config: AppConfig): express.Express {
         res.setHeader("X-Next-Cursor", `${new Date(lastAt).toISOString()}#${skip}`);
       }
     }
-    res.json(page);
+    // C21/B5：面板出口脱敏，存储库原样保留供排障
+    res.json(page.map(redactRecord));
   });
 
   // 历史记录 CSV 导出（第 42 轮）：全量快照，可带 siteId 过滤；
@@ -254,7 +279,8 @@ export function createApp(config: AppConfig): express.Express {
       res.status(400).json({ error: picked.error });
       return;
     }
-    const filtered = picked.records;
+    // C21/B5：CSV 同样脱敏，避免导出文件把邮箱/余额带出面板
+    const filtered = picked.records.map(redactRecord);
     // 第 80 轮：CSV 公式注入防护。站点响应里的 message 等字段完全由远端站点
     // 控制，以 `=`/`+`/`-`/`@` 开头时 Excel/Sheets 打开导出文件会当公式执行
     // （`=HYPERLINK(...)` 等）。给这类单元格前置单引号，令其按文本显示。

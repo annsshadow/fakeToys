@@ -8,6 +8,7 @@ import { addRecord } from "./store.js";
 import { createLogger } from "./logger.js";
 import { adapters, getAdapter } from "./sites/index.js";
 import { acquireRunLock, releaseRunLock } from "./lock.js";
+import { appendRunRecord } from "./run-record.js";
 
 let running = false;
 
@@ -199,9 +200,22 @@ export async function runAll(config: AppConfig): Promise<CheckinResult[]> {
 
   running = true;
   try {
-    return await mapWithConcurrency(adapters, MAX_CONCURRENT_SITES, (adapter) =>
+    const start = Date.now();
+    const results = await mapWithConcurrency(adapters, MAX_CONCURRENT_SITES, (adapter) =>
       runOneSafe(adapter, config),
     );
+    const endedAt = new Date().toISOString();
+    for (const result of results) {
+      appendRunRecord({
+        siteId: result.siteId,
+        status: result.status,
+        durationMs: result.durationMs || Date.now() - start,
+        message: result.message,
+        screenshot: result.screenshot,
+        startedAt: result.timestamp || endedAt,
+      });
+    }
+    return results;
   } finally {
     running = false;
     releaseRunLock();
@@ -226,7 +240,16 @@ export async function runSite(siteId: string, config: AppConfig): Promise<Checki
   try {
     // 第 60 轮：与 runAll 同一出口（runOneSafe = runOne + 失败自动重试），
     // 否则「手动/单站模式」拿不到重试策略。
-    return await runOneSafe(adapter, config);
+    const result = await runOneSafe(adapter, config);
+    appendRunRecord({
+      siteId: result.siteId,
+      status: result.status,
+      durationMs: result.durationMs,
+      message: result.message,
+      screenshot: result.screenshot,
+      startedAt: result.timestamp,
+    });
+    return result;
   } finally {
     running = false;
     releaseRunLock();
