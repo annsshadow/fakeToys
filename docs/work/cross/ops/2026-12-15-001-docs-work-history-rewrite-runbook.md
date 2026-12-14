@@ -1,5 +1,7 @@
 # docs/work 历史重写 Runbook（git filter-repo，D4-b）
 
+> ⚠️ **已被 `2026-12-15-002-d4b-history-rewrite-verdict.md` supersede（取代可执行状态）**：本文 §1.2 基线（633 提交 / 21 tag）已失效，原样执行 = **NO-GO**；D4-b 已以方案 (a) 结案（不重写历史、不 push）。本文仅保留为历史操作手册，供将来若再次拍板 (b) 时参考，执行前必须按裁决文档 §5 重新采集基线。**不要直接按本文执行。**
+
 > 文档类型：**操作手册（runbook）**，不是计划、不是决策依据。D4 已由用户拍板选择 (b)：一次性 `git filter-repo` 重写历史，接受 21 个 tag 全废与 129 个文档链接要处理；后续新截图直接 `.gitignore`（`docs/work/cross/research/2026-12-14-next-evolution/09-roadmap-final.md:192-195, 206, 218`）。
 >
 > 适用对象：被指定执行本次重写的维护者。需要另一个人照做也能安全执行，因此每一步都给出命令、判据与失败处理。
