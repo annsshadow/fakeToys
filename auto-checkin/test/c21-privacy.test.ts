@@ -105,3 +105,16 @@ test("DEPLOY.md 不含真实主机名/SID/机器名（B8）", () => {
   assert.ok(!md.includes("S-1-5-21-"), "不得包含真实用户 SID");
   assert.ok(md.includes("<DEPLOY_HOST>"), "应提供占位符供替换");
 });
+
+test("C20：面板截图链接不再用无头的新标签直接导航，README 不误称静态资源免鉴权", () => {
+  const app = readFileSync(resolve("src/public/app.js"), "utf8");
+  const html = readFileSync(resolve("src/public/index.html"), "utf8");
+  const readme = readFileSync(resolve("README.md"), "utf8");
+  // 截图链接是带 data-shot 的按钮，点击后走 openShot() 的 fetch + X-Token
+  assert.ok(!/href=[\"'`]\/\$\{esc\(s\.lastScreenshot\)\}/.test(app), "不得把截图挂成无头的 href 新标签导航");
+  assert.ok(app.includes("data-shot=") && app.includes("async function openShot("), "截图应走带 token 的 fetch 预览");
+  assert.ok(app.includes('headers["X-Token"]'), "fetch 拦截器须带 X-Token");
+  assert.ok(html.includes('id="shot-modal"'), "页面须有截图预览浮层节点");
+  assert.ok(!readme.includes("失败截图等静态资源不带头即可加载"), "README 不得再误称截图免鉴权");
+  assert.ok(readme.includes("/screenshots/") && readme.includes("需凭据"), "README 应写明截图受 token 保护");
+});

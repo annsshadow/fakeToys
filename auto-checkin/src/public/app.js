@@ -94,13 +94,47 @@ function esc(v) {
   );
 }
 
+// ---------------- 截图预览（C20：token 防护后新标签带不了 X-Token，改用带头的 fetch + blob URL） ----------------
+let currentShotUrl = "";
+
+function closeShot() {
+  const modal = $("shot-modal");
+  modal.hidden = true;
+  if (currentShotUrl) URL.revokeObjectURL(currentShotUrl);
+  currentShotUrl = "";
+}
+
+async function openShot(path, siteName) {
+  const modal = $("shot-modal");
+  const img = $("shot-modal-img");
+  const err = $("shot-modal-error");
+  $("shot-modal-title").textContent = `${siteName} · 最近一次截图`;
+  closeShot();
+  img.removeAttribute("src");
+  img.hidden = true; err.hidden = true;
+  modal.hidden = false;
+  try {
+    // path 来自 API 的 lastScreenshot（形如 screenshots/xxx.png）；编码每段防路径穿越/特殊字符
+    const url = "/" + path.split("/").map(encodeURIComponent).join("/");
+    const res = await api(url);
+    if (!res.ok) throw new Error(res.status === 401 ? "需要有效访问口令" : `读取失败（HTTP ${res.status}）`);
+    const blob = await res.blob();
+    currentShotUrl = URL.createObjectURL(blob);
+    img.src = currentShotUrl;
+    img.hidden = false;
+  } catch (e) {
+    err.textContent = e.message || "截图加载失败";
+    err.hidden = false;
+  }
+}
+
 // ---------------- 站点卡片 ----------------
 function renderCards(sites) {
   $("cards").innerHTML = sites.map((s, i) => {
     const status = s.checkedInToday ? (s.todayStatus || "success") : (s.todayStatus || "none");
     const badgeText = s.checkedInToday ? "✅ 今日已领" : (STATUS_TEXT[s.todayStatus] || "未签到");
     const color = colorOf(i);
-    const shot = s.lastScreenshot ? `<a class="shot-link" href="/${esc(s.lastScreenshot)}" target="_blank">查看截图</a>` : "";
+    const shot = s.lastScreenshot ? `<button type="button" class="shot-link" data-shot="${esc(s.lastScreenshot)}" data-site="${esc(s.siteName)}">查看截图</button>` : "";
     return `
     <div class="card">
       <div class="glow" style="background:${color}"></div>
@@ -299,6 +333,13 @@ async function loadStats() {
 function refresh() { loadStats(); loadRecords(); loadTrend(); }
 
 $("refresh").addEventListener("click", refresh);
+$("cards").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-shot]");
+  if (btn) openShot(btn.dataset.shot, btn.dataset.site);
+});
+$("shot-modal-close").addEventListener("click", closeShot);
+$("shot-modal").addEventListener("click", (e) => { if (e.target === $("shot-modal")) closeShot(); });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("shot-modal").hidden) closeShot(); });
 $("run-all").addEventListener("click", async (e) => {
   const b = e.currentTarget; b.disabled = true; b.innerHTML = "<span>⏳</span> 运行中…";
   await api("/api/run", { method: "POST" });

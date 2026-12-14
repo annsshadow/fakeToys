@@ -86,6 +86,18 @@
       </div>
     </section>
 
+    <!-- 截图预览浮层：新标签导航带不了 X-Token 自定义头，故用 fetch+header 取图再用 blob URL 展示（C20 面板隐私回归修复） -->
+    <div id="shot-modal" class="shot-modal" hidden>
+      <div class="shot-modal-card glass">
+        <div class="shot-modal-head">
+          <span id="shot-modal-title">失败截图</span>
+          <button id="shot-modal-close" class="btn ghost" aria-label="关闭截图预览">✕</button>
+        </div>
+        <img id="shot-modal-img" alt="失败截图预览" />
+        <div id="shot-modal-error" class="shot-modal-error" hidden></div>
+      </div>
+    </div>
+
     <footer>
       🔒 账号密码仅存本机 <code>.env</code>，数据仅存 <code>data/</code>，均不入库、不上传 · 面板绑定 127.0.0.1
     </footer>
