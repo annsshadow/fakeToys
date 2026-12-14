@@ -213,11 +213,13 @@ var reactionSpecs = map[ReactionKey]ReactionSpec{
 		AoeRadius: 90, StatusDurationMs: 1500, Descr: "眩晕 1.5 秒并造成反应伤害（触发时以自身为圆心，半径 90 像素内的敌人受到 25% 范围伤害）",
 	},
 	ReactionBurnCloud: {
-		// ⚠️ 第 83 轮：这条反应的**整条文案都是未实现的**。
-		// statusDurationMs=0 -> 无燃烧状态；AoeRadius 未被消费 -> 无火区。
-		// 唯一的实现是「一个系数较低的应伤害」（baseCoef 40，七条里第二低）。
+		// 2026-12-15 火区落地：半径 100 像素、持续 4 秒的燃烧云，
+		// 每 tick 对半径内敌人造成 reactionDamage * 50 / 100 / 60（护甲后）。
+		// 客户端 `engine.ts triggerBurnCloud` 与本文件 applyBurnCloud 同一公式。
+		// statusDurationMs 仍为 0（它只管冻结/眩晕这类主目标状态）；
+		// 火区是独立空间实体，不进 replay_skills 段（I-6 安全）。
 		Key: ReactionBurnCloud, Name: "燃烧云", BaseCoef: 40, AttackWeightPct: 250,
-		AoeRadius: 0, Descr: "造成反应伤害",
+		AoeRadius: 100, Descr: "造成反应伤害，并以命中点为中心生成半径 100 像素、持续 4 秒的燃烧云（每秒造成该次反应伤害的 50%）",
 	},
 	ReactionSuperconduct: {
 		Key: ReactionSuperconduct, Name: "超导", BaseCoef: 50, AttackWeightPct: 250,

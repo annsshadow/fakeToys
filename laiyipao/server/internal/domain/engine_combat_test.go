@@ -529,6 +529,50 @@ func TestSteamBurstSplashDoesNotConsumeRng(t *testing.T) {
 	}
 }
 
+// TestBurnCloudIsFixedAreaDot 守住 burn_cloud 的两个语义（2026-12-15）：
+//  1. 每 tick 的伤害按 reactionDamage 的 50%/秒均摊，半径外敌人不受伤；
+//  2. 火区不施层、不触发新反应、不消耗 RNG，4 秒后自动消失。
+func TestBurnCloudIsFixedAreaDot(t *testing.T) {
+	e := newProbeEngine()
+	e.Phase = PhaseWave
+	e.Enemies = []*Enemy{
+		{UID: 1, X: 500000, Y: 500000, HP: 10000000, MaxHP: 10000000, SpawnProgress: SpawnProgressFull},
+		{UID: 2, X: 510000, Y: 500000, HP: 10000000, MaxHP: 10000000, SpawnProgress: SpawnProgressFull},
+		{UID: 3, X: 700000, Y: 500000, HP: 10000000, MaxHP: 10000000, SpawnProgress: SpawnProgressFull},
+	}
+	e.triggerBurnCloud(e.Enemies[0], 10000, 100)
+	if len(e.BurnClouds) != 1 {
+		t.Fatalf("火区数量 = %d，期望 1", len(e.BurnClouds))
+	}
+	beforeRoll := e.Rng.Roll()
+	e.Rng = newLCG(20240101)
+	wantRoll := e.Rng.Roll()
+	e.Rng = newLCG(20240101)
+
+	e.updateBurnClouds()
+	if got := e.Rng.Roll(); got != wantRoll {
+		t.Errorf("火区消耗了 RNG：got=%d want=%d", got, wantRoll)
+	}
+	_ = beforeRoll
+
+	if e.Enemies[1].HP >= 10000000 {
+		t.Error("半径内敌人没有受到火区伤害")
+	}
+	if e.Enemies[2].HP != 10000000 {
+		t.Errorf("半径外敌人被误伤：HP=%d", e.Enemies[2].HP)
+	}
+	if len(e.Enemies[1].Stacks) != 0 {
+		t.Errorf("火区给敌人施加了元素层：%v", e.Enemies[1].Stacks)
+	}
+
+	for i := 1; i < BurnCloudMS/TickMs; i++ {
+		e.updateBurnClouds()
+	}
+	if len(e.BurnClouds) != 0 {
+		t.Errorf("4 秒后火区仍在：%d", len(e.BurnClouds))
+	}
+}
+
 // TestOverheatSplashUsesOwnRadius 守住 overheat 爆炸的三个口径（第 160 轮）。
 //
 // # 为什么这条必须存在

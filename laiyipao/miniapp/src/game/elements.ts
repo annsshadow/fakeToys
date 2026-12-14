@@ -107,13 +107,14 @@ export interface ReactionSpec {
  * | amplifyPct        | `engine.ts`（**且以 `statusDurationMs > 0` 为前提**） | ✓ |
  * | armorShredPermille| `engine.ts`（削甲，armor_break）      | ✓    |
  * | knockback         | `engine.ts`（击退位移，armor_break）  | ✓    |
- * | aoeRadius         | `engine.ts triggerReactionAoe`（steam_burst / overheat 的范围溅射） | ✓ |
+ * | aoeRadius         | `engine.ts triggerReactionAoe`（steam_burst / overheat 的范围溅射）、`triggerBurnCloud`（burn_cloud 的持续火区） | ✓ |
  *
  * 所以：
  *
  * - `steam_burst` 的「范围伤害」**已实现**（2026-10-10，aoeRadius 120）
  * - `overheat` 的「爆炸」**已实现**（第 160 轮，aoeRadius 90；眩晕只作用主目标）
- * - `burn_cloud` 的「持续火区」仍不存在 —— 它整条都是空的
+ * - `burn_cloud` 的「持续火区」**已实现**（2026-12-15，以反应伤害的 50%/秒
+ *   在半径内造成持续伤害 4 秒；形式为命中点火区），并由服务端 Go 引擎镜像
  * - `corrosion_spread` 的「层数传播」**已实现**（2026-10-20，aoeRadius 120、
  *   spreadStacks 1；`engine.ts triggerCorrosionSpread` + 服务端 `engine_combat.go`
  *   镜像同逻辑，见本文件该条注释）
@@ -124,8 +125,9 @@ export interface ReactionSpec {
  * （字段保留：它已经在 `/config` 的公开 JSON 契约里，删字段是破坏性变更）。
  * 此后 steam_burst（120）与 overheat（90）相继恢复历史值并接上真实溅射伤害。
  *
- * 「火区要不要实现」仍是**产品决策**，已记入 README 已知边界第 19 条
- * （传播已于 2026-10-20 落地，不再属于待决策项）。
+ * 「火区」已按产品任务的「最佳判断最小实现」口径落地，见 engine.ts triggerBurnCloud
+ * 与 Go 侧 applyBurnCloud。具体数值假设（50%/秒、4 秒、100 半径）写在该处注释与
+ * `04-决策记录.md` 的 D2 决策中。
  */
 
 export const REACTIONS: Record<ReactionKey, ReactionSpec> = {
@@ -183,31 +185,22 @@ export const REACTIONS: Record<ReactionKey, ReactionSpec> = {
   burn_cloud: {
     key: 'burn_cloud',
     name: '燃烧云',
-    // ⚠️ 第 83 轮：这条反应的**整条文案都是未实现的**。
-    //
-    // `statusDurationMs = 0` → 没有燃烧状态；
-    // `aoeRadius = 100` → 溅射从未被消费；
-    // `dispelShield = false` / `amplifyPct = 0` → 没有别的。
-    //
-    // 也就是说 `burn_cloud` 现在的**唯一**实现是「一个系数较低的应伤害」
-    // （baseCoef 40，是七条里第二低的）。
-    //
-    // 诚实的文案就该这么说。写成「生成持续火区」是在文档站上对一个
-    // 不存在的机制做广告。
-    //
-    // 「要不要给它实现火区」是**产品决策**（伤害量？是否计分？
-    // 是否需要服务端重算以免 I-6 失配？），不在这轮的猜范围内。
-    // 已记入 README 已知边界。
+    // 2026-12-15 火区落地：以命中敌人为圆心、半径 100 像素生成持续 4 秒的
+    // 燃烧云，每秒对半径内敌人造成 reactionDamage 的 50% 伤害（逐 tick = 50%/60）。
+    // 这是 D2 在「最佳判断最小实现」口径下的产品假设，服务端镜像同一口径；
+    // 不触发新反应、不施加元素层数、不进入 replay_skills 段（I-6 安全）。
+    // statusDurationMs 仍为 0：它管理的是「主目标状态时长」（冻结/眩晕），
+    // 火区是独立的空间实体，见 engine.ts triggerBurnCloud。
     baseCoef: 40,
     attackWeightPct: 250,
     statusDurationMs: 0,
-    aoeRadius: 0, // [mutation] 100
+    aoeRadius: 100,
     spreadStacks: 0,
     dispelShield: false,
     amplifyPct: 0,
     armorShredPermille: 0,
     knockback: 0,
-    descr: '造成反应伤害',
+    descr: '造成反应伤害，并以命中点为中心生成半径 100 像素、持续 4 秒的燃烧云（每秒造成该次反应伤害的 50%）',
   },
   superconduct: {
     key: 'superconduct',

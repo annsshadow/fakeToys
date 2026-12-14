@@ -110,7 +110,7 @@ describe('反应文案与实现的一致性（第 83 轮）', () => {
     // 所以「aoeRadius=0」不再是全体反应的必要条件。但凡非零，都必须被
     // **伤害/状态逻辑**而非仅屏幕震动所消费 —— 否则文案就在承诺一个
     // 看不见摸不着的爆炸。
-    const AOE_CONSUMER: Partial<Record<ReactionKey, 'engine.ts triggerReactionAoe' | 'engine.ts triggerCorrosionSpread'>> = {
+    const AOE_CONSUMER: Partial<Record<ReactionKey, 'engine.ts triggerReactionAoe' | 'engine.ts triggerCorrosionSpread' | 'engine.ts triggerBurnCloud'>> = {
       steam_burst: 'engine.ts triggerReactionAoe',
       overheat: 'engine.ts triggerReactionAoe',
       // 2026-10-20（DECISIONS D2）：corrosion_spread 的 aoeRadius 是
@@ -118,6 +118,9 @@ describe('反应文案与实现的一致性（第 83 轮）', () => {
       // （只写层数、不造成伤害、不触发新反应）。
       // 它是第二类合法消费者 —— 非零半径不再只意味着「伤害溅射」。
       corrosion_spread: 'engine.ts triggerCorrosionSpread',
+      // 2026-12-15（D2）：burn_cloud 的 aoeRadius 是持续火区半径，
+      // 消费者是 triggerBurnCloud（命中点固定火区，每 tick 均摊伤害）。
+      burn_cloud: 'engine.ts triggerBurnCloud',
     }
     const unbacked = KEYS.filter((k) => {
       const r = REACTIONS[k]
@@ -127,7 +130,7 @@ describe('反应文案与实现的一致性（第 83 轮）', () => {
     expect(
       unbacked,
       `这些反应的 aoeRadius 非 0 但没有伤害消费者：${unbacked.join(', ')}\n` +
-        '非零 aoeRadius 必被 triggerReactionAoe（或今后新增的消费者）接线。',
+        '非零 aoeRadius 必被 triggerReactionAoe / triggerCorrosionSpread / triggerBurnCloud 接线。',
     ).toEqual([])
   })
 
@@ -216,6 +219,8 @@ describe('ReactionSpec 没有「只有表现层消费者」的字段', () => {
       overheat: 'engine.ts triggerReactionAoe',
       // 第二类消费者：层数传播（2026-10-20，DECISIONS D2）
       corrosion_spread: 'engine.ts triggerCorrosionSpread',
+      // 第三类消费者：持续火区（2026-12-15，D2 burn_cloud）
+      burn_cloud: 'engine.ts triggerBurnCloud',
     }
     const nonzero = KEYS.filter((k) => REACTIONS[k].aoeRadius !== 0)
     const backed = nonzero.filter((k) => AOE_CONSUMERS[k] !== undefined)
@@ -241,4 +246,3 @@ describe('ReactionSpec 没有「只有表现层消费者」的字段', () => {
         '屏幕震动不是消费者 —— 玩家从震动推断「炸到了」而实际没伤害，就是假信号。',
     ).toBe('')
   })
-

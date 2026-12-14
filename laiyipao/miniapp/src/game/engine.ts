@@ -259,6 +259,11 @@ export function decodeDiscardCode(code: number): { mask: number; take: number } 
  */
 export const TICK_MS = 50
 
+/** burn_cloud 火区持续时长（毫秒）。产品假设：4 秒。 */
+export const BURN_CLOUD_MS = 4000
+/** burn_cloud 火区每秒伤害占生成时 reactionDamage 的比例（千分比）：50%。 */
+export const BURN_CLOUD_DPS_PERMILLE = 500
+
 /**
  * 漏怪推进伤害的分母：漏怪伤害 = base_hp / LeakDamageDivisor。
  *
@@ -590,6 +595,12 @@ export class BattleEngine {
   projectiles: Projectile[] = []
   floats: FloatText[] = []
   terrains: Terrain[] = []
+  /**
+   * burn_cloud 反应生成的持续火区（2026-12-15）。
+   * 每秒伤害 = 生成时 reactionDamage × BURN_CLOUD_DPS_PERMILLE / 1000，
+   * 按 tick 均摊；到时移除。不进 replay_skills 段，故不影响 I-6。
+   */
+  burnClouds: Array<{ x: bigint; y: bigint; radius: bigint; dps: bigint; remainingMs: number }> = []
 
   buffs: Buffs = newBuffs()
   skills: EquippedSkill[]
@@ -1159,6 +1170,7 @@ export class BattleEngine {
       this.updateAutoFire()
       this.updateProjectiles()
       this.updateTerrain()
+      this.updateBurnClouds()
       this.updateFloats()
       this.checkWaveEnd()
     }
@@ -1868,6 +1880,12 @@ export class BattleEngine {
     if ((res.reaction === 'steam_burst' || res.reaction === 'overheat') && res.reactionDamage > 0n && reactSpec !== undefined && reactSpec.aoeRadius > 0) {
       this.triggerReactionAoe(e, reactKey, res.reactionDamage, att)
     }
+    // burn_cloud 的持续火区（2026-12-15，产品最佳判断最小实现）。
+    // 以命中点为圆心，半径 = 反应表 aoeRadius，持续 4 秒；每秒伤害 =
+    // 本次 reactionDamage × 50%。不触发反应/不施加层数/不消耗 rng。
+    if (res.reaction === 'burn_cloud' && res.reactionDamage > 0n && reactSpec !== undefined && reactSpec.aoeRadius > 0) {
+      this.triggerBurnCloud(e, res.reactionDamage)
+    }
     // corrosion_spread 的层数传播（2026-10-20，DECISIONS D2）。
     // 只写层数、不造成伤害、不再触发反应 —— 见 triggerCorrosionSpread 的说明。
     if (res.reaction === 'corrosion_spread' && reactSpec !== undefined && reactSpec.spreadStacks > 0) {
@@ -2009,6 +2027,70 @@ export class BattleEngine {
       if (next > cap) next = cap
       e.stacks.set('corrosion', next)
     }
+  }
+
+  /**
+   * burn_cloud 的持续火区（2026-12-15，D2 最佳判断最小实现）。
+   *
+   * 产品假设：每秒造成「生成火区那次反应伤害」的 50%，持续 4 秒，
+   * 半径取 `REACTIONS.burn_cloud.aoeRadius`（100 像素），按 tick 均摊。
+   * 中心固定在触发它的敌人当时所处位置（即命中位置）。
+   * Go 侧 `applyBurnCloud` 同口径。
+   *
+   * 每 tick 走 `applyReactionSplash`（护甲/护盾同溅射），不施层、
+   * 不触发反应、不消耗 rng、不进入 replay_skills 段（I-6 安全）。
+   * 击杀与得分口径与 reaction splash 一致。
+   */
+  private triggerBurnCloud(origin: Enemy, reactionDmg: bigint): void {
+    const spec = REACTIONS.burn_cloud
+    this.burnClouds.push({
+      x: origin.x,
+      y: origin.y,
+      radius: toFixed(spec.aoeRadius),
+      dps: (reactionDmg * BigInt(BURN_CLOUD_DPS_PERMILLE)) / PERMILLE,
+      remainingMs: BURN_CLOUD_MS,
+    })
+  }
+
+  /** 推进所有燃烧云；到时移除，击杀/计分口径同 reaction splash。 */
+  private updateBurnClouds(): void {
+    if (this.burnClouds.length === 0) return
+    // 500‰ × 50ms / 1000 = 25（每 tick 占 dps 的 1/40）；整数，BigInt 安全。
+    const tickBase = BigInt((BURN_CLOUD_DPS_PERMILLE * TICK_MS) / 1000)
+    const survivors: typeof this.burnClouds = []
+    for (const cloud of this.burnClouds) {
+      cloud.remainingMs -= TICK_MS
+      if (cloud.remainingMs <= 0) continue
+      const tickDamage = (cloud.dps * tickBase) / PERMILLE
+      if (tickDamage <= 0n) {
+        survivors.push(cloud)
+        continue
+      }
+      const rr2 = cloud.radius * cloud.radius
+      for (const e of this.enemies) {
+        if (e.dead || dist2(cloud.x, cloud.y, e.x, e.y) > rr2) continue
+        const def = new Defender(e.hp, e.shield, e.armorShredMs > 0
+          ? (e.armorPermille > e.armorShredPermille ? e.armorPermille - e.armorShredPermille : 0n)
+          : e.armorPermille)
+        const res = applyReactionSplash(def, tickDamage)
+        e.hp = def.hp
+        e.shield = def.shield
+        if (res.damage > 0n) {
+          this.score += Number(damageScore(this.scoreRules, res.damage))
+          this.emit({ type: 'hit', x: e.x, y: e.y, damage: res.damage, crit: false })
+          this.record(this.tick, 'hit', e.uid, Number(damageScore(this.scoreRules, res.damage)), 0)
+        }
+        if (res.killed) {
+          e.dead = true
+          this.kills++
+          this.score += Number(killScore(this.scoreRules, e.isBoss))
+          this.emit({ type: 'kill', x: e.x, y: e.y, boss: e.isBoss })
+          this.record(this.tick, 'kill', e.uid, e.isBoss ? 1 : 0)
+        }
+      }
+      survivors.push(cloud)
+    }
+    this.burnClouds = survivors
   }
 
   private applyAoe(p: Projectile, origin: Enemy, radius: number): void {

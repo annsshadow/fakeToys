@@ -86,6 +86,24 @@ func ApplyReactionSplash(def *Defender, splash int64) ReactionSplashResult {
 	return res
 }
 
+// burn_cloud 持续火区的产品口径（2026-12-15，与 TS engine.ts 同名常量对齐）。
+// 每秒伤害 = 生成火区那次 reactionDamage × 500‰；每秒 1000ms，按 TickMs 均摊。
+const (
+	BurnCloudMS           = 4000
+	BurnCloudDpsPermille  = 500
+	burnCloudTickPermille = BurnCloudDpsPermille * TickMs / 1000 // 25
+)
+
+// BurnCloud 是一个固定位置的燃烧云（burn_cloud 反应的持续伤害实体）。
+// 不进 replay 段（只封构筑快照），故不影响 I-6 验真。
+type BurnCloud struct {
+	X           int64
+	Y           int64
+	Radius      int64 // 定点像素（ToFixed(100)）
+	Dps         int64 // 每秒伤害（定点整数）
+	RemainingMs int64
+}
+
 // UpdateAutoFire 自动索敌开火。
 //
 // 玩家只做微调，不做逐发操作。
@@ -617,9 +635,9 @@ func (e *BattleEngine) hitEnemy(p *Projectile, en *Enemy, skipRadius bool) bool 
 	//     —— 否则反应会在溅射目标上**再次**爆开，形成指数级连锁。
 	//
 	// ⚠️ 触发条件**显式列出两条反应**，不泛化成「任何 AoeRadius > 0」——
-	// burn_cloud 将来接上的非零半径语义是火区（持续伤害），
-	// 而 corrosion_spread 的 AoeRadius 是**层数传播半径**（2026-10-20 起非零），
-	// 两者都不是伤害溅射。泛化会让层数传播去走伤害管线（凭空多出伤害事件）。
+	// burn_cloud 的非零半径是**持续火区**（见 triggerBurnCloud），
+	// corrosion_spread 的 AoeRadius 是**层数传播半径**（2026-10-20 起非零），
+	// 两者都不是伤害溅射。泛化会让它们凭空多出伤害事件。
 	if (res.Reaction == ReactionSteamBurst || res.Reaction == ReactionOverheat) && res.ReactionDamage > 0 {
 		if spec, ok := LookupReactionSpec(res.Reaction); ok && spec.AoeRadius > 0 {
 			e.triggerReactionAoe(en, res.Reaction, res.ReactionDamage, att)
@@ -631,6 +649,15 @@ func (e *BattleEngine) hitEnemy(p *Projectile, en *Enemy, skipRadius bool) bool 
 	if res.Reaction == ReactionCorrosionSpray {
 		if spec, ok := LookupReactionSpec(res.Reaction); ok && spec.SpreadStacks > 0 {
 			e.triggerCorrosionSpread(en, int64(spec.AoeRadius), int64(spec.SpreadStacks))
+		}
+	}
+
+	// burn_cloud 的持续火区（2026-12-15，D2 最佳判断最小实现）。
+	// 半径 = 反应表 AoeRadius（100px）；伤害 = 本次 reactionDamage × 50%/秒，
+	// 持续 4 秒，按 tick 均摊；中心固定在触发时的命中位置。
+	if res.Reaction == ReactionBurnCloud && res.ReactionDamage > 0 {
+		if spec, ok := LookupReactionSpec(res.Reaction); ok && spec.AoeRadius > 0 {
+			e.triggerBurnCloud(en, res.ReactionDamage, int64(spec.AoeRadius))
 		}
 	}
 
@@ -807,6 +834,67 @@ func (e *BattleEngine) triggerCorrosionSpread(origin *Enemy, radius int64, stack
 		}
 		en.Stacks[ElementCorrosion] = next
 	}
+}
+
+// triggerBurnCloud 生成一个固定位置的燃烧云（burn_cloud，2026-12-15）。
+//
+// 产品假设（D2「最佳判断最小实现」）：每秒造成「生成火区那次反应伤害」
+// 的 50%，持续 4 秒，半径取反应表 AoeRadius，按 TickMs 均摊。
+// 中心固定在触发时命中敌人的位置。
+func (e *BattleEngine) triggerBurnCloud(origin *Enemy, reactionDmg int64, radius int64) {
+	e.BurnClouds = append(e.BurnClouds, BurnCloud{
+		X:           origin.X,
+		Y:           origin.Y,
+		Radius:      ToFixed(float64(radius)),
+		Dps:         reactionDmg * BurnCloudDpsPermille / 1000,
+		RemainingMs: BurnCloudMS,
+	})
+}
+
+// updateBurnClouds 每 tick 推进所有燃烧云；到时移除。
+//
+// 每 tick 走 ApplyReactionSplash（护甲/护盾同溅射），不施层、不触发反应、
+// 不消耗 RNG、不进 replay 段。击杀与计分口径与 triggerReactionAoe 一致。
+func (e *BattleEngine) updateBurnClouds() {
+	if len(e.BurnClouds) == 0 {
+		return
+	}
+	survivors := make([]BurnCloud, 0, len(e.BurnClouds))
+	for _, cloud := range e.BurnClouds {
+		cloud.RemainingMs -= TickMs
+		if cloud.RemainingMs <= 0 {
+			continue
+		}
+		tickDamage := cloud.Dps * burnCloudTickPermille / 1000
+		if tickDamage > 0 {
+			rr := cloud.Radius
+			for _, en := range e.Enemies {
+				if en.Dead || dist2(cloud.X, cloud.Y, en.X, en.Y) > rr*rr {
+					continue
+				}
+				effArmor := en.ArmorPermille
+				if en.ArmorShredMs > 0 && en.ArmorPermille > en.ArmorShredPermille {
+					effArmor = en.ArmorPermille - en.ArmorShredPermille
+				}
+				def := NewDefender(en.HP, en.Shield, effArmor)
+				res := ApplyReactionSplash(&def, tickDamage)
+				en.HP = def.HP
+				en.Shield = def.Shield
+				if res.Damage > 0 {
+					dmgScore := DamageScore(e.Cfg.ScoreRules, res.Damage)
+					e.Score += dmgScore
+					e.emit(BattleEvent{Type: EventHit, X: en.X, Y: en.Y, Damage: res.Damage})
+					e.record(e.Tick, ReplayHit, en.UID, dmgScore, 0)
+				}
+				if res.Killed {
+					e.killEnemy(en)
+					e.terrainOnKill(en, e.currentAttacker().ElementCap)
+				}
+			}
+		}
+		survivors = append(survivors, cloud)
+	}
+	e.BurnClouds = survivors
 }
 
 // currentAttacker 算本 tick 的攻方。

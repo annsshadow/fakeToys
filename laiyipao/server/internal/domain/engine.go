@@ -345,6 +345,9 @@ type BattleEngine struct {
 	Floats      []FloatText
 	Terrains    []*Terrain
 	Skills      []EquippedSkill
+	// BurnClouds 是 burn_cloud 反应生成的持续火区（2026-12-15，D2）。
+	// 与 TS BattleEngine.burnClouds 一一对应；不进 replay 段，I-6 安全。
+	BurnClouds []BurnCloud
 
 	Shots          int64
 	Hits           int64
@@ -595,6 +598,7 @@ func (e *BattleEngine) Step() []BattleEvent {
 		e.updateAutoFire()    // D
 		e.updateProjectiles() // D
 		e.updateTerrain()     // E
+		e.updateBurnClouds()  // burn_cloud 持续火区（2026-12-15）
 		e.updateFloats()
 		e.checkWaveEnd() // B / F
 	}
