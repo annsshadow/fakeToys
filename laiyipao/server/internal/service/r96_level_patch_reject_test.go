@@ -15,6 +15,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/laiyipao/server/internal/domain"
 )
 
 func TestAdminUpdateLevelRejectsEachBadField(t *testing.T) {
@@ -124,6 +126,22 @@ func TestAdminUpdateLevelAcceptsExplicitNull(t *testing.T) {
 		t.Fatalf("回执的关卡 id 不符：%d", row.ID)
 	}
 
-	// 共享库卫生：把这两列还原成空数组。
-	ts.exec(t, `UPDATE levels SET star_targets='[]'::jsonb, terrain_config='[]'::jsonb WHERE id = 1`)
+	// 共享库卫生：把这两列还原成**种子真值**，不能硬编码 '[]'。
+	//
+	// R660 之前结算/开战走 domain.CachedLevel（纯生成器，不看 levels 表），
+	// 这里清成空数组无人察觉；R660 之后两处都改读 levels 表权威，若地形被清成
+	// 空数组，后续结算用例会看到「terrain_used 有 N 项，该关只有 0 种地形」
+	// 加 replay_hash 不符的连锁红灯。故按 seedLevels 同源，用 domain.CachedLevel(1)
+	// 的 StarTargets/Terrain 经 json.Marshal 写回，保持测试原意（验证显式 null 被接受）。
+	seed := domain.CachedLevel(1)
+	starTargets, err := json.Marshal(seed.StarTargets)
+	if err != nil {
+		t.Fatalf("marshal 种子 star_targets 失败：%v", err)
+	}
+	terrain, err := json.Marshal(seed.Terrain)
+	if err != nil {
+		t.Fatalf("marshal 种子 terrain 失败：%v", err)
+	}
+	ts.exec(t, `UPDATE levels SET star_targets=$1::jsonb, terrain_config=$2::jsonb WHERE id = 1`,
+		starTargets, terrain)
 }
