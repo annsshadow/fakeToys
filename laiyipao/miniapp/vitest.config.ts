@@ -66,6 +66,9 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     environment: 'node',
     globals: true,
+    // 注册运行时全局指令（v-aria-native）：否则测试挂载只得到 Vue 的
+    // 「Failed to resolve directive」警告，断言不到真实桥接行为。
+    setupFiles: ['./src/test/setup.ts'],
     // ⚠️ 默认 5s 超时对本项目是错的：`src/game/**` 的平衡性用例要跑完整 100 关
     // 战斗模拟，单条实测 10~40s（armor_shape 34s、elem_coef_diag 28s）。
     // 默认值下这些用例会**随机**超时（2026-10-27 实测 revive_extra_hp 在并发

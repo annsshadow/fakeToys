@@ -150,7 +150,9 @@ describe('R61 表单输入语义与错误播报契约', () => {
     // 引号归一，实现用单/双引号表达同一运行时机制时均认，避免纯格式假阳性
     const main = read('main.ts').split('"').join("'")
     expect(main, 'main.ts 须注册 app.directive(aria-native) 运行时指令').toContain("app.directive('aria-native'")
-    expect(main, 'aria-native 指令须 querySelector 原生 input.uni-input-input').toContain("querySelector('input.uni-input-input')")
-    expect(main, 'aria-native 指令须 setAttribute 可访问名到原生 input').toContain("setAttribute('aria-label'")
+    // 实现本体在 directives/ariaNative.ts（测试 setup 注册同一份），契约盯实现文件。
+    const impl = read('directives/ariaNative.ts').split('"').join("'")
+    expect(impl, 'aria-native 指令须 querySelector 原生 input.uni-input-input').toContain("querySelector('input.uni-input-input')")
+    expect(impl, 'aria-native 指令须 setAttribute 可访问名到原生 input').toContain("setAttribute('aria-label'")
   })
 })

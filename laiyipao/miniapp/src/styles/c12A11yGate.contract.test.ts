@@ -108,7 +108,8 @@ describe('C12 a11y 门禁（axe-core + WCAG 2.2）', () => {
   it('G8: r61/r107/r115 契约源码保持', () => {
     const main = read('main.ts')
     expect(main).toContain("app.directive('aria-native'")
-    expect(main).toContain("querySelector('input.uni-input-input')")
+    // 指令实现在 directives/ariaNative.ts（main.ts 只负责注册；测试 setup 注册同一份）。
+    expect(read('directives/ariaNative.ts')).toContain("querySelector('input.uni-input-input')")
     for (const rel of [
       'styles/r61FormA11y.contract.test.ts',
       'styles/r107FormErrorA11y.contract.test.ts',

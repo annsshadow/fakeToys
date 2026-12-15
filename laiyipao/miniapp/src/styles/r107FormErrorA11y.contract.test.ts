@@ -54,6 +54,8 @@ const LOGIN = 'pages/login/login.vue'
 const VERIFY = 'pages/verify/verify.vue'
 const SIGNIN = 'pages/signin/signin.vue'
 const MAIN = 'main.ts'
+// R662：桥接实现从 main.ts 抽到独立模块（main.ts 只注册，测试 setup 注册同一份）。
+const DIRECTIVE = 'directives/ariaNative.ts'
 
 // 4 个错误态 input：[rel, v-model, 错误条件关键串, 目标 describedby id]
 const ERROR_INPUTS: [string, string, string, string][] = [
@@ -101,22 +103,22 @@ describe('R107 表单校验错误 a11y 语义契约', () => {
     })
   }
 
-  it('缺口：main.ts applyAriaNative 桥接 aria-invalid 到原生 input', () => {
-    const s = src(MAIN)
-    expect(s, 'main.ts 缺 applyAriaNative').toContain('function applyAriaNative')
+  it('缺口：指令模块 applyAriaNative 桥接 aria-invalid 到原生 input', () => {
+    const s = src(DIRECTIVE)
+    expect(s, DIRECTIVE + ' 缺 applyAriaNative').toContain('function applyAriaNative')
     const bridged = s.split('\n').some((l) => l.includes('aria-invalid') && l.includes('setAttribute'))
     expect(bridged, '桥接未把 aria-invalid setAttribute 到原生 input').toBe(true)
   })
 
-  it('缺口：main.ts applyAriaNative 桥接 aria-describedby 到原生 input', () => {
-    const s = src(MAIN)
+  it('缺口：指令模块 applyAriaNative 桥接 aria-describedby 到原生 input', () => {
+    const s = src(DIRECTIVE)
     const bridged = s.split('\n').some((l) => l.includes('aria-describedby') && l.includes('setAttribute'))
     expect(bridged, '桥接未把 aria-describedby setAttribute 到原生 input').toBe(true)
   })
 
   // ---------- 不变量（RED 期即应通过） ----------
   it('不变量：R61 原生 input aria-label 桥接保留且 4 个目标 input 仍有 aria-label + v-aria-native', () => {
-    const labelBridge = src(MAIN).split('\n').some((l) => l.includes('setAttribute') && l.includes('aria-label'))
+    const labelBridge = src(DIRECTIVE).split('\n').some((l) => l.includes('setAttribute') && l.includes('aria-label'))
     expect(labelBridge, 'R61 setAttribute(aria-label) 被回退').toBe(true)
     for (const [rel, vm] of ERROR_INPUTS) {
       const block = inputBlock(src(rel), vm)
