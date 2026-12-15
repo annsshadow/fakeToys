@@ -65,6 +65,9 @@ type ttlCache[T any] struct {
 	// inflight 非 nil 表示已有一个 goroutine 正在加载。后到的goroutine
 	// 不复算，转而等这份结果。零值 nil = 无在途加载，结构体零值仍可用。
 	inflight *loadCall[T]
+	// gen 在 flush 时递增：加载是在锁外跑的，若期间被失效，加载结果
+	// 不得写回（否则 flush 最多变成「再等一个 TTL」）。零值即可用。
+	gen uint64
 	// hits/misses 是缓存命中/未命中计数（getOrLoad 口径），供 /metrics 观测。
 	// 原子计数而非在 mu 下：读侧（/metrics）不应与写路径抢同一把锁。
 	hits   atomic.Int64
@@ -163,16 +166,18 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 	// 我来当这次加载的 loader。
 	call := &loadCall[T]{done: make(chan struct{})}
 	c.inflight = call
+	gen := c.gen
 	c.mu.Unlock()
 
 	// loader 的 ctx 与首请求解耦：取消不传播，仅保留 value 与独立超时。
 	loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cacheLoadTimeout)
 	defer cancel()
 	call.val, call.err = load(loadCtx)
-	if call.err == nil {
-		c.put(call.val, time.Now())
-	}
 	c.mu.Lock()
+	// 加载期间可能被 flush：代次变了就不写回，避免把旧值重新钉进缓存。
+	if call.err == nil && c.gen == gen {
+		c.val, c.at, c.ok = call.val, time.Now(), true
+	}
 	c.inflight = nil
 	c.mu.Unlock()
 	// close 之前的写（val/err/inflight=nil）对 <-done 之后可见，
@@ -188,6 +193,7 @@ func (c *ttlCache[T]) flush() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.ok = false
+	c.gen++
 	var zero T
 	c.val = zero
 }
