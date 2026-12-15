@@ -12,6 +12,7 @@ pub(crate) mod attachment;
 pub(crate) mod process_manager;
 pub(crate) mod read;
 pub(crate) mod snap;
+pub(crate) mod surface;
 pub(crate) mod task;
 pub(crate) mod taskcompleted;
 pub(crate) mod worklog;

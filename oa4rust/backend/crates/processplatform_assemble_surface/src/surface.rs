@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::surface::{SurfaceDetail, SurfaceListRow};
 
 #[allow(non_snake_case)]
 pub async fn get_surface(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SurfaceDetail>>, AppError> {
     let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
@@ -26,45 +27,7 @@ pub async fn get_surface(
     )
     .await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        (
-            "name".to_string(),
-            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-        ),
-        (
-            "category".to_string(),
-            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-        ),
-        ("content".to_string(), {
-            let content_str: Option<String> = row.get("content");
-            content_str
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or(Value::Null)
-        }),
-        (
-            "version".to_string(),
-            Value::String(row.get::<_, Option<String>>("version").unwrap_or_default()),
-        ),
-        (
-            "creator".to_string(),
-            Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-        ),
-        (
-            "createTime".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("create_time")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "updateTime".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("update_time")
-                    .unwrap_or_default(),
-            ),
-        ),
-    ]));
+    let result = SurfaceDetail::from_row(&row);
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -123,7 +86,7 @@ pub async fn create_surface(
 pub async fn list_surfaces(
     pool: Extension<Pool>,
     axum::extract::Path(category): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SurfaceListRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -134,52 +97,11 @@ pub async fn list_surfaces(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "category".to_string(),
-                    Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-                ),
-                (
-                    "version".to_string(),
-                    Value::String(row.get::<_, Option<String>>("version").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("update_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<SurfaceListRow> = rows.iter().map(SurfaceListRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
