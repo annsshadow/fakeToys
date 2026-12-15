@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -86,12 +87,25 @@ var periodicMailTemplates = []MailSendInput{
 // ensurePeriodicMails 在读取邮件时按 Asia/Shanghai 自然日/周幂等补足周期邮件。
 // 唯一索引 (user_id, code, period_start) 保证同一周期只发一次；不触碰结算/score/loot。
 func (s *Service) ensurePeriodicMails(ctx context.Context, userID int64) error {
-	for _, tpl := range periodicMailTemplates {
-		if err := s.SendMail(ctx, userID, tpl); err != nil {
-			return err
-		}
-	}
-	return s.EnsureMailDailyState(ctx, userID, "daily")
+	now := nowFunc()
+	daily, weekly := periodicMailTemplates[0], periodicMailTemplates[1]
+	// 一条语句做完三次幂等补足（两封周期邮件 + 当日状态行）。
+	// 读邮件是最热路径之一，此前是 3 次串行往返。
+	// 数据修改型 CTE 即使不被主查询引用也保证恰好执行一次。
+	_, err := s.pool.Exec(ctx, `
+		WITH periodic AS (
+			INSERT INTO mailboxes (user_id, code, title, body, period, period_start, reward_json)
+			VALUES ($1,$2,$3,$4,$5,$6,$7), ($1,$8,$9,$10,$11,$12,$13)
+			ON CONFLICT (user_id, code, period_start) WHERE period <> 'onetime' DO NOTHING
+		)
+		INSERT INTO user_daily_state (user_id, period_start, period, claims)
+		VALUES ($1, $14, 'daily', 0)
+		ON CONFLICT (user_id, period_start, period) DO NOTHING`,
+		userID,
+		daily.Code, daily.Title, daily.Body, daily.Period, periodStart(now, daily.Period), daily.RewardJSON,
+		weekly.Code, weekly.Title, weekly.Body, weekly.Period, periodStart(now, weekly.Period), weekly.RewardJSON,
+		periodStart(now, "daily"))
+	return err
 }
 
 // MailItem 是客户端可见的邮件行；reward_json 已通过发信白名单校验。
@@ -118,8 +132,11 @@ func (s *Service) ListMails(ctx context.Context, userID int64, limit int) ([]Mai
 		limit = 50
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, code, title, body, period, reward_json, claimed, created_at
-		FROM mailboxes WHERE user_id=$1 ORDER BY created_at DESC, id DESC LIMIT $2`, userID, limit)
+		SELECT m.id, m.code, m.title, m.body, m.period, m.reward_json,
+		       COALESCE(i.claimed, false), m.created_at
+		FROM mailboxes m
+		LEFT JOIN mail_items i ON i.mailbox_id = m.id AND i.user_id = m.user_id
+		WHERE m.user_id=$1 ORDER BY m.created_at DESC, m.id DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -127,9 +144,11 @@ func (s *Service) ListMails(ctx context.Context, userID int64, limit int) ([]Mai
 	items := make([]MailItem, 0, limit)
 	for rows.Next() {
 		var m MailItem
-		if err := rows.Scan(&m.ID, &m.Code, &m.Title, &m.Body, &m.Period, &m.Reward, &m.Claimed, &m.CreateAt); err != nil {
+		var createdAt time.Time
+		if err := rows.Scan(&m.ID, &m.Code, &m.Title, &m.Body, &m.Period, &m.Reward, &m.Claimed, &createdAt); err != nil {
 			return nil, err
 		}
+		m.CreateAt = createdAt.In(businessLocation).Format("2006-01-02 15:04:05")
 		items = append(items, m)
 	}
 	return items, rows.Err()
