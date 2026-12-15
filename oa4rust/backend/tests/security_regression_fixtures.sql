@@ -124,6 +124,13 @@ INSERT INTO x_org_unit (id, name, parent_id, level, sort, creator, create_time, 
 INSERT INTO x_org_identity (id, name, unit_id, person_id, creator, create_time, deleted_at) VALUES
   ('ident-gate-v', 'GATE-IDENT-V', 'unit-gate-v', 'gate-person-v', 'gate-victim', NOW(), NULL);
 DELETE FROM auth_person_role WHERE role_id IN ('role-gate-v', 'role-gate-a');
+-- 120 的核心 FK：auth_person_role.person_id → auth_person.id（纯关联，级联删除）。
+-- gate-person-v/a 此前只有 x_org_person 行；不先补 auth_person 身份，下面的
+-- 角色绑定会被 FK 拒绝，依赖它的用例退化成 UNVERIFIED（门禁 NEW-FAIL）。
+DELETE FROM auth_person WHERE id IN ('gate-person-v', 'gate-person-a');
+INSERT INTO auth_person (id, unique_id, name, password_hash, locked, unit) VALUES
+  ('gate-person-v', 'gate-person-v', 'gate-person-v', 'gate-noop', false, 'unit-gate-v'),
+  ('gate-person-a', 'gate-person-a', 'gate-person-a', 'gate-noop', false, 'unit-gate-a');
 INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES
   ('gate-person-v', 'role-gate-v', 'unit-gate-b'),
   ('gate-person-a', 'role-gate-a', 'unit-gate-b');
@@ -131,4 +138,3 @@ DELETE FROM x_message WHERE id IN ('gate-msg-v', 'gate-msg-a');
 INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES
   ('gate-msg-v', 'conv-gate', 'GATE-V-MSG',     'gate-victim', 'text', '2026-11-06 10:00:00'),
   ('gate-msg-a', 'conv-gate', 'rev-GATE-V-MSG', 'audit-user',  'text', '2026-11-06 09:00:00');
-
