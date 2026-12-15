@@ -31,6 +31,8 @@
 **fail-loud**：无法静态解析的 SQL/序列化（``format!("SELECT {} ...")`` 动态投影、
 非字面量键、macro_rules/impl 内的 SQL、函数体外的 SQL 字面量……）绝不静默跳过，
 一律进入 ``unparsed`` 清单；``--check`` 每次都会打印这些条目，清单一旦变化即视为漂移。
+``format!`` 的位置占位 ``{}`` 例外：实参是字符串字面量或带字符串值的 ``const``
+（跨文件也认）时先展开再解析；命名占位与表达式实参仍按上面的规则 fail-loud。
 
 用法（在 oa4rust/backend 下）：
   python scripts/field_inventory_snapshot.py --check      # CI 门禁：漂移即 exit 1
@@ -1395,8 +1397,76 @@ def _scan_row_access(tokens: list[Token], idx: int, inv: HandlerInventory) -> No
             inv.row_columns.add(args[1][0].value)
 
 
+def _enclosing_format_args(tokens: list[Token], idx: int) -> list[list[Token]] | None:
+    """idx 处的字符串若是 ``format!(...)`` 的首个实参，返回按顶层逗号切开的实参列表。"""
+    for j in range(idx - 1, 1, -1):
+        if tokens[j].value == "(" and tokens[j - 1].value == "!" \
+                and tokens[j - 2].value == "format":
+            if _match_group(tokens, j) > idx:
+                return _split_group_items(tokens, j + 1, _match_group(tokens, j))
+            return None
+    return None
+
+
+def _resolve_format_sql(tokens: list[Token], idx: int,
+                        consts: dict[str, str]) -> str | None:
+    """把 ``format!("SELECT {} ...", CONST)`` 的占位符按字符串常量展开。
+
+    只处理位置占位 ``{}``，且每个实参都能静态确定（字符串字面量或带字符串值的
+    ``const``）；命名占位、表达式实参一律返回 None，继续 fail-loud 进 ``unparsed``。
+    """
+    text = tokens[idx].value
+    if "{}" not in text or "{" in text.replace("{}", ""):
+        return None
+    args = _enclosing_format_args(tokens, idx)
+    if not args or len(args[0]) != 1 or args[0][0] is not tokens[idx]:
+        return None
+    values: list[str] = []
+    for arg in args[1:]:
+        if len(arg) == 1 and arg[0].kind == "str":
+            values.append(arg[0].value)
+        elif len(arg) == 1 and arg[0].kind == "ident" and arg[0].value in consts:
+            values.append(consts[arg[0].value])
+        else:
+            return None
+    parts = text.split("{}")
+    if len(parts) - 1 != len(values):
+        return None
+    out = parts[0]
+    for value, part in zip(values, parts[1:]):
+        out += value + part
+    return out
+
+
+def _collect_str_consts(token_lists: list[list[Token]]) -> dict[str, str]:
+    """收集 ``const NAME: &str = "..."`` 的字符串值（跨文件），供 format! 模板展开。"""
+    consts: dict[str, str] = {}
+    for tokens in token_lists:
+        for i, t in enumerate(tokens):
+            if t.kind != "ident" or t.value != "const":
+                continue
+            if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+                continue
+            name = tokens[i + 1].value
+            depth = 0
+            for j in range(i + 2, len(tokens)):
+                v = tokens[j].value
+                if tokens[j].kind == "punct" and v in "([{":
+                    depth += 1
+                elif tokens[j].kind == "punct" and v in ")]}":
+                    depth -= 1
+                elif depth == 0 and v == ";":
+                    break
+                elif depth == 0 and v == "=":
+                    if j + 1 < len(tokens) and tokens[j + 1].kind == "str":
+                        consts.setdefault(name, tokens[j + 1].value)
+                    break
+    return consts
+
+
 def inventory_scope(scope: Scope,
                     serialized_structs: dict[str, SerializedStruct] | None = None,
+                    consts: dict[str, str] | None = None,
                     ) -> tuple[HandlerInventory, set[str]]:
     inv = HandlerInventory()
     problems: set[str] = set()
@@ -1409,8 +1479,13 @@ def inventory_scope(scope: Scope,
             head = _SQL_WORD_RE.match(text)
             head_word = head.group(0).upper() if head else ""
             if head_word in ("SELECT", "WITH"):
+                sql_text = text
+                if consts:
+                    resolved = _resolve_format_sql(tokens, idx, consts)
+                    if resolved is not None:
+                        sql_text = resolved
                 try:
-                    parsed = parse_select(text)
+                    parsed = parse_select(sql_text)
                 except SqlParseError as exc:
                     problems.add(f"无法解析的 SELECT：{exc}")
                     continue
@@ -1529,6 +1604,7 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
 
     serialized_structs: dict[str, SerializedStruct] = {}
     struct_problems: list[str] = []
+    consts = _collect_str_consts([tokens for _, tokens, _ in scans])
     for path, tokens, _ in scans:
         if path in scanned:
             structs, problems = scan_serialized_structs(tokens)
@@ -1547,7 +1623,7 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
             continue
         unparsed.extend({"scope": u["scope"], "reason": u["reason"]} for u in scan.unparsed)
         for scope in scan.functions:
-            inv, problems = inventory_scope(scope, serialized_structs)
+            inv, problems = inventory_scope(scope, serialized_structs, consts)
             for reason in sorted(problems):
                 unparsed.append({"scope": scope.name, "reason": reason})
             if not (inv.select_columns or inv.select_tables
@@ -1775,6 +1851,18 @@ def _inject_drop_row_source(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到 row.get(\"process\")")
 
 
+def _inject_format_const(source: str) -> tuple[str, int]:
+    """给 U2_SNAP_COLS 多塞一列：format! 展开出的 SELECT 投影必须随之漂移。"""
+    needle = 'const U2_SNAP_COLS: &str = "'
+    pos = source.find(needle)
+    if pos < 0:
+        raise ScanError("自检注入失败：找不到 U2_SNAP_COLS")
+    line = source.count("\n", 0, pos) + 1
+    insert = pos + len(needle)
+    # 常量本身是一整条 Rust 字符串，列之间用的是 \" 转义，注入时保持同样形态。
+    return source[:insert] + '\\"__self_test_col\\", ' + source[insert:], line
+
+
 def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
     """把 dto/ 下第一个 serde rename_all 改成 snake_case，DTO 键必然变化。"""
     if path.parent.name != "dto":
@@ -1855,7 +1943,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
     source_label = _source_label(source)
     with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
         tmpdir = Path(tmp)
-        print("[self-test] 1/8 基线：未改动源码时 --check 必须为绿")
+        print("[self-test] 1/9 基线：未改动源码时 --check 必须为绿")
         code, problems = _check_tree("baseline", source, snapshot, crate, tmpdir, source_label)
         if code != 0:
             print(f"[self-test] FAIL：基线不是绿（exit={code}），先跑 --write 更新快照")
@@ -1864,7 +1952,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   GREEN: baseline --check exit=0")
 
-        print("[self-test] 2/8 注入一条 SELECT 列改动：--check 必须变红")
+        print("[self-test] 2/9 注入一条 SELECT 列改动：--check 必须变红")
         code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
                                      source_label, _inject_select_column)
         if code == 0:
@@ -1874,7 +1962,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 3/8 注入一条序列化键改动：--check 必须变红")
+        print("[self-test] 3/9 注入一条序列化键改动：--check 必须变红")
         code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
                                      source_label, _inject_serialized_key)
         if code == 0:
@@ -1884,7 +1972,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 4/8 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
+        print("[self-test] 4/9 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
         code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
                                      source_label,
                                      lambda text: (text + _APPENDED_UNPARSABLE, 0))
@@ -1898,7 +1986,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
-        print("[self-test] 5/8 注入 serde DTO 的 rename_all 改动：--check 必须变红")
+        print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         code, problems = _check_tree("dto_serde", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename,
                                      injector_wants_path=True)
@@ -1909,7 +1997,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 6/8 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
+        print("[self-test] 6/9 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
         code, problems = _check_tree("dto_serde_nested", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename_nested,
                                      injector_wants_path=True)
@@ -1921,7 +2009,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 7/8 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
+        print("[self-test] 7/9 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
         code, problems = _check_tree(
             "turbofish_tuple", source, snapshot, crate, tmpdir, source_label,
             lambda text: _inject_map_entry(text, _INJECT_TURBOFISH_KEY))
@@ -1940,7 +2028,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，turbofish 条目已计入清单")
 
-        print("[self-test] 8/8 注入：内联 map 的 row 列来源换成常量（键不变）：--check 必须变红")
+        print("[self-test] 8/9 注入：内联 map 的 row 列来源换成常量（键不变）：--check 必须变红")
         code, problems = _check_tree("drop_row_source", source, snapshot, crate, tmpdir,
                                      source_label, _inject_drop_row_source)
         if code == 0:
@@ -1950,8 +2038,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
+        print("[self-test] 9/9 注入：format! 的字符串常量多一列：--check 必须变红")
+        code, problems = _check_tree("format_const", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_format_const)
+        if code == 0:
+            print("[self-test] FAIL：改掉 const 后 --check 仍然为绿（format! 模板没被展开？）")
+            return 1
+        if not any("__self_test_col" in p for p in problems):
+            print("[self-test] FAIL：注入的列没有出现在漂移清单里")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，const 展开的列已计入")
+
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
-          "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源后都变红")
+          "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
+          "format! 常量列后都变红")
     return 0
 
 
