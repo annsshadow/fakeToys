@@ -24,6 +24,7 @@
     "dto/attachment.rs",
     "dto/mod.rs",
     "dto/read.rs",
+    "dto/snap.rs",
     "dto/task.rs",
     "dto/taskcompleted.rs",
     "file.rs",
@@ -13010,7 +13011,26 @@
       ]
     },
     "snap_u2_get": {
-      "row_columns": [],
+      "row_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xactivity",
         "xactivityName",
@@ -13035,28 +13055,28 @@
       "select_tables": [
         "pp_c_snap"
       ],
-      "serialized_keys": [],
+      "serialized_keys": [
+        "activity",
+        "activityName",
+        "application",
+        "applicationName",
+        "createTime",
+        "creatorPerson",
+        "id",
+        "identity",
+        "job",
+        "person",
+        "process",
+        "processName",
+        "title",
+        "type",
+        "unit",
+        "updateTime",
+        "work",
+        "workCompleted"
+      ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityName",
-        "xapplication",
-        "xapplicationName",
-        "xcreateTime",
-        "xcreatorPerson",
-        "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xprocess",
-        "xprocessName",
-        "xtitle",
-        "xtype",
-        "xunit",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "snap_u2_restore": {
       "row_columns": [],
@@ -24129,13 +24149,13 @@
   "summary": {
     "handlers": 564,
     "handlers_with_select": 519,
-    "handlers_with_serialized_keys": 530,
+    "handlers_with_serialized_keys": 531,
     "handlers_with_unbacked_keys": 44,
     "selects": 541,
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5335
+    "unused_columns": 5317
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

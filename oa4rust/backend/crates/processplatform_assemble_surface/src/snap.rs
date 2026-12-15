@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::snap::SnapRow;
 
 #[allow(non_snake_case)]
 pub async fn snap_u2_get(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SnapRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -17,7 +18,7 @@ pub async fn snap_u2_get(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(u2_snap_json(&row)))),
+        Some(row) => Ok(Json(ActionResult::success(SnapRow::from_row(&row)))),
         None => Ok(Json(ActionResult::error("snap not found"))),
     }
 }
@@ -258,7 +259,7 @@ pub async fn snap_u2_workcompleted_type_abandonedworkcompleted(
 pub async fn snap_id_mockdeletetoget(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SnapRow>>, AppError> {
     snap_u2_get(pool, axum::extract::Path(id)).await
 }
 
@@ -266,7 +267,7 @@ pub async fn snap_id_mockdeletetoget(
 pub async fn snap_list_my_paging_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     let rows = u2_snap_list_offset(&pool, page, size, None).await?;
     Ok(u2_snap_page_json(&rows))
 }
@@ -275,7 +276,7 @@ pub async fn snap_list_my_paging_page_size_size(
 pub async fn snap_list_my_filter_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     // POST 过滤变体：与分页变体同查询（crate 既有约定：Wi 过滤体不参与 SQL）
     let rows = u2_snap_list_offset(&pool, page, size, None).await?;
     Ok(u2_snap_page_json(&rows))
@@ -285,7 +286,7 @@ pub async fn snap_list_my_filter_page_size_size(
 pub async fn snap_list_id_next_count_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path((id, count, application_flag)): axum::extract::Path<(String, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     let rows = u2_snap_cursor_filtered(&pool, &id, count, false, "xapplication", &application_flag)
         .await?;
     Ok(u2_snap_cursor_response(rows, false))
@@ -295,7 +296,7 @@ pub async fn snap_list_id_next_count_application_applicationFlag(
 pub async fn snap_list_id_prev_count_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path((id, count, application_flag)): axum::extract::Path<(String, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     let rows =
         u2_snap_cursor_filtered(&pool, &id, count, true, "xapplication", &application_flag).await?;
     Ok(u2_snap_cursor_response(rows, true))
@@ -305,7 +306,7 @@ pub async fn snap_list_id_prev_count_application_applicationFlag(
 pub async fn snap_list_id_next_count_process_processFlag(
     pool: Extension<Pool>,
     axum::extract::Path((id, count, process_flag)): axum::extract::Path<(String, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     let rows = u2_snap_cursor_filtered(&pool, &id, count, false, "xprocess", &process_flag).await?;
     Ok(u2_snap_cursor_response(rows, false))
 }
@@ -314,7 +315,7 @@ pub async fn snap_list_id_next_count_process_processFlag(
 pub async fn snap_list_id_prev_count_process_processFlag(
     pool: Extension<Pool>,
     axum::extract::Path((id, count, process_flag)): axum::extract::Path<(String, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     let rows = u2_snap_cursor_filtered(&pool, &id, count, true, "xprocess", &process_flag).await?;
     Ok(u2_snap_cursor_response(rows, true))
 }

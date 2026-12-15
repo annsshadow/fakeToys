@@ -10,6 +10,7 @@
 
 pub(crate) mod attachment;
 pub(crate) mod read;
+pub(crate) mod snap;
 pub(crate) mod task;
 pub(crate) mod taskcompleted;
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::snap::SnapRow;
 
 pub(crate) async fn u2_gate_by_sql(
     pool: &Pool,
@@ -413,12 +414,10 @@ pub(crate) fn u2_snap_limit_offset(page: i64, size: i64) -> (i64, i64) {
 
 pub(crate) fn u2_snap_page_json(
     rows: &[deadpool_postgres::tokio_postgres::Row],
-) -> Json<ActionResult<Value>> {
-    let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
-    {
-        let count = data.len() as i64;
-        Json(ActionResult::legacy_success(Value::Array(data), count, 0))
-    }
+) -> Json<ActionResult<Vec<SnapRow>>> {
+    let data: Vec<SnapRow> = rows.iter().map(SnapRow::from_row).collect();
+    let count = data.len() as i64;
+    Json(ActionResult::legacy_success(data, count, 0))
 }
 
 pub(crate) async fn u2_snap_list_offset(
@@ -483,15 +482,13 @@ pub(crate) async fn u2_snap_cursor_filtered(
 pub(crate) fn u2_snap_cursor_response(
     mut rows: Vec<deadpool_postgres::tokio_postgres::Row>,
     reverse: bool,
-) -> Json<ActionResult<Value>> {
+) -> Json<ActionResult<Vec<SnapRow>>> {
     if reverse {
         rows.reverse();
     }
-    let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
-    {
-        let count = data.len() as i64;
-        Json(ActionResult::legacy_success(Value::Array(data), count, 0))
-    }
+    let data: Vec<SnapRow> = rows.iter().map(SnapRow::from_row).collect();
+    let count = data.len() as i64;
+    Json(ActionResult::legacy_success(data, count, 0))
 }
 
 pub(crate) fn u2_capability_unavailable(capability: &'static str) -> AppError {

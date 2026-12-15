@@ -218,6 +218,24 @@ fn quoted_literals(src: &str) -> Vec<String> {
     out
 }
 
+/// 取出 legacy 构造器里 `("key".to_string(), ...)` 形式的 JSON 键（已排序去重）。
+///
+/// 只认紧跟着 `.to_string()` 的字符串字面量：
+/// `row.get::<_, Option<i64>>("xlength")` 这类列名不是 JSON 键。
+fn json_map_keys(body: &str) -> Vec<String> {
+    let mut keys = Vec::new();
+    let mut idx = 0;
+    while let Some(i) = body[idx..].find("\".to_string()") {
+        let at = idx + i;
+        let open = body[..at].rfind('"').expect("键字面量必须有开引号");
+        keys.push(body[open + 1..at].to_string());
+        idx = at + "\".to_string()".len();
+    }
+    keys.sort();
+    keys.dedup();
+    keys
+}
+
 /// 附件行 DTO：`u2_att_json` 的 JSON 键、`from_row` 的列、`U2_ATT_COLS` 三者互相对齐。
 ///
 /// 附件族 8 个端点共用同一行形状，任何一侧漂移都会让前端静默 undefined 或读错列。
@@ -235,18 +253,7 @@ fn dto_contract_attachment() {
         .expect("找不到 u2_att_json 的结束位置");
     let body = &rest[..end];
 
-    // legacy 构造器的键：只认紧跟着 `.to_string()` 的字符串字面量
-    // （`row.get::<_, Option<i64>>("xlength")` 这类列名不是 JSON 键）。
-    let mut legacy_keys = Vec::new();
-    let mut idx = 0;
-    while let Some(i) = body[idx..].find("\".to_string()") {
-        let at = idx + i;
-        let open = body[..at].rfind('"').expect("键字面量必须有开引号");
-        legacy_keys.push(body[open + 1..at].to_string());
-        idx = at + "\".to_string()".len();
-    }
-    legacy_keys.sort();
-    legacy_keys.dedup();
+    let legacy_keys = json_map_keys(body);
 
     let mut dto_keys = serialized_keys(&AttachmentRow::default());
     dto_keys.sort();
@@ -310,4 +317,67 @@ fn dto_contract_attachment() {
     assert_eq!(sv["id"], serde_json::json!("a"));
     assert_eq!(sv["length"], serde_json::json!(3));
     assert_eq!(sv["completed"], serde_json::json!(true));
+}
+
+/// 快照行 DTO：`u2_snap_json` 的 JSON 键与列必须与 `SnapRow` 对齐。
+///
+/// 快照族有 9 个端点共用同一行形状，键漂移同样只会让前端静默取到 undefined。
+#[test]
+fn dto_contract_snap() {
+    use crate::dto::snap::SnapRow;
+
+    let support = include_str!("../u2_support.rs");
+    let start = support
+        .find("pub(crate) fn u2_snap_json(")
+        .expect("找不到 u2_snap_json");
+    let rest = &support[start..];
+    let end = rest
+        .find("\npub(crate) async fn")
+        .expect("找不到 u2_snap_json 的结束位置");
+    let body = &rest[..end];
+
+    let mut dto_keys = serialized_keys(&SnapRow::default());
+    dto_keys.sort();
+    assert_eq!(
+        json_map_keys(body),
+        dto_keys,
+        "u2_snap_json 的键必须与 SnapRow 的 serde 键完全一致"
+    );
+    for k in [
+        "type",
+        "workCompleted",
+        "applicationName",
+        "processName",
+        "creatorPerson",
+        "activityName",
+        "createTime",
+        "updateTime",
+    ] {
+        assert!(
+            dto_keys.contains(&k.to_string()),
+            "缺少 legacy 驼峰键 {k:?}"
+        );
+    }
+
+    let mut cols = quoted_literals(body);
+    cols.sort();
+    cols.dedup();
+    let dto_src = include_str!("snap.rs");
+    let mut from_cols =
+        quoted_literals(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
+    from_cols.sort();
+    from_cols.dedup();
+    assert_eq!(
+        from_cols, cols,
+        "from_row 读的列必须与 u2_snap_json 读的列完全一致"
+    );
+
+    let v = serde_json::to_value(SnapRow::default()).expect("DTO 必须可序列化");
+    for (k, val) in v.as_object().expect("必须是对象") {
+        assert_eq!(
+            val,
+            &serde_json::json!(null),
+            "字段 {k:?} 的 NULL 语义不是 null（legacy u2_s 要求 null，不得为空串）"
+        );
+    }
 }
