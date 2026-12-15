@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generate the canonical aggregate-gate `run:` block for C24 workflows."""
 from __future__ import annotations
 

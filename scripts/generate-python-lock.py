@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generate augmentor/requirements.lock.json from the committed requirements files.
 
 This helper records direct dependency names and SHA-256 digests; it never calls
