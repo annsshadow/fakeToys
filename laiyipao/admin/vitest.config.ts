@@ -76,11 +76,15 @@ export default defineConfig({
       // 大量 API 封装与视图分支未同步补用例，实测跌到 语句 80.42 / 分支 78.87 /
       // 函数 84.90 / 行 83.02。为恢复 CI 绿（依赖升级 PR 被同一门槛卡住），按实测
       // 留 ~1pt 余量临时下调；补测后必须逐步拉回原值（ratchet 只许升不许降）。
+      // 2026-12-15 补测回升：为第 96-100 轮新增 API 封装补了 20 条契约用例
+      // （tests/api-index-remaining.test.ts），实测回到 语句 87.83 / 分支 85.46 /
+      // 函数 88.35 / 行 89.73。按阶梯上调（不一次跳回 92/86/91/94），各留 >2pt
+      // 余量吸收 v8 计数跨 Node 版本的零点几抖动；ratchet 只许升不许降。
       thresholds: {
-        statements: 79,
-        branches: 78,
-        functions: 84,
-        lines: 82,
+        statements: 81,
+        branches: 80,
+        functions: 86,
+        lines: 84,
       },
       reporter: ['text'],
     },
