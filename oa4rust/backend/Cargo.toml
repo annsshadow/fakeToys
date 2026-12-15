@@ -233,9 +233,7 @@ axum = { version = "0.8", features = ["macros", "json", "ws"] }
 tokio = { version = "1", features = ["full"] }
  sea-orm = { version = "2.0", features = ["runtime-tokio-rustls", "sqlx-postgres", "macros", "with-chrono", "with-uuid"] }
 deadpool-postgres = { version = "0.15", features = ["rt_tokio_1"] }
-tokio-postgres = { version = "0.7.18", features = ["with-chrono-0_4"] }
 postgres-types = { version = "0.2", features = ["with-chrono-0_4", "with-serde_json-1", "with-uuid-1"] }
-deadpool = { version = "0.13", features = ["rt_tokio_1"] }
 dotenvy = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -255,7 +253,6 @@ hmac = "0.13"
   sha2 = { version = "0.11", features = ["oid"] }
   sha1 = "0.11"
   hex = "0.4"
-  digest = { version = "0.11", features = ["oid"] }
 anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
 md5 = "0.8"
@@ -263,16 +260,12 @@ urlencoding = "2"
  captcha = "1.0.0"
   reqwest = { version = "0.13", features = ["json", "query", "form", "rustls", "multipart"] }
  async-trait = "0.1"
- sqlparser = "0.64"
- sysinfo = "0.40"
   utoipa = { version = "6", features = ["axum_extras"] }
   utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
-  openapi = { path = "crates/openapi" }
   futures-util = "0.3"
   lopdf = "0.48"
   printpdf = { version = "0.13.1", default-features = false, features = ["images", "png"] }
   x509-parser = "0.18"
-  p256 = "0.14"
 
 # 开发构建：debuginfo 收敛为行号表。Windows 上完整 debuginfo 的 .pdb
 # 曾累积到 174GB（1449 个文件，占 target 331GB 的大头），多次构建后
