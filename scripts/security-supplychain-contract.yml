@@ -34,7 +34,6 @@ supplychain-security.yml:
     npm-audit:
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - 'package-lock.json'
       - '**/package.json'
       - '**/pnpm-lock.yaml'
       - '**/package-lock.json'
