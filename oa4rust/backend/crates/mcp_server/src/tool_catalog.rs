@@ -26,14 +26,24 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
     ("legacy_shared_ready", "GET", "/ready", "system"),
     ("legacy_control_unit_list", "GET", "/unit/list", "system"),
     // ── auth / session (25) ────────────────────────────────────────────────
-    ("authentication_bind", "POST", "/authentication/bind", "auth"),
+    (
+        "authentication_bind",
+        "POST",
+        "/authentication/bind",
+        "auth",
+    ),
     (
         "authentication_bind_meta",
         "GET",
         "/authentication/bind/meta/{meta}",
         "auth",
     ),
-    ("authentication_captcha", "GET", "/authentication/captcha", "auth"),
+    (
+        "authentication_captcha",
+        "GET",
+        "/authentication/captcha",
+        "auth",
+    ),
     (
         "authentication_captcha_dimensions",
         "GET",
@@ -46,15 +56,30 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/authentication/check/token",
         "auth",
     ),
-    ("authentication_code", "POST", "/authentication/code", "auth"),
+    (
+        "authentication_code",
+        "POST",
+        "/authentication/code",
+        "auth",
+    ),
     (
         "authentication_code_credential",
         "GET",
         "/authentication/code/credential/{credential}",
         "auth",
     ),
-    ("authentication_login", "POST", "/authentication/login", "auth"),
-    ("authentication_logout", "POST", "/authentication/logout", "auth"),
+    (
+        "authentication_login",
+        "POST",
+        "/authentication/login",
+        "auth",
+    ),
+    (
+        "authentication_logout",
+        "POST",
+        "/authentication/logout",
+        "auth",
+    ),
     (
         "authentication_oauth_bind_name",
         "GET",
@@ -67,7 +92,12 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/authentication/oauth/dingding/config",
         "auth",
     ),
-    ("authentication_oauth_list", "GET", "/authentication/oauth/list", "auth"),
+    (
+        "authentication_oauth_list",
+        "GET",
+        "/authentication/oauth/list",
+        "auth",
+    ),
     (
         "authentication_oauth_login_dingding",
         "GET",
@@ -98,7 +128,12 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/authentication/oauth/qywx/config",
         "auth",
     ),
-    ("authentication_refresh", "POST", "/authentication/refresh", "auth"),
+    (
+        "authentication_refresh",
+        "POST",
+        "/authentication/refresh",
+        "auth",
+    ),
     (
         "authentication_safe_logout",
         "POST",
@@ -106,16 +141,31 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "auth",
     ),
     ("authentication_sso", "POST", "/authentication/sso", "auth"),
-    ("authentication_sso_encrypt", "POST", "/authentication/sso/encrypt", "auth"),
+    (
+        "authentication_sso_encrypt",
+        "POST",
+        "/authentication/sso/encrypt",
+        "auth",
+    ),
     (
         "authentication_switchuser",
         "POST",
         "/authentication/switchuser",
         "auth",
     ),
-    ("authentication_two_factor", "POST", "/authentication/two_factor", "auth"),
+    (
+        "authentication_two_factor",
+        "POST",
+        "/authentication/two_factor",
+        "auth",
+    ),
     ("authentication_who", "GET", "/authentication/who", "auth"),
-    ("legacy_auth_authentication", "POST", "/authentication", "auth"),
+    (
+        "legacy_auth_authentication",
+        "POST",
+        "/authentication",
+        "auth",
+    ),
     // ── identity / people (9) ──────────────────────────────────────────────
     ("person_create", "POST", "/person", "identity"),
     ("person_list", "GET", "/person", "identity"),
@@ -137,7 +187,12 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/reset/password/anonymous",
         "identity",
     ),
-    ("secret_captcha_verify", "POST", "/secret/captcha/verify", "identity"),
+    (
+        "secret_captcha_verify",
+        "POST",
+        "/secret/captcha/verify",
+        "identity",
+    ),
     (
         "legacy_empower_person_empower_id",
         "PUT",
@@ -206,7 +261,12 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/correlation/type/cms/list",
         "business",
     ),
-    ("legacy_express_express_query", "GET", "/express/query", "business"),
+    (
+        "legacy_express_express_query",
+        "GET",
+        "/express/query",
+        "business",
+    ),
     (
         "legacy_general_general_area_list",
         "GET",
@@ -249,8 +309,18 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "/program/collect/list",
         "business",
     ),
-    ("legacy_query_express_query_list", "GET", "/query/list", "business"),
-    ("legacy_search_ftsearch_list", "GET", "/ftsearch/list", "business"),
+    (
+        "legacy_query_express_query_list",
+        "GET",
+        "/query/list",
+        "business",
+    ),
+    (
+        "legacy_search_ftsearch_list",
+        "GET",
+        "/ftsearch/list",
+        "business",
+    ),
     (
         "legacy_signature_signature_pdf_sign",
         "POST",
@@ -288,7 +358,11 @@ pub fn print_catalog_report() -> String {
             .filter(|(_, _, _, c)| *c == category)
             .map(|(name, _, _, _)| *name)
             .collect();
-        out.push_str(&format!("  [{category}] {}: {}\n", tools.len(), tools.join(", ")));
+        out.push_str(&format!(
+            "  [{category}] {}: {}\n",
+            tools.len(),
+            tools.join(", ")
+        ));
     }
     out
 }

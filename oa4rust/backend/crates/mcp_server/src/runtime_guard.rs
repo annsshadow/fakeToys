@@ -40,7 +40,7 @@ pub fn require_database_url(url: Option<&str>) -> Result<&str, String> {
         _ => Err(
             "REFUSED to use an in-memory mock database: DATABASE_URL is required \
              (mock fallback disabled; set OA4RUST_ALLOW_MOCK_DB=1 only for local tests)"
-            .to_string(),
+                .to_string(),
         ),
     }
 }
