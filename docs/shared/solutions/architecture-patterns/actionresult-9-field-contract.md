@@ -3,7 +3,7 @@ title: "ActionResult<T> 9-Field Contract Preservation"
 date: 2026-08-10
 last_refreshed: 2026-08-25
 category: architecture-patterns
-module: oa4rust/backend/crates/shared/src/response.rs
+module: oa4rust/backend/crates/shared_http/src/response.rs
 problem_type: architecture_pattern
 component: authentication
 severity: high
@@ -15,7 +15,7 @@ root_cause: config_error
 resolution_type: code_fix
 tags: [actionresult, frontend-contract, serialization, oa4rust]
 related_components:
-  - oa4rust/backend/crates/shared/src/response.rs
+  - oa4rust/backend/crates/shared_http/src/response.rs
 applies_when:
   - "Adding new API endpoints to oa4rust"
   - "Migrating data access layers (SQLx → SeaORM)"
@@ -33,7 +33,7 @@ The frontend extracts `json.data` from every API response. The Rust backend must
 ### The 9-Field Structure
 
 ```rust
-// shared/src/response.rs
+// shared_http/src/response.rs
 pub struct ActionResult<T> {
     pub data: T,           // The actual response payload
     pub r#type: Option<String>,  // "success" or "error"
@@ -126,5 +126,5 @@ return Err(AppError::BadRequest("name is required".to_string()));
 - [SeaORM Dual-Pool Coexistence](seaorm-dual-pool-coexistence.md)
 - [Input Validation Pattern](../best-practices/input-validation-pattern.md)
 - **Source:** frontend response consumer (`json.data`)
-- **Struct:** `oa4rust/backend/crates/shared/src/response.rs`
+- **Struct:** `oa4rust/backend/crates/shared_http/src/response.rs`
 - **Behavior compare:** `oa4rust/tests/behavior_compare.rs` (+ `behavior-compare` job in `oa4rust/.github/workflows/ci.yml`); route inventory 4,573 registrations / 4,155 unique paths per `docs/work/cross/audits/2026-11-08-005-final-coverage-sweep.md`
