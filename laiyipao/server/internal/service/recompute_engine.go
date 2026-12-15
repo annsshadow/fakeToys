@@ -47,7 +47,11 @@ import (
 // v1 → v2（t41）：反应溅射从「resolveHit 的 0.4 权重 + 暴击」改为纯函数
 // 直落 25%，整局 replay_hash 会变。v1 台账保留原样用于历史对账；
 // 兼容窗口内不对旧 hash 放宽 enforce / I-6，新对局一律记 v2。
-const RecomputeEngineVersionWholeBattle = "whole-battle/v2"
+// v2 → v3（R660）：关卡来源从纯生成器改为 levels 表权威。运营改表后，
+// 客户端按表关卡打、服务端也按表关卡重算，replay_hash 会与 v2 时代不同。
+// 旧 v2 台账保留原样用于历史对账；不对旧 hash 放宽 enforce / I-6，
+// 新对局一律记 v3。
+const RecomputeEngineVersionWholeBattle = "whole-battle/v3"
 
 // ⚠️ 这里**不**新声明一个 `ErrReplayHashMismatch` 哨兵。
 //

@@ -82,7 +82,13 @@ func (s *Service) StartBattle(ctx context.Context, userID int64, levelID int) (B
 	if levelID < 1 || levelID > domain.TotalLevels {
 		return BattleTokenResp{}, fmt.Errorf("%w: 关卡 %d 不存在", ErrBadInput, levelID)
 	}
-	gl := domain.CachedLevel(levelID)
+	// R660：开战侧改用 levels 表权威关卡，与结算侧同源。
+	// PlayerLevel 在读库故障时降级到生成器（不 500），仅 ErrNotFound 返回错误；
+	// levelID 已在上方可达范围校验，ErrNotFound 属数据不一致，fail loud 上报。
+	gl, glErr := s.PlayerLevel(ctx, levelID)
+	if glErr != nil {
+		return BattleTokenResp{}, fmt.Errorf("load level %d: %w", levelID, glErr)
+	}
 
 	// 关卡必须已解锁
 	var maxStage int
@@ -250,7 +256,13 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	}
 	tm.TokenLoad = settleSince(segStart)
 
-	gl := domain.CachedLevel(tok.LevelID)
+	// R660：结算侧改用 levels 表权威关卡，与开战侧同源。
+	// ValidateSettle 的 hp_left 上界与 recomputeEngine 的整局重算都用这份 gl，
+	// 两处必须同时切表权威，否则运营改表后合法上报会被误判作弊。
+	gl, err := s.PlayerLevel(ctx, tok.LevelID)
+	if err != nil {
+		return SettleResp{}, fmt.Errorf("load level %d: %w", tok.LevelID, err)
+	}
 	limits := domain.SettleLimits{
 		MinDurationMs: int64(s.Cfg().MinBattleDuration / time.Millisecond),
 	}
