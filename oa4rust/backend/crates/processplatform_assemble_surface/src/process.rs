@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::process_manager::ProcessManagerRow;
 
 // ── surface/process_manager/list（桌面 ProcessManagerApp 配置串引用，查 x_process_definition）──
 #[allow(non_snake_case)]
 pub async fn process_manager_list(
     pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<ProcessManagerRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -19,52 +20,9 @@ pub async fn process_manager_list(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "category".to_string(),
-                    Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "version".to_string(),
-                    Value::String(row.get::<_, Option<String>>("version").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("update_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
-
+    let data: Vec<ProcessManagerRow> = rows.iter().map(ProcessManagerRow::from_row).collect();
     let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]

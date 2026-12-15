@@ -9,6 +9,7 @@
 //! 漂移导致前端静默 undefined。
 
 pub(crate) mod attachment;
+pub(crate) mod process_manager;
 pub(crate) mod read;
 pub(crate) mod snap;
 pub(crate) mod task;

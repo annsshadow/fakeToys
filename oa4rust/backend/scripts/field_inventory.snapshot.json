@@ -23,6 +23,7 @@
     "draft.rs",
     "dto/attachment.rs",
     "dto/mod.rs",
+    "dto/process_manager.rs",
     "dto/read.rs",
     "dto/snap.rs",
     "dto/task.rs",

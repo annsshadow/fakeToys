@@ -236,6 +236,27 @@ fn json_map_keys(body: &str) -> Vec<String> {
     keys
 }
 
+/// 取出 `row.get` 系列调用里的列名字面量（已排序去重）。
+///
+/// `row.get("id")`、`row.get::<_, Option<String>>("xworkCompleted")` 都算；
+/// 用于 handler 里同时含有大段 SQL 字符串时，只比较真正读的列，而不是整条 SQL。
+fn row_get_columns(body: &str) -> Vec<String> {
+    let mut cols = Vec::new();
+    let mut idx = 0;
+    while let Some(i) = body[idx..].find("row.get") {
+        let at = idx + i;
+        let rest = &body[at..];
+        let open = rest.find('"').expect("row.get 必须带列名字面量");
+        let tail = &rest[open + 1..];
+        let close = tail.find('"').expect("列名字面量必须闭合");
+        cols.push(tail[..close].to_string());
+        idx = at + open + 1 + close + 1;
+    }
+    cols.sort();
+    cols.dedup();
+    cols
+}
+
 /// 附件行 DTO：`u2_att_json` 的 JSON 键、`from_row` 的列、`U2_ATT_COLS` 三者互相对齐。
 ///
 /// 附件族 8 个端点共用同一行形状，任何一侧漂移都会让前端静默 undefined 或读错列。
@@ -378,6 +399,48 @@ fn dto_contract_snap() {
             val,
             &serde_json::json!(null),
             "字段 {k:?} 的 NULL 语义不是 null（legacy u2_s 要求 null，不得为空串）"
+        );
+    }
+}
+
+/// process_manager_list：8 键行 DTO 与 legacy 映射同源。
+#[test]
+fn dto_contract_process_manager() {
+    use crate::dto::process_manager::ProcessManagerRow;
+
+    let src = include_str!("../process.rs");
+    let start = src
+        .find("pub async fn process_manager_list(")
+        .expect("找不到 process_manager_list");
+    let rest = &src[start..];
+    let end = rest
+        .find("\n#[allow(non_snake_case)]")
+        .expect("找不到 process_manager_list 的结束位置");
+    let body = &rest[..end];
+
+    let mut dto_keys = serialized_keys(&ProcessManagerRow::default());
+    dto_keys.sort();
+    assert_eq!(
+        json_map_keys(body),
+        dto_keys,
+        "process_manager_list 的键必须与 ProcessManagerRow 的 serde 键完全一致"
+    );
+
+    let dto_src = include_str!("process_manager.rs");
+    let from_row = &dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..];
+    assert_eq!(
+        row_get_columns(from_row),
+        row_get_columns(body),
+        "from_row 读的列必须与 handler 里 row.get 的列完全一致"
+    );
+
+    // legacy 对所有可空列用 unwrap_or_default ⇒ 空串；id/name 也是非空列。
+    let v = serde_json::to_value(ProcessManagerRow::default()).expect("DTO 必须可序列化");
+    for (k, val) in v.as_object().expect("必须是对象") {
+        assert_eq!(
+            val,
+            &serde_json::json!(""),
+            "字段 {k:?} 的 NULL 语义不是 legacy 的空串"
         );
     }
 }
