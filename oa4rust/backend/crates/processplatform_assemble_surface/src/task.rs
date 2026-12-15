@@ -92,7 +92,7 @@ pub async fn task_filter_attribute(
 pub async fn task_filter_attribute_filter(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<TaskListRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -104,7 +104,7 @@ pub async fn task_filter_attribute_filter(
 
     match row {
         Some(row) => {
-            let data = u2_task_list_row(&row);
+            let data = TaskListRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("task not found"))),
