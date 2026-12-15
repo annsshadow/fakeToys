@@ -43,7 +43,7 @@ type waveRow struct {
 
 type levelTableSource interface {
 	load(ctx context.Context) ([]generatedLevelRow, error)
-	loadWaves(ctx context.Context, id int) ([]waveRow, error)
+	loadWaves(ctx context.Context) (map[int][]waveRow, error)
 	invalidate()
 }
 
@@ -63,10 +63,10 @@ func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, err
 	var out []generatedLevelRow
 	for rows.Next() {
 		var (
-			gl       domain.GeneratedLevel
-			starRaw  []byte
-			terrain  []byte
-			updated  time.Time
+			gl      domain.GeneratedLevel
+			starRaw []byte
+			terrain []byte
+			updated time.Time
 		)
 		if err := rows.Scan(&gl.ID, &gl.Chapter, &gl.Name, &gl.Seed, &gl.BaseHP,
 			&gl.WaveCount, &gl.Difficulty, &gl.EnergyCost, &starRaw, &terrain,
@@ -84,20 +84,21 @@ func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, err
 	return out, rows.Err()
 }
 
-func (s *dbLevelTableSource) loadWaves(ctx context.Context, id int) ([]waveRow, error) {
+func (s *dbLevelTableSource) loadWaves(ctx context.Context) (map[int][]waveRow, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT wave_index, spawns FROM level_waves WHERE level_id=$1 ORDER BY wave_index`, id)
+		`SELECT level_id, wave_index, spawns FROM level_waves ORDER BY level_id, wave_index`)
 	if err != nil {
-		return nil, fmt.Errorf("load level %d waves: %w", id, err)
+		return nil, fmt.Errorf("load level waves: %w", err)
 	}
 	defer rows.Close()
-	var out []waveRow
+	out := make(map[int][]waveRow)
 	for rows.Next() {
+		var id int
 		var wr waveRow
-		if err := rows.Scan(&wr.WaveIndex, &wr.Spawns); err != nil {
-			return nil, fmt.Errorf("scan level %d wave: %w", id, err)
+		if err := rows.Scan(&id, &wr.WaveIndex, &wr.Spawns); err != nil {
+			return nil, fmt.Errorf("scan level wave: %w", err)
 		}
-		out = append(out, wr)
+		out[id] = append(out[id], wr)
 	}
 	return out, rows.Err()
 }
@@ -163,12 +164,14 @@ func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, err
 		}
 		snap.levels = append(snap.levels, gl)
 	}
+	// 一次查完全部波次：逐关查库在 100 关时是 100 次多余往返，而且是在持写锁期间。
+	allWaves, err := c.source.loadWaves(ctx)
+	if err != nil {
+		c.lastErr = err
+		return c.snapshot, err
+	}
 	for _, lv := range snap.levels {
-		wrows, err := c.source.loadWaves(ctx, lv.ID)
-		if err != nil {
-			c.lastErr = err
-			return c.snapshot, err
-		}
+		wrows := allWaves[lv.ID]
 		ws := make([]domain.Wave, 0, len(wrows))
 		for _, wr := range wrows {
 			var spawns []domain.Spawn

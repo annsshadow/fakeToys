@@ -15,6 +15,7 @@ import (
 type tableAuthorityFake struct {
 	rows        []generatedLevelRow
 	wavesByID   map[int][]waveRow
+	waveLoads   int
 	invalidateN int
 	ttl         time.Duration
 }
@@ -32,8 +33,13 @@ func (f *tableAuthorityFake) load(ctx context.Context) ([]generatedLevelRow, err
 	return out, nil
 }
 
-func (f *tableAuthorityFake) loadWaves(ctx context.Context, id int) ([]waveRow, error) {
-	return append([]waveRow(nil), f.wavesByID[id]...), nil
+func (f *tableAuthorityFake) loadWaves(ctx context.Context) (map[int][]waveRow, error) {
+	f.waveLoads++
+	out := make(map[int][]waveRow, len(f.wavesByID))
+	for id, rows := range f.wavesByID {
+		out[id] = append([]waveRow(nil), rows...)
+	}
+	return out, nil
 }
 
 func (f *tableAuthorityFake) invalidate() { f.invalidateN++ }
@@ -42,6 +48,23 @@ func fakeCache(f *tableAuthorityFake) *levelAuthorityCache {
 	c := newLevelAuthorityCache(f)
 	c.ttl = f.ttl
 	return c
+}
+
+// 性能回归（2026-12-16）：一次缓存重建只允许查一次 level_waves。
+// 此前逐关查库，100 关就是 1 次 levels + 100 次 waves = 101 次往返，
+// 且整段时间持有写锁，所有 /config、/levels/:id 请求排队。
+func TestTableAuthorityLoadsWavesInOneQuery(t *testing.T) {
+	f := &tableAuthorityFake{ttl: time.Minute}
+	for id := 1; id <= 50; id++ {
+		f.rows = append(f.rows, fakeRow(id, "关", 100))
+	}
+	cache := fakeCache(f)
+	if _, err := cache.get(context.Background()); err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if f.waveLoads != 1 {
+		t.Fatalf("一次重建应只查一次 level_waves，实际 %d 次（N+1）", f.waveLoads)
+	}
 }
 
 // D1 (a) 表权威：玩家的 /config 摘要必须来自 levels 表，而不是生成器。
