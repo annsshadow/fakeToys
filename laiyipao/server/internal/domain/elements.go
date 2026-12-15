@@ -168,8 +168,10 @@ type ReactionSpec struct {
 // `overheat`（aoeRadius 90，第 160 轮）——客户端引擎以命中敌人为圆心、
 // 半径内邻居受 25% 反应伤害（`engine.ts triggerReactionAoe`，
 // Go 侧镜像 `engine_combat.go triggerReactionAoe`）。
-// 余下 **2 条反应仍无特殊效果**：burn_cloud 的持续火区、
-// corrosion_spread 的层数传播。
+// 另有两条空间类效果也已接通：`corrosion_spread` 的层数传播
+// （2026-10-20，`triggerCorrosionSpread`）与 `burn_cloud` 的持续火区
+// （2026-12-15，`triggerBurnCloud`；固定位置燃烧云，按 tick 造成伤害）。
+// 七条反应现在都有各自的效果，不再有「登记了但没有特殊效果」的条目。
 //
 // # I-6 安全性（为什么「实现反应 AoE 不影响 I-6」）
 //

@@ -208,15 +208,17 @@ func (s *Service) AdminListLevels(ctx context.Context, chapter int, keyword stri
 
 // AdminLevelRow 读回**单行**关卡配置（来自 `levels` 表）。
 //
-// # 它与 `domain.GenerateLevel` 的区别是本轮的核心（第 107 轮）
+// # 它与 `domain.GenerateLevel` 的关系（第 107 轮 → 2026-12-15 D1 表权威）
 //
 //	AdminLevelRow        → 读库，返回运营改过的值
 //	domain.GenerateLevel → **纯函数**，只从 ChapterOf + LCG 算，从不查库
 //
-// 所以：运营在后台改关卡 → 库里变了、后台列表显示变了、
-// 但 `GET /levels/:id` 与 `LoadGameConfig` 走的仍是生成器，玩家拿不到改动。
+// 第 107 轮时两者不同源：运营改关卡后，`GET /levels/:id` 与 `LoadGameConfig`
+// 仍走生成器，玩家拿不到改动；当时这是需要产品决策的已知边界。
+// 2026-12-15 的 D1 表权威推翻了「路线 b」：玩家侧也读 `levels` / `level_waves`
+// （见 level_authority.go 的 PlayerLevel / LoadGameConfig），生成器只剩读库
+// 故障时的降级，以及表里没有的派生字段（元素上限等）。
 //
-// 这是**设计决策**，不是我能单方面定的（见 README 已知边界）。
 // 但 `AdminUpdateLevel` 的**响应**必须与自己的写入一致 —— 那没有决策空间。
 //
 // # 第 108 轮：形状与列表行**完全一致**

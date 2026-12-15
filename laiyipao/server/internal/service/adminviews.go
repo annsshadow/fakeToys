@@ -95,14 +95,17 @@ type AdminLevelView struct {
 	AvgWave   float64 `json:"avg_wave"`
 	// PlayerAuthority 与 AppliedToPlayers 说的是同一件事：**这份配置对玩家生效吗**。
 	//
-	// 第 23 条产品决策（2026-10-20，路线 b：生成器继续权威）：
-	// 后台改的只是 `levels` 表这张**规划记录**，玩家侧关卡由纯函数
-	// `domain.GenerateLevel` 产出。两个字段让这件事**机器可读**，
-	// 后台界面据此提示「记录在案，不影响线上」，
-	// 而不是把写入回执显示成「已生效」。
+	// 历史：第 23 条产品决策（2026-10-20）曾是「路线 b：生成器继续权威」，
+	// 那时后台改的只是 `levels` 表这张**规划记录**，两个字段用来让后台提示
+	// 「记录在案，不影响线上」。
+	//
+	// 2026-12-15 起是 **D1 表权威**：开战 / 结算 / 回放 / 诊断 / 后台统计都读
+	// `levels` / `level_waves`，所以这份配置就是玩家实际打的那一关。
+	// 字段保留是为了不破坏客户端形状，现值恒为
+	// `player_authority="table"`、`applied_to_players=true`（见 level_authority.go）。
 	//
 	// ⚠️ 2026-10-21 起**列表行也带这两个字段**（此前只有单关回读带）——
-	// 否则运营在列表页看到改后的血量，却只有点开某一关才能知道它不生效。
+	// 列表行保留这两个字段是为了形状一致；「生效与否」的答案如今恒为生效。
 	PlayerAuthority  string `json:"player_authority"`
 	AppliedToPlayers bool   `json:"applied_to_players"`
 }
