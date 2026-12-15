@@ -26278,7 +26278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_health",
+        tool_name: "legacy_shared_http_health",
         method: HttpMethod::Get,
         path: "/health",
         description: "closure handler",
@@ -26286,7 +26286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_metrics",
+        tool_name: "legacy_shared_http_metrics",
         method: HttpMethod::Get,
         path: "/metrics",
         description: "crate::metrics::metrics_endpoint handler",
@@ -26294,7 +26294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_ready",
+        tool_name: "legacy_shared_http_ready",
         method: HttpMethod::Get,
         path: "/ready",
         description: "ready handler",
@@ -26302,7 +26302,15 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_unit_list",
+        tool_name: "legacy_shared_testkit_health",
+        method: HttpMethod::Get,
+        path: "/health",
+        description: "closure handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_shared_testkit_unit_list",
         method: HttpMethod::Get,
         path: "/unit/list",
         description: "closure handler",
@@ -26310,7 +26318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_authentication_login",
+        tool_name: "legacy_shared_testkit_authentication_login",
         method: HttpMethod::Post,
         path: "/authentication/login",
         description: "closure handler",
@@ -26318,7 +26326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_person",
+        tool_name: "legacy_shared_testkit_person",
         method: HttpMethod::Post,
         path: "/person",
         description: "closure handler",
@@ -26326,7 +26334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_shared_reset",
+        tool_name: "legacy_shared_testkit_reset",
         method: HttpMethod::Post,
         path: "/reset",
         description: "closure handler",
@@ -26360,4 +26368,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3294;
+pub const GENERATED_TOOL_COUNT: usize = 3295;

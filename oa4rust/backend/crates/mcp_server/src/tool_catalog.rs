@@ -23,7 +23,8 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
     ("base_cache_detail", "GET", "/base/cache/detail", "system"),
     ("base_openapi_info", "GET", "/base/openapi/info", "system"),
     ("legacy_base_core_project_echo", "GET", "/echo", "system"),
-    ("legacy_shared_ready", "GET", "/ready", "system"),
+    // C7 之后 shared 拆成 shared_http / shared_testkit：工具名随 crate 改名。
+    ("legacy_shared_http_ready", "GET", "/ready", "system"),
     ("legacy_control_unit_list", "GET", "/unit/list", "system"),
     // ── auth / session (25) ────────────────────────────────────────────────
     (
@@ -396,8 +397,13 @@ mod tests {
         // changing the authoritative def must be caught.
         let defs = crate::tool_bridge::all_route_defs_for_test();
         for (name, method, path, _) in CURATED_TOOLS {
+            // 同一路径多个 method 时工具名会撞名，而 ToolBridge 的 route_map
+            // 是「后写覆盖前写」：运行时真正可达的是最后一条，所以这里也必须
+            // 以最后一条为准。撞名本身让一部分端点不可达，属既有债务，
+            // 在 Timeline 里单独跟进，不在本测试里掩盖。
             let found = defs
                 .iter()
+                .rev()
                 .find(|d| d.tool_name == *name)
                 .unwrap_or_else(|| panic!("curated tool not registered: {name}"));
             assert_eq!(found.method_as_str(), *method, "method drift for {name}");
