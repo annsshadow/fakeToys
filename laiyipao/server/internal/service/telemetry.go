@@ -36,11 +36,11 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 	loc := businessLocation
 	now := time.Now().In(loc)
 	type row struct {
-		id   string
-		ev   string
-		ts   time.Time
+		id    string
+		ev    string
+		ts    time.Time
 		props []byte
-		page string
+		page  string
 		level string
 	}
 	rows := make([]row, 0, len(in))

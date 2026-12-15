@@ -8,10 +8,10 @@ import (
 
 func TestMailboxContractRejectsInvalidReward(t *testing.T) {
 	in := MailSendInput{
-		Code:      "DAILY_LOGIN",
-		Title:     "每日邮件",
-		Body:      "欢迎回来",
-		Period:    "daily",
+		Code:       "DAILY_LOGIN",
+		Title:      "每日邮件",
+		Body:       "欢迎回来",
+		Period:     "daily",
 		RewardJSON: `{"coin":7,"device_id":"abc"}`,
 	}
 	if err := validateMailSendInput(in); err == nil {
