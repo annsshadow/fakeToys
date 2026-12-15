@@ -328,7 +328,13 @@ func (s *Service) Diagnose(ctx context.Context, userID int64, levelID, failedTim
 	}
 	failedTimes = realFailed
 
-	gl := domain.CachedLevel(levelID)
+	// R663：诊断要对着玩家真正打的那份关卡说（levels 表），
+	// 否则运营改表后推进百分比会算错，把正常进度说成卡关。
+	// 读库失败时退回生成器：诊断是排障面，不该因单关坏数据整体失败。
+	gl, glErr := s.PlayerLevel(ctx, levelID)
+	if glErr != nil {
+		gl = domain.CachedLevel(levelID)
+	}
 
 	// 取最近若干局该关的战报做样本
 	rows, err := s.pool.Query(ctx,
