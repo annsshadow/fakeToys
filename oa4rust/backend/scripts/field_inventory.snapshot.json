@@ -294,11 +294,16 @@
         "PP_E_APPLICATION"
       ],
       "serialized_keys": [
+        "category",
         "createTime",
+        "icon",
         "id",
+        "name",
         "updateTime"
       ],
-      "unbacked_keys": [],
+      "unbacked_keys": [
+        "category"
+      ],
       "unused_columns": [
         "xalias",
         "xcreatorPerson",
@@ -4791,6 +4796,7 @@
       ],
       "serialized_keys": [
         "createTime",
+        "data",
         "id",
         "process",
         "processName",
@@ -17775,11 +17781,13 @@
       "select_tables": [],
       "serialized_keys": [
         "application",
+        "completed",
         "createTime",
         "extension",
         "id",
         "job",
         "lastUpdatePerson",
+        "length",
         "name",
         "person",
         "process",
@@ -23440,19 +23448,15 @@
     "handlers": 555,
     "handlers_with_select": 507,
     "handlers_with_serialized_keys": 529,
-    "handlers_with_unbacked_keys": 45,
+    "handlers_with_unbacked_keys": 46,
     "selects": 524,
-    "serialized_keys": 80,
-    "unbacked_keys": 111,
-    "unparsed": 26,
+    "serialized_keys": 81,
+    "unbacked_keys": 112,
+    "unparsed": 23,
     "unused_columns": 5088
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
-    {
-      "reason": "Map::from_iter 的元素不是 (key, value) 二元组",
-      "scope": "application_list"
-    },
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "attachment_id_mockdeletetoget"
@@ -23460,10 +23464,6 @@
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "attachment_u2b_online_info"
-    },
-    {
-      "reason": "Map::from_iter 的元素不是 (key, value) 二元组",
-      "scope": "draft_id"
     },
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
@@ -23496,10 +23496,6 @@
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "u2_att_get_with_check"
-    },
-    {
-      "reason": "Map::from_iter 的元素不是 (key, value) 二元组",
-      "scope": "u2_att_json"
     },
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",

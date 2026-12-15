@@ -1264,7 +1264,10 @@ def _scan_map_from_iter(tokens: list[Token], idx: int, inv: HandlerInventory,
             continue
         close_tuple = _match_group(entry, 0)
         tuple_parts = _split_group_items(entry, 1, close_tuple)
-        if len(tuple_parts) != 2:
+        # 键永远是第一项，值取其余全部：值里可能带 turbofish 的逗号
+        # （``row.get::<_, Option<String>>("xid")``），按括号切会被多切一项，
+        # 但那些逗号都在第一个真分隔逗号之后，不影响 key 的解析。
+        if len(tuple_parts) < 2:
             problems.add("Map::from_iter 的元素不是 (key, value) 二元组")
             continue
         key = _literal_key(tuple_parts[0])
@@ -1646,6 +1649,10 @@ def run_write(source: Path, snapshot: Path, crate: str) -> int:
 
 
 _INJECT_SERIALIZED_KEY = '("__self_test_key".to_string(), Value::Null),'
+_INJECT_TURBOFISH_KEY = (
+    '("__self_test_turbofish".to_string(), '
+    'row.get::<_, Option<String>>("xid").unwrap_or_default()),'
+)
 _APPENDED_UNPARSABLE = """
 pub async fn __self_test_unparsable_handler() {
     let col = "xid";
@@ -1675,7 +1682,7 @@ def _inject_select_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
 
 
-def _inject_serialized_key(source: str) -> tuple[str, int]:
+def _inject_map_entry(source: str, payload: str) -> tuple[str, int]:
     tokens = tokenize(source)
     for idx, t in enumerate(tokens):
         if t.kind != "ident" or t.value != "Map":
@@ -1687,8 +1694,12 @@ def _inject_serialized_key(source: str) -> tuple[str, int]:
         open_paren = idx + 4
         if open_paren + 1 < len(tokens) and tokens[open_paren + 1].value == "[":
             pos = tokens[open_paren + 1].end
-            return source[:pos] + _INJECT_SERIALIZED_KEY + source[pos:], t.line
+            return source[:pos] + payload + source[pos:], t.line
     raise ScanError("自检注入失败：找不到 Map::from_iter([...])")
+
+
+def _inject_serialized_key(source: str) -> tuple[str, int]:
+    return _inject_map_entry(source, _INJECT_SERIALIZED_KEY)
 
 
 def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
@@ -1771,7 +1782,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
     source_label = _source_label(source)
     with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
         tmpdir = Path(tmp)
-        print("[self-test] 1/6 基线：未改动源码时 --check 必须为绿")
+        print("[self-test] 1/7 基线：未改动源码时 --check 必须为绿")
         code, problems = _check_tree("baseline", source, snapshot, crate, tmpdir, source_label)
         if code != 0:
             print(f"[self-test] FAIL：基线不是绿（exit={code}），先跑 --write 更新快照")
@@ -1780,7 +1791,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   GREEN: baseline --check exit=0")
 
-        print("[self-test] 2/6 注入一条 SELECT 列改动：--check 必须变红")
+        print("[self-test] 2/7 注入一条 SELECT 列改动：--check 必须变红")
         code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
                                      source_label, _inject_select_column)
         if code == 0:
@@ -1790,7 +1801,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 3/6 注入一条序列化键改动：--check 必须变红")
+        print("[self-test] 3/7 注入一条序列化键改动：--check 必须变红")
         code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
                                      source_label, _inject_serialized_key)
         if code == 0:
@@ -1800,7 +1811,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 4/6 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
+        print("[self-test] 4/7 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
         code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
                                      source_label,
                                      lambda text: (text + _APPENDED_UNPARSABLE, 0))
@@ -1814,7 +1825,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
-        print("[self-test] 5/6 注入 serde DTO 的 rename_all 改动：--check 必须变红")
+        print("[self-test] 5/7 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         code, problems = _check_tree("dto_serde", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename,
                                      injector_wants_path=True)
@@ -1825,7 +1836,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 6/6 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
+        print("[self-test] 6/7 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
         code, problems = _check_tree("dto_serde_nested", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename_nested,
                                      injector_wants_path=True)
@@ -1837,8 +1848,27 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
+        print("[self-test] 7/7 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
+        code, problems = _check_tree(
+            "turbofish_tuple", source, snapshot, crate, tmpdir, source_label,
+            lambda text: _inject_map_entry(text, _INJECT_TURBOFISH_KEY))
+        if code == 0:
+            print("[self-test] FAIL：注入 turbofish 条目后 --check 仍然为绿")
+            return 1
+        if any("二元组" in p for p in problems):
+            print("[self-test] FAIL：turbofish 里的逗号被当成了元组分隔符")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        if not any("__self_test_turbofish" in p for p in problems):
+            print("[self-test] FAIL：注入的键没有出现在漂移清单里（被静默丢弃？）")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，turbofish 条目已计入清单")
+
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
-          "DTO rename_all / rename_all(serialize=...) 后都变红")
+          "DTO rename_all / rename_all(serialize=...) / turbofish 条目后都变红")
     return 0
 
 
