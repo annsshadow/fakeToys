@@ -167,6 +167,9 @@ type Service struct {
 	// configJSON 是 /config 序列化字节的缓存（第 11 轮）：
 	// 在 server_time 值处切开的 prefix/suffix，见 ConfigJSON。
 	configJSON configJSONCache
+	// configMemo 按关卡快照代次记忆化 /config 的内容版本与关卡摘要：
+	// 代次不变时不再对 167KB 配置重新 marshal + SHA-256。
+	configMemo gameConfigMemo
 	// levelAuthority 是 D1（2026-12-15 产品拍板 (a) 表权威）的玩家关卡缓存：
 	// 关卡内容来自 levels / level_waves 表，派生字段沿用生成器。
 	levelAuthority *levelAuthorityCache
@@ -1617,20 +1620,51 @@ func (s *Service) LoadGameConfig(ctx context.Context) GameConfig {
 // 保持 /config「绝不失败」的历史约定。
 func (s *Service) gameConfig(ctx context.Context) GameConfig {
 	base := staticConfig()
+	var gen uint64
 	if s.levelAuthority != nil {
-		levels, err := s.levelAuthority.summaryLevels(ctx)
+		levels, g, err := s.levelAuthority.summaryLevelsWithGen(ctx)
+		gen = g
 		if err == nil && len(levels) > 0 {
 			base.Levels = levels
 		}
 	}
+	// 关卡快照代次不变 ⇒ 摘要与内容版本都不变，直接复用上次结果。
+	s.configMemo.mu.Lock()
+	if s.configMemo.valid && s.configMemo.gen == gen {
+		base.Levels = s.configMemo.levels
+		base.Version = s.configMemo.version
+		s.configMemo.mu.Unlock()
+		return base
+	}
+	s.configMemo.mu.Unlock()
+
 	// 关卡内容进入版本哈希：运营改表后 version 变化，客户端按 if_version
 	// 能拿到新的 /config；哈希本身仍排除 version/server_time 两个易变字段。
 	// ⚠️ staticConfig() 自带一份旧的 content hash；configVersionHash 的契约是
 	// 「调用点 Version/ServerTime 必须为零值」，所以哈希前先清掉旧 Version，
 	// 否则算的是「含旧哈希的哈希」，与置零后的内容哈希永远对不上。
 	base.Version = ""
-	base.Version = configVersionHash(base)
+	version := configVersionHash(base)
+
+	s.configMemo.mu.Lock()
+	s.configMemo.valid = true
+	s.configMemo.gen = gen
+	s.configMemo.levels = base.Levels
+	s.configMemo.version = version
+	s.configMemo.mu.Unlock()
+
+	base.Version = version
 	return base
+}
+
+// gameConfigMemo 是 gameConfig 的记忆化槽位（零值可用）。
+// gen 来自关卡快照代次；不匹配就重算并覆盖。
+type gameConfigMemo struct {
+	mu      sync.Mutex
+	valid   bool
+	gen     uint64
+	levels  []domain.LevelSummary
+	version string
 }
 
 // staticConfig 是 /config 的静态部分，进程内只组装一次。

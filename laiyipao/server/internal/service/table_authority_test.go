@@ -18,6 +18,7 @@ type tableAuthorityFake struct {
 	waveLoads   int
 	invalidateN int
 	ttl         time.Duration
+	loadErr     error
 }
 
 func fakeRow(id int, name string, hp int64) generatedLevelRow {
@@ -28,6 +29,9 @@ func fakeRow(id int, name string, hp int64) generatedLevelRow {
 }
 
 func (f *tableAuthorityFake) load(ctx context.Context) ([]generatedLevelRow, error) {
+	if f.loadErr != nil {
+		return nil, f.loadErr
+	}
 	out := make([]generatedLevelRow, len(f.rows))
 	copy(out, f.rows)
 	return out, nil

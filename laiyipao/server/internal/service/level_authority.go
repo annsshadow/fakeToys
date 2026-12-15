@@ -108,6 +108,9 @@ func (*dbLevelTableSource) invalidate() {}
 type playerLevelSnapshot struct {
 	levels []domain.GeneratedLevel
 	waves  map[int][]domain.Wave
+	// gen 是这份快照的代次：快照被替换或被失效时都会变。
+	// /config 的内容版本按它记忆化，避免每请求重算 167KB 配置的哈希。
+	gen uint64
 }
 
 type levelAuthorityCache struct {
@@ -192,9 +195,15 @@ func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, err
 
 		c.mu.Lock()
 		if err == nil && c.gen == gen {
+			c.gen++
+			snap.gen = c.gen
 			c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
-		} else if err != nil {
-			c.lastErr = err
+		} else {
+			// 没写回缓存：带上旧代次，记忆化方不会把它当新快照复用。
+			snap.gen = gen
+			if err != nil {
+				c.lastErr = err
+			}
 		}
 		c.loading = nil
 		close(wait)
@@ -247,18 +256,25 @@ func (c *levelAuthorityCache) load(ctx context.Context) (playerLevelSnapshot, er
 }
 
 func (c *levelAuthorityCache) summaryLevels(ctx context.Context) ([]domain.LevelSummary, error) {
+	out, _, err := c.summaryLevelsWithGen(ctx)
+	return out, err
+}
+
+// summaryLevelsWithGen 与 summaryLevels 相同，另返回快照代次：
+// 代次不变 ⇒ 关卡内容不变，调用方可据此记忆化派生结果。
+func (c *levelAuthorityCache) summaryLevelsWithGen(ctx context.Context) ([]domain.LevelSummary, uint64, error) {
 	snap, err := c.get(ctx)
 	if err != nil {
-		return nil, err
+		return nil, snap.gen, err
 	}
 	if len(snap.levels) == 0 {
-		return nil, fmt.Errorf("关卡表为空")
+		return nil, snap.gen, fmt.Errorf("关卡表为空")
 	}
 	out := make([]domain.LevelSummary, 0, len(snap.levels))
 	for _, gl := range snap.levels {
 		out = append(out, domain.Summarize(gl))
 	}
-	return out, nil
+	return out, snap.gen, nil
 }
 
 func (c *levelAuthorityCache) level(ctx context.Context, id int) (domain.GeneratedLevel, error) {
