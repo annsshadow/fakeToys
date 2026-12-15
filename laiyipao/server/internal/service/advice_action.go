@@ -126,13 +126,13 @@ func (s *Service) AdviceAction(ctx context.Context, userID int64, rawElement, ra
 		resp.EmptyReason.Message = "请先登录，再根据你自己的战报和已拥有目录生成替换建议。"
 		return resp, nil
 	}
-	cfgVersion := s.ConfigVersion()
+	cfgVersion := s.ConfigVersion(ctx)
 	if cfgVersion == "" {
 		resp.EmptyReason.Code = "CONFIG_MISSING"
 		resp.EmptyReason.Message = "当前没有可用的配置版本，无法按真实数值裁决候选。"
 		return resp, nil
 	}
-	cfg := s.LoadGameConfig()
+	cfg := s.LoadGameConfig(ctx)
 	build, _, maxStage, err := s.LoadMeProfile(ctx, userID)
 	if err != nil {
 		return AdviceAction{}, err

@@ -346,8 +346,8 @@ func (s *Service) UserRecommendations(ctx context.Context, userID int64, rawCont
 	if err != nil {
 		return RecResponse{}, err
 	}
-	cfgVersion := s.ConfigVersion()
-	gameCfg := s.LoadGameConfig()
+	cfgVersion := s.ConfigVersion(ctx)
+	gameCfg := s.LoadGameConfig(ctx)
 	resp := RecResponse{
 		SchemaVersion: recSchemaVersion,
 		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
@@ -497,7 +497,7 @@ func (s *Service) AdminRecommendations(ctx context.Context, adminID int64, scope
 	if err != nil {
 		return RecResponse{}, err
 	}
-	cfgVersion := s.ConfigVersion()
+	cfgVersion := s.ConfigVersion(ctx)
 	resp := RecResponse{
 		SchemaVersion: recSchemaVersion,
 		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),

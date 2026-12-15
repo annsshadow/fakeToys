@@ -1602,8 +1602,8 @@ type ChapterInfo struct {
 // 因此调用方必须把它当只读（`/config` 的 handler 只 marshal）。
 // 若将来有调用方要改配置内容，必须先改成深拷贝 —— 否则会污染缓存，
 // 而且症状是「配置在运行中慢慢变了」，极难排查。
-func (s *Service) LoadGameConfig() GameConfig {
-	cfg := s.gameConfig(context.Background())
+func (s *Service) LoadGameConfig(ctx context.Context) GameConfig {
+	cfg := s.gameConfig(ctx)
 	// 唯一每请求不同的字段：服务端当时挂钟，客户端拿它校准本地时钟偏移。
 	cfg.ServerTime = time.Now()
 	// ⚠️ 这一条**依赖实例**（config 里来的开关），所以不能放进 staticConfig
@@ -1625,6 +1625,10 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 	}
 	// 关卡内容进入版本哈希：运营改表后 version 变化，客户端按 if_version
 	// 能拿到新的 /config；哈希本身仍排除 version/server_time 两个易变字段。
+	// ⚠️ staticConfig() 自带一份旧的 content hash；configVersionHash 的契约是
+	// 「调用点 Version/ServerTime 必须为零值」，所以哈希前先清掉旧 Version，
+	// 否则算的是「含旧哈希的哈希」，与置零后的内容哈希永远对不上。
+	base.Version = ""
 	base.Version = configVersionHash(base)
 	return base
 }
@@ -1679,7 +1683,7 @@ var staticConfig = sync.OnceValue(func() GameConfig {
 })
 
 // ConfigVersion 返回 /config 的内容版本（304 条件请求的判定值）。
-func (s *Service) ConfigVersion() string { return s.gameConfig(context.Background()).Version }
+func (s *Service) ConfigVersion(ctx context.Context) string { return s.gameConfig(ctx).Version }
 
 // configJSONCache 是 /config 序列化字节的缓存位（零值可用）。
 //
@@ -1737,14 +1741,14 @@ func (s *Service) buildConfigJSONParts(ctx context.Context, requireLogin bool) (
 //
 // 字节不变性由 TestConfigJSONBytesMatchesStructMarshal 钉住：缓存拼装
 // 的输出必须与 json.Marshal(LoadGameConfig()) 逐字节相同。
-func (s *Service) ConfigJSON() ([]byte, error) {
+func (s *Service) ConfigJSON(ctx context.Context) ([]byte, error) {
 	rl := s.Cfg().PlayerLoginRequired
-	cfg := s.gameConfig(context.Background())
+	cfg := s.gameConfig(ctx)
 	version := cfg.Version
 
 	s.configJSON.mu.Lock()
 	if s.configJSON.prefix == nil || s.configJSON.requireLogin != rl || s.configJSON.version != version {
-		prefix, suffix, err := s.buildConfigJSONParts(context.Background(), rl)
+		prefix, suffix, err := s.buildConfigJSONParts(ctx, rl)
 		if err != nil {
 			s.configJSON.mu.Unlock()
 			return nil, err

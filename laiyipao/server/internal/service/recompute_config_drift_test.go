@@ -137,7 +137,7 @@ func TestAdminSkillEditDoesNotLeakIntoConfig(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
 
-	before := ts.LoadGameConfig()
+	before := ts.LoadGameConfig(ctx)
 	skillBefore := before.Skills[0]
 	if skillBefore.ID == 0 {
 		t.Skip("config 里没有技能，取不到基线")
@@ -174,7 +174,7 @@ func TestAdminSkillEditDoesNotLeakIntoConfig(t *testing.T) {
 		}
 	}
 
-	after := ts.LoadGameConfig()
+	after := ts.LoadGameConfig(ctx)
 	if len(after.Skills) != len(before.Skills) {
 		t.Fatalf("config 技能数变了：%d -> %d", len(before.Skills), len(after.Skills))
 	}

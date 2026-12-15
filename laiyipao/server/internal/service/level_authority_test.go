@@ -33,7 +33,7 @@ func TestLevelTableIsPlayerSource(t *testing.T) {
 		t.Errorf("/levels/1 没有反映 levels 表：base_hp=%d name=%q", gl.BaseHP, gl.Name)
 	}
 
-	cfg := ts.LoadGameConfig()
+	cfg := ts.LoadGameConfig(ctx)
 	if len(cfg.Levels) == 0 || cfg.Levels[0].ID != 1 ||
 		cfg.Levels[0].BaseHP != int64(wantHP) || cfg.Levels[0].Name != wantName {
 		t.Errorf("/config.levels[1] 没有反映 levels 表：%+v", firstLevel(cfg.Levels))

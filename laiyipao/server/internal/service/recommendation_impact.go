@@ -281,7 +281,7 @@ func (s *Service) RecommendationImpact(ctx context.Context, userID int64, kind s
 		return resp, ImpactParamError{Msg: "id 必须是正整数"}
 	}
 
-	cfg := s.LoadGameConfig()
+	cfg := s.LoadGameConfig(ctx)
 	if cfg.Version == "" {
 		resp.EmptyReason = recEmpty("CONFIG_MISSING", "配置版本缺失，无法按真实数值预估")
 		return resp, nil

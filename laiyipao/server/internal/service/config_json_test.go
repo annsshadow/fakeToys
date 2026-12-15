@@ -30,13 +30,14 @@ import (
 // （字段顺序、转义、数字格式、结构体/切片的 splice 都不能漂移）。
 func configJSONWithSameStamp(t *testing.T, ts *testService, raw []byte) []byte {
 	t.Helper()
+	ctx := context.Background()
 	var stamp struct {
 		ServerTime time.Time `json:"server_time"`
 	}
 	if err := json.Unmarshal(raw, &stamp); err != nil {
 		t.Fatalf("解析 server_time 失败（缓存输出不是合法 JSON）：%v", err)
 	}
-	cfg := ts.LoadGameConfig()
+	cfg := ts.LoadGameConfig(ctx)
 	cfg.ServerTime = stamp.ServerTime
 	out, err := json.Marshal(cfg)
 	if err != nil {
@@ -47,8 +48,9 @@ func configJSONWithSameStamp(t *testing.T, ts *testService, raw []byte) []byte {
 
 func TestConfigJSONBytesMatchesStructMarshal(t *testing.T) {
 	ts := openTestService(t)
+	ctx := context.Background()
 
-	cached, err := ts.ConfigJSON()
+	cached, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("ConfigJSON 失败：%v", err)
 	}
@@ -59,7 +61,7 @@ func TestConfigJSONBytesMatchesStructMarshal(t *testing.T) {
 	}
 
 	// 稳定命中：第二次调用（走缓存路径）仍逐位一致（同样钉住它自己的时间戳）。
-	again, err := ts.ConfigJSON()
+	again, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("第二次 ConfigJSON 失败：%v", err)
 	}
@@ -70,16 +72,17 @@ func TestConfigJSONBytesMatchesStructMarshal(t *testing.T) {
 
 func TestConfigJSONServerTimeIsFresh(t *testing.T) {
 	ts := openTestService(t)
+	ctx := context.Background()
 
 	var v1, v2 struct {
 		ServerTime time.Time `json:"server_time"`
 	}
-	b1, err := ts.ConfigJSON()
+	b1, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("ConfigJSON 失败：%v", err)
 	}
 	time.Sleep(5 * time.Millisecond)
-	b2, err := ts.ConfigJSON()
+	b2, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("ConfigJSON 失败：%v", err)
 	}
@@ -97,8 +100,9 @@ func TestConfigJSONServerTimeIsFresh(t *testing.T) {
 
 func TestConfigJSONRebuildsOnRequireLoginFlip(t *testing.T) {
 	ts := openTestService(t)
+	ctx := context.Background()
 
-	before, err := ts.ConfigJSON()
+	before, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("ConfigJSON 失败：%v", err)
 	}
@@ -108,7 +112,7 @@ func TestConfigJSONRebuildsOnRequireLoginFlip(t *testing.T) {
 	ts.cfg.Store(&flipped)
 	t.Cleanup(func() { ts.cfg.Store(&base) })
 
-	after, err := ts.ConfigJSON()
+	after, err := ts.ConfigJSON(ctx)
 	if err != nil {
 		t.Fatalf("ConfigJSON 失败：%v", err)
 	}

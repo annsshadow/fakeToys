@@ -65,7 +65,7 @@ func TestRecommendationsAndImpactOnRealDatabase(t *testing.T) {
 	}
 
 	// 收益预估：真实战报有波次/命中，真实构筑快照可被替换。
-	cfg := ts.LoadGameConfig()
+	cfg := ts.LoadGameConfig(ctx)
 	var candidateID, replacedID int
 	var kind string
 	for _, sk := range cfg.Skills {

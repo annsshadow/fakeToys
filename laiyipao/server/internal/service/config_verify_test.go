@@ -17,7 +17,7 @@ import (
 // TestLoadGameConfig 配置下发是纯内存组装，不碰库 —— 全量字段一次断言。
 // 客户端把这一包当作整个游戏的内容真相，缺一块就是端上白屏/功能缺失。
 func TestLoadGameConfig(t *testing.T) {
-	cfg := openTestService(t).LoadGameConfig()
+	cfg := openTestService(t).LoadGameConfig(context.Background())
 	if len(cfg.Levels) != domain.TotalLevels {
 		t.Errorf("levels 应为 %d 关，实际 %d", domain.TotalLevels, len(cfg.Levels))
 	}
@@ -106,9 +106,10 @@ func TestWalletCarriesTokenBalances(t *testing.T) {
 // 「内容反正不变哈希照样对」这种假绿是这类测试最常见的失效方式。
 func TestConfigVersionIsStableAndContentDerived(t *testing.T) {
 	svc := openTestService(t)
+	ctx := context.Background()
 
-	a := svc.LoadGameConfig()
-	b := svc.LoadGameConfig()
+	a := svc.LoadGameConfig(ctx)
+	b := svc.LoadGameConfig(ctx)
 	if a.Version == "" {
 		t.Fatal("version 为空 —— 客户端没有可比的版本标识")
 	}

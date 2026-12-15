@@ -788,11 +788,11 @@ func (s *Server) getConfig(c fiber.Ctx) error {
 	// 第 11 轮：167KB 的响应体改为**缓存序列化字节**（ConfigJSON 在
 	// server_time 值处切分拼接），每请求不再重编全量配置。
 	// 字节与 json.Marshal(LoadGameConfig()) 逐位一致（守卫测试钉住）。
-	if v := strings.TrimSpace(c.Query("if_version")); v != "" && v == s.Svc.ConfigVersion() {
+	if v := strings.TrimSpace(c.Query("if_version")); v != "" && v == s.Svc.ConfigVersion(c.Context()) {
 		// 不写响应体。fiber 的 304 会自带 Content-Length: 0。
 		return c.Status(fiber.StatusNotModified).Send(nil)
 	}
-	body, err := s.Svc.ConfigJSON()
+	body, err := s.Svc.ConfigJSON(c.Context())
 	if err != nil {
 		return err
 	}
