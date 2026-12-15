@@ -35,6 +35,10 @@ jobs:
       torch: ${{ steps.filter.outputs.torch }}
       matched: ${{ steps.filter.outputs.matched }}
     steps:
+      # paths-filter 要在仓库里跑 git diff：没有 checkout 时它会以
+      # "not a git repository" 失败，整个 changes job 变红（门禁随后报
+      # changes=failure，任何 push 都红）。
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
         id: filter
         with:
