@@ -527,6 +527,23 @@ def collected(request) -> list:
         raise RulerNotProven(
             f"本次只采到 {len(items)} 条用例（下限 {MIN_COLLECTED_ITEMS}）：动态面数不到东西，"
             "「没有风险对象」在这一跑里不成立")
+    # 条数下限挡不住「只跑了某个子目录」：单跑 tests/unit 也有 9000+ 条，
+    # 但盲面是整棵树量的，integration/e2e 的盲点一条都采不到，
+    # 下游会把它读成「动态面没覆盖到」而不是「这一跑根本没采」。
+    # 按顶层目录逐个点名，缺哪个就直说。
+    want_dirs = {p.name for p in TESTS_ROOT.iterdir() if p.is_dir() and not p.name.startswith("__")}
+    seen_dirs = set()
+    for item in items:
+        try:
+            rel = Path(str(item.path)).resolve().relative_to(TESTS_ROOT)
+        except ValueError:
+            continue
+        seen_dirs.add(rel.parts[0])
+    missing_dirs = sorted(want_dirs - seen_dirs)
+    if missing_dirs:
+        raise RulerNotProven(
+            f"本次只采到子集：{missing_dirs} 目录一条用例都没有。盲面按整棵树量，"
+            "子集跑里的「没有风险对象」不成立；请跑全量 pytest")
     return items
 
 
