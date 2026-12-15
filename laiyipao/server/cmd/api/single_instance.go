@@ -23,7 +23,7 @@
 //
 // ## 用法（零真值、纯占位符）
 //
-//   SINGLE_INSTANCE_LOCK=/var/lock/<YOUR_SERVICE_NAME>.lock  # 值由部署环境注入
+//	SINGLE_INSTANCE_LOCK=/var/lock/<YOUR_SERVICE_NAME>.lock  # 值由部署环境注入
 //
 // 未设置时完全不放锁，行为与今天一致；设置为空/空格等同于未设置。
 package main
