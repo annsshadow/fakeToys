@@ -15,8 +15,8 @@ from tests.unit.test_ledger_hash_reachability_l270 import (
 )
 from tests.unit.test_backlog_mark_vocab_l253 import load_volumes
 
-MEASURED_ALL_HASHES = 423
-MEASURED_NOTCOMMIT_SITES = 730
+MEASURED_ALL_HASHES = 424
+MEASURED_NOTCOMMIT_SITES = 731
 
 NOTCOMMIT_ALL_HASHES = frozenset({
     "0101470c5", "015b2ca2e", "0255b005c", "0341cafaf",
@@ -53,7 +53,7 @@ NOTCOMMIT_ALL_HASHES = frozenset({
     "4aaea95124e1", "4acf1434f", "4b3854f47", "4be6d91ba",
     "4c979939e", "4d155cfc4", "4d177e3f3", "4d29342cf",
     "4d434fcec", "4d456d471", "4ea67aaac", "4eff241a3",
-    "4fe3fff419ec", "502f83dd7", "50da13633", "51096d9fc",
+    "4f0cf03d1", "4fe3fff419ec", "502f83dd7", "50da13633", "51096d9fc",
     "518d4d056", "51ca546db", "5261e0140", "541cec6274",
     "5461ba6b1", "54df44599ab4", "5559e8768", "5655dd35f",
     "565d57aa3", "566e590a6084d71336b4d4f387497b6d7d60631d", "56c4565ff", "57113a4e3",
