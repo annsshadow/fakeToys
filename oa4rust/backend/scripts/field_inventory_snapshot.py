@@ -14,7 +14,10 @@
                   ``rename`` / ``rename_all`` / ``skip`` / ``skip_serializing_if``
                   计算，``flatten`` 与未知 ``rename_all`` 进 ``unparsed``；DTO 的
                   ``from_row`` 里 ``field: row.get("col")`` 的列同时计入
-                  ``row_columns`` 并给该键背书（字段名与列名不同时不算 unbacked）
+                  ``row_columns`` 并给该键背书（字段名与列名不同时不算 unbacked）；
+                  ``from_row`` 内本地 helper（``text(row, "xid")`` 最终传给
+                  ``row.get``）也会解析。内联模块递归扫描，``Serialize`` enum 与
+                  重名类型登记原因，被 handler 引用时才出现在 ``unparsed`` 里
   row_columns     ``row.get("col")`` / ``row.try_get("col")`` /
                   ``u2_s(row, "col")`` / ``u2_num_opt(row, "col")`` 消费的列
 
@@ -733,9 +736,10 @@ class SerializedStruct:
     field_rows: dict[str, set[str]] = field(default_factory=dict)
 
 
+# serde_derive internals/case.rs 的全部规则；不能只认常见几个，否则会静默算错。
 _RENAME_ALL_CASES = (
-    "camelCase", "snake_case", "PascalCase", "SCREAMING_SNAKE_CASE",
-    "kebab-case", "lowercase", "UPPERCASE",
+    "lowercase", "UPPERCASE", "PascalCase", "camelCase", "snake_case",
+    "SCREAMING_SNAKE_CASE", "kebab-case", "SCREAMING-KEBAB-CASE",
 )
 
 
@@ -773,25 +777,60 @@ def _serde_attr_args(attrs: list[str]) -> list[str]:
     return out
 
 
+def _serde_pascal(name: str) -> str:
+    """serde 的 PascalCase：只大写每个 ``_`` 段的首字符，其余字符原样保留。"""
+    out: list[str] = []
+    capitalize = True
+    for ch in name:
+        if ch == "_":
+            capitalize = True
+        elif capitalize:
+            out.append(ch.upper())
+            capitalize = False
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def _serde_rename_all(name: str, case: str) -> str | None:
-    """按 serde ``rename_all`` 规则转换字段名；未知规则返回 None（fail-loud）。"""
-    words = [w for w in name.split("_") if w]
-    if not words:
+    """按 serde ``rename_all`` 规则转换字段名；未知规则返回 None（fail-loud）。
+
+    规则逐条照抄 serde_derive ``internals/case.rs::apply_to_field``：
+    lowercase/snake_case 原样返回（不是“转小写”）、UPPERCASE 只大写不删下划线、
+    kebab-case 只把 ``_`` 换成 ``-``、Pascal/Camel 保留字段名里其它字符的大小写。
+    """
+    if case in ("lowercase", "snake_case"):
         return name
-    if case == "camelCase":
-        return words[0].lower() + "".join(w[:1].upper() + w[1:].lower() for w in words[1:])
-    if case == "snake_case":
-        return "_".join(w.lower() for w in words)
+    if case in ("UPPERCASE", "SCREAMING_SNAKE_CASE"):
+        return name.upper()
     if case == "PascalCase":
-        return "".join(w[:1].upper() + w[1:].lower() for w in words)
-    if case == "SCREAMING_SNAKE_CASE":
-        return "_".join(w.upper() for w in words)
+        return _serde_pascal(name)
+    if case == "camelCase":
+        pascal = _serde_pascal(name)
+        return pascal[:1].lower() + pascal[1:]
     if case == "kebab-case":
-        return "-".join(w.lower() for w in words)
-    if case == "lowercase":
-        return "".join(w.lower() for w in words)
-    if case == "UPPERCASE":
-        return "".join(w.upper() for w in words)
+        return name.replace("_", "-")
+    if case == "SCREAMING-KEBAB-CASE":
+        return name.upper().replace("_", "-")
+    return None
+
+
+def _serde_case_value(arg: str, name: str) -> str | None:
+    """取 ``name = value`` 或 ``name(serialize = value, deserialize = ...)`` 的值。
+
+    ``rename(serialize = "x")`` / ``rename_all(serialize = "x")`` 是合法写法，
+    只认前者会静默退回字段名。deserialize 分支与序列化无关，忽略。
+    """
+    value = _serde_value(arg, name)
+    if value is not None:
+        return value
+    m = re.match(rf"{name}\s*\(\s*(.*)\)$", arg, re.S)
+    if not m:
+        return None
+    for part in m.group(1).split(","):
+        value = _serde_value(part.strip(), "serialize")
+        if value is not None:
+            return value
     return None
 
 
@@ -839,7 +878,7 @@ def _parse_serialized_struct(name: str, attrs: list[str],
     st = SerializedStruct(name=name)
     rename_all = None
     for arg in _serde_attr_args(attrs):
-        value = _serde_value(arg, "rename_all")
+        value = _serde_case_value(arg, "rename_all")
         if value is not None:
             rename_all = value
     if rename_all is not None and rename_all not in _RENAME_ALL_CASES:
@@ -858,6 +897,9 @@ def _parse_serialized_struct(name: str, attrs: list[str],
         if i >= len(item) or item[i].kind != "ident":
             continue
         field_name = item[i].value
+        if any(a.split("(")[0].strip() in ("cfg", "cfg_attr") for a in field_attrs):
+            st.reasons.append(
+                f"字段上的 #[cfg]/#[cfg_attr] 无法静态判定是否编译：{name}.{field_name}")
         skip = False
         rename = None
         for arg in _serde_attr_args(field_attrs):
@@ -869,7 +911,7 @@ def _parse_serialized_struct(name: str, attrs: list[str],
                 st.reasons.append(
                     f"serde {arg.split()[0]} 的字段键无法静态确定：{name}.{field_name}")
             else:
-                value = _serde_value(arg, "rename")
+                value = _serde_case_value(arg, "rename")
                 if value is not None:
                     rename = value
         if skip:
@@ -883,9 +925,26 @@ def _parse_serialized_struct(name: str, attrs: list[str],
     return st
 
 
-def scan_serialized_structs(tokens: list[Token]) -> dict[str, SerializedStruct]:
-    """收集顶层 ``#[derive(Serialize)]`` 结构体及其字段键（test 模块不计）。"""
+def _has_serialize_derive(attrs: list[str]) -> bool:
+    return any(a.startswith("derive") and re.search(r"\bSerialize\b", a) for a in attrs)
+
+
+def scan_serialized_structs(tokens: list[Token]
+                            ) -> tuple[dict[str, SerializedStruct], list[str]]:
+    """收集 ``#[derive(Serialize)]`` 类型及其字段键（test 模块不计）。
+
+    返回 (类型表, 全局问题)。内联模块递归进入（``dto::Nested`` 这类返回类型也能
+    归属）；``Serialize`` enum 不是字段映射，登记为空键 + 原因，只有真的被 handler
+    返回时才会出现在 unparsed 里。
+    """
     structs: dict[str, SerializedStruct] = {}
+    problems: list[str] = []
+    _scan_structs(tokens, structs, problems)
+    return structs, problems
+
+
+def _scan_structs(tokens: list[Token], structs: dict[str, SerializedStruct],
+                  problems: list[str]) -> None:
     pending: list[str] = []
     depth = 0
     i = 0
@@ -911,6 +970,68 @@ def scan_serialized_structs(tokens: list[Token]) -> dict[str, SerializedStruct]:
             pending = []
             i += 1
             continue
+        if depth == 0 and t.kind == "ident" and t.value == "mod" \
+                and i + 1 < len(tokens) and tokens[i + 1].kind == "ident":
+            j = i + 2
+            while j < len(tokens) and not (
+                    tokens[j].kind == "punct" and tokens[j].value in ("{", ";")):
+                j += 1
+            if j >= len(tokens) or tokens[j].value == ";":
+                pending = []
+                i = j + 1
+                continue
+            close = _match_group(tokens, j)
+            attrs, pending = pending, []
+            if not any("test" in a and a.split("(")[0].strip() in ("cfg", "cfg_attr")
+                       for a in attrs):
+                _scan_structs(tokens[j + 1:close], structs, problems)
+            i = close + 1
+            continue
+        if depth == 0 and t.kind == "ident" and t.value == "macro_rules":
+            j = i + 1
+            if j < len(tokens) and tokens[j].value == "!":
+                j += 1
+            macro_name = tokens[j].value if j < len(tokens) and tokens[j].kind == "ident" else "?"
+            while j < len(tokens) and tokens[j].value != "{":
+                j += 1
+            if j >= len(tokens):
+                pending = []
+                i = j
+                continue
+            close = _match_group(tokens, j)
+            macro_body = tokens[j + 1:close]
+            if any(x.value == "Serialize" for x in macro_body) \
+                    and any(x.value == "struct" for x in macro_body):
+                problems.append(
+                    f"macro_rules 内的 Serialize 结构体未纳入清单：{macro_name}")
+            pending = []
+            i = close + 1
+            continue
+        if depth == 0 and t.kind == "ident" and t.value == "enum":
+            if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+                raise ScanError(f"第 {t.line} 行：enum 缺少名字")
+            name = tokens[i + 1].value
+            j = i + 2
+            while j < len(tokens) and not (
+                    tokens[j].kind == "punct" and tokens[j].value in ("{", ";")):
+                j += 1
+            if j >= len(tokens) or tokens[j].value == ";":
+                pending = []
+                i = j + 1
+                continue
+            close = _match_group(tokens, j)
+            attrs, pending = pending, []
+            if _has_serialize_derive(attrs):
+                if name in structs and structs[name].keys:
+                    problems.append(
+                        f"Serialize 类型重名（enum 与 struct 同名）：{name}")
+                else:
+                    st = SerializedStruct(name=name)
+                    st.reasons.append(
+                        f"Serialize enum 的字段键无法静态展开为结构体字段：{name}")
+                    structs[name] = st
+            i = close + 1
+            continue
         if depth == 0 and t.kind == "ident" and t.value == "struct":
             if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
                 raise ScanError(f"第 {t.line} 行：struct 缺少名字")
@@ -927,12 +1048,22 @@ def scan_serialized_structs(tokens: list[Token]) -> dict[str, SerializedStruct]:
                 continue
             close = _match_group(tokens, j)
             attrs, pending = pending, []
-            if any(a.startswith("derive") and re.search(r"\bSerialize\b", a) for a in attrs):
-                structs[name] = _parse_serialized_struct(name, attrs, tokens[j + 1:close])
+            has_ser = _has_serialize_derive(attrs)
+            cfg_ser = any(a.startswith("cfg_attr") and "Serialize" in a
+                          and "derive" in a for a in attrs)
+            if has_ser or cfg_ser:
+                if name in structs:
+                    problems.append(f"Serialize 类型重名（后出现的定义覆盖前者）：{name}")
+                st = _parse_serialized_struct(name, attrs, tokens[j + 1:close])
+                if cfg_ser and not has_ser:
+                    st.reasons.append(
+                        f"#[cfg_attr] 条件 derive(Serialize) 无法静态判定：{name}")
+                if any(a.split("(")[0].strip() == "cfg" for a in attrs):
+                    st.reasons.append(f"结构体上的 #[cfg] 条件编译：{name}")
+                structs[name] = st
             i = close + 1
             continue
         i += 1
-    return structs
 
 
 def scan_impl_row_sources(tokens: list[Token],
@@ -959,9 +1090,19 @@ def scan_impl_row_sources(tokens: list[Token],
             if j >= len(tokens):
                 raise ScanError(f"第 {t.line} 行：impl 缺少 body")
             close = _match_group(tokens, j)
-            target = next((x.value for x in tokens[i + 1:j]
-                           if x.kind == "ident" and x.value not in ("for", "where", "dyn")),
-                          None)
+            header = tokens[i + 1:j + 1]  # 含 body 的 '{'，便于判断 "ident {"
+            for_pos = next((k for k, x in enumerate(header)
+                            if x.kind == "ident" and x.value == "for"), None)
+            if for_pos is not None:
+                # impl Trait for Dto：目标是 for 之后的类型 ident
+                target = next((x.value for x in header[for_pos + 1:]
+                               if x.kind == "ident"), None)
+            else:
+                # impl<T> Dto<T>：泛型参数组里的 ident 后面是 '>'/':'，不是 '<'/'{'
+                target = next((header[k].value for k in range(len(header) - 1, -1, -1)
+                               if header[k].kind == "ident"
+                               and k + 1 < len(header)
+                               and header[k + 1].value in ("<", "{")), None)
             st = structs.get(target) if target else None
             if st is not None:
                 body = tokens[j + 1:close]
@@ -983,6 +1124,7 @@ def _collect_from_row(body: list[Token], st: SerializedStruct) -> None:
                 return
             close = _match_group(body, j)
             fn_body = body[j + 1:close]
+            helpers = _local_row_helpers(fn_body)
             brace = next((x for x, tok in enumerate(fn_body)
                           if tok.kind == "ident" and tok.value == "Self"
                           and x + 1 < len(fn_body) and fn_body[x + 1].value == "{"), None)
@@ -997,12 +1139,99 @@ def _collect_from_row(body: list[Token], st: SerializedStruct) -> None:
                     probe = HandlerInventory()
                     for idx in range(2, len(item)):
                         _scan_row_access(item, idx, probe)
+                        _scan_local_helper_call(item, idx, helpers, probe)
                     if probe.row_columns:
                         st.field_rows.setdefault(field_name, set()).update(
                             probe.row_columns)
             k = close
             continue
         k += 1
+
+
+def _local_row_helpers(fn_body: list[Token]) -> dict[str, set[int]]:
+    """from_row 内本地 helper 的参数位置：哪些参数最终传给了 ``row.get`` 之类。
+
+    形如 ``fn text(row: &Row, col: &str) -> String { row.get(col) ... }``：
+    返回 ``{"text": {1}}``，调用 ``text(row, "xid")`` 时第 1 个实参就是列名。
+    """
+    helpers: dict[str, set[int]] = {}
+    k = 0
+    while k + 1 < len(fn_body):
+        if fn_body[k].kind == "ident" and fn_body[k].value == "fn" \
+                and fn_body[k + 1].kind == "ident":
+            name = fn_body[k + 1].value
+            j = k + 2
+            while j < len(fn_body) and fn_body[j].value != "(":
+                j += 1
+            if j >= len(fn_body):
+                break
+            params_close = _match_group(fn_body, j)
+            params = _split_group_items(fn_body, j + 1, params_close)
+            body_open = params_close + 1
+            while body_open < len(fn_body) and not (
+                    fn_body[body_open].kind == "punct" and fn_body[body_open].value == "{"):
+                body_open += 1
+            if body_open >= len(fn_body):
+                break
+            body_close = _match_group(fn_body, body_open)
+            helper_body = fn_body[body_open + 1:body_close]
+            names = [item[0].value for item in params
+                     if item and item[0].kind == "ident"]
+            indexes = {idx for idx, pname in enumerate(names)
+                       if _param_flows_to_row(helper_body, pname)}
+            if indexes:
+                helpers[name] = indexes
+            k = body_close
+            continue
+        k += 1
+    return helpers
+
+
+def _param_flows_to_row(tokens: list[Token], param: str) -> bool:
+    for i, t in enumerate(tokens):
+        if t.kind != "ident" or t.value != param or i < 4:
+            continue
+        if tokens[i - 1].value == "(":
+            # row.get(col) 或 row.get::<_, Option<String>>(col)：跳过 turbofish
+            k = i - 2
+            if k >= 0 and tokens[k].value == ">":
+                depth = 0
+                while k >= 0:
+                    v = tokens[k].value
+                    if v == ">":
+                        depth += 1
+                    elif v == "<":
+                        depth -= 1
+                        if depth == 0:
+                            k -= 1
+                            break
+                    k -= 1
+                while k >= 0 and tokens[k].value == ":":
+                    k -= 1
+            if k >= 2 and tokens[k].kind == "ident" \
+                    and tokens[k].value in ("get", "try_get") \
+                    and tokens[k - 1].value == "." and tokens[k - 2].value == "row":
+                return True
+        if tokens[i - 1].value == "," and tokens[i - 2].value == "row" \
+                and tokens[i - 3].value == "(" \
+                and tokens[i - 4].value in ("u2_s", "u2_num_opt"):
+            return True
+    return False
+
+
+def _scan_local_helper_call(tokens: list[Token], idx: int,
+                            helpers: dict[str, set[int]],
+                            inv: HandlerInventory) -> None:
+    t = tokens[idx]
+    if t.kind != "ident" or t.value not in helpers:
+        return
+    if idx + 1 >= len(tokens) or tokens[idx + 1].value != "(":
+        return
+    close = _match_group(tokens, idx + 1)
+    args = _split_group_items(tokens, idx + 2, close)
+    for pos in helpers[t.value]:
+        if pos < len(args) and len(args[pos]) == 1 and args[pos][0].kind == "str":
+            inv.row_columns.add(args[pos][0].value)
 
 
 @dataclass
@@ -1159,10 +1388,15 @@ def inventory_scope(scope: Scope,
                     continue
                 st = serialized_structs[t.value]
                 inv.serialized_keys.update(st.keys)
-                for cols in st.field_rows.values():
-                    inv.row_columns.update(cols)
-                inv.backed_keys.update(k for field, k in st.field_keys.items()
-                                       if st.field_rows.get(field))
+                # 背书必须限定在本 handler 自己查到的列上：同一个 DTO 被多个
+                # handler 返回时，别的 handler 的 SELECT 不能替这里洗白。
+                for field, cols in st.field_rows.items():
+                    if field not in st.field_keys:
+                        continue  # skip/flatten 的字段不参与序列化度量
+                    consumed = cols & inv.select_columns
+                    inv.row_columns.update(consumed)
+                    if consumed:
+                        inv.backed_keys.add(st.field_keys[field])
                 problems.update(st.reasons)
     return inv, problems
 
@@ -1228,16 +1462,20 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
             scanned.append(path)
 
     serialized_structs: dict[str, SerializedStruct] = {}
+    struct_problems: list[str] = []
     for path, tokens, _ in scans:
         if path in scanned:
-            serialized_structs.update(scan_serialized_structs(tokens))
+            structs, problems = scan_serialized_structs(tokens)
+            serialized_structs.update(structs)
+            struct_problems.extend(problems)
     for path, tokens, _ in scans:
         if path in scanned:
             scan_impl_row_sources(tokens, serialized_structs)
 
     merged: dict[str, HandlerInventory] = {}
     origins: dict[str, set[str]] = {}
-    unparsed: list[dict[str, str]] = []
+    unparsed: list[dict[str, str]] = [
+        {"scope": "serde", "reason": r} for r in struct_problems]
     for path, _, scan in scans:
         if path not in scanned:
             continue
@@ -1464,6 +1702,18 @@ def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
     return source[:m.start()] + '#[serde(rename_all = "snake_case")]' + source[m.end():], line
 
 
+def _inject_dto_rename_nested(path: Path, source: str) -> tuple[str, int]:
+    """把 dto/ 下第一个 rename_all 改成 ``rename_all(serialize = ...)`` 嵌套写法。"""
+    if path.parent.name != "dto":
+        raise ScanError("非 dto 目录")
+    m = re.search(r'#\[serde\(rename_all = "camelCase"\)\]', source)
+    if not m:
+        raise ScanError('自检注入失败：dto 文件里没有 serde rename_all = "camelCase"')
+    line = source.count("\n", 0, m.start()) + 1
+    return (source[:m.start()] + '#[serde(rename_all(serialize = "snake_case"))]'
+            + source[m.end():], line)
+
+
 def _check_tree(label: str, source: Path, snapshot: Path, crate: str,
                 tmpdir: Path, source_label: str,
                 injector=None, injector_wants_path: bool = False) -> tuple[int, list[str]]:
@@ -1521,7 +1771,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
     source_label = _source_label(source)
     with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
         tmpdir = Path(tmp)
-        print("[self-test] 1/5 基线：未改动源码时 --check 必须为绿")
+        print("[self-test] 1/6 基线：未改动源码时 --check 必须为绿")
         code, problems = _check_tree("baseline", source, snapshot, crate, tmpdir, source_label)
         if code != 0:
             print(f"[self-test] FAIL：基线不是绿（exit={code}），先跑 --write 更新快照")
@@ -1530,7 +1780,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   GREEN: baseline --check exit=0")
 
-        print("[self-test] 2/5 注入一条 SELECT 列改动：--check 必须变红")
+        print("[self-test] 2/6 注入一条 SELECT 列改动：--check 必须变红")
         code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
                                      source_label, _inject_select_column)
         if code == 0:
@@ -1540,7 +1790,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 3/5 注入一条序列化键改动：--check 必须变红")
+        print("[self-test] 3/6 注入一条序列化键改动：--check 必须变红")
         code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
                                      source_label, _inject_serialized_key)
         if code == 0:
@@ -1550,7 +1800,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 4/5 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
+        print("[self-test] 4/6 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
         code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
                                      source_label,
                                      lambda text: (text + _APPENDED_UNPARSABLE, 0))
@@ -1564,7 +1814,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
-        print("[self-test] 5/5 注入 serde DTO 的 rename_all 改动：--check 必须变红")
+        print("[self-test] 5/6 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         code, problems = _check_tree("dto_serde", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename,
                                      injector_wants_path=True)
@@ -1575,8 +1825,20 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
+        print("[self-test] 6/6 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
+        code, problems = _check_tree("dto_serde_nested", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_dto_rename_nested,
+                                     injector_wants_path=True)
+        if code == 0:
+            print("[self-test] FAIL：注入 rename_all(serialize=...) 后 --check 仍然为绿"
+                  "（嵌套形式的 serde 属性被静默忽略？）")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}")
+        for p in problems[:3]:
+            print(f"  {p}")
+
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
-          "DTO rename_all 后都变红")
+          "DTO rename_all / rename_all(serialize=...) 后都变红")
     return 0
 
 

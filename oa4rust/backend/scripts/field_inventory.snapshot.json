@@ -16913,7 +16913,28 @@
       ]
     },
     "taskcompleted_list_my_filter_page_size_size_core": {
-      "row_columns": [],
+      "row_columns": [
+        "job_id",
+        "task_status",
+        "xactivityUnique",
+        "xapplication",
+        "xapplicationAlias",
+        "xapplicationName",
+        "xcompletedTime",
+        "xcreateTime",
+        "xcreatorIdentity",
+        "xcreatorPerson",
+        "xcreatorUnit",
+        "xid",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xserial",
+        "xstartTime",
+        "xtitle",
+        "xupdateTime"
+      ],
       "select_columns": [
         "count",
         "job_id",
@@ -16969,7 +16990,28 @@
       ]
     },
     "taskcompleted_list_my_paging_page_size_size_core": {
-      "row_columns": [],
+      "row_columns": [
+        "job_id",
+        "task_status",
+        "xactivityUnique",
+        "xapplication",
+        "xapplicationAlias",
+        "xapplicationName",
+        "xcompletedTime",
+        "xcreateTime",
+        "xcreatorIdentity",
+        "xcreatorPerson",
+        "xcreatorUnit",
+        "xid",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xserial",
+        "xstartTime",
+        "xtitle",
+        "xupdateTime"
+      ],
       "select_columns": [
         "count",
         "job_id",
