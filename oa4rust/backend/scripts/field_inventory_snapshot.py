@@ -16,8 +16,10 @@
                   ``from_row`` 里 ``field: row.get("col")`` 的列同时计入
                   ``row_columns`` 并给该键背书（字段名与列名不同时不算 unbacked）；
                   ``from_row`` 内本地 helper（``text(row, "xid")`` 最终传给
-                  ``row.get``）也会解析。内联模块递归扫描，``Serialize`` enum 与
-                  重名类型登记原因，被 handler 引用时才出现在 ``unparsed`` 里
+                  ``row.get``）也会解析；内联 ``Map::from_iter`` / ``map.insert``
+                  条目里 ``("key", row.get("col"))`` 的列同样给该键背书。
+                  内联模块递归扫描，``Serialize`` enum 与重名类型登记原因，
+                  被 handler 引用时才出现在 ``unparsed`` 里
   row_columns     ``row.get("col")`` / ``row.try_get("col")`` /
                   ``u2_s(row, "col")`` / ``u2_num_opt(row, "col")`` 消费的列
 
@@ -1241,7 +1243,52 @@ class HandlerInventory:
     serialized_keys: set[str] = field(default_factory=set)
     row_columns: set[str] = field(default_factory=set)
     backed_keys: set[str] = field(default_factory=set)
+    # 内联 map 条目里 key → 读到的列（等全部 token 扫完再与本 handler 的
+    # SELECT 列求交，避免「SELECT 在后面」时漏判）。
+    inline_key_columns: dict[str, set[str]] = field(default_factory=dict)
     select_count: int = 0
+
+
+def _row_columns_in(tokens: list[Token]) -> set[str]:
+    """表达式里直接从 row 读出的列名：``row.get("c")`` / ``row.try_get::<_, T>("c")``。
+
+    ``u2_s(row.get("c"))`` 这类包裹不用特判——内层的 ``row.get`` 照样会被看到。
+    只认接收者是 ``row`` 的调用：别的行变量的列不属于本 handler 的 SELECT。
+    """
+    cols: set[str] = set()
+    for i, t in enumerate(tokens):
+        if t.kind != "ident" or t.value not in ("get", "try_get"):
+            continue
+        if i < 2 or tokens[i - 1].value != "." or tokens[i - 2].value != "row":
+            continue
+        k = i + 1
+        if k + 1 < len(tokens) and tokens[k].value == ":" and tokens[k + 1].value == ":":
+            k += 2
+        if k < len(tokens) and tokens[k].value == "<":
+            k = _skip_angle_group(tokens, k)
+        if k >= len(tokens) or tokens[k].value != "(":
+            continue
+        close = _match_group(tokens, k)
+        for arg in _split_group_items(tokens, k + 1, close):
+            if arg and arg[0].kind == "str":
+                cols.add(arg[0].value)
+                break
+    return cols
+
+
+def _skip_angle_group(tokens: list[Token], open_index: int) -> int:
+    """跳过 ``<...>``（turbofish / 泛型参数），返回 ``>`` 之后的下标。"""
+    depth = 0
+    for j in range(open_index, len(tokens)):
+        if tokens[j].kind != "punct":
+            continue
+        if tokens[j].value == "<":
+            depth += 1
+        elif tokens[j].value == ">":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return len(tokens)
 
 
 def _scan_map_from_iter(tokens: list[Token], idx: int, inv: HandlerInventory,
@@ -1275,6 +1322,10 @@ def _scan_map_from_iter(tokens: list[Token], idx: int, inv: HandlerInventory,
             problems.add("Map::from_iter 里的序列化键不是字面量")
         else:
             inv.serialized_keys.add(key)
+            value_tokens = [t for part in tuple_parts[1:] for t in part]
+            cols = _row_columns_in(value_tokens)
+            if cols:
+                inv.inline_key_columns.setdefault(key, set()).update(cols)
     return close_paren
 
 
@@ -1312,6 +1363,9 @@ def _scan_inserts(tokens: list[Token], idx: int, inv: HandlerInventory,
             problems.add("map.insert 的序列化键不是字面量")
         return
     inv.serialized_keys.add(key)
+    cols = _row_columns_in([t for arg in args[1:] for t in arg])
+    if cols:
+        inv.inline_key_columns.setdefault(key, set()).update(cols)
 
 
 _ROW_RECEIVERS = ("row", "r")
@@ -1401,6 +1455,15 @@ def inventory_scope(scope: Scope,
                     if consumed:
                         inv.backed_keys.add(st.field_keys[field])
                 problems.update(st.reasons)
+    # 内联 map 的背书同样限定在本 handler 自己的 SELECT 列上（F4 口径）：
+    # row.get("x") 读的列若不在本函数的 SELECT 里，要么是别名错位、要么是运行期
+    # 取列失败，都不该被当成「已有来源」洗白。
+    if inv.select_count:
+        for key, cols in inv.inline_key_columns.items():
+            consumed = cols & inv.select_columns
+            if consumed:
+                inv.backed_keys.add(key)
+                inv.row_columns.update(consumed)
     return inv, problems
 
 
@@ -1702,6 +1765,16 @@ def _inject_serialized_key(source: str) -> tuple[str, int]:
     return _inject_map_entry(source, _INJECT_SERIALIZED_KEY)
 
 
+def _inject_drop_row_source(source: str) -> tuple[str, int]:
+    """把内联 map 里一处 ``row.get(...)`` 换成常量：键还在，列来源没了。"""
+    for needle in ('row.get::<_, Option<String>>("process")', 'row.get("process")'):
+        pos = source.find(needle)
+        if pos >= 0:
+            line = source.count("\n", 0, pos) + 1
+            return source[:pos] + "Value::String(String::new())" + source[pos + len(needle):], line
+    raise ScanError("自检注入失败：找不到 row.get(\"process\")")
+
+
 def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
     """把 dto/ 下第一个 serde rename_all 改成 snake_case，DTO 键必然变化。"""
     if path.parent.name != "dto":
@@ -1782,7 +1855,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
     source_label = _source_label(source)
     with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
         tmpdir = Path(tmp)
-        print("[self-test] 1/7 基线：未改动源码时 --check 必须为绿")
+        print("[self-test] 1/8 基线：未改动源码时 --check 必须为绿")
         code, problems = _check_tree("baseline", source, snapshot, crate, tmpdir, source_label)
         if code != 0:
             print(f"[self-test] FAIL：基线不是绿（exit={code}），先跑 --write 更新快照")
@@ -1791,7 +1864,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   GREEN: baseline --check exit=0")
 
-        print("[self-test] 2/7 注入一条 SELECT 列改动：--check 必须变红")
+        print("[self-test] 2/8 注入一条 SELECT 列改动：--check 必须变红")
         code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
                                      source_label, _inject_select_column)
         if code == 0:
@@ -1801,7 +1874,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 3/7 注入一条序列化键改动：--check 必须变红")
+        print("[self-test] 3/8 注入一条序列化键改动：--check 必须变红")
         code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
                                      source_label, _inject_serialized_key)
         if code == 0:
@@ -1811,7 +1884,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 4/7 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
+        print("[self-test] 4/8 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
         code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
                                      source_label,
                                      lambda text: (text + _APPENDED_UNPARSABLE, 0))
@@ -1825,7 +1898,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
-        print("[self-test] 5/7 注入 serde DTO 的 rename_all 改动：--check 必须变红")
+        print("[self-test] 5/8 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         code, problems = _check_tree("dto_serde", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename,
                                      injector_wants_path=True)
@@ -1836,7 +1909,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 6/7 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
+        print("[self-test] 6/8 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
         code, problems = _check_tree("dto_serde_nested", source, snapshot, crate, tmpdir,
                                      source_label, _inject_dto_rename_nested,
                                      injector_wants_path=True)
@@ -1848,7 +1921,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         for p in problems[:3]:
             print(f"  {p}")
 
-        print("[self-test] 7/7 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
+        print("[self-test] 7/8 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
         code, problems = _check_tree(
             "turbofish_tuple", source, snapshot, crate, tmpdir, source_label,
             lambda text: _inject_map_entry(text, _INJECT_TURBOFISH_KEY))
@@ -1867,8 +1940,18 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，turbofish 条目已计入清单")
 
+        print("[self-test] 8/8 注入：内联 map 的 row 列来源换成常量（键不变）：--check 必须变红")
+        code, problems = _check_tree("drop_row_source", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_drop_row_source)
+        if code == 0:
+            print("[self-test] FAIL：去掉 row 列来源后 --check 仍然为绿（背书没有被度量？）")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}")
+        for p in problems[:3]:
+            print(f"  {p}")
+
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
-          "DTO rename_all / rename_all(serialize=...) / turbofish 条目后都变红")
+          "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源后都变红")
     return 0
 
 
