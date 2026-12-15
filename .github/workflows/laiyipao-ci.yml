@@ -46,8 +46,8 @@ jobs:
       docs:     ${{ steps.filter.outputs.docs }}
       ci:       ${{ steps.filter.outputs.ci }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -86,7 +86,7 @@ jobs:
       run:
         working-directory: laiyipao/server
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # 测试夹具的默认 DSN 是 postgres://postgres@127.0.0.1:5432/laiyipao
       # （无密码，见 store_test.go / routes_e2e_test.go 的硬编码缺省），
       # 因此用 trust 认证而不是密码 —— 与 README 的开发库配置一致。
@@ -100,14 +100,14 @@ jobs:
           host_auth_method: trust
           database_name: laiyipao
       - name: Set up Go
-        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: laiyipao/server/go.mod
           cache-dependency-path: laiyipao/server/go.sum
       # 存活守卫与静态窗口守卫都是 Node 脚本：显式装 Node，
       # 不依赖 runner 镜像自带的版本（镜像升级会让「同一份代码」莫名红/绿）。
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       # 建库 + 迁移 + 播种。顺序即 README 快速开始的前三步；
@@ -188,9 +188,9 @@ jobs:
       run:
         working-directory: laiyipao/admin
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Activate pinned pnpm
@@ -253,9 +253,9 @@ jobs:
       run:
         working-directory: laiyipao/miniapp
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Activate pinned pnpm
@@ -366,14 +366,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Go
-        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: laiyipao/server/go.mod
           cache-dependency-path: laiyipao/server/go.sum
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Activate pinned pnpm
