@@ -111,6 +111,21 @@ mod dto_contract_tests {
         assert_legacy_null_semantics::<SurfaceListRow>("SurfaceListRow");
     }
 
+    // 删除端点返回的是删除前的行快照、保存端点返回的是保存后的详情：
+    // 两者复用同一对 DTO，投影一旦分叉必须变红。
+    #[test]
+    fn dto_contract_surface_delete_and_save_reuse_rows() {
+        let src = include_str!("../surface.rs");
+        let deleted = select_aliases(
+            function_body(src, "delete_surface"),
+            "SELECT ",
+            " FROM x_process_surface WHERE id = $1",
+        );
+        assert_fields_match_aliases(&serialized_keys(&SurfaceListRow::default()), &deleted, &[]);
+        let saved = select_aliases(function_body(src, "save_surface"), "SELECT ", "\\");
+        assert_fields_match_aliases(&serialized_keys(&SurfaceDetail::default()), &saved, &[]);
+    }
+
     #[test]
     fn dto_contract_surface_content_keeps_legacy_null() {
         assert_eq!(surface_content(None), serde_json::Value::Null);

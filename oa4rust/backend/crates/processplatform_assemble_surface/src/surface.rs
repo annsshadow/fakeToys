@@ -239,7 +239,7 @@ pub async fn delete_surface(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SurfaceListRow>>, AppError> {
     // A3-N9：表面物理删按 id，收 admin 门。
     require_admin_opt(&pool.0, session.as_deref()).await?;
     let client = shared::db::acquire(&pool).await?;
@@ -262,39 +262,7 @@ pub async fn delete_surface(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "category".to_string(),
-                    Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-                ),
-                (
-                    "version".to_string(),
-                    Value::String(row.get::<_, Option<String>>("version").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("update_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = SurfaceListRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("surface not found"))),
@@ -307,7 +275,7 @@ pub async fn save_surface(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
     axum::extract::Json(content): axum::extract::Json<Value>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SurfaceDetail>>, AppError> {
     // A3-N9：表面内容按 id 覆写，收 admin 门（无会话 401 / 非 admin 403）。
     require_admin_opt(&pool.0, session.as_deref()).await?;
     let client = shared::db::acquire(&pool).await?;
@@ -338,45 +306,7 @@ pub async fn save_surface(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        (
-            "name".to_string(),
-            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-        ),
-        (
-            "category".to_string(),
-            Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-        ),
-        ("content".to_string(), {
-            let content_str: Option<String> = row.get("content");
-            content_str
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or(Value::Null)
-        }),
-        (
-            "version".to_string(),
-            Value::String(row.get::<_, Option<String>>("version").unwrap_or_default()),
-        ),
-        (
-            "creator".to_string(),
-            Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-        ),
-        (
-            "createTime".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("create_time")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "updateTime".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("update_time")
-                    .unwrap_or_default(),
-            ),
-        ),
-    ]));
+    let result = SurfaceDetail::from_row(&row);
 
     Ok(Json(ActionResult::success(result)))
 }
