@@ -26,7 +26,7 @@ utoipa = { version = "6", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
 tower.workspace = true
 
-shared = { path = "crates/shared" }
+shared = { path = "crates/shared", features = ["testing"] }
 search = { path = "crates/search" }
 base_core_project = { path = "crates/base_core_project" }
 mcp_server = { path = "crates/mcp_server" }
@@ -288,4 +288,3 @@ incremental = false
 # 根包（bin `oa4rust` / lib `oa4rust`）同样继承 [workspace.lints.rust] 的 deny(warnings)。
 [lints]
 workspace = true
-
