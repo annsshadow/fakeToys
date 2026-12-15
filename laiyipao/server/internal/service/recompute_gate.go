@@ -254,6 +254,13 @@ type RecomputeGate struct {
 	// gate 本身不依赖数据库 —— 它的逻辑（档位 + 熔断判定）
 	// 可以纯内存单测。
 	rateFn func(ctx context.Context, since time.Time) (mismatch, total int, err error)
+
+	// breakerChecking 表示已有请求在锁外查熔断统计。
+	//
+	// 熔断查询要读台账，不能在 g.mu 里做（那会把所有结算请求堵在
+	// 一次聚合查询后面）。但放开锁后又要防止并发请求同时查库：
+	// 第一个请求置位，其余请求本轮直接跳过（下一次 Decide 再查）。
+	breakerChecking bool
 }
 
 // demotion 是一个 scope 的降级状态。
@@ -361,20 +368,26 @@ const (
 // 熔断判定**每次调用都做**（而不是只在启动时做一次）：
 // 漂移是发布之后才出现的，启动时统计到的样本量为零。
 func (g *RecomputeGate) Decide(ctx context.Context, now time.Time, scope RecomputeScope) RecomputeDecision {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-
-	if g.mode == RecomputeOff {
-		return RecomputeDecision{Reason: "重算未启用（SETTLE_RECOMPUTE_MODE=off）"}
-	}
-
+	// 熔断判定要查台账，放在锁外做；锁内只做状态读写。
 	// 只在 enforce 档、且**仅对引擎**考虑熔断：
 	//   - shadow 本来就不拒发，降它没有意义；
 	//   - 把 shadow 降成 off 会让台账停止记录 —— 那恰恰是
 	//     「正在出问题时最需要证据」的场景；
 	//   - S 段的不符是作弊证据，降级它等于在攻击发生时关掉防护（见 Scope 注释）。
-	if g.mode == RecomputeEnforce && scope == ScopeEngine && g.demoted[scope].to == "" {
-		if trip, reason := g.checkBreaker(ctx, now); trip {
+	g.mu.Lock()
+	checkBreaker := g.mode == RecomputeEnforce && scope == ScopeEngine &&
+		g.demoted[scope].to == "" && !g.breakerChecking
+	if checkBreaker {
+		g.breakerChecking = true
+	}
+	g.mu.Unlock()
+
+	if checkBreaker {
+		trip, reason := g.checkBreaker(ctx, now)
+		g.mu.Lock()
+		g.breakerChecking = false
+		// 查库期间状态可能已变（别人已降级 / 档位被改）：重新核对，只降一次。
+		if trip && g.mode == RecomputeEnforce && scope == ScopeEngine && g.demoted[scope].to == "" {
 			g.demoted[scope] = demotion{to: RecomputeShadow, at: now, reason: reason}
 			fmt.Fprintf(os.Stderr,
 				"[recompute] 熔断降级 enforce → shadow（%s）。\n"+
@@ -384,6 +397,14 @@ func (g *RecomputeGate) Decide(ctx context.Context, now time.Time, scope Recompu
 					"  ⚠️ 本次降级**只作用于引擎**；replay_skills 的反作弊校验不受影响。\n",
 				reason)
 		}
+		g.mu.Unlock()
+	}
+
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	if g.mode == RecomputeOff {
+		return RecomputeDecision{Reason: "重算未启用（SETTLE_RECOMPUTE_MODE=off）"}
 	}
 
 	// 读**本 scope 自己的**降级状态 —— 不是全局的。

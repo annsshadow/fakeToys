@@ -228,6 +228,54 @@ func TestGateBreakerIgnoresStatError(t *testing.T) {
 	}
 }
 
+// TestGateBreakerQueriesOutsideLock 守住「熔断查台账不在 g.mu 里」。
+//
+// 判据：rateFn 阻塞时，其它要锁的方法（Mode）必须立刻返回；
+// 同时并发请求不得重复查库（第一个查，其余跳过）。
+func TestGateBreakerQueriesOutsideLock(t *testing.T) {
+	entered := make(chan struct{}, 1)
+	release := make(chan struct{})
+	calls := 0
+	g := NewRecomputeGate(RecomputeEnforce, func(context.Context, time.Time) (int, int, error) {
+		calls++
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
+		<-release
+		return MinBreakerSamples, MinBreakerSamples, nil
+	})
+
+	done := make(chan struct{})
+	go func() {
+		g.Decide(context.Background(), time.Now(), ScopeEngine)
+		close(done)
+	}()
+	<-entered
+
+	mode := make(chan string, 1)
+	go func() { mode <- g.Mode() }()
+	select {
+	case <-mode:
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("Decide 在查库期间仍持锁：Mode() 被阻塞")
+	}
+
+	// 第二个并发裁决不应再查一次库。
+	second := make(chan struct{})
+	go func() {
+		g.Decide(context.Background(), time.Now(), ScopeEngine)
+		close(second)
+	}()
+	close(release)
+	<-done
+	<-second
+	if calls != 1 {
+		t.Fatalf("并发裁决只允许查库一次，实际 %d 次", calls)
+	}
+}
+
 // TestGateRejectsInvalidMode 守住非法档位退到 off。
 //
 // 判据是「退到**最保守**档」而不是「退到 shadow」：
