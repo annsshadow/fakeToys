@@ -117,6 +117,11 @@ type levelAuthorityCache struct {
 	loadedAt time.Time
 	snapshot playerLevelSnapshot
 	lastErr  error
+	// loading 非 nil 表示已有一个请求在锁外加载；其它请求等它结束，
+	// 而不是各自再查一遍库（singleflight）。
+	loading chan struct{}
+	// gen 在 invalidate 时递增：加载途中被失效的快照不得再写回缓存。
+	gen uint64
 }
 
 func newLevelAuthorityCache(source levelTableSource) *levelAuthorityCache {
@@ -125,32 +130,88 @@ func newLevelAuthorityCache(source levelTableSource) *levelAuthorityCache {
 
 func (c *levelAuthorityCache) invalidate() {
 	c.mu.Lock()
+	c.gen++
 	c.loadedAt = time.Time{}
 	c.mu.Unlock()
 	c.source.invalidate()
+}
+
+// freshLocked 报告缓存是否仍然有效；调用方必须持锁。
+func (c *levelAuthorityCache) freshLocked() bool {
+	return !c.loadedAt.IsZero() && time.Since(c.loadedAt) < c.ttl
 }
 
 func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, error) {
 	if c.source == nil {
 		return playerLevelSnapshot{}, fmt.Errorf("关卡表数据源未初始化")
 	}
-	c.mu.RLock()
-	if !c.loadedAt.IsZero() && time.Since(c.loadedAt) < c.ttl {
-		snap := c.snapshot
+	for {
+		c.mu.RLock()
+		if c.freshLocked() {
+			snap := c.snapshot
+			c.mu.RUnlock()
+			return snap, nil
+		}
 		c.mu.RUnlock()
+
+		c.mu.Lock()
+		if c.freshLocked() {
+			snap := c.snapshot
+			c.mu.Unlock()
+			return snap, nil
+		}
+		if wait := c.loading; wait != nil {
+			// 已有请求在加载：等它结束，成功就复用、失败就一并报错，
+			// 避免库持续失败时等待者轮流反复查库。
+			c.mu.Unlock()
+			select {
+			case <-wait:
+				c.mu.RLock()
+				fresh := c.freshLocked()
+				snap, err := c.snapshot, c.lastErr
+				c.mu.RUnlock()
+				if err != nil || fresh {
+					return snap, err
+				}
+				// 加载途中被 invalidate：结果没有写回缓存，重新来一次。
+				continue
+			case <-ctx.Done():
+				c.mu.RLock()
+				snap := c.snapshot
+				c.mu.RUnlock()
+				return snap, ctx.Err()
+			}
+		}
+		wait := make(chan struct{})
+		c.loading = wait
+		gen := c.gen
+		c.mu.Unlock()
+
+		// 关键：加载（DB I/O + 每关一次生成）在锁外进行，读方不再被它挡住。
+		snap, err := c.load(ctx)
+
+		c.mu.Lock()
+		if err == nil && c.gen == gen {
+			c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
+		} else if err != nil {
+			c.lastErr = err
+		}
+		c.loading = nil
+		close(wait)
+		prev := c.snapshot
+		c.mu.Unlock()
+		if err != nil {
+			return prev, err
+		}
+		// 加载途中被 invalidate 时不写回缓存（下次读会重查），但本次结果仍可用。
 		return snap, nil
 	}
-	c.mu.RUnlock()
+}
 
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !c.loadedAt.IsZero() && time.Since(c.loadedAt) < c.ttl {
-		return c.snapshot, nil
-	}
+func (c *levelAuthorityCache) load(ctx context.Context) (playerLevelSnapshot, error) {
 	rows, err := c.source.load(ctx)
 	if err != nil {
-		c.lastErr = err
-		return c.snapshot, err
+		return playerLevelSnapshot{}, err
 	}
 	snap := playerLevelSnapshot{levels: make([]domain.GeneratedLevel, 0, len(rows)), waves: make(map[int][]domain.Wave)}
 	for _, row := range rows {
@@ -164,11 +225,10 @@ func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, err
 		}
 		snap.levels = append(snap.levels, gl)
 	}
-	// 一次查完全部波次：逐关查库在 100 关时是 100 次多余往返，而且是在持写锁期间。
+	// 一次查完全部波次：逐关查库在 100 关时是 100 次多余往返。
 	allWaves, err := c.source.loadWaves(ctx)
 	if err != nil {
-		c.lastErr = err
-		return c.snapshot, err
+		return playerLevelSnapshot{}, err
 	}
 	for _, lv := range snap.levels {
 		wrows := allWaves[lv.ID]
@@ -176,14 +236,13 @@ func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, err
 		for _, wr := range wrows {
 			var spawns []domain.Spawn
 			if err := json.Unmarshal(wr.Spawns, &spawns); err != nil {
-				return c.snapshot, fmt.Errorf("level %d wave %d spawns: %w", lv.ID, wr.WaveIndex, err)
+				return playerLevelSnapshot{}, fmt.Errorf("level %d wave %d spawns: %w", lv.ID, wr.WaveIndex, err)
 			}
 			ws = append(ws, domain.Wave{Index: wr.WaveIndex, Spawns: spawns})
 		}
 		sort.Slice(ws, func(i, j int) bool { return ws[i].Index < ws[j].Index })
 		snap.waves[lv.ID] = ws
 	}
-	c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
 	return snap, nil
 }
 
