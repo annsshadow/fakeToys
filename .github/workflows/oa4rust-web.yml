@@ -72,6 +72,11 @@ jobs:
           git diff --exit-code -- frontend/packages/apis/src/api-coverage-generated.test.ts
       - name: Run Vitest tests
         run: pnpm test
+      # 覆盖率门禁（2026-12-15）：全局 97/84 棘轮写在 vitest.config.ts；
+      # 线下的覆盖率债回收（12 个 *.contract.test.ts）已把实测推回
+      # 97.22/87.69，把「新增实现文件但没补用例」的回归变成 CI 红。
+      - name: Run Vitest coverage gate
+        run: pnpm test:coverage
       - name: Run mobile Vitest tests
         run: pnpm test:mobile
       # 覆盖率门禁（2026-10-27）：mobile 的 `services/index.ts` 已 100%、
