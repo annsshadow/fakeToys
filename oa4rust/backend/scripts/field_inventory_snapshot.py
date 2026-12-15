@@ -1408,34 +1408,77 @@ def _enclosing_format_args(tokens: list[Token], idx: int) -> list[list[Token]] |
     return None
 
 
+_FORMAT_PLACEHOLDER = re.compile(r"\{\}|\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _format_arg_value(arg: list[Token], consts: dict[str, str]) -> str | None:
+    if len(arg) == 1 and arg[0].kind == "str":
+        return arg[0].value
+    if len(arg) == 1 and arg[0].kind == "ident" and arg[0].value in consts:
+        return consts[arg[0].value]
+    return None
+
+
+def _implicit_format_value(name: str, consts: dict[str, str],
+                           tokens: list[Token]) -> str | None:
+    """``format!("{COLS} ...")`` 的隐式捕获：只认同作用域内没有被 ``let`` 遮蔽的常量。"""
+    if name not in consts:
+        return None
+    for k in range(len(tokens) - 1):
+        if tokens[k].value == "let" and tokens[k + 1].value == name:
+            return None
+    return consts[name]
+
+
 def _resolve_format_sql(tokens: list[Token], idx: int,
                         consts: dict[str, str]) -> str | None:
     """把 ``format!("SELECT {} ...", CONST)`` 的占位符按字符串常量展开。
 
-    只处理位置占位 ``{}``，且每个实参都能静态确定（字符串字面量或带字符串值的
-    ``const``）；命名占位、表达式实参一律返回 None，继续 fail-loud 进 ``unparsed``。
+    支持位置占位 ``{}`` 与简单命名占位 ``{name}``。投影（第一个 ``FROM`` 之前）
+    的占位必须能静态确定（字符串字面量或带字符串值的 ``const``）；``FROM``
+    之后的占位多用于 WHERE / ORDER BY / LIMIT 这类不产生列的位置，无法确定时
+    替换成中性标识符 ``_``，不影响投影解析。带格式说明的占位（``{:?}``）与
+    不配对的花括号一律返回 None，继续 fail-loud 进 ``unparsed``。
     """
     text = tokens[idx].value
-    if "{}" not in text or "{" in text.replace("{}", ""):
+    stripped = _FORMAT_PLACEHOLDER.sub("", text)
+    if "{" in stripped or "}" in stripped:
         return None
     args = _enclosing_format_args(tokens, idx)
     if not args or len(args[0]) != 1 or args[0][0] is not tokens[idx]:
         return None
-    values: list[str] = []
+    positional: list[list[Token]] = []
+    named: dict[str, str | None] = {}
     for arg in args[1:]:
-        if len(arg) == 1 and arg[0].kind == "str":
-            values.append(arg[0].value)
-        elif len(arg) == 1 and arg[0].kind == "ident" and arg[0].value in consts:
-            values.append(consts[arg[0].value])
+        if len(arg) >= 3 and arg[0].kind == "ident" and arg[1].value == "=":
+            named[arg[0].value] = _format_arg_value(arg[2:], consts)
         else:
-            return None
-    parts = text.split("{}")
-    if len(parts) - 1 != len(values):
+            positional.append(arg)
+    from_match = re.search(r"\bFROM\b", text, re.I)
+    boundary = from_match.start() if from_match else -1
+    out: list[str] = []
+    last = 0
+    arg_i = 0
+    for m in _FORMAT_PLACEHOLDER.finditer(text):
+        out.append(text[last:m.start()])
+        last = m.end()
+        if m.group(1) is None:
+            value = (_format_arg_value(positional[arg_i], consts)
+                     if arg_i < len(positional) else None)
+            arg_i += 1
+        else:
+            value = named.get(m.group(1))
+            if value is None and m.group(1) not in named:
+                value = _implicit_format_value(m.group(1), consts, tokens)
+        if value is None:
+            if boundary < 0 or m.start() < boundary:
+                return None
+            value = "_"
+        out.append(value)
+    out.append(text[last:])
+    if arg_i != len(positional):
         return None
-    out = parts[0]
-    for value, part in zip(values, parts[1:]):
-        out += value + part
-    return out
+    return "".join(out)
 
 
 def _collect_str_consts(token_lists: list[list[Token]]) -> dict[str, str]:
@@ -2051,9 +2094,29 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，const 展开的列已计入")
 
+        print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
+        toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
+        str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
+        got = _resolve_format_sql(toks, str_idx, {"COLS": "a, b"})
+        if got != "SELECT a, b FROM t WHERE id = _":
+            print(f"[self-test] FAIL：FROM 之后的表达式实参应做中性替换，实际 {got!r}")
+            return 1
+        toks = tokenize('let sql = format!("SELECT {COLS} FROM t WHERE id = {}", w);')
+        str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
+        got = _resolve_format_sql(toks, str_idx, {"COLS": "a, b"})
+        if got != "SELECT a, b FROM t WHERE id = _":
+            print(f"[self-test] FAIL：隐式捕获的常量应被展开，实际 {got!r}")
+            return 1
+        toks = tokenize('let sql = format!("SELECT {} FROM t", w);')
+        str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
+        if _resolve_format_sql(toks, str_idx, {}) is not None:
+            print("[self-test] FAIL：投影里的未知占位被静默展开（应 fail-loud）")
+            return 1
+        print("[self-test]   boundary OK：投影 fail-loud，非投影中性替换")
+
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列后都变红")
+          "format! 常量列后都变红，投影占位边界仍 fail-loud")
     return 0
 
 

@@ -4605,8 +4605,8 @@
       ],
       "select_count": 2,
       "select_tables": [
-        "pp_c_attachment",
-        "{dynamic}"
+        "_",
+        "pp_c_attachment"
       ],
       "serialized_keys": [
         "id"
@@ -11465,9 +11465,20 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "count"
+        "count",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xid",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xserial",
+        "xtitle",
+        "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_review"
       ],
@@ -17967,6 +17978,51 @@
       ],
       "unused_columns": []
     },
+    "u2_att_get_with_check": {
+      "row_columns": [],
+      "select_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_attachment"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
+    },
     "u2_att_json": {
       "row_columns": [
         "xapplication",
@@ -18054,6 +18110,51 @@
         "workCompleted"
       ],
       "unused_columns": []
+    },
+    "u2_att_list_shaped": {
+      "row_columns": [],
+      "select_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_attachment"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
     },
     "u2_att_list_work_with_files": {
       "row_columns": [
@@ -18379,6 +18480,104 @@
       "unbacked_keys": [],
       "unused_columns": []
     },
+    "u2_snap_by_type": {
+      "row_columns": [],
+      "select_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_snap"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
+    },
+    "u2_snap_cursor_filtered": {
+      "row_columns": [],
+      "select_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_snap"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
+    },
     "u2_snap_json": {
       "row_columns": [
         "xactivity",
@@ -18461,7 +18660,7 @@
         "xwork",
         "xworkCompleted"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_snap"
       ],
@@ -18491,16 +18690,54 @@
     "u2_snap_manage_cursor": {
       "row_columns": [],
       "select_columns": [
-        "id"
+        "id",
+        "sequence",
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_snap"
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": [
-        "id"
+        "id",
+        "sequence",
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
       ]
     },
     "u2_snap_manage_paging": {
@@ -18508,9 +18745,29 @@
         "sequence"
       ],
       "select_columns": [
-        "count"
+        "count",
+        "id",
+        "sequence",
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_snap"
       ],
@@ -18519,7 +18776,126 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "count"
+        "count",
+        "id",
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
+    },
+    "u2_snap_page": {
+      "row_columns": [],
+      "select_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_snap"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ]
+    },
+    "u2_snap_page_all": {
+      "row_columns": [],
+      "select_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xdata",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_snap"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xdata",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
       ]
     },
     "u2_task_list_row": {
@@ -18678,7 +19054,7 @@
       ],
       "select_count": 1,
       "select_tables": [
-        "{dynamic}"
+        "_"
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
@@ -18693,7 +19069,7 @@
       ],
       "select_count": 1,
       "select_tables": [
-        "{dynamic}"
+        "_"
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
@@ -23733,15 +24109,15 @@
   "schema_version": 1,
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
-    "handlers": 558,
-    "handlers_with_select": 513,
+    "handlers": 564,
+    "handlers_with_select": 519,
     "handlers_with_serialized_keys": 529,
     "handlers_with_unbacked_keys": 44,
-    "selects": 531,
+    "selects": 541,
     "serialized_keys": 81,
     "unbacked_keys": 108,
-    "unparsed": 17,
-    "unused_columns": 5208
+    "unparsed": 7,
+    "unused_columns": 5351
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
@@ -23759,18 +24135,6 @@
     },
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "review_u2_v2_search"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_att_get_with_check"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_att_list_shaped"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "u2_attr_group_counts"
     },
     {
@@ -23784,34 +24148,6 @@
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "u2_check_owner"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_by_type"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_cursor_filtered"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_list_offset"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_manage_cursor"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_manage_paging"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_page"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_snap_page_all"
     }
   ]
 }
