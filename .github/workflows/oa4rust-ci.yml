@@ -105,6 +105,14 @@ jobs:
         # 阶段 E6：禁止源码出现 "\"key\"" 形态字面量（键名里字面包含引号）。
         # 该缺陷曾造成 81 处 row.get panic(500) + 115 处响应键前端读不到。
         run: cargo test --test quoted_key_guard
+      - name: Field inventory drift guard (no DB)
+        # C3-T1 的度量尺：handler 的 SELECT 投影列、序列化键、DTO 字段与
+        # from_row 列来源任何漂移都当场红。快照是审阅后提交的产物：
+        # 漂移要么修代码，要么 --write 重生成并在提交信息里解释。
+        # --self-test 证明这把尺子有牙齿（注入改动必须非零退出）。
+        run: |
+          python3 scripts/field_inventory_snapshot.py --check
+          python3 scripts/field_inventory_snapshot.py --self-test
 
   unit-tests:
     needs: changes
