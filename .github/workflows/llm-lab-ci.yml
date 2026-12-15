@@ -137,14 +137,18 @@ jobs:
         run: |
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
-          MATCHED_JSON='${{ needs.changes.outputs.matched }}'
+          # 每个受门禁约束的 job 对应它真正依赖的那个过滤器输出：
+          # numpy-gate 只在 numpy 命中时有意义，torch-observe 只在 torch 命中时有意义。
+          # 之前把 outputs.matched 当 dict 用（matched.get(job 名)）既会因空串崩掉，
+          # 也永远拿不到值（过滤器名和 job 名不同）。
+          FILTERS_JSON='{"numpy-gate":"${{ needs.changes.outputs.numpy }}","torch-observe":"${{ needs.changes.outputs.torch }}"}'
           ALWAYS_ON_JSON='["changes"]'
           GATED_JSON='["numpy-gate", "torch-observe"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
-          matched = json.loads(sys.argv[2])
+          filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
           unknown = set(results) - (always_on | gated)
@@ -159,7 +163,7 @@ jobs:
                   failures.append(f"{name}={state}")
               if name in always_on and state == "skipped":
                   failures.append(f"{name} skipped (core job)")
-              if name in gated and matched.get(name) and state == "skipped":
+              if name in gated and filters.get(name) == "true" and state == "skipped":
                   failures.append(f"{name} skipped with matching paths")
 
           if failures:

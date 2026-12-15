@@ -112,7 +112,16 @@ jobs:
           import json, sys
 
           results = json.loads(sys.argv[1])
-          matched = json.loads(sys.argv[2])
+          # dorny/paths-filter 的 outputs.matched 是单个过滤器的字符串输出：
+          # 未命中时甚至是空串，命中时是 "true"。直接 json.loads 再当 dict 用
+          # 会让门禁在两种真实情形下都崩掉（空串 = JSONDecodeError，
+          # "true" = bool 没有 .get），所以这里先归一成「是否有路径命中」。
+          raw_matched = sys.argv[2].strip()
+          matched_value = json.loads(raw_matched) if raw_matched else False
+          if isinstance(matched_value, dict):
+              matched_any = any(str(v).lower() == "true" for v in matched_value.values())
+          else:
+              matched_any = bool(matched_value)
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
           unknown = set(results) - (always_on | gated)
@@ -127,7 +136,7 @@ jobs:
                   failures.append(f"{name}={state}")
               if name in always_on and state == "skipped":
                   failures.append(f"{name} skipped (core job)")
-              if name in gated and matched.get(name) and state == "skipped":
+              if name in gated and matched_any and state == "skipped":
                   failures.append(f"{name} skipped with matching paths")
 
           if failures:
