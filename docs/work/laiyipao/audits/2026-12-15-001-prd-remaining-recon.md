@@ -100,6 +100,19 @@
 - **正常0 候选**：D5 波次轮换地形、override 后台交互、override 细粒度字段 —— PRD 明确 Deferred，非缺陷。
 - 本轮侦察未修改任何业务源码，未执行 git 提交/分支操作。
 
+## 2026-12-16 复核：上面的缺口已全部关闭
+
+原结论保留不动，只追加现状（「追加不覆盖」）：
+
+| 项 | 现状 | 证据 |
+|---|---|---|
+| A 结算/整局重算表权威 | **已修** | `82a9a8486`：开战与结算同源走 `s.PlayerLevel`（`game.go:88,262`） |
+| B I-11 / R5 引擎版本 | **已修** | `82a9a8486`：`RecomputeEngineVersionWholeBattle = "whole-battle/v3"` |
+| C 文档/注释口径（I-5/I-10/I-12/R11） | **已同步** | `1e5f821f5`：`adminviews.go`、`adminapi.go`、`elements.go`、`04-决策记录.md`、04 机会报告 |
+| D R10 100 关基线 | **已复跑** | 2026-12-16 `difficulty.test.ts` + `no_deadlock.test.ts` 15 条全绿，口径未漂移，记于 `05-已知限制.md`（`e7b3b9f78`） |
+
+仍未动：D5 按波次轮换地形（PRD Deferred，正常 0）、override 后台交互与细粒度字段。
+
 ## 脱敏声明
 
 本审计只含仓库相对路径与行号，不含任何密钥、令牌、口令、真实域名/IP、主机名、SSH 端口、个人姓名/邮箱/手机、本机绝对路径或私人目录。符合 AGENTS.md「Secrets & Environment Data」约束。
