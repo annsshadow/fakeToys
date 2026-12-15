@@ -14,31 +14,32 @@ These rules apply to every task unless explicitly overridden. Bias toward cautio
 10. **Match codebase conventions** — Conformance over taste. If a convention is genuinely harmful, surface it; don't fork silently.
 11. **Fail loud** — "Completed" is wrong if anything was skipped silently. "Tests pass" is wrong if any were skipped. Surface uncertainty, don't hide it.
 12. **No secrets or environment specifics in the repo** — Never commit keys, tokens, passwords, private keys, real server addresses (domain / IP / host / SSH port), or personal-environment details (name, email, phone, home paths, private file locations). Read "Secrets & Environment Data" below for the criteria and the correct patterns.
+13. **Model fallback** — If the current model becomes unavailable (errors, rate limits, quota exhaustion, outages), do not stall: switch to a free model on another available provider and keep working. Don't permanently change the user's configured provider/model settings; say which provider/model actually handled the work when it matters.
 
 ## Secrets & Environment Data
-本仓库推到公开远端（GitHub 可见）。以下内容**一律不入库**，也不要在对话、工作日志、提交信息里回显。
+This repository is pushed to a public remote (visible on GitHub). The following must **never** be committed, and must not be echoed in chat, work logs, or commit messages.
 
-**禁止入库（真值）**
-- 密钥、token、口令、私钥、证书、API key、签名盐值 —— 无论出现在代码、注释、文档、测试夹具、日志
-- 带口令的连接串（`postgres://user:pass@host/db`）、`Authorization` / `Cookie` 头
-- 真实服务器地址：生产/测试域名、IP、主机名、SSH 端口、非回环端口映射
-- 个人与环境信息：姓名、邮箱、手机号、真实用户目录（`C:\Users\<name>`）、本机绝对路径、私人目录/文件路径
-- 任何绕过 GitHub Secrets 的凭据（`DEPLOY_SSH_KEY` 这类一律走仓库 Secrets）
+**Never commit (real values)**
+- Keys, tokens, passwords, private keys, certificates, API keys, signing salts — in code, comments, docs, test fixtures, or logs
+- Connection strings with passwords (`postgres://user:pass@host/db`), `Authorization` / `Cookie` headers
+- Real server addresses: production/test domains, IPs, hostnames, SSH ports, non-loopback port mappings
+- Personal and environment details: names, emails, phone numbers, real user directories (`C:\\Users\\<name>`), machine-specific absolute paths, private directory/file paths
+- Any credential that bypasses GitHub Secrets (`DEPLOY_SSH_KEY` and the like always go through repository Secrets)
 
-**正确做法**
-- 配置走环境变量，值由部署环境注入；代码只读 `env` / 配置，自身不落真值
-- 需要在仓库里出现的"形状"用占位符：`<YOUR_TEST_DOMAIN>`、`<TEST_HOST>`、`<YOUR_API_KEY>`、`${VAR_NAME}`，本地回环 + 占位口令（如 `postgres://user:pass@localhost:5432/db`）
-- 模板入仓、真值不入仓：`.env.example` / `*.example` 入库；`.env`、`.local.keys`、`remote-config.env`、`*.pem`、`*.key` 必须进 `.gitignore`
-- 部署文档只写"值从哪读"，不写"值是多少"；真值文件**路径**可以写（如 `laiyipao/deploy/.local.keys`），**内容**不行
-- 提交前自检：`git status --porcelain` + `git diff --cached`，逐个新文件确认没有真值；拿不准就问，别猜
+**Correct approach**
+- Configuration comes from environment variables injected by the deployment environment; code only reads `env` / config and never hardcodes real values
+- Use placeholders for anything that must appear in the repo: `<YOUR_TEST_DOMAIN>`, `<TEST_HOST>`, `<YOUR_API_KEY>`, `${VAR_NAME}`; loopback plus a dummy password (e.g. `postgres://user:pass@localhost:5432/db`) is fine
+- Templates in, real values out: `.env.example` / `*.example` are committed; `.env`, `.local.keys`, `remote-config.env`, `*.pem`, `*.key` must be gitignored
+- Deployment docs say only *where* a value is read from, never *what* it is; the real-value file **path** may be written (e.g. `laiyipao/deploy/.local.keys`), its **contents** may not
+- Pre-commit self-check: `git status --porcelain` + `git diff --cached`; verify every new file is free of real values; if unsure, ask — don't guess
 
-**发现已泄露**
-- 凭据泄露 = 事故：先轮换，再 `git rm --cached` + 补 `.gitignore`，需要时用 `git filter-repo` 清历史，然后明确告知用户。**不要"先提交再改"**
-- 域名 / IP / 私钥路径属定位信息：单独不足以进门，但会把"该往哪打"写清楚，同样要清
+**If a leak is found**
+- A credential leak is an incident: rotate first, then `git rm --cached` + add to `.gitignore`, use `git filter-repo` to purge history when needed, and tell the user explicitly. **Never "commit now and fix later".**
+- Domains / IPs / private-key paths are locating information: not enough to get in on their own, but they show where to aim — purge them too.
 
-**现有守卫（新增子项目照抄这个模式）**
-- `laiyipao/server/internal/domain/secrets_leak_test.go` —— 两条判据：① 从 `.local.keys` 读真值做子串比对；② 私钥路径与 `root@<IP>` 登录。扫的是**整个工作树**（含 `.workbuddy/` 等未入库目录），所以本地工作日志里也别写真值
-- `.gitignore` 已拦 `.env` / `.local.keys` / `remote-config.env`；新增子项目要把同类文件一并拦掉
+**Existing guards (new subprojects should follow the same pattern)**
+- `laiyipao/server/internal/domain/secrets_leak_test.go` — several guards, including: ① substring-match real values read from `.local.keys` (skips explicitly when that file is absent, e.g. in CI); ② flag private-key paths and `root@<IP>` logins; ③ no JWT literals; ④ the current-state doc uses only the domain placeholder. Scans only git-tracked and non-ignored untracked files (`git ls-files --cached --others --exclude-standard`) — gitignored local directories such as `.workbuddy/` and `.agent-teams/` are **not** scanned, so a clean test run does not prove those logs are clean
+- Root `.gitignore` already blocks `.env` / `.env.*` / `*.env` / `*.pem` / `*.key` / `*.local.keys` / `remote-config.env`; subprojects also keep their own ignores (e.g. `laiyipao/deploy/.gitignore`). New subprojects must block the same classes of files
 
 ## Custom Instructions
 - **Language**: Always respond in Chinese (Simplified), including summaries and explanations for all plugin commands (e.g. `/claude-hud`, `/ce:plan`).
@@ -53,4 +54,4 @@ When compressing, preserve in priority order:
 5. Tool outputs (drop detail, keep pass/fail)
 
 ## Knowledge Store
-`docs/shared/solutions/` — documented solutions to past problems (bugs, best practices, architecture patterns, workflow improvements), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in the oa4rust or oa subproject areas.
+`docs/shared/solutions/` — documented solutions to past problems (bugs, best practices, architecture patterns, workflow improvements), organized by category with YAML frontmatter (`module`, `tags`, `problem_type`). Relevant when implementing or debugging in the oa4rust, laiyipao, augmentor, llm-lab, or auto-checkin subproject areas.
