@@ -50,8 +50,8 @@ laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，�
 
 ## work/ 保留策略（C26 / 2026-12-15 用户授权更新）
 
-- **用户全权授权后的当前事实**：站在 2026-12-15 11:28 的用户明确授权（`本机有docker你可以测试db，执行 C26 的破坏性清理全都做吧，最后推送`）下，执行范围已扩大；本节以下各条以最新授权与对应提交为准，旧的「接受现状 / NO-GO」是授权前的历史裁决，见 `work/cross/ops/2026-12-15-002-d4b-history-rewrite-verdict.md`。
-- **历史重写仍单独评估**：`git filter-repo` 重写 7323 提交/21 tag 会造成所有协作者 clone 失效；即便在授权下也必须先全量 bundle 备份、临时副本 dry-run，再决定是否动主仓库；其结论以独立 ops 文档为准。
+- **当前事实（2026-12-15 用户授权后）**：受用户 11:28 明确授权，执行范围已扩大：旧 MkDocs 三件套与 `gh-pages` 已删除、2168 张 tracked 历史截图已从 HEAD 清理；根 lock 保留 `pnpm-lock.yaml`、删除过时的 `package-lock.json`。旧的「接受现状 / NO-GO」是授权前历史裁决，见 `work/cross/ops/2026-12-15-002-d4b-history-rewrite-verdict.md` §8。
+- **历史重写已 dry-run 但未应用于主仓库**：`git filter-repo` 在临时副本验证通过（档案 10 文件逐字节不变），但会重写全部 7323 提交 SHA 并废掉 21 个远端 tag、使协作者 clone 失效；结论与备份见 `work/cross/ops/2026-12-15-003-filter-repo-dryrun-verdict.md`。
 - **未来不新增截图**：`.gitignore` 已忽略 `docs/work/**/screenshots/` 与
   `*.png / *.jpg / *.jpeg / *.gif / *.webp`（见 `.gitignore` 对应行）；新轮次报告只提交
   `.md`，截图外置（对象存储 / 工单附件）或在报告里写清外置位置，必要时压缩后再外置。
