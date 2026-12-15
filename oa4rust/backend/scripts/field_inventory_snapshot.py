@@ -1,0 +1,1259 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""C3-T1 字段清单快照：handler 的 SELECT 列 vs 序列化键。
+
+本脚本对 Rust 源码做**词法级**静态扫描（不依赖 cargo/宏展开），按顶层函数
+（handler 或 helper）汇总三组字段：
+
+  select_columns  静态 ``SELECT ... FROM`` 投影里的列（支持 ``AS alias``、
+                  隐式别名、``expr::type``、``COUNT(*)`` 等；``*`` 原样记录）
+  select_tables   FROM/JOIN 引用的表名（format! 动态表名记为 ``{dynamic}``）
+  serialized_keys ``Map::from_iter([...])``、``serde_json::json!({...})``、
+                  ``map.insert("key", ...)`` 里的序列化键
+  row_columns     ``row.get("col")`` / ``row.try_get("col")`` /
+                  ``u2_s(row, "col")`` / ``u2_num_opt(row, "col")`` 消费的列
+
+并派生出两个度量：
+
+  unbacked_keys  = serialized_keys - (select_columns ∪ row_columns)   # 序列化了却没查
+  unused_columns = select_columns  - (serialized_keys ∪ row_columns)  # 查了却没序列化
+
+**fail-loud**：无法静态解析的 SQL/序列化（``format!("SELECT {} ...")`` 动态投影、
+非字面量键、macro_rules/impl 内的 SQL、函数体外的 SQL 字面量……）绝不静默跳过，
+一律进入 ``unparsed`` 清单；``--check`` 每次都会打印这些条目，清单一旦变化即视为漂移。
+
+用法（在 oa4rust/backend 下）：
+  python scripts/field_inventory_snapshot.py --check      # CI 门禁：漂移即 exit 1
+  python scripts/field_inventory_snapshot.py --write      # 更新快照
+  python scripts/field_inventory_snapshot.py --self-test  # 自检：注入改动后 --check 必须变红
+
+默认扫描 `crates/processplatform_assemble_surface/src` 整个目录（`--source` 也接受
+单个 .rs 文件）：handler 按函数名跨文件合并，`#[cfg(test)] mod tests;` 声明指向的
+测试文件整份排除，文件之间的搬迁不算漂移（快照元数据里的 `files` 仅作参考，不参与
+比对）。拆分/重构之后请重新 `--write` 并审阅 diff。
+
+扩展到其他 crate：解析器与 crate 名无关，只需对该 crate 的源码目录另建一份快照，例如::
+
+  python scripts/field_inventory_snapshot.py --write \\
+      --source crates/other_crate/src \\
+      --snapshot scripts/field_inventory.other_crate.snapshot.json
+
+然后把 `--check`（同一 --source/--snapshot 对）加进 CI。一个快照对应一个 crate，
+handler 名因此不会跨 crate 冲突。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+BACKEND_ROOT = SCRIPT_DIR.parent
+DEFAULT_SOURCE = BACKEND_ROOT / "crates/processplatform_assemble_surface/src"
+DEFAULT_SNAPSHOT = SCRIPT_DIR / "field_inventory.snapshot.json"
+DEFAULT_CRATE = "processplatform_assemble_surface"
+
+SCHEMA_VERSION = 1
+TOOL_NAME = "scripts/field_inventory_snapshot.py"
+
+
+# ─────────────────────────── Rust 词法 ───────────────────────────
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str  # "ident" | "str" | "punct"
+    value: str
+    line: int
+    start: int
+    end: int
+
+
+class ScanError(Exception):
+    """源码无法按预期词法解析（fail-loud，不吞掉）。"""
+
+
+_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_RAW_STR_RE = re.compile(r'b?r(#*)(")')
+_SIMPLE_ESCAPES = {
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+    "0": "\0",
+    "\\": "\\",
+    '"': '"',
+    "'": "'",
+}
+
+
+def _decode_rust_string(body: str) -> str:
+    """解码普通 Rust 字符串字面量（含 ``\\`` 续行；续行会吞掉下一行前导空白）。"""
+    out: list[str] = []
+    i = 0
+    n = len(body)
+    while i < n:
+        c = body[i]
+        if c != "\\":
+            out.append(c)
+            i += 1
+            continue
+        if i + 1 >= n:
+            raise ScanError("字符串以孤立反斜杠结尾")
+        e = body[i + 1]
+        if e in _SIMPLE_ESCAPES:
+            out.append(_SIMPLE_ESCAPES[e])
+            i += 2
+        elif e == "\n":
+            i += 2
+            while i < n and body[i] in " \t\r\n":
+                i += 1
+        elif e == "x":
+            out.append(chr(int(body[i + 2:i + 4], 16)))
+            i += 4
+        elif e == "u":
+            close = body.find("}", i)
+            if close < 0:
+                raise ScanError("非法 \\u{...} 转义")
+            out.append(chr(int(body[i + 3:close], 16)))
+            i = close + 1
+        else:
+            out.append(e)
+            i += 2
+    return "".join(out)
+
+
+def tokenize(source: str) -> list[Token]:
+    """把 Rust 源码切成 ident/str/punct 三类 token（注释与字符字面量丢弃）。"""
+    tokens: list[Token] = []
+    i = 0
+    n = len(source)
+    line = 1
+    while i < n:
+        c = source[i]
+        if c == "\n":
+            line += 1
+            i += 1
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if source.startswith("//", i):
+            nl = source.find("\n", i)
+            if nl < 0:
+                break
+            i = nl
+            continue
+        if source.startswith("/*", i):
+            depth = 1
+            j = i + 2
+            while j < n and depth:
+                if source.startswith("/*", j):
+                    depth += 1
+                    j += 2
+                elif source.startswith("*/", j):
+                    depth -= 1
+                    j += 2
+                else:
+                    if source[j] == "\n":
+                        line += 1
+                    j += 1
+            if depth:
+                raise ScanError(f"第 {line} 行：块注释未闭合")
+            i = j
+            continue
+
+        start = i
+        start_line = line
+        raw = _RAW_STR_RE.match(source, i)
+        if raw:
+            hashes = raw.group(1)
+            j = raw.end()
+            terminator = '"' + hashes
+            close = source.find(terminator, j)
+            if close < 0:
+                raise ScanError(f"第 {line} 行：raw string 未闭合")
+            body = source[j:close]
+            line += body.count("\n")
+            i = close + len(terminator)
+            tokens.append(Token("str", body, start_line, start, i))
+            continue
+
+        if c == '"' or (c == "b" and i + 1 < n and source[i + 1] == '"'):
+            quote = i if c == '"' else i + 1
+            j = quote + 1
+            while j < n:
+                ch = source[j]
+                if ch == "\\":
+                    j += 2
+                    continue
+                if ch == '"':
+                    break
+                j += 1
+            if j >= n:
+                raise ScanError(f"第 {line} 行：字符串未闭合")
+            body = source[quote + 1:j]
+            line += source[quote:j].count("\n")
+            i = j + 1
+            tokens.append(Token("str", _decode_rust_string(body), start_line, start, i))
+            continue
+
+        if c == "b" and i + 1 < n and source[i + 1] == "'":
+            # byte char：b'x' / b'\n'
+            j = i + 2
+            if j < n and source[j] == "\\":
+                j += 2
+            else:
+                j += 1
+            if j < n and source[j] == "'":
+                i = j + 1
+                continue
+
+        if c == "'":
+            # char 字面量 vs 生命周期：只有形如 'x' / '\n' 才当 char
+            if i + 2 < n and source[i + 1] != "\\" and source[i + 2] == "'":
+                i += 3
+                continue
+            if i + 3 < n and source[i + 1] == "\\" and source[i + 3] == "'":
+                i += 4
+                continue
+            tokens.append(Token("punct", "'", line, i, i + 1))
+            i += 1
+            continue
+
+        m = _IDENT_RE.match(source, i)
+        if m:
+            if m.group(0) == "r" and m.end() < n and source[m.end()] == "#":
+                m2 = _IDENT_RE.match(source, m.end() + 1)
+                if m2:
+                    tokens.append(Token("ident", m2.group(0), line, i, m2.end()))
+                    i = m2.end()
+                    continue
+            tokens.append(Token("ident", m.group(0), line, i, m.end()))
+            i = m.end()
+            continue
+
+        tokens.append(Token("punct", c, line, i, i + 1))
+        i += 1
+    return tokens
+
+
+def _match_group(tokens: list[Token], open_index: int) -> int:
+    pairs = {"{": "}", "(": ")", "[": "]"}
+    if open_index >= len(tokens):
+        raise ScanError("源码在分组起始处意外结束（括号不配对）")
+    opener = tokens[open_index]
+    if opener.kind != "punct" or opener.value not in pairs:
+        raise ScanError(f"第 {opener.line} 行：期望分组起始符，得到 {opener.value!r}")
+    closer = pairs[opener.value]
+    depth = 0
+    for j in range(open_index, len(tokens)):
+        t = tokens[j]
+        if t.kind != "punct":
+            continue
+        if t.value == opener.value:
+            depth += 1
+        elif t.value == closer:
+            depth -= 1
+            if depth == 0:
+                return j
+    raise ScanError(f"第 {opener.line} 行：{opener.value} 未闭合")
+
+
+def _split_group_items(tokens: list[Token], start: int, end: int) -> list[list[Token]]:
+    """把 tokens[start:end] 按顶层逗号切开（括号/方括号/花括号内不切）。"""
+    items: list[list[Token]] = []
+    current: list[Token] = []
+    depth = 0
+    for t in tokens[start:end]:
+        if t.kind == "punct" and t.value in "([{":
+            depth += 1
+        elif t.kind == "punct" and t.value in ")]}":
+            depth -= 1
+        if depth == 0 and t.kind == "punct" and t.value == ",":
+            items.append(current)
+            current = []
+            continue
+        current.append(t)
+    if current:
+        items.append(current)
+    return items
+
+
+# ─────────────────────────── 顶层作用域 ───────────────────────────
+
+
+@dataclass
+class Scope:
+    name: str
+    body: list[Token] = field(default_factory=list)
+    line: int = 0
+
+
+@dataclass
+class ScopeScan:
+    functions: list[Scope] = field(default_factory=list)
+    unparsed: list[dict[str, str]] = field(default_factory=list)
+    external_test_modules: set[str] = field(default_factory=set)
+
+
+def _join_tokens(tokens: list[Token]) -> str:
+    return " ".join(t.value for t in tokens)
+
+
+def _has_sql_or_serialization(tokens: list[Token]) -> bool:
+    for t in tokens:
+        if t.kind == "str" and _looks_like_sql(t.value):
+            return True
+    for idx, t in enumerate(tokens):
+        if t.kind == "ident" and t.value == "Map" and idx + 4 < len(tokens):
+            if [x.value for x in tokens[idx + 1:idx + 4]] == [":", ":", "from_iter"]:
+                if tokens[idx + 4].value == "(":
+                    return True
+        if t.kind == "ident" and t.value == "json" and idx + 1 < len(tokens):
+            if tokens[idx + 1].value == "!":
+                return True
+    return False
+
+
+def scan_scopes(tokens: list[Token]) -> ScopeScan:
+    """按顶层 item 切出函数体；测试模块跳过；其余含 SQL/序列化的 item 记为 unparsed。"""
+    result = ScopeScan()
+    residue: list[Token] = []
+    attrs: list[str] = []
+    i = 0
+    depth = 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.kind == "punct" and t.value == "#" and i + 1 < len(tokens) and tokens[i + 1].value == "[":
+            close = _match_group(tokens, i + 1)
+            attrs.append(_join_tokens(tokens[i + 2:close]))
+            residue.extend(tokens[i:close + 1])
+            i = close + 1
+            continue
+        if depth == 0 and t.kind == "ident" and t.value == "fn":
+            if i + 1 >= len(tokens) or tokens[i + 1].kind != "ident":
+                raise ScanError(f"第 {t.line} 行：fn 缺少函数名")
+            name = tokens[i + 1].value
+            j = i + 2
+            while j < len(tokens) and not (tokens[j].kind == "punct" and tokens[j].value == "{"):
+                j += 1
+            close = _match_group(tokens, j)
+            result.functions.append(Scope(name=name, body=tokens[j + 1:close], line=t.line))
+            i = close + 1
+            attrs = []
+            continue
+        if depth == 0 and t.kind == "ident" and t.value == "mod":
+            name = tokens[i + 1].value if i + 1 < len(tokens) else "<anonymous>"
+            j = i + 2
+            if j < len(tokens) and tokens[j].value == ";":
+                if any("cfg" in a and "test" in a for a in attrs):
+                    result.external_test_modules.add(name)
+                residue.extend(tokens[i:j + 1])
+                i = j + 1
+                attrs = []
+                continue
+            if j < len(tokens) and tokens[j].value == "{":
+                close = _match_group(tokens, j)
+                is_test = any("cfg" in a and "test" in a for a in attrs)
+                body = tokens[j + 1:close]
+                if not is_test and _has_sql_or_serialization(body):
+                    result.unparsed.append({
+                        "scope": f"module:{name}",
+                        "reason": "inline module 内的 SQL/序列化未纳入清单",
+                    })
+                i = close + 1
+                attrs = []
+                continue
+        if depth == 0 and t.kind == "ident" and t.value == "macro_rules":
+            j = i
+            while j < len(tokens) and tokens[j].value != "{":
+                j += 1
+            if j >= len(tokens):
+                raise ScanError(f"第 {t.line} 行：macro_rules 缺少 body")
+            name = tokens[i + 2].value if i + 2 < len(tokens) else "<anonymous>"
+            close = _match_group(tokens, j)
+            body = tokens[j + 1:close]
+            if _has_sql_or_serialization(body):
+                result.unparsed.append({
+                    "scope": f"macro:{name}",
+                    "reason": "macro_rules body 内的 SQL/序列化未纳入清单",
+                })
+            i = close + 1
+            attrs = []
+            continue
+        if depth == 0 and t.kind == "ident" and t.value in ("impl", "trait"):
+            j = i
+            while j < len(tokens) and tokens[j].value != "{":
+                j += 1
+            if j >= len(tokens):
+                raise ScanError(f"第 {t.line} 行：{t.value} 缺少 body")
+            name = "<anonymous>"
+            for k in range(i + 1, j):
+                if tokens[k].kind == "ident" and tokens[k].value not in ("for", "where", "dyn"):
+                    name = tokens[k].value
+                    break
+            close = _match_group(tokens, j)
+            body = tokens[j + 1:close]
+            if _has_sql_or_serialization(body):
+                result.unparsed.append({
+                    "scope": f"impl:{name}",
+                    "reason": f"{t.value} body 内的 SQL/序列化未纳入清单",
+                })
+            i = close + 1
+            attrs = []
+            continue
+
+        if t.kind == "punct" and t.value == "{":
+            depth += 1
+        elif t.kind == "punct" and t.value == "}":
+            depth -= 1
+            if depth < 0:
+                raise ScanError(f"第 {t.line} 行：多余的 }}")
+        residue.append(t)
+        i += 1
+
+    if _has_sql_or_serialization(residue):
+        result.unparsed.append({
+            "scope": "top-level",
+            "reason": "函数体外的 SQL/序列化未纳入清单",
+        })
+    return result
+
+
+# ─────────────────────────── SQL 投影解析 ───────────────────────────
+
+
+class SqlParseError(Exception):
+    pass
+
+
+_SQL_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _looks_like_sql(text: str) -> bool:
+    m = _SQL_WORD_RE.match(text.lstrip())
+    if not m:
+        return False
+    return m.group(0).upper() in {"SELECT", "WITH", "INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE"}
+
+
+def _find_sql_keyword(sql: str, word: str, start: int = 0) -> tuple[int, int] | None:
+    """在括号深度 0 处找 SQL 关键字（跳过单引号字符串），返回 (start, end)。"""
+    depth = 0
+    i = start
+    n = len(sql)
+    in_squote = False
+    while i < n:
+        c = sql[i]
+        if in_squote:
+            if c == "'":
+                if i + 1 < n and sql[i + 1] == "'":
+                    i += 2
+                    continue
+                in_squote = False
+            i += 1
+            continue
+        if c == "'":
+            in_squote = True
+            i += 1
+            continue
+        if c == "(":
+            depth += 1
+            i += 1
+            continue
+        if c == ")":
+            depth = max(0, depth - 1)
+            i += 1
+            continue
+        if depth == 0 and (c.isalpha() or c == "_"):
+            m = _SQL_WORD_RE.match(sql, i)
+            if m and m.group(0).upper() == word.upper():
+                return i, m.end()
+            i = m.end() if m else i + 1
+            continue
+        i += 1
+    return None
+
+
+def _split_projection(text: str) -> list[str]:
+    items: list[str] = []
+    depth = 0
+    in_squote = False
+    start = 0
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if in_squote:
+            if c == "'":
+                if i + 1 < n and text[i + 1] == "'":
+                    i += 2
+                    continue
+                in_squote = False
+            i += 1
+            continue
+        if c == "'":
+            in_squote = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth = max(0, depth - 1)
+        elif c == "," and depth == 0:
+            items.append(text[start:i])
+            start = i + 1
+        i += 1
+    items.append(text[start:])
+    return items
+
+
+def _normalize_ident(ident: str) -> str:
+    ident = ident.strip()
+    if ident.startswith('"') and ident.endswith('"') and len(ident) >= 2:
+        return ident[1:-1]
+    return ident
+
+
+def _strip_distinct(projection: str) -> str:
+    m = re.match(r"(?is)^\s*(DISTINCT|ALL)\b", projection)
+    if not m:
+        return projection
+    rest = projection[m.end():]
+    if m.group(1).upper() == "DISTINCT":
+        on = re.match(r"(?is)^\s*ON\s*\(", rest)
+        if on:
+            depth = 0
+            i = on.end() - 1
+            while i < len(rest):
+                if rest[i] == "(":
+                    depth += 1
+                elif rest[i] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        return rest[i + 1:]
+                i += 1
+            raise SqlParseError("DISTINCT ON (...) 括号未闭合")
+    return rest
+
+
+def _projection_column(item: str) -> str:
+    item = item.strip()
+    if not item:
+        raise SqlParseError("空的投影项")
+    if re.search(r"\{[^}]*\}|\$\{", item):
+        raise SqlParseError("dynamic SELECT projection (format!/placeholder)")
+
+    m = re.search(r'(?is)\s+AS\s+("([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))\s*$', item)
+    if m:
+        return _normalize_ident(m.group(2) or m.group(3))
+
+    m = re.fullmatch(
+        r'(?:(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)*("([^"]+)"|[A-Za-z_][A-Za-z0-9_]*)',
+        item,
+    )
+    if m:
+        return _normalize_ident(m.group(2) if m.group(2) is not None else m.group(1))
+
+    m = re.search(r'\s+("([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))\s*$', item)
+    if m and not item[:m.start()].rstrip().endswith((".", "::")):
+        return _normalize_ident(m.group(2) or m.group(3))
+
+    base = re.sub(r"(?is)(?:::\s*[A-Za-z_][A-Za-z0-9_]*(\s*\[\s*\])?)+$", "", item).strip()
+    if base != item:
+        return _projection_column(base)
+
+    m = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", item)
+    if m:
+        return m.group(1).lower()
+
+    raise SqlParseError(f"无法从投影项推导列名：{item[:60]!r}")
+
+
+@dataclass
+class ParsedSelect:
+    columns: list[str]
+    tables: list[str]
+
+
+def _parse_tables(sql: str, from_start: int) -> list[str]:
+    depth = 0
+    i = from_start
+    n = len(sql)
+    tables: list[str] = []
+    in_squote = False
+    while i < n:
+        c = sql[i]
+        if in_squote:
+            if c == "'":
+                if i + 1 < n and sql[i + 1] == "'":
+                    i += 2
+                    continue
+                in_squote = False
+            i += 1
+            continue
+        if c == "'":
+            in_squote = True
+            i += 1
+            continue
+        if c == "(":
+            depth += 1
+            i += 1
+            continue
+        if c == ")":
+            depth = max(0, depth - 1)
+            i += 1
+            continue
+        if depth == 0 and (c.isalpha() or c == "_"):
+            m = _SQL_WORD_RE.match(sql, i)
+            if not m:
+                i += 1
+                continue
+            word = m.group(0).upper()
+            if word in ("FROM", "JOIN"):
+                j = m.end()
+                while j < n and sql[j].isspace():
+                    j += 1
+                if j >= n:
+                    i = m.end()
+                    continue
+                if sql[j] in "({":
+                    # 子查询 / 动态占位符
+                    if sql[j] == "{":
+                        tables.append("{dynamic}")
+                    i = j + 1
+                    continue
+                tm = re.match(r'(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))', sql[j:])
+                if tm:
+                    tables.append(tm.group(1) or tm.group(2))
+                    j += tm.end()
+                    # schema.table
+                    while j < n and sql[j] == ".":
+                        tm2 = re.match(r'(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))', sql[j + 1:])
+                        if not tm2:
+                            break
+                        tables[-1] = tm2.group(1) or tm2.group(2)
+                        j += 1 + tm2.end()
+                    i = j
+                    continue
+            i = m.end()
+            continue
+        i += 1
+    return tables
+
+
+def parse_select(sql: str) -> ParsedSelect:
+    select = _find_sql_keyword(sql, "SELECT")
+    if select is None:
+        raise SqlParseError("找不到顶层 SELECT")
+    from_kw = _find_sql_keyword(sql, "FROM", select[1])
+    projection_end = from_kw[0] if from_kw else len(sql)
+    projection = _strip_distinct(sql[select[1]:projection_end]).strip()
+    if not projection:
+        raise SqlParseError("SELECT 投影为空")
+    columns: list[str] = []
+    for item in _split_projection(projection):
+        item = item.strip()
+        if not item:
+            raise SqlParseError("空的投影项")
+        if item == "*":
+            columns.append("*")
+        elif item.endswith(".*"):
+            columns.append("*")
+        else:
+            columns.append(_projection_column(item))
+    tables = _parse_tables(sql, from_kw[0]) if from_kw else []
+    return ParsedSelect(columns=columns, tables=tables)
+
+
+# ─────────────────────────── 序列化键 / Row 列 ───────────────────────────
+
+
+def _literal_key(tokens: list[Token]) -> str | None:
+    """识别 ``"k"`` / ``"k".to_string()`` / ``"k".into()`` / ``String::from("k")``。"""
+    values = [t for t in tokens if t.kind != "punct" or t.value not in (" ",)]
+    if not values:
+        return None
+    if values[0].kind != "str":
+        return None
+    if len(values) == 1:
+        return values[0].value
+    if len(values) == 4 and values[1].value == "." and values[2].kind == "ident" \
+            and values[2].value in ("to_string", "to_owned", "into") \
+            and values[3].value == "(":
+        return values[0].value
+    if len(values) == 5 and values[1].value == "." and values[2].kind == "ident" \
+            and values[2].value in ("to_string", "to_owned", "into") \
+            and values[3].value == "(" and values[4].value == ")":
+        return values[0].value
+    if len(values) >= 6 and values[0].value == "String" and values[1].value == ":" \
+            and values[2].value == ":" and values[3].value == "from" \
+            and values[4].value == "(" and values[5].kind == "str":
+        return values[5].value
+    return None
+
+
+def _skip_angles(tokens: list[Token], i: int) -> int:
+    """i 指向 '<' 时跳过配对到 '>' 之后；否则原样返回。"""
+    if i >= len(tokens) or tokens[i].value != "<":
+        return i
+    depth = 0
+    while i < len(tokens):
+        v = tokens[i].value
+        if v == "<":
+            depth += 1
+        elif v == ">":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return i
+
+
+@dataclass
+class HandlerInventory:
+    select_columns: set[str] = field(default_factory=set)
+    select_tables: set[str] = field(default_factory=set)
+    serialized_keys: set[str] = field(default_factory=set)
+    row_columns: set[str] = field(default_factory=set)
+    select_count: int = 0
+
+
+def _scan_map_from_iter(tokens: list[Token], idx: int, inv: HandlerInventory,
+                        problems: set[str]) -> int | None:
+    """idx 指向 'Map'；解析 Map::from_iter([...])，返回结束下标。"""
+    j = idx + 1
+    if [t.value for t in tokens[j:j + 3]] != [":", ":", "from_iter"]:
+        return None
+    if j + 3 >= len(tokens) or tokens[j + 3].value != "(":
+        return None
+    open_paren = j + 3
+    close_paren = _match_group(tokens, open_paren)
+    if open_paren + 1 >= len(tokens) or tokens[open_paren + 1].value != "[":
+        problems.add("Map::from_iter 的参数不是字面量数组")
+        return close_paren
+    close_bracket = _match_group(tokens, open_paren + 1)
+    for entry in _split_group_items(tokens, open_paren + 2, close_bracket):
+        if not entry or entry[0].value != "(":
+            problems.add("Map::from_iter 的元素不是 (key, value) 元组")
+            continue
+        close_tuple = _match_group(entry, 0)
+        tuple_parts = _split_group_items(entry, 1, close_tuple)
+        if len(tuple_parts) != 2:
+            problems.add("Map::from_iter 的元素不是 (key, value) 二元组")
+            continue
+        key = _literal_key(tuple_parts[0])
+        if key is None:
+            problems.add("Map::from_iter 里的序列化键不是字面量")
+        else:
+            inv.serialized_keys.add(key)
+    return close_paren
+
+
+def _scan_json_macro(tokens: list[Token], idx: int, inv: HandlerInventory,
+                     problems: set[str]) -> int | None:
+    """idx 指向 'json' 且下一个是 '!'；提取对象字面量里的所有 "key": 。"""
+    j = idx + 2
+    if j < len(tokens) and tokens[j].value == "(":
+        close = _match_group(tokens, j)
+        inner_start, inner_end = j + 1, close
+    else:
+        inner_start, inner_end = j, len(tokens)
+    if inner_start >= len(tokens) or tokens[inner_start].value != "{":
+        return inner_end
+    close_brace = _match_group(tokens, inner_start)
+    for k in range(inner_start + 1, close_brace):
+        if tokens[k].kind == "str" and k + 1 < close_brace and tokens[k + 1].value == ":":
+            inv.serialized_keys.add(tokens[k].value)
+    return inner_end
+
+
+def _scan_inserts(tokens: list[Token], idx: int, inv: HandlerInventory,
+                  problems: set[str]) -> None:
+    if idx + 1 >= len(tokens) or tokens[idx + 1].value != "(":
+        return
+    close = _match_group(tokens, idx + 1)
+    args = _split_group_items(tokens, idx + 2, close)
+    if len(args) < 2:
+        return
+    key = _literal_key(args[0])
+    if key is None:
+        # 只对“看起来是 map 的接收者”报 unparsed，避免 HashSet::insert 噪声
+        receiver = tokens[idx - 2].value if idx >= 2 and tokens[idx - 1].value == "." else ""
+        if receiver in ("m", "map", "item", "path_items", "obj", "out", "wo", "result"):
+            problems.add("map.insert 的序列化键不是字面量")
+        return
+    inv.serialized_keys.add(key)
+
+
+_ROW_RECEIVERS = ("row", "r")
+
+
+def _is_row_receiver(name: str) -> bool:
+    return name in _ROW_RECEIVERS or name.endswith("_row") or re.fullmatch(r"r\d+", name) is not None
+
+
+def _scan_row_access(tokens: list[Token], idx: int, inv: HandlerInventory) -> None:
+    t = tokens[idx]
+    if t.kind != "ident":
+        return
+    if t.value in ("get", "try_get") and idx >= 2 and tokens[idx - 1].value == "." \
+            and tokens[idx - 2].kind == "ident" and _is_row_receiver(tokens[idx - 2].value):
+        j = idx + 1
+        if j + 1 < len(tokens) and tokens[j].value == ":" and tokens[j + 1].value == ":":
+            j += 2
+        j = _skip_angles(tokens, j)
+        if j + 1 < len(tokens) and tokens[j].value == "(" and tokens[j + 1].kind == "str":
+            inv.row_columns.add(tokens[j + 1].value)
+        return
+    if t.value in ("u2_s", "u2_num_opt") and idx + 1 < len(tokens) and tokens[idx + 1].value == "(":
+        close = _match_group(tokens, idx + 1)
+        args = _split_group_items(tokens, idx + 2, close)
+        if len(args) >= 2 and len(args[1]) == 1 and args[1][0].kind == "str":
+            inv.row_columns.add(args[1][0].value)
+
+
+def inventory_scope(scope: Scope) -> tuple[HandlerInventory, set[str]]:
+    inv = HandlerInventory()
+    problems: set[str] = set()
+    tokens = scope.body
+    for idx, t in enumerate(tokens):
+        if t.kind == "str":
+            text = t.value.strip()
+            if not text:
+                continue
+            head = _SQL_WORD_RE.match(text)
+            head_word = head.group(0).upper() if head else ""
+            if head_word in ("SELECT", "WITH"):
+                try:
+                    parsed = parse_select(text)
+                except SqlParseError as exc:
+                    problems.add(f"无法解析的 SELECT：{exc}")
+                    continue
+                inv.select_count += 1
+                inv.select_columns.update(parsed.columns)
+                inv.select_tables.update(parsed.tables)
+            elif head_word in ("INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE"):
+                continue
+            elif re.search(r"\bSELECT\b", text, re.I):
+                problems.add("SQL 字面量不以已知语句开头")
+        else:
+            _scan_row_access(tokens, idx, inv)
+            if t.kind == "ident" and t.value == "Map":
+                end = _scan_map_from_iter(tokens, idx, inv, problems)
+                if end is not None:
+                    continue
+            if t.kind == "ident" and t.value == "json" and idx + 1 < len(tokens) \
+                    and tokens[idx + 1].value == "!":
+                _scan_json_macro(tokens, idx, inv, problems)
+            if t.kind == "ident" and t.value == "insert":
+                _scan_inserts(tokens, idx, inv, problems)
+    return inv, problems
+
+
+# ─────────────────────────── 快照构建 / 比对 ───────────────────────────
+
+
+def _canonical_field(name: str) -> str:
+    """比较用的字段归一化。
+
+    本仓库的历史命名约定：数据库列多为 ``x`` 前缀（``xid``/``xcreateTime``），
+    JSON 键去掉前缀并转驼峰（``id``/``createTime``），另有一部分 SQL 别名用
+    snake_case（``create_time``）。只在**派生度量**里做归一化，快照里仍保留原文。
+    """
+    n = name
+    if len(n) > 1 and n[0] == "x":
+        n = n[1:]
+    if "_" in n:
+        parts = n.split("_")
+        n = parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
+    return n.lower()
+
+
+def collect_sources(source: Path) -> list[Path]:
+    """--source 可以是单个 .rs 文件，也可以是目录（递归取 *.rs）。"""
+    if source.is_dir():
+        return sorted(p for p in source.rglob("*.rs") if p.is_file())
+    if source.is_file():
+        return [source]
+    raise ScanError(f"源路径不存在: {source}")
+
+
+def _is_test_module_file(path: Path, root: Path, test_modules: set[str]) -> bool:
+    """``#[cfg(test)] mod tests;`` 声明的模块文件（含其子目录）一律排除。"""
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        parts = (path.name,)
+    if path.stem in test_modules:
+        return True
+    return any(part in test_modules for part in parts[:-1])
+
+
+def inventory_tree(source: Path, crate: str, source_label: str | None = None) -> dict:
+    """扫描一个 .rs 文件或整个 src 目录，产出字段清单快照。"""
+    label = source_label if source_label is not None else _source_label(source)
+    paths = collect_sources(source)
+    root = source if source.is_dir() else source.parent
+    scans: list[tuple[Path, ScopeScan]] = []
+    test_modules: set[str] = set()
+    for path in paths:
+        scan = scan_scopes(tokenize(path.read_text(encoding="utf-8")))
+        test_modules |= scan.external_test_modules
+        scans.append((path, scan))
+
+    scanned: list[Path] = []
+    excluded: list[Path] = []
+    for path, _ in scans:
+        if source.is_dir() and _is_test_module_file(path, root, test_modules):
+            excluded.append(path)
+        else:
+            scanned.append(path)
+
+    merged: dict[str, HandlerInventory] = {}
+    origins: dict[str, set[str]] = {}
+    unparsed: list[dict[str, str]] = []
+    for path, scan in scans:
+        if path not in scanned:
+            continue
+        unparsed.extend({"scope": u["scope"], "reason": u["reason"]} for u in scan.unparsed)
+        for scope in scan.functions:
+            inv, problems = inventory_scope(scope)
+            for reason in sorted(problems):
+                unparsed.append({"scope": scope.name, "reason": reason})
+            if not (inv.select_columns or inv.select_tables
+                    or inv.serialized_keys or inv.row_columns):
+                continue
+            slot = merged.setdefault(scope.name, HandlerInventory())
+            slot.select_columns |= inv.select_columns
+            slot.select_tables |= inv.select_tables
+            slot.select_count += inv.select_count
+            slot.serialized_keys |= inv.serialized_keys
+            slot.row_columns |= inv.row_columns
+            origins.setdefault(scope.name, set()).add(path.name)
+    for name, files in sorted(origins.items()):
+        if len(files) > 1:
+            unparsed.append({"scope": name, "reason": "handler 重名，跨文件合并"})
+
+    handlers: dict[str, dict] = {}
+    for name, inv in sorted(merged.items()):
+        selected = {_canonical_field(c) for c in inv.select_columns if c != "*"}
+        row_fields = {_canonical_field(r) for r in inv.row_columns}
+        serialized = {_canonical_field(k) for k in inv.serialized_keys}
+        named = {c for c in inv.select_columns if c != "*"}
+        handlers[name] = {
+            "select_columns": sorted(inv.select_columns),
+            "select_tables": sorted(inv.select_tables),
+            "select_count": inv.select_count,
+            "serialized_keys": sorted(inv.serialized_keys),
+            "row_columns": sorted(inv.row_columns),
+            "unbacked_keys": sorted(k for k in inv.serialized_keys
+                                    if _canonical_field(k) not in selected | row_fields),
+            "unused_columns": sorted(c for c in named
+                                     if _canonical_field(c) not in serialized | row_fields),
+        }
+
+    dedup = {(u["scope"], u["reason"]) for u in unparsed}
+    unparsed = [{"scope": sc, "reason": r} for sc, r in sorted(dedup)]
+    summary = {
+        "handlers": len(handlers),
+        "handlers_with_select": sum(1 for h in handlers.values() if h["select_columns"]),
+        "handlers_with_serialized_keys": sum(1 for h in handlers.values() if h["serialized_keys"]),
+        "handlers_with_unbacked_keys": sum(1 for h in handlers.values() if h["unbacked_keys"]),
+        "selects": sum(h["select_count"] for h in handlers.values()),
+        "serialized_keys": len({k for h in handlers.values() for k in h["serialized_keys"]}),
+        "unparsed": len(unparsed),
+        "unbacked_keys": sum(len(h["unbacked_keys"]) for h in handlers.values()),
+        "unused_columns": sum(len(h["unused_columns"]) for h in handlers.values()),
+    }
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "tool": TOOL_NAME,
+        "crate": crate,
+        "source": label,
+        # files / excluded_test_files 仅作参考，不参与比对：文件间搬迁不算漂移。
+        "files": [path.relative_to(root).as_posix() for path in scanned],
+        "excluded_test_files": [path.relative_to(root).as_posix() for path in excluded],
+        "handlers": handlers,
+        "unparsed": unparsed,
+        "summary": summary,
+    }
+
+
+_LIST_FIELDS = (
+    "select_columns",
+    "select_tables",
+    "serialized_keys",
+    "row_columns",
+    "unbacked_keys",
+    "unused_columns",
+)
+
+
+def compare_snapshots(expected: dict, actual: dict) -> list[str]:
+    problems: list[str] = []
+    for meta in ("schema_version", "crate", "source"):
+        if expected.get(meta) != actual.get(meta):
+            problems.append(f"元数据 {meta}: 快照={expected.get(meta)!r} 当前={actual.get(meta)!r}")
+    exp_unparsed = {(u["scope"], u["reason"]) for u in expected.get("unparsed", [])}
+    act_unparsed = {(u["scope"], u["reason"]) for u in actual.get("unparsed", [])}
+    for scope, reason in sorted(exp_unparsed - act_unparsed):
+        problems.append(f"unparsed 消失: {scope}: {reason}")
+    for scope, reason in sorted(act_unparsed - exp_unparsed):
+        problems.append(f"unparsed 新增: {scope}: {reason}")
+    exp_h = expected.get("handlers", {})
+    act_h = actual.get("handlers", {})
+    for name in sorted(set(exp_h) - set(act_h)):
+        problems.append(f"handler 消失: {name}")
+    for name in sorted(set(act_h) - set(exp_h)):
+        problems.append(f"handler 新增: {name}")
+    for name in sorted(set(exp_h) & set(act_h)):
+        for fld in _LIST_FIELDS:
+            e = set(exp_h[name].get(fld, []))
+            a = set(act_h[name].get(fld, []))
+            if e == a:
+                continue
+            parts = []
+            if a - e:
+                parts.append("+[" + ", ".join(sorted(a - e)) + "]")
+            if e - a:
+                parts.append("-[" + ", ".join(sorted(e - a)) + "]")
+            problems.append(f"{name}: {fld} {' '.join(parts)}")
+        if exp_h[name].get("select_count") != act_h[name].get("select_count"):
+            problems.append(
+                f"{name}: select_count {exp_h[name].get('select_count')} -> {act_h[name].get('select_count')}"
+            )
+    return problems
+
+
+# ─────────────────────────── CLI ───────────────────────────
+
+
+def _load_snapshot(path: Path) -> dict:
+    with path.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _source_label(source: Path) -> str:
+    try:
+        return source.resolve().relative_to(BACKEND_ROOT).as_posix()
+    except ValueError:
+        return source.name
+
+
+def run_check(source: Path, snapshot: Path, crate: str,
+              source_label: str | None = None,
+              warn_unparsed: bool = True) -> tuple[int, list[str], dict]:
+    expected = _load_snapshot(snapshot)
+    actual = inventory_tree(source, crate, source_label)
+    if warn_unparsed:
+        for entry in actual["unparsed"]:
+            print(f"WARN unparsed handler: {entry['scope']}: {entry['reason']}")
+    problems = compare_snapshots(expected, actual)
+    if problems:
+        print(f"field-inventory: DRIFT ({len(problems)} 处)  source={actual['source']}")
+        for problem in problems:
+            print(f"  DRIFT {problem}")
+        return 1, problems, actual
+    s = actual["summary"]
+    print(
+        "field-inventory: OK "
+        f"(handlers={s['handlers']}, selects={s['selects']}, "
+        f"serialized_keys={s['serialized_keys']}, unbacked_keys={s['unbacked_keys']}, "
+        f"unused_columns={s['unused_columns']}, unparsed={s['unparsed']})"
+    )
+    return 0, problems, actual
+
+
+def run_write(source: Path, snapshot: Path, crate: str) -> int:
+    actual = inventory_tree(source, crate)
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    with snapshot.open("w", encoding="utf-8", newline="\n") as fh:
+        json.dump(actual, fh, ensure_ascii=False, indent=2, sort_keys=True)
+        fh.write("\n")
+    s = actual["summary"]
+    print(
+        f"field-inventory: wrote {snapshot} "
+        f"(handlers={s['handlers']}, selects={s['selects']}, "
+        f"serialized_keys={s['serialized_keys']}, unparsed={s['unparsed']})"
+    )
+    return 0
+
+
+_INJECT_SERIALIZED_KEY = '("__self_test_key".to_string(), Value::Null),'
+_APPENDED_UNPARSABLE = """
+pub async fn __self_test_unparsable_handler() {
+    let col = "xid";
+    let _sql = format!("SELECT {col} FROM x_task");
+}
+"""
+
+
+def _inject_select_column(source: str) -> tuple[str, int]:
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        text = t.value.strip()
+        m = _SQL_WORD_RE.match(text)
+        if not m or m.group(0).upper() != "SELECT":
+            continue
+        try:
+            parse_select(text)
+        except SqlParseError:
+            continue
+        raw = source[t.start:t.end]
+        sel = re.search(r"(?i)\bSELECT\b", raw)
+        if not sel:
+            continue
+        injected = raw[:sel.end()] + " __self_test_probe," + raw[sel.end():]
+        return source[:t.start] + injected + source[t.end:], t.line
+    raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
+
+
+def _inject_serialized_key(source: str) -> tuple[str, int]:
+    tokens = tokenize(source)
+    for idx, t in enumerate(tokens):
+        if t.kind != "ident" or t.value != "Map":
+            continue
+        if [x.value for x in tokens[idx + 1:idx + 4]] != [":", ":", "from_iter"]:
+            continue
+        if idx + 4 >= len(tokens) or tokens[idx + 4].value != "(":
+            continue
+        open_paren = idx + 4
+        if open_paren + 1 < len(tokens) and tokens[open_paren + 1].value == "[":
+            pos = tokens[open_paren + 1].end
+            return source[:pos] + _INJECT_SERIALIZED_KEY + source[pos:], t.line
+    raise ScanError("自检注入失败：找不到 Map::from_iter([...])")
+
+
+def _check_tree(label: str, source: Path, snapshot: Path, crate: str,
+                tmpdir: Path, source_label: str,
+                injector=None) -> tuple[int, list[str]]:
+    """把源码复制到临时目录（可注入一处改动），再跑 --check。
+
+    source_label 固定传真实源码标签，避免临时路径污染快照元数据比对。
+    """
+    copy_root = tmpdir / label
+    if source.is_dir():
+        shutil.copytree(source, copy_root)
+        main_file = copy_root / "lib.rs"
+    else:
+        copy_root.mkdir()
+        main_file = copy_root / source.name
+        shutil.copy2(source, main_file)
+    if injector is not None:
+        # 拆分后 SQL/序列化不一定还在 lib.rs：依次尝试每个会被扫描的源码文件。
+        if source.is_dir():
+            candidates = sorted(copy_root.rglob("*.rs"))
+        else:
+            candidates = [main_file]
+        texts = {p: p.read_text(encoding="utf-8") for p in candidates}
+        if source.is_dir():
+            test_modules: set[str] = set()
+            for text in texts.values():
+                test_modules |= scan_scopes(tokenize(text)).external_test_modules
+            candidates = [
+                p for p in candidates if not _is_test_module_file(p, copy_root, test_modules)
+            ]
+        for candidate in candidates:
+            try:
+                injected, line = injector(texts[candidate])
+            except ScanError:
+                continue
+            candidate.write_text(injected, encoding="utf-8")
+            if line:
+                print(f"[self-test]   注入点 {candidate.name} 第 {line} 行附近")
+            break
+        else:
+            raise ScanError("自检注入失败：所有被扫描的源码文件都没有可注入的位置")
+    code, problems, _ = run_check(copy_root, snapshot, crate, source_label=source_label,
+                                 warn_unparsed=False)
+    return code, problems
+
+
+def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
+    if not snapshot.is_file():
+        print(f"[self-test] FAIL：快照不存在 {snapshot}，先跑 --write", file=sys.stderr)
+        return 1
+    import tempfile
+
+    source_label = _source_label(source)
+    with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
+        tmpdir = Path(tmp)
+        print("[self-test] 1/4 基线：未改动源码时 --check 必须为绿")
+        code, problems = _check_tree("baseline", source, snapshot, crate, tmpdir, source_label)
+        if code != 0:
+            print(f"[self-test] FAIL：基线不是绿（exit={code}），先跑 --write 更新快照")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print("[self-test]   GREEN: baseline --check exit=0")
+
+        print("[self-test] 2/4 注入一条 SELECT 列改动：--check 必须变红")
+        code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_select_column)
+        if code == 0:
+            print("[self-test] FAIL：注入 SELECT 列后 --check 仍然为绿")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}")
+        for p in problems[:3]:
+            print(f"  {p}")
+
+        print("[self-test] 3/4 注入一条序列化键改动：--check 必须变红")
+        code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_serialized_key)
+        if code == 0:
+            print("[self-test] FAIL：注入序列化键后 --check 仍然为绿")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}")
+        for p in problems[:3]:
+            print(f"  {p}")
+
+        print("[self-test] 4/4 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
+        code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
+                                     source_label,
+                                     lambda text: (text + _APPENDED_UNPARSABLE, 0))
+        if code == 0:
+            print("[self-test] FAIL：无法解析的 handler 没有让 --check 变红（静默跳过？）")
+            return 1
+        if not any("__self_test_unparsable_handler" in p for p in problems):
+            print("[self-test] FAIL：unparsed 清单里没有 __self_test_unparsable_handler")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
+
+    print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler 后都变红")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="字段清单快照：handler SELECT 列 vs 序列化键（--check 漂移即失败）"
+    )
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="与快照比对，漂移则 exit 1")
+    mode.add_argument("--write", action="store_true", help="更新快照")
+    mode.add_argument("--self-test", action="store_true", help="自检：注入改动后 --check 必须失败")
+    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE,
+                        help="Rust 源文件或源码目录（默认 crate 的 src 目录）")
+    parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT, help="快照 JSON")
+    parser.add_argument("--crate", default=DEFAULT_CRATE, help="crate 名（写入快照元数据）")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.write:
+            return run_write(args.source, args.snapshot, args.crate)
+        if args.self_test:
+            return run_self_test(args.source, args.snapshot, args.crate)
+        code, _, _ = run_check(args.source, args.snapshot, args.crate)
+        return code
+    except (OSError, ScanError, SqlParseError) as exc:
+        print(f"field-inventory: ERROR {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -110,6 +110,12 @@ oa4rust/backend/scripts/**
 !oa4rust/backend/scripts/fi002_column_scan.py
 !oa4rust/backend/scripts/pre_build.rs
 !oa4rust/backend/scripts/scan_row_get_column_mismatch.py
+# Later 轮（C3-T1 / C8-S1）新增门禁脚本：字段清单快照与迁移编号 lint 必须入库，
+# 否则干净克隆 / CI 上没有入口（与上面同类空转）。
+!oa4rust/backend/scripts/field_inventory_snapshot.py
+!oa4rust/backend/scripts/field_inventory.snapshot.json
+!oa4rust/backend/scripts/check_migration_order.py
+!oa4rust/backend/scripts/migration_allowlist.json
 
 # log
 *.log
