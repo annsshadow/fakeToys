@@ -71,7 +71,9 @@ export default defineConfig({
     dangerouslyIgnoreUnhandledErrors: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      // json 产物供覆盖率 ratchet 复核（coverage-final.json 由 .gitignore:35 排除，
+      // 只落本地不入库）。text/html 仍保留给 CI 摘要与人读报告。
+      reporter: ['text', 'html', 'json'],
       // 只统计服务层：组件层目前没有测试，纳入统计会得到一个虚低的全项目数字
       include: ['src/services/**/*.ts'],
       exclude: ['src/services/**/*.{test,spec}.ts'],

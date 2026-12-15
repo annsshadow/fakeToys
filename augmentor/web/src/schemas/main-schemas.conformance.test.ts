@@ -45,6 +45,7 @@ import * as fullSchemas from './full-schemas'
 import {
   analyzeResponseSchema,
   augmentProgressSchema,
+  noCheckpointProgressSchema,
   augmentReportResponseSchema,
   checkpointListResponseSchema,
   createVersionResponseSchema,
@@ -60,6 +61,7 @@ import {
   versionInfoSchema,
   versionListResponseSchema,
   visualizeResponseSchema,
+  zodErrorMessage,
 } from './main-schemas'
 
 /** `augmentor/`：本文件在 `augmentor/web/src/schemas/`，上三级就是项目根 */
@@ -482,4 +484,90 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       }
     })
   }
+})
+
+// ============ 纯逻辑运行时自证（services 外覆盖率补强）============
+
+/**
+ * 前段的 conformance 只做静态键集比对，下面两组补的是运行时行为：
+ *
+ * 1. `zodErrorMessage` 是用户直接看到的契约错误提示（拼字段路径 + 错误码），
+ *    此前没有任何测试覆盖——格式被改坏 CI 不会红。纯函数、零挂载、零 flake。
+ * 2. `augmentProgressSchema` 两形态互斥（注释声明的「非空断言」：`{}` 两形都不匹配）
+ *    从未在运行时验证。这里真跑 `safeParse`，让「字段全没了也判绿」当场红。
+ *
+ * 合并进本文件而非新建测试文件：后端 `test_api_endpoint_consumption_l224.py`
+ * 把前端测试替身数钉死为 31，新增文件会碰那条无关的护栏。
+ */
+describe('zodErrorMessage：契约错误的中文提示', () => {
+  it('嵌套路径用点号拼出字段位置，带上错误码', () => {
+    const schema = z.object({ data: z.object({ items: z.array(z.string()) }) })
+    const parsed = schema.safeParse({ data: { items: 'oops' } })
+    expect(parsed.success).toBe(false)
+    if (parsed.success) return
+
+    const msg = zodErrorMessage('DataPageResponse', parsed.error.issues)
+    expect(msg).toContain('DataPageResponse')
+    expect(msg).toContain('data.items')
+    expect(msg).toContain('invalid_type')
+    expect(msg).toContain('不符合契约')
+    expect(msg).toContain('请检查前后端版本是否一致')
+  })
+
+  it('根级错误（无字段路径）落到 (root)，不拼出空字段名', () => {
+    const parsed = z.string().safeParse(123)
+    expect(parsed.success).toBe(false)
+    if (parsed.success) return
+
+    const msg = zodErrorMessage('HealthResponse', parsed.error.issues)
+    expect(msg).toContain('字段「(root)」')
+    expect(msg).not.toContain('字段「」')
+  })
+
+  it('缺失字段报出字段名；空 issues 兜底为 (root)/unknown 不抛', () => {
+    const parsed = z.object({ task_id: z.string() }).safeParse({})
+    expect(parsed.success).toBe(false)
+    if (parsed.success) return
+    expect(zodErrorMessage('StartAugmentResponse', parsed.error.issues)).toContain('task_id')
+
+    // 防御边界：函数签名收 readonly 数组，空数组是合法入参，不应抛异常。
+    expect(zodErrorMessage('AnyResponse', [])).toContain('(root)')
+    expect(zodErrorMessage('AnyResponse', [])).toContain('unknown')
+  })
+})
+
+describe('augmentProgressSchema：两形态互斥的运行时守卫', () => {
+  it('空态只带 status 一键时通过', () => {
+    expect(noCheckpointProgressSchema.safeParse({ status: 'idle' }).success).toBe(true)
+    expect(augmentProgressSchema.safeParse({ status: 'idle' }).success).toBe(true)
+  })
+
+  it('任务态必需字段齐全时通过，avg_quality_score 可有可无', () => {
+    const base = {
+      task_id: 'task-1',
+      total_items: 10,
+      processed_items: 5,
+      failed_items: 0,
+      progress: 0.5,
+      progress_percent: '50%',
+      elapsed_time: '1s',
+      remaining_time: '1s',
+      start_time: '2026-01-01T00:00:00',
+      last_update: '2026-01-01T00:00:01',
+    }
+    expect(augmentProgressSchema.safeParse(base).success).toBe(true)
+    expect(augmentProgressSchema.safeParse({ ...base, avg_quality_score: 0.87 }).success).toBe(
+      true,
+    )
+  })
+
+  it('空对象两形都不匹配（注释声明的非空断言，必须真跑而非静态比对）', () => {
+    expect(noCheckpointProgressSchema.safeParse({}).success).toBe(false)
+    expect(augmentProgressSchema.safeParse({}).success).toBe(false)
+  })
+
+  it('任务态缺关键字段时不能被空态分支兜底判绿', () => {
+    const partial = { task_id: 'task-1', total_items: 10 }
+    expect(augmentProgressSchema.safeParse(partial).success).toBe(false)
+  })
 })
