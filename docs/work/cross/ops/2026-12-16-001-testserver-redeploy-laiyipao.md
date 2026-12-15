@@ -37,6 +37,12 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o lyp
 - 冒烟：`systemctl is-active laiyipao` = active；直连 `127.0.0.1:9020/healthz` = 200、`/readyz` = 200；远端二进制 md5 与上传一致。
 - nginx 路由配置未变，本轮未重复做 Host 探测式冒烟。
 
+## 3.1 部署后回归（同日）
+
+`TEST_DATABASE_URL` 指向已迁移 + 已 seed 的 `laiyipao` 库，`go test ./... -count=1 -timeout 30m`：
+**17 个包全 ok，exit 0**（httpapi 402.5s、service 618.0s、store 138.3s、seeder 27.5s、domain 9.2s）。
+另核对 `git log bf4ba2e90..HEAD -- laiyipao/server` 为空、工作树干净：线上二进制与当前 Go 源码一致。
+
 ## 4. 回滚
 
 ```
