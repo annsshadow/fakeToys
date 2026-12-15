@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/laiyipao/server/internal/domain"
 )
 
@@ -74,16 +75,15 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 	}
 	defer tx.Rollback(ctx)
 
-	inserted := 0
+	// 每条事件两条语句（明细 + 日汇总）。用 pgx.Batch 按原顺序一次发出：
+	// 服务端仍逐条执行，日汇总里的 DAU EXISTS 看到的恰好是「此前已执行」
+	// 的那些行，语义与逐条执行完全一致，而往返次数从 2N 降到 1。
+	batch := &pgx.Batch{}
 	for _, r := range rows {
-		tag, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO client_events (event_id, user_id, event, props, occurred_at)
 			VALUES ($1, $2, $3, $4::jsonb, $5)
 			ON CONFLICT (event_id) DO NOTHING`, r.id, userID, r.ev, string(r.props), r.ts)
-		if err != nil {
-			return 0, err
-		}
-		inserted += int(tag.RowsAffected())
 
 		// day/event/page/level 维度汇总；user_bucket 留空（后续留存分析再分桶）。
 		// day 用 domain.TelemetryDay 归一到 Asia/Shanghai，与 SQL 侧
@@ -92,7 +92,7 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 		// dau_count 只在该用户当天、同维度下**首次**出现时 +1。
 		// 排除刚插入的这条 event_id（否则永远命中自己），并按 page/level
 		// 维度对齐——每行的 DAU 是该维度下的去重人数。
-		_, err = tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO client_events_daily (day, event, page, level_id, user_bucket, event_count, dau_count)
 			VALUES ($1::date, $2, $3, $4, '', 1, 1)
 			ON CONFLICT (day, event, page, level_id, user_bucket) DO UPDATE SET
@@ -107,9 +107,23 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 			        AND ($3 = '' OR ce.props->>'page' = $3)
 			        AND ($4 = '' OR ce.props->>'level_id' = $4)
 			    ) THEN 0 ELSE 1 END)`, day, r.ev, r.page, r.level, userID, r.id)
+	}
+	br := tx.SendBatch(ctx, batch)
+	inserted := 0
+	for range rows {
+		tag, err := br.Exec()
 		if err != nil {
+			br.Close()
 			return 0, err
 		}
+		inserted += int(tag.RowsAffected())
+		if _, err := br.Exec(); err != nil {
+			br.Close()
+			return 0, err
+		}
+	}
+	if err := br.Close(); err != nil {
+		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err
