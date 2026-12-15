@@ -249,3 +249,68 @@ func goStringLiterals(src string) []string {
 	}
 	return out
 }
+
+// ---------- 导出出口（C18-S1） ----------
+//
+// 上面是进程内判据；cmd/alertcheck 这类离线工具在别的包里，必须经由导出
+// 类型复用同一套阈值与状态机。绝不在 CLI 里复制阈值：复制一次就会漂移一次。
+// 导出层只做映射，不改变任何评估语义。
+
+// BaselineState 是告警状态的导出字符串形式（与内部 alertState 一一对应）。
+type BaselineState string
+
+const (
+	// BaselineOK 表示该维度有样本且在预算内。
+	BaselineOK BaselineState = "ok"
+	// BaselineBreach 表示该维度有样本且超预算。
+	BaselineBreach BaselineState = "breach"
+	// BaselineInsufficientData 表示该维度没有样本，健康度未知（绝不降级为 ok）。
+	BaselineInsufficientData BaselineState = "insufficient_data"
+)
+
+// BaselineSample 是离线评估的输入样本。nil 指针 = 该维度没有采集到样本，
+// 对应结果必为 insufficient_data；调用方不得为了"跑通"补零。
+type BaselineSample struct {
+	RunP95Ms    *int64
+	FailureRate *float64
+	HTTP5xxRate *float64
+	PoolBusyPct *float64
+	// SettleTotal / SettleSlow 必须同时给；只给一半视为没有结算样本。
+	// Total 为 0 时同样按缺样本处理（没有结算发生，慢结算率无定义）。
+	SettleTotal *int64
+	SettleSlow  *int64
+}
+
+// BaselineAlertResult 是单个维度的评估结果（JSON 友好，供 CLI 打印）。
+type BaselineAlertResult struct {
+	Name     string        `json:"name"`
+	State    BaselineState `json:"state"`
+	Observed string        `json:"observed,omitempty"`
+	Budget   string        `json:"budget"`
+}
+
+// EvaluateBaselineAlerts 是 evaluateBaselineAlerts 的导出出口，供离线工具
+// 复用同一套判据与阈值。缺样本（nil）原样传入，由判据给出 insufficient_data。
+func EvaluateBaselineAlerts(s BaselineSample) []BaselineAlertResult {
+	in := baselineInput{
+		RunP95Ms:    s.RunP95Ms,
+		FailureRate: s.FailureRate,
+		HTTP5xxRate: s.HTTP5xxRate,
+		PoolBusyPct: s.PoolBusyPct,
+	}
+	if s.SettleTotal != nil && s.SettleSlow != nil && *s.SettleTotal > 0 {
+		in.SettleStats = service.SettleStats{Total: *s.SettleTotal, Slow: *s.SettleSlow}
+		in.SettleOK = true
+	}
+	raw := evaluateBaselineAlerts(in)
+	out := make([]BaselineAlertResult, 0, len(raw))
+	for _, a := range raw {
+		out = append(out, BaselineAlertResult{
+			Name:     a.Name,
+			State:    BaselineState(a.State),
+			Observed: a.Observed,
+			Budget:   a.Budget,
+		})
+	}
+	return out
+}

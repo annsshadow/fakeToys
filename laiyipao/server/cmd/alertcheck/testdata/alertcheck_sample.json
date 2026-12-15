@@ -1,0 +1,7 @@
+{
+  "run_p95_ms": 180,
+  "failure_rate": 0.012,
+  "http_5xx_rate": 0.002,
+  "db_pool_busy": 0.42,
+  "settle": { "total": 320, "slow": 4 }
+}
