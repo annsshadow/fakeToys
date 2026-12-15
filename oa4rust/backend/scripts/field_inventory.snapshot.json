@@ -21,6 +21,7 @@
     "doc.rs",
     "documentversion.rs",
     "draft.rs",
+    "dto/attachment.rs",
     "dto/mod.rs",
     "dto/read.rs",
     "dto/task.rs",
@@ -1247,7 +1248,24 @@
       "unused_columns": []
     },
     "attachment_id_mockdeletetoget": {
-      "row_columns": [],
+      "row_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xapplication",
         "xcompleted",
@@ -1270,26 +1288,26 @@
       "select_tables": [
         "pp_c_attachment"
       ],
-      "serialized_keys": [],
+      "serialized_keys": [
+        "application",
+        "completed",
+        "createTime",
+        "extension",
+        "id",
+        "job",
+        "lastUpdatePerson",
+        "length",
+        "name",
+        "person",
+        "process",
+        "site",
+        "type",
+        "updateTime",
+        "work",
+        "workCompleted"
+      ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xcompleted",
-        "xcreateTime",
-        "xextension",
-        "xid",
-        "xjob",
-        "xlastUpdatePerson",
-        "xlength",
-        "xname",
-        "xperson",
-        "xprocess",
-        "xsite",
-        "xtype",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "attachment_u2_delete_by_work": {
       "row_columns": [],
@@ -24111,13 +24129,13 @@
   "summary": {
     "handlers": 564,
     "handlers_with_select": 519,
-    "handlers_with_serialized_keys": 529,
+    "handlers_with_serialized_keys": 530,
     "handlers_with_unbacked_keys": 44,
     "selects": 541,
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5351
+    "unused_columns": 5335
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

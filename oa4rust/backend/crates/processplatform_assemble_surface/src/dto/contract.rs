@@ -200,3 +200,114 @@ pub(crate) fn assert_fields_match_aliases(fields: &[String], aliases: &[String],
         "DTO 字段数与 SELECT 别名数不一致：{fields_sorted:?} vs {keys:?}"
     );
 }
+
+/// 取出源码里所有成对双引号之间的内容（不处理转义，本文件的常量都是普通列名）。
+fn quoted_literals(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = src;
+    while let Some(i) = rest.find('"') {
+        rest = &rest[i + 1..];
+        match rest.find('"') {
+            Some(j) => {
+                out.push(rest[..j].to_string());
+                rest = &rest[j + 1..];
+            }
+            None => break,
+        }
+    }
+    out
+}
+
+/// 附件行 DTO：`u2_att_json` 的 JSON 键、`from_row` 的列、`U2_ATT_COLS` 三者互相对齐。
+///
+/// 附件族 8 个端点共用同一行形状，任何一侧漂移都会让前端静默 undefined 或读错列。
+#[test]
+fn dto_contract_attachment() {
+    use crate::dto::attachment::AttachmentRow;
+
+    let support = include_str!("../u2_support.rs");
+    let start = support
+        .find("pub(crate) fn u2_att_json(")
+        .expect("找不到 u2_att_json");
+    let rest = &support[start..];
+    let end = rest
+        .find("\npub(crate) async fn")
+        .expect("找不到 u2_att_json 的结束位置");
+    let body = &rest[..end];
+
+    // legacy 构造器的键：只认紧跟着 `.to_string()` 的字符串字面量
+    // （`row.get::<_, Option<i64>>("xlength")` 这类列名不是 JSON 键）。
+    let mut legacy_keys = Vec::new();
+    let mut idx = 0;
+    while let Some(i) = body[idx..].find("\".to_string()") {
+        let at = idx + i;
+        let open = body[..at].rfind('"').expect("键字面量必须有开引号");
+        legacy_keys.push(body[open + 1..at].to_string());
+        idx = at + "\".to_string()".len();
+    }
+    legacy_keys.sort();
+    legacy_keys.dedup();
+
+    let mut dto_keys = serialized_keys(&AttachmentRow::default());
+    dto_keys.sort();
+    assert_eq!(
+        legacy_keys, dto_keys,
+        "u2_att_json 的键必须与 AttachmentRow 的 serde 键完全一致"
+    );
+    for k in [
+        "type",
+        "workCompleted",
+        "lastUpdatePerson",
+        "createTime",
+        "updateTime",
+    ] {
+        assert!(
+            dto_keys.contains(&k.to_string()),
+            "缺少 legacy 驼峰键 {k:?}"
+        );
+    }
+
+    // from_row 读的列必须在 U2_ATT_COLS 里（否则运行时 row.get 直接 panic）。
+    let cols_start = support
+        .find("pub(crate) const U2_ATT_COLS")
+        .expect("找不到 U2_ATT_COLS");
+    let cols_end = support[cols_start..]
+        .find(';')
+        .expect("U2_ATT_COLS 必须以分号结束")
+        + cols_start;
+    let mut cols = quoted_literals(&support[cols_start..cols_end]);
+    cols.sort();
+    cols.dedup();
+
+    let dto_src = include_str!("attachment.rs");
+    let mut from_cols: Vec<String> =
+        quoted_literals(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
+    from_cols.sort();
+    from_cols.dedup();
+    assert_eq!(
+        from_cols, cols,
+        "from_row 读的列必须与 U2_ATT_COLS 完全一致"
+    );
+
+    // 可空列：legacy 是 null（不是空串），DTO 必须保持。
+    let v = serde_json::to_value(AttachmentRow::default()).expect("DTO 必须可序列化");
+    for (k, val) in v.as_object().expect("必须是对象") {
+        assert_eq!(
+            val,
+            &serde_json::json!(null),
+            "字段 {k:?} 的 NULL 语义不是 null（legacy u2_s 要求 null，不得为空串）"
+        );
+    }
+
+    // 非空值：长度是数字、布尔是布尔，不被字符串化。
+    let sample = AttachmentRow {
+        id: Some("a".to_string()),
+        length: Some(3),
+        completed: Some(true),
+        ..AttachmentRow::default()
+    };
+    let sv = serde_json::to_value(sample).expect("DTO 必须可序列化");
+    assert_eq!(sv["id"], serde_json::json!("a"));
+    assert_eq!(sv["length"], serde_json::json!(3));
+    assert_eq!(sv["completed"], serde_json::json!(true));
+}

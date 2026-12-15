@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::attachment::AttachmentRow;
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_job_job(
@@ -75,10 +76,10 @@ pub async fn attachment_u2_id_available(
 pub async fn attachment_u2_get_by_work(
     pool: Extension<Pool>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     let row = u2_att_get_with_check(&pool, &id, "xwork", &work).await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(u2_att_json(&row)))),
+        Some(row) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&row)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }
@@ -147,10 +148,10 @@ pub async fn attachment_u2_text_by_work(
 pub async fn attachment_u2_get_by_workcompleted(
     pool: Extension<Pool>,
     axum::extract::Path((id, work_completed)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     let row = u2_att_get_with_check(&pool, &id, r#""xworkCompleted""#, &work_completed).await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(u2_att_json(&row)))),
+        Some(row) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&row)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }
@@ -159,7 +160,7 @@ pub async fn attachment_u2_get_by_workcompleted(
 pub async fn attachment_id_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
     axum::extract::Path((id, flag)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     // 归属门禁：附件必须属于给定 work 或 workcompleted
     let row = u2_att_get_with_check(&pool, &id, "xwork", &flag).await?;
     let row = match row {
@@ -167,7 +168,7 @@ pub async fn attachment_id_workorworkcompleted_workOrWorkCompleted(
         None => u2_att_get_with_check(&pool, &id, r#""xworkCompleted""#, &flag).await?,
     };
     match row {
-        Some(r) => Ok(Json(ActionResult::success(u2_att_json(&r)))),
+        Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }
@@ -176,7 +177,7 @@ pub async fn attachment_id_workorworkcompleted_workOrWorkCompleted(
 pub async fn attachment_id_mockdeletetoget(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -189,7 +190,7 @@ pub async fn attachment_id_mockdeletetoget(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
-        Some(r) => Ok(Json(ActionResult::success(u2_att_json(&r)))),
+        Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }
@@ -1232,11 +1233,11 @@ pub async fn attachment_u2b_delete_by_workcompleted(
 pub async fn attachment_u2b_get_by_work_mockdeletetoget(
     pool: Extension<Pool>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     // GET 化的 DELETE 预览：返回将被删除的对象元数据（与 sibling mockdeletetoget 一致）
     let row = u2_att_get_with_check(&pool, &id, "xwork", &work).await?;
     match row {
-        Some(r) => Ok(Json(ActionResult::success(u2_att_json(&r)))),
+        Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }
@@ -1245,10 +1246,10 @@ pub async fn attachment_u2b_get_by_work_mockdeletetoget(
 pub async fn attachment_u2b_get_by_wc_mockdeletetoget(
     pool: Extension<Pool>,
     axum::extract::Path((id, wc)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     let row = u2_att_get_with_check(&pool, &id, r#""xworkCompleted""#, &wc).await?;
     match row {
-        Some(r) => Ok(Json(ActionResult::success(u2_att_json(&r)))),
+        Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
 }

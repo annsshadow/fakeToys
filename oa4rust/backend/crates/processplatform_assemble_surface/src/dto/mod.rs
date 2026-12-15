@@ -8,6 +8,7 @@
 //! `dto_contract`）逐字段断言结构体字段 == SELECT 别名，防止字段名或可空性
 //! 漂移导致前端静默 undefined。
 
+pub(crate) mod attachment;
 pub(crate) mod read;
 pub(crate) mod task;
 pub(crate) mod taskcompleted;
