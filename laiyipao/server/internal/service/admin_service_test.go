@@ -576,10 +576,25 @@ func (ts *testService) countFlowsByReason(t *testing.T, ctx context.Context, uid
 }
 
 func TestAdminListBattles(t *testing.T) {
-	ts := openTestService(t)
+	// R662：本用例直接改写 level_waves，必须用一次性 scratch 库，
+	// 不能污染同包共用的库。
+	ts := openScratchService(t)
 	ctx := context.Background()
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
+
+	// R662：总怪数取表权威，与玩家实际打的关卡同源。
+	// 把第 1 关改成一波 7 只：旧码按生成器算（远大于 7）→ RED。
+	const tableTotal = 7
+	if _, err := ts.db.Pool.Exec(ctx,
+		`DELETE FROM level_waves WHERE level_id = 1 AND wave_index <> 1`); err != nil {
+		t.Fatalf("删多余波次失败：%v", err)
+	}
+	if _, err := ts.db.Pool.Exec(ctx,
+		`UPDATE level_waves SET spawns = '[{"enemy_id":1,"count":7,"interval":1000,"delay":0}]'::jsonb
+		 WHERE level_id = 1 AND wave_index = 1`); err != nil {
+		t.Fatalf("改波次失败：%v", err)
+	}
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
@@ -594,27 +609,19 @@ func TestAdminListBattles(t *testing.T) {
 	if err != nil || total < 1 {
 		t.Fatalf("按用户+关卡过滤应命中：%d, %v", total, err)
 	}
-	// 第 123 轮：total_enemies 必须填上（生成器权威值），后台「守恒」列靠它做伪造判定
+	// 第 123 轮立：total_enemies 必须填上，后台「守恒」列靠它做伪造判定。
+	// R662：它必须与玩家实际打的那份关卡同源（表权威），不再按生成器算。
 	list, _, err := ts.AdminListBattles(ctx, uid, 1, 10, false, 0, nil, nil, "")
 	if err != nil {
 		t.Fatalf("读战报失败：%v", err)
-	}
-	wantTotal := 0
-	for _, w := range domain.GenerateLevel(1).Waves {
-		for _, sp := range w.Spawns {
-			wantTotal += sp.Count
-		}
-	}
-	if wantTotal <= 0 {
-		t.Fatalf("第 1 关生成器无怪，测试前提不成立")
 	}
 	for _, b := range list {
 		if b.LevelID != 1 {
 			continue
 		}
-		if b.TotalEnemies != wantTotal {
-			t.Errorf("第 1 关战报 total_enemies 应为生成器值 %d，实际 %d（修前恒 0，守恒列形同虚设）",
-				wantTotal, b.TotalEnemies)
+		if b.TotalEnemies != tableTotal {
+			t.Errorf("第 1 关战报 total_enemies 应为表权威值 %d，实际 %d（旧码按生成器算，运营改表后守恒列会误判伪造）",
+				tableTotal, b.TotalEnemies)
 		}
 	}
 	// 非匹配过滤 → 0

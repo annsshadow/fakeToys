@@ -1118,6 +1118,24 @@ type AdminBattleView struct {
 // cursor（R77）：与 AdminListUsers 同一 keyset 机制（id DESC，游标=上一页
 // 末行 id）。深页实测 offset=500k 的 556ms → cursor ~1ms。offset 保留兼容。
 // ⚠️ cursor 用 variadic（与 `audit ...AdminAuditCtx` 同模式）：不传即 0。
+// battleTotalEnemies 返回某关的怪总数，与玩家实际打的那一份同源（表权威）。
+//
+// 读库失败或该关没有波次行时退回生成器：后台列表/导出是排障面，
+// 不该因为一关的坏数据整页失败；退回值仍是确定性的，且不是静默的 0。
+func (s *Service) battleTotalEnemies(ctx context.Context, levelID int) int {
+	gl, err := s.PlayerLevel(ctx, levelID)
+	if err != nil || len(gl.Waves) == 0 {
+		gl = domain.CachedLevel(levelID)
+	}
+	n := 0
+	for _, w := range gl.Waves {
+		for _, sp := range w.Spawns {
+			n += sp.Count
+		}
+	}
+	return n
+}
+
 func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID int, limit int, onlyMismatched bool, offset int, dateFrom, dateTo *time.Time, result string, cursorArg ...int64) ([]AdminBattleView, int64, error) {
 	limit = clampLimit(limit, 50, 200)
 	// ⚠️ 2026-10-21（二轮审计 P2）：负 offset 必须夹到 0。
@@ -1255,19 +1273,16 @@ func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID in
 	}
 	defer rows.Close()
 	var out []AdminBattleView
-	// 第 123 轮：本关总怪数取自**生成器**（确定性、与 level_waves 同源）。
-	// 按 level_id 缓存，避免同一关反复 GenerateLevel。
+	// 第 123 轮立、R662 收口：本关总怪数必须与玩家实际打的那一份同源。
+	// D1 表权威之后，玩家侧的关卡来自 levels / level_waves，后台却仍按生成器
+	// 算，运营改表后「守恒」列（kills+leaked 对比 total）就会把诚实战报判成伪造。
+	// 按 level_id 缓存，避免同一关反复读。
 	totalCache := map[int]int{}
 	totalEnemies := func(levelID int) int {
 		if n, ok := totalCache[levelID]; ok {
 			return n
 		}
-		n := 0
-		for _, w := range domain.CachedLevel(levelID).Waves {
-			for _, sp := range w.Spawns {
-				n += sp.Count
-			}
-		}
+		n := s.battleTotalEnemies(ctx, levelID)
 		totalCache[levelID] = n
 		return n
 	}
@@ -1401,18 +1416,13 @@ func (s *Service) AdminExportBattles(ctx context.Context, userID int64, levelID 
 		return nil, fmt.Errorf("write csv header: %w", err)
 	}
 
-	// 与列表同源：本关总怪数取自生成器（确定性），按 level_id 缓存。
+	// 与列表同源：本关总怪数取自表权威（见 battleTotalEnemies），按 level_id 缓存。
 	totalCache := map[int]int{}
 	totalEnemies := func(levelID int) int {
 		if n, ok := totalCache[levelID]; ok {
 			return n
 		}
-		n := 0
-		for _, wave := range domain.CachedLevel(levelID).Waves {
-			for _, sp := range wave.Spawns {
-				n += sp.Count
-			}
-		}
+		n := s.battleTotalEnemies(ctx, levelID)
 		totalCache[levelID] = n
 		return n
 	}
