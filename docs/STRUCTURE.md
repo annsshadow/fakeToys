@@ -48,11 +48,10 @@ laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，�
 - laiyipao 逐轮审计排除规则：`projects/laiyipao` mount 的 `files` 列表里否定 glob 必须放在最前，才能短路包含规则。
 - 仓库根目录的 `README.md`、`AGENTS.md` 保持在根，不进入 `docs/`。
 
-## work/ 保留策略（C26 / D4 方案 a）
+## work/ 保留策略（C26 / 2026-12-15 用户授权更新）
 
-- **接受现状**：`docs/work/` 现存约 250 MB、2169 张被 git 跟踪的历史截图不删除；
-  `git filter-repo` 重写历史已终裁 **NO-GO**（见 `work/cross/ops/2026-12-15-002-d4b-history-rewrite-verdict.md`）。
-  任何删除历史截图 / 一刀切清理 / 全量迁 LFS 都需用户同意，不在自主范围。
+- **用户全权授权后的当前事实**：站在 2026-12-15 11:28 的用户明确授权（`本机有docker你可以测试db，执行 C26 的破坏性清理全都做吧，最后推送`）下，执行范围已扩大；本节以下各条以最新授权与对应提交为准，旧的「接受现状 / NO-GO」是授权前的历史裁决，见 `work/cross/ops/2026-12-15-002-d4b-history-rewrite-verdict.md`。
+- **历史重写仍单独评估**：`git filter-repo` 重写 7323 提交/21 tag 会造成所有协作者 clone 失效；即便在授权下也必须先全量 bundle 备份、临时副本 dry-run，再决定是否动主仓库；其结论以独立 ops 文档为准。
 - **未来不新增截图**：`.gitignore` 已忽略 `docs/work/**/screenshots/` 与
   `*.png / *.jpg / *.jpeg / *.gif / *.webp`（见 `.gitignore` 对应行）；新轮次报告只提交
   `.md`，截图外置（对象存储 / 工单附件）或在报告里写清外置位置，必要时压缩后再外置。

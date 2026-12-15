@@ -1,3 +1,0 @@
-# 文档站构建依赖（CI 与本地一致，版本钉死）
-mkdocs==1.6.1
-mkdocs-material==9.8.2
