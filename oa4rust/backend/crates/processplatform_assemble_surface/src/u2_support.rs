@@ -32,11 +32,12 @@ pub(crate) async fn u2_gate_by_sql(
 
 pub(crate) async fn u2_check_owner(
     pool: &Pool,
-    table: &str,
-    owner_col: &str,
+    table: &'static str,
+    owner_col: &'static str,
     id: &str,
     person_unique: &str,
 ) -> Result<U2Gate, AppError> {
+    // 表名与列名会拼进 SQL：类型上钉成 &'static str，只允许内部字面量调用点。
     let sql = format!("SELECT {} FROM {} WHERE id = $1", owner_col, table);
     u2_gate_by_sql(pool, &sql, id, person_unique).await
 }
@@ -1074,9 +1075,9 @@ pub(crate) async fn u2_snap_manage_cursor(
 
 pub(crate) async fn u2_attr_group_counts(
     pool: &Pool,
-    table: &str,
-    value_col: &str,
-    name_col: &str,
+    table: &'static str,
+    value_col: &'static str,
+    name_col: &'static str,
     person_scope: Option<&str>,
 ) -> Result<Vec<Value>, AppError> {
     let scope_clause = if person_scope.is_some() {
@@ -1113,8 +1114,8 @@ pub(crate) async fn u2_attr_group_counts(
 
 pub(crate) async fn u2_attr_month_counts(
     pool: &Pool,
-    table: &str,
-    col: &str,
+    table: &'static str,
+    col: &'static str,
     person_scope: Option<&str>,
 ) -> Result<Vec<Value>, AppError> {
     let scope_clause = if person_scope.is_some() {
@@ -1149,9 +1150,9 @@ pub(crate) async fn u2_attr_month_counts(
 /// 返回 map 键即 Wo 字段名；列不存在的组按"空列表"语义返回 []。
 pub(crate) async fn u2_build_attribute_wo(
     pool: &Pool,
-    table: &str,
-    groups: &[(&str, &str, &str)], // (label, value_col, name_col)
-    months: &[(&str, &str)],       // (label, month_col)
+    table: &'static str,
+    groups: &[(&str, &'static str, &'static str)], // (label, value_col, name_col)
+    months: &[(&str, &'static str)],               // (label, month_col)
     person_scope: Option<&str>,
 ) -> Result<Value, AppError> {
     let mut wo = serde_json::Map::new();

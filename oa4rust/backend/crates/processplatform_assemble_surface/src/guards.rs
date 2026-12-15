@@ -199,12 +199,13 @@ pub(crate) async fn u4_resolve_work_for_job<C: deadpool_postgres::GenericClient>
 /// table/列名均为代码内常量（非用户输入），故 format! 拼接无注入风险。
 pub(crate) async fn filter_attr_options(
     client: &deadpool_postgres::Client,
-    table: &str,
-    value_col: &str,
-    name_col: &str,
+    table: &'static str,
+    value_col: &'static str,
+    name_col: &'static str,
 ) -> Result<Value, AppError> {
     // 列名统一在此以 PostgreSQL 标识符引用包裹（camelCase 列如 xprocessName 必须加引号，
     // 否则被折叠为小写导致「列不存在」→ 500）。调用点传裸列名即可，不再手写转义引号字面量。
+    // 表名/列名都会拼进 SQL，类型上钉成 &'static str：只允许内部字面量调用点。
     let value_ident = format!("\"{value_col}\"");
     let name_ident = format!("\"{name_col}\"");
     let sql = format!(

@@ -7,10 +7,11 @@ pub(crate) async fn doc_to_word_for_job(
     pool: &Pool,
     person: &str,
     work_id: &str,
-    work_table: &str,
+    work_table: &'static str,
     body: Value,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // work_table 仅由两个调用点的字面量决定（"pp_c_work"/"pp_c_workcompleted"）
+    // work_table 仅由两个调用点的字面量决定（"pp_c_work"/"pp_c_workcompleted"）：
+    // 类型上钉成 &'static str，表名要拼进 SQL，绝不能来自请求数据。
     let content = body
         .get("content")
         .and_then(|v| v.as_str())
