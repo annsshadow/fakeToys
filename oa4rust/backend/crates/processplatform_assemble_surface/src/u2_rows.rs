@@ -27,30 +27,6 @@ pub(crate) fn u2_read_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> 
     ]))
 }
 
-// R63 T-03：read_id 单条 GET 与 PP_C_READ 列表同源 17 列，共享按名映射，保留原三字段兼容；无 status/source 真列禁伪造。
-#[rustfmt::skip]
-pub(crate) fn u2_read_id_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
-        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
-        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
-        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
-        ("read".to_string(), Value::String(row.get::<_, Option<String>>("xread").unwrap_or_default())),
-        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
-        ("application".to_string(), Value::String(row.get::<_, Option<String>>("xapplication").unwrap_or_default())),
-        ("applicationName".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationName").unwrap_or_default())),
-        ("applicationAlias".to_string(), Value::String(row.get::<_, Option<String>>("xapplicationAlias").unwrap_or_default())),
-        ("process".to_string(), Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default())),
-        ("processName".to_string(), Value::String(row.get::<_, Option<String>>("xprocessName").unwrap_or_default())),
-        ("serial".to_string(), Value::String(row.get::<_, Option<String>>("xserial").unwrap_or_default())),
-        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
-        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
-        ("unit".to_string(), Value::String(row.get::<_, Option<String>>("xunit").unwrap_or_default())),
-        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
-        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
-    ]))
-}
-
 #[rustfmt::skip]
 pub(crate) fn u2_task_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
     // R47 T-02：字段来自 B-3/B-4 真实 SELECT 的 23 列；无 status/source 真列，禁止伪造。

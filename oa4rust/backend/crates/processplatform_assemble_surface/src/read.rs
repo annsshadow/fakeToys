@@ -1518,7 +1518,7 @@ pub async fn read_workcompleted_workCompletedId(
 pub async fn read_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<ReadListRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -1530,7 +1530,7 @@ pub async fn read_id(
 
     match row {
         Some(row) => {
-            let data = u2_read_id_row(&row);
+            let data = ReadListRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("read not found"))),

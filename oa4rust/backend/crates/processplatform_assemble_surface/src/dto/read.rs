@@ -114,4 +114,16 @@ mod dto_contract_tests {
         // NULL 列 → ""（不是 null）：把任一字段改回 Option<String> 时本测试变红。
         assert_legacy_null_semantics::<ReadListRow>("ReadListRow");
     }
+
+    #[test]
+    fn dto_contract_read_id_row_fields_match_select() {
+        let src = include_str!("../read.rs");
+        let aliases = select_aliases(
+            function_body(src, "read_id"),
+            "SELECT ",
+            " FROM PP_C_READ WHERE xid = $1",
+        );
+        let fields = serialized_keys(&ReadListRow::default());
+        assert_fields_match_aliases(&fields, &aliases, &[]);
+    }
 }

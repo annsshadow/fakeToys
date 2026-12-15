@@ -255,35 +255,28 @@ mod u2_tests {
 
     #[test]
     fn u2_snap_row_mapper_maps_all_columns_to_camel_case() {
-        // 鐩存帴楠岃瘉 mapper 鐨勫瓧娈靛懡鍚嶅绾︼細閫氳繃鏋勯€?JSON 鏂█杈撳嚭閿泦鍚?
-        // 锛圧ow 鏃犳硶鑴辩 PG 杩炴帴鏋勯€狅紝姝ゅ閿佸畾 mapper 杈撳嚭閿笌 WO 瀵归綈锛?
-        let keys = [
-            "id",
-            "title",
-            "job",
-            "work",
-            "workCompleted",
-            "type",
-            "person",
-            "identity",
-            "unit",
-            "application",
-            "applicationName",
-            "process",
-            "processName",
-            "creatorPerson",
-            "activity",
-            "activityName",
-            "createTime",
-            "updateTime",
-        ];
-        let sample: serde_json::Value = serde_json::from_str(
-            r#"{"id":"s1","title":"t","job":"j","work":"w","workCompleted":null,"type":"snap","person":"p","identity":"i","unit":"u","application":"a","applicationName":"an","process":"pr","processName":"prn","creatorPerson":"cp","activity":"ac","activityName":"acn","createTime":"2026-08-22 10:00:00","updateTime":"2026-08-22 10:00:00"}"#,
-        )
-        .unwrap();
-        for k in keys {
-            assert!(sample.get(k).is_some(), "snap mapper missing key: {}", k);
-        }
+        // 真契约：SnapRow 的 serde 键必须与 U2_SNAP_COLS 的列一一对应。
+        // 旧测试只对一条手写 JSON 样例断言键存在，与 mapper 无关，永远不会红。
+        use crate::dto::contract::{legacy_key, serialized_keys};
+        use crate::dto::snap::SnapRow;
+        use crate::snap::U2_SNAP_COLS;
+
+        let mut fields = serialized_keys(&SnapRow::default());
+        fields.sort();
+
+        let mut expected: Vec<String> = U2_SNAP_COLS
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .map(legacy_key)
+            .collect();
+        expected.sort();
+
+        assert_eq!(
+            fields, expected,
+            "SnapRow 的 serde 键必须与 U2_SNAP_COLS 一一对应（改名或漏字段都会红）"
+        );
+        assert_eq!(fields.len(), 18, "SnapRow 必须恰好 18 个字段");
     }
 
     // 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲 plan002 U2 鎵归噺绗簩娉ㄥ唽锛堟紓绉昏矾鐢?+ 缂哄け绔偣琛ラ綈锛?鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲
