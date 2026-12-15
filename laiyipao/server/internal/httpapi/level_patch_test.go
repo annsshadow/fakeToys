@@ -7,6 +7,57 @@ import (
 	"testing"
 )
 
+// levelRowSnapshot 保存 levels 一行的可变列，供 t.Cleanup 原样还原。
+//
+// levels 是**共用库里的全局内容**：newE2E 不隔离库，后台改表会直接改变
+// 后续所有用例看到的关卡。terrain_config 会进整局重算的 replay_hash，
+// 不清回原值会让后面每一局合法结算都 422（重放哈希与重算不符）。
+type levelRowSnapshot struct {
+	id            int
+	chapter       int
+	name          string
+	seed          int64
+	baseHP        int64
+	waveCount     int
+	difficulty    int
+	energyCost    int
+	starTargets   []byte
+	terrainConfig []byte
+	isBoss        bool
+	enabled       bool
+}
+
+// snapshotLevelRow 读出一整行并登记还原；用例结束时自动清回原值。
+func snapshotLevelRow(t *testing.T, e *e2e, id int) levelRowSnapshot {
+	t.Helper()
+	var s levelRowSnapshot
+	if err := e.pool.QueryRow(context.Background(),
+		`SELECT id, chapter, name, seed, base_hp, wave_count, difficulty,
+		        energy_cost, star_targets, terrain_config, is_boss, enabled
+		   FROM levels WHERE id = $1`, id).
+		Scan(&s.id, &s.chapter, &s.name, &s.seed, &s.baseHP, &s.waveCount,
+			&s.difficulty, &s.energyCost, &s.starTargets, &s.terrainConfig,
+			&s.isBoss, &s.enabled); err != nil {
+		t.Fatalf("备份 levels(%d) 失败：%v", id, err)
+	}
+	t.Cleanup(func() { s.restore(t, e) })
+	return s
+}
+
+// restore 把快照写回原行（t.Cleanup 逆序执行，此时连接池仍开着）。
+func (s levelRowSnapshot) restore(t *testing.T, e *e2e) {
+	t.Helper()
+	e.exec(t,
+		`UPDATE levels
+		    SET chapter=$2, name=$3, seed=$4, base_hp=$5, wave_count=$6,
+		        difficulty=$7, energy_cost=$8, star_targets=$9,
+		        terrain_config=$10, is_boss=$11, enabled=$12
+		  WHERE id=$1`,
+		s.id, s.chapter, s.name, s.seed, s.baseHP, s.waveCount, s.difficulty,
+		s.energyCost, s.starTargets, s.terrainConfig, s.isBoss, s.enabled)
+	e.svc.InvalidatePlayerLevels()
+}
+
 // 关卡 patch 端点：**要么全做，要么全不做**（第 107 轮）。
 //
 // # 缺陷 A：部分生效 + 成功回执
@@ -45,6 +96,7 @@ import (
 
 func TestLevelPatchIsAllOrNothing(t *testing.T) {
 	e := newE2E(t)
+	snapshotLevelRow(t, e, 1)
 	_, tok := e.newAdmin(t, "patch107")
 
 	read := func() (int64, string, int) {
@@ -122,6 +174,7 @@ func TestLevelPatchIsAllOrNothing(t *testing.T) {
 // TestLevelUpdateResponseMatchesWhatWasWritten 守「响应不得与自己的写入矛盾」。
 func TestLevelUpdateResponseMatchesWhatWasWritten(t *testing.T) {
 	e := newE2E(t)
+	snapshotLevelRow(t, e, 1)
 	_, tok := e.newAdmin(t, "resp107")
 
 	const wantHP = 987654
@@ -180,6 +233,7 @@ func TestLevelUpdateResponseMatchesWhatWasWritten(t *testing.T) {
 // 所以「该接受的」也必须逐条列出来。
 func TestLevelPatchAcceptsEmptyJSONArrays(t *testing.T) {
 	e := newE2E(t)
+	snapshotLevelRow(t, e, 1)
 	_, tok := e.newAdmin(t, "shape107")
 
 	for _, patch := range []map[string]any{
@@ -243,6 +297,7 @@ func toF(v any) float64 {
 // 详见下面 `receiptOnly` 处的说明。
 func TestLevelUpdateResponseMatchesListRowShape(t *testing.T) {
 	e := newE2E(t)
+	snapshotLevelRow(t, e, 1)
 	_, tok := e.newAdmin(t, "shape108")
 
 	// 列表行的键集是基准

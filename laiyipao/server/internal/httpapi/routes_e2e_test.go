@@ -765,8 +765,15 @@ func (e *e2e) realReplayHash(t *testing.T, tokenID int64, picks []int) string {
 		t.Fatalf("构筑快照解码失败：%v", err)
 	}
 
+	// 与玩家侧 /levels/:id 同源：R660 起结算重算读 levels 表权威，
+	// 不是纯生成器。这里若继续用 domain.GenerateLevel，任何表内差异都会
+	// 让客户端侧哈希与服务端重算口径分叉。
+	gl, err := e.svc.PlayerLevel(ctx, levelID)
+	if err != nil {
+		t.Fatalf("读关卡 %d 权威行失败：%v", levelID, err)
+	}
 	out := domain.Replay(
-		domain.GenerateLevel(levelID), bs, seedText, picks, "",
+		gl, bs, seedText, picks, "",
 		domain.EnemiesByID(), domain.SkillsByID(), domain.DefaultScoreRules(),
 	)
 	if out.Err != nil {

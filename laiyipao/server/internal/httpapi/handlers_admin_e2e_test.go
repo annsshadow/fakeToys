@@ -274,10 +274,14 @@ func TestE2EAdminReadEndpoints(t *testing.T) {
 
 func TestE2EAdminUpdateLevelAndRegenerate(t *testing.T) {
 	e := newE2E(t)
+	// regenerate 会保留运营自定义的 base_hp（第 116 轮），只靠它清不回原值；
+	// 快照还原保证关卡行与波次表都不给后续用例留残留。
+	snap := snapshotLevelRow(t, e, 1)
 	_, tok := e.newAdmin(t, "lvl")
 	t.Cleanup(func() {
 		// 关卡是全局内容：改完必须恢复，不能污染后续用例与开发库
 		e.post(t, "/api/v1/admin/levels/regenerate", tok, map[string]any{"confirm": "regenerate"})
+		snap.restore(t, e)
 	})
 
 	// 非法路径 / 空 patch / 坏 JSON
