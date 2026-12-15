@@ -556,9 +556,7 @@ describe('augmentProgressSchema：两形态互斥的运行时守卫', () => {
       last_update: '2026-01-01T00:00:01',
     }
     expect(augmentProgressSchema.safeParse(base).success).toBe(true)
-    expect(augmentProgressSchema.safeParse({ ...base, avg_quality_score: 0.87 }).success).toBe(
-      true,
-    )
+    expect(augmentProgressSchema.safeParse({ ...base, avg_quality_score: 0.87 }).success).toBe(true)
   })
 
   it('空对象两形都不匹配（注释声明的非空断言，必须真跑而非静态比对）', () => {

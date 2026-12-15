@@ -1213,9 +1213,7 @@ export default function DataManagement() {
               {trResult.token_usage?.completion_tokens ?? 0} = 合计{' '}
               {trResult.token_usage?.total_tokens ?? 0} token，估算费用 $
               {trResult.token_usage?.estimated_cost_usd?.toFixed(6) ?? '0.000000'}
-              {trResult.token_usage?.estimated === false
-                ? ''
-                : '（估算值，单价未配置时费用为 0）'}
+              {trResult.token_usage?.estimated === false ? '' : '（估算值，单价未配置时费用为 0）'}
             </div>
             {trResult.failed > 0 && (
               <div aria-label="翻译失败回执" style={{ marginTop: 4, color: '#cf1322' }}>

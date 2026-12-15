@@ -582,9 +582,9 @@ export default function Settings() {
           key——上面那条通道对所有请求生效，所以配了之后照样读得到。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
-           换机器都要重填；它不是保密措施，也不替代 HTTPS。它更不是登录——
-           服务端只做一次定长比较，没有用户身份、没有过期、没有权限分级。
+          存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
+          换机器都要重填；它不是保密措施，也不替代 HTTPS。它更不是登录——
+          服务端只做一次定长比较，没有用户身份、没有过期、没有权限分级。
         </div>
       </Card>
 
