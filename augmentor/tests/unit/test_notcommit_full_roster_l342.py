@@ -15,6 +15,10 @@ from tests.unit.test_ledger_hash_reachability_l270 import (
 )
 from tests.unit.test_backlog_mark_vocab_l253 import load_volumes
 
+# **2026-12-15 filter-repo 历史重写后复核**：远端强推后旧 lineage 账本哈希从 `reachable`/`dangling`
+# 等档整体并入 `not_a_commit`（见 l270 的 `MEASURED_TIERS`），本档整档名册与站点数实测仍为
+# 424 枚 / 731 处（与 t2 重钉后一致，逐枚双向相等），故两数与名册不变；仅 `defect_cells` 随 l270
+# 重钉的 DANGLING_ROSTER 回到空集。
 MEASURED_ALL_HASHES = 424
 MEASURED_NOTCOMMIT_SITES = 731
 
