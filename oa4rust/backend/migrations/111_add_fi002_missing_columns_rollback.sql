@@ -4,9 +4,11 @@
 
 DO $$
 BEGIN
-IF TO_REGCLASS('public.auth_person_identity') IS NOT NULL THEN
-    ALTER TABLE "auth_person_identity" DROP COLUMN IF EXISTS "person_id";
-END IF;
+-- auth_person_identity.person_id 不在本回滚里删除：该列由 019 建表（person_unique）
+-- + 043 改名而来，是主键 (person_id, identity_id) 与 idx_auth_person_identity_person
+-- 的成员；111 的正向只是 ADD COLUMN IF NOT EXISTS（对已有列是 no-op）。
+-- 演练实证（回滚到 107 再重放）：删掉它会连带丢主键与索引，重放只能补回一个
+-- 可空 TEXT 列，schema 永久分叉。宁可留列，不可删主键列。
 IF TO_REGCLASS('public.pp_c_draft') IS NOT NULL THEN
     ALTER TABLE "pp_c_draft" DROP COLUMN IF EXISTS "xstatus";
 END IF;

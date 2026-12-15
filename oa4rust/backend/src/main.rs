@@ -80,10 +80,50 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = env::args().collect();
     let http_flag = args.iter().any(|a| a == "--http");
     let migrate_only = args.iter().any(|a| a == "--migrate-only");
+    // 回滚入口：`--rollback-to <version>` 默认 dry-run，`--apply` 才执行。
+    let rollback_to = match args.iter().position(|a| a == "--rollback-to") {
+        Some(i) => Some(args.get(i + 1).cloned().ok_or_else(|| {
+            anyhow::anyhow!("--rollback-to requires a migration version argument")
+        })?),
+        None => None,
+    };
+    let apply_rollback = args.iter().any(|a| a == "--apply");
+    if apply_rollback && rollback_to.is_none() {
+        anyhow::bail!("--apply is only valid together with --rollback-to <version>");
+    }
+    if let Some(target) = &rollback_to
+        && target.starts_with("--")
+    {
+        anyhow::bail!("--rollback-to requires a migration version argument, got {target}");
+    }
 
     let pool = create_pool()
         .await
         .context("failed to create database pool")?;
+
+    if let Some(target) = rollback_to {
+        let report = shared::migrate::rollback_migrations(&pool, &target, apply_rollback)
+            .await
+            .context("failed to roll back database migrations")?;
+        println!(
+            "rollback {}: target {}, {} migration(s) {}",
+            if report.dry_run { "dry-run" } else { "applied" },
+            report.keep.as_deref().unwrap_or("0 (empty)"),
+            report.planned.len(),
+            if report.dry_run {
+                "would be rolled back"
+            } else {
+                "rolled back"
+            }
+        );
+        for f in &report.planned {
+            println!("  {f}");
+        }
+        if report.dry_run {
+            println!("dry-run only: re-run with --apply to execute the rollback");
+        }
+        return Ok(());
+    }
 
     // 启动时自行应用数据库迁移（幂等），无需手工执行 SQL。
     let report = shared::migrate::run_migrations(&pool)

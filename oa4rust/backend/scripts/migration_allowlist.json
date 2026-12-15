@@ -1,0 +1,100 @@
+{
+  "_comment": "check_migration_order.py 的 allowlist。duplicate_forward_numbers 只允许登记真正的正向重号（逐文件、带理由）；forward_without_rollback_baseline 只登记引入回滚约定之前的历史正向迁移。任何过时条目都会被 lint 报错，不允许静默残留。",
+  "duplicate_forward_numbers": [
+    {
+      "number": "006",
+      "files": [
+        "006_meeting_tables.sql",
+        "006_org_updated_at.sql"
+      ],
+      "reason": "两条是同号但互不相关的历史迁移：006_meeting_tables 创建 x_meeting_building 等会议表，006_org_updated_at 只给 auth_role/auth_unit 补 updated_at。两者都幂等（IF NOT EXISTS），执行顺序由文件名字典序决定且无需互相等待。"
+    },
+    {
+      "number": "007",
+      "files": [
+        "007_admin_seed.sql",
+        "007_bbs_tables.sql",
+        "007_secret_config.sql"
+      ],
+      "reason": "三条同号历史迁移分别负责：admin 角色种子、BBS 表、program_init 密钥表。彼此无依赖且幂等（ON CONFLICT / IF NOT EXISTS），字典序执行即可；合号会重写已应用迁移并触发校验和漂移。"
+    },
+    {
+      "number": "038",
+      "files": [
+        "038_add_missing_columns.sql",
+        "038_add_program_agent_app_meta.sql"
+      ],
+      "reason": "038_add_missing_columns 是批量补列，038_add_program_agent_app_meta 是后续发现 program_agent/x_applications 缺列后的一次性补列；同号是历史遗留，两者都用 ADD COLUMN IF NOT EXISTS，顺序无关。"
+    },
+    {
+      "number": "089",
+      "files": [
+        "089_cms_form_contract.sql",
+        "089_query_table_designer_columns.sql"
+      ],
+      "reason": "两条同号迁移分别给 x_cms_data_document 补 form_id 索引、给 x_query_table 补 columns；属于同一轮不同模块的补列，均幂等且互不依赖。各自已有回滚文件，回滚按同名精确配对，不因同号而混淆。"
+    }
+  ],
+  "forward_without_rollback_baseline": [
+    {
+      "file": "001_create_auth_tables.sql",
+      "reason": "回滚约定之前的历史迁移（001-021 一批），只做正向；migrations/ 不在本治理项写范围内，按基线登记。"
+    },
+    {
+      "file": "002_seed_auth_data.sql",
+      "reason": "回滚约定之前的历史种子迁移，只做正向，按基线登记。"
+    },
+    {
+      "file": "005_org_tables.sql",
+      "reason": "回滚约定之前的历史迁移，只做正向，按基线登记。"
+    },
+    {
+      "file": "006_meeting_tables.sql",
+      "reason": "回滚约定之前的历史迁移（006 重号组之一），只做正向，按基线登记。"
+    },
+    {
+      "file": "006_org_updated_at.sql",
+      "reason": "回滚约定之前的历史迁移（006 重号组之一），只做正向，按基线登记。"
+    },
+    {
+      "file": "007_admin_seed.sql",
+      "reason": "回滚约定之前的历史种子迁移（007 重号组之一），只做正向，按基线登记。"
+    },
+    {
+      "file": "007_bbs_tables.sql",
+      "reason": "回滚约定之前的历史迁移（007 重号组之一），只做正向，按基线登记。"
+    },
+    {
+      "file": "007_secret_config.sql",
+      "reason": "回滚约定之前的历史迁移（007 重号组之一），只做正向，按基线登记。"
+    },
+    {
+      "file": "008_file_tables.sql",
+      "reason": "回滚约定之前的历史迁移，只做正向，按基线登记。"
+    },
+    {
+      "file": "015_create_x_custom.sql",
+      "reason": "历史迁移，未配回滚，按基线登记。"
+    },
+    {
+      "file": "016_create_x_empower.sql",
+      "reason": "历史迁移，未配回滚，按基线登记。"
+    },
+    {
+      "file": "021_fix_bbs_table_names.sql",
+      "reason": "历史表名修复迁移，未配回滚，按基线登记。"
+    },
+    {
+      "file": "038_add_program_agent_app_meta.sql",
+      "reason": "同号组 038 中的后补一次性列修复，未配回滚，按基线登记。"
+    },
+    {
+      "file": "049_add_x_console_metric_xname.sql",
+      "reason": "一次性加列迁移，未配回滚（历史遗留），按基线登记。"
+    },
+    {
+      "file": "107_add_bbs_section_icon.sql",
+      "reason": "一次性加列迁移，未配回滚（历史遗留），按基线登记。"
+    }
+  ]
+}
