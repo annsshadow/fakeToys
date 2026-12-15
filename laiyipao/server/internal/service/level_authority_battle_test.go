@@ -127,3 +127,52 @@ func TestTableAuthoritySettleHPLeft(t *testing.T) {
 		t.Fatalf("改表后合法 hp_left=%d 必须按表关卡验过，却被拒：%v", in.HPLeft, err)
 	}
 }
+
+// TestGetReplayUsesTableAuthority 锁定「回放展示的关卡与玩家实际打的那一关同源」。
+//
+// getReplay 此前用 domain.CachedLevel（economy.go:1628）。运营改表后，
+// 回放页按生成器关卡渲染与验真，而这一局是玩家按表关卡打出来的 → 两端对不上。
+// 改表后打一局再读回放：旧码拿到生成器的 base_hp=1000（RED）。
+func TestGetReplayUsesTableAuthority(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+
+	const wantHP = 987654
+	if _, err := ts.AdminUpdateLevel(ctx, 1, map[string]any{
+		"base_hp": wantHP, "name": "R661回放表权威",
+	}); err != nil {
+		t.Fatalf("AdminUpdateLevel 失败：%v", err)
+	}
+
+	userID := ts.newUser(t, ctx)
+	ts.grant(t, ctx, userID, map[string]int64{"energy": 10})
+	tp, err := ts.StartBattle(ctx, userID, 1)
+	if err != nil {
+		t.Fatalf("StartBattle 失败：%v", err)
+	}
+	if _, err := ts.SettleBattle(ctx, userID, tp.TokenID, loseSettleInput()); err != nil {
+		t.Fatalf("结算失败：%v", err)
+	}
+	var battleID int64
+	if err := ts.pool.QueryRow(ctx,
+		`SELECT id FROM battle_records WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, userID).Scan(&battleID); err != nil {
+		t.Fatalf("读战报失败：%v", err)
+	}
+
+	for _, read := range []struct {
+		name string
+		get  func() (ReplayInfo, error)
+	}{
+		{"GetReplay", func() (ReplayInfo, error) { return ts.GetReplay(ctx, userID, battleID) }},
+		{"AdminGetReplay", func() (ReplayInfo, error) { return ts.AdminGetReplay(ctx, battleID) }},
+	} {
+		info, err := read.get()
+		if err != nil {
+			t.Fatalf("%s 失败：%v", read.name, err)
+		}
+		if info.Level.BaseHP != wantHP || info.Level.Name != "R661回放表权威" {
+			t.Errorf("%s 的关卡未反映 levels 表：base_hp=%d name=%q（期望 %d）",
+				read.name, info.Level.BaseHP, info.Level.Name, wantHP)
+		}
+	}
+}

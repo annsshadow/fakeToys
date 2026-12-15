@@ -1625,7 +1625,13 @@ func (s *Service) getReplay(ctx context.Context, userID, battleID int64, enforce
 	// R17：辅助对照线索；结构异常走诚实空态，绝不让 replay 失败。
 	r.ReactionTimeline = parseReplayReactionTimeline(timelineRaw)
 	r.CreatedAt = createdAt.UTC().Format(timeFormat)
-	r.Level = NewLevelResp(domain.CachedLevel(r.LevelID))
+	// 回放展示的关卡必须与玩家实际打的那一关同源（levels 表权威）。
+	// 读库故障或关卡已删时退回生成器：回放是辅助信息，绝不让它失败。
+	if gl, glErr := s.PlayerLevel(ctx, r.LevelID); glErr == nil {
+		r.Level = NewLevelResp(gl)
+	} else {
+		r.Level = NewLevelResp(domain.CachedLevel(r.LevelID))
+	}
 
 	// ⚠️ 从玩家侧响应里剥离 settle_input。
 	//
