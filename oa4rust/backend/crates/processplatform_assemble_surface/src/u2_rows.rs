@@ -87,27 +87,6 @@ pub(crate) fn u2_taskcompleted_list_row(row: &deadpool_postgres::tokio_postgres:
     ]))
 }
 
-#[rustfmt::skip]
-pub(crate) fn u2_worklog_list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default())),
-        ("job".to_string(), Value::String(row.get::<_, Option<String>>("xjob").unwrap_or_default())),
-        ("work".to_string(), Value::String(row.get::<_, Option<String>>("xwork").unwrap_or_default())),
-        ("workCompleted".to_string(), Value::String(row.get::<_, Option<String>>("xworkCompleted").unwrap_or_default())),
-        ("title".to_string(), Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default())),
-        ("person".to_string(), Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default())),
-        ("identity".to_string(), Value::String(row.get::<_, Option<String>>("xidentity").unwrap_or_default())),
-        ("activity".to_string(), Value::String(row.get::<_, Option<String>>("xactivity").unwrap_or_default())),
-        ("activityName".to_string(), Value::String(row.get::<_, Option<String>>("xactivityName").unwrap_or_default())),
-        ("activityType".to_string(), Value::String(row.get::<_, Option<String>>("xactivityType").unwrap_or_default())),
-        ("createTime".to_string(), Value::String(row.get::<_, Option<String>>("xcreateTime").unwrap_or_default())),
-        ("updateTime".to_string(), Value::String(row.get::<_, Option<String>>("xupdateTime").unwrap_or_default())),
-        // t149：审批意见原文（x_record.content）与动作中文语义（按 record_type 映射，SQL 侧已映射）。
-        ("content".to_string(), Value::String(row.get::<_, Option<String>>("xcontent").unwrap_or_default())),
-        ("action".to_string(), Value::String(row.get::<_, Option<String>>("xaction").unwrap_or_default())),
-    ]))
-}
-
 pub(crate) async fn u2_att_load_blob_row(
     pool: &Pool,
     where_clause: &str,

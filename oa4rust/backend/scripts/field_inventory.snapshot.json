@@ -28,6 +28,7 @@
     "dto/snap.rs",
     "dto/task.rs",
     "dto/taskcompleted.rs",
+    "dto/worklog.rs",
     "file.rs",
     "form.rs",
     "guards.rs",
@@ -19018,45 +19019,6 @@
       "unbacked_keys": [],
       "unused_columns": []
     },
-    "u2_worklog_list_row": {
-      "row_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xcreateTime",
-        "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
-      "serialized_keys": [
-        "action",
-        "activity",
-        "activityName",
-        "activityType",
-        "content",
-        "createTime",
-        "id",
-        "identity",
-        "job",
-        "person",
-        "title",
-        "updateTime",
-        "work",
-        "workCompleted"
-      ],
-      "unbacked_keys": [],
-      "unused_columns": []
-    },
     "u4_require_ppc_actor": {
       "row_columns": [
         "xcreatorPerson"
@@ -24075,7 +24037,22 @@
       ]
     },
     "worklog_list_workorworkcompleted_workOrWorkCompleted": {
-      "row_columns": [],
+      "row_columns": [
+        "xaction",
+        "xactivity",
+        "xactivityName",
+        "xactivityType",
+        "xcontent",
+        "xcreateTime",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xtitle",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xaction",
         "xactivity",
@@ -24098,30 +24075,30 @@
         "x_task",
         "x_work"
       ],
-      "serialized_keys": [],
+      "serialized_keys": [
+        "action",
+        "activity",
+        "activityName",
+        "activityType",
+        "content",
+        "createTime",
+        "id",
+        "identity",
+        "job",
+        "person",
+        "title",
+        "updateTime",
+        "work",
+        "workCompleted"
+      ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xcreateTime",
-        "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     }
   },
   "schema_version": 1,
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
-    "handlers": 563,
+    "handlers": 562,
     "handlers_with_select": 519,
     "handlers_with_serialized_keys": 531,
     "handlers_with_unbacked_keys": 44,
@@ -24129,7 +24106,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5300
+    "unused_columns": 5286
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

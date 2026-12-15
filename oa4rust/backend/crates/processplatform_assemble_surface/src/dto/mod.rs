@@ -14,6 +14,7 @@ pub(crate) mod read;
 pub(crate) mod snap;
 pub(crate) mod task;
 pub(crate) mod taskcompleted;
+pub(crate) mod worklog;
 
 #[cfg(test)]
 pub(crate) mod contract;
