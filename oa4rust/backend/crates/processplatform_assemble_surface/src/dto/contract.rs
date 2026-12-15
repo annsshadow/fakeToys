@@ -201,21 +201,57 @@ pub(crate) fn assert_fields_match_aliases(fields: &[String], aliases: &[String],
     );
 }
 
-/// 取出源码里所有成对双引号之间的内容（不处理转义，本文件的常量都是普通列名）。
-fn quoted_literals(src: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = src;
-    while let Some(i) = rest.find('"') {
-        rest = &rest[i + 1..];
-        match rest.find('"') {
-            Some(j) => {
-                out.push(rest[..j].to_string());
-                rest = &rest[j + 1..];
+/// 反转义一段 Rust 普通字符串字面量的内容：`\"`、`\\`、`\n`、`\t` 与行尾续行
+/// （反斜杠 + 换行 + 下一行前导空白）。仓库里的列名常量正是用续行跨行书写。
+fn unescape_rust_string(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('\n') => {
+                while matches!(chars.peek(), Some(' ') | Some('\t')) {
+                    chars.next();
+                }
             }
-            None => break,
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some(other) => out.push(other),
+            None => {}
         }
     }
     out
+}
+
+/// 取出一个 `&str` 常量（形如 `const NAME: &str = "a, b, \"c\"";`）的完整内容，
+/// 按顶层逗号切分并去掉每项两端的空白与引号。
+fn const_string_items(src: &str) -> Vec<String> {
+    let open = src.find('"').expect("常量必须有字符串字面量");
+    let close = src.rfind('"').expect("常量字符串必须闭合");
+    unescape_rust_string(&src[open + 1..close])
+        .split(',')
+        .map(|s| s.trim().trim_matches('"').trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// 取出 `u2_s(row, "col")` 形式的列名（已排序去重）。
+fn u2_s_columns(body: &str) -> Vec<String> {
+    let needle = "u2_s(row, \"";
+    let mut cols = Vec::new();
+    let mut idx = 0;
+    while let Some(i) = body[idx..].find(needle) {
+        let at = idx + i + needle.len();
+        let close = body[at..].find('"').expect("列名字面量必须闭合");
+        cols.push(body[at..at + close].to_string());
+        idx = at + close + 1;
+    }
+    cols.sort();
+    cols.dedup();
+    cols
 }
 
 /// 取出 legacy 构造器里 `("key".to_string(), ...)` 形式的 JSON 键（已排序去重）。
@@ -240,11 +276,16 @@ fn json_map_keys(body: &str) -> Vec<String> {
 ///
 /// `row.get("id")`、`row.get::<_, Option<String>>("xworkCompleted")` 都算；
 /// 用于 handler 里同时含有大段 SQL 字符串时，只比较真正读的列，而不是整条 SQL。
+/// `.get` 与 `row` 之间允许换行（rustfmt 会把长调用拆成两行）。
 fn row_get_columns(body: &str) -> Vec<String> {
     let mut cols = Vec::new();
     let mut idx = 0;
-    while let Some(i) = body[idx..].find("row.get") {
+    while let Some(i) = body[idx..].find(".get") {
         let at = idx + i;
+        if !body[..at].trim_end().ends_with("row") {
+            idx = at + 4;
+            continue;
+        }
         let rest = &body[at..];
         let open = rest.find('"').expect("row.get 必须带列名字面量");
         let tail = &rest[open + 1..];
@@ -303,13 +344,15 @@ fn dto_contract_attachment() {
         .find(';')
         .expect("U2_ATT_COLS 必须以分号结束")
         + cols_start;
-    let mut cols = quoted_literals(&support[cols_start..cols_end]);
+    // U2_ATT_COLS 是跨行续行的字符串，列名本身还带转义引号（\"xid\"），
+    // 必须按 Rust 字符串反转义后再切分，不能直接找成对引号。
+    let mut cols = const_string_items(&support[cols_start..cols_end]);
     cols.sort();
     cols.dedup();
 
     let dto_src = include_str!("attachment.rs");
     let mut from_cols: Vec<String> =
-        quoted_literals(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
+        row_get_columns(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
     from_cols.sort();
     from_cols.dedup();
     assert_eq!(
@@ -380,12 +423,13 @@ fn dto_contract_snap() {
         );
     }
 
-    let mut cols = quoted_literals(body);
+    // u2_snap_json 里同时有 JSON 键和列名字面量，只取 u2_s(row, "列") 的列。
+    let mut cols = u2_s_columns(body);
     cols.sort();
     cols.dedup();
     let dto_src = include_str!("snap.rs");
     let mut from_cols =
-        quoted_literals(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
+        row_get_columns(&dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..]);
     from_cols.sort();
     from_cols.dedup();
     assert_eq!(
@@ -418,20 +462,22 @@ fn dto_contract_process_manager() {
         .expect("找不到 process_manager_list 的结束位置");
     let body = &rest[..end];
 
-    let mut dto_keys = serialized_keys(&ProcessManagerRow::default());
-    dto_keys.sort();
-    assert_eq!(
-        json_map_keys(body),
-        dto_keys,
-        "process_manager_list 的键必须与 ProcessManagerRow 的 serde 键完全一致"
-    );
+    let dto_keys = serialized_keys(&ProcessManagerRow::default());
+    // 该端点已直接返回 DTO，不再有手写键映射：改为核对 SELECT 投影别名。
+    let aliases = select_aliases(body, "SELECT ", " FROM x_process_definition");
+    assert_fields_match_aliases(&dto_keys, &aliases, &[]);
 
     let dto_src = include_str!("process_manager.rs");
     let from_row = &dto_src[dto_src.find("fn from_row").expect("找不到 from_row")..];
+    let mut from_cols = row_get_columns(from_row);
+    from_cols.sort();
+    from_cols.dedup();
+    let mut select_cols = select_aliases(body, "SELECT ", " FROM x_process_definition");
+    select_cols.sort();
+    select_cols.dedup();
     assert_eq!(
-        row_get_columns(from_row),
-        row_get_columns(body),
-        "from_row 读的列必须与 handler 里 row.get 的列完全一致"
+        from_cols, select_cols,
+        "from_row 读的列必须与 SELECT 投影别名完全一致"
     );
 
     // legacy 对所有可空列用 unwrap_or_default ⇒ 空串；id/name 也是非空列。
