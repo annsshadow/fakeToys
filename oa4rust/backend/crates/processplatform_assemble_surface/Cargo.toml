@@ -28,5 +28,9 @@ image.workspace = true
 printpdf = { workspace = true }
 ab_glyph = "0.2.32"
 
+[dev-dependencies]
+# 测试模块引用 shared::testing（C7-S1 起只在显式开启时编译）。
+shared = { path = "../shared", features = ["testing"] }
+
 [lints]
 workspace = true

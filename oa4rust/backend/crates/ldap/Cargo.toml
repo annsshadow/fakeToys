@@ -17,7 +17,7 @@ async-trait.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full"] }
-shared = { path = "../shared" }
+shared = { path = "../shared", features = ["testing"] }
 
 [lints]
 workspace = true

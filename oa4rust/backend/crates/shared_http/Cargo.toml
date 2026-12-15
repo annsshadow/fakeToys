@@ -1,0 +1,41 @@
+[package]
+publish.workspace = true
+name = "shared_http"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# C7-S3/S4：数据库层与统一错误在 shared_db；shared_http 只做 HTTP 层。
+shared_db = { path = "../shared_db" }
+axum.workspace = true
+tokio.workspace = true
+futures-util = "0.3"
+deadpool-postgres.workspace = true
+# 为 deadpool 行提供 chrono/uuid/serde_json 的 ToSql/FromSql 集成（特性在 workspace 定义）。
+postgres-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+reqwest.workspace = true
+urlencoding.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+url = "2"
+tower-http = { workspace = true, features = ["cors", "trace", "timeout", "catch-panic", "limit"] }
+hmac.workspace = true
+sha2.workspace = true
+base64.workspace = true
+tower = { workspace = true, features = ["util"] }
+
+[dev-dependencies]
+# 测试基建（原 shared::testing / shared::mock_client 的源码）。
+# Cargo 允许 dev-dependency 成环：shared_testkit → shared(facade) → shared_http。
+shared_testkit = { path = "../shared_testkit" }
+sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "chrono"] }
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

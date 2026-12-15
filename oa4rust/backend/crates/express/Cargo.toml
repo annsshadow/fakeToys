@@ -23,6 +23,7 @@ md5.workspace = true
 urlencoding.workspace = true
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 
 [lints]

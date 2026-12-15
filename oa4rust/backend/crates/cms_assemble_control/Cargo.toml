@@ -21,6 +21,7 @@ shared = { path = "../shared" }
 search = { path = "../../crates/search" }
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 chrono.workspace = true
 
 [lints]

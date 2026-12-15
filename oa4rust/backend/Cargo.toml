@@ -99,6 +99,9 @@ organization_assemble_personal = { path = "crates/organization_assemble_personal
 [workspace]
 members = [
     "crates/shared",
+    "crates/shared_testkit",
+    "crates/shared_db",
+    "crates/shared_http",
     "crates/base_core_project",
     "crates/orm",
     "crates/auth",

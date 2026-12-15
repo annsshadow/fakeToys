@@ -6,43 +6,34 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+# C7-S3/S4：本 crate 已退化为 facade，实现分布在两个子 crate。
+shared_db = { path = "../shared_db" }
+shared_http = { path = "../shared_http" }
 axum.workspace = true
 tokio.workspace = true
-tokio-util = "0.7"
-futures-util = "0.3"
 sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "chrono"] }
 deadpool-postgres.workspace = true
-postgres-types.workspace = true
-deadpool.workspace = true
-# DB_TLS 开启时 deadpool 池的 TLS connector（与 sqlx 的 rustls 后端同根证书源）。
-# rustls/tokio-rustls/webpki-roots 已在依赖图中（reqwest），此处仅显式声明
-# ring provider 与直接使用。tokio-postgres-rustls 负责桥接 tokio-postgres 0.7。
-# 注意：rustls 的 default 特性含 aws-lc-rs（拉 aws-lc-sys/cmake/nasm），
-# 这里显式关闭 default 只取 ring 后端，保持与既有依赖图一致。
-tokio-postgres-rustls = "0.14"
-rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring"] }
-webpki-roots = "1.0"
-serde.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
-anyhow.workspace = true
-tracing.workspace = true
-reqwest.workspace = true
-urlencoding.workspace = true
-tracing-subscriber.workspace = true
 uuid.workspace = true
-dotenvy.workspace = true
 chrono.workspace = true
 url = "2"
-tower-http = { workspace = true, features = ["cors", "trace", "timeout", "catch-panic", "limit"] }
-hmac.workspace = true
-sha2.workspace = true
-base64.workspace = true
-async-trait.workspace = true
 tower = { workspace = true, features = ["util"] }
+async-trait.workspace = true
 sea-orm = { workspace = true }
 
+[features]
+# C7-S1：测试替身（testing/mock_client）只在显式开启时编译。
+# 默认构建（含生产二进制）不包含任何测试替身；下游 crate 在自己的
+# [dev-dependencies] 里 `shared = { path = "../shared", features = ["testing"] }` 开启。
+testing = []
+
 [dev-dependencies]
+# 自引用 dev-dependency：让 shared 自身的单元测试自动带上 testing feature，
+# 从而 `cargo test -p shared` 不需要额外 --features。dev-dependency 不会被
+# 下游继承，也不会出现在 oa4rust 的默认依赖树里。
+shared = { path = ".", features = ["testing"] }
+# examples/bench_cpu.rs 用到（HTTP 层迁走后 sha2 不再是 shared 的常规依赖）。
+sha2.workspace = true
 
 [lints]
 workspace = true

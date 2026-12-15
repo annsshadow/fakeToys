@@ -22,6 +22,7 @@ reqwest.workspace = true
 chrono.workspace = true
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 
 [lints]

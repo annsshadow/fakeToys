@@ -26,3 +26,6 @@ tower.workspace = true
  utoipa.workspace = true
 [lints]
 workspace = true
+
+[dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }

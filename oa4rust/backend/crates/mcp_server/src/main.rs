@@ -27,7 +27,7 @@ async fn main() -> anyhow::Result<()> {
     // OA4RUST_ALLOW_MOCK_DB=1 is the explicit local-test escape hatch.
     let explicit_mock = std::env::var("OA4RUST_ALLOW_MOCK_DB").as_deref() == Ok("1");
     let pool = if explicit_mock {
-        shared::testing::mock_pool()
+        shared::db::mock_pool()
     } else {
         let database_url = match require_database_url(std::env::var("DATABASE_URL").ok().as_deref())
         {

@@ -222,23 +222,10 @@ impl<T> ActionResult<T> {
 }
 
 /// 既有 API 信封 date 字段格式："yyyy-MM-dd HH:mm:ss"
-pub fn legacy_date_now() -> String {
-    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
-}
-
-/// 按 Rust 错误类别返回既定风格的异常类名（错误信封 prompt 字段）。
-/// 异常类全名放入 prompt（如 ExceptionUnauthorized / ExceptionEntityNotExist）。
-pub fn legacy_exception_for(kind: &str) -> String {
-    let class = match kind {
-        "ExceptionEntityNotExist" => "ExceptionEntityNotExist",
-        "ExceptionBadRequest" => "ExceptionBadRequest",
-        "ExceptionUnauthorized" => "ExceptionUnauthorized",
-        "ExceptionAccessDenied" => "ExceptionAccessDenied",
-        "ExceptionNotImplemented" => "ExceptionNotImplemented",
-        _ => "ExceptionInternal",
-    };
-    format!("com.x.base.core.project.exception.{class}")
-}
+///
+/// C7-S3：定义已随错误信封逻辑移到 shared_db::error（避免 shared_db → shared_http
+/// 反向依赖），此处保持原路径 re-export。
+pub use shared_db::error::{legacy_date_now, legacy_exception_for};
 
 /// 每页条数上限。超出直接 400，不做静默截断：客户端按自己的 size 算下一页时，
 /// 静默钳位会让服务端 offset 与客户端预期错位且全程无错误码。

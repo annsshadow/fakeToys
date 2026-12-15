@@ -31,6 +31,7 @@ empower = { path = "../empower" }
 sms = { path = "../sms" }
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 
 [lints]

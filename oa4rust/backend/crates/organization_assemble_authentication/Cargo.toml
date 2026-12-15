@@ -21,6 +21,7 @@ sha1.workspace = true
 hex.workspace = true
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 tokio = { workspace = true, features = ["full"] }
 

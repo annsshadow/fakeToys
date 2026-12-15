@@ -20,3 +20,6 @@ shared = { path = "../shared" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }

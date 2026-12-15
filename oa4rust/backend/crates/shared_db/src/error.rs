@@ -5,8 +5,6 @@ use axum::response::IntoResponse;
 use thiserror::Error;
 use tracing::{error, warn};
 
-use super::response::{legacy_date_now, legacy_exception_for};
-
 // ──────────────────────────────────────────────────────────────────────────────
 // RequestContext / REQUEST_CONTEXT
 //
@@ -260,6 +258,34 @@ impl IntoResponse for AppError {
 
         (status, body).into_response()
     }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 错误信封的 legacy 字段工厂（原 shared::response 中的定义，C7-S3 移到这里）。
+//
+// 这两个函数只服务于 AppError::into_response 的 `date` / `prompt` 字段，
+// 没有任何 HTTP 类型；放在 error 旁可以避免 shared_db → shared_http 的反向
+// 依赖（后者会与 shared_http → shared_db 构成包环）。shared::response 仍
+// re-export 它们，原路径不变。
+// ──────────────────────────────────────────────────────────────────────────────
+
+/// 错误信封 `date` 字段：`yyyy-MM-dd HH:mm:ss`（本地时区）。
+pub fn legacy_date_now() -> String {
+    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+/// 按 Rust 错误类别返回既定风格的异常类名（错误信封 prompt 字段）。
+/// 异常类全名放入 prompt（如 ExceptionUnauthorized / ExceptionEntityNotExist）。
+pub fn legacy_exception_for(kind: &str) -> String {
+    let class = match kind {
+        "ExceptionEntityNotExist" => "ExceptionEntityNotExist",
+        "ExceptionBadRequest" => "ExceptionBadRequest",
+        "ExceptionUnauthorized" => "ExceptionUnauthorized",
+        "ExceptionAccessDenied" => "ExceptionAccessDenied",
+        "ExceptionNotImplemented" => "ExceptionNotImplemented",
+        _ => "ExceptionInternal",
+    };
+    format!("com.x.base.core.project.exception.{class}")
 }
 
 #[cfg(test)]

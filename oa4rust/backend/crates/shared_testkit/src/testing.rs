@@ -22,13 +22,10 @@ use crate::middleware::SecurityState;
 pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// 空连接池：用于验证路由存在性（无 DB 时返回 500）。
-pub fn mock_pool() -> Pool {
-    let mgr = deadpool_postgres::Manager::new(
-        deadpool_postgres::tokio_postgres::Config::new(),
-        deadpool_postgres::tokio_postgres::NoTls,
-    );
-    Pool::builder(mgr).max_size(1).build().unwrap()
-}
+///
+/// C7/D-C7-c 起定义迁到 [`crate::db::mock_pool`]（它是「本地显式 mock 数据库」，
+/// 不是测试替身）；这里保留 re-export，既有 `shared::testing::mock_pool` 引用不变。
+pub use crate::db::mock_pool;
 
 /// 空 Mock 数据库连接（sea_orm）：用于 *_core_entity 的 HTTP 臂测试。
 /// 无 DB 环境下 handler 的 ORM 访问会得到 `DbErr`（→ 500），而不是在连接提取期

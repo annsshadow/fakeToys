@@ -237,7 +237,10 @@ fn first_xff_ip(request: &Request<Body>) -> Option<String> {
 
 /// 从请求提取客户端 IP：可信代理来源的 X-Forwarded-For 第一个值，否则 socket 地址。
 /// 无 ConnectInfo 时（如单元测试）回退 127.0.0.1。
-pub(crate) fn client_ip(request: &Request<Body>) -> String {
+///
+/// C7-S4：原为 pub(crate)；shared 的 facade 级测试（tests.rs）在拆分后仍需要它，
+/// 且它本身就是与中间件栈配套的通用工具，故公开。
+pub fn client_ip(request: &Request<Body>) -> String {
     let socket_ip = request
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()

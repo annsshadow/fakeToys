@@ -147,6 +147,19 @@ pub fn pool_config() -> DbPoolConfig {
     DbPoolConfig::from_env()
 }
 
+/// 本地显式 mock 池（C7/D-C7-c）。
+///
+/// 语义是「本地显式 mock 数据库」而不是测试替身：mcp_server 在缺库场景下由
+/// `OA4RUST_ALLOW_MOCK_DB=1` 显式开启它，因此它的归属是生产模块 `db`，而不是
+/// `testing`。池是懒建连的：构建本身不连接，首次 `get()` 才会尝试连接并失败。
+///
+/// 兼容：`shared::testing::mock_pool` 仍以 re-export 形式保留，既有测试引用
+/// 无需修改。
+pub fn mock_pool() -> Pool {
+    let mgr = Manager::new(Config::new(), NoTls);
+    Pool::builder(mgr).max_size(1).build().unwrap()
+}
+
 fn is_truthy(v: &str) -> bool {
     matches!(
         v.trim().to_ascii_lowercase().as_str(),

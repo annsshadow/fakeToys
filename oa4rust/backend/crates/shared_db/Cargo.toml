@@ -1,0 +1,37 @@
+[package]
+publish.workspace = true
+name = "shared_db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "chrono"] }
+deadpool-postgres.workspace = true
+# DB_TLS 开启时 deadpool 池的 TLS connector（与 sqlx 的 rustls 后端同根证书源）。
+tokio-postgres-rustls = "0.14"
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring"] }
+webpki-roots = "1.0"
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+dotenvy.workspace = true
+url = "2"
+sha2.workspace = true
+base64.workspace = true
+async-trait.workspace = true
+sea-orm = { workspace = true }
+
+[dev-dependencies]
+# 测试基建（原 shared::testing / shared::mock_client 的源码）。
+# Cargo 允许 dev-dependency 成环：shared_testkit → shared(facade) → shared_db。
+shared_testkit = { path = "../shared_testkit" }
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

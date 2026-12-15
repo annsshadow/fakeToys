@@ -1,0 +1,25 @@
+[package]
+publish.workspace = true
+name = "shared_testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# 测试基建依赖 shared 的生产类型（RowGet/ControlClient/中间件/会话/限流…）。
+shared = { path = "../shared", features = ["testing"] }
+axum.workspace = true
+tokio.workspace = true
+deadpool-postgres.workspace = true
+sea-orm.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+tower = { workspace = true, features = ["util"] }
+async-trait.workspace = true
+url = "2"
+
+[dev-dependencies]
+uuid.workspace = true
+
+[lints]
+workspace = true

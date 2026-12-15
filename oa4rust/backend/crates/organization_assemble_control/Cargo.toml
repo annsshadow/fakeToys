@@ -16,6 +16,7 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 
 [lints]

@@ -17,6 +17,7 @@ tokio.workspace = true
 shared = { path = "../shared" }
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tokio = { version = "1", features = ["full"] }
 tower.workspace = true
 

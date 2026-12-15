@@ -5393,28 +5393,71 @@ dependencies = [
 name = "shared"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "deadpool-postgres",
+ "sea-orm",
+ "serde_json",
+ "sha2 0.11.3",
+ "shared",
+ "shared_db",
+ "shared_http",
+ "sqlx",
+ "tokio",
+ "tower",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "shared_db"
+version = "0.1.0"
+dependencies = [
  "anyhow",
  "async-trait",
  "axum",
  "base64 0.23.1",
  "chrono",
- "deadpool",
  "deadpool-postgres",
  "dotenvy",
- "futures-util",
- "hmac",
- "postgres-types",
- "reqwest",
  "rustls",
  "sea-orm",
- "serde",
  "serde_json",
  "sha2 0.11.3",
+ "shared_testkit",
  "sqlx",
  "thiserror",
  "tokio",
  "tokio-postgres-rustls",
- "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+ "webpki-roots",
+]
+
+[[package]]
+name = "shared_http"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.23.1",
+ "chrono",
+ "deadpool-postgres",
+ "futures-util",
+ "hmac",
+ "postgres-types",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "shared_db",
+ "shared_testkit",
+ "sqlx",
+ "thiserror",
+ "tokio",
  "tower",
  "tower-http 0.7.1",
  "tracing",
@@ -5422,7 +5465,23 @@ dependencies = [
  "url",
  "urlencoding",
  "uuid",
- "webpki-roots",
+]
+
+[[package]]
+name = "shared_testkit"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "deadpool-postgres",
+ "sea-orm",
+ "serde_json",
+ "shared",
+ "tokio",
+ "tower",
+ "url",
+ "uuid",
 ]
 
 [[package]]

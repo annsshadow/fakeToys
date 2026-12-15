@@ -20,6 +20,7 @@ sea-orm.workspace = true
 shared = { path = "../shared" }
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 tower.workspace = true
 
 [lints]

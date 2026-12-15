@@ -19,6 +19,7 @@ tower = "0.5"
 shared = { path = "../shared" }
 
 [dev-dependencies]
+shared = { path = "../shared", features = ["testing"] }
 chrono.workspace = true
 
 [lints]
