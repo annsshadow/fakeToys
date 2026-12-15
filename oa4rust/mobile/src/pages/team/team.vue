@@ -11,7 +11,7 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { orgApi } from '@/services'
-import type { OAUser } from '@oa4rust/sdk'
+import type { OAUser } from '@oa4rust/sdk/core'
 import { useSession } from '@/store/session'
 import { ensureAuthenticated } from '@/utils/auth-guard'
 

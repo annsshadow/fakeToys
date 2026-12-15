@@ -11,7 +11,7 @@
  * "约定式"路径。类型（OAUser）复用 @oa4rust/sdk 的既有契约。
  */
 
-import type { ApiResponse, OAUser } from '@oa4rust/sdk'
+import type { ApiResponse, OAUser } from '@oa4rust/sdk/core'
 import { getApiBase, mapi } from './http'
 
 /**
