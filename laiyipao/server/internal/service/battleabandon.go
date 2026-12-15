@@ -9,8 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-
-	"github.com/laiyipao/server/internal/domain"
 )
 
 // AbandonBattle 放弃一场未结算的战斗，并把**开战时扣掉的资源退回去**。
@@ -31,7 +29,8 @@ import (
 //
 // # 退什么
 //
-//   - **体力**：全额退（`+gl.EnergyCost`）。
+//   - **体力**：全额退（`+gl.EnergyCost`），且 gl 与开战扣费同源
+//     （R660 起是 levels 表权威）—— 扣多少退多少，改表不会退多或退少。
 //   - **复活币**：如果这一局消耗了复活币，也退。
 //     理由与体力一样：玩家没有获得任何收益（复活币的作用是
 //     「本关多扛 N 次漏怪」，而这一局根本没打完）。
@@ -68,7 +67,12 @@ func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64
 		if time.Now().After(expiresAt) {
 			return fmt.Errorf("%w: 这局已经过期了", ErrBadInput)
 		}
-		gl := domain.CachedLevel(levelID)
+		// 与 StartBattle 同源（levels 表权威）：扣多少退多少。
+		// 读库故障时 PlayerLevel 降级到生成器；仅 ErrNotFound 上抛。
+		gl, glErr := s.PlayerLevel(ctx, levelID)
+		if glErr != nil {
+			return fmt.Errorf("load level %d: %w", levelID, glErr)
+		}
 
 		// 1) 标记凭证已用（条件更新：只有仍未使用的那枚才会被改到）
 		tag, err := tx.Exec(ctx,

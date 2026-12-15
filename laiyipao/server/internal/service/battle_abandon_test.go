@@ -91,3 +91,56 @@ func TestAbandonBattleRefundsEnergy(t *testing.T) {
 		t.Errorf("放弃别人的凭证应 ErrNotFound，实际 %v", err)
 	}
 }
+
+// TestAbandonBattleRefundsTableEnergyCost 钉住「扣多少退多少」。
+//
+// 开战侧自 R660 起按 levels 表扣体力（game.go:123 用 PlayerLevel），
+// 而放弃侧仍取 domain.CachedLevel（battleabandon.go:71）。运营把
+// energy_cost 改离生成器值后，两端就不在同一账本上：
+// 调高 → 玩家少退；调低 → 退得比扣的多，体力凭空多出来。
+//
+// 生成器对第 1 关的 energy_cost 是 5+chapter=6，这里改成 7：
+// 旧码开战扣 7、放弃退 6 → 钱包少 1（RED）；新码两端都用表值 → 回到原值。
+func TestAbandonBattleRefundsTableEnergyCost(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+
+	const wantCost = 7 // 生成器第 1 关是 6，必须取不同的值才能区分来源
+	if _, err := ts.AdminUpdateLevel(ctx, 1, map[string]any{"energy_cost": wantCost}); err != nil {
+		t.Fatalf("AdminUpdateLevel 失败：%v", err)
+	}
+
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
+	before, err := ts.LoadWallet(ctx, uid)
+	if err != nil {
+		t.Fatalf("读钱包失败：%v", err)
+	}
+
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	mid, err := ts.LoadWallet(ctx, uid)
+	if err != nil {
+		t.Fatalf("读钱包失败：%v", err)
+	}
+	if mid.Energy != before.Energy-wantCost {
+		t.Fatalf("开战应按表扣 %d 体力：%d → %d", wantCost, before.Energy, mid.Energy)
+	}
+
+	refunded, err := ts.AbandonBattle(ctx, uid, tp.TokenID)
+	if err != nil {
+		t.Fatalf("放弃失败：%v", err)
+	}
+	if refunded != wantCost {
+		t.Errorf("应按表退回 %d 体力，实际 %d", wantCost, refunded)
+	}
+	after, err := ts.LoadWallet(ctx, uid)
+	if err != nil {
+		t.Fatalf("读钱包失败：%v", err)
+	}
+	if after.Energy != before.Energy {
+		t.Errorf("放弃后体力应回到 %d，实际 %d", before.Energy, after.Energy)
+	}
+}
