@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/laiyipao/server/internal/domain"
@@ -143,6 +144,11 @@ func TestAdminUpdateLevelWavesAuditFailureRollsBack(t *testing.T) {
 	ts.renameTable(t, "admin_audit_logs_bak", "admin_audit_logs")
 	if err == nil {
 		t.Fatal("审计写失败时整单必须失败")
+	}
+	// 只断言 err != nil 不够：Tx 的提交回滚兜底也会返回错误，
+	// 吞掉 AuditTx 的原始错误仍会 PASS。必须点名失败原因。
+	if !strings.Contains(err.Error(), "admin_audit_logs") {
+		t.Errorf("错误应点名审计写失败（admin_audit_logs），实际：%v", err)
 	}
 
 	var wavesAfter, waveCountAfter int
