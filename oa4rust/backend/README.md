@@ -21,6 +21,23 @@
 - 后端验证：`cargo check --workspace --locked`、`cargo test --workspace --lib --locked`
 - 前端验证：在仓库 `oa4rust/`（workspace 根）运行 `pnpm test && pnpm typecheck && pnpm lint:check && pnpm build`
 
+### 本地复现 CI 核心测试（Linux 容器）
+
+Windows 宿主因 printpdf 依赖的 mingw 链接上限无法运行 `cargo test`，判据以 CI
+Ubuntu 为准。若本机有 Docker，可用一个装着 Rust 1.100.1 的容器复现 CI 的
+`unit-tests` 与 `integration-tests` 两个 job，避免「改完只能等 CI 判」：
+
+```bash
+# 在容器内；DATABASE_URL 指向一个与容器网络互通的 PostgreSQL
+export DATABASE_URL='postgres://<user>:<pass>@<host>:<port>/<db>'
+bash /workspace/oa4rust/backend/run-ci-tests-locally.sh
+```
+
+脚本按 CI 同构执行 `--migrate-only`、`cargo test --workspace --lib --no-fail-fast`
+以及 integration 的三条命令，日志落在 `$LOG_DIR`（默认 `/tmp/oa4rust-ci-local`）。
+可用 `SKIP_MIGRATE=1` / `SKIP_INTEGRATION=1` 跳过对应阶段。脚本不内嵌任何主机、
+端口或凭据，工具链版本以 [`rust-toolchain.toml`](rust-toolchain.toml) 为准。
+
 供应链扫描器由 CI 使用 Rust 1.88.0 运行；这与应用在 `[workspace.package]` 中声明的最低 Rust 版本是两个独立约束。
 
 ## 项目结构
