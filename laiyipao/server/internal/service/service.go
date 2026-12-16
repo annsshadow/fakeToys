@@ -1019,21 +1019,24 @@ func (s *Service) grantWallet(ctx context.Context, tx pgx.Tx, userID int64, delt
 		// 不够时 upd 为空 → INSERT ... SELECT 不插任何行 → ErrNoRows，
 		// 与改前的可读错误一致。
 		args := []any{userID, delta, currency, reason, refID}
-		where := "user_id = $1"
+		// 归属过滤必须留在 SQL 字面量里：ownership_scan_test.go 按字面量
+		// 判定一条语句有没有按用户过滤，把 WHERE 整个拼进格式化参数会被
+		// 当成「没有归属过滤」。
+		extra := ""
 		if delta < 0 {
 			// 扣减必须显式校验余额，靠 CHECK 约束兜底会整批失败且无法给出可读错误
 			args = append(args, -delta)
-			where = fmt.Sprintf("user_id = $1 AND %s >= $6", col)
+			extra = fmt.Sprintf(" AND %s >= $6", col)
 		}
 		q := fmt.Sprintf(
 			`WITH upd AS (
 				UPDATE user_wallets SET %[1]s = %[1]s + $2, updated_at = now()
-				 WHERE %[2]s
+				 WHERE user_id = $1%[2]s
 				 RETURNING %[1]s
 			)
 			INSERT INTO wallet_flows (user_id, currency, delta, balance, reason, ref_id)
 			SELECT $1, $3, $2, upd.%[1]s, $4, $5 FROM upd
-			RETURNING balance`, col, where)
+			RETURNING balance`, col, extra)
 
 		var balance int64
 		if err := tx.QueryRow(ctx, q, args...).Scan(&balance); err != nil {

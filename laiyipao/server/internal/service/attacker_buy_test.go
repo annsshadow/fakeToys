@@ -213,8 +213,9 @@ func TestBuyMidwayFailures(t *testing.T) {
 		ts.renameTable(t, "wallet_flows", "wallet_flows_bak")
 		_, err := ts.Buy(ctx, uid, 1) // 有价格的商品，先扣钱
 		ts.renameTable(t, "wallet_flows_bak", "wallet_flows")
-		// 钱包 UPDATE 成功、流水 INSERT 失败 —— 资金变动不可追溯，必须整体回滚
-		mustErr(t, err, "insert flow")
+		// 余额变动与流水是同一条语句：流水写不进去就整体回滚，
+		// 不会留下「扣了钱没记账」的中间态；错误必须点名失败的 wallet_flows。
+		mustErr(t, err, "wallet_flows")
 	})
 
 	t.Run("购买记录写入失败", func(t *testing.T) {

@@ -190,7 +190,8 @@ func TestTxMidwayFailures(t *testing.T) {
 		ts.renameTable(t, "wallet_flows", "wallet_flows_bak")
 		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
 		ts.renameTable(t, "wallet_flows_bak", "wallet_flows")
-		mustErr(t, err, "insert flow")
+		// 余额变动与流水是同一条语句，失败必须整体回滚并点名 wallet_flows。
+		mustErr(t, err, "wallet_flows")
 	})
 
 	t.Run("槽位预算校验的ExtraSlots失败", func(t *testing.T) {
