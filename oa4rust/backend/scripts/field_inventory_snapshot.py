@@ -2316,9 +2316,41 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   boundary OK：投影 fail-loud，非投影中性替换")
 
+        # 元数据短路（多快照场景）：快照 source/crate/schema_version 配错说明
+        # 比较的不是同一对象，必须只报元数据问题并 fail-loud，不能刷屏数百条
+        # 无意义的 handler/unparsed DRIFT 把真正根因淹没。这里端到端造一份
+        # source 被改错的快照，直接跑 run_check 验证短路行为。
+        print("[self-test] 10 元数据短路：快照 source 配错时 --check 必须变红且只报元数据")
+        wrong_meta = json.loads(snapshot.read_text(encoding="utf-8"))
+        wrong_meta["source"] = "__self_test_wrong_source__"
+        wrong_snapshot = tmpdir / "wrong_meta.snapshot.json"
+        wrong_snapshot.write_text(
+            json.dumps(wrong_meta, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        meta_code, meta_problems, _ = run_check(
+            source, wrong_snapshot, crate, source_label=source_label, warn_unparsed=False
+        )
+        if meta_code == 0:
+            print("[self-test] FAIL：快照元数据配错后 --check 仍为绿")
+            return 1
+        if not meta_problems or not all(p.startswith("元数据") for p in meta_problems):
+            print(f"[self-test] FAIL：元数据错配没有短路到只报元数据，实际 {meta_problems[:5]}")
+            return 1
+        if len(meta_problems) > 3:
+            print(
+                f"[self-test] FAIL：元数据错配仍刷屏 {len(meta_problems)} 条漂移"
+                "（应短路只报少量元数据问题）"
+            )
+            return 1
+        print(
+            f"[self-test]   RED as required: --check exit={meta_code}，"
+            f"只报 {len(meta_problems)} 条元数据问题"
+        )
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列）均让 --check 变红；"
+          "format! 常量列 / RETURNING 列 / 元数据短路）均让 --check 变红；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
 
