@@ -77,6 +77,43 @@ class TestTokenLedger:
         # 费率 1 美元/1K → 1000 tokens 计 1 美元
         assert ledger.snapshot()["estimated_cost_usd"] == 1.0
 
+    def test_concurrent_record_does_not_lose_updates(self):
+        """账本是进程级单例：翻译端点并发时，三处 `+=` 必须不丢更新。
+
+        GIL 只在字节码边界切换，`self.x += 1` 是「读-加-写」三步，
+        把切换间隔压到最小后几乎必然交错；没有锁时这个断言会稳定失败。
+        """
+
+        import sys
+        import threading
+
+        from api.token_ledger import TokenLedger
+
+        ledger = TokenLedger()
+        threads, per_thread = 8, 20000
+
+        def worker() -> None:
+            for _ in range(per_thread):
+                ledger.record(operation="translate", model="stub",
+                              prompt_tokens=10, completion_tokens=5)
+
+        old = sys.getswitchinterval()
+        sys.setswitchinterval(1e-6)
+        try:
+            pool = [threading.Thread(target=worker) for _ in range(threads)]
+            for t in pool:
+                t.start()
+            for t in pool:
+                t.join()
+            snap = ledger.snapshot()
+        finally:
+            sys.setswitchinterval(old)
+
+        want = threads * per_thread
+        assert snap["calls"] == want
+        assert snap["prompt_tokens"] == want * 10
+        assert snap["completion_tokens"] == want * 5
+
 
 class TestDelta:
     def test_delta_is_only_this_calls_usage(self):

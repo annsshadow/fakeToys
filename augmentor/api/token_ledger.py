@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import unicodedata
 from typing import Any, Dict, Optional
 
@@ -58,6 +59,9 @@ class TokenLedger:
     """进程级累加账本：每次 AI 调用（成功或失败）都留痕。"""
 
     def __init__(self) -> None:
+        # 账本是进程级单例，翻译端点会被多个请求线程同时调用；三处 `+=`
+        # 没有同步时既会丢更新，也会让快照差把别人的 token 算进本次回执。
+        self._lock = threading.Lock()
         self.calls = 0
         self.prompt_tokens = 0
         self.completion_tokens = 0
@@ -66,16 +70,20 @@ class TokenLedger:
 
     def record(self, *, operation: str, model: str,
                prompt_tokens: int = 0, completion_tokens: int = 0) -> None:
-        self.calls += 1
-        self.prompt_tokens += max(0, int(prompt_tokens or 0))
-        self.completion_tokens += max(0, int(completion_tokens or 0))
+        with self._lock:
+            self.calls += 1
+            self.prompt_tokens += max(0, int(prompt_tokens or 0))
+            self.completion_tokens += max(0, int(completion_tokens or 0))
 
     def snapshot(self) -> Dict[str, Any]:
-        total = self.prompt_tokens + self.completion_tokens
+        with self._lock:
+            calls, prompt, completion = (
+                self.calls, self.prompt_tokens, self.completion_tokens)
+        total = prompt + completion
         return {
-            "calls": self.calls,
-            "prompt_tokens": self.prompt_tokens,
-            "completion_tokens": self.completion_tokens,
+            "calls": calls,
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
             "total_tokens": total,
             "estimated": True,
             "estimated_cost_usd": round(total * _rate() / 1000.0, 6),
