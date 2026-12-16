@@ -106,13 +106,33 @@ type AdminVerificationView struct {
 func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserDetailResp, error) {
 	out := AdminUserDetailResp{}
 
+	// 1) + 1b) 用户行与验真计数必须在**同一快照**里完成。
+	//
+	// F2（t34，2026-12-16）：此前这两条查询是各自独立的隐式单语句事务
+	// （READ COMMITTED，每条语句各拍各的快照）。若并发删除恰好落在两条查询
+	// 之间 —— A 读到用户仍存在，删除提交，B 基于删除后的 battle_records
+	// 算出 0/0 —— 详情就会拼出一个「用户行在、验真却是 0/0」的矛盾 200，
+	// 本该 404 的情形退化成空详情。
+	//
+	// 用 REPEATABLE READ 只读事务把两条查询钉在同一快照：
+	//   - 用户在该快照可见 → A 成功，B 在同一快照算，结果自洽；
+	//   - 用户在该快照不可见（并发删除已提交）→ A 直接 ErrNotFound → 404。
+	// 绝不出现「A 见用户、B 见删除后」的混搭。
+	//
+	// 2)~11) 段仍走池并发：它们是非关键补充数据，不承担存在性判据。
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return AdminUserDetailResp{}, fmt.Errorf("begin user detail snapshot: %w", err)
+	}
+	defer tx.Rollback(ctx) // 只读事务；错误路径靠它释放连接，commit 后再 rollback 是 no-op
+
 	// 1) 列表那一行
 	//
 	// ⚠️ 查询与 `AdminListUsers` 的**第一段逐字同形**（同样的 JOIN）。
 	// 验真计数是第二阶段、只查这一个用户（见下）：
 	// 全表 GROUP BY 再 JOIN 会把全服聚合压到一次单用户请求上。
 	var u AdminUserView
-	err := s.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT u.id, u.nickname, u.is_guest, u.status,
 		       COALESCE(p.max_stage, 0), COALESCE(p.level_exp, 0),
 		       COALESCE(w.coin, 0), COALESCE(w.gem, 0),
@@ -140,13 +160,16 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 	// 1b) 验真计数：只聚合这一个用户的战报（与 AdminListUsers 第二阶段同形，
 	// 关联路径 replay_verifications → battle_records 的 owner 才是被验人）。
 	// 聚合在零行时返回 0/0，不需要 COALESCE。
-	if err := s.pool.QueryRow(ctx, `
+	if err := tx.QueryRow(ctx, `
 		SELECT COUNT(*), COUNT(*) FILTER (WHERE NOT rv.matched)
 		FROM replay_verifications rv
 		JOIN battle_records br ON br.id = rv.battle_id
 		WHERE br.user_id = $1`, userID).
 		Scan(&u.VerifyChecked, &u.VerifyMismatched); err != nil {
 		return AdminUserDetailResp{}, fmt.Errorf("verify stats: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AdminUserDetailResp{}, fmt.Errorf("commit user detail snapshot: %w", err)
 	}
 	out.User = u
 
