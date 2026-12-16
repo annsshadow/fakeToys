@@ -147,13 +147,17 @@ func (s *Service) adminDashboardUncached(ctx context.Context) (Dashboard, error)
 		})
 	}
 
+	// 日界写法：DATE 必须先 `::timestamp`（当天 00:00）再 `AT TIME ZONE`。
+	// 直接 `DATE AT TIME ZONE` 会把 DATE 当成 timestamptz 再折成无时区时间，
+	// 得到 08:00 而不是 00:00，整个「今日」偏移 8 小时（见
+	// TestAdminDashboardTodayStartsAtBusinessMidnight）。
 	appendStep("dashboard users", func() error {
 		return scan(`
 		SELECT COUNT(*),
 		       COUNT(*) FILTER (WHERE is_guest),
 		       COUNT(*) FILTER (WHERE NOT is_guest),
 		       COUNT(*) FILTER (WHERE status = 2),
-		       COUNT(*) FILTER (WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date AT TIME ZONE 'Asia/Shanghai'))
+		       COUNT(*) FILTER (WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date::timestamp AT TIME ZONE 'Asia/Shanghai'))
 		FROM users`,
 			&d.Users.Total, &d.Users.Guests, &d.Users.Wechat, &d.Users.Banned, &d.Users.NewToday)
 	})
@@ -217,7 +221,7 @@ func (s *Service) adminDashboardUncached(ctx context.Context) (Dashboard, error)
 		}
 		// 今日战报：只扫「今天」这一段，走 created_at 索引，与增量表无关。
 		return scan(`SELECT COUNT(*) FROM battle_records
-			WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date AT TIME ZONE 'Asia/Shanghai')`,
+			WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date::timestamp AT TIME ZONE 'Asia/Shanghai')`,
 			&d.Battles.Today)
 	})
 
@@ -246,7 +250,7 @@ func (s *Service) adminDashboardUncached(ctx context.Context) (Dashboard, error)
 		       v.checked, v.matched, v.mismatched,
 		       e.coin_in, e.coin_out, e.gem_in, e.gem_out
 		FROM
-		  (SELECT COUNT(*) FILTER (WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date AT TIME ZONE 'Asia/Shanghai')) AS today_challenges
+		  (SELECT COUNT(*) FILTER (WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date::timestamp AT TIME ZONE 'Asia/Shanghai')) AS today_challenges
 		     FROM defense_challenges) c,
 		  (SELECT COUNT(*) AS total_defenses FROM defenses) d,
 		  (SELECT COUNT(*) FILTER (WHERE status IN ('paid','delivered')) AS paid_orders,
@@ -255,7 +259,7 @@ func (s *Service) adminDashboardUncached(ctx context.Context) (Dashboard, error)
 		  (SELECT COUNT(*) AS sign_ins_today
 		     FROM user_sign_ins WHERE sign_date = (now() AT TIME ZONE 'Asia/Shanghai')::date) s,
 		  (SELECT COUNT(*) AS redeems_today
-		     FROM redeem_usages WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date AT TIME ZONE 'Asia/Shanghai')) r,
+		     FROM redeem_usages WHERE created_at >= ((now() AT TIME ZONE 'Asia/Shanghai')::date::timestamp AT TIME ZONE 'Asia/Shanghai')) r,
 		  (SELECT COUNT(*) AS checked,
 		          COUNT(*) FILTER (WHERE matched) AS matched,
 		          COUNT(*) FILTER (WHERE NOT matched) AS mismatched
@@ -359,8 +363,8 @@ func (s *Service) adminDashboardUncached(ctx context.Context) (Dashboard, error)
 			SELECT d::date AS day,
 			       (SELECT COUNT(DISTINCT br.user_id)
 			          FROM battle_records br
-			         WHERE br.created_at >= (d AT TIME ZONE 'Asia/Shanghai')
-			           AND br.created_at < ((d + INTERVAL '1 day') AT TIME ZONE 'Asia/Shanghai')) AS dau
+			         WHERE br.created_at >= (d::timestamp AT TIME ZONE 'Asia/Shanghai')
+			           AND br.created_at < ((d + INTERVAL '1 day')::timestamp AT TIME ZONE 'Asia/Shanghai')) AS dau
 			FROM generate_series(
 			       (now() AT TIME ZONE 'Asia/Shanghai')::date - INTERVAL '13 days',
 			       (now() AT TIME ZONE 'Asia/Shanghai')::date,
