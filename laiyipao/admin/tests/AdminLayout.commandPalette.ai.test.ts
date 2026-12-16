@@ -94,6 +94,28 @@ describe('命令面板 AI 语义入口（§1A.5）', () => {
     wrapper.unmount()
   })
 
+  it('AI 命令可键盘选中并执行：输入洞察 → ↓ → Enter 跳到 levels', async () => {
+    const { wrapper, router } = await mountLayout()
+    ctrlK()
+    await flushPromises()
+    const input = wrapper.find('.cmd-input')
+    await input.setValue('洞察')
+    await flushPromises()
+    // 只命中 AI 命令时不应再误报「没有匹配的页面」。
+    expect(wrapper.find('.cmd-empty').exists()).toBe(false)
+    const aiOptions = wrapper.findAll('.cmd-ai-option')
+    expect(aiOptions).toHaveLength(3)
+    expect(aiOptions[0].attributes('aria-selected')).toBe('true')
+    input.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.findAll('.cmd-ai-option')[1].attributes('aria-selected')).toBe('true')
+    input.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/admin/levels')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('AI 入口不破坏导航契约：面板仍有 10 个 .cmd-option 对应侧栏', async () => {
     const { wrapper } = await mountLayout()
     const sidebarTitles = wrapper.findAll('.nav-item').map((i) => i.text())

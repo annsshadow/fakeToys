@@ -218,21 +218,32 @@ const filteredGroups = computed(() => {
     .filter((g) => g.items.length > 0)
 })
 
+/** 键盘可选项的统一键：AI 命令用 `ai:<id>`，导航项用路由 path。 */
+const aiOptionKey = (cmd: AiCommand) => 'ai:' + cmd.id
 const flatOptions = computed(() => filteredGroups.value.flatMap((g) => g.items))
-const hasMatches = computed(() => flatOptions.value.length > 0)
+// AI 命令与导航项共用一条键盘序列：↑↓ 能选中 AI 命令，Enter 才能执行它。
+// 导航项排在前面，保持「打开面板默认高亮第一项 = 数据看板」的既有行为；
+// `.cmd-option` 仍只属于导航项，面板选项与侧栏一一对应的契约不变。
+const keyboardOptions = computed(() => [
+  ...flatOptions.value.map((i) => i.path),
+  ...filteredAiCommands.value.map((c) => aiOptionKey(c)),
+])
+const hasMatches = computed(() => keyboardOptions.value.length > 0)
 const activeOptionId = computed(() =>
-  activeOptionPath.value ? 'cmd-opt-' + activeOptionPath.value : undefined,
+  activeOptionPath.value
+    ? 'cmd-opt-' + activeOptionPath.value.replace(':', '-')
+    : undefined,
 )
 
 watch(cmdQuery, () => {
   // 查询变化后高亮回到第一项，避免 activeOption 指向已被过滤掉的路径。
-  activeOptionPath.value = flatOptions.value[0]?.path ?? ''
+  activeOptionPath.value = keyboardOptions.value[0] ?? ''
 })
 
 function openPalette() {
   lastFocused = document.activeElement as HTMLElement | null
   cmdQuery.value = ''
-  activeOptionPath.value = flatOptions.value[0]?.path ?? ''
+  activeOptionPath.value = keyboardOptions.value[0] ?? ''
   paletteOpen.value = true
   nextTick(() => cmdInputRef.value?.focus())
 }
@@ -267,6 +278,16 @@ function runAiCommand(cmd: AiCommand) {
   })
 }
 
+/** 统一键盘选项的落点：AI 命令执行语义动作，其余按路径跳转。 */
+function chooseOption(key: string) {
+  if (key.startsWith('ai:')) {
+    const cmd = aiCommands.find((c) => aiOptionKey(c) === key)
+    if (cmd) runAiCommand(cmd)
+    return
+  }
+  navigateTo(key)
+}
+
 function onGlobalKeydown(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
@@ -278,18 +299,18 @@ function onGlobalKeydown(e: KeyboardEvent) {
 }
 
 function onInputKeydown(e: KeyboardEvent) {
-  const opts = flatOptions.value
+  const opts = keyboardOptions.value
   if (!opts.length) return
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
-    const idx = opts.findIndex((o) => o.path === activeOptionPath.value)
+    const idx = opts.findIndex((o) => o === activeOptionPath.value)
     const next = e.key === 'ArrowDown'
       ? (idx + 1) % opts.length
       : (idx - 1 + opts.length) % opts.length
-    activeOptionPath.value = opts[next].path
+    activeOptionPath.value = opts[next]
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    if (activeOptionPath.value) navigateTo(activeOptionPath.value)
+    if (activeOptionPath.value) chooseOption(activeOptionPath.value)
   }
 }
 
@@ -449,12 +470,14 @@ onMounted(loadIdentity)
           </li>
           <li
             v-for="cmd in filteredAiCommands"
+            :id="'cmd-opt-ai-' + cmd.id"
             :key="cmd.id"
             class="cmd-ai-option"
+            :class="{ active: aiOptionKey(cmd) === activeOptionPath }"
             role="option"
-            aria-selected="false"
+            :aria-selected="aiOptionKey(cmd) === activeOptionPath"
             @click="runAiCommand(cmd)"
-            @mousemove="activeOptionPath = ''"
+            @mousemove="activeOptionPath = aiOptionKey(cmd)"
           >
             <span class="cmd-ai-spark" aria-hidden="true">✦</span>
             <span class="cmd-ai-title">{{ cmd.title }}</span>

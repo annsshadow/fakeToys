@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
-import {onMounted, ref, computed, onActivated} from 'vue'
+import {onMounted, onUnmounted, nextTick, ref, computed, onActivated} from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart, RadarChart } from 'echarts/charts'
@@ -245,6 +245,20 @@ function renderCharts() {
   }
 }
 
+/**
+ * 图表尺寸跟随窗口变化。
+ *
+ * 背景（t48）：页面骨架存在时 main.css 的
+ * `.page > .page-skeleton ~ * { display: none !important; }` 会隐藏其余内容，
+ * 此时 echarts.init 量到的容器宽度是 0。骨架撤下后必须重新量一次，
+ * 窗口尺寸变化时也要重排，否则图表永远是 0 宽。
+ */
+function resizeCharts() {
+  dauChart?.resize()
+  funnelChart?.resize()
+  reactionChart?.resize()
+}
+
 // keep-alive onActivated 重拉与在途 load 可重叠（侧栏在 v-loading 遮罩外）：
 // 迟到的旧快照不得覆盖新 data / 触发过期 renderCharts，与 EconomyView 同款序号守卫。
 let loadSeq = 0
@@ -283,9 +297,6 @@ async function load() {
         if (seq === loadSeq) efficiency.value = null
       }
     })()
-    await new Promise((r) => setTimeout(r, 30))
-    if (seq !== loadSeq) return
-    renderCharts()
   } catch (e) {
     if (seq !== loadSeq) return
     loadError.value = (e as Error).message
@@ -293,9 +304,20 @@ async function load() {
   } finally {
     if (seq === loadSeq) loading.value = false
   }
+  if (seq !== loadSeq) return
+  // 骨架撤下（loading=false）后再量容器尺寸并渲染，避免 echarts 初始化到 0 宽容器。
+  await new Promise((r) => setTimeout(r, 30))
+  if (seq !== loadSeq) return
+  await nextTick()
+  if (seq !== loadSeq) return
+  renderCharts()
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  window.addEventListener('resize', resizeCharts)
+})
+onUnmounted(() => window.removeEventListener('resize', resizeCharts))
 
 /**
  * 2026-10-21（P5-9）：缓存视图重新可见时刷新数据。
@@ -649,4 +671,3 @@ load()
 .r20-ai-cta:hover { text-decoration: underline; }
 .r20-honesty-note { font-size: 11px; color: var(--lyp-dim); margin-top: 8px; line-height: 1.5; }
 </style>
-
