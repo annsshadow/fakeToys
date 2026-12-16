@@ -581,7 +581,8 @@ func queryOffset(c fiber.Ctx) (int, error) {
 // queryTime 解析可选的日期/时间查询参数（2026-10-31 新一轮第 14 轮）。
 //
 // 键不在 → nil（不过滤）。值支持两种格式：
-//   - `YYYY-MM-DD`：当天 00:00:00 UTC（后台日期选择器的自然格式）；
+//   - `YYYY-MM-DD`：**业务日**当天 00:00（Asia/Shanghai，后台日期选择器的
+//     自然格式；运营选的是自然日，产品定义的「一天」就是业务日界）；
 //   - RFC3339：精确到秒的时间点。
 //
 // 解析失败返回 ErrBadInput（与 queryInt 同一个 fail-loud 口径，
@@ -602,10 +603,11 @@ func queryTime(c fiber.Ctx, name string) (*time.Time, error) {
 }
 
 // parseQueryTime 解析单个时间值。dateOnly 表示输入形如 `YYYY-MM-DD`
-// （此时 t 是当天 00:00 UTC），调用方据此决定左端/右端的语义。
+// （此时 t 是业务时区当天 00:00），调用方据此决定左端/右端的语义。
 func parseQueryTime(name, raw string) (t time.Time, dateOnly bool, err error) {
 	if t, err := time.Parse("2006-01-02", raw); err == nil {
-		return t, true, nil
+		y, m, d := t.Date()
+		return time.Date(y, m, d, 0, 0, 0, 0, service.BusinessLocation()), true, nil
 	}
 	if t, err := time.Parse(time.RFC3339, raw); err == nil {
 		return t, false, nil
@@ -615,7 +617,7 @@ func parseQueryTime(name, raw string) (t time.Time, dateOnly bool, err error) {
 }
 
 // queryTimeEnd 解析范围右端。与 queryTime 的唯一区别：
-// `YYYY-MM-DD` 解释为**次日 00:00（不含）**。
+// `YYYY-MM-DD` 解释为**业务时区的次日 00:00（不含）**。
 //
 // # 为什么右端必须 +1 天
 //
@@ -637,7 +639,9 @@ func queryTimeEnd(c fiber.Ctx, name string) (*time.Time, error) {
 		return nil, err
 	}
 	if dateOnly {
-		t = t.Add(24 * time.Hour)
+		// 用 AddDate 而不是 Add(24h)：跨夏令时时「次日零点」不一定是 +24h。
+		// Asia/Shanghai 自 1991 年起无夏令时，但业务时区是可配置的。
+		t = t.AddDate(0, 0, 1)
 	}
 	return &t, nil
 }

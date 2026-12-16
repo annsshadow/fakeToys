@@ -54,6 +54,12 @@ func mustMarshalJSON(v any) []byte {
 // 日期计算一旦带上宿主机时区，正确性就取决于部署环境，而不是代码。
 var businessLocation = loadBusinessLocation()
 
+// BusinessLocation 返回业务日界时区（唯一来源见 businessLocation）。
+//
+// 供需要把「自然日」解释成时间点的上层复用（如 httpapi 的日期查询参数）：
+// 后台运营选的 2026-11-02 是业务日，不是 UTC 日。
+func BusinessLocation() *time.Location { return businessLocation }
+
 func loadBusinessLocation() *time.Location {
 	loc, err := time.LoadLocation(config.BusinessTimeZone)
 	if err != nil {
