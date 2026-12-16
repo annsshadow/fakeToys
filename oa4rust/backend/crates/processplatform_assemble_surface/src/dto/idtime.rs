@@ -76,4 +76,25 @@ mod dto_contract_tests {
             assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
         }
     }
+
+    #[test]
+    fn dto_contract_id_time_row_other_modules_match_select() {
+        let control = include_str!("../control.rs");
+        let aliases = select_aliases(
+            function_body(control, "control_workorworkcompleted_workOrWorkCompleted"),
+            "SELECT ",
+            " FROM PP_C_KEYLOCK WHERE xwork = $1",
+        );
+        assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
+
+        let keylock = include_str!("../keylock.rs");
+        for handler in ["keylock_lock", "keylock_lock_mockputtopost"] {
+            let aliases = select_aliases(
+                function_body(keylock, handler),
+                "SELECT ",
+                " FROM PP_C_KEYLOCK WHERE xid = $1",
+            );
+            assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
+        }
+    }
 }

@@ -1555,9 +1555,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xperson",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -1570,11 +1567,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xidentity",
-        "xperson",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "correlation_job_job": {
       "row_columns": [
@@ -5970,9 +5963,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xperson",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -5985,11 +5975,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xidentity",
-        "xperson",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "keylock_lock_mockputtopost": {
       "row_columns": [
@@ -23958,7 +23944,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5254
+    "unused_columns": 5248
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
