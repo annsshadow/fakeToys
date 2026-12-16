@@ -88,3 +88,24 @@ func TestAggregateLevelCoachEmptyAndZeroDivision(t *testing.T) {
 		t.Fatalf("空 items JSON 必须是 []：%s", raw)
 	}
 }
+
+// 窗口标签按业务日界（Asia/Shanghai）：UTC 17:00 已是北京次日 01:00。
+func TestAggregateLevelCoachWindowUsesBusinessDay(t *testing.T) {
+	now := time.Date(2026, 11, 24, 17, 0, 0, 0, time.UTC) // 北京 2026-11-25 01:00
+	got := AggregateLevelCoach(nil, now)
+	if got.WindowFrom != "2026-10-26" || got.WindowTo != "2026-11-25" {
+		t.Fatalf("窗口应按业务日界：from=%s to=%s，期望 2026-10-26..2026-11-25", got.WindowFrom, got.WindowTo)
+	}
+}
+
+// SQL 窗口也按业务日界：北京 20:00 时，窗口起点应是北京零点（UTC 16:00），不是 UTC 零点。
+func TestLevelCoachWindowUsesBusinessDay(t *testing.T) {
+	now := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC) // 北京 2026-11-24 20:00
+	from, to := levelCoachWindow(now)
+	if want := time.Date(2026, 10, 24, 16, 0, 0, 0, time.UTC); !from.Equal(want) {
+		t.Fatalf("窗口起点 = %s，期望业务日零点 %s", from, want)
+	}
+	if want := time.Date(2026, 11, 24, 16, 0, 0, 0, time.UTC); !to.Equal(want) {
+		t.Fatalf("窗口终点 = %s，期望明日业务日零点 %s", to, want)
+	}
+}

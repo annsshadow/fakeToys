@@ -60,6 +60,22 @@ var businessLocation = loadBusinessLocation()
 // 后台运营选的 2026-11-02 是业务日，不是 UTC 日。
 func BusinessLocation() *time.Location { return businessLocation }
 
+// businessDayWindow 返回 [今天-days 的业务日零点, 明日业务日零点)。
+//
+// 「近 N 天」窗口必须与签到、任务、看板共用同一个业务日界（见 businessLocation）：
+// 按 UTC 截断会让窗口在北京时间 08:00 才翻页，日桶也会把凌晨的战报算到前一天。
+func businessDayWindow(now time.Time, days int) (time.Time, time.Time) {
+	lt := now.In(businessLocation)
+	midnight := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, businessLocation)
+	return midnight.AddDate(0, 0, -days), midnight.AddDate(0, 0, 1)
+}
+
+// businessWindowLabels 返回对外展示的窗口起止日期（含今天）。
+func businessWindowLabels(now time.Time, days int) (string, string) {
+	u := now.In(businessLocation)
+	return u.AddDate(0, 0, -days).Format("2006-01-02"), u.Format("2006-01-02")
+}
+
 func loadBusinessLocation() *time.Location {
 	loc, err := time.LoadLocation(config.BusinessTimeZone)
 	if err != nil {

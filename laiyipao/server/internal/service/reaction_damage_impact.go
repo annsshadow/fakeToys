@@ -91,11 +91,11 @@ func finalizeReactionDamageImpact(items []ReactionDamageImpactItem, excluded int
 	if items == nil {
 		items = []ReactionDamageImpactItem{}
 	}
-	u := now.UTC()
+	from, to := businessWindowLabels(now, reactionDamageWindowDays)
 	return ReactionDamageImpactResp{
 		WindowDays:         reactionDamageWindowDays,
-		WindowFrom:         u.AddDate(0, 0, -reactionDamageWindowDays).Format("2006-01-02"),
-		WindowTo:           u.Format("2006-01-02"),
+		WindowFrom:         from,
+		WindowTo:           to,
 		ExcludedOldBattles: excluded,
 		Items:              items,
 	}
@@ -106,9 +106,7 @@ func finalizeReactionDamageImpact(items []ReactionDamageImpactItem, excluded int
 // 无时间线/events 为空的窗口内旧战报计入 excluded_old_battles，如实标注不假装全量。
 func (s *Service) AdminReactionDamageImpact(ctx context.Context) (ReactionDamageImpactResp, error) {
 	now := time.Now()
-	u := now.UTC()
-	from := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -reactionDamageWindowDays)
-	to := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, 1)
+	from, to := businessDayWindow(now, reactionDamageWindowDays)
 	keys := make([]string, 0)
 	valid := validReactionKeys()
 	for _, spec := range domain.AllReactionSpecs() {

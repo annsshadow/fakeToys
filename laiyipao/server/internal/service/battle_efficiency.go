@@ -96,11 +96,11 @@ func AggregateBattleEfficiency(rows []battleEfficiencyRow, now time.Time) Battle
 		})
 	}
 	sort.Slice(buckets, func(i, j int) bool { return buckets[i].Bucket < buckets[j].Bucket })
-	u := now.In(businessLocation)
+	from, to := businessWindowLabels(now, battleEfficiencyWindowDays)
 	resp := BattleEfficiencyResp{
 		WindowDays:      battleEfficiencyWindowDays,
-		WindowFrom:      u.AddDate(0, 0, -battleEfficiencyWindowDays).Format("2006-01-02"),
-		WindowTo:        u.Format("2006-01-02"),
+		WindowFrom:      from,
+		WindowTo:        to,
 		Battles:         battles,
 		Shots:           shots,
 		Hits:            hits,
@@ -175,9 +175,7 @@ func (s *Service) queryBattleEfficiency(ctx context.Context, userID int64, from,
 }
 
 func battleEfficiencyWindow(now time.Time) (time.Time, time.Time) {
-	u := now.In(businessLocation)
-	midnight := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, businessLocation)
-	return midnight.AddDate(0, 0, -battleEfficiencyWindowDays), midnight.AddDate(0, 0, 1)
+	return businessDayWindow(now, battleEfficiencyWindowDays)
 }
 
 // MeBattleEfficiency 严格按当前 user_id + 30 天窗口聚合，不接受前端传 user_id。

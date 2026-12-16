@@ -75,6 +75,15 @@ func TestR18AggregateReactionDamageZeroAndEmpty(t *testing.T) {
 	}
 }
 
+// 窗口标签按业务日界（Asia/Shanghai）：UTC 17:00 已是北京次日 01:00。
+func TestR18AggregateReactionDamageWindowUsesBusinessDay(t *testing.T) {
+	now := time.Date(2026, 11, 24, 17, 0, 0, 0, time.UTC) // 北京 2026-11-25 01:00
+	res := AggregateReactionDamageImpact(nil, nil, 0, now)
+	if res.WindowFrom != "2026-10-26" || res.WindowTo != "2026-11-25" {
+		t.Fatalf("窗口应按业务日界：from=%s to=%s，期望 2026-10-26..2026-11-25", res.WindowFrom, res.WindowTo)
+	}
+}
+
 func TestR18ReactionDamageImpactJSONShape(t *testing.T) {
 	// JSON 形状：snake_case 五字段 + 窗口/排除字段都要出现在对外响应里。
 	res := ReactionDamageImpactResp{

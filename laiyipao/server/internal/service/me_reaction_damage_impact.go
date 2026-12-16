@@ -105,11 +105,11 @@ func finalizeMeReactionDamageImpact(items []MeReactionDamageImpactItem, excluded
 	if items == nil {
 		items = []MeReactionDamageImpactItem{}
 	}
-	u := now.UTC()
+	from, to := businessWindowLabels(now, reactionDamageWindowDays)
 	return MeReactionDamageImpactResp{
 		WindowDays:         reactionDamageWindowDays,
-		WindowFrom:         u.AddDate(0, 0, -reactionDamageWindowDays).Format("2006-01-02"),
-		WindowTo:           u.Format("2006-01-02"),
+		WindowFrom:         from,
+		WindowTo:           to,
 		ExcludedOldBattles: excluded,
 		Items:              items,
 	}
@@ -120,9 +120,7 @@ func finalizeMeReactionDamageImpact(items []MeReactionDamageImpactItem, excluded
 // 展开 reaction_timeline.events 取伤害；无有效 timeline 的窗口内战报计入 excluded。
 func (s *Service) MeReactionDamageImpact(ctx context.Context, userID int64) (MeReactionDamageImpactResp, error) {
 	now := time.Now()
-	u := now.UTC()
-	from := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -reactionDamageWindowDays)
-	to := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, 1)
+	from, to := businessDayWindow(now, reactionDamageWindowDays)
 	keys := make([]string, 0)
 	valid := validReactionKeys()
 	for _, spec := range domain.AllReactionSpecs() {

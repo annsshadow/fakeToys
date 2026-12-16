@@ -128,23 +128,20 @@ func AggregateLevelCoach(rows []levelCoachRow, now time.Time) LevelCoachResp {
 		}
 		return items[i].LevelID < items[j].LevelID
 	})
-	u := now.UTC()
-	midnight := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
+	from, to := businessWindowLabels(now, levelCoachWindowDays)
 	return LevelCoachResp{
 		WindowDays: levelCoachWindowDays,
-		WindowFrom: midnight.AddDate(0, 0, -levelCoachWindowDays).Format("2006-01-02"),
-		WindowTo:   midnight.Format("2006-01-02"),
+		WindowFrom: from,
+		WindowTo:   to,
 		Items:      items,
 	}
 }
 
 func levelCoachWindow(now time.Time) (time.Time, time.Time) {
-	u := now.UTC()
-	midnight := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
-	return midnight.AddDate(0, 0, -levelCoachWindowDays), midnight.AddDate(0, 0, 1)
+	return businessDayWindow(now, levelCoachWindowDays)
 }
 
-// MeLevelCoach 严格按当前 user_id + 30 天 UTC 窗口聚合，不接受前端传 user_id。
+// MeLevelCoach 严格按当前 user_id + 30 天业务日窗口聚合，不接受前端传 user_id。
 func (s *Service) MeLevelCoach(ctx context.Context, userID int64) (LevelCoachResp, error) {
 	now := time.Now()
 	from, to := levelCoachWindow(now)
