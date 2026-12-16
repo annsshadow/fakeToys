@@ -48,6 +48,15 @@ type AdminWavesResp struct {
 	Waves []AdminLevelWaveView `json:"waves"`
 }
 
+// AdminUpdateWavesReq 是 `PUT /admin/levels/:id/waves` 的请求体。
+//
+// 整关替换语义：请求里的 waves 就是这关之后全部的波次（不是增量合并）。
+// 每项复用 AdminLevelWaveView 的形状（wave_index + spawns），前端读回来的
+// 结构可以原样改完再提交。
+type AdminUpdateWavesReq struct {
+	Waves []AdminLevelWaveView `json:"waves"`
+}
+
 // AdminRegenerateResp 是 `POST /admin/levels/regenerate` 的响应。
 type AdminRegenerateResp struct {
 	Generated int `json:"generated"`

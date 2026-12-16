@@ -168,6 +168,27 @@ func (s *Server) adminLevelWaves(c fiber.Ctx) error {
 	return c.JSON(service.AdminWavesResp{Waves: waves})
 }
 
+// adminUpdateLevelWaves 整关替换某关的波次编排。
+//
+// 与 adminUpdateLevel 同一套 id 校验与审计口径：body 解析失败是 400
+// CodeBadJSON，业务校验失败由 service 的 ErrBadInput 统一折成 400。
+func (s *Server) adminUpdateLevelWaves(c fiber.Ctx) error {
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil || id < 1 || id > 100 {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
+	}
+	var req service.AdminUpdateWavesReq
+	if err := c.Bind().Body(&req); err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
+	}
+	waves, err := s.Svc.AdminUpdateLevelWaves(c.RequestCtx(), id, req.Waves,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(service.AdminWavesResp{Waves: waves})
+}
+
 func (s *Server) adminUpdateLevel(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil || id < 1 || id > 100 {

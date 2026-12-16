@@ -325,6 +325,163 @@ func (s *Service) AdminLevelWaves(ctx context.Context, levelID int) ([]AdminLeve
 	return out, rows.Err()
 }
 
+// AdminUpdateLevelWaves 整关替换某关的波次编排（后台「波次编排」抽屉的写入口）。
+//
+// # 口径（产品已授权 captain 自行拍板）
+//
+//   - 整关替换：请求里的 waves 就是这关之后全部的波次，旧行全部删除后重插。
+//     增量合并会让「删掉一波」无从表达。
+//   - wave_index 必须是 0..len-1 连续且唯一：引擎按索引顺序推进，空洞或
+//     重号会让波次推进与「剩余多少波」的统计对不上，而不是报错。
+//   - levels.wave_count 在同一事务里同步成 len(waves)：它是 /config 摘要与
+//     玩家关卡详情的字段，不同步就会出现「表说 8 波、实际 2 波」。
+//   - spawns 逐项校验（enemy_id 必须在 enemies 表里、count>=1、间隔与延迟
+//     非负且有上限），因为 spawns 是 jsonb，数据库不会有外键替我们兜。
+//
+// 写成功后立刻失效玩家侧快照（D1 表权威的写后失效约定）。
+func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
+	waves []AdminLevelWaveView, audit ...AdminAuditCtx) ([]AdminLevelWaveView, error) {
+	if len(waves) == 0 {
+		return nil, fmt.Errorf("%w: 至少要有一波", ErrBadInput)
+	}
+	if len(waves) > 50 {
+		return nil, fmt.Errorf("%w: 波次数最多 50 波，收到 %d", ErrBadInput, len(waves))
+	}
+	seen := make(map[int]bool, len(waves))
+	enemyIDs := make(map[int]bool)
+	for i, w := range waves {
+		if w.WaveIndex != i {
+			return nil, fmt.Errorf("%w: 第 %d 项的 wave_index 是 %d，必须从 0 开始连续且唯一",
+				ErrBadInput, i+1, w.WaveIndex)
+		}
+		if seen[w.WaveIndex] {
+			return nil, fmt.Errorf("%w: wave_index %d 重复", ErrBadInput, w.WaveIndex)
+		}
+		seen[w.WaveIndex] = true
+		if len(w.Spawns) == 0 {
+			return nil, fmt.Errorf("%w: 第 %d 波没有任何刷怪", ErrBadInput, w.WaveIndex)
+		}
+		for j, sp := range w.Spawns {
+			if sp.EnemyID <= 0 {
+				return nil, fmt.Errorf("%w: 第 %d 波第 %d 组的 enemy_id 必须是正整数",
+					ErrBadInput, w.WaveIndex, j+1)
+			}
+			if sp.Count < 1 || sp.Count > 1000 {
+				return nil, fmt.Errorf("%w: 第 %d 波第 %d 组的 count 必须在 1..1000",
+					ErrBadInput, w.WaveIndex, j+1)
+			}
+			if sp.Interval < 0 || sp.Interval > 60_000 {
+				return nil, fmt.Errorf("%w: 第 %d 波第 %d 组的 interval 必须在 0..60000 毫秒",
+					ErrBadInput, w.WaveIndex, j+1)
+			}
+			if sp.Delay < 0 || sp.Delay > 600_000 {
+				return nil, fmt.Errorf("%w: 第 %d 波第 %d 组的 delay 必须在 0..600000 毫秒",
+					ErrBadInput, w.WaveIndex, j+1)
+			}
+			enemyIDs[sp.EnemyID] = true
+		}
+	}
+
+	err := s.DB.Tx(ctx, func(tx txType) error {
+		var exists bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM levels WHERE id = $1)`, levelID).Scan(&exists); err != nil {
+			return fmt.Errorf("update waves: check level: %w", err)
+		}
+		if !exists {
+			return fmt.Errorf("%w: 关卡 %d 不存在", ErrNotFound, levelID)
+		}
+
+		ids := make([]int32, 0, len(enemyIDs))
+		for id := range enemyIDs {
+			ids = append(ids, int32(id))
+		}
+		known := make(map[int32]bool, len(ids))
+		rows, err := tx.Query(ctx, `SELECT id FROM enemies WHERE id = ANY($1)`, ids)
+		if err != nil {
+			return fmt.Errorf("update waves: check enemies: %w", err)
+		}
+		for rows.Next() {
+			var id int32
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return fmt.Errorf("update waves: scan enemy: %w", err)
+			}
+			known[id] = true
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("update waves: check enemies: %w", err)
+		}
+		for id := range enemyIDs {
+			if !known[int32(id)] {
+				return fmt.Errorf("%w: 敌人 %d 不存在", ErrBadInput, id)
+			}
+		}
+
+		// 审计记「改前」：整关波次的原样快照（不是只记被动的字段）。
+		before := make([]AdminLevelWaveView, 0, len(waves))
+		brows, err := tx.Query(ctx,
+			`SELECT wave_index, spawns FROM level_waves WHERE level_id = $1 ORDER BY wave_index`, levelID)
+		if err != nil {
+			return fmt.Errorf("update waves: read before: %w", err)
+		}
+		for brows.Next() {
+			var idx int
+			var raw []byte
+			if err := brows.Scan(&idx, &raw); err != nil {
+				brows.Close()
+				return fmt.Errorf("update waves: scan before: %w", err)
+			}
+			var spawns []domain.Spawn
+			if err := json.Unmarshal(raw, &spawns); err != nil {
+				brows.Close()
+				return fmt.Errorf("update waves: 第 %d 波旧 spawns 非法: %w", idx, err)
+			}
+			before = append(before, AdminLevelWaveView{WaveIndex: idx, Spawns: spawns})
+		}
+		brows.Close()
+		if err := brows.Err(); err != nil {
+			return fmt.Errorf("update waves: read before: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx,
+			`DELETE FROM level_waves WHERE level_id = $1`, levelID); err != nil {
+			return fmt.Errorf("update waves: delete: %w", err)
+		}
+		args := []any{levelID}
+		values := make([]string, 0, len(waves))
+		for _, w := range waves {
+			raw, err := json.Marshal(w.Spawns)
+			if err != nil {
+				return fmt.Errorf("update waves: marshal: %w", err)
+			}
+			args = append(args, w.WaveIndex, raw)
+			values = append(values, fmt.Sprintf("($1, $%d, $%d)", len(args)-1, len(args)))
+		}
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO level_waves (level_id, wave_index, spawns) VALUES `+strings.Join(values, ", "),
+			args...); err != nil {
+			return fmt.Errorf("update waves: insert: %w", err)
+		}
+		if _, err := tx.Exec(ctx,
+			`UPDATE levels SET wave_count = $2, updated_at = now() WHERE id = $1`,
+			levelID, len(waves)); err != nil {
+			return fmt.Errorf("update waves: sync wave_count: %w", err)
+		}
+		if len(audit) > 0 {
+			return s.AuditTx(ctx, tx, audit[0], "update_level_waves",
+				strconv.Itoa(levelID), map[string]any{"before": before, "waves": waves})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.InvalidatePlayerLevels()
+	return s.AdminLevelWaves(ctx, levelID)
+}
+
 // AdminSkills 返回技能与配方。
 func (s *Service) AdminSkills(ctx context.Context) (AdminSkillsResp, error) {
 	base, composite, err := s.fetchSkills(ctx)

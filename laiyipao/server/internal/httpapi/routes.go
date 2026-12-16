@@ -357,6 +357,7 @@ func (s *Server) Register(app *fiber.App) {
 	// 第 127 轮：写操作挂 requireWritable —— readonly 账号 403，
 	// 读端点（上方 GET）对 readonly 保持放行。
 	adm.Put("/levels/:id", requireWritable(), s.adminUpdateLevel)
+	adm.Put("/levels/:id/waves", requireWritable(), s.adminUpdateLevelWaves)
 	adm.Post("/levels/regenerate", requireWritable(), s.adminRegenerateLevels)
 	adm.Get("/skills", s.adminSkills)
 	adm.Put("/skills/:id", requireWritable(), s.adminUpdateSkill)
