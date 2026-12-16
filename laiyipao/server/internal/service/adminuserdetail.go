@@ -173,7 +173,7 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 	}
 	out.User = u
 
-	// 2)~8) 并发段。段序 = 曾经的串行执行顺序；errs[i] 非 nil 即该段失败，
+	// 2)~10) 并发段（9 段）。段序 = 曾经的串行执行顺序；errs[i] 非 nil 即该段失败，
 	// wg.Wait() 后按序优先返回——与串行版的「第一个错误」一致。
 	var (
 		wg            sync.WaitGroup
@@ -187,7 +187,7 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		defense       *AdminDefenseView
 		banRecords    []AdminBanRecordView
 		recentFlows   []AdminUserFlowView
-		errs          [10]error
+		errs          [9]error
 	)
 	seg := func(i int, fn func()) {
 		wg.Add(1)
@@ -321,11 +321,35 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		}
 	})
 
-	// 8) 流水条数
+	// 8) 流水总条数 + 最近 10 条流水（**同一条语句、同一快照**）。
+	//
+	// 两个字段描述同一集合：flow_count 是全量条数，recent_flows 是它按
+	// id DESC 的前 10 行。分成两段并发查询时，一次插入恰好落在两次快照
+	// 之间，响应就会出现「共 1 条」却列 10 行的自相矛盾（t70）。
+	// COUNT(*) OVER () 在 LIMIT 之前对全量窗口计数，一次扫描同时拿到两者。
 	seg(6, func() {
-		if err := s.pool.QueryRow(ctx,
-			`SELECT COUNT(*) FROM wallet_flows WHERE user_id = $1`, userID).Scan(&flowCount); err != nil {
-			errs[6] = fmt.Errorf("count user flows: %w", err)
+		rows, err := s.pool.Query(ctx, `
+			SELECT currency, delta, balance, reason, created_at, COUNT(*) OVER () AS total
+			FROM wallet_flows
+			WHERE user_id = $1
+			ORDER BY id DESC LIMIT 10`, userID)
+		if err != nil {
+			errs[6] = fmt.Errorf("load user flows: %w", err)
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var v AdminUserFlowView
+			var total int64
+			if err := rows.Scan(&v.Currency, &v.Delta, &v.Balance, &v.Reason, &v.CreatedAt, &total); err != nil {
+				errs[6] = err
+				return
+			}
+			flowCount = int(total)
+			recentFlows = append(recentFlows, v)
+		}
+		if err := rows.Err(); err != nil {
+			errs[6] = fmt.Errorf("load user flows: %w", err)
 		}
 	})
 
@@ -379,32 +403,6 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		}
 		if err := rows.Err(); err != nil {
 			errs[8] = fmt.Errorf("load user ban records: %w", err)
-		}
-	})
-
-	// 11) 最近钱包流水（2026-11-01 新一轮第 66 轮）。
-	// 回答「钱去哪了 / 钱从哪来」—— flow_count 只有条数，这里是明细。
-	seg(9, func() {
-		rows, err := s.pool.Query(ctx,
-			`SELECT currency, delta, balance, reason, created_at
-			 FROM wallet_flows
-			 WHERE user_id = $1
-			 ORDER BY id DESC LIMIT 10`, userID)
-		if err != nil {
-			errs[9] = fmt.Errorf("load user flows: %w", err)
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var v AdminUserFlowView
-			if err := rows.Scan(&v.Currency, &v.Delta, &v.Balance, &v.Reason, &v.CreatedAt); err != nil {
-				errs[9] = err
-				return
-			}
-			recentFlows = append(recentFlows, v)
-		}
-		if err := rows.Err(); err != nil {
-			errs[9] = fmt.Errorf("load user flows: %w", err)
 		}
 	})
 
