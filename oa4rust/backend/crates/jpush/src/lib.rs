@@ -6,6 +6,10 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+use crate::dto::device::DeviceRow;
+use crate::dto::template::TemplateRow;
+
+mod dto;
 pub mod routes;
 
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。
@@ -56,14 +60,7 @@ pub async fn device_list(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("userId".to_string(), Value::String(row.get("user_id"))),
-                ("platform".to_string(), Value::String(row.get("platform"))),
-                ("token".to_string(), Value::String(row.get("token"))),
-            ]))
-        })
+        .map(|row| serde_json::to_value(DeviceRow::from_row(row)).expect("DeviceRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -95,14 +92,9 @@ pub async fn device_get(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("userId".to_string(), Value::String(row.get("user_id"))),
-                ("platform".to_string(), Value::String(row.get("platform"))),
-                ("token".to_string(), Value::String(row.get("token"))),
-            ]),
-        )))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(DeviceRow::from_row(&row)).expect("DeviceRow 必须可序列化"),
+        ))),
         None => {
             // 存在性读不参与授权：行存在但无权 → 403，行不存在保留 404。
             let exists: bool = client
@@ -181,12 +173,7 @@ pub async fn template_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                ("content".to_string(), Value::String(row.get("content"))),
-            ]))
+            serde_json::to_value(TemplateRow::from_row(row)).expect("TemplateRow 必须可序列化")
         })
         .collect();
 
@@ -214,14 +201,9 @@ pub async fn template_get(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                ("content".to_string(), Value::String(row.get("content"))),
-            ]),
-        )))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(TemplateRow::from_row(&row)).expect("TemplateRow 必须可序列化"),
+        ))),
         None => Err(AppError::NotFound),
     }
 }
