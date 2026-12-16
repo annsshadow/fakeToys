@@ -306,6 +306,11 @@ describe('Augmentation 断点列表（L211 接线）', () => {
     expect(screen.getByText('ck-b')).toBeInTheDocument()
     expect(spies.getCheckpoints).toHaveBeenCalledTimes(1)
 
+    // 刷新按钮在加载期间是 antd loading 态，onClick 会被吞掉；等它退出加载态再点，
+    // 否则这条用例在快机器上必红（标签已渲染而 loading 尚未复位）。
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /刷新/ })).not.toHaveClass('ant-btn-loading'),
+    )
     fireEvent.click(screen.getByRole('button', { name: /刷新/ }))
     await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalledTimes(2))
   })
