@@ -164,7 +164,7 @@ describe("R6 本地真实数据兜底规则（§1E.2 诚实标注）", () => {
 
   it("所有本地结论禁编造置信度小数（0.9x/0.8x）", () => {
     const scopes = ["content", "defenses", "equipment", "wiki"] as const
-    const payloads: Record<string, unknown> = {
+    const payloads: Record<string, Record<string, unknown>> = {
       content: { announcements: [{ published: false }], codes: [], logs: [] },
       defenses: { rows: [{ name: "前哨", shielded_until: null, wins: 0, losses: 3 }] },
       equipment: { equipment: [{ element: "fire", slot: "weapon" }], gems: [], skins: [] },

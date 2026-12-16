@@ -152,6 +152,7 @@ function detailFixture(overrides: Partial<AdminUserDetailResp> = {}): AdminUserD
       },
     ],
     flow_count: 17,
+    defense: null,
     recent_flows: [
       {
         currency: 'coin',

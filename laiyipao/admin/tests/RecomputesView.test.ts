@@ -15,7 +15,7 @@
  * 而反复误报的告警等于没有告警。
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { mountEl, settle, bodyText } from './helpers'
 

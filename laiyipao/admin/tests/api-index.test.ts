@@ -157,8 +157,8 @@ describe('api/index 技能与装备', () => {
 
   it('updateSkill：PUT 具体技能', async () => {
     echoArgs()
-    await expect(updateSkill(5, { base_damage: 250 })).resolves.toEqual({
-      __args: ['/admin/skills/5', { base_damage: 250 }],
+    await expect(updateSkill(5, { name: '火球术·改' })).resolves.toEqual({
+      __args: ['/admin/skills/5', { name: '火球术·改' }],
     })
   })
 
@@ -196,8 +196,8 @@ describe('api/index 用户', () => {
 
   it('grantUser：每次调用生成幂等键（两次独立发币不能被当成一次重放）', async () => {
     echoArgs()
-    const r1 = (await grantUser(3, 'coin', 10000)).__args as unknown[]
-    const r2 = (await grantUser(3, 'coin', 10000)).__args as unknown[]
+    const r1 = ((await grantUser(3, 'coin', 10000)) as unknown as { __args: unknown[] }).__args
+    const r2 = ((await grantUser(3, 'coin', 10000)) as unknown as { __args: unknown[] }).__args
 
     expect(r1[0]).toBe('/admin/users/3/grant')
     expect(r1[1]).toEqual({ currency: 'coin', amount: 10000 })

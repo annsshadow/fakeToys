@@ -11,7 +11,7 @@
  * 一旦有人在面板里另抄一份标签，漂移立刻被本测试抓住。
  */
 import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 import { mountEl } from './helpers'
 

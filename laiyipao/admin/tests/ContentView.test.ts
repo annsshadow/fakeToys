@@ -667,7 +667,10 @@ describe('ContentView 批量生成码展示与复制（第 72 轮）', () => {
       ],
     })
     const wrapper = await mountContent()
-    const vm = wrapper.vm as unknown as { codeForm: { reward: string }; batchCount: number }
+    const vm = wrapper.vm as unknown as {
+      codeForm: { code: string; reward: string; max_uses: number; expires_at: string }
+      batchCount: number
+    }
     vm.codeForm = { code: '', reward: 'coin:100', max_uses: 3, expires_at: '' }
     vm.batchCount = 2
 
@@ -690,7 +693,10 @@ describe('ContentView 批量生成码展示与复制（第 72 轮）', () => {
       ],
     })
     const wrapper = await mountContent()
-    const vm = wrapper.vm as unknown as { codeForm: { reward: string }; batchCount: number }
+    const vm = wrapper.vm as unknown as {
+      codeForm: { code: string; reward: string; max_uses: number; expires_at: string }
+      batchCount: number
+    }
     vm.codeForm = { code: '', reward: 'coin:100', max_uses: 3, expires_at: '' }
     vm.batchCount = 1
 
@@ -1055,7 +1061,7 @@ describe('ContentView CSV 导出条数真值（第 58 轮）', () => {
   })
 })
 describe('ContentView 公告筛选竞态（第 59 轮）', () => {
-  function deferred<T>() {
+  function deferred() {
     let resolve!: (v: { items: Row[] }) => void
     const promise = new Promise<{ items: Row[] }>((r) => { resolve = r })
     return { promise, resolve }
@@ -1224,7 +1230,7 @@ describe('ContentView 导出与列表筛选同口径（第 62 轮）', () => {
   })
 })
 describe('ContentView 创建提交防重（第 63 轮）', () => {
-  function deferred<T>() {
+  function deferred() {
     let resolve!: (v: { item: Row }) => void
     const promise = new Promise<{ item: Row }>((r) => { resolve = r })
     return { promise, resolve }

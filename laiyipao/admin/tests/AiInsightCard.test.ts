@@ -6,7 +6,7 @@
  * 与加载骨架、空态、令牌消费等可观测行为。
  */
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import AiInsightCard from '@/components/AiInsightCard.vue'
 import type { AiInsight } from '@/utils/aiInsight'
 import { readFileSync } from 'node:fs'

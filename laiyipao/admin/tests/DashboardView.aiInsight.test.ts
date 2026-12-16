@@ -23,7 +23,7 @@ function fixture(overrides: Partial<Dashboard> = {}): Dashboard {
     battles: { total: 144, today: 0, wins: 0, avg_duration_ms: 9000 },
     defenses: { total: 20, challenges_today: 0 },
     progression: { avg_max_stage: 0, avg_power: 0, stage_100_clears: 0 },
-    economy: { coin_in: 0, coin_out: 0, gem_in: 0, gem_out: 0, orders_paid: 0, orders_pending: 0 },
+    economy: { coin_in: 0, coin_out: 0, gem_in: 0, gem_out: 0, orders_paid: 0, orders_pending: 0, sign_ins_today: 0, redeems_today: 0 },
     verification: { checked: 0, matched: 0, mismatched: 0 },
     reaction_usage: [{ reaction: 'steam_burst', count: 30 }],
     daily_active: [
