@@ -155,8 +155,9 @@ describe('翻译卡的初值与三道闸', () => {
     expect(button()).toBeDisabled()
   })
 
-  it('勾上计费确认之后按钮才可点：这一格拦的是「花钱之前先认一次」', () => {
-    render(<DataManagement />)
+  it('勾上计费确认之后按钮才可点：这一格拦的是「花钱之前先认一次」', async () => {
+    const { container } = render(<DataManagement />)
+    await waitFiles(container)
 
     ack()
 

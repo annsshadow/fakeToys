@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
 import {
   Table,
   Button,
@@ -14,6 +14,7 @@ import {
   Checkbox,
   InputNumber,
   Popconfirm,
+  Tooltip,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -130,6 +131,20 @@ const AGGREGATE_STRATEGIES = ['union', 'intersection', 'weighted', 'consistent']
  */
 const RAG_FORMATS = ['llamaindex', 'langchain', 'custom']
 
+/**
+ * 文件类动作的统一闸：未选中文件时按钮禁用，并用 tooltip 说明为什么点不了
+ *
+ * 禁用态的按钮收不到鼠标事件（antd 的 Tooltip 因此不会触发），必须由这层
+ * `span` 承接 hover；选中文件后 `title` 为 `undefined`，Tooltip 不渲染任何东西。
+ */
+function FileGuard({ blocked, children }: { blocked: boolean; children: ReactNode }) {
+  return (
+    <Tooltip title={blocked ? '先选择文件' : undefined}>
+      <span style={{ display: 'inline-block' }}>{children}</span>
+    </Tooltip>
+  )
+}
+
 export default function DataManagement() {
   const [files, setFiles] = useState<DataFileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<string>('')
@@ -148,6 +163,9 @@ export default function DataManagement() {
   const [editingIndex, setEditingIndex] = useState(-1)
   // 编辑弹窗的保存中状态：没有它时连点「确定」会重复提交同一条
   const [savingEdit, setSavingEdit] = useState(false)
+  // 文件类动作（转换/合并/分割/采样/聚合/RAG/翻译/导出）都只对「选中的那一份」有意义：
+  // 没选中时禁用并提示，而不是让按钮点下去再报「需要选中源文件」。
+  const noFileSelected = !selectedFile
 
   const loadFiles = useCallback(async () => {
     try {
@@ -662,34 +680,46 @@ export default function DataManagement() {
           <Button icon={<PlayCircleOutlined />} onClick={handleLoadDemo}>
             加载演示数据
           </Button>
-          <Button
-            icon={<DownloadOutlined />}
-            loading={exportingFormat === 'jsonl'}
-            onClick={() => handleExport('jsonl')}
-          >
-            导出 JSONL
-          </Button>
-          <Button
-            icon={<DownloadOutlined />}
-            loading={exportingFormat === 'llama_factory'}
-            onClick={() => handleExport('llama_factory')}
-          >
-            导出 Llama-Factory
-          </Button>
-          <Button
-            icon={<DownloadOutlined />}
-            loading={exportingFormat === 'alpaca'}
-            onClick={() => handleExport('alpaca')}
-          >
-            导出 Alpaca
-          </Button>
-          <Button
-            icon={<DownloadOutlined />}
-            loading={exportingFormat === 'sharegpt'}
-            onClick={() => handleExport('sharegpt')}
-          >
-            导出 ShareGPT
-          </Button>
+          <FileGuard blocked={noFileSelected}>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exportingFormat === 'jsonl'}
+              onClick={() => handleExport('jsonl')}
+              disabled={noFileSelected}
+            >
+              导出 JSONL
+            </Button>
+          </FileGuard>
+          <FileGuard blocked={noFileSelected}>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exportingFormat === 'llama_factory'}
+              onClick={() => handleExport('llama_factory')}
+              disabled={noFileSelected}
+            >
+              导出 Llama-Factory
+            </Button>
+          </FileGuard>
+          <FileGuard blocked={noFileSelected}>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exportingFormat === 'alpaca'}
+              onClick={() => handleExport('alpaca')}
+              disabled={noFileSelected}
+            >
+              导出 Alpaca
+            </Button>
+          </FileGuard>
+          <FileGuard blocked={noFileSelected}>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exportingFormat === 'sharegpt'}
+              onClick={() => handleExport('sharegpt')}
+              disabled={noFileSelected}
+            >
+              导出 ShareGPT
+            </Button>
+          </FileGuard>
         </Space>
       </div>
 
@@ -792,9 +822,11 @@ export default function DataManagement() {
             onChange={(e) => setConvertOut(e.target.value)}
             style={{ width: 220 }}
           />
-          <Button onClick={handleConvert} loading={loading}>
-            转换选中的文件
-          </Button>
+          <FileGuard blocked={noFileSelected}>
+            <Button onClick={handleConvert} loading={loading} disabled={noFileSelected}>
+              转换选中的文件
+            </Button>
+          </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           源格式那张表比目标格式多一个 <code>xls</code>：读边认它，写边刻意不认（老 BIFF
@@ -840,9 +872,11 @@ export default function DataManagement() {
             <Checkbox checked={mergeDedup} onChange={(e) => setMergeDedup(e.target.checked)}>
               去重
             </Checkbox>
-            <Button onClick={handleMerge} loading={loading}>
-              合并勾选的文件
-            </Button>
+            <FileGuard blocked={noFileSelected}>
+              <Button onClick={handleMerge} loading={loading} disabled={noFileSelected}>
+                合并勾选的文件
+              </Button>
+            </FileGuard>
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
@@ -921,9 +955,11 @@ export default function DataManagement() {
             <Checkbox checked={splitShuffle} onChange={(e) => setSplitShuffle(e.target.checked)}>
               先打乱
             </Checkbox>
-            <Button onClick={handleSplit} loading={loading}>
-              分割选中的文件
-            </Button>
+            <FileGuard blocked={noFileSelected}>
+              <Button onClick={handleSplit} loading={loading} disabled={noFileSelected}>
+                分割选中的文件
+              </Button>
+            </FileGuard>
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
@@ -1019,9 +1055,11 @@ export default function DataManagement() {
             onChange={(e) => setSampleOut(e.target.value)}
             style={{ width: 220 }}
           />
-          <Button onClick={handleSample} loading={loading}>
-            采样选中的文件
-          </Button>
+          <FileGuard blocked={noFileSelected}>
+            <Button onClick={handleSample} loading={loading} disabled={noFileSelected}>
+              采样选中的文件
+            </Button>
+          </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           条数与比例同给时**条数赢**（实测 3 与 0.9 同给 ⇒ 出 3 条）；条数超过总条数会被夹到总条数；
@@ -1104,9 +1142,11 @@ export default function DataManagement() {
               onChange={(e) => setAggOut(e.target.value)}
               style={{ width: 220 }}
             />
-            <Button onClick={handleAggregate} loading={loading}>
-              聚合勾选的来源
-            </Button>
+            <FileGuard blocked={noFileSelected}>
+              <Button onClick={handleAggregate} loading={loading} disabled={noFileSelected}>
+                聚合勾选的来源
+              </Button>
+            </FileGuard>
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
@@ -1177,9 +1217,11 @@ export default function DataManagement() {
             onChange={(e) => setRagOut(e.target.value)}
             style={{ width: 220 }}
           />
-          <Button onClick={handleRag} loading={loading}>
-            转成 RAG 格式
-          </Button>
+          <FileGuard blocked={noFileSelected}>
+            <Button onClick={handleRag} loading={loading} disabled={noFileSelected}>
+              转成 RAG 格式
+            </Button>
+          </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           留空即交回服务端（那一格读 config.rag.default_format，实测
@@ -1228,9 +1270,11 @@ export default function DataManagement() {
           <Checkbox checked={trAck} onChange={(e) => setTrAck(e.target.checked)}>
             我知道这会逐条调用模型、按 token 计费
           </Checkbox>
-          <Button onClick={handleTranslate} loading={loading} disabled={!trAck}>
-            翻译并落盘
-          </Button>
+          <FileGuard blocked={noFileSelected}>
+            <Button onClick={handleTranslate} loading={loading} disabled={!trAck || noFileSelected}>
+              翻译并落盘
+            </Button>
+          </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           落盘口是本轮（L236 / A283①）新加的：输出文件名留空即**不落盘**，整份译文只在本次响应里、
