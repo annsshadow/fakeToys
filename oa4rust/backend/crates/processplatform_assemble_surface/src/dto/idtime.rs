@@ -175,10 +175,12 @@ mod dto_contract_tests {
         }
     }
 
-    // t11：把三键宽投影收窄推广到 work.rs 以外的族。每份源码里的每条窄投影都
+    // t11：把三键宽投影收窄推广到 work.rs 以外的族。每份源码里被扫到的窄投影都
     // 逐条断言 serde 键与 SELECT 归一化别名一一对应；数量断言锁住投影数，防止
-    // 漏收窄或回退成宽投影。control/keylock 用跨行别名写法、worklog 是混合返回，
-    // 不在本表内，各有独立处理。
+    // 漏收窄或回退成宽投影。扫描只认常规字符串字面量里的
+    // `SELECT xid, "xcreateTime", "xupdateTime" FROM`，raw string（如
+    // handover.rs:19）不在范围内，数量断言按扫到的计。control/keylock 用跨行
+    // 别名写法、worklog 是混合返回，不在本表内，各有独立处理。
     #[test]
     fn dto_contract_narrow_projections_across_families_match_select() {
         let keys = serialized_keys(&IdTimeRow::default());

@@ -111,7 +111,8 @@ pub(crate) fn narrow_select_alias_sets(src: &str) -> Vec<Vec<String>> {
     while let Some(rel) = src[idx..].find(needle) {
         let select_at = idx + rel;
         let proj_at = select_at + "SELECT ".len();
-        let from_at = select_at + needle.len();
+        // needle 以 " FROM" 结尾，投影必须切在 FROM 之前，否则尾项会把 FROM 吃掉。
+        let from_at = select_at + needle.len() - " FROM".len();
         let projection = &src[proj_at..from_at];
 
         let mut items = Vec::new();
