@@ -1866,6 +1866,19 @@ def _source_label(source: Path) -> str:
         return source.name
 
 
+def _inferred_crate(source: Path) -> str | None:
+    """从 source 路径推断 crate 名（形如 crates/<crate>/src[/...]）。
+
+    --crate 只是写入快照元数据的字符串，--source 才是实际扫描路径；两者
+    必须指向同一 crate，否则会生成「crate=A 但 source=B」的自相矛盾快照。
+    路径不在 crates/<crate>/src 结构下时返回 None（不做校验）。
+    """
+    parts = _source_label(source).replace("\\", "/").split("/")
+    if len(parts) >= 3 and parts[0] == "crates" and parts[2] == "src":
+        return parts[1]
+    return None
+
+
 def run_check(source: Path, snapshot: Path, crate: str,
               source_label: str | None = None,
               warn_unparsed: bool = True) -> tuple[int, list[str], dict]:
@@ -1891,6 +1904,19 @@ def run_check(source: Path, snapshot: Path, crate: str,
 
 
 def run_write(source: Path, snapshot: Path, crate: str) -> int:
+    inferred = _inferred_crate(source)
+    if inferred is not None and inferred != crate:
+        # 多快照场景高发：漏传 --source 时它仍是默认的 surface 源码目录，
+        # 而 --crate 换成了别的值。静默写出的快照元数据自相矛盾，下一次
+        # --check 会被元数据短路拦下（t101），但用户往往不知道是 --write
+        # 时配错的参数。这里在源头 fail-loud，直接点名两个参数。
+        print(
+            f"field-inventory: ERROR --crate={crate!r} 与 --source 推断的 crate "
+            f"{inferred!r} 不一致（source={_source_label(source)!r}）；"
+            "请修正其中一个参数，避免生成自相矛盾的快照",
+            file=sys.stderr,
+        )
+        return 2
     actual = inventory_tree(source, crate)
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     with snapshot.open("w", encoding="utf-8", newline="\n") as fh:
@@ -2348,9 +2374,34 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             f"只报 {len(meta_problems)} 条元数据问题"
         )
 
+        # --write 的 --crate / --source 一致性：错配必须在写快照前 fail-loud，
+        # 不能静默产出「crate=A 但 source=B」的自相矛盾快照。
+        print("[self-test] 11 --write 参数错配：--crate 与 --source 不一致时必须拒绝写出")
+        inferred = _inferred_crate(source)
+        if inferred is not None:
+            wrong_crate = inferred + "__self_test_mismatch__"
+            bad_out = tmpdir / "should_not_be_written.json"
+            write_code = run_write(source, bad_out, wrong_crate)
+            if write_code == 0:
+                print("[self-test] FAIL：--crate/--source 错配后 --write 仍成功")
+                return 1
+            if bad_out.exists():
+                print("[self-test] FAIL：--crate/--source 错配仍写出了快照文件")
+                return 1
+            print(f"[self-test]   RED as required: --write exit={write_code}，未写出文件")
+            # 一致参数的 --write 必须正常成功（避免校验误伤合法调用）。
+            good_out = tmpdir / "should_be_written.json"
+            good_code = run_write(source, good_out, inferred)
+            if good_code != 0 or not good_out.exists():
+                print("[self-test] FAIL：--crate/--source 一致时 --write 被误伤")
+                return 1
+            print("[self-test]   GREEN as required: 一致参数 --write exit=0，快照已写出")
+        else:
+            print("[self-test] SKIP：--write 参数错配 —— source 不在 crates/<crate>/src 结构下")
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列 / 元数据短路）均让 --check 变红；"
+          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配）均让门禁变红；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
 
