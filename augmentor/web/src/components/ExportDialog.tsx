@@ -159,6 +159,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
           </Space>
           <Table
             size="small"
+            // 转换预览的行随目标格式而变（converted_data 是开放对象），没有可证明唯一的键 ⇒ 保留下标。
             rowKey={(_, index) => String(index)}
             columns={previewColumns}
             dataSource={preview.converted_data || []}

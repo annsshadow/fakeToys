@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Table,
   Button,
@@ -268,6 +268,19 @@ export default function DataManagement() {
    * 坐标由后端在同一把读闸里算好随 `indices` 一起交回，这里只做映射。
    */
   const absoluteIndex = (rowIndex: number) => rowIndices[rowIndex] ?? rowIndex
+
+  /**
+   * 行键 → 盘上下标。
+   *
+   * 理由同 `absoluteIndex`：渲染行号不是记录身份，盘上下标才是（且同一页内互不重复）。
+   * WeakMap 按对象身份查，内容重复的行也是不同对象 ⇒ 不会撞键；兜底取负数，
+   * 保证与真实下标不撞。
+   */
+  const rowKeyOf = useMemo(() => {
+    const fileIndexByItem = new WeakMap<DataItem, number>()
+    data.forEach((item, i) => fileIndexByItem.set(item, rowIndices[i] ?? -1 - i))
+    return (item: DataItem) => String(fileIndexByItem.get(item))
+  }, [data, rowIndices])
 
   const handleEdit = (item: DataItem, index: number) => {
     setEditingItem({ ...item })
@@ -683,7 +696,11 @@ export default function DataManagement() {
       <Table
         columns={columns}
         dataSource={data}
-        rowKey={(_, index) => index?.toString() || '0'}
+        // 行的身份用「该行在盘上文件里的下标」（rowIndices 与 data 平行；写端点只认这一格，
+        // 分页/搜索后与渲染行号不等），不用渲染下标：换页会把不同记录认成同一行。
+        // WeakMap 按对象身份取值：内容重复的行也是不同对象，因此不会撞键；
+        // 兜底下标取负数，保证与真实下标不撞。
+        rowKey={rowKeyOf}
         loading={loading}
         pagination={false}
       />

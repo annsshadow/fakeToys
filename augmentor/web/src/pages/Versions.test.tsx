@@ -95,6 +95,7 @@ vi.mock('../services/api', async (importOriginal) => {
 })
 
 import Versions from './Versions'
+import { historyRowKey } from '../lib/rowKey'
 
 afterEach(() => {
   cleanup()
@@ -207,5 +208,29 @@ describe('Versions 详情/数据/操作历史（L211 接线）', () => {
     expect(await screen.findByText('create')).toBeInTheDocument()
     // detail 渲的是 JSON.stringify 现量（冒号后无空格），不是格式化 JSON
     expect(screen.getByText(/"item_count":12/)).toBeInTheDocument()
+  })
+
+  it('操作历史行键取业务字段：同一页数据里无重复，且与渲染顺序无关', () => {
+    const pageData = [
+      {
+        action: 'create',
+        version_id: 'v-1',
+        timestamp: '2026-12-16T22:00:00.000001',
+        detail: {},
+      },
+      {
+        action: 'rollback',
+        version_id: 'v-1',
+        timestamp: '2026-12-16T22:00:00.000002',
+        detail: {},
+      },
+    ]
+    // 同一页数据里键不重复（显式单参调用：不能把 map 的位置参数喂给行键函数）
+    const keys = pageData.map((entry) => historyRowKey(entry))
+    expect(new Set(keys).size).toBe(pageData.length)
+    // 键跟着事件走，不跟着位置走：翻转顺序后同一事件仍是同一个键。
+    // （换回 `(_, i) => String(i)` 时两次单参调用都拿到位置默认值 ⇒ 上面那条必红。）
+    const reversedKeys = [...pageData].reverse().map((entry) => historyRowKey(entry))
+    expect(reversedKeys).toEqual([...keys].reverse())
   })
 })

@@ -228,6 +228,7 @@ export default function Security() {
                         <Card title="脱敏结果预览（前 5 条）">
                           <Table
                             size="small"
+                            // 脱敏预览是数据条目（instruction/output），无 id 且内容可重复 ⇒ 保留下标。
                             rowKey={(_, index) => String(index)}
                             pagination={false}
                             columns={[

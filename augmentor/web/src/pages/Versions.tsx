@@ -41,6 +41,7 @@ import type {
   VersionHistoryEntry,
   VersionInfo,
 } from '../types/api'
+import { historyRowKey } from '../lib/rowKey'
 
 export default function Versions() {
   const [versions, setVersions] = useState<VersionInfo[]>([])
@@ -438,6 +439,9 @@ export default function Versions() {
             {detailItems.length > 0 && (
               <Table
                 size="small"
+                // 版本快照里的条目是任意数据记录（DataItem 只有 instruction/input/output，
+                // 没有 id），重复内容是合法数据；没有可证明唯一的业务键，保留下标
+                // （antd v6 对此有弃用警告，但编一个会撞的复合键更糟）。
                 rowKey={(_, index) => String(index)}
                 pagination={{ pageSize: 5 }}
                 columns={[
@@ -467,7 +471,7 @@ export default function Versions() {
       >
         <Table
           size="small"
-          rowKey={(_, index) => String(index)}
+          rowKey={historyRowKey}
           pagination={{ pageSize: 10 }}
           columns={[
             { title: '操作', dataIndex: 'action', key: 'action' },

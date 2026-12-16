@@ -257,6 +257,7 @@ export default function Multimodal() {
                 <Table
                   size="small"
                   style={{ marginTop: 16 }}
+                  // 扫描回执的逐条记录没有 id（text/image/audio 都可能重复）⇒ 保留下标。
                   rowKey={(_, index) => String(index)}
                   columns={recordColumns}
                   dataSource={scanResult.records || []}

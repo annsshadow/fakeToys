@@ -1432,6 +1432,8 @@ export default function Analysis() {
                           ) : (
                             <Table
                               size="small"
+                              // 差异明细是任意形状的记录（`value_differences: Record<string, unknown>[]`），
+                              // 没有 id；数据集又允许重复条目，编复合键会撞 ⇒ 保留下标。
                               rowKey={(_, i) => String(i)}
                               pagination={{ pageSize: 8 }}
                               // 明细条目的键集合实测固定是 `{instruction, value_a, value_b}`（匹配键不影响它），

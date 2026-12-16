@@ -102,6 +102,7 @@ export default function DataList({
       {showPreview && (
         <Table
           size="small"
+          // 文件预览条目是数据记录（DataItem 无 id，内容可重复）⇒ 保留下标。
           rowKey={(_, index) => String(index)}
           loading={loading}
           columns={columns}
