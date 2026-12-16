@@ -10870,7 +10870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id_get",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id_get_2",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/cipher/hotpic/{id}",
         description: "cipher_hotpic_id handler",
@@ -10902,7 +10902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications_get",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications_get_2",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/list/control/applications",
         description: "list_control_applications handler",
@@ -10910,7 +10910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels_get",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels_get_2",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/list/control/panels",
         description: "list_control_panels handler",
@@ -10942,7 +10942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check_get",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check_get_2",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/user/hotpic/exists/check",
         description: "user_hotpic_exists_check handler",
@@ -10958,7 +10958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_get",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_get_2",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/user/hotpic/{id}",
         description: "user_hotpic_id handler",
@@ -11198,7 +11198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type_get",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type_get_2",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/device/config/push/type",
         description: "device_config_push_type handler",
@@ -11206,7 +11206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype_get",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype_get_2",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/device/list/{pushType}",
         description: "device_list_pushType handler",
@@ -11238,7 +11238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps_get",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps_get_2",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/list/control/apps",
         description: "list_control_apps handler",
@@ -11254,7 +11254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send_get",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send_get_2",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/message/test/send",
         description: "message_test_send handler",
@@ -11318,7 +11318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind_post",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind_post_2",
         method: HttpMethod::Post,
         path: "/jpush_assemble_control/device/bind",
         description: "device_bind handler",
@@ -16838,7 +16838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/read/{count}/{credential}",
         description: "crate::anonymous_read_count_credential_p2 handler",
@@ -16854,7 +16854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/task/{count}/{credential}",
         description: "crate::anonymous_task_count_credential_p2 handler",
@@ -16902,7 +16902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/application/list/complex/manage/{person}",
         description: "application_list_complex_manage_person handler",
@@ -17926,7 +17926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/documentversion/list/workorworkcompleted/{workOrWorkCompleted}/{category}/{category}",
         description: "crate::documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 handler",
@@ -18502,7 +18502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/list/my/paging/{page}/{size}/{size}",
         description: "crate::read_list_my_paging_page_size_size_p3 handler",
@@ -18702,7 +18702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/{count}/{credential}",
         description: "crate::read_count_credential_p2 handler",
@@ -18814,7 +18814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/list/my/paging/{page}/{size}/{size}",
         description: "crate::readcompleted_list_my_paging_page_size_size_p3 handler",
@@ -18982,7 +18982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/{count}/{credential}",
         description: "crate::readcompleted_count_credential_p2 handler",
@@ -19590,7 +19590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/list/my/paging/{page}/{size}/{size}",
         description: "crate::task_list_my_paging_page_size_size_p3 handler",
@@ -19870,7 +19870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/{count}/{credential}",
         description: "crate::task_count_credential_p2 handler",
@@ -19998,7 +19998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/{size}/{size}",
         description: "crate::taskcompleted_list_my_paging_page_size_size_p3 handler",
@@ -20182,7 +20182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/{count}/{credential}",
         description: "crate::taskcompleted_count_credential_p2 handler",
@@ -20774,7 +20774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential_get_2",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/{count}/{credential}",
         description: "crate::work_count_credential_p2 handler",
@@ -22118,7 +22118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size_post",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::read_v2_list_create_paging_page_size_size_p3 handler",
@@ -22326,7 +22326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size_post",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/readcompleted/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::readcompleted_v2_list_create_paging_page_size_size_p3 handler",
@@ -22494,7 +22494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size_post",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/review/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::review_v2_list_create_paging_page_size_size_p3 handler",
@@ -22910,7 +22910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size_post",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/task/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::task_v2_list_create_paging_page_size_size_p3 handler",
@@ -23190,7 +23190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size_post",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::taskcompleted_v2_list_create_paging_page_size_size_p3 handler",
@@ -25022,7 +25022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid_post",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid_post_2",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/attachment/copy/{work}/{workId}",
         description: "crate::attachment_copy_work_workId handler",

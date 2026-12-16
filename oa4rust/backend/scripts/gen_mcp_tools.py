@@ -591,6 +591,22 @@ def disambiguate_tool_names(routes: list) -> None:
     for r in routes:
         name = path_to_tool_name(r["crate"], r["path"], r["method"])
         r["tool_name"] = f"{name}_{r['method'].lower()}" if counts[name] > 1 else name
+    # 第二轮：路径里的 '/' 与 '_' 都会归一成 '_'，所以
+    # /hotpic/assemble/control/cipher/hotpic/{id} 与
+    # /hotpic_assemble_control/cipher/hotpic/{id} 连 method 都一样时仍会撞名。
+    # 按稳定顺序给第二次及以后的同名工具加序号，保证 route_map 里每条都可达。
+    used = {r["tool_name"] for r in routes}
+    seen = {}
+    for r in sorted(routes, key=lambda r: (r["crate"], r["path"], r["method"])):
+        name = r["tool_name"]
+        n = seen.get(name, 0) + 1
+        seen[name] = n
+        if n == 1:
+            continue
+        while f"{name}_{n}" in used:
+            n += 1
+        r["tool_name"] = f"{name}_{n}"
+        used.add(r["tool_name"])
 
 def infer_body_params(method: str, path: str) -> list:
     """根据 HTTP method 推断 body 参数。"""
