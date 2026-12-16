@@ -144,7 +144,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: "20"
+          # pnpm 11 需要 Node ≥22.13（node:sqlite）；20 上 corepack pnpm 直接报错
+          node-version: "22"
       - name: Audit npm lockfiles (production dependencies only)
         run: |
           set -euo pipefail
@@ -177,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip_audit -r augmentor/requirements.txt \
-            --disable-pip-version-check --progress-spinner off
+            --progress-spinner off
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
