@@ -240,6 +240,9 @@ async fn review_v2_search_paging_is_stable_with_duplicate_create_time() {
                 raw(&res.0)
             );
             let data = res.0.data.expect("data");
+            // handler 返回强类型 ReviewPage；序列化后仍是 {count, data:[{id,...}]}
+            // envelope，沿用同一套分页断言。
+            let data = serde_json::to_value(&data).expect("ReviewPage 必须可序列化");
             assert_eq!(
                 data.get("count").and_then(|v| v.as_i64()),
                 Some(12),

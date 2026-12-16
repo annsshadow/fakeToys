@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::dto::idtime::IdTimeRow;
+use crate::dto::review::{FilterValueRow, ReviewFilterData, ReviewPage, ReviewRow};
 
 #[allow(non_snake_case)]
 pub async fn review_count_application(
@@ -591,7 +592,7 @@ pub async fn review_u2_v2_search(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
     Json(wi): Json<U2ReviewSearchWi>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<ReviewPage<ReviewRow>>>, AppError> {
     // V2Search：query 为空直接抛 ExceptionEmptyQuery
     let query = wi.query.unwrap_or_default();
     if query.trim().is_empty() {
@@ -643,32 +644,20 @@ pub async fn review_u2_v2_search(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), u2_s(row, "xid")),
-                ("job".to_string(), u2_s(row, "xjob")),
-                ("title".to_string(), u2_s(row, "xtitle")),
-                ("serial".to_string(), u2_s(row, "xserial")),
-                ("person".to_string(), u2_s(row, "xperson")),
-                ("application".to_string(), u2_s(row, "xapplication")),
-                ("applicationName".to_string(), u2_s(row, "xapplicationName")),
-                ("process".to_string(), u2_s(row, "xprocess")),
-                ("processName".to_string(), u2_s(row, "xprocessName")),
-                ("createTime".to_string(), u2_s(row, "xcreateTime")),
-                ("updateTime".to_string(), u2_s(row, "xupdateTime")),
-            ]))
-        })
-        .collect();
-    Ok(u2_paged_result(data, total))
+    let data: Vec<ReviewRow> = rows.iter().map(ReviewRow::from_row).collect();
+    let size = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        ReviewPage { count: total, data },
+        total,
+        size,
+    )))
 }
 
 #[allow(non_snake_case)]
 pub async fn review_u2_filter_create_entry(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<ReviewFilterData<FilterValueRow>>>, AppError> {
     // ActionFilterCreateEntry：以 (xperson = me AND xcreatorPerson = me) 为作用域
     let me = &session.person_unique;
     let client = shared::db::acquire(&pool).await?;
@@ -676,7 +665,7 @@ pub async fn review_u2_filter_create_entry(
         client: &deadpool_postgres::Client,
         col: &str,
         me: &str,
-    ) -> Result<Vec<Value>, AppError> {
+    ) -> Result<Vec<FilterValueRow>, AppError> {
         let sql = format!(
             "SELECT DISTINCT {col} AS value FROM \"pp_c_review\" \
              WHERE xperson = $1 AND \"xcreatorPerson\" = $1 AND {col} IS NOT NULL AND {col} <> '' \
@@ -688,16 +677,7 @@ pub async fn review_u2_filter_create_entry(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         Ok(rows
             .iter()
-            .map(|r| {
-                let v: Option<String> = r.get("value");
-                Value::Object(serde_json::Map::from_iter([
-                    (
-                        "name".to_string(),
-                        Value::String(v.clone().unwrap_or_default()),
-                    ),
-                    ("value".to_string(), Value::String(v.unwrap_or_default())),
-                ]))
-            })
+            .map(|r| FilterValueRow::from_value(r.get("value")))
             .collect())
     }
     let application_list = distinct_list(&client, "xapplication", me).await?;
@@ -709,23 +689,14 @@ pub async fn review_u2_filter_create_entry(
         .query(month_sql, &[&me])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let start_month_list: Vec<Value> = month_rows
+    let start_month_list: Vec<FilterValueRow> = month_rows
         .iter()
-        .map(|r| {
-            let v: Option<String> = r.get("value");
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "name".to_string(),
-                    Value::String(v.clone().unwrap_or_default()),
-                ),
-                ("value".to_string(), Value::String(v.unwrap_or_default())),
-            ]))
-        })
+        .map(|r| FilterValueRow::from_value(r.get("value")))
         .collect();
-    let wo = serde_json::json!({
-        "applicationList": application_list,
-        "processList": process_list,
-        "startTimeMonthList": start_month_list,
-    });
-    Ok(Json(ActionResult::success(wo)))
+    let data = ReviewFilterData {
+        application_list,
+        process_list,
+        start_time_month_list: start_month_list,
+    };
+    Ok(Json(ActionResult::success(data)))
 }
