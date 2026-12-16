@@ -134,7 +134,16 @@ export default function Augmentation() {
         setProgress(result)
         if (result.progress >= 1) {
           setRunning(false)
-          message.success(`增强任务完成！输出文件：${outputFileRef.current}`)
+          // 失败条数 > 0 时不能说「完成」：无模型后端时每笔都会失败、产物为空，
+          // 改前这里无条件 success ⇒ 用户以为增强成功、实际 0 条新数据。
+          const failed = result.failed_items ?? 0
+          if (failed > 0) {
+            message.warning(
+              `增强任务结束：${failed} 条失败，详见下方「增强报告」（任务 ID 已填入）`,
+            )
+          } else {
+            message.success(`增强任务完成！输出文件：${outputFileRef.current}`)
+          }
           // L277：到终态就收表。改前这一句之后定时器照跑，于是「增强任务完成！」
           // 每 2 秒重发一次、并且永远在打 `GET /api/augment/progress`。
           setPolling(false)

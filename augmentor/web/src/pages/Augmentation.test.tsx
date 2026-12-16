@@ -294,6 +294,23 @@ describe('Augmentation 轮询的停表与重启（L277）', () => {
     // 真定时器：轮询节奏是 2 秒一拍，所以这一等最长跨一拍
     await waitFor(() => expect(spies.getProgress).toHaveBeenCalled(), { timeout: 6000 })
   })
+
+  it('终态带失败条数时提示失败而不是「完成」（无模型时空成功的出口）', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(message, 'warning')
+    const ok = vi.spyOn(message, 'success')
+    // 无模型后端时后端每笔都失败：进度到 100% 但 failed_items > 0、产物为空。
+    spies.getProgress.mockResolvedValue({ ...detail(1), failed_items: 3 })
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('3 条失败'))
+    expect(ok).not.toHaveBeenCalled()
+    vi.useRealTimers()
+    warn.mockRestore()
+    ok.mockRestore()
+  })
 })
 
 describe('Augmentation 断点列表（L211 接线）', () => {
