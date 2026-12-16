@@ -511,3 +511,43 @@ test("同毫秒多条记录翻页不重不漏（游标 skip 段）", async () =>
     assert.deepEqual(got, ["same-3", "same-2", "same-1", "same-0", "same-oldest"])
   })
 })
+
+test("趋势接口：首次请求计算并落缓存，days 越界被夹住、变化后重算", async () => {
+  await withServer("", async (base) => {
+    const t1 = await (await fetch(`${base}/api/trend?days=30`)).json()
+    assert.equal(t1.days, 30)
+    assert.ok(Array.isArray(t1.points), "趋势点必须是数组")
+    assert.ok(Array.isArray(t1.sites) && t1.sites.length > 0, "站点名册必须非空")
+
+    // 同版本同 days：命中缓存，内容一致；days 变化必须重算
+    const t2 = await (await fetch(`${base}/api/trend?days=30`)).json()
+    assert.deepEqual(t2, t1, "同版本同 days 必须复用缓存")
+    const t3 = await (await fetch(`${base}/api/trend?days=7`)).json()
+    assert.equal(t3.days, 7, "days 变化必须重算")
+
+    // 参数被夹到 [7, 90]：1 → 7
+    const t4 = await (await fetch(`${base}/api/trend?days=1`)).json()
+    assert.equal(t4.days, 7, "days 小于 7 必须夹到 7")
+  })
+})
+
+test("记录接口：未知状态与非法游标 400，合法游标放行并给出下一页游标", async () => {
+  await withServer("", async (base) => {
+    addRecord(record("cursor-validation"))
+
+    const badStatus = await fetch(`${base}/api/records?status=nope`)
+    assert.equal(badStatus.status, 400, "未知状态必须 400")
+    assert.match(((await badStatus.json()) as { error: string }).error, /未知状态/)
+
+    const badCursor = await fetch(`${base}/api/records?before=not-a-time`)
+    assert.equal(badCursor.status, 400, "非法游标必须 400")
+    assert.match(((await badCursor.json()) as { error: string }).error, /非法游标/)
+
+    const first = await fetch(`${base}/api/records?limit=1`)
+    assert.equal(first.status, 200)
+    const next = first.headers.get("x-next-cursor")
+    assert.ok(next && next.includes("#"), "有记录时必须给出 X-Next-Cursor")
+    const second = await fetch(`${base}/api/records?limit=1&before=${encodeURIComponent(next!)}`)
+    assert.equal(second.status, 200, "合法游标必须放行")
+  })
+})
