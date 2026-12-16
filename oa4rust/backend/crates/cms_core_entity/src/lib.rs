@@ -16,8 +16,11 @@ use shared::{
     response::{ActionResult, option_to_json},
 };
 
+mod dto;
 pub mod entities;
 pub mod routes;
+
+use crate::dto::write_result::{CmsEntityCreatedRow, CmsEntityDeletedRow, CmsEntitySavedRow};
 
 use entities::{cms_article, cms_category};
 
@@ -648,12 +651,10 @@ pub async fn cms_entity_column_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let id = cms_entity_create(&pool, "x_cms_column", &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityCreatedRow { id, created: true })
+            .expect("CmsEntityCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -666,12 +667,10 @@ pub async fn cms_entity_column_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_save(&pool, "x_cms_column", &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntitySavedRow { id, saved: ok })
+            .expect("CmsEntitySavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -683,12 +682,10 @@ pub async fn cms_entity_column_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_soft_delete(&pool, "x_cms_column", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityDeletedRow { id, deleted: ok })
+            .expect("CmsEntityDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -700,12 +697,10 @@ pub async fn cms_entity_column_manager_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let id = cms_entity_create(&pool, "x_cms_column_manager", &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityCreatedRow { id, created: true })
+            .expect("CmsEntityCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -718,12 +713,10 @@ pub async fn cms_entity_column_manager_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_save(&pool, "x_cms_column_manager", &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntitySavedRow { id, saved: ok })
+            .expect("CmsEntitySavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -735,12 +728,10 @@ pub async fn cms_entity_column_manager_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_soft_delete(&pool, "x_cms_column_manager", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityDeletedRow { id, deleted: ok })
+            .expect("CmsEntityDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -752,12 +743,10 @@ pub async fn cms_entity_index_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let id = cms_entity_create(&pool, "x_cms_index", &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityCreatedRow { id, created: true })
+            .expect("CmsEntityCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -770,12 +759,10 @@ pub async fn cms_entity_index_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_save(&pool, "x_cms_index", &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntitySavedRow { id, saved: ok })
+            .expect("CmsEntitySavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -787,12 +774,10 @@ pub async fn cms_entity_index_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_soft_delete(&pool, "x_cms_index", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityDeletedRow { id, deleted: ok })
+            .expect("CmsEntityDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -804,12 +789,10 @@ pub async fn cms_entity_module_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let id = cms_entity_create(&pool, "x_cms_module", &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityCreatedRow { id, created: true })
+            .expect("CmsEntityCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -822,12 +805,10 @@ pub async fn cms_entity_module_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_save(&pool, "x_cms_module", &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntitySavedRow { id, saved: ok })
+            .expect("CmsEntitySavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -839,12 +820,10 @@ pub async fn cms_entity_module_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_soft_delete(&pool, "x_cms_module", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityDeletedRow { id, deleted: ok })
+            .expect("CmsEntityDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -856,12 +835,10 @@ pub async fn cms_entity_note_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let id = cms_entity_create(&pool, "x_cms_note", &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityCreatedRow { id, created: true })
+            .expect("CmsEntityCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -874,12 +851,10 @@ pub async fn cms_entity_note_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_save(&pool, "x_cms_note", &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntitySavedRow { id, saved: ok })
+            .expect("CmsEntitySavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -891,12 +866,10 @@ pub async fn cms_entity_note_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin_opt(&pool.0, session).await?;
     let ok = cms_entity_soft_delete(&pool, "x_cms_note", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(ok)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(CmsEntityDeletedRow { id, deleted: ok })
+            .expect("CmsEntityDeletedRow 必须可序列化"),
+    )))
 }
 
 pub fn cms_core_entity_router(db: DatabaseConnection, pool: deadpool_postgres::Pool) -> Router {
