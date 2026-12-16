@@ -68,6 +68,8 @@ const waveTarget = ref<AdminLevelView | null>(null)
 // 后端读回的 spawns 是 Spawn[]；历史脏数据可能不是数组，normalizeWaves 负责兜底。
 const waveRows = ref<AdminLevelWaveView[]>([])
 const waveSaving = ref(false)
+// 切关/加载中：此时绝不能把上一关残留的波次保存到新关（t25 F1）。
+const waveLoading = ref(false)
 // 敌人目录（来自公开的 /config），用于 enemy_id 下拉；拉不到时回退数字输入。
 const enemyOptions = ref<Array<{ id: number; name: string }>>([])
 // 快速连开不同关卡的波次抽屉时，旧关的慢响应不得覆盖新关的波次列表
@@ -343,6 +345,10 @@ async function openWaves(row: AdminLevelView) {
   const seq = ++waveReqSeq
   waveTarget.value = row
   waveDrawer.value = true
+  // 先清空再加载：旧响应没回来就切关时，抽屉里不能还留着上一关的波次，
+  // 更不能让「保存」把它们写到新关。
+  waveRows.value = []
+  waveLoading.value = true
   loadEnemyOptions()
   try {
     const res = await fetchLevelWaves(row.id)
@@ -351,6 +357,8 @@ async function openWaves(row: AdminLevelView) {
   } catch (e) {
     if (seq !== waveReqSeq) return
     ElMessage.error((e as Error).message)
+  } finally {
+    if (seq === waveReqSeq) waveLoading.value = false
   }
 }
 
@@ -381,7 +389,7 @@ function removeSpawn(wave: AdminLevelWaveView, index: number) {
 
 /** 保存整关波次：成功用响应回填，失败原样展示后端错误文案。 */
 async function saveWaves() {
-  if (waveSaving.value || !waveTarget.value) return
+  if (waveSaving.value || waveLoading.value || !waveTarget.value) return
   waveSaving.value = true
   try {
     const res = await updateLevelWaves(waveTarget.value.id, waveRows.value)
@@ -614,11 +622,11 @@ const asRow = (r: unknown) => r as AdminLevelView
 
     <el-drawer v-model="waveDrawer" :title="`${waveTarget?.name ?? ''} · 波次编排`" size="46%">
       <div class="wave-toolbar">
-        <el-button size="small" type="primary" plain :disabled="isReadonly || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
+        <el-button size="small" type="primary" plain :disabled="isReadonly || waveLoading || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
         <span class="wave-hint">共 {{ waveRows.length }} 波 · 索引自动连续（0..n-1）· 最多 50 波</span>
       </div>
       <div v-if="waveRows.length === 0" class="wave-empty">
-        <el-empty :description="emptyText" :image-size="60" />
+        <el-empty :description="waveLoading ? '加载中…' : emptyText" :image-size="60" />
         <el-button size="small" type="primary" plain :disabled="isReadonly" @click="addWave">添加第一波</el-button>
       </div>
       <div v-for="(wave, wi) in waveRows" :key="wi" class="wave-card">
@@ -655,7 +663,7 @@ const asRow = (r: unknown) => r as AdminLevelView
       </div>
       <template #footer>
         <el-button @click="waveDrawer = false">关闭</el-button>
-        <el-button v-if="!isReadonly" type="primary" :loading="waveSaving" @click="saveWaves">保存波次</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="waveSaving" :disabled="waveLoading" @click="saveWaves">保存波次</el-button>
       </template>
     </el-drawer>
   </div>

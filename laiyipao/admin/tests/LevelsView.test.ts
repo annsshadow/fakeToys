@@ -11,7 +11,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ElDrawer, ElSelect } from 'element-plus'
 import ElementPlus from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
 import type { AdminLevelView } from '@/api'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchLevels = vi.hoisted(() => vi.fn())
 const updateLevel = vi.hoisted(() => vi.fn())
@@ -59,9 +61,28 @@ function levelFixture(overrides: Partial<AdminLevelView> = {}): AdminLevelView {
   }
 }
 
-async function mountLevels(items: AdminLevelView[] = [], total = items.length) {
+async function mountLevels(
+  items: AdminLevelView[] = [],
+  total = items.length,
+  opts: { readonly?: boolean } = {},
+) {
   fetchLevels.mockResolvedValue({ items, total })
-  const wrapper = mount(LevelsView, { global: { plugins: [ElementPlus] } })
+  const wrapper = mount(LevelsView, {
+    global: {
+      plugins: [ElementPlus],
+      ...(opts.readonly
+        ? {
+            provide: {
+              [ADMIN_ROLE_KEY]: {
+                role: ref('readonly'),
+                name: ref('只读账号'),
+                isReadonly: computed(() => true),
+              },
+            },
+          }
+        : {}),
+    },
+  })
   await flushPromises()
   return wrapper
 }
@@ -536,6 +557,53 @@ describe('LevelsView 波次抽屉', () => {
     expect(vm.waveRows[0].spawns).toHaveLength(2)
     vm.removeSpawn(vm.waveRows[0], 0)
     expect(vm.waveRows[0].spawns).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  // t25 F1：切关时旧请求没回来，上一关的波次不能留在抽屉里被保存到新关。
+  it('切关立即清空旧波次，加载中不许保存（t25 F1）', async () => {
+    fetchLevelWaves.mockResolvedValueOnce({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] }],
+    })
+    const wrapper = await mountLevels([levelFixture({ id: 5 })])
+    const vm = wrapper.vm as unknown as {
+      openWaves: (r: AdminLevelView) => Promise<void>
+      waveRows: Array<{ wave_index: number }>
+      waveLoading: boolean
+    }
+    await vm.openWaves(levelFixture({ id: 5 }))
+    await flushPromises()
+    expect(vm.waveRows).toHaveLength(1)
+
+    let resolveB: (v: unknown) => void = () => {}
+    fetchLevelWaves.mockImplementationOnce(
+      () => new Promise((r) => { resolveB = r }),
+    )
+    const pending = vm.openWaves(levelFixture({ id: 6 }))
+    await flushPromises()
+    expect(vm.waveRows, '上一关的波次必须立刻清空').toHaveLength(0)
+    expect(vm.waveLoading).toBe(true)
+    resolveB({ waves: [] })
+    await pending
+    await flushPromises()
+    expect(vm.waveLoading).toBe(false)
+    wrapper.unmount()
+  })
+
+  // t25 F2：只读账号在波次抽屉里不能有任何写入口。
+  it('readonly 账号：波次抽屉不出现保存按钮，字段全禁用（t25 F2）', async () => {
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] }],
+    })
+    const wrapper = await mountLevels([levelFixture()], 1, { readonly: true })
+    const vm = wrapper.vm as unknown as { openWaves: (r: AdminLevelView) => Promise<void> }
+    await vm.openWaves(levelFixture())
+    await flushPromises()
+
+    expect(wrapper.text(), '只读账号不得看到保存入口').not.toContain('保存波次')
+    const numbers = wrapper.findAllComponents({ name: 'ElInputNumber' })
+    expect(numbers.length).toBeGreaterThan(0)
+    for (const n of numbers) expect(n.props('disabled')).toBe(true)
     wrapper.unmount()
   })
 
