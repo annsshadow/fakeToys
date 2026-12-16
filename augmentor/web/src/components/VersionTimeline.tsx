@@ -51,10 +51,12 @@ export default function VersionTimeline({
   return (
     <Card title="版本历史">
       <Timeline
-        mode="left"
+        // antd v6：mode 的 left/right 已弃用，改 start/end（left ≡ start）；items 的
+        // children 已弃用，改用 content。语义不变，只是属性改名。
+        mode="start"
         items={versions.map((version) => ({
           color: version.version_id === currentVersion ? 'green' : 'blue',
-          children: (
+          content: (
             <div>
               <div style={{ fontWeight: 500 }}>
                 {version.label}

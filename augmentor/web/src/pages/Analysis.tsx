@@ -1099,7 +1099,9 @@ export default function Analysis() {
                       ) : (
                         <Table
                           size="small"
-                          rowKey={(_, i) => String(i)}
+                          // top_values 是「取值 → 次数」的映射，同一张表里取值天然唯一，
+                          // 所以取值本身就是稳定业务键；不用下标（antd v6 已弃用下标参数）。
+                          rowKey={(row) => row.value}
                           pagination={false}
                           columns={[
                             { title: '取值', dataIndex: 'value' },
@@ -1185,7 +1187,9 @@ export default function Analysis() {
                     </Space>
                     <Table
                       size="small"
-                      rowKey={(_, i) => String(i)}
+                      // top_words 同样是「词 → 次数」的映射，词唯一 ⇒ 用词作稳定键；
+                      // 不用下标（antd v6 已弃用下标参数）。
+                      rowKey={(row) => row.word}
                       pagination={{ pageSize: 8 }}
                       title={() => '高频词（[值, 次数] 二元组，与 analyze 那只端点的字典形状不同）'}
                       columns={[

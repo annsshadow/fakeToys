@@ -971,6 +971,49 @@ describe('Analysis 字段级统计（L228 接线）', () => {
     })
     expect(screen.queryByText('填充率')).not.toBeInTheDocument()
   })
+
+  it('rowKey 取业务键：数据顺序翻转后同一取值的行复用同一个 DOM 节点（下标键会换节点）', async () => {
+    // top_words 是「词 → 次数」的映射：同一页数据里词不重复，这才是拿词当键的依据
+    const words: Array<[string, number]> = [
+      ['zzz_word_b', 2],
+      ['aaa_word_a', 1],
+    ]
+    expect(new Set(words.map(([word]) => word)).size).toBe(words.length)
+    const statsWithWords = (topWords: Array<[string, number]>) => ({
+      dataset_name: 'k',
+      total_items: 1,
+      summary: '',
+      field_statistics: {},
+      content_statistics: {
+        text_length: { avg: 1, min: 1, max: 1, total: 2 },
+        vocabulary: { total_words: 3, unique_words: topWords.length, top_words: topWords },
+      },
+      quality_metrics: {},
+    })
+    spies.analyzeData.mockResolvedValue(ANALYSIS)
+    spies.datasetStats
+      .mockResolvedValueOnce(statsWithWords(words))
+      .mockResolvedValueOnce(statsWithWords([...words].reverse()))
+
+    const container = await selectFileAndWait()
+    fireEvent.click(screen.getByRole('button', { name: /运行字段统计/ }))
+    const rowBefore = (await screen.findByText('zzz_word_b')).closest('tr')
+    expect(rowsOfTitledTable(container, '高频词')).toEqual([
+      ['zzz_word_b', '2'],
+      ['aaa_word_a', '1'],
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: /运行字段统计/ }))
+    await waitFor(() =>
+      expect(rowsOfTitledTable(container, '高频词')).toEqual([
+        ['aaa_word_a', '1'],
+        ['zzz_word_b', '2'],
+      ]),
+    )
+    // 用下标当键时，翻转后第 0 行的节点会被改写成 aaa_word_a，zzz_word_b 换到另一只节点；
+    // 用词当键则 zzz_word_b 那只节点原样复用。
+    expect(screen.getByText('zzz_word_b').closest('tr')).toBe(rowBefore)
+  })
 })
 
 describe('Analysis 特征普查（L228 接线）', () => {
