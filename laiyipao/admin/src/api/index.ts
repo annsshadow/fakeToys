@@ -41,6 +41,7 @@ import type {
   AdminGrantResp,
   AdminLevelResp,
   AdminLevelView,
+  AdminLevelWaveView,
   AdminLevelsResp,
   AdminLoginResp,
   AdminLogoutResp,
@@ -73,6 +74,7 @@ import type {
   SeedGem,
   SeedRecipe,
   SeedSkin,
+  Spawn,
 } from './types.gen'
 
 export type {
@@ -98,6 +100,7 @@ export type {
   AdminGrantResp,
   AdminLevelResp,
   AdminLevelView,
+  AdminLevelWaveView,
   AdminLevelsResp,
   AdminLoginResp,
   AdminLogoutResp,
@@ -130,6 +133,7 @@ export type {
   SeedGem,
   SeedRecipe,
   SeedSkin,
+  Spawn,
 }
 
 /** 后台可写字段白名单（服务端 `PUT /admin/levels/:id` 的 9 个键）。 */
@@ -276,6 +280,17 @@ export function regenerateLevels() {
 
 export function fetchLevelWaves(levelId: number) {
   return api.get<AdminWavesResp>(`/admin/levels/${levelId}/waves`)
+}
+
+/**
+ * 整关替换波次编排（PUT /admin/levels/:id/waves）。
+ *
+ * 请求体形状与 GET 返回逐字一致 —— 前端把读回来的 waves 改完可原样提交。
+ * 校验失败后端返回 400 + `{error:{code,message}}`，message 指明哪一波哪一组
+ * 哪条不合法；ApiError.message 会原样带上它，由视图层展示，不要吞成通用错。
+ */
+export function updateLevelWaves(levelId: number, waves: AdminLevelWaveView[]) {
+  return api.put<AdminWavesResp>(`/admin/levels/${levelId}/waves`, { waves })
 }
 
 // ---------- 技能 / 装备 / 皮肤 ----------

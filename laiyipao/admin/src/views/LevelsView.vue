@@ -7,7 +7,10 @@ import {
   updateLevel,
   regenerateLevels,
   fetchLevelWaves,
+  updateLevelWaves,
   type AdminLevelView,
+  type AdminLevelWaveView,
+  type Spawn,
 } from '@/api'
 import { useAdminRole } from '@/utils/adminRole'
 
@@ -59,10 +62,14 @@ function resetFilters() {
   load()
 }
 
-// 波次抽屉
+// 波次抽屉（可编辑）
 const waveDrawer = ref(false)
 const waveTarget = ref<AdminLevelView | null>(null)
-const waveRows = ref<Array<{ wave_index: number; spawns: unknown }>>([])
+// 后端读回的 spawns 是 Spawn[]；历史脏数据可能不是数组，normalizeWaves 负责兜底。
+const waveRows = ref<AdminLevelWaveView[]>([])
+const waveSaving = ref(false)
+// 敌人目录（来自公开的 /config），用于 enemy_id 下拉；拉不到时回退数字输入。
+const enemyOptions = ref<Array<{ id: number; name: string }>>([])
 // 快速连开不同关卡的波次抽屉时，旧关的慢响应不得覆盖新关的波次列表
 let waveReqSeq = 0
 
@@ -290,24 +297,112 @@ async function onRegen() {
   }
 }
 
+/**
+ * 把后端读回的波次归一化成可编辑形状。
+ *
+ * 历史脏数据里 spawns 可能是非数组（此前只读抽屉显示「—」），
+ * 编辑态不能让它变成 undefined 崩掉 v-for —— 统一成 Spawn[]。
+ * wave_index 原样保留（GET 契约保证 0..n-1 连续唯一）；重排只在
+ * 增删波次时由 reindexWaves 做，这里不动它，避免无谓改动既有顺序。
+ */
+function normalizeWaves(waves: AdminLevelWaveView[]): AdminLevelWaveView[] {
+  return (waves ?? []).map((w) => ({
+    wave_index: w.wave_index,
+    spawns: Array.isArray(w.spawns)
+      ? w.spawns.map((s) => ({
+          enemy_id: Number(s.enemy_id) || 0,
+          count: Number(s.count) || 1,
+          interval: Number(s.interval) || 0,
+          delay: Number(s.delay) || 0,
+        }))
+      : [],
+  }))
+}
+
+/** 重新编号 0..n-1（增删波次后调用）。 */
+function reindexWaves() {
+  waveRows.value = waveRows.value.map((w, i) => ({ ...w, wave_index: i }))
+}
+
+/** 敌人目录：/config 是公开端点（无需管理员令牌），失败无声降级为数字输入。 */
+async function loadEnemyOptions() {
+  if (enemyOptions.value.length) return
+  try {
+    const { api } = await import('@/api/client')
+    const cfg = await api.get<{ enemies: Array<{ id: number; name: string }> }>('/config', { auth: false })
+    enemyOptions.value = (cfg.enemies ?? [])
+      .filter((e) => Number.isFinite(e.id))
+      .map((e) => ({ id: e.id, name: e.name || `#${e.id}` }))
+  } catch {
+    // 文档站配置拉不到不影响波次编辑，enemy_id 仍有数字输入兜底。
+    enemyOptions.value = []
+  }
+}
+
 async function openWaves(row: AdminLevelView) {
   const seq = ++waveReqSeq
   waveTarget.value = row
   waveDrawer.value = true
+  loadEnemyOptions()
   try {
     const res = await fetchLevelWaves(row.id)
     if (seq !== waveReqSeq) return
-    waveRows.value = res.waves
+    waveRows.value = normalizeWaves(res.waves)
   } catch (e) {
     if (seq !== waveReqSeq) return
     ElMessage.error((e as Error).message)
   }
 }
 
-/** 把 spawns 摊平成可读文本 */
+function addWave() {
+  if (waveRows.value.length >= 50) {
+    ElMessage.warning('最多 50 波')
+    return
+  }
+  waveRows.value.push({
+    wave_index: waveRows.value.length,
+    spawns: [{ enemy_id: enemyOptions.value[0]?.id ?? 0, count: 1, interval: 800, delay: 0 }],
+  })
+  reindexWaves()
+}
+
+function removeWave(index: number) {
+  waveRows.value.splice(index, 1)
+  reindexWaves()
+}
+
+function addSpawn(wave: AdminLevelWaveView) {
+  wave.spawns.push({ enemy_id: enemyOptions.value[0]?.id ?? 0, count: 1, interval: 800, delay: 0 })
+}
+
+function removeSpawn(wave: AdminLevelWaveView, index: number) {
+  wave.spawns.splice(index, 1)
+}
+
+/** 保存整关波次：成功用响应回填，失败原样展示后端错误文案。 */
+async function saveWaves() {
+  if (waveSaving.value || !waveTarget.value) return
+  waveSaving.value = true
+  try {
+    const res = await updateLevelWaves(waveTarget.value.id, waveRows.value)
+    waveRows.value = normalizeWaves(res.waves)
+    // 同步列表行的 wave_count，避免运营保存后列表仍显示旧波次数。
+    const row = levels.value.find((l) => l.id === waveTarget.value!.id)
+    if (row) row.wave_count = waveRows.value.length
+    ElMessage.success('波次已保存，玩家侧下次刷新生效')
+  } catch (e) {
+    // ApiError.message 就是后端 {error:{message}} 里的校验说明（哪一波哪一组），
+    // 必须原样展示 —— 吞成「保存失败」等于把定位信息扔掉。
+    ElMessage.error((e as Error).message)
+  } finally {
+    waveSaving.value = false
+  }
+}
+
+/** 把 spawns 摊平成可读文本（表头预览用）。 */
 function spawnText(spawns: unknown): string {
-  if (!Array.isArray(spawns)) return '—'
-  return (spawns as Array<{ enemy_id: number; count: number; interval: number; delay: number }>)
+  if (!Array.isArray(spawns) || spawns.length === 0) return '—'
+  return (spawns as Spawn[])
     .map((s) => `#${s.enemy_id}×${s.count}（间隔 ${s.interval}ms，延迟 ${s.delay}ms）`)
     .join('；')
 }
@@ -518,15 +613,50 @@ const asRow = (r: unknown) => r as AdminLevelView
     </el-dialog>
 
     <el-drawer v-model="waveDrawer" :title="`${waveTarget?.name ?? ''} · 波次编排`" size="46%">
-      <el-table :data="waveRows" size="small">
-        <el-table-column prop="wave_index" label="波次" width="70" />
-        <el-table-column label="刷怪">
-          <template #default="{ row }">{{ spawnText(row.spawns) }}</template>
-        </el-table-column>
-        <template #empty>
-          <el-empty :description="emptyText" :image-size="60" />
-        </template>
-</el-table>
+      <div class="wave-toolbar">
+        <el-button size="small" type="primary" plain :disabled="isReadonly || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
+        <span class="wave-hint">共 {{ waveRows.length }} 波 · 索引自动连续（0..n-1）· 最多 50 波</span>
+      </div>
+      <div v-if="waveRows.length === 0" class="wave-empty">
+        <el-empty :description="emptyText" :image-size="60" />
+        <el-button size="small" type="primary" plain :disabled="isReadonly" @click="addWave">添加第一波</el-button>
+      </div>
+      <div v-for="(wave, wi) in waveRows" :key="wi" class="wave-card">
+        <div class="wave-card-head">
+          <strong>第 {{ wave.wave_index }} 波</strong>
+          <el-button size="small" type="danger" plain :disabled="isReadonly" @click="removeWave(wi)">删除本波</el-button>
+        </div>
+        <div v-for="(spawn, si) in wave.spawns" :key="si" class="wave-spawn-row">
+          <el-select
+            v-if="enemyOptions.length"
+            v-model="spawn.enemy_id"
+            size="small"
+            filterable
+            placeholder="选择敌人"
+            class="wave-enemy-select"
+            :disabled="isReadonly"
+          >
+            <el-option v-for="e in enemyOptions" :key="e.id" :label="`#${e.id} ${e.name}`" :value="e.id" />
+          </el-select>
+          <el-input-number v-else v-model="spawn.enemy_id" size="small" :min="1" controls-position="right" :disabled="isReadonly" />
+          <span v-if="!enemyOptions.length" class="wave-hint">敌人目录暂不可用，请输入 enemy_id</span>
+          <el-input-number v-model="spawn.count" size="small" :min="1" :max="1000" controls-position="right" :disabled="isReadonly" />
+          <span class="wave-hint">×数量</span>
+          <el-input-number v-model="spawn.interval" size="small" :min="0" :max="60000" controls-position="right" :disabled="isReadonly" />
+          <span class="wave-hint">间隔ms</span>
+          <el-input-number v-model="spawn.delay" size="small" :min="0" :max="600000" controls-position="right" :disabled="isReadonly" />
+          <span class="wave-hint">延迟ms</span>
+          <el-button size="small" text type="danger" :disabled="isReadonly || wave.spawns.length <= 1" @click="removeSpawn(wave, si)">删除组</el-button>
+        </div>
+        <div class="wave-card-foot">
+          <el-button size="small" text type="primary" :disabled="isReadonly" @click="addSpawn(wave)">+ 添加刷怪组</el-button>
+          <span class="wave-hint">{{ spawnText(wave.spawns) }}</span>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="waveDrawer = false">关闭</el-button>
+        <el-button v-if="!isReadonly" type="primary" :loading="waveSaving" @click="saveWaves">保存波次</el-button>
+      </template>
     </el-drawer>
   </div>
 </template>
@@ -534,4 +664,12 @@ const asRow = (r: unknown) => r as AdminLevelView
 <style scoped>
 /* 页内特有样式；toolbar / muted 已收敛到 styles/main.css */
 .data-grid .el-table__cell { font-variant-numeric: tabular-nums; }
+.wave-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.wave-hint { color: var(--el-text-color-secondary); font-size: 12px; }
+.wave-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.wave-card { border: 1px solid var(--el-border-color); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+.wave-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.wave-spawn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px dashed var(--el-border-color-lighter); }
+.wave-enemy-select { width: 180px; }
+.wave-card-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 </style>

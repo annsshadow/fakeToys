@@ -34,6 +34,7 @@ import {
   fetchEconomy,
   fetchEquipment,
   fetchLevelWaves,
+  updateLevelWaves,
   fetchLevels,
   fetchRedeemCodes,
   fetchSkills,
@@ -134,6 +135,17 @@ describe('api/index 关卡', () => {
   it('fetchLevelWaves：GET 关卡波次', async () => {
     echoArgs()
     await expect(fetchLevelWaves(42)).resolves.toEqual({ __args: ['/admin/levels/42/waves'] })
+  })
+
+  it('updateLevelWaves：PUT 整关替换波次，请求体是 {waves}', async () => {
+    echoArgs()
+    const waves = [
+      { wave_index: 0, spawns: [{ enemy_id: 3, count: 2, interval: 800, delay: 0 }] },
+      { wave_index: 1, spawns: [{ enemy_id: 4, count: 5, interval: 600, delay: 100 }] },
+    ]
+    await expect(updateLevelWaves(42, waves)).resolves.toEqual({
+      __args: ['/admin/levels/42/waves', { waves }],
+    })
   })
 })
 

@@ -17,9 +17,10 @@ const fetchLevels = vi.hoisted(() => vi.fn())
 const updateLevel = vi.hoisted(() => vi.fn())
 const regenerateLevels = vi.hoisted(() => vi.fn())
 const fetchLevelWaves = vi.hoisted(() => vi.fn())
+const updateLevelWaves = vi.hoisted(() => vi.fn())
 const box = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn() }))
 
-vi.mock('@/api', () => ({ fetchLevels, updateLevel, regenerateLevels, fetchLevelWaves }))
+vi.mock('@/api', () => ({ fetchLevels, updateLevel, regenerateLevels, fetchLevelWaves, updateLevelWaves }))
 vi.mock('element-plus', async (importOriginal) => {
   const mod = await importOriginal<typeof import('element-plus')>()
   return { ...mod, ElMessageBox: box }
@@ -458,6 +459,83 @@ describe('LevelsView 波次抽屉', () => {
     expect(vm.waveRows).toEqual([{ wave_index: 9, spawns: [{ enemy_id: 99, count: 2, interval: 500, delay: 0 }] }])
     expect(wrapper.text()).toContain('#99×2（间隔 500ms，延迟 0ms）')
     expect(wrapper.text()).not.toContain('#1×5（间隔 800ms，延迟 0ms）')
+    wrapper.unmount()
+  })
+
+  // 可编辑抽屉的核心契约：保存调用 PUT、成功用响应回填、失败展示后端原文。
+  type WaveVM = {
+    openWaves: (r: ReturnType<typeof levelFixture>) => Promise<void>
+    saveWaves: () => Promise<void>
+    addWave: () => void
+    removeWave: (i: number) => void
+    addSpawn: (w: { spawns: unknown[] }) => void
+    removeSpawn: (w: { spawns: unknown[] }, i: number) => void
+    waveRows: Array<{ wave_index: number; spawns: Array<{ enemy_id: number; count: number; interval: number; delay: number }> }>
+  }
+
+  it('保存波次成功：调用 PUT 整关替换，并用响应回填 waveRows', async () => {
+    const before = { wave_index: 0, spawns: [{ enemy_id: 3, count: 5, interval: 800, delay: 0 }] }
+    const after = { wave_index: 0, spawns: [{ enemy_id: 3, count: 9, interval: 900, delay: 50 }] }
+    fetchLevelWaves.mockResolvedValueOnce({ waves: [before] })
+    updateLevelWaves.mockResolvedValueOnce({ waves: [after] })
+    const wrapper = await mountLevels()
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(levelFixture({ id: 2, name: '保存关' }))
+    await flushPromises()
+    await vm.saveWaves()
+    await flushPromises()
+
+    expect(updateLevelWaves).toHaveBeenCalledWith(2, [before])
+    // 回填的是**响应**里的值，不是提交前的值 —— 证明运营看到的是服务端最终落库结果。
+    expect(vm.waveRows).toEqual([after])
+    expect(document.body.textContent).toContain('波次已保存')
+    wrapper.unmount()
+  })
+
+  it('保存波次失败 400：原样展示后端校验文案，不吞成通用错误', async () => {
+    fetchLevelWaves.mockResolvedValueOnce({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 3, count: 1, interval: 800, delay: 0 }] }],
+    })
+    const detail = '第 1 波第 2 组的 count 必须在 1..1000'
+    const apiErr = Object.assign(new Error(detail), { status: 400, code: 'bad_input' })
+    updateLevelWaves.mockRejectedValueOnce(apiErr)
+    const wrapper = await mountLevels()
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(levelFixture({ id: 2 }))
+    await flushPromises()
+    await vm.saveWaves()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain(detail)
+    expect(document.body.textContent).not.toContain('保存失败，请稍后重试')
+    // 失败不得用响应覆盖本地编辑，运营能改完重试。
+    expect(vm.waveRows[0].spawns[0].count).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('增删波次与刷怪组后 wave_index 自动重排为 0..n-1', async () => {
+    fetchLevelWaves.mockResolvedValueOnce({ waves: [] })
+    const wrapper = await mountLevels()
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(levelFixture({ id: 2 }))
+    await flushPromises()
+
+    vm.addWave()
+    vm.addWave()
+    vm.addWave()
+    expect(vm.waveRows.map((w) => w.wave_index)).toEqual([0, 1, 2])
+    // 每波默认带一组刷怪，且字段合法。
+    expect(vm.waveRows[0].spawns).toHaveLength(1)
+
+    // 删掉中间那波，剩余两波必须重新连续（不能留 0,2）。
+    vm.removeWave(1)
+    expect(vm.waveRows.map((w) => w.wave_index)).toEqual([0, 1])
+
+    // 刷怪组增删：加一组变两组，删一组回一组。
+    vm.addSpawn(vm.waveRows[0])
+    expect(vm.waveRows[0].spawns).toHaveLength(2)
+    vm.removeSpawn(vm.waveRows[0], 0)
+    expect(vm.waveRows[0].spawns).toHaveLength(1)
     wrapper.unmount()
   })
 
