@@ -27,6 +27,9 @@ pub async fn get_surface(
     )
     .await?;
 
+    // 语义记录（t66 F1）：这里旧的裸 row.get("id") 在 NULL 时会 panic，
+    // SurfaceDetail::from_row 用 unwrap_or_default 得到 ""。id 是主键
+    // （NOT NULL），实际行为不变，仅记录这一处有意的差异。
     let result = SurfaceDetail::from_row(&row);
 
     Ok(Json(ActionResult::success(result)))
