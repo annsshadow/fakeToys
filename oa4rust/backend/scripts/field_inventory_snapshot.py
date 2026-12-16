@@ -1806,9 +1806,20 @@ _LIST_FIELDS = (
 
 def compare_snapshots(expected: dict, actual: dict) -> list[str]:
     problems: list[str] = []
+    meta_problems: list[str] = []
     for meta in ("schema_version", "crate", "source"):
         if expected.get(meta) != actual.get(meta):
-            problems.append(f"元数据 {meta}: 快照={expected.get(meta)!r} 当前={actual.get(meta)!r}")
+            meta_problems.append(
+                f"元数据 {meta}: 快照={expected.get(meta)!r} 当前={actual.get(meta)!r}"
+            )
+    if meta_problems:
+        # 元数据不一致说明 --source / --snapshot / --crate 配错（多快照场景高发，
+        # 例如拿 cms 快照比 surface 源码）。此时源码与快照不是同一对象，逐项
+        # 比对只会产生成百上千条无意义的 handler/unparsed DRIFT，把真正的根因
+        # 淹没。短路只报元数据问题：要么修正参数，要么确认迁移后 --write 重生成。
+        # 修正后元数据一致，下面的完整比对照常执行，不会掩盖真实列/键漂移。
+        return meta_problems
+    problems.extend(meta_problems)
     exp_unparsed = {(u["scope"], u["reason"]) for u in expected.get("unparsed", [])}
     act_unparsed = {(u["scope"], u["reason"]) for u in actual.get("unparsed", [])}
     for scope, reason in sorted(exp_unparsed - act_unparsed):
