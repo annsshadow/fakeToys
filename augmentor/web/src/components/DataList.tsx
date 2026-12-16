@@ -83,6 +83,7 @@ export default function DataList({
     <Card title="数据集" extra={<Tag color="blue">共 {total} 条</Tag>} style={{ marginBottom: 16 }}>
       <Space style={{ marginBottom: 16 }} wrap>
         <Select
+          aria-label="选择数据集"
           style={{ width: 320 }}
           value={value || undefined}
           onChange={onChange}
@@ -91,6 +92,7 @@ export default function DataList({
         />
         {showPreview && (
           <Input.Search
+            aria-label="搜索问题或回答"
             style={{ width: 240 }}
             placeholder="搜索问题或回答"
             allowClear
