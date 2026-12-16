@@ -20,6 +20,10 @@ use uuid::Uuid;
 pub const API_BASE: &str = "/jpush_assemble_control";
 pub mod routes;
 
+mod dto;
+
+use dto::JpushRow;
+
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。
 fn require_session(
     session: Option<Extension<shared::session::Session>>,
@@ -194,37 +198,7 @@ pub async fn list_jpushs(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("title").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "target".to_string(),
-                    Value::String(row.get::<_, Option<String>>("target").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(JpushRow::from_row(row)).expect("JpushRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -257,35 +231,8 @@ pub async fn get_jpush(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("title").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "target".to_string(),
-                    Value::String(row.get::<_, Option<String>>("target").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(JpushRow::from_row(&row)).expect("JpushRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -607,37 +554,7 @@ pub async fn device_list_pushType(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("title").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "target".to_string(),
-                    Value::String(row.get::<_, Option<String>>("target").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(JpushRow::from_row(row)).expect("JpushRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
