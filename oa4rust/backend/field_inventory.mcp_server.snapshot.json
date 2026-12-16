@@ -1,0 +1,140 @@
+{
+  "crate": "mcp_server",
+  "excluded_test_files": [
+    "tests.rs"
+  ],
+  "files": [
+    "generated_routes.rs",
+    "lib.rs",
+    "main.rs",
+    "runtime_guard.rs",
+    "tool_bridge.rs",
+    "tool_catalog.rs"
+  ],
+  "handlers": {
+    "handle_json_rpc": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "capabilities",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unbacked_keys": [
+        "capabilities",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unused_columns": []
+    },
+    "main": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "ok",
+        "service"
+      ],
+      "unbacked_keys": [
+        "ok",
+        "service"
+      ],
+      "unused_columns": []
+    },
+    "mcp_http_handler": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "capabilities",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unbacked_keys": [
+        "capabilities",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unused_columns": []
+    },
+    "run_stdio": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "capabilities",
+        "id",
+        "jsonrpc",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "result",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unbacked_keys": [
+        "capabilities",
+        "id",
+        "jsonrpc",
+        "listChanged",
+        "name",
+        "protocolVersion",
+        "result",
+        "serverInfo",
+        "tools",
+        "version"
+      ],
+      "unused_columns": []
+    }
+  },
+  "schema_version": 1,
+  "source": "crates/mcp_server/src",
+  "summary": {
+    "handlers": 4,
+    "handlers_with_select": 0,
+    "handlers_with_serialized_keys": 4,
+    "handlers_with_unbacked_keys": 4,
+    "selects": 0,
+    "serialized_keys": 12,
+    "unbacked_keys": 26,
+    "unparsed": 3,
+    "unused_columns": 0
+  },
+  "tool": "scripts/field_inventory_snapshot.py",
+  "unparsed": [
+    {
+      "reason": "impl body 内的 SQL/序列化未纳入清单",
+      "scope": "impl:HttpMethod"
+    },
+    {
+      "reason": "impl body 内的 SQL/序列化未纳入清单",
+      "scope": "impl:JsonRpcResponse"
+    },
+    {
+      "reason": "函数体外的 SQL/序列化未纳入清单",
+      "scope": "top-level"
+    }
+  ]
+}

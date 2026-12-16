@@ -127,6 +127,21 @@ jobs:
             --source crates/cms_assemble_control/src \
             --snapshot field_inventory.cms_assemble_control.snapshot.json \
             --crate cms_assemble_control
+      - name: Field inventory drift guard - mcp_server (no DB)
+        # 第三把尺子：mcp_server 是无行映射桥接 crate（无 SELECT / row.get /
+        # Map::from_iter），独立快照只记录 DTO 序列化键。self-test 对当前 crate
+        # 无对应结构的注入步骤按能力门控 SKIP，其余步骤仍 fail-loud，避免把
+        # 「桥接 crate 没有 SELECT」误报成尺子失效。
+        # 漂移处置同上：要么修代码，要么 --write 重生成并在提交信息里解释。
+        run: |
+          python3 scripts/field_inventory_snapshot.py --check \
+            --source crates/mcp_server/src \
+            --snapshot field_inventory.mcp_server.snapshot.json \
+            --crate mcp_server
+          python3 scripts/field_inventory_snapshot.py --self-test \
+            --source crates/mcp_server/src \
+            --snapshot field_inventory.mcp_server.snapshot.json \
+            --crate mcp_server
 
   unit-tests:
     needs: changes

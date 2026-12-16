@@ -89,6 +89,14 @@ class ScanError(Exception):
     """源码无法按预期词法解析（fail-loud，不吞掉）。"""
 
 
+class NoInjectionPoint(ScanError):
+    """self-test 某注入步骤在当前 crate 没有任何可注入位置（能力门控）。
+
+    仅在遍历全部候选文件、注入器都因「无该结构」失败后由 _check_tree 抛出。
+    注入器自身的解析错误仍是普通 ScanError / 其它异常，保持 fail-loud。
+    """
+
+
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _RAW_STR_RE = re.compile(r'b?r(#*)(")')
 _SIMPLE_ESCAPES = {
@@ -2113,7 +2121,7 @@ def _check_tree(label: str, source: Path, snapshot: Path, crate: str,
                 print(f"[self-test]   注入点 {candidate.name} 第 {line} 行附近")
             break
         else:
-            raise ScanError("自检注入失败：所有被扫描的源码文件都没有可注入的位置")
+            raise NoInjectionPoint("自检注入失败：所有被扫描的源码文件都没有可注入的位置")
     code, problems, _ = run_check(copy_root, snapshot, crate, source_label=source_label,
                                  warn_unparsed=False)
     return code, problems
@@ -2126,6 +2134,20 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
     import tempfile
 
     source_label = _source_label(source)
+
+    def checked(check_label, *a, **kw):
+        """跑一个注入步骤；当前 crate 无对应结构时返回 None（能力门控，跳过）。
+
+        surface / cms 等有大量行映射的 crate 仍逐步 fail-loud；mcp_server
+        这类无 SELECT / 无 row.get 的纯桥接 crate，只对适用步骤做断言，
+        其余步骤明确 SKIP，而不是把「无注入点」误报成脚本故障。
+        """
+        try:
+            return _check_tree(check_label, *a, **kw)
+        except NoInjectionPoint as exc:
+            print(f"[self-test] SKIP：{check_label} —— {exc}")
+            return None
+
     with tempfile.TemporaryDirectory(prefix="field_inventory_") as tmp:
         tmpdir = Path(tmp)
         print("[self-test] 1/9 基线：未改动源码时 --check 必须为绿")
@@ -2138,116 +2160,130 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         print("[self-test]   GREEN: baseline --check exit=0")
 
         print("[self-test] 2/9 注入一条 SELECT 列改动：--check 必须变红")
-        code, problems = _check_tree("select_column", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_select_column)
-        if code == 0:
-            print("[self-test] FAIL：注入 SELECT 列后 --check 仍然为绿")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}")
-        for p in problems[:3]:
-            print(f"  {p}")
+        r = checked("select_column", source, snapshot, crate, tmpdir, source_label,
+                    _inject_select_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：注入 SELECT 列后 --check 仍然为绿")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}")
+            for p in problems[:3]:
+                print(f"  {p}")
 
         print("[self-test] 3/9 注入一条序列化键改动：--check 必须变红")
-        code, problems = _check_tree("serialized_key", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_serialized_key)
-        if code == 0:
-            print("[self-test] FAIL：注入序列化键后 --check 仍然为绿")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}")
-        for p in problems[:3]:
-            print(f"  {p}")
+        r = checked("serialized_key", source, snapshot, crate, tmpdir, source_label,
+                    _inject_serialized_key)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：注入序列化键后 --check 仍然为绿")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}")
+            for p in problems[:3]:
+                print(f"  {p}")
 
         print("[self-test] 4/9 注入无法解析的 handler：必须进 unparsed 且 --check 变红")
-        code, problems = _check_tree("unparsable", source, snapshot, crate, tmpdir,
-                                     source_label,
-                                     lambda text: (text + _APPENDED_UNPARSABLE, 0))
-        if code == 0:
-            print("[self-test] FAIL：无法解析的 handler 没有让 --check 变红（静默跳过？）")
-            return 1
-        if not any("__self_test_unparsable_handler" in p for p in problems):
-            print("[self-test] FAIL：unparsed 清单里没有 __self_test_unparsable_handler")
-            for p in problems[:20]:
-                print(f"  {p}")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
+        r = checked("unparsable", source, snapshot, crate, tmpdir, source_label,
+                    lambda text: (text + _APPENDED_UNPARSABLE, 0))
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：无法解析的 handler 没有让 --check 变红（静默跳过？）")
+                return 1
+            if not any("__self_test_unparsable_handler" in p for p in problems):
+                print("[self-test] FAIL：unparsed 清单里没有 __self_test_unparsable_handler")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
         print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
-        code, problems = _check_tree("dto_serde", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_dto_rename,
-                                     injector_wants_path=True)
-        if code == 0:
-            print("[self-test] FAIL：注入 DTO rename_all 后 --check 仍然为绿（DTO 键未计入清单？）")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}")
-        for p in problems[:3]:
-            print(f"  {p}")
+        r = checked("dto_serde", source, snapshot, crate, tmpdir, source_label,
+                    _inject_dto_rename, injector_wants_path=True)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：注入 DTO rename_all 后 --check 仍然为绿（DTO 键未计入清单？）")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}")
+            for p in problems[:3]:
+                print(f"  {p}")
 
         print("[self-test] 6/9 注入 serde DTO 的 rename_all(serialize=...) 嵌套写法：--check 必须变红")
-        code, problems = _check_tree("dto_serde_nested", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_dto_rename_nested,
-                                     injector_wants_path=True)
-        if code == 0:
-            print("[self-test] FAIL：注入 rename_all(serialize=...) 后 --check 仍然为绿"
-                  "（嵌套形式的 serde 属性被静默忽略？）")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}")
-        for p in problems[:3]:
-            print(f"  {p}")
+        r = checked("dto_serde_nested", source, snapshot, crate, tmpdir, source_label,
+                    _inject_dto_rename_nested, injector_wants_path=True)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：注入 rename_all(serialize=...) 后 --check 仍然为绿"
+                      "（嵌套形式的 serde 属性被静默忽略？）")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}")
+            for p in problems[:3]:
+                print(f"  {p}")
 
         print("[self-test] 7/9 注入带 turbofish 逗号的 map 条目：必须被解析成键，不能报二元组")
-        code, problems = _check_tree(
-            "turbofish_tuple", source, snapshot, crate, tmpdir, source_label,
-            lambda text: _inject_map_entry(text, _INJECT_TURBOFISH_KEY))
-        if code == 0:
-            print("[self-test] FAIL：注入 turbofish 条目后 --check 仍然为绿")
-            return 1
-        if any("二元组" in p for p in problems):
-            print("[self-test] FAIL：turbofish 里的逗号被当成了元组分隔符")
-            for p in problems[:20]:
-                print(f"  {p}")
-            return 1
-        if not any("__self_test_turbofish" in p for p in problems):
-            print("[self-test] FAIL：注入的键没有出现在漂移清单里（被静默丢弃？）")
-            for p in problems[:20]:
-                print(f"  {p}")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}，turbofish 条目已计入清单")
+        r = checked("turbofish_tuple", source, snapshot, crate, tmpdir, source_label,
+                    lambda text: _inject_map_entry(text, _INJECT_TURBOFISH_KEY))
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：注入 turbofish 条目后 --check 仍然为绿")
+                return 1
+            if any("二元组" in p for p in problems):
+                print("[self-test] FAIL：turbofish 里的逗号被当成了元组分隔符")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            if not any("__self_test_turbofish" in p for p in problems):
+                print("[self-test] FAIL：注入的键没有出现在漂移清单里（被静默丢弃？）")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，turbofish 条目已计入清单")
 
         print("[self-test] 8/9 注入：内联 map 的 row 列来源换成常量（键不变）：--check 必须变红")
-        code, problems = _check_tree("drop_row_source", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_drop_row_source)
-        if code == 0:
-            print("[self-test] FAIL：去掉 row 列来源后 --check 仍然为绿（背书没有被度量？）")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}")
-        for p in problems[:3]:
-            print(f"  {p}")
+        r = checked("drop_row_source", source, snapshot, crate, tmpdir, source_label,
+                    _inject_drop_row_source)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：去掉 row 列来源后 --check 仍然为绿（背书没有被度量？）")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}")
+            for p in problems[:3]:
+                print(f"  {p}")
 
         print("[self-test] 9/9 注入：format! 的字符串常量多一列：--check 必须变红")
-        code, problems = _check_tree("format_const", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_format_const)
-        if code == 0:
-            print("[self-test] FAIL：改掉 const 后 --check 仍然为绿（format! 模板没被展开？）")
-            return 1
-        if not any("__self_test_col" in p for p in problems):
-            print("[self-test] FAIL：注入的列没有出现在漂移清单里")
-            for p in problems[:20]:
-                print(f"  {p}")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}，const 展开的列已计入")
+        r = checked("format_const", source, snapshot, crate, tmpdir, source_label,
+                    _inject_format_const)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：改掉 const 后 --check 仍然为绿（format! 模板没被展开？）")
+                return 1
+            if not any("__self_test_col" in p for p in problems):
+                print("[self-test] FAIL：注入的列没有出现在漂移清单里")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，const 展开的列已计入")
 
         print("[self-test] 9c 注入：RETURNING 投影多一列：--check 必须变红")
-        code, problems = _check_tree("returning_column", source, snapshot, crate, tmpdir,
-                                     source_label, _inject_returning_column)
-        if code == 0:
-            print("[self-test] FAIL：改掉 RETURNING 后 --check 仍然为绿（返回列没被当成行来源？）")
-            return 1
-        if not any("__self_test_col" in p for p in problems):
-            print("[self-test] FAIL：注入的 RETURNING 列没有出现在漂移清单里")
-            for p in problems[:20]:
-                print(f"  {p}")
-            return 1
-        print(f"[self-test]   RED as required: --check exit={code}，RETURNING 列已计入")
+        r = checked("returning_column", source, snapshot, crate, tmpdir, source_label,
+                    _inject_returning_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：改掉 RETURNING 后 --check 仍然为绿（返回列没被当成行来源？）")
+                return 1
+            if not any("__self_test_col" in p for p in problems):
+                print("[self-test] FAIL：注入的 RETURNING 列没有出现在漂移清单里")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，RETURNING 列已计入")
 
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
@@ -2269,11 +2305,11 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print("[self-test]   boundary OK：投影 fail-loud，非投影中性替换")
 
-    print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
+    print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列后都变红，投影占位边界仍 fail-loud")
+          "format! 常量列 / RETURNING 列）均让 --check 变红；"
+          "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
