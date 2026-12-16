@@ -14,8 +14,11 @@ use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 pub const API_BASE: &str = "/correlation_service_processing";
+pub mod dto;
 pub mod routes;
 pub mod u2;
+
+use crate::dto::CorrelationRow;
 
 #[derive(Debug, Deserialize)]
 pub struct LinkRequest {
@@ -113,7 +116,7 @@ pub async fn list_correlations(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(person_id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<CorrelationRow>>>, AppError> {
     // R649a：列表端点此前无会话、按路径 person_id 盲读他人全部关联。
     // 对齐 get_correlation：无会话 401 先于读库；归属谓词本人/creator/admin，空归属仅 admin（fail-closed）。
     let Some(Extension(sess)) = session else {
@@ -129,50 +132,10 @@ pub async fn list_correlations(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "targetId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("target_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<CorrelationRow> = rows.iter().map(CorrelationRow::from_row).collect();
 
     let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 /// 读面归属谓词（批次 7）：关联记录以 `person_id`（主体人）为准，兼容
@@ -191,7 +154,7 @@ pub async fn get_correlation(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CorrelationRow>>, AppError> {
     // 批次 7：关联详情按 person_id/creator 校归属（本人或管理员），
     // 无会话 401 先于读库；归属为空时仅管理员（fail-closed）。
     let Some(Extension(sess)) = session else {
@@ -209,38 +172,7 @@ pub async fn get_correlation(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "targetId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("target_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = CorrelationRow::from_row(&row);
             Ok(Json(ActionResult::success(result)))
         }
         None => {
