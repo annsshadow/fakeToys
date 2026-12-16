@@ -264,7 +264,7 @@ PII 脱敏 / 模式清单。
 
 ## 认证与错误口径
 
-- 401：写操作缺 `verify_api_key`；403：路径越界；422：请求体字段不合法；503：`GET /api/status` 在管道不可用时降级。
+- 401：写操作缺 `verify_api_key`；403：路径越界；422：请求体字段不合法；503：`GET /api/status` 在管道不可用时降级；读数据接口在并发写替换窗口内有限重试耗尽时也回 503（`{"detail": "数据集正被写入，请稍后重试"}`，只重试 `PermissionError`，`FileNotFoundError` 仍是 404；A356 / L337）。
 
 **只读节看得见、但改不了（L327 / A272）**：`GET /api/config` 回显的各节里，`versioning` / `visualization` / **`multilingual`** 三节**不在** `POST /api/config` 的可写清单里（可写的是**七节**：`augmentation` / `quality` / `dedup` / `export` / `vector` / `rag` / `multimodal`）⇒ 送这三节回来会落进响应的 `ignored_keys`（**出声、不静默、也不写入**），要改它们只能改 `config.yaml` 并重启。`multilingual` 自 L327 起进回显面：它四只键（`enabled` / `default_target_lang` / `supported_langs` / `translate_batch_size`）从 L217 起就有正牌读者（语言画像与翻译两条端点在**运行时**消费它们）⇒ 按「**有读者 ⇒ 必须可见**」整节可见；**可见 ≠ 可改** —— 它**仍不在**可写清单里。
 - 所有时间数值单位为秒，内存数值单位为 MB；报告对象字段以 `augmentor/augmentor/__init__.py:6-22` 导出的 3.0 类名为准（旧名 `QualityReport` / `ValidationResult` 已移除）。
