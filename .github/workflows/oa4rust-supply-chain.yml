@@ -140,9 +140,12 @@ jobs:
           import json, sys
 
           results = json.loads(sys.argv[1])
-          matched = json.loads(sys.argv[2])
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
+          raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
+          # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
+          # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按 job 名的映射。
+          matched = raw if isinstance(raw, dict) else {name: bool(raw) for name in gated}
           unknown = set(results) - (always_on | gated)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
