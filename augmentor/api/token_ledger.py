@@ -113,30 +113,40 @@ def delta(before: Dict[str, Any], after: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class _MeteredBackend:
-    """代理后端：把 generate 的 token 用量写入账本，再原样抛错。"""
+    """代理后端：把 generate / agenerate 的 token 用量写入账本，再原样抛错。"""
 
     def __init__(self, backend: Any, ledger: TokenLedger, model_name: str) -> None:
         object.__setattr__(self, "_backend", backend)
         object.__setattr__(self, "_ledger", ledger)
         object.__setattr__(self, "_model_name", model_name)
 
-    def generate(self, prompt: str, *args: Any, **kwargs: Any) -> Any:
-        prompt_tokens = estimate_tokens(prompt)
-        try:
-            result = self._backend.generate(prompt, *args, **kwargs)
-        except Exception:
-            self._ledger.record(
-                operation="generate", model=self._model_name,
-                prompt_tokens=prompt_tokens, completion_tokens=0,
-            )
-            raise
-        completion_tokens = estimate_tokens(
+    def _record(self, prompt: str, result: Any = None, *, failed: bool = False) -> None:
+        completion_tokens = 0 if failed else estimate_tokens(
             result if isinstance(result, str) else getattr(result, "content", "")
         )
         self._ledger.record(
             operation="generate", model=self._model_name,
-            prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+            prompt_tokens=estimate_tokens(prompt),
+            completion_tokens=completion_tokens,
         )
+
+    def generate(self, prompt: str, *args: Any, **kwargs: Any) -> Any:
+        try:
+            result = self._backend.generate(prompt, *args, **kwargs)
+        except Exception:
+            self._record(prompt, failed=True)
+            raise
+        self._record(prompt, result)
+        return result
+
+    async def agenerate(self, prompt: str, *args: Any, **kwargs: Any) -> Any:
+        """异步版必须同样入账：漏掉它，异步端点的用量在账本里就是 0。"""
+        try:
+            result = await self._backend.agenerate(prompt, *args, **kwargs)
+        except Exception:
+            self._record(prompt, failed=True)
+            raise
+        self._record(prompt, result)
         return result
 
     def __getattr__(self, name: str) -> Any:

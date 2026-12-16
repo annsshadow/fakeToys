@@ -177,3 +177,35 @@ class TestMeteredBackend:
         metered = metered_backend(Stub(), TokenLedger(), model_name="stub")
         assert metered.retry_count == 3
         assert metered.generate("p", max_retries=2) == "p:2"
+
+    def test_each_successful_agenerate_is_recorded(self):
+        from api.token_ledger import TokenLedger, metered_backend
+        import asyncio
+
+        class Stub:
+            async def agenerate(self, prompt):
+                return "异步答案"
+
+        ledger = TokenLedger()
+        metered = metered_backend(Stub(), ledger, model_name="stub")
+        assert asyncio.run(metered.agenerate("异步问题")) == "异步答案"
+        snap = ledger.snapshot()
+        assert snap["calls"] == 1
+        assert snap["prompt_tokens"] > 0
+        assert snap["completion_tokens"] > 0
+
+    def test_failed_agenerate_is_recorded_then_reraised(self):
+        from api.token_ledger import TokenLedger, metered_backend
+        import asyncio
+
+        class Stub:
+            async def agenerate(self, prompt):
+                raise RuntimeError("async backend down")
+
+        ledger = TokenLedger()
+        metered = metered_backend(Stub(), ledger, model_name="stub")
+        with pytest.raises(RuntimeError, match="async backend down"):
+            asyncio.run(metered.agenerate("异步问题"))
+        snap = ledger.snapshot()
+        assert snap["calls"] == 1
+        assert snap["completion_tokens"] == 0
