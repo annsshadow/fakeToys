@@ -21,7 +21,7 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   getExportFormats,
-  getAllDataFiles,
+  getDataFiles,
   previewExport,
   batchExport,
 } from '../services/api'
@@ -58,7 +58,7 @@ export default function Export() {
     getExportFormats()
       .then((result) => setFormats(result.formats || []))
       .catch((err) => message.error(apiErrorDetail(err, '加载导出格式失败')))
-    getAllDataFiles()
+    getDataFiles()
       .then((result) => setAllFiles(result.files.map((f) => f.name)))
       .catch((err) => message.error(apiErrorDetail(err, '加载数据集列表失败')))
   }, [])

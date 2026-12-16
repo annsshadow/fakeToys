@@ -389,22 +389,16 @@ const checkedData = <T>(name: string, schema: z.ZodType, data: unknown): T => {
 }
 
 // 数据管理
+/**
+ * 数据文件选择器（分析 / 增强 / 安全 / 版本 / 设置 / 导出等共用）。
+ *
+ * 走 `all_files=true` 档：上传落点就是白名单根目录、文件名由用户决定，默认档只列
+ * `train_data*.json`，于是「上传成功」之后所有选择器都是空的（实测：数据管理页能看到
+ * aug_probe.json，其余页面看不到，流程根本起不来）。宽档只放开名字这道闸，扫描范围
+ * 与白名单同源（A304），列出来的每一份都读得到。
+ */
 export const getDataFiles = async (): Promise<DataFileListResponse> => {
   return checkedResponse<DataFileListResponse>('getDataFiles', dataFileListResponseSchema, () =>
-    api.get('/data/list'),
-  )
-}
-
-/**
- * 数据管理页的文件列表：走 `all_files=true` 档。
- *
- * 上传落点就是白名单根目录，文件名由用户决定；默认档只列
- * `train_data*.json`，于是「上传成功」之后表格里什么都没有（演示数据
- * `demo_data.json` 也一样）。其它 7 处选择器继续吃默认档，只有这一页
- * 要的是「盘上有什么就列什么」。
- */
-export const getAllDataFiles = async (): Promise<DataFileListResponse> => {
-  return checkedResponse<DataFileListResponse>('getAllDataFiles', dataFileListResponseSchema, () =>
     api.get('/data/list?all_files=true'),
   )
 }
@@ -412,10 +406,10 @@ export const getAllDataFiles = async (): Promise<DataFileListResponse> => {
 /**
  * 备份源候选：走 `all_files=true` 档，候选口径与白名单同宽（A304 / L251）。
  *
- * 与 `getDataFiles()` 分成两只函数，是为了让其余 7 处数据文件选择器继续吃默认档
- * （只列 `train_data*.json`）；只有「源文件」这一格要的是「白名单里有什么就列什么」。
- * query 写在路径串里而不是 `params` 对象里，因为消费对账那把尺子（l224）把两种来源
- * 都算，而 `params` 对象要靠字符间隔绑回调用，同一路径两员调用时它分辨不了。
+ * 名字单独留着是为了让调用点自解释（这一格要的是「白名单里有什么就列什么」），
+ * 与 `getDataFiles()` 走同一个宽档。query 写在路径串里而不是 `params` 对象里，
+ * 因为消费对账那把尺子（l224）把两种来源都算，而 `params` 对象要靠字符间隔绑回
+ * 调用，同一路径两员调用时它分辨不了。
  */
 export const getBackupSourceCandidates = async (): Promise<DataFileListResponse> => {
   return checkedResponse<DataFileListResponse>(

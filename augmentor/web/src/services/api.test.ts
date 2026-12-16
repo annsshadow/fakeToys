@@ -170,15 +170,9 @@ describe('数据管理', () => {
 
     // 校验通过后返回的是**原始** response.data（不是 zod 的 parse 克隆），身份不变
     await expect(api.getDataFiles()).resolves.toBe(payload)
-    expect(instance.get).toHaveBeenCalledWith('/data/list')
-  })
-
-  // 数据管理页是上传落点，必须看到盘上全部 JSON，否则刚上传的文件在表格里消失
-  it('getAllDataFiles 走 all_files=true 档', async () => {
-    const payload = { files: [{ name: 'demo_data.json', path: 'data/demo_data.json', size: 9 }] }
-    respondWith(payload)
-
-    await expect(api.getAllDataFiles()).resolves.toBe(payload)
+    // 选择器与数据管理页同宽：默认档只列 train_data*.json，上传的文件会看不见。
+    // 上传落点就是白名单根目录、文件名由用户决定，所以分析/增强/安全/版本/设置/
+    // 导出所有选择器都必须看得到它们，否则「上传成功」之后流程根本起不来。
     expect(instance.get).toHaveBeenCalledWith('/data/list?all_files=true')
   })
 
@@ -797,7 +791,7 @@ describe('大块请求的每请求超时', () => {
     await api.getServiceStatus()
 
     expect(instance.post.mock.calls).toHaveLength(0)
-    expect(instance.get.mock.calls[0]).toEqual(['/data/list'])
+    expect(instance.get.mock.calls[0]).toEqual(['/data/list?all_files=true'])
     expect(instance.get.mock.calls[1][0]).toEqual('/status') // L333/A381
   })
 })

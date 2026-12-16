@@ -37,21 +37,21 @@ class RO {
 window.ResizeObserver = window.ResizeObserver || (RO as unknown as typeof ResizeObserver)
 
 const spies = vi.hoisted(() => ({
-  getAllDataFiles: null as unknown as ReturnType<typeof vi.fn>,
+  getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
   loadData: null as unknown as ReturnType<typeof vi.fn>,
   uploadData: null as unknown as ReturnType<typeof vi.fn>,
 }))
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
-  spies.getAllDataFiles = vi.fn().mockResolvedValue({ files: [] })
+  spies.getDataFiles = vi.fn().mockResolvedValue({ files: [] })
   spies.loadData = vi.fn().mockResolvedValue({ items: [], total: 0 })
   spies.uploadData = vi.fn().mockResolvedValue({ success: true, path: 'x.json', count: 2 })
   return {
     ...actual,
-    // 页面 loadFiles 走的是 all_files 档（getAllDataFiles）；旧桩 getDataFiles 拦不到，
+    // 页面 loadFiles 走的是 all_files 档（getDataFiles）；旧桩 getDataFiles 拦不到，
     // 真实 axios 在 jsdom 里拿不到列表 ⇒ 文件下拉恒空、依赖它的用例整批超时。
-    getAllDataFiles: spies.getAllDataFiles,
+    getDataFiles: spies.getDataFiles,
     loadData: spies.loadData,
     uploadData: spies.uploadData,
   }
@@ -133,7 +133,7 @@ describe('上传控件的渲染面', () => {
       message: 'timeout of 1800000ms exceeded',
     })
     const { container } = render(<DataManagement />)
-    const baseline = spies.getAllDataFiles.mock.calls.length
+    const baseline = spies.getDataFiles.mock.calls.length
 
     await pickFile(container, new File(['a,b\n1,2'], 'big.csv', { type: 'text/csv' }))
 
@@ -141,7 +141,7 @@ describe('上传控件的渲染面', () => {
       timeout: 10000,
     })
     expect(document.body.textContent).toContain('已把结果落盘')
-    expect(spies.getAllDataFiles.mock.calls.length).toBeGreaterThan(baseline)
+    expect(spies.getDataFiles.mock.calls.length).toBeGreaterThan(baseline)
   })
 })
 

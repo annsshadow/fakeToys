@@ -37,7 +37,7 @@ window.ResizeObserver = window.ResizeObserver || (RO as unknown as typeof Resize
 
 const spies = vi.hoisted(() => ({
   getExportFormats: null as unknown as ReturnType<typeof vi.fn>,
-  getAllDataFiles: null as unknown as ReturnType<typeof vi.fn>,
+  getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
   previewExport: null as unknown as ReturnType<typeof vi.fn>,
   batchExport: null as unknown as ReturnType<typeof vi.fn>,
 }))
@@ -45,7 +45,7 @@ const spies = vi.hoisted(() => ({
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   spies.getExportFormats = vi.fn().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
-  spies.getAllDataFiles = vi.fn().mockResolvedValue({
+  spies.getDataFiles = vi.fn().mockResolvedValue({
     files: [{ name: 'a.json' }, { name: 'b.jsonl' }],
   })
   spies.previewExport = vi.fn()
@@ -53,7 +53,7 @@ vi.mock('../services/api', async (importOriginal) => {
   return {
     ...actual,
     getExportFormats: spies.getExportFormats,
-    getAllDataFiles: spies.getAllDataFiles,
+    getDataFiles: spies.getDataFiles,
     previewExport: spies.previewExport,
     batchExport: spies.batchExport,
   }

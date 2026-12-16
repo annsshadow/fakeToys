@@ -81,9 +81,9 @@ const fx = vi.hoisted(() => {
     AGG_OK,
     RAG_OK,
     spies: {
-      // 页面 loadFiles 走的是 all_files 档（getAllDataFiles）；旧桩 getDataFiles 拦不到，
+      // 页面 loadFiles 走的是 all_files 档（getDataFiles）；旧桩 getDataFiles 拦不到，
       // 真实 axios 在 jsdom 里拿不到列表 ⇒ 文件下拉恒空、依赖它的用例整批超时。
-      getAllDataFiles: null as unknown as ReturnType<typeof vi.fn>,
+      getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
       loadData: null as unknown as ReturnType<typeof vi.fn>,
       sampleDataset: null as unknown as ReturnType<typeof vi.fn>,
       aggregateDatasets: null as unknown as ReturnType<typeof vi.fn>,
@@ -94,7 +94,7 @@ const fx = vi.hoisted(() => {
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
-  fx.spies.getAllDataFiles = vi
+  fx.spies.getDataFiles = vi
     .fn()
     .mockResolvedValue({ files: [{ name: 'a.json' }, { name: 'b.jsonl' }] })
   fx.spies.loadData = vi.fn().mockResolvedValue({ items: [], total: 0 })
@@ -103,7 +103,7 @@ vi.mock('../services/api', async (importOriginal) => {
   fx.spies.convertToRag = vi.fn().mockResolvedValue(fx.RAG_OK)
   return {
     ...actual,
-    getAllDataFiles: fx.spies.getAllDataFiles,
+    getDataFiles: fx.spies.getDataFiles,
     loadData: fx.spies.loadData,
     sampleDataset: fx.spies.sampleDataset,
     aggregateDatasets: fx.spies.aggregateDatasets,
@@ -124,7 +124,7 @@ afterEach(() => {
 })
 
 beforeEach(() => {
-  spies.getAllDataFiles.mockClear()
+  spies.getDataFiles.mockClear()
 })
 
 /** 等文件列表落地再点按钮（`selectedFile` 是异步设成 `files[0]` 的，理由见转换那份用例） */
