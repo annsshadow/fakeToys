@@ -293,6 +293,16 @@ export function updateLevelWaves(levelId: number, waves: AdminLevelWaveView[]) {
   return api.put<AdminWavesResp>(`/admin/levels/${levelId}/waves`, { waves })
 }
 
+/**
+ * 用生成器重建单关波次（POST /admin/levels/:id/waves/rebuild）。
+ *
+ * 返回重建后的波次，形状与 GET /admin/levels/:id/waves 一致。
+ * 这是「这关改坏了、恢复默认」的入口；整库重建仍走 regenerateLevels。
+ */
+export function rebuildLevelWaves(levelId: number) {
+  return api.post<AdminWavesResp>(`/admin/levels/${levelId}/waves/rebuild`)
+}
+
 // ---------- 技能 / 装备 / 皮肤 ----------
 
 export function fetchSkills() {

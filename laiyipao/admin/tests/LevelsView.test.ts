@@ -20,9 +20,10 @@ const updateLevel = vi.hoisted(() => vi.fn())
 const regenerateLevels = vi.hoisted(() => vi.fn())
 const fetchLevelWaves = vi.hoisted(() => vi.fn())
 const updateLevelWaves = vi.hoisted(() => vi.fn())
+const rebuildLevelWaves = vi.hoisted(() => vi.fn())
 const box = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn() }))
 
-vi.mock('@/api', () => ({ fetchLevels, updateLevel, regenerateLevels, fetchLevelWaves, updateLevelWaves }))
+vi.mock('@/api', () => ({ fetchLevels, updateLevel, regenerateLevels, fetchLevelWaves, updateLevelWaves, rebuildLevelWaves }))
 vi.mock('element-plus', async (importOriginal) => {
   const mod = await importOriginal<typeof import('element-plus')>()
   return { ...mod, ElMessageBox: box }
@@ -496,6 +497,7 @@ describe('LevelsView 波次抽屉', () => {
   type WaveVM = {
     openWaves: (r: ReturnType<typeof levelFixture>) => Promise<void>
     saveWaves: () => Promise<void>
+    rebuildWavesFromGenerator: () => Promise<void>
     addWave: () => void
     removeWave: (i: number) => void
     addSpawn: (w: { spawns: unknown[] }) => void
@@ -540,6 +542,30 @@ describe('LevelsView 波次抽屉', () => {
     expect(document.body.textContent).not.toContain('保存失败，请稍后重试')
     // 失败不得用响应覆盖本地编辑，运营能改完重试。
     expect(vm.waveRows[0].spawns[0].count).toBe(1)
+    wrapper.unmount()
+  })
+
+  // 单关重建：确认后调用 POST rebuild，并用响应回填编辑区与列表行波数。
+  it('从生成器重建：调用新接口，成功回填波次与列表 wave_count', async () => {
+    const dirty = { wave_index: 0, spawns: [{ enemy_id: 9, count: 1, interval: 0, delay: 0 }] }
+    const restored = [
+      { wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] },
+      { wave_index: 1, spawns: [{ enemy_id: 2, count: 3, interval: 900, delay: 100 }] },
+    ]
+    fetchLevelWaves.mockResolvedValueOnce({ waves: [dirty] })
+    rebuildLevelWaves.mockResolvedValueOnce({ waves: restored })
+    const row = levelFixture({ id: 7, wave_count: 1 })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(row)
+    await flushPromises()
+    await vm.rebuildWavesFromGenerator()
+    await flushPromises()
+
+    expect(rebuildLevelWaves).toHaveBeenCalledWith(7)
+    expect(vm.waveRows).toEqual(restored)
+    expect(row.wave_count).toBe(2)
+    expect(document.body.textContent).toContain('已按生成器重建波次')
     wrapper.unmount()
   })
 
@@ -610,6 +636,7 @@ describe('LevelsView 波次抽屉', () => {
     await flushPromises()
 
     expect(wrapper.text(), '只读账号不得看到保存入口').not.toContain('保存波次')
+    expect(wrapper.text(), '只读账号不得看到重建入口').not.toContain('从生成器重建')
     const numbers = wrapper.findAllComponents({ name: 'ElInputNumber' })
     expect(numbers.length).toBeGreaterThan(0)
     for (const n of numbers) expect(n.props('disabled')).toBe(true)

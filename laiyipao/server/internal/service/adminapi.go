@@ -477,6 +477,79 @@ func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
 	return s.AdminLevelWaves(ctx, levelID)
 }
 
+// AdminRebuildLevelWaves 用生成器重建某一关的全部波次（后台「波次编排」抽屉）。
+//
+// # 为什么需要它
+//
+// 整关替换（AdminUpdateLevelWaves）要求运营自己把每一波改对；一旦某关的波次
+// 被改坏，想要回到生成器的版本只能点「重新生成全部 100 关」。
+// 那个操作覆盖所有关卡，代价与影响面都远超「修一关」。
+//
+// # 口径
+//
+//   - 波次内容以 domain.GenerateLevel(levelID) 为准：先删该关全部旧波次，
+//     再按生成器的顺序写入（wave_index 即生成器的 Index，0..n-1）。
+//   - levels.wave_count 在同一事务里同步为实际写入的波数：它是 /config 摘要
+//     与玩家关卡详情的字段，不同步就会出现「表说 8 波、实际 2 波」。
+//   - 审计与重建同生同死：detail 记重建前后的波数，事后能看出这次覆盖了多少。
+//   - 关卡不存在返回 ErrNotFound（HTTP 404），不拿 999 关去跑生成器。
+//   - 写成功后立刻失效玩家侧快照（D1 表权威的写后失效约定）。
+func (s *Service) AdminRebuildLevelWaves(ctx context.Context, levelID int,
+	audit ...AdminAuditCtx) ([]AdminLevelWaveView, error) {
+	err := s.DB.Tx(ctx, func(tx txType) error {
+		var exists bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM levels WHERE id = $1)`, levelID).Scan(&exists); err != nil {
+			return fmt.Errorf("rebuild waves: check level: %w", err)
+		}
+		if !exists {
+			return fmt.Errorf("%w: 关卡 %d 不存在", ErrNotFound, levelID)
+		}
+		// 生成器是纯函数；先确认关卡存在，不存在的 id 不进入生成路径。
+		generated := domain.GenerateLevel(levelID)
+
+		var beforeCount int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM level_waves WHERE level_id = $1`, levelID).Scan(&beforeCount); err != nil {
+			return fmt.Errorf("rebuild waves: read before: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx,
+			`DELETE FROM level_waves WHERE level_id = $1`, levelID); err != nil {
+			return fmt.Errorf("rebuild waves: delete: %w", err)
+		}
+		for _, w := range generated.Waves {
+			spawns, err := json.Marshal(w.Spawns)
+			if err != nil {
+				return fmt.Errorf("rebuild waves: marshal wave %d: %w", w.Index, err)
+			}
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO level_waves (level_id, wave_index, spawns) VALUES ($1,$2,$3)`,
+				levelID, w.Index, spawns); err != nil {
+				return fmt.Errorf("rebuild waves: insert wave %d: %w", w.Index, err)
+			}
+		}
+		if _, err := tx.Exec(ctx,
+			`UPDATE levels SET wave_count = $2, updated_at = now() WHERE id = $1`,
+			levelID, len(generated.Waves)); err != nil {
+			return fmt.Errorf("rebuild waves: sync wave_count: %w", err)
+		}
+		if len(audit) > 0 {
+			return s.AuditTx(ctx, tx, audit[0], "rebuild_level_waves",
+				strconv.Itoa(levelID), map[string]any{
+					"before_wave_count": beforeCount,
+					"after_wave_count":  len(generated.Waves),
+				})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.InvalidatePlayerLevels()
+	return s.AdminLevelWaves(ctx, levelID)
+}
+
 // AdminSkills 返回技能与配方。
 func (s *Service) AdminSkills(ctx context.Context) (AdminSkillsResp, error) {
 	base, composite, err := s.fetchSkills(ctx)

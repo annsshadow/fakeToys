@@ -8,6 +8,7 @@ import {
   regenerateLevels,
   fetchLevelWaves,
   updateLevelWaves,
+  rebuildLevelWaves,
   type AdminLevelView,
   type AdminLevelWaveView,
   type Spawn,
@@ -407,6 +408,28 @@ async function saveWaves() {
   }
 }
 
+/**
+ * 从生成器重建当前关卡的波次（Popconfirm 确认后调用）。
+ *
+ * 与整库「重新生成」不同：只覆盖这一关，运营改坏的其它关不受影响。
+ * 成功用响应回填编辑区，并同步列表行的 wave_count。
+ */
+async function rebuildWavesFromGenerator() {
+  if (isReadonly.value || waveSaving.value || waveLoading.value || !waveTarget.value) return
+  waveSaving.value = true
+  try {
+    const res = await rebuildLevelWaves(waveTarget.value.id)
+    waveRows.value = normalizeWaves(res.waves)
+    const row = levels.value.find((l) => l.id === waveTarget.value!.id)
+    if (row) row.wave_count = waveRows.value.length
+    ElMessage.success('已按生成器重建波次，玩家侧下次刷新生效')
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    waveSaving.value = false
+  }
+}
+
 /** 把 spawns 摊平成可读文本（表头预览用）。 */
 function spawnText(spawns: unknown): string {
   if (!Array.isArray(spawns) || spawns.length === 0) return '—'
@@ -623,6 +646,18 @@ const asRow = (r: unknown) => r as AdminLevelView
     <el-drawer v-model="waveDrawer" :title="`${waveTarget?.name ?? ''} · 波次编排`" size="46%">
       <div class="wave-toolbar">
         <el-button size="small" type="primary" plain :disabled="isReadonly || waveLoading || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
+        <el-popconfirm
+          v-if="!isReadonly"
+          title="会用生成器覆盖当前波次，当前编辑内容将丢失。确认？"
+          confirm-button-text="重建"
+          cancel-button-text="取消"
+          width="260"
+          @confirm="rebuildWavesFromGenerator"
+        >
+          <template #reference>
+            <el-button size="small" type="warning" plain :disabled="waveLoading || waveSaving">从生成器重建</el-button>
+          </template>
+        </el-popconfirm>
         <span class="wave-hint">共 {{ waveRows.length }} 波 · 索引自动连续（0..n-1）· 最多 50 波</span>
       </div>
       <div v-if="waveRows.length === 0" class="wave-empty">

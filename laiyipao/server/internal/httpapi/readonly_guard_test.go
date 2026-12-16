@@ -317,6 +317,7 @@ func TestE2EReadonlyGating(t *testing.T) {
 		{"POST", fmt.Sprintf("/api/v1/admin/users/%d/grant", uid), map[string]any{"currency": "coin", "amount": 1}},
 		{"PUT", "/api/v1/admin/levels/1", map[string]any{"name": "x"}},
 		{"PUT", "/api/v1/admin/levels/1/waves", map[string]any{"waves": []map[string]any{}}},
+		{"POST", "/api/v1/admin/levels/1/waves/rebuild", nil},
 		{"POST", "/api/v1/admin/levels/regenerate", nil},
 		{"PUT", "/api/v1/admin/skills/1", map[string]any{"name": "x"}},
 		{"PUT", "/api/v1/admin/shop/1", map[string]any{"name": "x"}},

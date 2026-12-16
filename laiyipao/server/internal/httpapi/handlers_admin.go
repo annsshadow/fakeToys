@@ -190,6 +190,23 @@ func (s *Server) adminUpdateLevelWaves(c fiber.Ctx) error {
 	return c.JSON(service.AdminWavesResp{Waves: waves})
 }
 
+// adminRebuildLevelWaves 用生成器重建单关波次。
+//
+// id 只校验「是正整数」：关卡不存在由 service 返回 ErrNotFound，
+// 统一折成 404（与 GET waves 同口径），而不是在这里报 400 掩盖真实原因。
+func (s *Server) adminRebuildLevelWaves(c fiber.Ctx) error {
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil || id < 1 {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
+	}
+	waves, err := s.Svc.AdminRebuildLevelWaves(c.RequestCtx(), id,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(service.AdminWavesResp{Waves: waves})
+}
+
 func (s *Server) adminUpdateLevel(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil || id < 1 || id > 100 {
