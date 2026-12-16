@@ -16,3 +16,6 @@ overrides:
   # 与 miniapp 的 2026-12-10 第二轮治理取值一致。均只挂在测试链，不进产物。
   minimatch: 11.0.12
   glob: 14.0.6
+  # 2026-12-16：GHSA-rfgr-cjwv-66j6（semver 区间解析 ReDoS），经
+  # @vue/test-utils → js-beautify → editorconfig 进入测试链，7.x 顶到 7.8.6。
+  "semver@7": 7.8.6
