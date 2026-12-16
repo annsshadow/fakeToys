@@ -59,4 +59,21 @@ mod dto_contract_tests {
     fn dto_contract_id_time_row_null_maps_to_empty_string() {
         assert_legacy_null_semantics::<IdTimeRow>("IdTimeRow");
     }
+
+    // 单行端点（内容 / 下载）与列表共用同一行形状：投影也必须一致。
+    #[test]
+    fn dto_contract_id_time_row_single_row_endpoints_match_select() {
+        let src = include_str!("../file.rs");
+        for handler in [
+            "file_flag_application_applicationFlag_content",
+            "file_flag_application_applicationFlag_download",
+        ] {
+            let aliases = select_aliases(
+                function_body(src, handler),
+                "SELECT ",
+                " FROM PP_E_FILE WHERE xid = $1",
+            );
+            assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
+        }
+    }
 }

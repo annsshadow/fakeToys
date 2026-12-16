@@ -5171,11 +5171,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -5188,11 +5185,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "file_flag_application_applicationFlag_download": {
       "row_columns": [
@@ -5201,11 +5194,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -5218,11 +5208,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "file_list_application_applicationFlag": {
       "row_columns": [
@@ -23972,7 +23958,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5260
+    "unused_columns": 5254
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
