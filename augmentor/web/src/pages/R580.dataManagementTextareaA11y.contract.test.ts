@@ -61,9 +61,11 @@ describe('R580 数据管理编辑弹窗 2 处 TextArea 可访问名', () => {
     expect(block.includes('value={editingItem.output}')).toBe(true)
   })
 
-  it('核心3：全页 aria-label 恰 38 处（C19 token 账本可见性新增 1 处），两处文案各一次', () => {
+  it('核心3：全页 aria-label 恰 41 处（C19 token 账本 +1，T107 行内操作与文件下拉 +3），两处文案各一次', () => {
     // C19：token 账本面板新增 aria-label="token 账本" ⇒ 37 → 38。
-    expect(count(src, 'aria-label=')).toBe(38)
+    // T107：文件下拉「选择数据文件」、行内「编辑这条数据」「删除这条数据」⇒ 38 → 41。
+    // 只增不减：这一格是可见性账本，任何新增/删除都要在这里交代来由。
+    expect(count(src, 'aria-label=')).toBe(41)
     expect(count(src, 'aria-label="问题内容"')).toBe(1)
     expect(count(src, 'aria-label="回答内容"')).toBe(1)
     expect(count(textareaBlock(1), 'aria-label=')).toBe(1)

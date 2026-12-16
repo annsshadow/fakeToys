@@ -113,7 +113,8 @@ describe('R582 版本页三个原生 select 可访问名', () => {
     const dm = readFileSync(resolve(import.meta.dirname, 'DataManagement.tsx'), 'utf8')
     expect(count(aug, 'aria-label=')).toBe(6)
     // C19：DataManagement 新增 token 账本 aria-label，全页 37 → 38。
-    expect(count(dm, 'aria-label=')).toBe(38)
+    // T107：文件下拉与行内编辑/删除补可及名，38 → 41（Augmentation 6 处与两处 TextArea 未动）。
+    expect(count(dm, 'aria-label=')).toBe(41)
     for (const label of ['输入文件', '输出文件', '质量检查', '智能去重', '断点续传', '异步引擎']) {
       expect(count(aug, 'aria-label="' + label + '"')).toBe(1)
     }

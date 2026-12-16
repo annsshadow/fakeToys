@@ -608,6 +608,8 @@ export default function DataManagement() {
             type="link"
             size="small"
             icon={<EditOutlined />}
+            aria-label="编辑这条数据"
+            title="编辑这条数据"
             onClick={() => handleEdit(record, absoluteIndex(index))}
           />
           <Popconfirm
@@ -621,7 +623,14 @@ export default function DataManagement() {
             cancelText="取消"
             onConfirm={() => handleDelete(absoluteIndex(index))}
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              aria-label="删除这条数据"
+              title="删除这条数据"
+            />
           </Popconfirm>
         </Space>
       ),
@@ -633,6 +642,7 @@ export default function DataManagement() {
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         <Space>
           <select
+            aria-label="选择数据文件"
             value={selectedFile}
             onChange={(e) => setSelectedFile(e.target.value)}
             style={{ padding: '4px 8px', borderRadius: 4 }}
