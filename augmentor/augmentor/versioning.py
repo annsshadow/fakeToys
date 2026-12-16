@@ -18,7 +18,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from datetime import datetime
 from .atomic_write import path_lock
-from .exceptions import VersionError
+from .exceptions import VersionConflictError, VersionError
 from .validation import require_count, require_within_dir
 
 logger = logging.getLogger(__name__)
@@ -429,7 +429,7 @@ class VersionManager:
         with path_lock(self.storage_dir):  # L290 / A397：判 current 与动手必须同趟
             current = self.get_current_version()
             if current == version_id:
-                raise VersionError("不能删除当前版本")
+                raise VersionConflictError("不能删除当前版本")
             version_dir = self._get_version_dir(version_id)
             if version_dir.exists():
                 shutil.rmtree(version_dir)

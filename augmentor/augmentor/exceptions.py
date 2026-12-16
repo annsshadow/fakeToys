@@ -135,6 +135,15 @@ class VersionError(AugmentorError, ValueError):
     pass
 
 
+class VersionConflictError(VersionError):
+    """版本状态冲突（如删除当前版本）。
+
+    与「版本不存在」的 VersionError 分开：这是调用方可自行修正的输入问题，
+    路由侧映射为 400 而不是 404 / 500。
+    """
+    pass
+
+
 class PipelineError(AugmentorError, ValueError):
     """管道流程相关异常"""
     pass

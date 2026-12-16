@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from augmentor.validation import require_count
 from ..deps import raise_boundary_error, get_pipeline, read_json_file, require_file, run_in_thread, verify_api_key
-from augmentor.exceptions import VersionError
+from augmentor.exceptions import VersionConflictError, VersionError
 from ..schemas import SuccessResponse
 
 router = APIRouter(tags=["version"])
@@ -261,4 +261,6 @@ async def delete_version(
         await run_in_thread(p.version_manager.delete_version, version_id)
         return {"success": True}
     except Exception as e:
-        raise_boundary_error(e)
+        # 删「当前版本」是调用方的状态冲突（400），不是服务端故障；
+        # 只在这一处按具名类型放行，别的 VersionError 语义不受影响。
+        raise_boundary_error(e, boundary_types=(VersionConflictError,))

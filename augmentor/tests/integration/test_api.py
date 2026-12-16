@@ -470,9 +470,11 @@ class TestVersionRoutes:
         rollback = client.post(f"/api/versions/{first}/rollback")
         assert rollback.json()["success"] is True
 
-        # 回滚后 first 成为当前版本，删除应失败
+        # 回滚后 first 成为当前版本，删除应被拒：这是调用方的状态冲突（400），
+        # 不是服务端故障（旧实现漏映射，通用 except 把它变成了 500）。
         delete_current = client.delete(f"/api/versions/{first}")
-        assert delete_current.status_code == 500
+        assert delete_current.status_code == 400
+        assert delete_current.json()["detail"] == "不能删除当前版本"
 
     def test_create_missing_file_404(self, client, tmp_path):
         """源文件不存在需返回 404"""
