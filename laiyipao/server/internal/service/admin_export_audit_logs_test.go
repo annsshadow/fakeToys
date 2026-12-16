@@ -27,19 +27,20 @@ func TestAdminExportAuditLogsCSV(t *testing.T) {
 		username string
 		action   string
 		target   string
+		ip       string
 		detail   string
 	}{
-		{"ops_alice", "ban_user", "42", `{"reason":"测试"}`},
-		{"ops_bob", "grant_currency", "7", `{"currency":"coin","amount":100}`},
+		{"ops_alice", "ban_user", "42", "203.0.113.7", `{"reason":"测试"}`},
+		{"ops_bob", "grant_currency", "7", "203.0.113.8", `{"currency":"coin","amount":100}`},
 	} {
 		if _, err := ts.db.Pool.Exec(ctx,
-			`INSERT INTO admin_audit_logs (username, action, target, detail)
-			 VALUES ($1, $2, $3, $4::jsonb)`, a.username, a.action, a.target, a.detail); err != nil {
+			`INSERT INTO admin_audit_logs (username, action, target, ip, detail)
+			 VALUES ($1, $2, $3, $4, $5::jsonb)`, a.username, a.action, a.target, a.ip, a.detail); err != nil {
 			t.Fatalf("插入审计日志失败：%v", err)
 		}
 	}
 
-	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "", "")
+	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "", "", "")
 	if err != nil {
 		t.Fatalf("导出失败：%v", err)
 	}
@@ -82,13 +83,29 @@ func TestAdminExportAuditLogsCSV(t *testing.T) {
 	if !found {
 		t.Error("导出应包含测试审计行")
 	}
+
+	// t27：IP 过滤与列表同口径（精确匹配），CSV 只含命中行。
+	data, err = ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "", "", "203.0.113.8")
+	if err != nil {
+		t.Fatalf("按 IP 导出失败：%v", err)
+	}
+	records, err = csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF")))).ReadAll()
+	if err != nil {
+		t.Fatalf("解析按 IP 导出的 CSV 失败：%v", err)
+	}
+	if len(records) != 2 {
+		t.Fatalf("按 IP 导出应表头 + 1 行，实际 %d 行：%v", len(records), records)
+	}
+	if records[1][3] != "grant_currency" || records[1][5] != "203.0.113.8" {
+		t.Errorf("按 IP 导出的行不对：%v", records[1])
+	}
 }
 
 func TestAdminExportAuditLogsBrokenPool(t *testing.T) {
 	ts := openBrokenService(t)
 	ctx := context.Background()
 
-	if _, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "", ""); err == nil {
+	if _, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "", "", ""); err == nil {
 		t.Fatal("连接池已关闭时导出必须报错，不能静默返回空 CSV")
 	}
 }

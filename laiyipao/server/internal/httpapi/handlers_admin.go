@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"bytes"
+	"net"
 	"strconv"
 	"strings"
 	"time"
@@ -1456,8 +1457,14 @@ func (s *Server) adminAuditLogs(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	// t27：IP 过滤。空 = 不过滤；非空必须是合法 IPv4/IPv6，
+	// 否则拼错的地址会得到一个「合法但为空」的结果页（与 keyword 拼错同族缺陷）。
+	ipFilter := strings.TrimSpace(c.Query("ip", ""))
+	if ipFilter != "" && net.ParseIP(ipFilter) == nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "ip 必须是合法的 IPv4/IPv6 地址")
+	}
 	items, total, err := s.Svc.AdminListAuditLogs(c.RequestCtx(), limit, offset, action, int64(adminID), dateFrom, dateTo,
-		c.Query("target", ""), c.Query("username", ""))
+		c.Query("target", ""), c.Query("username", ""), ipFilter)
 	if err != nil {
 		return err
 	}
@@ -1478,8 +1485,12 @@ func (s *Server) adminExportAuditLogs(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	ipFilter := strings.TrimSpace(c.Query("ip", ""))
+	if ipFilter != "" && net.ParseIP(ipFilter) == nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "ip 必须是合法的 IPv4/IPv6 地址")
+	}
 	data, err := s.Svc.AdminExportAuditLogs(c.RequestCtx(), action, int64(adminID), dateFrom, dateTo,
-		c.Query("target", ""), c.Query("username", ""))
+		c.Query("target", ""), c.Query("username", ""), ipFilter)
 	if err != nil {
 		return err
 	}

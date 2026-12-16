@@ -84,6 +84,7 @@ const redeemUserId = ref<number | undefined>(undefined)
 // R74：补「对象」过滤 —— 「这个兑换码/玩家被谁动过」必须能直接查。
 const logAction = ref('')
 const logUsername = ref('')
+const logIP = ref('')
 const logTarget = ref('')
 const logDateRange = ref<[string, string] | null>(null)
 
@@ -247,6 +248,7 @@ async function loadLogs() {
     const l = await fetchAuditLogs(PAGE_SIZE, (logPage.value - 1) * PAGE_SIZE, {
       action: logAction.value || undefined,
       username: logUsername.value || undefined,
+      ip: logIP.value || undefined,
       target: logTarget.value || undefined,
       date_from: logDateRange.value?.[0] || undefined,
       date_to: logDateRange.value?.[1] || undefined,
@@ -290,9 +292,10 @@ function applyLogFilter() {
 async function onExportAuditLogs() {
   try {
     const blob = await exportAuditLogsCsv({
-      // 与列表过滤同口径（2026-10-31 新一轮第 18 轮；R74 补 target）
+      // 与列表过滤同口径（2026-10-31 新一轮第 18 轮；R74 补 target；t27 补 ip）
       action: logAction.value || undefined,
       username: logUsername.value || undefined,
+      ip: logIP.value || undefined,
       target: logTarget.value || undefined,
       date_from: logDateRange.value?.[0] || undefined,
       date_to: logDateRange.value?.[1] || undefined,
@@ -1205,6 +1208,15 @@ loadAll()
               placeholder="管理员用户名"
               clearable
               style="width: 150px"
+              @keyup.enter="applyLogFilter"
+              @clear="applyLogFilter"
+            />
+            <!-- t27：IP 过滤（服务端精确匹配；输入完整地址） -->
+            <el-input
+              v-model="logIP"
+              placeholder="IP（精确，如 10.0.0.1）"
+              clearable
+              style="width: 180px"
               @keyup.enter="applyLogFilter"
               @clear="applyLogFilter"
             />

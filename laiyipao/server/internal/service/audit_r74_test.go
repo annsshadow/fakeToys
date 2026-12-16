@@ -150,7 +150,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	seedAuditTarget(t, ts, adminB, "update_redeem_code", "code#7", now.Add(-2*time.Hour))
 	seedAuditTarget(t, ts, adminA, "update_redeem_code", "code#9", now.Add(-1*time.Hour))
 
-	items, total, err := ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "code#7", "")
+	items, total, err := ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "code#7", "", "")
 	if err != nil {
 		t.Fatalf("target 过滤失败：%v", err)
 	}
@@ -164,7 +164,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	}
 
 	// 组合：target + action
-	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "update_redeem_code", 0, nil, nil, "code#7", "")
+	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "update_redeem_code", 0, nil, nil, "code#7", "", "")
 	if err != nil {
 		t.Fatalf("组合过滤失败：%v", err)
 	}
@@ -173,7 +173,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	}
 
 	// 空 target 不过滤（既有行为不回退）
-	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "")
+	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "")
 	if err != nil {
 		t.Fatalf("空 target 失败：%v", err)
 	}
@@ -190,7 +190,7 @@ func TestAdminExportAuditLogsFilterByTarget(t *testing.T) {
 	seedAuditTarget(t, ts, adminA, "set_redeem_enabled", "code#7", time.Now())
 	seedAuditTarget(t, ts, adminA, "update_redeem_code", "code#9", time.Now())
 
-	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "code#7", "")
+	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "code#7", "", "")
 	if err != nil {
 		t.Fatalf("导出失败：%v", err)
 	}

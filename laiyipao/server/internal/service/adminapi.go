@@ -2311,7 +2311,8 @@ func (s *Service) AdminExportAnnouncements(ctx context.Context, published *bool,
 // R74：新增 target 过滤 —— 「这个兑换码/这个玩家被动过几次、谁动的」
 // 必须能一次查出，全表翻页在实际运营里等于查不了。
 // t23：target 改为子串（strpos 字面量），并新增 username 过滤与 ip 列。
-func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, action string, adminID int64, dateFrom, dateTo *time.Time, target, username string) ([]AdminAuditLogView, int64, error) {
+// t27：新增 ip 过滤（**精确匹配**，见下方注释）。
+func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, action string, adminID int64, dateFrom, dateTo *time.Time, target, username, ip string) ([]AdminAuditLogView, int64, error) {
 	limit = clampLimit(limit, 100, 500)
 	// ⚠️ 2026-10-21（二轮审计 P2）：负 offset / 负 limit 必须夹住 ——
 	// 否则 PostgreSQL 直接报 `OFFSET must not be negative` → 整页 500。
@@ -2323,19 +2324,30 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	action = strings.TrimSpace(action)
 	target = strings.TrimSpace(target)
 	username = strings.TrimSpace(username)
+	ip = strings.TrimSpace(ip)
 	// 操作类型 / 管理员 / 日期范围筛选（2026-10-31 新一轮第 18 轮）。
 	// `$1 = ''` 与 `$2 = 0` 是「不过滤」哨兵；`$3/$4` 是日期（nil → NULL）。
 	// `$5` 是 target 子串（'' → 不过滤；strpos 避免用户输入 %/_ 被当通配符）。
 	// `$6` 是管理员用户名（'' → 不过滤）。
-	// 列表查询的 limit/offset 占 $7/$8，COUNT 查询没有它们。
+	// `$7` 是 IP（'' → 不过滤）。
+	//
+	// # 为什么 IP 用精确匹配而不是子串/前缀（t27）
+	//
+	// IP 是一个**地址**，不是一个可检索的文本：前缀匹配 `10.0.0.1`
+	// 会同时命中 `10.0.0.10`/`10.0.0.12`，运营会把别人的操作算到这个地址头上
+	// （审计里「归错人」比「查不到」严重得多）。要查网段就导出 CSV 后再筛，
+	// 或者输入完整地址逐条看。空串 = 不过滤（与其它过滤参数同一哨兵）。
+	//
+	// 列表查询的 limit/offset 占 $8/$9，COUNT 查询没有它们。
 	where := `($1 = '' OR action = $1)
 	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
-	          AND ($6 = '' OR username = $6)`
-	countArgs := []any{action, adminID, dateFrom, dateTo, target, username}
-	listArgs := []any{action, adminID, dateFrom, dateTo, target, username, limit, offset}
+	          AND ($6 = '' OR username = $6)
+	          AND ($7 = '' OR ip = $7)`
+	countArgs := []any{action, adminID, dateFrom, dateTo, target, username, ip}
+	listArgs := []any{action, adminID, dateFrom, dateTo, target, username, ip, limit, offset}
 
 	var total int64
 	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM admin_audit_logs WHERE `+where, countArgs...).Scan(&total); err != nil {
@@ -2355,7 +2367,7 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	// 要改它 = 改一个有测试守卫的**刻意决定**，那是产品决策，不是修 bug。
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, admin_id, username, action, target, ip, detail, created_at
-		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT $7 OFFSET $8`, listArgs...)
+		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT $8 OFFSET $9`, listArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -2393,21 +2405,24 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 // 与列表的差异：detail 是原始 JSONB 文本**不解析**直接导出 ——
 // 列表对坏 jsonb 报 500 是 fail-loud 的有意取舍（见 AdminListAuditLogs），
 // 而导出是归档，应尽量把原始证据留下来，不能被一行坏数据中断。
-func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, adminID int64, dateFrom, dateTo *time.Time, target, username string) ([]byte, error) {
+func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, adminID int64, dateFrom, dateTo *time.Time, target, username, ip string) ([]byte, error) {
 	action = strings.TrimSpace(action)
 	target = strings.TrimSpace(target)
 	username = strings.TrimSpace(username)
-	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target；t23 补 username 与 target 子串）。
+	ip = strings.TrimSpace(ip)
+	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target；t23 补 username 与 target 子串；
+	// t27 补 ip 精确匹配）。
 	where := `($1 = '' OR action = $1)
 	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
-	          AND ($6 = '' OR username = $6)`
+	          AND ($6 = '' OR username = $6)
+	          AND ($7 = '' OR ip = $7)`
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, admin_id, username, action, target, ip, detail, created_at
 		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT 100001`,
-		action, adminID, dateFrom, dateTo, target, username)
+		action, adminID, dateFrom, dateTo, target, username, ip)
 	if err != nil {
 		return nil, fmt.Errorf("export audit logs: %w", err)
 	}

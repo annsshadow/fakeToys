@@ -1023,6 +1023,7 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
   type AuditVm = {
     logAction: string
     logUsername: string
+    logIP: string
     logTarget: string
     logDateRange: [string, string] | null
     logPage: number
@@ -1030,13 +1031,14 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     applyLogFilter: () => void
   }
 
-  it('筛选条件（action/username/target/日期）原样带给接口，并回到第一页', async () => {
+  it('筛选条件（action/username/ip/target/日期）原样带给接口，并回到第一页', async () => {
     const wrapper = await mountContent()
     const vm = wrapper.vm as unknown as AuditVm
     fetchAuditLogs.mockClear()
     vm.logPage = 3
     vm.logAction = 'update_redeem'
     vm.logUsername = 'ops'
+    vm.logIP = '10.0.0.1'
     vm.logTarget = 'user#12'
     vm.logDateRange = ['2026-01-01', '2026-01-31']
     vm.applyLogFilter()
@@ -1046,9 +1048,31 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     expect(fetchAuditLogs).toHaveBeenCalledWith(50, 0, {
       action: 'update_redeem',
       username: 'ops',
+      ip: '10.0.0.1',
       target: 'user#12',
       date_from: '2026-01-01',
       date_to: '2026-01-31',
+    })
+    wrapper.unmount()
+  })
+
+  it('导出带上与列表相同的 ip 过滤参数', async () => {
+    exportAuditLogsCsv.mockResolvedValue(new Blob(['\uFEFFid\n1\n']))
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as AuditVm & { onExportAuditLogs: () => Promise<void> }
+    vm.logIP = '10.0.0.1'
+    vm.logUsername = 'ops'
+    vm.logTarget = 'user#12'
+    await vm.onExportAuditLogs()
+    await flushPromises()
+
+    expect(exportAuditLogsCsv).toHaveBeenCalledWith({
+      action: undefined,
+      username: 'ops',
+      ip: '10.0.0.1',
+      target: 'user#12',
+      date_from: undefined,
+      date_to: undefined,
     })
     wrapper.unmount()
   })

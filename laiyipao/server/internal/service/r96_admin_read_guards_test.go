@@ -53,7 +53,7 @@ func TestAdminListClampsNegativeOffset(t *testing.T) {
 			return err
 		}},
 		{"audit_logs", func() error {
-			_, _, err := ts.AdminListAuditLogs(ctx, 0, -1, "", 0, nil, nil, "", "")
+			_, _, err := ts.AdminListAuditLogs(ctx, 0, -1, "", 0, nil, nil, "", "", "")
 			return err
 		}},
 		{"users", func() error {
@@ -167,7 +167,7 @@ func TestAdminReadsFailLoudOnMissingTables(t *testing.T) {
 			return err
 		}},
 		{"audit logs", "admin_audit_logs", "admin_audit_logs", func() error {
-			_, _, err := ts.AdminListAuditLogs(ctx, 0, 0, "", 0, nil, nil, "", "")
+			_, _, err := ts.AdminListAuditLogs(ctx, 0, 0, "", 0, nil, nil, "", "", "")
 			return err
 		}},
 		{"users list wallets", "user_wallets", "list users", func() error {
