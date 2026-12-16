@@ -301,24 +301,24 @@ class CheckpointManager:
         if checkpoint is None:
             return None
         
-        try:
-            self._current_checkpoint = checkpoint
-            self._pending_completed = set()
-            self._pending_failed = set()
-            
-            if had_delta:
-                # 合并结果立即落盘并清除增量，避免下次恢复重复累加。
-                # 顺序不能反、也不能不看判决：主文件没写成功时删增量＝把新进度删没了。
-                if self._save_checkpoint(checkpoint):
+        if had_delta:
+            # 合并结果立即落盘并清除增量，避免下次恢复重复累加。
+            # 顺序不能反、也不能不看判决：主文件没写成功时删增量＝把新进度删没了。
+            if self._save_checkpoint(checkpoint):
+                try:
                     self._remove_delta(task_id)
-            
-            logger.info(f"加载断点: {task_id}, 已处理: {checkpoint.processed_items}/{checkpoint.total_items}")
-            return checkpoint
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError) as e:
-            # 与改前同一族：写/清增量那一段出错时也不把异常泄给调用方
-            # （`load_checkpoint` 的调用方把它当「这个任务没有断点」处理）。
-            logger.error(f"加载断点失败: {e}")
-            return None
+                except OSError as e:
+                    # L203：清理失败不能把「已合并并落盘」翻成「没有断点」。
+                    # 旧实现在这里 except 后 return None，调用方随即
+                    # create_checkpoint 用 0 进度覆盖主文件（已合并的进度永久丢失）。
+                    # 增量留着下次再并即可：合并侧按下标去重，不会重复计数。
+                    logger.warning(f"断点增量清理失败（下次恢复会再合并一次）: {e}")
+
+        self._current_checkpoint = checkpoint
+        self._pending_completed = set()
+        self._pending_failed = set()
+        logger.info(f"加载断点: {task_id}, 已处理: {checkpoint.processed_items}/{checkpoint.total_items}")
+        return checkpoint
     
     def peek_checkpoint(self, task_id: str) -> Optional[CheckpointData]:
         """只读地看一眼某一份断点（**不消费**增量、不动环境态）

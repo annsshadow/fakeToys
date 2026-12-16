@@ -157,3 +157,33 @@ class TestRelativeCheckpointDirIsBasedAtConstruction:
         """绝对路径不做二次解析：`resolve()` 会展开符号链接与 8.3 短名，测试目录不该被它改写"""
         target = tmp_path / "abs"
         assert CheckpointManager(checkpoint_dir=str(target)).checkpoint_dir == target
+
+
+class TestDeltaCleanupFailureKeepsTheCheckpoint:
+    """L203：清增量失败不许把「已合并并落盘」翻成「没有断点」
+
+    `load_checkpoint` 的调用方把 `None` 当「这个任务没有断点」，随后
+    `create_checkpoint` 会用 0 进度覆盖主文件。旧的收尾把「主文件已写成功、
+    删增量抛 OSError」也归进同一族异常并 return None，于是已合并的进度被抹掉。
+    """
+
+    def test_cleanup_oserror_still_returns_merged_checkpoint(
+            self, tmp_path, monkeypatch):
+        mgr, _cp = _seed(tmp_path)
+        delta = {"completed": [4, 5], "failed": [], "quality_scores": {}}
+        mgr._get_delta_path("t1").write_text(json.dumps(delta), encoding="utf-8")
+
+        def boom(task_id):
+            raise OSError("增量文件被占（测试注入）")
+
+        monkeypatch.setattr(mgr, "_remove_delta", boom)
+        loaded = mgr.load_checkpoint("t1")
+
+        assert loaded is not None, (
+            "清增量失败被翻译成了「没有断点」：调用方会 create_checkpoint 覆盖主文件"
+        )
+        assert loaded.processed_items == 5
+        assert loaded.completed_indices == [1, 2, 3, 4, 5]
+        on_disk = json.loads(
+            mgr._get_checkpoint_path("t1").read_text(encoding="utf-8"))
+        assert on_disk["processed_items"] == 5
