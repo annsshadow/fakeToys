@@ -514,9 +514,9 @@ const asRow = (r: unknown) => r as AdminBattleView
         <el-table-column prop="user_id" label="用户" width="110">
           <!-- 点击跳转用户详情（2026-11-01 新一轮第 38 轮） -->
           <template #default="{ row }">
-            <el-link type="primary" underline="never" @click="openUserDetail(row.user_id)">
+            <el-button link type="primary" @click="openUserDetail(row.user_id)">
               {{ row.nickname || ('#' + row.user_id) }}
-            </el-link>
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="level_id" label="关卡" width="70" />
@@ -594,14 +594,14 @@ const asRow = (r: unknown) => r as AdminBattleView
           <el-descriptions-item label="玩家">
             <!-- 点击跳转用户详情（2026-11-01 新一轮第 63 轮）：
                  在详情里发现异常分数/反应滥用时直达玩家本体。 -->
-            <el-link
+            <el-button link
               v-if="detail.nickname"
               type="primary"
-              underline="never"
+             
               @click="openUserDetail(detail.user_id)"
             >
               {{ detail.nickname }}
-            </el-link>
+            </el-button>
             <span v-else>#{{ detail.user_id }}</span>
             <span class="muted">（#{{ detail.user_id }}）</span>
           </el-descriptions-item>
@@ -691,7 +691,7 @@ const asRow = (r: unknown) => r as AdminBattleView
             </span>
           </div>
           <p class="r16-timeline-basis">依据：reaction_timeline.events（wave/tick/reaction/enemy_uid/damage），展示性归因、非权威结算</p>
-          <div v-if="reactionTimeline.ok" class="r16-timeline-cta" @click="scrollToVerify">发起验真 →</div>
+          <button v-if="reactionTimeline.ok" type="button" class="r16-timeline-cta" @click="scrollToVerify">发起验真 →</button>
           <div v-if="!reactionTimeline.ok" class="r16-timeline-empty">{{ TIMELINE_EMPTY_TEXT }}</div>
           <template v-else>
             <div
@@ -753,7 +753,7 @@ const asRow = (r: unknown) => r as AdminBattleView
 .r16-timeline-title { font-weight: 600; color: #7ee787; }
 .r16-timeline-summary { font-size: 12px; }
 .r16-timeline-basis { margin: 6px 0; font-size: 11px; opacity: 0.75; line-height: 1.5; }
-.r16-timeline-cta { font-size: 12px; color: var(--el-color-primary, #409eff); margin-bottom: 4px; cursor: pointer; }
+.r16-timeline-cta { font: inherit; font-size: 12px; color: var(--el-color-primary, #409eff); margin-bottom: 4px; cursor: pointer; background: none; border: 0; padding: 0; }
 .r16-timeline-empty { font-size: 12px; opacity: 0.75; padding: 4px 0; }
 .r16-timeline-row { font-size: 12px; padding: 3px 0; border-top: 1px solid var(--lyp-border); font-variant-numeric: tabular-nums; }
 .r16-truncated-note { font-size: 11px; opacity: 0.8; margin-top: 6px; }

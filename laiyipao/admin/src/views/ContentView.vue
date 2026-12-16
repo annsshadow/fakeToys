@@ -1151,14 +1151,14 @@ loadAll()
               <!-- 点击跳转用户详情（2026-11-01 新一轮第 51 轮）：
                    核查补偿发放（谁用了码、是不是恶意批量）时直达玩家详情。 -->
               <template #default="{ row }">
-                <el-link
+                <el-button link
                   v-if="row.nickname"
                   type="primary"
-                  underline="never"
+                 
                   @click="openUserDetail(row.user_id)"
                 >
                   {{ row.nickname }}
-                </el-link>
+                </el-button>
                 <span v-else class="muted">—</span>
               </template>
             </el-table-column>
@@ -1272,14 +1272,14 @@ loadAll()
             <el-table-column label="对象" width="160">
               <!-- 用户相关操作的对象可点击跳转（2026-11-01 新一轮第 68 轮） -->
               <template #default="{ row }">
-                <el-link
+                <el-button link
                   v-if="isUserTargetAction(row.action) && /^\d+$/.test(String(row.target))"
                   type="primary"
-                  underline="never"
+                 
                   @click="openUserDetail(Number(row.target))"
                 >
                   {{ row.target }}
-                </el-link>
+                </el-button>
                 <span v-else>{{ row.target }}</span>
                 <!-- 复制对象（2026-11-01 新一轮第 95 轮）：追查贴工单 -->
                 <el-button size="small" text type="primary" @click="copyAuditTarget(row.target)">复制</el-button>

@@ -203,7 +203,7 @@ describe('DefensesView 渲染细节', () => {
 describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
   it('点击属主昵称：跳转 /users 并携带 owner_id', async () => {
     const wrapper = await mountDefenses([defenseFixture({ owner_id: 9, owner_name: '铁壁玩家' })])
-    const link = wrapper.find('.el-table .el-link')
+    const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到属主列链接').toBe(true)
     expect(link.text()).toBe('铁壁玩家')
 
@@ -217,7 +217,7 @@ describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
 
   it('无属主昵称时显示「—」，不渲染可点击链接', async () => {
     const wrapper = await mountDefenses([defenseFixture({ owner_name: '' })])
-    expect(wrapper.find('.el-table .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-table \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('—')
     wrapper.unmount()
   })
@@ -252,7 +252,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     const wrapper = await mountDefenses([defenseFixture()])
     await openChallenges(wrapper)
 
-    const link = wrapper.find('.el-dialog .el-link')
+    const link = wrapper.find('.el-dialog \.el-button.is-link')
     expect(link.exists(), '找不到挑战者列链接').toBe(true)
     expect(link.text()).toBe('挑战者甲')
 
@@ -272,7 +272,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     const wrapper = await mountDefenses([defenseFixture()])
     await openChallenges(wrapper)
 
-    expect(wrapper.find('.el-dialog .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-dialog \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('—')
     wrapper.unmount()
   })

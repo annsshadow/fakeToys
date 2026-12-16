@@ -424,7 +424,7 @@ describe('RecomputesView 用户跳转用户详情（第 96 轮）', () => {
     await settle(wrapper)
     await flushPromises()
 
-    const link = wrapper.find('.el-table .el-link')
+    const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到重算用户链接').toBe(true)
 
     await link.trigger('click')

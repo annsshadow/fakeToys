@@ -547,14 +547,14 @@ loadOrders()
           <!-- 点击跳转用户详情（2026-11-01 新一轮第 48 轮）：
                运营在订单里发现异常支付时，需要直达该玩家详情核查。 -->
           <template #default="{ row }">
-            <el-link
+            <el-button link
               v-if="row.nickname"
               type="primary"
-              underline="never"
+             
               @click="openUserDetail(row.user_id)"
             >
               {{ row.nickname }}
-            </el-link>
+            </el-button>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>

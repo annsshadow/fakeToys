@@ -387,14 +387,14 @@ load()
           <!-- 点击跳转用户详情（2026-11-01 新一轮第 50 轮）：
                防线违规（侮辱名/广告）需要核查玩家本体，从这里直达。 -->
           <template #default="{ row }">
-            <el-link
+            <el-button link
               v-if="row.owner_name"
               type="primary"
-              underline="never"
+             
               @click="openUserDetail(row.owner_id)"
             >
               {{ row.owner_name }}
-            </el-link>
+            </el-button>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
@@ -487,14 +487,14 @@ load()
           <!-- 点击跳转用户详情（2026-11-01 新一轮第 65 轮）：
                挑战者反复攻击/偷取异常时，从这里直达玩家本体。 -->
           <template #default="{ row }">
-            <el-link
+            <el-button link
               v-if="row.challenger_nickname"
               type="primary"
-              underline="never"
+             
               @click="openUserDetail(row.challenger_id)"
             >
               {{ row.challenger_nickname }}
-            </el-link>
+            </el-button>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>

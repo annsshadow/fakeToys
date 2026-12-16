@@ -423,7 +423,7 @@ describe('EconomyView 订单玩家跳转用户详情（第 48 轮）', () => {
 
   it('点击玩家昵称：跳转 /users 并携带 user_id', async () => {
     const wrapper = await mountEconomy([], [], [orderFixture(9, '订单玩家')])
-    const link = wrapper.find('.el-table .el-link')
+    const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到玩家列链接').toBe(true)
     expect(link.text()).toBe('订单玩家')
 
@@ -437,7 +437,7 @@ describe('EconomyView 订单玩家跳转用户详情（第 48 轮）', () => {
 
   it('无昵称的订单显示占位符「—」，不渲染可点击链接', async () => {
     const wrapper = await mountEconomy([], [], [orderFixture(3, '')])
-    expect(wrapper.find('.el-table .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-table \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('—')
     wrapper.unmount()
   })

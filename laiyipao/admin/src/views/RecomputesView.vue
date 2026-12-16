@@ -632,14 +632,14 @@ const asLevel = (r: unknown) => r as RecomputeLevelStat
         <el-table-column label="用户" width="110">
           <!-- 点击跳转用户详情（2026-11-01 新一轮第 96 轮） -->
           <template #default="{ row }">
-            <el-link
+            <el-button link
               v-if="asRow(row).nickname"
               type="primary"
-              underline="never"
+             
               @click="openUserDetail(asRow(row).user_id)"
             >
               {{ asRow(row).nickname }}
-            </el-link>
+            </el-button>
             <span v-else>#{{ asRow(row).user_id }}</span>
           </template>
         </el-table-column>

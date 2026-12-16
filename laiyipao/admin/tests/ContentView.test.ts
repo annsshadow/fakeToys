@@ -437,7 +437,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     await openBtn!.trigger('click')
     await flushPromises()
 
-    const link = wrapper.find('.el-dialog .el-link')
+    const link = wrapper.find('.el-dialog \.el-button.is-link')
     expect(link.exists(), '找不到使用记录玩家列链接').toBe(true)
     expect(link.text()).toBe('兑换玩家')
 
@@ -457,7 +457,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     await openBtn!.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.el-dialog .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-dialog \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('—')
     wrapper.unmount()
   })
@@ -590,7 +590,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     const wrapper = await mountWithLogs([
       { id: 1, username: 'admin', action: 'ban_user', target: '9', detail: { reason: '刷分' }, created_at: '2026-01-01T00:00:00Z' },
     ])
-    const link = wrapper.find('.el-table .el-link')
+    const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到审计对象链接').toBe(true)
     expect(link.text()).toBe('9')
 
@@ -606,7 +606,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     const wrapper = await mountWithLogs([
       { id: 2, username: 'admin', action: 'update_announcement', target: '5', detail: null, created_at: '2026-01-01T00:00:00Z' },
     ])
-    expect(wrapper.find('.el-table .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-table \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('5')
     wrapper.unmount()
   })

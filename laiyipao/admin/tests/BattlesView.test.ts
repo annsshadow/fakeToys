@@ -582,7 +582,7 @@ describe('BattlesView 运营侧验真入口', () => {
 describe('BattlesView 点击玩家跳转用户详情（第 38 轮）', () => {
   it('点击用户列链接：跳转 /users 并携带 user_id', async () => {
     const wrapper = await mountBattles([battleFixture({ id: 1, user_id: 9, nickname: '测试玩家' })])
-    const link = wrapper.find('.el-table__row .el-link')
+    const link = wrapper.find('.el-table__row \.el-button.is-link')
     expect(link.exists(), '找不到用户列链接').toBe(true)
     expect(link.text()).toBe('测试玩家')
 
@@ -598,7 +598,7 @@ describe('BattlesView 点击玩家跳转用户详情（第 38 轮）', () => {
     const wrapper = await mountBattles([
       battleFixture({ id: 2, user_id: 42, nickname: '' }),
     ])
-    const link = wrapper.find('.el-table__row .el-link')
+    const link = wrapper.find('.el-table__row \.el-button.is-link')
     expect(link.text()).toBe('#42')
 
     await link.trigger('click')
@@ -659,7 +659,7 @@ describe('BattlesView 详情抽屉点击玩家跳转用户详情（第 63 轮）
     await wrapper.findAll('button').find((b) => b.text() === '详情')!.trigger('click')
     await flushPromises()
 
-    const link = wrapper.find('.el-drawer .el-descriptions .el-link')
+    const link = wrapper.find('.el-drawer .el-descriptions \.el-button.is-link')
     expect(link.exists(), '找不到详情抽屉玩家链接').toBe(true)
     expect(link.text()).toBe('铁壁玩家')
 
@@ -679,7 +679,7 @@ describe('BattlesView 详情抽屉点击玩家跳转用户详情（第 63 轮）
     await wrapper.findAll('button').find((b) => b.text() === '详情')!.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.el-drawer .el-descriptions .el-link').exists()).toBe(false)
+    expect(wrapper.find('.el-drawer .el-descriptions \.el-button.is-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('#42')
     wrapper.unmount()
   })
