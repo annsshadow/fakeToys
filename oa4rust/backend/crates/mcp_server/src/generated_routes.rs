@@ -78,7 +78,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceadmin_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceadmin_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceadmin/{id}",
         description: "crate::attendanceadmin_delete handler",
@@ -86,7 +86,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceappealInfo/{id}",
         description: "crate::attendanceappealInfo_delete handler",
@@ -94,7 +94,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendancedetail/mobile/{id}",
         description: "crate::attendancedetail_mobile_delete handler",
@@ -102,7 +102,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendancedetail/{id}",
         description: "crate::attendancedetail_delete handler",
@@ -110,7 +110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceemployeeconfig_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceemployeeconfig_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceemployeeconfig/{id}",
         description: "crate::attendanceemployeeconfig_delete handler",
@@ -126,7 +126,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceschedulesetting_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceschedulesetting_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceschedulesetting/{id}",
         description: "crate::attendanceschedulesetting_delete handler",
@@ -134,7 +134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceselfholiday/{id}",
         description: "crate::attendanceselfholiday_delete handler",
@@ -142,7 +142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendancesetting/{id}",
         description: "crate::attendancesetting_delete handler",
@@ -150,7 +150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticalcycle_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticalcycle_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendancestatisticalcycle/{id}",
         description: "crate::attendancestatisticalcycle_delete handler",
@@ -158,7 +158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticrequirelog_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticrequirelog_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendancestatisticrequirelog/{id}",
         description: "crate::attendancestatisticrequirelog_delete handler",
@@ -166,7 +166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/attendanceworkdayconfig/{id}",
         description: "crate::attendanceworkdayconfig_delete handler",
@@ -198,7 +198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_selfholidaysimple_doc_id_docid",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_selfholidaysimple_doc_id_docid_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/selfholidaysimple/docId/{docId}",
         description: "crate::selfholidaysimple_docId_docId_delete handler",
@@ -214,7 +214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_workplace_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_workplace_id_delete",
         method: HttpMethod::Delete,
         path: "/attendance/assemble/control/workplace/{id}",
         description: "crate::workplace_delete handler",
@@ -230,7 +230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceadmin_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceadmin_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceadmin/{id}",
         description: "crate::attendanceadmin_id handler",
@@ -238,7 +238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_archive_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_archive_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceappealInfo/archive/{id}",
         description: "crate::attendanceappealInfo_archive_id handler",
@@ -246,7 +246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/next/{count}",
         description: "crate::attendanceappealInfo_filter_list_id_next_count handler",
@@ -254,7 +254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/prev/{count}",
         description: "crate::attendanceappealInfo_filter_list_id_prev_count handler",
@@ -262,7 +262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_manager_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_manager_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceappealInfo/manager/list/{id}/next/{count}",
         description: "crate::attendanceappealInfo_manager_list_id_next_count handler",
@@ -270,7 +270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceappealInfo/{id}",
         description: "crate::attendanceappealInfo_id handler",
@@ -278,7 +278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_id_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_id_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/analyse/id/{id}",
         description: "crate::attendancedetail_analyse_id_id handler",
@@ -286,7 +286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_startdate_enddate",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_startdate_enddate_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/analyse/{startDate}/{endDate}",
         description: "crate::attendancedetail_analyse_startDate_endDate handler",
@@ -294,7 +294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_archive_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_archive_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/archive/{id}",
         description: "crate::attendancedetail_archive_id handler",
@@ -302,7 +302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_check_detail_with_person_by_cycle_cycleyear_cyclemonth",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_check_detail_with_person_by_cycle_cycleyear_cyclemonth_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/{cycleYear}/{cycleMonth}",
         description: "crate::attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth handler",
@@ -310,7 +310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list",
         description: "crate::attendancedetail_filter_list handler",
@@ -318,7 +318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_top_unit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_top_unit_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list/topUnit",
         description: "crate::attendancedetail_filter_list_topUnit handler",
@@ -326,7 +326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_unit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_unit_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list/unit",
         description: "crate::attendancedetail_filter_list_unit handler",
@@ -334,7 +334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_user",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_user_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list/user",
         description: "crate::attendancedetail_filter_list_user handler",
@@ -342,7 +342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list/{id}/next/{count}",
         description: "crate::attendancedetail_filter_list_id_next_count handler",
@@ -350,7 +350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/filter/list/{id}/prev/{count}",
         description: "crate::attendancedetail_filter_list_id_prev_count handler",
@@ -358,7 +358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_list_persons_nonesign",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_list_persons_nonesign_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/list/persons/nonesign",
         description: "crate::attendancedetail_list_persons_nonesign handler",
@@ -374,7 +374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_filter_list_page_page_count_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_filter_list_page_page_count_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/{page}/count/{count}",
         description: "crate::attendancedetail_mobile_filter_list_page_page_count_count handler",
@@ -382,7 +382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_mobilepreview",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_mobilepreview_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/mobile/mobilepreview",
         description: "crate::attendancedetail_mobile_mobilepreview handler",
@@ -390,7 +390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_my",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_my_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/mobile/my",
         description: "crate::attendancedetail_mobile_my handler",
@@ -398,7 +398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/mobile/{id}",
         description: "crate::attendancedetail_mobile_id handler",
@@ -406,7 +406,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancedetail/{id}",
         description: "crate::attendancedetail_id handler",
@@ -422,7 +422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceemployeeconfig_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceemployeeconfig_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceemployeeconfig/{id}",
         description: "crate::attendanceemployeeconfig_id handler",
@@ -454,7 +454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceschedulesetting_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceschedulesetting_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceschedulesetting/{id}",
         description: "crate::attendanceschedulesetting_id handler",
@@ -462,7 +462,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/next/{count}",
         description: "crate::attendanceselfholiday_filter_list_id_next_count handler",
@@ -470,7 +470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/prev/{count}",
         description: "crate::attendanceselfholiday_filter_list_id_prev_count handler",
@@ -486,7 +486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceselfholiday/{id}",
         description: "crate::attendanceselfholiday_id handler",
@@ -502,7 +502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_enable_type",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_enable_type_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancesetting/enable/type",
         description: "crate::attendancesetting_enable_type handler",
@@ -518,7 +518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancesetting/{id}",
         description: "crate::attendancesetting_id handler",
@@ -542,7 +542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticalcycle_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticalcycle_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancestatisticalcycle/{id}",
         description: "crate::attendancestatisticalcycle_id handler",
@@ -558,7 +558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticrequirelog_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancestatisticrequirelog_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendancestatisticrequirelog/{id}",
         description: "crate::attendancestatisticrequirelog_id handler",
@@ -574,7 +574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/attendanceworkdayconfig/{id}",
         description: "crate::attendanceworkdayconfig_id handler",
@@ -702,7 +702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_selfholidaysimple_doc_id_docid",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_selfholidaysimple_doc_id_docid_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/selfholidaysimple/docId/{docId}",
         description: "crate::selfholidaysimple_docId_docId handler",
@@ -710,7 +710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statistic_do",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statistic_do_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statistic/do",
         description: "crate::statistic_do handler",
@@ -726,7 +726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_personMonth_list_id_next_count handler",
@@ -734,7 +734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_personMonth_list_id_prev_count handler",
@@ -742,7 +742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_topUnitDay_list_id_next_count handler",
@@ -750,7 +750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_topUnitDay_list_id_prev_count handler",
@@ -758,7 +758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_topUnitMonth_list_id_next_count handler",
@@ -766,7 +766,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_topUnitMonth_list_id_prev_count handler",
@@ -774,7 +774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_unitDay_list_id_next_count handler",
@@ -782,7 +782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_unitDay_list_id_prev_count handler",
@@ -790,7 +790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_next_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_unitMonth_list_id_next_count handler",
@@ -798,7 +798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_prev_count_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_unitMonth_list_id_prev_count handler",
@@ -942,7 +942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/v2/config",
         description: "crate::v2_config_get handler",
@@ -950,7 +950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_person",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_person_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/v2/config/person",
         description: "crate::v2_config_person_get handler",
@@ -1134,7 +1134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_workplace_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_workplace_id_get",
         method: HttpMethod::Get,
         path: "/attendance/assemble/control/workplace/{id}",
         description: "crate::workplace_id handler",
@@ -1150,7 +1150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_appeal_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_appeal_id_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/appeal/{id}",
         description: "crate::attendanceappealInfo_appeal_id handler",
@@ -1158,7 +1158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_archive_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_archive_id_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/archive/{id}",
         description: "crate::attendanceappealInfo_archive_id handler",
@@ -1166,7 +1166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_audit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_audit_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/audit",
         description: "crate::attendanceappealInfo_audit handler",
@@ -1174,7 +1174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_check",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_check_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/check",
         description: "crate::attendanceappealInfo_check handler",
@@ -1182,7 +1182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_appeal_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_appeal_id_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/workflow/appeal/{id}",
         description: "crate::attendanceappealInfo_workflow_appeal_id handler",
@@ -1190,7 +1190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_sync",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_sync_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceappealInfo/workflow/sync",
         description: "crate::attendanceappealInfo_workflow_sync handler",
@@ -1214,7 +1214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_id_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_id_id_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/analyse/id/{id}",
         description: "crate::attendancedetail_analyse_id_id handler",
@@ -1222,7 +1222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_redo",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_redo_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/analyse/redo",
         description: "crate::attendancedetail_analyse_redo handler",
@@ -1230,7 +1230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_startdate_enddate",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_startdate_enddate_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/analyse/{startDate}/{endDate}",
         description: "crate::attendancedetail_analyse_startDate_endDate handler",
@@ -1238,7 +1238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_archive_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_archive_id_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/archive/{id}",
         description: "crate::attendancedetail_archive_id handler",
@@ -1246,7 +1246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_check_detail_with_person_by_cycle_cycleyear_cyclemonth",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_check_detail_with_person_by_cycle_cycleyear_cyclemonth_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/{cycleYear}/{cycleMonth}",
         description: "crate::attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth handler",
@@ -1254,7 +1254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_mobilepreview",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_mobilepreview_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/mobile/mobilepreview",
         description: "crate::attendancedetail_mobile_mobilepreview handler",
@@ -1262,7 +1262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_my",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_my_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancedetail/mobile/my",
         description: "crate::attendancedetail_mobile_my handler",
@@ -1326,7 +1326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_enable_type",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancesetting_enable_type_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendancesetting/enable/type",
         description: "crate::attendancesetting_enable_type handler",
@@ -1358,7 +1358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_filter",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_filter_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/attendanceworkdayconfig/filter",
         description: "crate::attendanceworkdayconfig_filter handler",
@@ -1374,7 +1374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_rule_id_toggle",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_rule_id_toggle_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/rule/{id}/toggle",
         description: "crate::toggle_control_rule handler",
@@ -1390,7 +1390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statistic_do",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statistic_do_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/statistic/do",
         description: "crate::statistic_do handler",
@@ -1430,7 +1430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/v2/config",
         description: "crate::v2_config_post handler",
@@ -1438,7 +1438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_person",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_config_person_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/v2/config/person",
         description: "crate::v2_config_person_post handler",
@@ -1470,7 +1470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group_post",
         method: HttpMethod::Post,
         path: "/attendance/assemble/control/v2/group",
         description: "crate::v2_group_create handler",
@@ -1646,7 +1646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_appeal_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_appeal_id_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/appeal/{id}",
         description: "crate::attendanceappealInfo_appeal_id handler",
@@ -1654,7 +1654,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_audit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_audit_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/audit",
         description: "crate::attendanceappealInfo_audit handler",
@@ -1662,7 +1662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_check",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_check_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/check",
         description: "crate::attendanceappealInfo_check handler",
@@ -1670,7 +1670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/next/{count}",
         description: "crate::attendanceappealInfo_filter_list_id_next_count handler",
@@ -1678,7 +1678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_filter_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/filter/list/{id}/prev/{count}",
         description: "crate::attendanceappealInfo_filter_list_id_prev_count handler",
@@ -1686,7 +1686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_manager_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_manager_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/manager/list/{id}/next/{count}",
         description: "crate::attendanceappealInfo_manager_list_id_next_count handler",
@@ -1694,7 +1694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_appeal_id",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_appeal_id_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/workflow/appeal/{id}",
         description: "crate::attendanceappealInfo_workflow_appeal_id handler",
@@ -1702,7 +1702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_sync",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceappeal_info_workflow_sync_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceappealInfo/workflow/sync",
         description: "crate::attendanceappealInfo_workflow_sync handler",
@@ -1710,7 +1710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_redo",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_analyse_redo_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/analyse/redo",
         description: "crate::attendancedetail_analyse_redo handler",
@@ -1718,7 +1718,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list",
         description: "crate::attendancedetail_filter_list handler",
@@ -1726,7 +1726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_top_unit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_top_unit_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list/topUnit",
         description: "crate::attendancedetail_filter_list_topUnit handler",
@@ -1734,7 +1734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_unit",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_unit_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list/unit",
         description: "crate::attendancedetail_filter_list_unit handler",
@@ -1742,7 +1742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_user",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_user_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list/user",
         description: "crate::attendancedetail_filter_list_user handler",
@@ -1750,7 +1750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list/{id}/next/{count}",
         description: "crate::attendancedetail_filter_list_id_next_count handler",
@@ -1758,7 +1758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_filter_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/filter/list/{id}/prev/{count}",
         description: "crate::attendancedetail_filter_list_id_prev_count handler",
@@ -1766,7 +1766,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_list_persons_nonesign",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_list_persons_nonesign_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/list/persons/nonesign",
         description: "crate::attendancedetail_list_persons_nonesign handler",
@@ -1774,7 +1774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_filter_list_page_page_count_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendancedetail_mobile_filter_list_page_page_count_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/{page}/count/{count}",
         description: "crate::attendancedetail_mobile_filter_list_page_page_count_count handler",
@@ -1782,7 +1782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/next/{count}",
         description: "crate::attendanceselfholiday_filter_list_id_next_count handler",
@@ -1790,7 +1790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceselfholiday_filter_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceselfholiday/filter/list/{id}/prev/{count}",
         description: "crate::attendanceselfholiday_filter_list_id_prev_count handler",
@@ -1798,7 +1798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_filter",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_attendanceworkdayconfig_filter_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/attendanceworkdayconfig/filter",
         description: "crate::attendanceworkdayconfig_filter handler",
@@ -1822,7 +1822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_rule_id_toggle",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_rule_id_toggle_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/rule/{id}/toggle",
         description: "crate::toggle_control_rule handler",
@@ -1830,7 +1830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_personMonth_list_id_next_count handler",
@@ -1838,7 +1838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_person_month_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/personMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_personMonth_list_id_prev_count handler",
@@ -1846,7 +1846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_topUnitDay_list_id_next_count handler",
@@ -1854,7 +1854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_day_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_topUnitDay_list_id_prev_count handler",
@@ -1862,7 +1862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_topUnitMonth_list_id_next_count handler",
@@ -1870,7 +1870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_top_unit_month_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_topUnitMonth_list_id_prev_count handler",
@@ -1878,7 +1878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_unitDay_list_id_next_count handler",
@@ -1886,7 +1886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_day_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/unitDay/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_unitDay_list_id_prev_count handler",
@@ -1894,7 +1894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_next_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_next_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/next/{count}",
         description: "crate::statisticshow_filter_unitMonth_list_id_next_count handler",
@@ -1902,7 +1902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_prev_count",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_statisticshow_filter_unit_month_list_id_prev_count_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/{id}/prev/{count}",
         description: "crate::statisticshow_filter_unitMonth_list_id_prev_count handler",
@@ -1910,7 +1910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group",
+        tool_name: "legacy_attendance_assemble_control_attendance_assemble_control_v2_group_put",
         method: HttpMethod::Put,
         path: "/attendance/assemble/control/v2/group",
         description: "crate::v2_group_update handler",
@@ -1982,7 +1982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_auth_authentication",
+        tool_name: "legacy_auth_authentication_delete",
         method: HttpMethod::Delete,
         path: "/authentication",
         description: "logout handler",
@@ -1998,7 +1998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_auth_authentication",
+        tool_name: "legacy_auth_authentication_get",
         method: HttpMethod::Get,
         path: "/authentication",
         description: "whoami handler",
@@ -2014,7 +2014,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_auth_authentication_bind_meta_meta",
+        tool_name: "legacy_auth_authentication_bind_meta_meta_get",
         method: HttpMethod::Get,
         path: "/authentication/bind/meta/{meta}",
         description: "bind_poll handler",
@@ -2230,7 +2230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_auth_authentication",
+        tool_name: "legacy_auth_authentication_post",
         method: HttpMethod::Post,
         path: "/authentication",
         description: "login handler",
@@ -2238,7 +2238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_auth_authentication_bind_meta_meta",
+        tool_name: "legacy_auth_authentication_bind_meta_meta_post",
         method: HttpMethod::Post,
         path: "/authentication/bind/meta/{meta}",
         description: "bind_confirm handler",
@@ -2438,7 +2438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_base_core_project_cache_commonscript_flush",
+        tool_name: "legacy_base_core_project_cache_commonscript_flush_get",
         method: HttpMethod::Get,
         path: "/cache/commonscript/flush",
         description: "cache_commonscript_flush handler",
@@ -2446,7 +2446,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_base_core_project_cache_config_flush",
+        tool_name: "legacy_base_core_project_cache_config_flush_get",
         method: HttpMethod::Get,
         path: "/cache/config/flush",
         description: "cache_config_flush handler",
@@ -2502,7 +2502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_base_core_project_cache_commonscript_flush",
+        tool_name: "legacy_base_core_project_cache_commonscript_flush_post",
         method: HttpMethod::Post,
         path: "/cache/commonscript/flush",
         description: "cache_commonscript_flush handler",
@@ -2510,7 +2510,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_base_core_project_cache_config_flush",
+        tool_name: "legacy_base_core_project_cache_config_flush_post",
         method: HttpMethod::Post,
         path: "/cache/config/flush",
         description: "cache_config_flush handler",
@@ -2598,7 +2598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_calendar_assemble_control_calendar_assemble_control_calendar_id",
+        tool_name: "legacy_calendar_assemble_control_calendar_assemble_control_calendar_id_delete",
         method: HttpMethod::Delete,
         path: "/calendar_assemble_control/calendar/{id}",
         description: "crate::u2::calendar_delete handler",
@@ -2694,7 +2694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_calendar_assemble_control_calendar_assemble_control_calendar_id",
+        tool_name: "legacy_calendar_assemble_control_calendar_assemble_control_calendar_id_get",
         method: HttpMethod::Get,
         path: "/calendar_assemble_control/calendar/{id}",
         description: "crate::u2::calendar_get handler",
@@ -2974,7 +2974,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_appinfo_id",
+        tool_name: "legacy_cms_assemble_control_appinfo_id_delete",
         method: HttpMethod::Delete,
         path: "/appinfo/{id}",
         description: "appinfo_u2_delete handler",
@@ -2990,7 +2990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_categoryinfo_id",
+        tool_name: "legacy_cms_assemble_control_categoryinfo_id_delete",
         method: HttpMethod::Delete,
         path: "/categoryinfo/{id}",
         description: "categoryinfo_u2_delete handler",
@@ -2998,7 +2998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/assemble/control/dict/delete/{id}",
         description: "dict_delete handler",
@@ -3006,7 +3006,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/assemble/control/form/delete/{id}",
         description: "form_delete handler",
@@ -3014,7 +3014,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/assemble/control/view/delete/{id}",
         description: "view_delete handler",
@@ -3022,7 +3022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/assemble/control/xform/delete/{id}",
         description: "xform_delete handler",
@@ -3030,7 +3030,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_comment_id",
+        tool_name: "legacy_cms_assemble_control_comment_id_delete",
         method: HttpMethod::Delete,
         path: "/comment/{id}",
         description: "comment_u2_delete handler",
@@ -3038,7 +3038,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id",
+        tool_name: "legacy_cms_assemble_control_data_document_id_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}",
         description: "data_document_id_delete handler",
@@ -3046,7 +3046,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}",
         description: "data_document_id_path0_delete handler",
@@ -3054,7 +3054,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}",
         description: "data_document_id_path0_path1_delete handler",
@@ -3062,7 +3062,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}",
         description: "data_document_id_path0_path1_path2_delete handler",
@@ -3070,7 +3070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_document_id_path0_path1_path2_path3_delete handler",
@@ -3078,7 +3078,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_document_id_path0_path1_path2_path3_path4_delete handler",
@@ -3086,7 +3086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_delete handler",
@@ -3094,7 +3094,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_delete handler",
@@ -3102,7 +3102,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_delete",
         method: HttpMethod::Delete,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_delete handler",
@@ -3118,7 +3118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_document_id",
+        tool_name: "legacy_cms_assemble_control_document_id_delete",
         method: HttpMethod::Delete,
         path: "/document/{id}",
         description: "document_u2_delete handler",
@@ -3126,7 +3126,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_file_id",
+        tool_name: "legacy_cms_assemble_control_file_id_delete",
         method: HttpMethod::Delete,
         path: "/file/{id}",
         description: "file_delete_u3 handler",
@@ -3134,7 +3134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_fileinfo_id",
+        tool_name: "legacy_cms_assemble_control_fileinfo_id_delete",
         method: HttpMethod::Delete,
         path: "/fileinfo/{id}",
         description: "fileinfo_u2_delete handler",
@@ -3142,7 +3142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_form_id",
+        tool_name: "legacy_cms_assemble_control_form_id_delete",
         method: HttpMethod::Delete,
         path: "/form/{id}",
         description: "form_u2_delete handler",
@@ -3150,7 +3150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_script_id",
+        tool_name: "legacy_cms_assemble_control_script_id_delete",
         method: HttpMethod::Delete,
         path: "/script/{id}",
         description: "script_u2_delete handler",
@@ -3158,7 +3158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data_delete handler",
@@ -3166,7 +3166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_data_delete handler",
@@ -3174,7 +3174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_data_delete handler",
@@ -3182,7 +3182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_data_delete handler",
@@ -3190,7 +3190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_data_delete handler",
@@ -3198,7 +3198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data_delete handler",
@@ -3206,7 +3206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data_delete handler",
@@ -3214,7 +3214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data_delete",
         method: HttpMethod::Delete,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_delete handler",
@@ -3222,7 +3222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_delete_id",
+        tool_name: "legacy_cms_assemble_control_templateform_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/templateform/delete/{id}",
         description: "templateform_delete handler",
@@ -3230,7 +3230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_id",
+        tool_name: "legacy_cms_assemble_control_templateform_id_delete",
         method: HttpMethod::Delete,
         path: "/templateform/{id}",
         description: "templateform_u2_delete handler",
@@ -3238,7 +3238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_view_id",
+        tool_name: "legacy_cms_assemble_control_view_id_delete",
         method: HttpMethod::Delete,
         path: "/view/{id}",
         description: "view_u2_delete handler",
@@ -3246,7 +3246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_viewcategory_id",
+        tool_name: "legacy_cms_assemble_control_viewcategory_id_delete",
         method: HttpMethod::Delete,
         path: "/viewcategory/{id}",
         description: "viewcategory_u2_delete handler",
@@ -3254,7 +3254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id",
+        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id_delete",
         method: HttpMethod::Delete,
         path: "/viewfieldconfig/{id}",
         description: "viewfieldconfig_u2_delete handler",
@@ -3430,7 +3430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_appconfig_appid",
+        tool_name: "legacy_cms_assemble_control_appconfig_appid_get",
         method: HttpMethod::Get,
         path: "/appconfig/{appId}",
         description: "appconfig_u2_get handler",
@@ -3606,7 +3606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_appinfo_id",
+        tool_name: "legacy_cms_assemble_control_appinfo_id_get",
         method: HttpMethod::Get,
         path: "/appinfo/{id}",
         description: "appinfo_id handler",
@@ -3710,7 +3710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_categoryinfo_id",
+        tool_name: "legacy_cms_assemble_control_categoryinfo_id_get",
         method: HttpMethod::Get,
         path: "/categoryinfo/{id}",
         description: "categoryinfo_id handler",
@@ -3790,7 +3790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_update_control_config",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_update_control_config_get",
         method: HttpMethod::Get,
         path: "/cms_assemble_control/update/control/config",
         description: "update_control_config handler",
@@ -3814,7 +3814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_comment_id",
+        tool_name: "legacy_cms_assemble_control_comment_id_get",
         method: HttpMethod::Get,
         path: "/comment/{id}",
         description: "comment_id handler",
@@ -3846,7 +3846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_correlation_doc_docid",
+        tool_name: "legacy_cms_assemble_control_correlation_doc_docid_get",
         method: HttpMethod::Get,
         path: "/correlation/doc/{docId}",
         description: "correlation_doc_docId handler",
@@ -3870,7 +3870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id",
+        tool_name: "legacy_cms_assemble_control_data_document_id_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}",
         description: "data_document_id handler",
@@ -3886,7 +3886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}",
         description: "data_document_id_path0 handler",
@@ -3902,7 +3902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}",
         description: "data_document_id_path0_path1 handler",
@@ -3918,7 +3918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}",
         description: "data_document_id_path0_path1_path2 handler",
@@ -3934,7 +3934,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_document_id_path0_path1_path2_path3 handler",
@@ -3950,7 +3950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_document_id_path0_path1_path2_path3_path4 handler",
@@ -3966,7 +3966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5 handler",
@@ -3982,7 +3982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6 handler",
@@ -3998,7 +3998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_get",
         method: HttpMethod::Get,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_path7 handler",
@@ -4070,7 +4070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_document_id",
+        tool_name: "legacy_cms_assemble_control_document_id_get",
         method: HttpMethod::Get,
         path: "/document/{id}",
         description: "document_u2_get handler",
@@ -4238,7 +4238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_file_id",
+        tool_name: "legacy_cms_assemble_control_file_id_get",
         method: HttpMethod::Get,
         path: "/file/{id}",
         description: "file_id handler",
@@ -4318,7 +4318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_fileinfo_id",
+        tool_name: "legacy_cms_assemble_control_fileinfo_id_get",
         method: HttpMethod::Get,
         path: "/fileinfo/{id}",
         description: "fileinfo_id handler",
@@ -4438,7 +4438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_form_id",
+        tool_name: "legacy_cms_assemble_control_form_id_get",
         method: HttpMethod::Get,
         path: "/form/{id}",
         description: "form_id handler",
@@ -4750,7 +4750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_script_id",
+        tool_name: "legacy_cms_assemble_control_script_id_get",
         method: HttpMethod::Get,
         path: "/script/{id}",
         description: "script_id handler",
@@ -4822,7 +4822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag handler",
@@ -4838,7 +4838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data handler",
@@ -4854,7 +4854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_data handler",
@@ -4870,7 +4870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_data handler",
@@ -4886,7 +4886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_data handler",
@@ -4902,7 +4902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_data handler",
@@ -4918,7 +4918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data handler",
@@ -4934,7 +4934,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data handler",
@@ -4950,7 +4950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data_get",
         method: HttpMethod::Get,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data handler",
@@ -4974,7 +4974,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_list_category",
+        tool_name: "legacy_cms_assemble_control_templateform_list_category_get",
         method: HttpMethod::Get,
         path: "/templateform/list/category",
         description: "templateform_list_category handler",
@@ -4982,7 +4982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_id",
+        tool_name: "legacy_cms_assemble_control_templateform_id_get",
         method: HttpMethod::Get,
         path: "/templateform/{id}",
         description: "templateform_id handler",
@@ -5038,7 +5038,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_view_id",
+        tool_name: "legacy_cms_assemble_control_view_id_get",
         method: HttpMethod::Get,
         path: "/view/{id}",
         description: "view_id handler",
@@ -5078,7 +5078,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_viewcategory_id",
+        tool_name: "legacy_cms_assemble_control_viewcategory_id_get",
         method: HttpMethod::Get,
         path: "/viewcategory/{id}",
         description: "viewcategory_id handler",
@@ -5110,7 +5110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id",
+        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id_get",
         method: HttpMethod::Get,
         path: "/viewfieldconfig/{id}",
         description: "viewfieldconfig_id handler",
@@ -5166,7 +5166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_appconfig_appid",
+        tool_name: "legacy_cms_assemble_control_appconfig_appid_post",
         method: HttpMethod::Post,
         path: "/appconfig/{appId}",
         description: "appconfig_u2_update handler",
@@ -5294,7 +5294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/dict/delete/{id}",
         description: "dict_delete handler",
@@ -5302,7 +5302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/dict/save/{id}",
         description: "dict_save handler",
@@ -5318,7 +5318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/form/delete/{id}",
         description: "form_delete handler",
@@ -5326,7 +5326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/form/save/{id}",
         description: "form_save handler",
@@ -5342,7 +5342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/view/delete/{id}",
         description: "view_delete handler",
@@ -5350,7 +5350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/view/save/{id}",
         description: "view_save handler",
@@ -5366,7 +5366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_delete_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/xform/delete/{id}",
         description: "xform_delete handler",
@@ -5374,7 +5374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/assemble/control/xform/save/{id}",
         description: "xform_save handler",
@@ -5422,7 +5422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_correlation_doc_docid",
+        tool_name: "legacy_cms_assemble_control_correlation_doc_docid_post",
         method: HttpMethod::Post,
         path: "/correlation/doc/{docId}",
         description: "correlation_create_u3 handler",
@@ -5446,7 +5446,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id",
+        tool_name: "legacy_cms_assemble_control_data_document_id_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}",
         description: "data_document_id_create handler",
@@ -5470,7 +5470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}",
         description: "data_document_id_path0_create handler",
@@ -5486,7 +5486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}",
         description: "data_document_id_path0_path1_create handler",
@@ -5502,7 +5502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}",
         description: "data_document_id_path0_path1_path2_create handler",
@@ -5518,7 +5518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_document_id_path0_path1_path2_path3_create handler",
@@ -5534,7 +5534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_document_id_path0_path1_path2_path3_path4_create handler",
@@ -5550,7 +5550,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_create handler",
@@ -5566,7 +5566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_create handler",
@@ -5582,7 +5582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_post",
         method: HttpMethod::Post,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_create handler",
@@ -6174,7 +6174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data_post handler",
@@ -6182,7 +6182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_data_post handler",
@@ -6190,7 +6190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_data_post handler",
@@ -6206,7 +6206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_data_post handler",
@@ -6222,7 +6222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_data_post handler",
@@ -6238,7 +6238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data_post handler",
@@ -6254,7 +6254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data_post handler",
@@ -6270,7 +6270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data_post",
         method: HttpMethod::Post,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_post handler",
@@ -6302,7 +6302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_delete_id",
+        tool_name: "legacy_cms_assemble_control_templateform_delete_id_post",
         method: HttpMethod::Post,
         path: "/templateform/delete/{id}",
         description: "templateform_delete handler",
@@ -6318,7 +6318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_save_id",
+        tool_name: "legacy_cms_assemble_control_templateform_save_id_post",
         method: HttpMethod::Post,
         path: "/templateform/save/{id}",
         description: "templateform_save handler",
@@ -6454,7 +6454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_dict_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/assemble/control/dict/save/{id}",
         description: "dict_save handler",
@@ -6462,7 +6462,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_form_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/assemble/control/form/save/{id}",
         description: "form_save handler",
@@ -6470,7 +6470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_view_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/assemble/control/view/save/{id}",
         description: "view_save handler",
@@ -6478,7 +6478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_save_id",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_xform_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/assemble/control/xform/save/{id}",
         description: "xform_save handler",
@@ -6486,7 +6486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_cms_assemble_control_update_control_config",
+        tool_name: "legacy_cms_assemble_control_cms_assemble_control_update_control_config_put",
         method: HttpMethod::Put,
         path: "/cms_assemble_control/update/control/config",
         description: "update_control_config handler",
@@ -6518,7 +6518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id",
+        tool_name: "legacy_cms_assemble_control_data_document_id_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}",
         description: "data_document_id_update handler",
@@ -6526,7 +6526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}",
         description: "data_document_id_path0_update handler",
@@ -6534,7 +6534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}",
         description: "data_document_id_path0_path1_update handler",
@@ -6542,7 +6542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}",
         description: "data_document_id_path0_path1_path2_update handler",
@@ -6550,7 +6550,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_document_id_path0_path1_path2_path3_update handler",
@@ -6558,7 +6558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_document_id_path0_path1_path2_path3_path4_update handler",
@@ -6566,7 +6566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_update handler",
@@ -6574,7 +6574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_update handler",
@@ -6582,7 +6582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_cms_assemble_control_data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_put",
         method: HttpMethod::Put,
         path: "/data/document/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_document_id_path0_path1_path2_path3_path4_path5_path6_path7_update handler",
@@ -6702,7 +6702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_file_id",
+        tool_name: "legacy_cms_assemble_control_file_id_put",
         method: HttpMethod::Put,
         path: "/file/{id}",
         description: "file_update_u3 handler",
@@ -6734,7 +6734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_form_id",
+        tool_name: "legacy_cms_assemble_control_form_id_put",
         method: HttpMethod::Put,
         path: "/form/{id}",
         description: "form_u2_update handler",
@@ -6790,7 +6790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_script_id",
+        tool_name: "legacy_cms_assemble_control_script_id_put",
         method: HttpMethod::Put,
         path: "/script/{id}",
         description: "script_u2_update handler",
@@ -6798,7 +6798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_update handler",
@@ -6806,7 +6806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_data_put handler",
@@ -6814,7 +6814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_data_put handler",
@@ -6822,7 +6822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_data_put handler",
@@ -6830,7 +6830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_data_put handler",
@@ -6838,7 +6838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_data_put handler",
@@ -6846,7 +6846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_data_put handler",
@@ -6854,7 +6854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_data_put handler",
@@ -6862,7 +6862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_cms_assemble_control_surface_appdict_appdictflag_app_info_appinfoflag_path0_path1_path2_path3_path4_path5_path6_path7_data_put",
         method: HttpMethod::Put,
         path: "/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "surface_appdict_appDictFlag_appInfo_appInfoFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_put handler",
@@ -6870,7 +6870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_list_category",
+        tool_name: "legacy_cms_assemble_control_templateform_list_category_put",
         method: HttpMethod::Put,
         path: "/templateform/list/category",
         description: "templateform_list_category handler",
@@ -6878,7 +6878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_templateform_save_id",
+        tool_name: "legacy_cms_assemble_control_templateform_save_id_put",
         method: HttpMethod::Put,
         path: "/templateform/save/{id}",
         description: "templateform_save handler",
@@ -6886,7 +6886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_view_id",
+        tool_name: "legacy_cms_assemble_control_view_id_put",
         method: HttpMethod::Put,
         path: "/view/{id}",
         description: "view_u2_update handler",
@@ -6894,7 +6894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id",
+        tool_name: "legacy_cms_assemble_control_viewfieldconfig_id_put",
         method: HttpMethod::Put,
         path: "/viewfieldconfig/{id}",
         description: "viewfieldconfig_u2_update handler",
@@ -6926,7 +6926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/core/entity/column/delete/{id}",
         description: "cms_entity_column_delete handler",
@@ -6934,7 +6934,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/core/entity/column_manager/delete/{id}",
         description: "cms_entity_column_manager_delete handler",
@@ -6942,7 +6942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_index_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_index_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/core/entity/index/delete/{id}",
         description: "cms_entity_index_delete handler",
@@ -6950,7 +6950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_module_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_module_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/core/entity/module/delete/{id}",
         description: "cms_entity_module_delete handler",
@@ -6958,7 +6958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_note_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_note_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/cms/core/entity/note/delete/{id}",
         description: "cms_entity_note_delete handler",
@@ -7062,7 +7062,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/column/delete/{id}",
         description: "cms_entity_column_delete handler",
@@ -7070,7 +7070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/column/save/{id}",
         description: "cms_entity_column_save handler",
@@ -7086,7 +7086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/column_manager/delete/{id}",
         description: "cms_entity_column_manager_delete handler",
@@ -7094,7 +7094,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/column_manager/save/{id}",
         description: "cms_entity_column_manager_save handler",
@@ -7110,7 +7110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_index_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_index_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/index/delete/{id}",
         description: "cms_entity_index_delete handler",
@@ -7118,7 +7118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_index_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_index_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/index/save/{id}",
         description: "cms_entity_index_save handler",
@@ -7134,7 +7134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_module_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_module_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/module/delete/{id}",
         description: "cms_entity_module_delete handler",
@@ -7142,7 +7142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_module_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_module_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/module/save/{id}",
         description: "cms_entity_module_save handler",
@@ -7158,7 +7158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_note_delete_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_note_delete_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/note/delete/{id}",
         description: "cms_entity_note_delete handler",
@@ -7166,7 +7166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_note_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_note_save_id_post",
         method: HttpMethod::Post,
         path: "/cms/core/entity/note/save/{id}",
         description: "cms_entity_note_save handler",
@@ -7174,7 +7174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/core/entity/column/save/{id}",
         description: "cms_entity_column_save handler",
@@ -7182,7 +7182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_column_manager_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/core/entity/column_manager/save/{id}",
         description: "cms_entity_column_manager_save handler",
@@ -7190,7 +7190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_index_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_index_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/core/entity/index/save/{id}",
         description: "cms_entity_index_save handler",
@@ -7198,7 +7198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_module_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_module_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/core/entity/module/save/{id}",
         description: "cms_entity_module_save handler",
@@ -7206,7 +7206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_cms_core_entity_cms_core_entity_note_save_id",
+        tool_name: "legacy_cms_core_entity_cms_core_entity_note_save_id_put",
         method: HttpMethod::Put,
         path: "/cms/core/entity/note/save/{id}",
         description: "cms_entity_note_save handler",
@@ -7294,7 +7294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_component_assemble_control_component_assemble_control_component_delete_all",
+        tool_name: "legacy_component_assemble_control_component_assemble_control_component_delete_all_delete",
         method: HttpMethod::Delete,
         path: "/component/assemble/control/component/delete/all",
         description: "component_delete_all handler",
@@ -7302,7 +7302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_component_assemble_control_component_assemble_control_component_id",
+        tool_name: "legacy_component_assemble_control_component_assemble_control_component_id_delete",
         method: HttpMethod::Delete,
         path: "/component_assemble_control/component/{id}",
         description: "delete_component handler",
@@ -7366,7 +7366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_component_assemble_control_component_assemble_control_component_delete_all",
+        tool_name: "legacy_component_assemble_control_component_assemble_control_component_delete_all_post",
         method: HttpMethod::Post,
         path: "/component/assemble/control/component/delete/all",
         description: "component_delete_all handler",
@@ -7382,7 +7382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_component_assemble_control_component_assemble_control_component_id",
+        tool_name: "legacy_component_assemble_control_component_assemble_control_component_id_put",
         method: HttpMethod::Put,
         path: "/component_assemble_control/component/{id}",
         description: "save_component handler",
@@ -7414,7 +7414,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_group_flag",
+        tool_name: "legacy_control_group_flag_delete",
         method: HttpMethod::Delete,
         path: "/group/{flag}",
         description: "group::delete handler",
@@ -7422,7 +7422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_person_flag",
+        tool_name: "legacy_control_person_flag_delete",
         method: HttpMethod::Delete,
         path: "/person/{flag}",
         description: "person::delete handler",
@@ -7430,7 +7430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_role_flag",
+        tool_name: "legacy_control_role_flag_delete",
         method: HttpMethod::Delete,
         path: "/role/{flag}",
         description: "role::delete handler",
@@ -7438,7 +7438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_unit_flag",
+        tool_name: "legacy_control_unit_flag_delete",
         method: HttpMethod::Delete,
         path: "/unit/{flag}",
         description: "unit::delete handler",
@@ -7462,7 +7462,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_group_flag",
+        tool_name: "legacy_control_group_flag_get",
         method: HttpMethod::Get,
         path: "/group/{flag}",
         description: "group::get handler",
@@ -7486,7 +7486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_person_flag",
+        tool_name: "legacy_control_person_flag_get",
         method: HttpMethod::Get,
         path: "/person/{flag}",
         description: "person::get handler",
@@ -7510,7 +7510,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_role_flag",
+        tool_name: "legacy_control_role_flag_get",
         method: HttpMethod::Get,
         path: "/role/{flag}",
         description: "role::get handler",
@@ -7542,7 +7542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_unit_flag",
+        tool_name: "legacy_control_unit_flag_get",
         method: HttpMethod::Get,
         path: "/unit/{flag}",
         description: "unit::get handler",
@@ -7582,7 +7582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_group_flag",
+        tool_name: "legacy_control_group_flag_put",
         method: HttpMethod::Put,
         path: "/group/{flag}",
         description: "group::update handler",
@@ -7590,7 +7590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_person_flag",
+        tool_name: "legacy_control_person_flag_put",
         method: HttpMethod::Put,
         path: "/person/{flag}",
         description: "person::update handler",
@@ -7606,7 +7606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["password"],
     },
     RouteDef {
-        tool_name: "legacy_control_role_flag",
+        tool_name: "legacy_control_role_flag_put",
         method: HttpMethod::Put,
         path: "/role/{flag}",
         description: "role::update handler",
@@ -7614,7 +7614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_control_unit_flag",
+        tool_name: "legacy_control_unit_flag_put",
         method: HttpMethod::Put,
         path: "/unit/{flag}",
         description: "unit::update handler",
@@ -7686,7 +7686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_core_express_correlation_core_express_sync",
+        tool_name: "legacy_correlation_core_express_correlation_core_express_sync_get",
         method: HttpMethod::Get,
         path: "/correlation/core/express/sync",
         description: "sync_correlation handler",
@@ -7694,7 +7694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_core_express_correlation_core_express_sync",
+        tool_name: "legacy_correlation_core_express_correlation_core_express_sync_post",
         method: HttpMethod::Post,
         path: "/correlation/core/express/sync",
         description: "sync_correlation handler",
@@ -7702,7 +7702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_delete_id",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/correlation/service/processing/delete/{id}",
         description: "delete_correlation handler",
@@ -7710,7 +7710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_unlink_sourcetype_sourceid_targettype_targetid",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_unlink_sourcetype_sourceid_targettype_targetid_delete",
         method: HttpMethod::Delete,
         path: "/correlation/service/processing/unlink/{sourceType}/{sourceId}/{targetType}/{targetId}",
         description: "unlink_service handler",
@@ -7750,7 +7750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_cms_document_document",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_cms_document_document_get",
         method: HttpMethod::Get,
         path: "/correlation/service/processing/correlation/type/cms/document/{document}",
         description: "correlation_type_cms_document_document handler",
@@ -7758,7 +7758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_processplatform_job_job",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_processplatform_job_job_get",
         method: HttpMethod::Get,
         path: "/correlation/service/processing/correlation/type/processplatform/job/{job}",
         description: "correlation_type_processplatform_job_job handler",
@@ -7822,7 +7822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_cms_document_document",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_cms_document_document_post",
         method: HttpMethod::Post,
         path: "/correlation/service/processing/correlation/type/cms/document/{document}",
         description: "u2::create_cms handler",
@@ -7830,7 +7830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_processplatform_job_job",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_correlation_type_processplatform_job_job_post",
         method: HttpMethod::Post,
         path: "/correlation/service/processing/correlation/type/processplatform/job/{job}",
         description: "u2::create_pp handler",
@@ -7862,7 +7862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_delete_id",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_delete_id_post",
         method: HttpMethod::Post,
         path: "/correlation/service/processing/delete/{id}",
         description: "delete_correlation handler",
@@ -7878,7 +7878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_save_id",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_save_id_post",
         method: HttpMethod::Post,
         path: "/correlation/service/processing/save/{id}",
         description: "save_correlation handler",
@@ -7886,7 +7886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_unlink_sourcetype_sourceid_targettype_targetid",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_unlink_sourcetype_sourceid_targettype_targetid_post",
         method: HttpMethod::Post,
         path: "/correlation/service/processing/unlink/{sourceType}/{sourceId}/{targetType}/{targetId}",
         description: "unlink_service handler",
@@ -7894,7 +7894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_correlation_service_processing_correlation_service_processing_save_id",
+        tool_name: "legacy_correlation_service_processing_correlation_service_processing_save_id_put",
         method: HttpMethod::Put,
         path: "/correlation/service/processing/save/{id}",
         description: "save_correlation handler",
@@ -7902,7 +7902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_organization_assemble_personal_empower_manager_id",
+        tool_name: "legacy_empower_organization_assemble_personal_empower_manager_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/personal/empower/manager/{id}",
         description: "manager_delete handler",
@@ -7910,7 +7910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_organization_assemble_personal_empower_id",
+        tool_name: "legacy_empower_organization_assemble_personal_empower_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/personal/empower/{id}",
         description: "empower_delete handler",
@@ -7918,7 +7918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_manager_id",
+        tool_name: "legacy_empower_person_empower_manager_id_delete",
         method: HttpMethod::Delete,
         path: "/person/empower/manager/{id}",
         description: "manager_delete handler",
@@ -7926,7 +7926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id",
+        tool_name: "legacy_empower_person_empower_id_delete",
         method: HttpMethod::Delete,
         path: "/person/empower/{id}",
         description: "empower_delete handler",
@@ -7966,7 +7966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_organization_assemble_personal_empower_id",
+        tool_name: "legacy_empower_organization_assemble_personal_empower_id_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/empower/{id}",
         description: "empower_get handler",
@@ -8022,7 +8022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id",
+        tool_name: "legacy_empower_person_empower_id_get",
         method: HttpMethod::Get,
         path: "/person/empower/{id}",
         description: "empower_get handler",
@@ -8030,7 +8030,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id_disable",
+        tool_name: "legacy_empower_person_empower_id_disable_get",
         method: HttpMethod::Get,
         path: "/person/empower/{id}/disable",
         description: "disable handler",
@@ -8038,7 +8038,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id_enable",
+        tool_name: "legacy_empower_person_empower_id_enable_get",
         method: HttpMethod::Get,
         path: "/person/empower/{id}/enable",
         description: "enable handler",
@@ -8094,7 +8094,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id_disable",
+        tool_name: "legacy_empower_person_empower_id_disable_post",
         method: HttpMethod::Post,
         path: "/person/empower/{id}/disable",
         description: "disable handler",
@@ -8102,7 +8102,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id_enable",
+        tool_name: "legacy_empower_person_empower_id_enable_post",
         method: HttpMethod::Post,
         path: "/person/empower/{id}/enable",
         description: "enable handler",
@@ -8110,7 +8110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_organization_assemble_personal_empower_manager_id",
+        tool_name: "legacy_empower_organization_assemble_personal_empower_manager_id_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/empower/manager/{id}",
         description: "manager_update handler",
@@ -8118,7 +8118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_organization_assemble_personal_empower_id",
+        tool_name: "legacy_empower_organization_assemble_personal_empower_id_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/empower/{id}",
         description: "update handler",
@@ -8126,7 +8126,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_manager_id",
+        tool_name: "legacy_empower_person_empower_manager_id_put",
         method: HttpMethod::Put,
         path: "/person/empower/manager/{id}",
         description: "manager_update handler",
@@ -8134,7 +8134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_empower_person_empower_id",
+        tool_name: "legacy_empower_person_empower_id_put",
         method: HttpMethod::Put,
         path: "/person/empower/{id}",
         description: "update handler",
@@ -8294,7 +8294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id",
+        tool_name: "legacy_file_assemble_control_attachment_id_delete",
         method: HttpMethod::Delete,
         path: "/attachment/{id}",
         description: "u2_attachment_delete handler",
@@ -8302,7 +8302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id",
+        tool_name: "legacy_file_assemble_control_attachment2_id_delete",
         method: HttpMethod::Delete,
         path: "/attachment2/{id}",
         description: "u2_attachment2_delete handler",
@@ -8318,7 +8318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_delete_id",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/file/assemble/control/file/delete/{id}",
         description: "delete_file handler",
@@ -8334,7 +8334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_delete",
         method: HttpMethod::Delete,
         path: "/file/assemble/control/file/{id}",
         description: "u2_file_delete_by_id handler",
@@ -8342,7 +8342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_core_entity_file_delete_id",
+        tool_name: "legacy_file_assemble_control_file_core_entity_file_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/file/core/entity/file/delete/{id}",
         description: "delete_file_entity handler",
@@ -8350,7 +8350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder_id",
+        tool_name: "legacy_file_assemble_control_folder_id_delete",
         method: HttpMethod::Delete,
         path: "/folder/{id}",
         description: "u2_folder_delete handler",
@@ -8358,7 +8358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder2_id",
+        tool_name: "legacy_file_assemble_control_folder2_id_delete",
         method: HttpMethod::Delete,
         path: "/folder2/{id}",
         description: "u2_folder_delete handler",
@@ -8366,7 +8366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_recycle_delete_id",
+        tool_name: "legacy_file_assemble_control_recycle_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/recycle/delete/{id}",
         description: "recycle_id_delete handler",
@@ -8390,7 +8390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_share_id",
+        tool_name: "legacy_file_assemble_control_share_id_delete",
         method: HttpMethod::Delete,
         path: "/share/{id}",
         description: "u2_share_delete handler",
@@ -8398,7 +8398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_anonymous_file_id_download",
+        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_get",
         method: HttpMethod::Get,
         path: "/anonymous/file/{id}/download",
         description: "anonymous_file_id_download handler",
@@ -8406,7 +8406,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_stream",
+        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_stream_get",
         method: HttpMethod::Get,
         path: "/anonymous/file/{id}/download/stream",
         description: "anonymous_file_id_download_stream handler",
@@ -8454,7 +8454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id",
+        tool_name: "legacy_file_assemble_control_attachment_id_get",
         method: HttpMethod::Get,
         path: "/attachment/{id}",
         description: "attachment_id handler",
@@ -8470,7 +8470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id_download",
+        tool_name: "legacy_file_assemble_control_attachment_id_download_get",
         method: HttpMethod::Get,
         path: "/attachment/{id}/download",
         description: "attachment_id_download handler",
@@ -8478,7 +8478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id_download_stream",
+        tool_name: "legacy_file_assemble_control_attachment_id_download_stream_get",
         method: HttpMethod::Get,
         path: "/attachment/{id}/download/stream",
         description: "attachment_id_download_stream handler",
@@ -8558,7 +8558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id",
+        tool_name: "legacy_file_assemble_control_attachment2_id_get",
         method: HttpMethod::Get,
         path: "/attachment2/{id}",
         description: "attachment2_id handler",
@@ -8574,7 +8574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id_download",
+        tool_name: "legacy_file_assemble_control_attachment2_id_download_get",
         method: HttpMethod::Get,
         path: "/attachment2/{id}/download",
         description: "attachment2_id_download handler",
@@ -8590,7 +8590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id_download_stream",
+        tool_name: "legacy_file_assemble_control_attachment2_id_download_stream_get",
         method: HttpMethod::Get,
         path: "/attachment2/{id}/download/stream",
         description: "attachment2_id_download_stream handler",
@@ -8774,7 +8774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_get",
         method: HttpMethod::Get,
         path: "/file/assemble/control/file/{id}",
         description: "get_file handler",
@@ -8790,7 +8790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_download",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_download_get",
         method: HttpMethod::Get,
         path: "/file/assemble/control/file/{id}/download",
         description: "file_id_download handler",
@@ -9182,7 +9182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder_id",
+        tool_name: "legacy_file_assemble_control_folder_id_get",
         method: HttpMethod::Get,
         path: "/folder/{id}",
         description: "folder_id handler",
@@ -9214,7 +9214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder2_id",
+        tool_name: "legacy_file_assemble_control_folder2_id_get",
         method: HttpMethod::Get,
         path: "/folder2/{id}",
         description: "folder2_id handler",
@@ -9318,7 +9318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_share_id",
+        tool_name: "legacy_file_assemble_control_share_id_get",
         method: HttpMethod::Get,
         path: "/share/{id}",
         description: "u2_share_get handler",
@@ -9326,7 +9326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_anonymous_file_id_download",
+        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_post",
         method: HttpMethod::Post,
         path: "/anonymous/file/{id}/download",
         description: "anonymous_file_id_download handler",
@@ -9334,7 +9334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_stream",
+        tool_name: "legacy_file_assemble_control_anonymous_file_id_download_stream_post",
         method: HttpMethod::Post,
         path: "/anonymous/file/{id}/download/stream",
         description: "anonymous_file_id_download_stream handler",
@@ -9342,7 +9342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_update_callback_id",
+        tool_name: "legacy_file_assemble_control_attachment_update_callback_id_post",
         method: HttpMethod::Post,
         path: "/attachment/update/callback/callback/{id}",
         description: "crate::attachment_id_update_callback_callback handler",
@@ -9350,7 +9350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_update_id",
+        tool_name: "legacy_file_assemble_control_attachment_update_id_post",
         method: HttpMethod::Post,
         path: "/attachment/update/{id}",
         description: "crate::attachment_id_update handler",
@@ -9382,7 +9382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id_download",
+        tool_name: "legacy_file_assemble_control_attachment_id_download_post",
         method: HttpMethod::Post,
         path: "/attachment/{id}/download",
         description: "attachment_id_download handler",
@@ -9390,7 +9390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id_download_stream",
+        tool_name: "legacy_file_assemble_control_attachment_id_download_stream_post",
         method: HttpMethod::Post,
         path: "/attachment/{id}/download/stream",
         description: "attachment_id_download_stream handler",
@@ -9422,7 +9422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id_download",
+        tool_name: "legacy_file_assemble_control_attachment2_id_download_post",
         method: HttpMethod::Post,
         path: "/attachment2/{id}/download",
         description: "attachment2_id_download handler",
@@ -9430,7 +9430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id_download_stream",
+        tool_name: "legacy_file_assemble_control_attachment2_id_download_stream_post",
         method: HttpMethod::Post,
         path: "/attachment2/{id}/download/stream",
         description: "attachment2_id_download_stream handler",
@@ -9454,7 +9454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_delete_id",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_delete_id_post",
         method: HttpMethod::Post,
         path: "/file/assemble/control/file/delete/{id}",
         description: "delete_file handler",
@@ -9470,7 +9470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_upload_referencetype_referencetype_reference_reference_scale_scale",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_upload_referencetype_referencetype_reference_reference_scale_scale_post",
         method: HttpMethod::Post,
         path: "/file/assemble/control/file/upload/referencetype/{referenceType}/reference/{reference}/scale/{scale}",
         description: "u2_file_upload_octet_stream handler",
@@ -9494,7 +9494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_download",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_id_download_post",
         method: HttpMethod::Post,
         path: "/file/assemble/control/file/{id}/download",
         description: "file_id_download handler",
@@ -9518,7 +9518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_core_entity_file_delete_id",
+        tool_name: "legacy_file_assemble_control_file_core_entity_file_delete_id_post",
         method: HttpMethod::Post,
         path: "/file/core/entity/file/delete/{id}",
         description: "delete_file_entity handler",
@@ -9526,7 +9526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_core_entity_file_update_id",
+        tool_name: "legacy_file_assemble_control_file_core_entity_file_update_id_post",
         method: HttpMethod::Post,
         path: "/file/core/entity/file/update/{id}",
         description: "update_file_entity handler",
@@ -9574,7 +9574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_recycle_delete_id",
+        tool_name: "legacy_file_assemble_control_recycle_delete_id_post",
         method: HttpMethod::Post,
         path: "/recycle/delete/{id}",
         description: "crate::recycle_id_delete handler",
@@ -9614,7 +9614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_update_callback_id",
+        tool_name: "legacy_file_assemble_control_attachment_update_callback_id_put",
         method: HttpMethod::Put,
         path: "/attachment/update/callback/callback/{id}",
         description: "attachment_id_update_callback_callback handler",
@@ -9622,7 +9622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_update_id",
+        tool_name: "legacy_file_assemble_control_attachment_update_id_put",
         method: HttpMethod::Put,
         path: "/attachment/update/{id}",
         description: "attachment_id_update handler",
@@ -9630,7 +9630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment_id",
+        tool_name: "legacy_file_assemble_control_attachment_id_put",
         method: HttpMethod::Put,
         path: "/attachment/{id}",
         description: "attachment_id_update handler",
@@ -9646,7 +9646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_attachment2_id",
+        tool_name: "legacy_file_assemble_control_attachment2_id_put",
         method: HttpMethod::Put,
         path: "/attachment2/{id}",
         description: "u2_attachment2_update handler",
@@ -9654,7 +9654,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_assemble_control_file_upload_referencetype_referencetype_reference_reference_scale_scale",
+        tool_name: "legacy_file_assemble_control_file_assemble_control_file_upload_referencetype_referencetype_reference_reference_scale_scale_put",
         method: HttpMethod::Put,
         path: "/file/assemble/control/file/upload/referencetype/{referenceType}/reference/{reference}/scale/{scale}",
         description: "u2_file_upload_multipart handler",
@@ -9670,7 +9670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_file_core_entity_file_update_id",
+        tool_name: "legacy_file_assemble_control_file_core_entity_file_update_id_put",
         method: HttpMethod::Put,
         path: "/file/core/entity/file/update/{id}",
         description: "update_file_entity handler",
@@ -9678,7 +9678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder_id",
+        tool_name: "legacy_file_assemble_control_folder_id_put",
         method: HttpMethod::Put,
         path: "/folder/{id}",
         description: "u2_folder_rename handler",
@@ -9686,7 +9686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_file_assemble_control_folder2_id",
+        tool_name: "legacy_file_assemble_control_folder2_id_put",
         method: HttpMethod::Put,
         path: "/folder2/{id}",
         description: "u2_folder_rename handler",
@@ -9774,7 +9774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_area_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_area_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/area/delete/{id}",
         description: "crate::area_delete handler",
@@ -9782,7 +9782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/attendscope/delete/{id}",
         description: "crate::attendscope_delete handler",
@@ -9790,7 +9790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/delete/{id}",
         description: "crate::general_control_delete handler",
@@ -9798,7 +9798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/invoice/delete/{id}",
         description: "crate::invoice_delete_id handler",
@@ -9806,7 +9806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/qrcode/delete/{id}",
         description: "crate::qrcode_delete handler",
@@ -9814,7 +9814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/general/assemble/control/securityclearance/delete/{id}",
         description: "crate::securityclearance_delete handler",
@@ -9878,7 +9878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_ecnet_check",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_ecnet_check_get",
         method: HttpMethod::Get,
         path: "/general/assemble/control/ecnet/check",
         description: "crate::ecnet_check handler",
@@ -9934,7 +9934,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id_get",
         method: HttpMethod::Get,
         path: "/general/assemble/control/invoice/delete/{id}",
         description: "crate::invoice_delete_id handler",
@@ -9958,7 +9958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_list_paging_page_size_size",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/general/assemble/control/invoice/list/paging/{page}/size/{size}",
         description: "crate::invoice_list_paging_page_size_size handler",
@@ -10006,7 +10006,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_width_width_height_height_text_text",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_width_width_height_height_text_text_get",
         method: HttpMethod::Get,
         path: "/general/assemble/control/qrcode/width/{width}/height/{height}/text/{text}",
         description: "crate::qrcode_width_width_height_height_text_text handler",
@@ -10254,7 +10254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_area_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_area_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/area/delete/{id}",
         description: "crate::area_delete handler",
@@ -10262,7 +10262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_area_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_area_update_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/area/update/{id}",
         description: "crate::area_update handler",
@@ -10278,7 +10278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/attendscope/delete/{id}",
         description: "crate::attendscope_delete handler",
@@ -10286,7 +10286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_save_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_save_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/attendscope/save/{id}",
         description: "crate::attendscope_save handler",
@@ -10302,7 +10302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/delete/{id}",
         description: "crate::general_control_delete handler",
@@ -10310,7 +10310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_ecnet_check",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_ecnet_check_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/ecnet/check",
         description: "crate::ecnet_check handler",
@@ -10366,7 +10366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/invoice/delete/{id}",
         description: "crate::invoice_delete_id handler",
@@ -10374,7 +10374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_list_paging_page_size_size",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/invoice/list/paging/{page}/size/{size}",
         description: "crate::invoice_list_paging_page_size_size handler",
@@ -10382,7 +10382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_apply_status_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_apply_status_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/invoice/update/apply/status/{id}",
         description: "crate::invoice_update_apply_status_id handler",
@@ -10390,7 +10390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/invoice/update/{id}",
         description: "crate::invoice_update_id handler",
@@ -10446,7 +10446,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/qrcode/delete/{id}",
         description: "crate::qrcode_delete handler",
@@ -10454,7 +10454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_width_width_height_height_text_text",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_qrcode_width_width_height_height_text_text_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/qrcode/width/{width}/height/{height}/text/{text}",
         description: "crate::qrcode_width_width_height_height_text_text handler",
@@ -10462,7 +10462,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_save_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_save_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/save/{id}",
         description: "crate::general_control_save handler",
@@ -10478,7 +10478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_delete_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_delete_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/securityclearance/delete/{id}",
         description: "crate::securityclearance_delete handler",
@@ -10494,7 +10494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_update_id_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/securityclearance/update/{id}",
         description: "crate::securityclearance_update handler",
@@ -10502,7 +10502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_status_update",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_status_update_post",
         method: HttpMethod::Post,
         path: "/general/assemble/control/status/update",
         description: "crate::update_general_control_status handler",
@@ -10510,7 +10510,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_area_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_area_update_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/area/update/{id}",
         description: "crate::area_update handler",
@@ -10518,7 +10518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_save_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_attendscope_save_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/attendscope/save/{id}",
         description: "crate::attendscope_save handler",
@@ -10526,7 +10526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_apply_status_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_apply_status_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/invoice/update/apply/status/{id}",
         description: "crate::invoice_update_apply_status_id handler",
@@ -10534,7 +10534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_invoice_update_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/invoice/update/{id}",
         description: "crate::invoice_update_id handler",
@@ -10542,7 +10542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_save_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_save_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/save/{id}",
         description: "crate::general_control_save handler",
@@ -10550,7 +10550,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_update_id",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_securityclearance_update_id_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/securityclearance/update/{id}",
         description: "crate::securityclearance_update handler",
@@ -10558,7 +10558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_general_assemble_control_general_assemble_control_status_update",
+        tool_name: "legacy_general_assemble_control_general_assemble_control_status_update_put",
         method: HttpMethod::Put,
         path: "/general/assemble/control/status/update",
         description: "crate::update_general_control_status handler",
@@ -10734,7 +10734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_delete",
         method: HttpMethod::Delete,
         path: "/hotpic/assemble/control/cipher/hotpic/bbs/{id}",
         description: "cipher_hotpic_bbs_id handler",
@@ -10742,7 +10742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_delete",
         method: HttpMethod::Delete,
         path: "/hotpic/assemble/control/cipher/hotpic/cms/{id}",
         description: "cipher_hotpic_cms_id handler",
@@ -10750,7 +10750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_delete",
         method: HttpMethod::Delete,
         path: "/hotpic/assemble/control/user/hotpic/{id}",
         description: "user_hotpic_id handler",
@@ -10766,7 +10766,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_bbs_id_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/cipher/hotpic/bbs/{id}",
         description: "cipher_hotpic_bbs_id handler",
@@ -10774,7 +10774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_cms_id_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/cipher/hotpic/cms/{id}",
         description: "cipher_hotpic_cms_id handler",
@@ -10782,7 +10782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_filter_list_page_page_count_count",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_filter_list_page_page_count_count_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/cipher/hotpic/filter/list/page/{page}/count/{count}",
         description: "cipher_hotpic_filter_list_page_page_count_count handler",
@@ -10790,7 +10790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/cipher/hotpic/{id}",
         description: "cipher_hotpic_id handler",
@@ -10806,7 +10806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/list/control/applications",
         description: "list_control_applications handler",
@@ -10814,7 +10814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/list/control/panels",
         description: "list_control_panels handler",
@@ -10822,7 +10822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/user/hotpic/exists/check",
         description: "user_hotpic_exists_check handler",
@@ -10830,7 +10830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_filter_list_page_page_count_count",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_filter_list_page_page_count_count_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/user/hotpic/filter/list/page/{page}/count/{count}",
         description: "user_hotpic_filter_list_page_page_count_count handler",
@@ -10846,7 +10846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_get",
         method: HttpMethod::Get,
         path: "/hotpic/assemble/control/user/hotpic/{id}",
         description: "user_hotpic_id handler",
@@ -10870,7 +10870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_id_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/cipher/hotpic/{id}",
         description: "cipher_hotpic_id handler",
@@ -10902,7 +10902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_applications_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/list/control/applications",
         description: "list_control_applications handler",
@@ -10910,7 +10910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_list_control_panels_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/list/control/panels",
         description: "list_control_panels handler",
@@ -10926,7 +10926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_update_control_config",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_update_control_config_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/update/control/config",
         description: "update_control_config handler",
@@ -10934,7 +10934,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_change_title",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_change_title_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/user/hotpic/changeTitle",
         description: "user_hotpic_changeTitle handler",
@@ -10942,7 +10942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_exists_check_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/user/hotpic/exists/check",
         description: "user_hotpic_exists_check handler",
@@ -10958,7 +10958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_id_get",
         method: HttpMethod::Get,
         path: "/hotpic_assemble_control/user/hotpic/{id}",
         description: "user_hotpic_id handler",
@@ -10966,7 +10966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_update_control_config",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_update_control_config_post",
         method: HttpMethod::Post,
         path: "/hotpic/assemble/control/update/control/config",
         description: "update_control_config handler",
@@ -10982,7 +10982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_change_title",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_change_title_post",
         method: HttpMethod::Post,
         path: "/hotpic/assemble/control/user/hotpic/changeTitle",
         description: "user_hotpic_changeTitle handler",
@@ -10998,7 +10998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_filter_list_page_page_count_count",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_cipher_hotpic_filter_list_page_page_count_count_put",
         method: HttpMethod::Put,
         path: "/hotpic/assemble/control/cipher/hotpic/filter/list/page/{page}/count/{count}",
         description: "cipher_hotpic_filter_list_page_page_count_count handler",
@@ -11006,7 +11006,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_filter_list_page_page_count_count",
+        tool_name: "legacy_hotpic_assemble_control_hotpic_assemble_control_user_hotpic_filter_list_page_page_count_count_put",
         method: HttpMethod::Put,
         path: "/hotpic/assemble/control/user/hotpic/filter/list/page/{page}/count/{count}",
         description: "user_hotpic_filter_list_page_page_count_count handler",
@@ -11118,7 +11118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_admin_unbind_all_person",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_admin_unbind_all_person_get",
         method: HttpMethod::Get,
         path: "/jpush/assemble/control/device/admin/unbind/all/person",
         description: "device_admin_unbind_all_person handler",
@@ -11134,7 +11134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type_get",
         method: HttpMethod::Get,
         path: "/jpush/assemble/control/device/config/push/type",
         description: "device_config_push_type handler",
@@ -11142,7 +11142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype_get",
         method: HttpMethod::Get,
         path: "/jpush/assemble/control/device/list/{pushType}",
         description: "device_list_pushType handler",
@@ -11150,7 +11150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps_get",
         method: HttpMethod::Get,
         path: "/jpush/assemble/control/list/control/apps",
         description: "list_control_apps handler",
@@ -11158,7 +11158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send_get",
         method: HttpMethod::Get,
         path: "/jpush/assemble/control/message/test/send",
         description: "message_test_send handler",
@@ -11198,7 +11198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_config_push_type_get",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/device/config/push/type",
         description: "device_config_push_type handler",
@@ -11206,7 +11206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_list_pushtype_get",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/device/list/{pushType}",
         description: "device_list_pushType handler",
@@ -11238,7 +11238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_list_control_apps_get",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/list/control/apps",
         description: "list_control_apps handler",
@@ -11254,7 +11254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send_get",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/message/test/send",
         description: "message_test_send handler",
@@ -11262,7 +11262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_update_control_config",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_update_control_config_get",
         method: HttpMethod::Get,
         path: "/jpush_assemble_control/update/control/config",
         description: "update_control_config handler",
@@ -11270,7 +11270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind_post",
         method: HttpMethod::Post,
         path: "/jpush/assemble/control/device/bind",
         description: "device_bind handler",
@@ -11278,7 +11278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_update_control_config",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_update_control_config_post",
         method: HttpMethod::Post,
         path: "/jpush/assemble/control/update/control/config",
         description: "update_control_config handler",
@@ -11310,7 +11310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_admin_unbind_all_person",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_admin_unbind_all_person_post",
         method: HttpMethod::Post,
         path: "/jpush_assemble_control/device/admin/unbind/all/person",
         description: "device_admin_unbind_all_person handler",
@@ -11318,7 +11318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_device_bind_post",
         method: HttpMethod::Post,
         path: "/jpush_assemble_control/device/bind",
         description: "device_bind handler",
@@ -11334,7 +11334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send",
+        tool_name: "legacy_jpush_assemble_control_jpush_assemble_control_message_test_send_post",
         method: HttpMethod::Post,
         path: "/jpush_assemble_control/message/test/send",
         description: "message_test_send handler",
@@ -11342,7 +11342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_core_entity_jpush_core_entity_device_id",
+        tool_name: "legacy_jpush_core_entity_jpush_core_entity_device_id_delete",
         method: HttpMethod::Delete,
         path: "/jpush/core/entity/device/{id}",
         description: "device_delete handler",
@@ -11358,7 +11358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_jpush_core_entity_jpush_core_entity_device_id",
+        tool_name: "legacy_jpush_core_entity_jpush_core_entity_device_id_get",
         method: HttpMethod::Get,
         path: "/jpush/core/entity/device/{id}",
         description: "device_get handler",
@@ -11390,7 +11390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_mcp_server_mcp",
+        tool_name: "legacy_mcp_server_mcp_get",
         method: HttpMethod::Get,
         path: "/mcp",
         description: "closure handler",
@@ -11398,7 +11398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_mcp_server_mcp",
+        tool_name: "legacy_mcp_server_mcp_post",
         method: HttpMethod::Post,
         path: "/mcp",
         description: "mcp_http_handler handler",
@@ -11446,7 +11446,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_delete",
         method: HttpMethod::Delete,
         path: "/message/assemble/communicate/mass/{id}",
         description: "mass_id_mockdeletetoget handler",
@@ -11454,7 +11454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_mockdeletetoget",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/message/assemble/communicate/mass/{id}/mockdeletetoget",
         description: "mass_id_mockdeletetoget handler",
@@ -11486,7 +11486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_type_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_type_type_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/consume/type/{type}",
         description: "consume_type_type handler",
@@ -11494,7 +11494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_id_type_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_id_type_type_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/consume/{id}/type/{type}",
         description: "consume_id_type_type handler",
@@ -11502,7 +11502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_currentperson_consumed",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_currentperson_consumed_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/instant/currentperson/consumed",
         description: "instant_currentperson_consumed handler",
@@ -11590,7 +11590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_enable_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_enable_type_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/mass/enable/type",
         description: "mass_enable_type_get handler",
@@ -11614,7 +11614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/mass/{id}",
         description: "mass_id handler",
@@ -11622,7 +11622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_mockdeletetoget",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_id_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/mass/{id}/mockdeletetoget",
         description: "mass_id_mockdeletetoget handler",
@@ -11646,7 +11646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/message/list/paging/{page}/size/{size}",
         description: "message_list_paging_page_size_size handler",
@@ -11702,7 +11702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_id_type_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_id_type_type_post",
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/consume/{id}/type/{type}",
         description: "consume_id_type_type handler",
@@ -11734,7 +11734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_enable_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_enable_type_post",
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/mass/enable/type",
         description: "mass_enable_type handler",
@@ -11758,7 +11758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_message_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/message/list/paging/{page}/size/{size}",
         description: "message_list_paging_page_size_size handler",
@@ -11782,7 +11782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_type_type",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_consume_type_type_put",
         method: HttpMethod::Put,
         path: "/message/assemble/communicate/consume/type/{type}",
         description: "consume_type_type_mockputtopost handler",
@@ -11790,7 +11790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_currentperson_consumed",
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_currentperson_consumed_put",
         method: HttpMethod::Put,
         path: "/message/assemble/communicate/instant/currentperson/consumed",
         description: "instant_currentperson_consumed_put handler",
@@ -11822,7 +11822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication",
+        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/authentication/authentication",
         description: "auth::logout handler",
@@ -11830,7 +11830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication",
+        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/authentication/authentication",
         description: "auth::whoami handler",
@@ -11902,7 +11902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_bind_meta_meta",
+        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_bind_meta_meta_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/authentication/bind/meta/{meta}",
         description: "auth::bind::bind_poll handler",
@@ -11942,7 +11942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication",
+        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/authentication/authentication",
         description: "auth::login handler",
@@ -11990,7 +11990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_bind_meta_meta",
+        tool_name: "legacy_organization_assemble_authentication_organization_assemble_authentication_bind_meta_meta_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/authentication/bind/meta/{meta}",
         description: "auth::bind::bind_confirm handler",
@@ -12022,7 +12022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_org_team_members",
+        tool_name: "legacy_organization_assemble_control_org_team_members_delete",
         method: HttpMethod::Delete,
         path: "/org/team/members",
         description: "u2_org::team_remove_member handler",
@@ -12030,7 +12030,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/group/{flag}",
         description: "u2_org::group_delete handler",
@@ -12038,7 +12038,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/group/{flag}/delete/member",
         description: "group_flag_delete_member handler",
@@ -12046,7 +12046,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/group/{flag}/delete/member/mockputtopost",
         description: "group_flag_delete_member_mockputtopost handler",
@@ -12054,7 +12054,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/group/{flag}/mockdeletetoget",
         description: "group_flag_mockdeletetoget handler",
@@ -12062,7 +12062,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/identity/{flag}",
         description: "u2_org::identity_delete handler",
@@ -12070,7 +12070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/identity/{flag}/mockdeletetoget",
         description: "identity_flag_mockdeletetoget handler",
@@ -12078,7 +12078,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/permissionsetting/{flag}",
         description: "u2_misc::permission_setting_delete handler",
@@ -12086,7 +12086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/permissionsetting/{flag}/mockdeletetoget",
         description: "permissionsetting_flag_mockdeletetoget handler",
@@ -12094,7 +12094,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/person/{flag}",
         description: "u2_person::person_delete handler",
@@ -12110,7 +12110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/personattribute/{flag}",
         description: "u2_misc::person_attribute_delete handler",
@@ -12118,7 +12118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/personattribute/{flag}/mockdeletetoget",
         description: "personattribute_flag_mockdeletetoget handler",
@@ -12126,7 +12126,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/personcard/{flag}",
         description: "u2_misc::person_card_delete handler",
@@ -12134,7 +12134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/personcard/{flag}/mockdeletetoget",
         description: "personcard_flag_mockdeletetoget handler",
@@ -12142,7 +12142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/role/{flag}",
         description: "u2_org::role_delete handler",
@@ -12150,7 +12150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/role/{flag}/mockdeletetoget",
         description: "role_flag_mockdeletetoget handler",
@@ -12158,7 +12158,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_delete_id",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/threemember/delete/{id}",
         description: "u2_person::threemember_delete handler",
@@ -12166,7 +12166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/unit/{flag}",
         description: "u2_org::unit_delete handler",
@@ -12174,7 +12174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/unitattribute/{flag}",
         description: "u2_misc::unit_attribute_delete handler",
@@ -12182,7 +12182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/unitattribute/{flag}/mockdeletetoget",
         description: "unitattribute_flag_mockdeletetoget handler",
@@ -12190,7 +12190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/unitduty/{flag}",
         description: "u2_org::duty_delete handler",
@@ -12198,7 +12198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockdeletetoget_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/control/unitduty/{flag}/mockdeletetoget",
         description: "unitduty_flag_mockdeletetoget handler",
@@ -12222,7 +12222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_org_team_members",
+        tool_name: "legacy_organization_assemble_control_org_team_members_get",
         method: HttpMethod::Get,
         path: "/org/team/members",
         description: "u2_org::team_members handler",
@@ -12254,7 +12254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/like",
         description: "group_list_like handler",
@@ -12262,7 +12262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/like/mockputtopost",
         description: "group_list_like_mockputtopost handler",
@@ -12270,7 +12270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/like/pinyin",
         description: "group_list_like_pinyin handler",
@@ -12278,7 +12278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/like/pinyin/mockputtopost",
         description: "group_list_like_pinyin_mockputtopost handler",
@@ -12302,7 +12302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/pinyininitial",
         description: "group_list_pinyininitial handler",
@@ -12310,7 +12310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/list/pinyininitial/mockputtopost",
         description: "group_list_pinyininitial_mockputtopost handler",
@@ -12374,7 +12374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}",
         description: "group_flag handler",
@@ -12382,7 +12382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/add/member",
         description: "group_flag_add_member handler",
@@ -12390,7 +12390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/add/member/mockputtopost",
         description: "group_flag_add_member_mockputtopost handler",
@@ -12398,7 +12398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/delete/member",
         description: "group_flag_delete_member handler",
@@ -12406,7 +12406,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/delete/member/mockputtopost",
         description: "group_flag_delete_member_mockputtopost handler",
@@ -12414,7 +12414,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/mockdeletetoget",
         description: "group_flag_mockdeletetoget handler",
@@ -12422,7 +12422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/group/{flag}/mockputtopost",
         description: "group_flag_mockputtopost handler",
@@ -12430,7 +12430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/like",
         description: "identity_list_like handler",
@@ -12438,7 +12438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/like/mockputtopost",
         description: "identity_list_like_mockputtopost handler",
@@ -12446,7 +12446,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/like/pinyin",
         description: "identity_list_like_pinyin handler",
@@ -12454,7 +12454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/like/pinyin/mockputtopost",
         description: "identity_list_like_pinyin_mockputtopost handler",
@@ -12470,7 +12470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/pinyininitial",
         description: "identity_list_pinyininitial handler",
@@ -12478,7 +12478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/list/pinyininitial/mockputtopost",
         description: "identity_list_pinyininitial_mockputtopost handler",
@@ -12526,7 +12526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/{flag}",
         description: "identity_flag handler",
@@ -12534,7 +12534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/{flag}/mockdeletetoget",
         description: "identity_flag_mockdeletetoget handler",
@@ -12542,7 +12542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/identity/{flag}/mockputtopost",
         description: "identity_flag_mockputtopost handler",
@@ -12598,7 +12598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/permissionsetting/{flag}",
         description: "permissionsetting_flag handler",
@@ -12606,7 +12606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/permissionsetting/{flag}/mockdeletetoget",
         description: "permissionsetting_flag_mockdeletetoget handler",
@@ -12614,7 +12614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/permissionsetting/{flag}/mockputtopost",
         description: "permissionsetting_flag_mockputtopost handler",
@@ -12670,7 +12670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/person/{flag}",
         description: "u2_person::person_get handler",
@@ -12678,7 +12678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_icon",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_icon_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/person/{flag}/icon",
         description: "u2_person::person_get_icon handler",
@@ -12742,7 +12742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personattribute/{flag}",
         description: "personattribute_flag handler",
@@ -12750,7 +12750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personattribute/{flag}/mockdeletetoget",
         description: "personattribute_flag_mockdeletetoget handler",
@@ -12758,7 +12758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personattribute/{flag}/mockputtopost",
         description: "personattribute_flag_mockputtopost handler",
@@ -12806,7 +12806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}",
         description: "personcard_listpaging_page_page_size_size handler",
@@ -12814,7 +12814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}/mockputtopost",
         description: "personcard_listpaging_page_page_size_size_mockputtopost handler",
@@ -12822,7 +12822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/listpagingwithgroup/page/{page}/size/{size}",
         description: "personcard_listpagingwithgroup_page_page_size_size handler",
@@ -12830,7 +12830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/listpagingwithgroup/page/{page}/size/{size}/mockputtopost",
         description: "personcard_listpagingwithgroup_page_page_size_size_mockputtopost handler",
@@ -12846,7 +12846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/{flag}",
         description: "personcard_flag handler",
@@ -12854,7 +12854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/personcard/{flag}/mockdeletetoget",
         description: "personcard_flag_mockdeletetoget handler",
@@ -12870,7 +12870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/like",
         description: "role_list_like handler",
@@ -12878,7 +12878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/like/mockputtopost",
         description: "role_list_like_mockputtopost handler",
@@ -12886,7 +12886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/like/pinyin",
         description: "role_list_like_pinyin handler",
@@ -12894,7 +12894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/like/pinyin/mockputtopost",
         description: "role_list_like_pinyin_mockputtopost handler",
@@ -12910,7 +12910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/pinyininitial",
         description: "role_list_pinyininitial handler",
@@ -12918,7 +12918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/list/pinyininitial/mockputtopost",
         description: "role_list_pinyininitial_mockputtopost handler",
@@ -12942,7 +12942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/{flag}",
         description: "organization_assemble_control_role_flag handler",
@@ -12950,7 +12950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/{flag}/mockdeletetoget",
         description: "role_flag_mockdeletetoget handler",
@@ -12958,7 +12958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/role/{flag}/mockputtopost",
         description: "role_flag_mockputtopost handler",
@@ -13086,7 +13086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unit/{flag}",
         description: "organization_assemble_control_unit_flag handler",
@@ -13134,7 +13134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitattribute/{flag}",
         description: "unitattribute_flag handler",
@@ -13142,7 +13142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitattribute/{flag}/mockdeletetoget",
         description: "unitattribute_flag_mockdeletetoget handler",
@@ -13150,7 +13150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitattribute/{flag}/mockputtopost",
         description: "unitattribute_flag_mockputtopost handler",
@@ -13182,7 +13182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_list_like_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitduty/list/like",
         description: "unitduty_list_like handler",
@@ -13222,7 +13222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitduty/update/member",
         description: "unitduty_update_member handler",
@@ -13230,7 +13230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitduty/{flag}",
         description: "unitduty_flag handler",
@@ -13238,7 +13238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockdeletetoget",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockdeletetoget_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitduty/{flag}/mockdeletetoget",
         description: "unitduty_flag_mockdeletetoget handler",
@@ -13246,7 +13246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/control/unitduty/{flag}/mockputtopost",
         description: "unitduty_flag_mockputtopost handler",
@@ -13262,7 +13262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_org_team_members",
+        tool_name: "legacy_organization_assemble_control_org_team_members_post",
         method: HttpMethod::Post,
         path: "/org/team/members",
         description: "u2_org::team_add_member handler",
@@ -13278,7 +13278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/list/like/mockputtopost",
         description: "u2_org::group_list_like handler",
@@ -13286,7 +13286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/list/like/pinyin/mockputtopost",
         description: "u2_org::group_list_like_pinyin handler",
@@ -13294,7 +13294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/list/pinyininitial/mockputtopost",
         description: "u2_org::group_list_pinyininitial handler",
@@ -13302,7 +13302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/{flag}/add/member/mockputtopost",
         description: "u2_org::group_add_member_mock_put_to_post handler",
@@ -13310,7 +13310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/{flag}/delete/member/mockputtopost",
         description: "u2_org::group_delete_member_mock_put_to_post handler",
@@ -13318,7 +13318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/group/{flag}/mockputtopost",
         description: "u2_org::group_mock_put_to_post handler",
@@ -13334,7 +13334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/identity/list/like/mockputtopost",
         description: "u2_org::identity_list_like handler",
@@ -13342,7 +13342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/identity/list/like/pinyin/mockputtopost",
         description: "u2_org::identity_list_like_pinyin handler",
@@ -13350,7 +13350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/identity/list/pinyininitial/mockputtopost",
         description: "u2_org::identity_list_pinyininitial handler",
@@ -13358,7 +13358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/identity/{flag}/mockputtopost",
         description: "u2_org::identity_mock_put_to_post handler",
@@ -13382,7 +13382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/permissionsetting/{flag}/mockputtopost",
         description: "u2_misc::permission_setting_mock_put_to_post handler",
@@ -13430,7 +13430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_list_like_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/person/list/like",
         description: "organization_assemble_control_person_list_like handler",
@@ -13510,7 +13510,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/personattribute/{flag}/mockputtopost",
         description: "u2_misc::person_attribute_mock_put_to_post handler",
@@ -13526,7 +13526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}/mockputtopost",
         description: "u2_misc::person_card_listpaging_mock_put_to_post handler",
@@ -13534,7 +13534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/personcard/listpagingwithgroup/page/{page}/size/{size}/mockputtopost",
         description: "u2_misc::person_card_listpaging_with_group_mock_put_to_post handler",
@@ -13550,7 +13550,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/role/list/like/mockputtopost",
         description: "u2_org::role_list_like handler",
@@ -13558,7 +13558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/role/list/like/pinyin/mockputtopost",
         description: "u2_org::role_list_like_pinyin handler",
@@ -13566,7 +13566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/role/list/pinyininitial/mockputtopost",
         description: "u2_org::role_list_pinyininitial handler",
@@ -13574,7 +13574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/role/{flag}/mockputtopost",
         description: "u2_org::role_mock_put_to_post handler",
@@ -13590,7 +13590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_delete_id",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_delete_id_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/threemember/delete/{id}",
         description: "u2_person::threemember_delete handler",
@@ -13598,7 +13598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_save_id",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_save_id_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/threemember/save/{id}",
         description: "u2_person::threemember_save handler",
@@ -13678,7 +13678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/unitattribute/{flag}/mockputtopost",
         description: "u2_misc::unit_attribute_mock_put_to_post handler",
@@ -13694,7 +13694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/unitduty/update/member",
         description: "u2_org::duty_update_member handler",
@@ -13702,7 +13702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockputtopost",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/control/unitduty/{flag}/mockputtopost",
         description: "u2_org::duty_mock_put_to_post handler",
@@ -13718,7 +13718,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/list/like",
         description: "u2_org::group_list_like handler",
@@ -13726,7 +13726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_like_pinyin_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/list/like/pinyin",
         description: "u2_org::group_list_like_pinyin handler",
@@ -13734,7 +13734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_list_pinyininitial_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/list/pinyininitial",
         description: "u2_org::group_list_pinyininitial handler",
@@ -13742,7 +13742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/{flag}",
         description: "u2_org::group_edit handler",
@@ -13750,7 +13750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_add_member_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/{flag}/add/member",
         description: "u2_org::group_add_member handler",
@@ -13758,7 +13758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_group_flag_delete_member_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/group/{flag}/delete/member",
         description: "u2_org::group_delete_member handler",
@@ -13766,7 +13766,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/identity/list/like",
         description: "u2_org::identity_list_like handler",
@@ -13774,7 +13774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_like_pinyin_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/identity/list/like/pinyin",
         description: "u2_org::identity_list_like_pinyin handler",
@@ -13782,7 +13782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_list_pinyininitial_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/identity/list/pinyininitial",
         description: "u2_org::identity_list_pinyininitial handler",
@@ -13790,7 +13790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_identity_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/identity/{flag}",
         description: "u2_org::identity_edit handler",
@@ -13798,7 +13798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_permissionsetting_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/permissionsetting/{flag}",
         description: "u2_misc::permission_setting_edit handler",
@@ -13806,7 +13806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_list_like_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/person/list/like",
         description: "u2_person::person_list_like handler",
@@ -13830,7 +13830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/person/{flag}",
         description: "u2_person::person_edit handler",
@@ -13838,7 +13838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_icon",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_person_flag_icon_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/person/{flag}/icon",
         description: "u2_person::person_set_icon handler",
@@ -13854,7 +13854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["password"],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personattribute_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/personattribute/{flag}",
         description: "u2_misc::person_attribute_edit handler",
@@ -13862,7 +13862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpaging_page_page_size_size_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/personcard/listpaging/page/{page}/size/{size}",
         description: "u2_misc::person_card_listpaging handler",
@@ -13870,7 +13870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_listpagingwithgroup_page_page_size_size_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/personcard/listpagingwithgroup/page/{page}/size/{size}",
         description: "u2_misc::person_card_listpaging_with_group handler",
@@ -13878,7 +13878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_personcard_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/personcard/{flag}",
         description: "u2_misc::person_card_edit handler",
@@ -13886,7 +13886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/role/list/like",
         description: "u2_org::role_list_like handler",
@@ -13894,7 +13894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_like_pinyin_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/role/list/like/pinyin",
         description: "u2_org::role_list_like_pinyin handler",
@@ -13902,7 +13902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_list_pinyininitial_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/role/list/pinyininitial",
         description: "u2_org::role_list_pinyininitial handler",
@@ -13910,7 +13910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_role_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/role/{flag}",
         description: "u2_org::role_edit handler",
@@ -13918,7 +13918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_save_id",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_threemember_save_id_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/threemember/save/{id}",
         description: "u2_person::threemember_save handler",
@@ -13958,7 +13958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unit_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/unit/{flag}",
         description: "u2_org::unit_edit handler",
@@ -13966,7 +13966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitattribute_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/unitattribute/{flag}",
         description: "u2_misc::unit_attribute_edit handler",
@@ -13974,7 +13974,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_list_like",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_list_like_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/unitduty/list/like",
         description: "u2_org::duty_list_like handler",
@@ -13982,7 +13982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_update_member_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/unitduty/update/member",
         description: "u2_org::duty_update_member handler",
@@ -13990,7 +13990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag",
+        tool_name: "legacy_organization_assemble_control_organization_assemble_control_unitduty_flag_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/control/unitduty/{flag}",
         description: "u2_org::duty_edit handler",
@@ -15110,7 +15110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_bind_id",
+        tool_name: "legacy_organization_core_entity_organization_bind_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/bind/{id}",
         description: "bind_delete handler",
@@ -15118,7 +15118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_custom_id",
+        tool_name: "legacy_organization_core_entity_organization_custom_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/custom/{id}",
         description: "custom_delete handler",
@@ -15126,7 +15126,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_definition_id",
+        tool_name: "legacy_organization_core_entity_organization_definition_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/definition/{id}",
         description: "definition_delete handler",
@@ -15134,7 +15134,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_group_id",
+        tool_name: "legacy_organization_core_entity_organization_group_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/group/{id}",
         description: "group_delete handler",
@@ -15142,7 +15142,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_identity_id",
+        tool_name: "legacy_organization_core_entity_organization_identity_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/identity/{id}",
         description: "identity_delete handler",
@@ -15150,7 +15150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_person_id",
+        tool_name: "legacy_organization_core_entity_organization_person_id_delete",
         method: HttpMethod::Delete,
         path: "/organization/person/{id}",
         description: "person_delete handler",
@@ -15254,7 +15254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_bind_id",
+        tool_name: "legacy_organization_core_entity_organization_bind_id_put",
         method: HttpMethod::Put,
         path: "/organization/bind/{id}",
         description: "bind_update handler",
@@ -15262,7 +15262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_custom_id",
+        tool_name: "legacy_organization_core_entity_organization_custom_id_put",
         method: HttpMethod::Put,
         path: "/organization/custom/{id}",
         description: "custom_update handler",
@@ -15270,7 +15270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_definition_id",
+        tool_name: "legacy_organization_core_entity_organization_definition_id_put",
         method: HttpMethod::Put,
         path: "/organization/definition/{id}",
         description: "definition_update handler",
@@ -15278,7 +15278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_group_id",
+        tool_name: "legacy_organization_core_entity_organization_group_id_put",
         method: HttpMethod::Put,
         path: "/organization/group/{id}",
         description: "group_update handler",
@@ -15286,7 +15286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_identity_id",
+        tool_name: "legacy_organization_core_entity_organization_identity_id_put",
         method: HttpMethod::Put,
         path: "/organization/identity/{id}",
         description: "identity_update handler",
@@ -15294,7 +15294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_organization_core_entity_organization_person_id",
+        tool_name: "legacy_organization_core_entity_organization_person_id_put",
         method: HttpMethod::Put,
         path: "/organization/person/{id}",
         description: "person_update handler",
@@ -15326,7 +15326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_custom_name",
+        tool_name: "legacy_personal_organization_assemble_personal_custom_name_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/personal/custom/{name}",
         description: "u2::custom_delete handler",
@@ -15334,7 +15334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_definition_name",
+        tool_name: "legacy_personal_organization_assemble_personal_definition_name_delete",
         method: HttpMethod::Delete,
         path: "/organization/assemble/personal/definition/{name}",
         description: "u2::definition_delete handler",
@@ -15350,7 +15350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_name",
+        tool_name: "legacy_personal_person_custom_name_delete",
         method: HttpMethod::Delete,
         path: "/person/custom/{name}",
         description: "u2::custom_delete handler",
@@ -15358,7 +15358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_definition_name",
+        tool_name: "legacy_personal_person_definition_name_delete",
         method: HttpMethod::Delete,
         path: "/person/definition/{name}",
         description: "u2::definition_delete handler",
@@ -15374,7 +15374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_custom_manager_person_person_name_name",
+        tool_name: "legacy_personal_organization_assemble_personal_custom_manager_person_person_name_name_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/custom/manager/person/{person}/name/{name}",
         description: "u2::custom_manager_get handler",
@@ -15382,7 +15382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_custom_name",
+        tool_name: "legacy_personal_organization_assemble_personal_custom_name_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/custom/{name}",
         description: "u2::custom_get handler",
@@ -15398,7 +15398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_definition_name",
+        tool_name: "legacy_personal_organization_assemble_personal_definition_name_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/definition/{name}",
         description: "u2::definition_get handler",
@@ -15478,7 +15478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_exmail",
+        tool_name: "legacy_personal_organization_assemble_personal_exmail_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/exmail",
         description: "u2::exmail_callback_get handler",
@@ -15526,7 +15526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_person",
+        tool_name: "legacy_personal_organization_assemble_personal_person_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/person",
         description: "get_person handler",
@@ -15614,7 +15614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person",
+        tool_name: "legacy_personal_person_get",
         method: HttpMethod::Get,
         path: "/person",
         description: "get_person handler",
@@ -15622,7 +15622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_manager_person_person_name_name",
+        tool_name: "legacy_personal_person_custom_manager_person_person_name_name_get",
         method: HttpMethod::Get,
         path: "/person/custom/manager/person/{person}/name/{name}",
         description: "u2::custom_manager_get handler",
@@ -15630,7 +15630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_name",
+        tool_name: "legacy_personal_person_custom_name_get",
         method: HttpMethod::Get,
         path: "/person/custom/{name}",
         description: "u2::custom_get handler",
@@ -15646,7 +15646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_definition_name",
+        tool_name: "legacy_personal_person_definition_name_get",
         method: HttpMethod::Get,
         path: "/person/definition/{name}",
         description: "u2::definition_get handler",
@@ -15726,7 +15726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_exmail",
+        tool_name: "legacy_personal_person_exmail_get",
         method: HttpMethod::Get,
         path: "/person/exmail",
         description: "u2::exmail_callback_get handler",
@@ -15926,7 +15926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_exmail",
+        tool_name: "legacy_personal_organization_assemble_personal_exmail_post",
         method: HttpMethod::Post,
         path: "/organization/assemble/personal/exmail",
         description: "u2::exmail_callback_post handler",
@@ -16014,7 +16014,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_name",
+        tool_name: "legacy_personal_person_custom_name_post",
         method: HttpMethod::Post,
         path: "/person/custom/{name}",
         description: "u2::custom_edit handler",
@@ -16022,7 +16022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_definition_name",
+        tool_name: "legacy_personal_person_definition_name_post",
         method: HttpMethod::Post,
         path: "/person/definition/{name}",
         description: "u2::definition_edit handler",
@@ -16078,7 +16078,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_exmail",
+        tool_name: "legacy_personal_person_exmail_post",
         method: HttpMethod::Post,
         path: "/person/exmail",
         description: "u2::exmail_callback_post handler",
@@ -16182,7 +16182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["password"],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_custom_manager_person_person_name_name",
+        tool_name: "legacy_personal_organization_assemble_personal_custom_manager_person_person_name_name_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/custom/manager/person/{person}/name/{name}",
         description: "u2::custom_manager_edit handler",
@@ -16190,7 +16190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_custom_name",
+        tool_name: "legacy_personal_organization_assemble_personal_custom_name_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/custom/{name}",
         description: "u2::custom_edit handler",
@@ -16198,7 +16198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_definition_name",
+        tool_name: "legacy_personal_organization_assemble_personal_definition_name_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/definition/{name}",
         description: "u2::definition_edit handler",
@@ -16214,7 +16214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["password"],
     },
     RouteDef {
-        tool_name: "legacy_personal_organization_assemble_personal_person",
+        tool_name: "legacy_personal_organization_assemble_personal_person_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/person",
         description: "edit_person handler",
@@ -16238,7 +16238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person",
+        tool_name: "legacy_personal_person_put",
         method: HttpMethod::Put,
         path: "/person",
         description: "edit_person handler",
@@ -16246,7 +16246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_manager_person_person_name_name",
+        tool_name: "legacy_personal_person_custom_manager_person_person_name_name_put",
         method: HttpMethod::Put,
         path: "/person/custom/manager/person/{person}/name/{name}",
         description: "u2::custom_manager_edit handler",
@@ -16254,7 +16254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_custom_name",
+        tool_name: "legacy_personal_person_custom_name_put",
         method: HttpMethod::Put,
         path: "/person/custom/{name}",
         description: "u2::custom_edit handler",
@@ -16262,7 +16262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_personal_person_definition_name",
+        tool_name: "legacy_personal_person_definition_name_put",
         method: HttpMethod::Put,
         path: "/person/definition/{name}",
         description: "u2::definition_edit handler",
@@ -16286,7 +16286,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_personal_face_delete_id",
+        tool_name: "legacy_personal_extend_personal_face_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/personal/face/delete/{id}",
         description: "personal::face_delete handler",
@@ -16302,7 +16302,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_organization_assemble_personal_person_icon",
+        tool_name: "legacy_personal_extend_organization_assemble_personal_person_icon_get",
         method: HttpMethod::Get,
         path: "/organization/assemble/personal/person/icon",
         description: "avatar::get_current_icon handler",
@@ -16310,7 +16310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_person_icon",
+        tool_name: "legacy_personal_extend_person_icon_get",
         method: HttpMethod::Get,
         path: "/person/icon",
         description: "avatar::get_current_icon handler",
@@ -16358,7 +16358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_personal_face_delete_id",
+        tool_name: "legacy_personal_extend_personal_face_delete_id_post",
         method: HttpMethod::Post,
         path: "/personal/face/delete/{id}",
         description: "personal::face_delete handler",
@@ -16366,7 +16366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_personal_face_save_id",
+        tool_name: "legacy_personal_extend_personal_face_save_id_post",
         method: HttpMethod::Post,
         path: "/personal/face/save/{id}",
         description: "personal::face_save handler",
@@ -16374,7 +16374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_organization_assemble_personal_person_icon",
+        tool_name: "legacy_personal_extend_organization_assemble_personal_person_icon_put",
         method: HttpMethod::Put,
         path: "/organization/assemble/personal/person/icon",
         description: "avatar::upload handler",
@@ -16382,7 +16382,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_person_icon",
+        tool_name: "legacy_personal_extend_person_icon_put",
         method: HttpMethod::Put,
         path: "/person/icon",
         description: "avatar::upload handler",
@@ -16390,7 +16390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_personal_extend_personal_face_save_id",
+        tool_name: "legacy_personal_extend_personal_face_save_id_put",
         method: HttpMethod::Put,
         path: "/personal/face/save/{id}",
         description: "personal::face_save handler",
@@ -16510,7 +16510,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_flag_onlyremovenotcompleted",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_flag_onlyremovenotcompleted_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/application/{flag}/{onlyRemoveNotCompleted}",
         description: "application_flag_onlyRemoveNotCompleted handler",
@@ -16518,7 +16518,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
@@ -16526,7 +16526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data handler",
@@ -16534,7 +16534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data handler",
@@ -16542,7 +16542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data handler",
@@ -16558,7 +16558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data handler",
@@ -16566,7 +16566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data handler",
@@ -16574,7 +16574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data handler",
@@ -16582,7 +16582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data handler",
@@ -16598,7 +16598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_work_workid_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/attachment/{id}/work/{workId}",
         description: "attachment_u2_delete_by_work handler",
@@ -16606,7 +16606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_workcompleted_workcompletedid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_workcompleted_workcompletedid_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/attachment/{id}/workcompleted/{workCompletedId}",
         description: "attachment_u2b_delete_by_workcompleted handler",
@@ -16614,7 +16614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}",
         description: "data_work_id handler",
@@ -16622,7 +16622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}",
         description: "data_work_id_path0_mockdeletetoget handler",
@@ -16630,7 +16630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
         description: "data_work_id_path0_path1_mockdeletetoget handler",
@@ -16638,7 +16638,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
         description: "data_work_id_path0_path1_path2_mockdeletetoget handler",
@@ -16646,7 +16646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_work_id_path0_path1_path2_path3_mockdeletetoget handler",
@@ -16654,7 +16654,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_work_id_path0_path1_path2_path3_path4_mockdeletetoget handler",
@@ -16662,7 +16662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget handler",
@@ -16670,7 +16670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeletetoget handler",
@@ -16678,7 +16678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockdeletetoget handler",
@@ -16686,7 +16686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/draft/{id}",
         description: "draft_id_delete handler",
@@ -16694,7 +16694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_process_flag_onlyremovenotcompleted",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_process_flag_onlyremovenotcompleted_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/process/{flag}/{onlyRemoveNotCompleted}",
         description: "process_flag_onlyRemoveNotCompleted handler",
@@ -16718,7 +16718,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_record_id_manage",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_record_id_manage_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/record/{id}/manage",
         description: "record_id_manage handler",
@@ -16734,7 +16734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/serialnumber/{id}",
         description: "serialnumber_id handler",
@@ -16742,7 +16742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/sign/task/{taskId}",
         description: "sign_task_taskId handler",
@@ -16750,7 +16750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/sign/{id}",
         description: "sign_id handler",
@@ -16758,7 +16758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_snap_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_snap_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/snap/{id}",
         description: "snap_u2_delete handler",
@@ -16782,7 +16782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/work/{id}",
         description: "work_id handler",
@@ -16790,7 +16790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_relative_manage",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_relative_manage_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/work/{id}/relative/manage",
         description: "work_id_relative_manage handler",
@@ -16830,7 +16830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/read/count/{credential}",
         description: "anonymous_read_count_credential handler",
@@ -16838,7 +16838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_read_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/read/{count}/{credential}",
         description: "crate::anonymous_read_count_credential_p2 handler",
@@ -16846,7 +16846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/task/count/{credential}",
         description: "anonymous_task_count_credential handler",
@@ -16854,7 +16854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_anonymous_task_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/anonymous/task/{count}/{credential}",
         description: "crate::anonymous_task_count_credential_p2 handler",
@@ -16894,7 +16894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/application/list/complex/manage/person",
         description: "closure handler",
@@ -16902,7 +16902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_list_complex_manage_person_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/application/list/complex/manage/{person}",
         description: "application_list_complex_manage_person handler",
@@ -16966,7 +16966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_flag_onlyremovenotcompleted",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_application_flag_onlyremovenotcompleted_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/application/{flag}/{onlyRemoveNotCompleted}",
         description: "application_flag_onlyRemoveNotCompleted handler",
@@ -17014,7 +17014,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
@@ -17030,7 +17030,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data handler",
@@ -17046,7 +17046,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data handler",
@@ -17062,7 +17062,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data handler",
@@ -17070,7 +17070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data handler",
@@ -17086,7 +17086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data handler",
@@ -17102,7 +17102,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data handler",
@@ -17118,7 +17118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data handler",
@@ -17374,7 +17374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_work_workid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/attachment/{id}/work/{workId}",
         description: "attachment_u2_get_by_work handler",
@@ -17414,7 +17414,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_workcompleted_workcompletedid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_id_workcompleted_workcompletedid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/attachment/{id}/workcompleted/{workCompletedId}",
         description: "attachment_u2_get_by_workcompleted handler",
@@ -17534,7 +17534,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}",
         description: "data_job_job handler",
@@ -17542,7 +17542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}",
         description: "data_job_job_path0 handler",
@@ -17550,7 +17550,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}",
         description: "data_job_job_path0_path1 handler",
@@ -17558,7 +17558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}",
         description: "data_job_job_path0_path1_path2 handler",
@@ -17566,7 +17566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}",
         description: "data_job_job_path0_path1_path2_path3 handler",
@@ -17574,7 +17574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_job_job_path0_path1_path2_path3_path4 handler",
@@ -17582,7 +17582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5 handler",
@@ -17590,7 +17590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5_path6 handler",
@@ -17598,7 +17598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7 handler",
@@ -17614,7 +17614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}",
         description: "data_work_id handler",
@@ -17630,7 +17630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}",
         description: "data_work_id_path0 handler",
@@ -17646,7 +17646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
         description: "data_work_id_path0_path1 handler",
@@ -17662,7 +17662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
         description: "data_work_id_path0_path1_path2 handler",
@@ -17678,7 +17678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_work_id_path0_path1_path2_path3 handler",
@@ -17694,7 +17694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_work_id_path0_path1_path2_path3_path4 handler",
@@ -17710,7 +17710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5 handler",
@@ -17726,7 +17726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6 handler",
@@ -17742,7 +17742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7 handler",
@@ -17782,7 +17782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}",
         description: "data_workcompleted_id handler",
@@ -17806,7 +17806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}",
         description: "data_workcompleted_id_path0 handler",
@@ -17814,7 +17814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}",
         description: "data_workcompleted_id_path0_path1 handler",
@@ -17822,7 +17822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}",
         description: "data_workcompleted_id_path0_path1_path2 handler",
@@ -17830,7 +17830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_workcompleted_id_path0_path1_path2_path3 handler",
@@ -17838,7 +17838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4 handler",
@@ -17846,7 +17846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5 handler",
@@ -17854,7 +17854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6 handler",
@@ -17862,7 +17862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7 handler",
@@ -17918,7 +17918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/documentversion/list/workorworkcompleted/{workOrWorkCompleted}/category/{category}",
         description: "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category handler",
@@ -17926,7 +17926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_documentversion_list_workorworkcompleted_workorworkcompleted_category_category_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/documentversion/list/workorworkcompleted/{workOrWorkCompleted}/{category}/{category}",
         description: "crate::documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3 handler",
@@ -17942,7 +17942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/draft/list/my/paging/{page}/{size}/{size}",
         description: "crate::draft_list_my_paging_page_size_size_p3 handler",
@@ -17982,7 +17982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/draft/mockputtopost",
         description: "draft_mockputtopost handler",
@@ -17990,7 +17990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_process_processflag_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/draft/process/{processFlag}",
         description: "draft_process_processFlag handler",
@@ -17998,7 +17998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/draft/{id}",
         description: "draft_id handler",
@@ -18198,7 +18198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_handover_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_handover_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/handover/list/paging/{page}/{size}/{size}",
         description: "crate::handover_list_paging_page_size_size_p3 handler",
@@ -18254,7 +18254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/keylock/lock/mockputtopost",
         description: "keylock_lock_mockputtopost handler",
@@ -18406,7 +18406,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_process_flag_onlyremovenotcompleted",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_process_flag_onlyremovenotcompleted_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/process/{flag}/{onlyRemoveNotCompleted}",
         description: "process_flag_onlyRemoveNotCompleted handler",
@@ -18422,7 +18422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/count/{credential}",
         description: "read_count_credential handler",
@@ -18486,7 +18486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_filter_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/list/my/filter/{page}/{size}/{size}",
         description: "crate::read_list_my_filter_page_size_size_p3 handler",
@@ -18494,7 +18494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/list/my/paging/{page}/size/{size}",
         description: "read_list_my_paging_page_size_size handler",
@@ -18502,7 +18502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/list/my/paging/{page}/{size}/{size}",
         description: "crate::read_list_my_paging_page_size_size_p3 handler",
@@ -18670,7 +18670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/v2/list/paging/{page}/{size}/{size}",
         description: "crate::read_v2_list_paging_page_size_size_p3 handler",
@@ -18686,7 +18686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_work_workid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/work/{workId}",
         description: "read_work_workId handler",
@@ -18694,7 +18694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_workcompleted_workcompletedid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_workcompleted_workcompletedid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/workcompleted/{workCompletedId}",
         description: "read_workcompleted_workCompletedId handler",
@@ -18702,7 +18702,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/{count}/{credential}",
         description: "crate::read_count_credential_p2 handler",
@@ -18710,7 +18710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/read/{id}",
         description: "read_id handler",
@@ -18734,7 +18734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/count/{credential}",
         description: "readcompleted_count_credential handler",
@@ -18798,7 +18798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_filter_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/list/my/filter/{page}/{size}/{size}",
         description: "crate::readcompleted_list_my_filter_page_size_size_p3 handler",
@@ -18806,7 +18806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/list/my/paging/{page}/size/{size}",
         description: "readcompleted_list_my_paging_page_size_size handler",
@@ -18814,7 +18814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/list/my/paging/{page}/{size}/{size}",
         description: "crate::readcompleted_list_my_paging_page_size_size_p3 handler",
@@ -18966,7 +18966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/v2/list/paging/{page}/{size}/{size}",
         description: "crate::readcompleted_v2_list_paging_page_size_size_p3 handler",
@@ -18982,7 +18982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/readcompleted/{count}/{credential}",
         description: "crate::readcompleted_count_credential_p2 handler",
@@ -19110,7 +19110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_filter_attribute",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_filter_attribute_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/review/filter/attribute",
         description: "review_filter_attribute handler",
@@ -19166,7 +19166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/review/v2/list/paging/{page}/{size}/{size}",
         description: "crate::review_v2_list_paging_page_size_size_p3 handler",
@@ -19206,7 +19206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_route_list_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_route_list_mockputtopost_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/route/list/mockputtopost",
         description: "route_list_mockputtopost handler",
@@ -19278,7 +19278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/serialnumber/list/paging/{page}/{size}/{size}",
         description: "crate::serialnumber_list_paging_page_size_size_p3 handler",
@@ -19294,7 +19294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/serialnumber/{id}",
         description: "serialnumber_id handler",
@@ -19326,7 +19326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/sign/task/{taskId}",
         description: "sign_task_taskId handler",
@@ -19342,7 +19342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/sign/{id}",
         description: "sign_id handler",
@@ -19470,7 +19470,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_snap_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_snap_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/snap/{id}",
         description: "snap_u2_get handler",
@@ -19502,7 +19502,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/count/{credential}",
         description: "task_count_credential handler",
@@ -19574,7 +19574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_filter_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/list/my/filter/{page}/{size}/{size}",
         description: "crate::task_list_my_filter_page_size_size_p3 handler",
@@ -19582,7 +19582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}",
         description: "task_list_my_paging_page_size_size handler",
@@ -19590,7 +19590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/list/my/paging/{page}/{size}/{size}",
         description: "crate::task_list_my_paging_page_size_size_p3 handler",
@@ -19806,7 +19806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/v2/list/paging/{page}/{size}/{size}",
         description: "crate::task_v2_list_paging_page_size_size_p3 handler",
@@ -19870,7 +19870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/{count}/{credential}",
         description: "crate::task_count_credential_p2 handler",
@@ -19878,7 +19878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/{id}",
         description: "task_id handler",
@@ -19918,7 +19918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/count/{credential}",
         description: "taskcompleted_count_credential handler",
@@ -19982,7 +19982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_filter_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/list/my/filter/{page}/{size}/{size}",
         description: "crate::taskcompleted_list_my_filter_page_size_size_p3 handler",
@@ -19990,7 +19990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/size/{size}",
         description: "taskcompleted_list_my_paging_page_size_size handler",
@@ -19998,7 +19998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/list/my/paging/{page}/{size}/{size}",
         description: "crate::taskcompleted_list_my_paging_page_size_size_p3 handler",
@@ -20166,7 +20166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/v2/list/paging/{page}/{size}/{size}",
         description: "crate::taskcompleted_v2_list_paging_page_size_size_p3 handler",
@@ -20182,7 +20182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/taskcompleted/{count}/{credential}",
         description: "crate::taskcompleted_count_credential_p2 handler",
@@ -20278,7 +20278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/count/{credential}",
         description: "work_count_credential handler",
@@ -20366,7 +20366,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/list/my/paging/{page}/{size}/{size}",
         description: "crate::work_list_my_paging_page_size_size_p3 handler",
@@ -20574,7 +20574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_process_processflag_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/process/{processFlag}",
         description: "work_process_processFlag handler",
@@ -20630,7 +20630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_paging_page_size_size_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/v2/list/paging/{page}/{size}/{size}",
         description: "crate::work_v2_list_paging_page_size_size_p3 handler",
@@ -20774,7 +20774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_count_credential_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/{count}/{credential}",
         description: "crate::work_count_credential_p2 handler",
@@ -20782,7 +20782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/{id}",
         description: "work_id handler",
@@ -20798,7 +20798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_close_check",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_close_check_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/{id}/close/check",
         description: "work_id_close_check handler",
@@ -20838,7 +20838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_relative_manage",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_relative_manage_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/work/{id}/relative/manage",
         description: "work_id_relative_manage handler",
@@ -21054,7 +21054,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_workcompleted_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_workcompleted_process_processflag_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/workcompleted/process/{processFlag}",
         description: "workcompleted_process_processFlag handler",
@@ -21110,7 +21110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_worklog_list_add_split_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_worklog_list_add_split_work_workid_get",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/worklog/list/add/split/work/{workId}",
         description: "worklog_list_add_split_work_workId handler",
@@ -21150,7 +21150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
@@ -21166,7 +21166,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data handler",
@@ -21182,7 +21182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data handler",
@@ -21198,7 +21198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data handler",
@@ -21214,7 +21214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data handler",
@@ -21230,7 +21230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data handler",
@@ -21246,7 +21246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data handler",
@@ -21262,7 +21262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data handler",
@@ -21390,7 +21390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_update_id_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_update_id_work_workid_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/attachment/update/{id}/work/{workId}",
         description: "attachment_u2b_update_post handler",
@@ -21598,7 +21598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}",
         description: "data_work_id handler",
@@ -21614,7 +21614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}",
         description: "data_work_id_path0_mockputtopost handler",
@@ -21630,7 +21630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
         description: "data_work_id_path0_path1_mockputtopost handler",
@@ -21638,7 +21638,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost",
         description: "data_work_id_path0_path1_mockputtopost handler",
@@ -21646,7 +21646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
         description: "data_work_id_path0_path1_path2_mockputtopost handler",
@@ -21662,7 +21662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_work_id_path0_path1_path2_path3_mockputtopost handler",
@@ -21678,7 +21678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_work_id_path0_path1_path2_path3_path4_mockputtopost handler",
@@ -21694,7 +21694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost handler",
@@ -21710,7 +21710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost handler",
@@ -21726,7 +21726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost handler",
@@ -21830,7 +21830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_list_my_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}",
         description: "draft_list_my_paging_page_size_size handler",
@@ -21846,7 +21846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/draft/mockputtopost",
         description: "draft_u2_save_mockputtopost handler",
@@ -21854,7 +21854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_process_processflag_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/draft/process/{processFlag}",
         description: "draft_process_processFlag handler",
@@ -21878,7 +21878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_handover_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_handover_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/handover/list/paging/{page}/size/{size}",
         description: "handover_list_paging_page_size_size handler",
@@ -21902,7 +21902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_keylock_lock_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/keylock/lock/mockputtopost",
         description: "keylock_u2_lock_mockputtopost handler",
@@ -21990,7 +21990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_list_my_filter_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/list/my/filter/{page}/size/{size}",
         description: "read_list_my_filter_page_size_size handler",
@@ -22110,7 +22110,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/v2/list/create/paging/{page}/size/{size}",
         description: "read_v2_list_create_paging_page_size_size handler",
@@ -22118,7 +22118,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::read_v2_list_create_paging_page_size_size_p3 handler",
@@ -22150,7 +22150,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/v2/list/paging/{page}/size/{size}",
         description: "read_v2_list_paging_page_size_size handler",
@@ -22174,7 +22174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_work_workid_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/work/{workId}",
         description: "read_work_workId handler",
@@ -22182,7 +22182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_workcompleted_workcompletedid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_workcompleted_workcompletedid_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/read/workcompleted/{workCompletedId}",
         description: "read_workcompleted_workCompletedId handler",
@@ -22246,7 +22246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_list_my_filter_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/readcompleted/list/my/filter/{page}/size/{size}",
         description: "readcompleted_list_my_filter_page_size_size handler",
@@ -22318,7 +22318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/readcompleted/v2/list/create/paging/{page}/size/{size}",
         description: "readcompleted_v2_list_create_paging_page_size_size handler",
@@ -22326,7 +22326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/readcompleted/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::readcompleted_v2_list_create_paging_page_size_size_p3 handler",
@@ -22358,7 +22358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_readcompleted_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/readcompleted/v2/list/paging/{page}/size/{size}",
         description: "readcompleted_v2_list_paging_page_size_size handler",
@@ -22454,7 +22454,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_filter_attribute",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_filter_attribute_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/review/filter/attribute",
         description: "review_u2_filter_attribute_post handler",
@@ -22486,7 +22486,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/review/v2/list/create/paging/{page}/size/{size}",
         description: "review_v2_list_create_paging_page_size_size handler",
@@ -22494,7 +22494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/review/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::review_v2_list_create_paging_page_size_size_p3 handler",
@@ -22526,7 +22526,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_review_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/review/v2/list/paging/{page}/size/{size}",
         description: "review_v2_list_paging_page_size_size handler",
@@ -22566,7 +22566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_route_list_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_route_list_mockputtopost_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/route/list/mockputtopost",
         description: "route_u2_list_by_ids handler",
@@ -22606,7 +22606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["name"],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/serialnumber/list/paging/{page}/size/{size}",
         description: "serialnumber_list_paging_page_size_size handler",
@@ -22750,7 +22750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_list_my_filter_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/task/list/my/filter/{page}/size/{size}",
         description: "task_list_my_filter_page_size_size handler",
@@ -22902,7 +22902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/task/v2/list/create/paging/{page}/size/{size}",
         description: "task_v2_list_create_paging_page_size_size handler",
@@ -22910,7 +22910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/task/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::task_v2_list_create_paging_page_size_size_p3 handler",
@@ -22942,7 +22942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/task/v2/list/paging/{page}/size/{size}",
         description: "task_v2_list_paging_page_size_size handler",
@@ -23094,7 +23094,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_filter_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_list_my_filter_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/taskcompleted/list/my/filter/{page}/size/{size}",
         description: "taskcompleted_list_my_filter_page_size_size handler",
@@ -23182,7 +23182,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/{page}/size/{size}",
         description: "taskcompleted_v2_list_create_paging_page_size_size handler",
@@ -23190,7 +23190,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_create_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/taskcompleted/v2/list/create/paging/{page}/{size}/{size}",
         description: "crate::taskcompleted_v2_list_create_paging_page_size_size_p3 handler",
@@ -23222,7 +23222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/taskcompleted/v2/list/paging/{page}/size/{size}",
         description: "taskcompleted_v2_list_paging_page_size_size handler",
@@ -23270,7 +23270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_list_my_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_list_my_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}",
         description: "work_list_my_paging_page_size_size handler",
@@ -23342,7 +23342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_process_processflag_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/work/process/{processFlag}",
         description: "work_process_processFlag handler",
@@ -23414,7 +23414,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_paging_page_size_size",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_v2_list_paging_page_size_size_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/work/v2/list/paging/{page}/size/{size}",
         description: "work_v2_list_paging_page_size_size handler",
@@ -23494,7 +23494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_close_check",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_id_close_check_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/work/{id}/close/check",
         description: "work_id_close_check handler",
@@ -23574,7 +23574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_workcompleted_process_processflag",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_workcompleted_process_processflag_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/workcompleted/process/{processFlag}",
         description: "workcompleted_process_processFlag handler",
@@ -23598,7 +23598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_worklog_list_add_split_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_worklog_list_add_split_work_workid_post",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/worklog/list/add/split/work/{workId}",
         description: "worklog_list_add_split_work_workId handler",
@@ -23606,7 +23606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
@@ -23614,7 +23614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data handler",
@@ -23622,7 +23622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data handler",
@@ -23630,7 +23630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data handler",
@@ -23638,7 +23638,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data handler",
@@ -23646,7 +23646,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data handler",
@@ -23654,7 +23654,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data handler",
@@ -23662,7 +23662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_path4_path5_path6_path7_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data handler",
@@ -23694,7 +23694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_update_id_work_workid",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_update_id_work_workid_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/attachment/update/{id}/work/{workId}",
         description: "attachment_u2b_update_by_work handler",
@@ -23710,7 +23710,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}",
         description: "data_job_job handler",
@@ -23718,7 +23718,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}",
         description: "data_job_job_path0 handler",
@@ -23726,7 +23726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}",
         description: "data_job_job_path0_path1 handler",
@@ -23734,7 +23734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}",
         description: "data_job_job_path0_path1_path2 handler",
@@ -23742,7 +23742,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}",
         description: "data_job_job_path0_path1_path2_path3 handler",
@@ -23750,7 +23750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_job_job_path0_path1_path2_path3_path4 handler",
@@ -23758,7 +23758,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5 handler",
@@ -23766,7 +23766,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5_path6 handler",
@@ -23774,7 +23774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7 handler",
@@ -23782,7 +23782,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}",
         description: "data_work_id handler",
@@ -23790,7 +23790,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}",
         description: "data_work_id_path0_mockputtopost handler",
@@ -23798,7 +23798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}",
         description: "data_work_id_path0_path1_mockputtopost handler",
@@ -23806,7 +23806,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_mockputtopost",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_mockputtopost_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost",
         description: "data_work_id_path0_path1_mockputtopost handler",
@@ -23814,7 +23814,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}",
         description: "data_work_id_path0_path1_path2_mockputtopost handler",
@@ -23822,7 +23822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_work_id_path0_path1_path2_path3_mockputtopost handler",
@@ -23830,7 +23830,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_work_id_path0_path1_path2_path3_path4_mockputtopost handler",
@@ -23838,7 +23838,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost handler",
@@ -23846,7 +23846,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost handler",
@@ -23854,7 +23854,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost handler",
@@ -23862,7 +23862,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}",
         description: "data_workcompleted_id handler",
@@ -23870,7 +23870,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}",
         description: "data_workcompleted_id_path0_mockputtopost handler",
@@ -23878,7 +23878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}",
         description: "data_workcompleted_id_path0_path1_mockputtopost handler",
@@ -23886,7 +23886,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}",
         description: "data_workcompleted_id_path0_path1_path2_mockputtopost handler",
@@ -23894,7 +23894,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}",
         description: "data_workcompleted_id_path0_path1_path2_path3_mockputtopost handler",
@@ -23902,7 +23902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost handler",
@@ -23910,7 +23910,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost handler",
@@ -23918,7 +23918,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost handler",
@@ -23926,7 +23926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost handler",
@@ -23950,7 +23950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/read/{id}",
         description: "read_id handler",
@@ -23982,7 +23982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_record_id_manage",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_record_id_manage_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/record/{id}/manage",
         description: "record_id_manage handler",
@@ -23998,7 +23998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_serialnumber_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/serialnumber/{id}",
         description: "serialnumber_id handler",
@@ -24022,7 +24022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/task/{id}",
         description: "task_id handler",
@@ -24206,7 +24206,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/data",
         description: "u2::dict_del_1 handler",
@@ -24214,7 +24214,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/data",
         description: "u2::dict_del_2 handler",
@@ -24222,7 +24222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/data",
         description: "u2::dict_del_3 handler",
@@ -24230,7 +24230,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/data",
         description: "u2::dict_del_4 handler",
@@ -24238,7 +24238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/data",
         description: "u2::dict_del_5 handler",
@@ -24246,7 +24246,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/data",
         description: "u2::dict_del_6 handler",
@@ -24254,7 +24254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/data",
         description: "u2::dict_del_7 handler",
@@ -24262,7 +24262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/{p7}/data",
         description: "u2::dict_del_8 handler",
@@ -24270,7 +24270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/attachment/{id}",
         description: "u2::att_delete_id handler",
@@ -24278,7 +24278,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_work_workid",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_work_workid_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/attachment/{id}/work/{workId}",
         description: "u2::att_delete_with_work handler",
@@ -24294,7 +24294,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_job_job_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/job/{job}",
         description: "u2::job_delete handler",
@@ -24310,7 +24310,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_readcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_readcompleted_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/readcompleted/{id}",
         description: "u2::readcompleted_delete handler",
@@ -24318,7 +24318,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/record/{id}",
         description: "u2::record_delete handler",
@@ -24326,7 +24326,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_review_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_review_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/review/{id}",
         description: "u2::review_delete handler",
@@ -24334,7 +24334,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_snap_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_snap_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/snap/{id}",
         description: "u2::snap_delete handler",
@@ -24342,7 +24342,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/task/{id}",
         description: "u2::task_delete handler",
@@ -24350,7 +24350,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_taskcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_taskcompleted_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/taskcompleted/{id}",
         description: "u2::taskcompleted_delete handler",
@@ -24358,7 +24358,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/work/{id}",
         description: "u2::work_delete handler",
@@ -24374,7 +24374,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/applicationdict/{id}",
         description: "crate::applicationdict_id handler",
@@ -24390,7 +24390,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/attachment/{id}",
         description: "crate::attachment_id handler",
@@ -24398,7 +24398,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_work_workid",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_work_workid_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/attachment/{id}/{work}/{workId}",
         description: "crate::attachment_id_work_workId handler",
@@ -24422,7 +24422,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_workcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_workcompleted_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/data/workcompleted/{id}",
         description: "crate::data_workcompleted_id handler",
@@ -24430,7 +24430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_job_job_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/data/{job}/{job}",
         description: "crate::data_job_job handler",
@@ -24438,7 +24438,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_documentversion_work_work",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_documentversion_work_work_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/documentversion/{work}/{work}",
         description: "crate::documentversion_work_work handler",
@@ -24542,7 +24542,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_readcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_readcompleted_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/readcompleted/{id}",
         description: "crate::readcompleted_id handler",
@@ -24558,7 +24558,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/record/{id}",
         description: "crate::record_id handler",
@@ -24566,7 +24566,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_job_job_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/record/{job}/{job}",
         description: "crate::record_job_job handler",
@@ -24574,7 +24574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_review_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_review_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/review/{id}",
         description: "crate::review_id handler",
@@ -24670,7 +24670,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_snap_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_snap_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/snap/{id}",
         description: "crate::snap_id handler",
@@ -24726,7 +24726,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_v2_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_v2_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/task/v2/{id}",
         description: "crate::task_v2_id handler",
@@ -24750,7 +24750,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/task/{id}",
         description: "crate::task_id handler",
@@ -24798,7 +24798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_taskcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_taskcompleted_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/taskcompleted/{id}",
         description: "crate::taskcompleted_id handler",
@@ -24878,7 +24878,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/work/{id}",
         description: "u2::work_get handler",
@@ -24902,7 +24902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_workcompleted_process_processflag",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_workcompleted_process_processflag_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/workcompleted/process/{processFlag}",
         description: "crate::workcompleted_process_processFlag handler",
@@ -24926,7 +24926,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_job_job_get",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/{job}/{job}",
         description: "crate::job_job handler",
@@ -24942,7 +24942,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &["token"],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/data",
         description: "u2::dict_set_1 handler",
@@ -24950,7 +24950,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/data",
         description: "u2::dict_set_2 handler",
@@ -24958,7 +24958,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/data",
         description: "u2::dict_set_3 handler",
@@ -24966,7 +24966,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/data",
         description: "u2::dict_set_4 handler",
@@ -24974,7 +24974,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/data",
         description: "u2::dict_set_5 handler",
@@ -24982,7 +24982,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/data",
         description: "u2::dict_set_6 handler",
@@ -24990,7 +24990,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/data",
         description: "u2::dict_set_7 handler",
@@ -24998,7 +24998,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/{p7}/data",
         description: "u2::dict_set_8 handler",
@@ -25006,7 +25006,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/attachment/copy/work/{workId}",
         description: "u2::att_copy_to_work handler",
@@ -25022,7 +25022,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_copy_work_workid_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/attachment/copy/{work}/{workId}",
         description: "crate::attachment_copy_work_workId handler",
@@ -25070,7 +25070,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/data/work/{id}",
         description: "u2::data_work_create handler",
@@ -25086,7 +25086,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_path",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_path_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/data/work/{id}/{path}",
         description: "u2::data_work_create_path handler",
@@ -25102,7 +25102,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_documentversion_work_work",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_documentversion_work_work_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/documentversion/work/{work}",
         description: "u2::documentversion_create handler",
@@ -25174,7 +25174,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_job_job_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/record/job/{job}",
         description: "u2::record_create_with_job handler",
@@ -25478,7 +25478,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_processing",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_processing_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/work/{id}/processing",
         description: "crate::work_id_processing handler",
@@ -25494,7 +25494,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_workcompleted_process_processflag",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_workcompleted_process_processflag_post",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/workcompleted/process/{processFlag}",
         description: "u2::wc_process_flag handler",
@@ -25574,7 +25574,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}",
         description: "u2::dict_edit handler",
@@ -25582,7 +25582,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/data",
         description: "u2::dict_set_1 handler",
@@ -25590,7 +25590,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/data",
         description: "u2::dict_set_2 handler",
@@ -25598,7 +25598,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/data",
         description: "u2::dict_set_3 handler",
@@ -25606,7 +25606,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/data",
         description: "u2::dict_set_4 handler",
@@ -25614,7 +25614,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/data",
         description: "u2::dict_set_5 handler",
@@ -25622,7 +25622,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/data",
         description: "u2::dict_set_6 handler",
@@ -25630,7 +25630,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/data",
         description: "u2::dict_set_7 handler",
@@ -25638,7 +25638,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_applicationdict_id_p0_p1_p2_p3_p4_p5_p6_p7_data_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/applicationdict/{id}/{p0}/{p1}/{p2}/{p3}/{p4}/{p5}/{p6}/{p7}/data",
         description: "u2::dict_set_8 handler",
@@ -25654,7 +25654,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/attachment/{id}",
         description: "u2::att_edit_id handler",
@@ -25662,7 +25662,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_job_job",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_job_job_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/data/job/{job}",
         description: "u2::data_job_put handler",
@@ -25678,7 +25678,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/data/work/{id}",
         description: "u2::data_work_update handler",
@@ -25686,7 +25686,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_path",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_work_id_path_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/data/work/{id}/{path}",
         description: "u2::data_work_update_path handler",
@@ -25694,7 +25694,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_workcompleted_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_workcompleted_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/data/workcompleted/{id}",
         description: "u2::data_wc_update handler",
@@ -25718,7 +25718,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_record_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/record/{id}",
         description: "u2::record_edit handler",
@@ -25734,7 +25734,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_v2_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_task_v2_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/task/v2/{id}",
         description: "crate::task_v2_id handler",
@@ -25798,7 +25798,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/work/{id}",
         description: "u2::work_edit handler",
@@ -25822,7 +25822,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_processing",
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_work_id_processing_put",
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/work/{id}/processing",
         description: "crate::work_id_processing handler",
@@ -26198,7 +26198,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_search_ftsearch_delete_id",
+        tool_name: "legacy_search_ftsearch_delete_id_delete",
         method: HttpMethod::Delete,
         path: "/ftsearch/delete/{id}",
         description: "ftsearch_delete handler",
@@ -26254,7 +26254,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_search_ftsearch_delete_id",
+        tool_name: "legacy_search_ftsearch_delete_id_post",
         method: HttpMethod::Post,
         path: "/ftsearch/delete/{id}",
         description: "ftsearch_delete handler",
@@ -26262,7 +26262,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_search_ftsearch_save_id",
+        tool_name: "legacy_search_ftsearch_save_id_post",
         method: HttpMethod::Post,
         path: "/ftsearch/save/{id}",
         description: "ftsearch_save handler",
@@ -26270,7 +26270,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_search_ftsearch_save_id",
+        tool_name: "legacy_search_ftsearch_save_id_put",
         method: HttpMethod::Put,
         path: "/ftsearch/save/{id}",
         description: "ftsearch_save handler",

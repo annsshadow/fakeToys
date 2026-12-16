@@ -162,7 +162,7 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
     ),
     ("authentication_who", "GET", "/authentication/who", "auth"),
     (
-        "legacy_auth_authentication",
+        "legacy_auth_authentication_post",
         "POST",
         "/authentication",
         "auth",
@@ -195,12 +195,12 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "identity",
     ),
     (
-        "legacy_empower_person_empower_id",
+        "legacy_empower_person_empower_id_put",
         "PUT",
         "/person/empower/{id}",
         "identity",
     ),
-    ("legacy_personal_person", "PUT", "/person", "identity"),
+    ("legacy_personal_person_put", "PUT", "/person", "identity"),
     (
         "legacy_organization_assemble_control_users_list",
         "GET",
@@ -226,7 +226,7 @@ pub const CURATED_TOOLS: &[(&str, &str, &str, &str)] = &[
         "content",
     ),
     (
-        "legacy_file_assemble_control_share_id",
+        "legacy_file_assemble_control_share_id_get",
         "GET",
         "/share/{id}",
         "content",
@@ -397,13 +397,10 @@ mod tests {
         // changing the authoritative def must be caught.
         let defs = crate::tool_bridge::all_route_defs_for_test();
         for (name, method, path, _) in CURATED_TOOLS {
-            // 同一路径多个 method 时工具名会撞名，而 ToolBridge 的 route_map
-            // 是「后写覆盖前写」：运行时真正可达的是最后一条，所以这里也必须
-            // 以最后一条为准。撞名本身让一部分端点不可达，属既有债务，
-            // 在 Timeline 里单独跟进，不在本测试里掩盖。
+            // 生成器给同路径多 method 的整组工具名加了 _<method> 后缀，
+            // 名字唯一 ⇒ route_map 不再有「后写覆盖前写」的遮蔽。
             let found = defs
                 .iter()
-                .rev()
                 .find(|d| d.tool_name == *name)
                 .unwrap_or_else(|| panic!("curated tool not registered: {name}"));
             assert_eq!(found.method_as_str(), *method, "method drift for {name}");

@@ -579,6 +579,19 @@ def extract_path_params(path: str) -> list:
     """从路径提取路径参数名称。"""
     return re.findall(r"\{(.+?)\}", path)
 
+
+def disambiguate_tool_names(routes: list) -> None:
+    """同一路径多个 HTTP method 会生成同名工具，而 ToolBridge 的 route_map
+    是 HashMap「后写覆盖前写」⇒ 除最后一条外都不可达。给撞名的整组追加
+    _<method> 后缀（整组一起改，避免留下一个不带后缀的歧义名）。"""
+    counts = {}
+    for r in routes:
+        name = path_to_tool_name(r["crate"], r["path"], r["method"])
+        counts[name] = counts.get(name, 0) + 1
+    for r in routes:
+        name = path_to_tool_name(r["crate"], r["path"], r["method"])
+        r["tool_name"] = f"{name}_{r['method'].lower()}" if counts[name] > 1 else name
+
 def infer_body_params(method: str, path: str) -> list:
     """根据 HTTP method 推断 body 参数。"""
     if method in ("GET", "HEAD"):
@@ -651,6 +664,8 @@ def main():
         r for r in unique_routes
         if path_to_tool_name(r["crate"], r["path"], r["method"]) not in mcp_excluded_tool_names
     ]
+    # 同路径多 method ⇒ 同名工具互相遮蔽；整组加 method 后缀，保证都可达。
+    disambiguate_tool_names(mcp_routes)
 
     # 生成 Rust 代码
     lines = []
@@ -663,7 +678,7 @@ def main():
     lines.append("pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[")
 
     for r in sorted(mcp_routes, key=lambda x: (x["crate"], x["method"], x["path"])):
-        tool_name = path_to_tool_name(r["crate"], r["path"], r["method"])
+        tool_name = r["tool_name"]
         path_params = extract_path_params(r["path"])
         body_params = infer_body_params(r["method"], r["path"])
         http_method = r["method"].capitalize()
