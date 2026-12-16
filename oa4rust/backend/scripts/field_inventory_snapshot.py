@@ -1594,26 +1594,40 @@ def inventory_scope(scope: Scope,
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
     if serialized_structs and (inv.select_count or inv.returning_count):
+        dto_names: set[str] = set()
         # 词法器把 ``->`` 切成两个 punct：'-' 和 '>'。
         arrow = next((k for k in range(len(scope.signature) - 1)
                       if scope.signature[k].value == "-"
                       and scope.signature[k + 1].value == ">"), None)
         if arrow is not None:
             for t in scope.signature[arrow + 2:]:
-                if t.kind != "ident" or t.value not in serialized_structs:
-                    continue
-                st = serialized_structs[t.value]
-                inv.serialized_keys.update(st.keys)
-                # 背书必须限定在本 handler 自己查到的列上：同一个 DTO 被多个
-                # handler 返回时，别的 handler 的 SELECT 不能替这里洗白。
-                for field, cols in st.field_rows.items():
-                    if field not in st.field_keys:
-                        continue  # skip/flatten 的字段不参与序列化度量
-                    consumed = cols & inv.select_columns
-                    inv.row_columns.update(consumed)
-                    if consumed:
-                        inv.backed_keys.add(st.field_keys[field])
-                problems.update(st.reasons)
+                if t.kind == "ident" and t.value in serialized_structs:
+                    dto_names.add(t.value)
+        # 某些 handler 把返回类型擦除成 Value（ActionResult<Value>），DTO 只在
+        # 函数体里以 ``to_value(XxxRow::from_row(&row))`` 出现；签名关联不到它，
+        # 会导致 serialized_keys 漏计、select 列被误算 unused。补认函数体内
+        # ``XxxRow::from_row`` 的类型（dto_names 去重，签名已带的不会重复计）。
+        # 词法器把 ``::`` 切成两个 punct ':' ':'。
+        for k in range(len(tokens) - 3):
+            if (tokens[k].kind == "ident"
+                    and tokens[k + 1].value == ":"
+                    and tokens[k + 2].value == ":"
+                    and tokens[k + 3].value == "from_row"
+                    and tokens[k].value in serialized_structs):
+                dto_names.add(tokens[k].value)
+        for name in dto_names:
+            st = serialized_structs[name]
+            inv.serialized_keys.update(st.keys)
+            # 背书必须限定在本 handler 自己查到的列上：同一个 DTO 被多个
+            # handler 返回时，别的 handler 的 SELECT 不能替这里洗白。
+            for field, cols in st.field_rows.items():
+                if field not in st.field_keys:
+                    continue  # skip/flatten 的字段不参与序列化度量
+                consumed = cols & inv.select_columns
+                inv.row_columns.update(consumed)
+                if consumed:
+                    inv.backed_keys.add(st.field_keys[field])
+            problems.update(st.reasons)
     # 内联 map 的背书同样限定在本 handler 自己的 SELECT 列上（F4 口径）：
     # row.get("x") 读的列若不在本函数的 SELECT 里，要么是别名错位、要么是运行期
     # 取列失败，都不该被当成「已有来源」洗白。
@@ -1952,7 +1966,46 @@ def _inject_drop_row_source(source: str) -> tuple[str, int]:
         if pos >= 0:
             line = source.count("\n", 0, pos) + 1
             return source[:pos] + "Value::String(String::new())" + source[pos + len(needle):], line
-    raise ScanError("自检注入失败：找不到 row.get(\"process\")")
+    # fallback: 其它 crate（如 cms_assemble_control）没有 process 列，
+    # 但仍须证明「row 列来源被计入清单」：替换任意 row.get 的字符串列名。
+    m = re.search(r'row\.get::<_, Option<String>>\("[^"]+"\)|row\.get\("[^"]+"\)', source)
+    if m:
+        pos = m.start()
+        line = source.count("\n", 0, pos) + 1
+        return source[:pos] + "Some(String::new())" + source[m.end():], line
+    raise ScanError("自检注入失败：找不到可替换的 row.get 列来源")
+
+
+def _inject_const_sql_column(source: str) -> tuple[str, int]:
+    """fallback: 无 U2_SNAP_COLS 时，注入 format! 的 SELECT 投影列。
+
+    cms 这类 crate 的动态 SQL 写成 ``format!("SELECT ... FROM {table} ...")``：
+    投影静态、FROM 之后才动态（可中性替换）。改投影列后 --check 必须变红，
+    证明 format! 展开出的列被计入清单。
+    """
+    toks = tokenize(source)
+    for i, t in enumerate(toks):
+        if t.kind != "str":
+            continue
+        text = t.value.strip()
+        m = _SQL_WORD_RE.match(text)
+        if not m or m.group(0).upper() != "SELECT":
+            continue
+        prev = [x.value for x in toks[max(0, i - 3):i]]
+        if not (len(prev) >= 2 and prev[-2:] == ["!", "("]):
+            continue
+        if len(prev) < 3 or prev[-3] != "format":
+            continue
+        # 只注入投影能被静态展开的 format!（FROM 前不能有无名占位）。
+        if _resolve_format_sql(toks, i, {}) is None:
+            continue
+        raw = source[t.start:t.end]
+        sel = re.search(r"(?i)\bSELECT\b", raw)
+        if not sel:
+            continue
+        injected = raw[:sel.end()] + " __self_test_col," + raw[sel.end():]
+        return source[:t.start] + injected + source[t.end:], t.line
+    raise ScanError("自检注入失败：找不到可注入的 format! SELECT 字符串")
 
 
 def _inject_format_const(source: str) -> tuple[str, int]:
@@ -1960,34 +2013,62 @@ def _inject_format_const(source: str) -> tuple[str, int]:
     needle = 'const U2_SNAP_COLS: &str = "'
     pos = source.find(needle)
     if pos < 0:
-        raise ScanError("自检注入失败：找不到 U2_SNAP_COLS")
+        return _inject_const_sql_column(source)
     line = source.count("\n", 0, pos) + 1
     insert = pos + len(needle)
     # 常量本身是一整条 Rust 字符串，列之间用的是 \" 转义，注入时保持同样形态。
     return source[:insert] + '\\"__self_test_col\\", ' + source[insert:], line
 
 
+_FIELD_RENAME_RE = re.compile(r'#\[serde\(rename = "([^"]+)"\)\]')
+
+
+def _inject_field_level_rename(source: str) -> tuple[str, int]:
+    """fallback: dto uses field-level #[serde(rename = "...")] rather than rename_all.
+
+    Some crates (e.g. cms_assemble_control) rename every DTO field explicitly and
+    have no rename_all. Self-test must still work: changing any serde key makes
+    --check red, which proves DTO keys are inventoried.
+    """
+    m = _FIELD_RENAME_RE.search(source)
+    if not m:
+        raise ScanError(
+            'self-test injection failed: dto has neither rename_all = "camelCase" '
+            "nor field-level serde rename"
+        )
+    replacement = f'#[serde(rename = "{m.group(1)}__self_test_field")]'
+    line = source.count("\n", 0, m.start()) + 1
+    return source[:m.start()] + replacement + source[m.end():], line
+
+
 def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
-    """把 dto/ 下第一个 serde rename_all 改成 snake_case，DTO 键必然变化。"""
+    """Change the first serde rename_all in dto/ to snake_case; DTO keys change.
+
+    Falls back to field-level rename when rename_all is absent.
+    """
     if path.parent.name != "dto":
         raise ScanError("非 dto 目录")
     m = re.search(r'#\[serde\(rename_all = "camelCase"\)\]', source)
     if not m:
-        raise ScanError('自检注入失败：dto 文件里没有 serde rename_all = "camelCase"')
+        return _inject_field_level_rename(source)
     line = source.count("\n", 0, m.start()) + 1
     return source[:m.start()] + '#[serde(rename_all = "snake_case")]' + source[m.end():], line
 
 
 def _inject_dto_rename_nested(path: Path, source: str) -> tuple[str, int]:
-    """把 dto/ 下第一个 rename_all 改成 ``rename_all(serialize = ...)`` 嵌套写法。"""
+    """Change rename_all to rename_all(serialize = ...) nested form.
+
+    Falls back to field-level rename when rename_all is absent: nested form does
+    not apply there, but a field-level rename likewise proves serde keys are in
+    the inventory (fail-loud self-test purpose).
+    """
     if path.parent.name != "dto":
         raise ScanError("非 dto 目录")
     m = re.search(r'#\[serde\(rename_all = "camelCase"\)\]', source)
     if not m:
-        raise ScanError('自检注入失败：dto 文件里没有 serde rename_all = "camelCase"')
-    line = source.count("\n", 0, m.start()) + 1
+        return _inject_field_level_rename(source)
     return (source[:m.start()] + '#[serde(rename_all(serialize = "snake_case"))]'
-            + source[m.end():], line)
+            + source[m.end():], source.count("\n", 0, m.start()) + 1)
 
 
 def _check_tree(label: str, source: Path, snapshot: Path, crate: str,

@@ -1,0 +1,5437 @@
+{
+  "crate": "cms_assemble_control",
+  "excluded_test_files": [
+    "security_gate_tests.rs",
+    "security_gate_tests_idor_b5.rs",
+    "security_gate_tests_read_a_b1.rs",
+    "security_gate_tests_read_a_b2.rs",
+    "security_gate_tests_read_a_b3.rs",
+    "tests.rs",
+    "tests_data_appdict.rs",
+    "tests_generated.rs",
+    "tests_queryview_u4.rs",
+    "tests_u2.rs",
+    "tests_u3.rs",
+    "tests_view_count.rs"
+  ],
+  "files": [
+    "dto/application_info_row.rs",
+    "dto/contract.rs",
+    "dto/mod.rs",
+    "lib.rs",
+    "queryview_u4.rs",
+    "routes.rs"
+  ],
+  "handlers": {
+    "anonymous_document_id_view": {
+      "row_columns": [
+        "author_id",
+        "content",
+        "creator",
+        "id",
+        "status",
+        "title"
+      ],
+      "select_columns": [
+        "author_id",
+        "content",
+        "create_time",
+        "creator",
+        "id",
+        "publish_time",
+        "status",
+        "title"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "authorId",
+        "content",
+        "creator",
+        "id",
+        "status",
+        "title"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "publish_time"
+      ]
+    },
+    "anonymous_fileinfo_download_document_id": {
+      "row_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "createTime",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size",
+        "uploadPerson"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "anonymous_fileinfo_download_document_id_stream": {
+      "row_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "createTime",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size",
+        "uploadPerson"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "anonymous_form_id": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "anonymous_surface_appdict_appDictFlag_appInfo_appInfoFlag": {
+      "row_columns": [],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ]
+    },
+    "anonymous_surface_appdict_list_appInfo_appInfoFlag": {
+      "row_columns": [],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ]
+    },
+    "appconfig_u2_get": {
+      "row_columns": [
+        "config"
+      ],
+      "select_columns": [
+        "config"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appconfig_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appId",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "appId",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "appdict_data_get": {
+      "row_columns": [],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ]
+    },
+    "appdict_data_write": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "deleted",
+        "pathLevels"
+      ],
+      "unbacked_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "deleted",
+        "pathLevels"
+      ],
+      "unused_columns": []
+    },
+    "appdict_row_to_value": {
+      "row_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "createTime",
+        "creator",
+        "dataValue",
+        "id",
+        "pathLevels"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_alias_alias": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_appId_icon_size_size": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_get_user_publish_appId": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_id": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_id_control": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "icon"
+      ]
+    },
+    "appinfo_id_permission": {
+      "row_columns": [
+        "app_id",
+        "category_id",
+        "id",
+        "permission_level",
+        "person_id",
+        "role_type"
+      ],
+      "select_columns": [
+        "app_id",
+        "category_id",
+        "id",
+        "permission_level",
+        "person_id",
+        "role_type"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_permission"
+      ],
+      "serialized_keys": [
+        "appId",
+        "categoryId",
+        "id",
+        "permissionLevel",
+        "personId",
+        "roleType"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "appinfo_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [
+        "id",
+        "manager"
+      ],
+      "unused_columns": []
+    },
+    "appinfo_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "application_id": {
+      "row_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_columns": [
+        "alias",
+        "app_type",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "alias",
+        "appType",
+        "enabled",
+        "icon",
+        "id",
+        "manager"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "categoryinfo_alias_alias": {
+      "row_columns": [
+        "app_id",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "extContent",
+        "id",
+        "name",
+        "parentId",
+        "sortOrder",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "categoryinfo_bind_categoryId_view": {
+      "row_columns": [
+        "app_id",
+        "id",
+        "name",
+        "parent_id"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id",
+        "name",
+        "parentId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "ext_content",
+        "sort_order",
+        "status"
+      ]
+    },
+    "categoryinfo_bind_categoryId_view_mockputtopost": {
+      "row_columns": [
+        "app_id",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "extContent",
+        "id",
+        "name",
+        "parentId",
+        "sortOrder",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "categoryinfo_extContent": {
+      "row_columns": [
+        "ext_content",
+        "id"
+      ],
+      "select_columns": [
+        "ext_content",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "extContent",
+        "id"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "categoryinfo_ext_content_save_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "categoryinfo_id": {
+      "row_columns": [
+        "app_id",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "extContent",
+        "id",
+        "name",
+        "parentId",
+        "sortOrder",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "categoryinfo_id_control": {
+      "row_columns": [
+        "app_id",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id",
+        "name",
+        "parentId",
+        "sortOrder",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "ext_content"
+      ]
+    },
+    "categoryinfo_id_execute_projection": {
+      "row_columns": [
+        "app_id",
+        "id",
+        "name",
+        "parent_id"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "ext_content",
+        "id",
+        "name",
+        "parent_id",
+        "sort_order",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id",
+        "name",
+        "parentId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "ext_content",
+        "sort_order",
+        "status"
+      ]
+    },
+    "categoryinfo_id_permission": {
+      "row_columns": [
+        "app_id",
+        "category_id",
+        "id",
+        "permission_level",
+        "person_id",
+        "role_type"
+      ],
+      "select_columns": [
+        "app_id",
+        "category_id",
+        "id",
+        "permission_level",
+        "person_id",
+        "role_type"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_permission"
+      ],
+      "serialized_keys": [
+        "appId",
+        "categoryId",
+        "id",
+        "permissionLevel",
+        "personId",
+        "roleType"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "categoryinfo_u2_create": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id"
+      ],
+      "unbacked_keys": [
+        "appId",
+        "id"
+      ],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "cms_gate_owned_read": {
+      "row_columns": [],
+      "select_columns": [
+        "hit"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "_"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "hit"
+      ]
+    },
+    "cms_gate_published_read": {
+      "row_columns": [],
+      "select_columns": [
+        "hit"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "_"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "hit"
+      ]
+    },
+    "commend_id": {
+      "row_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_commend"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "commend_list_paging": {
+      "row_columns": [
+        "count",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "count",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_commend"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "comment_commend_u3": {
+      "row_columns": [
+        "doc_id"
+      ],
+      "select_columns": [
+        "doc_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_comment"
+      ],
+      "serialized_keys": [
+        "commended"
+      ],
+      "unbacked_keys": [
+        "commended"
+      ],
+      "unused_columns": []
+    },
+    "comment_id": {
+      "row_columns": [
+        "content",
+        "create_time",
+        "doc_id",
+        "id",
+        "parent_id",
+        "person_id"
+      ],
+      "select_columns": [
+        "content",
+        "create_time",
+        "doc_id",
+        "id",
+        "parent_id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_comment"
+      ],
+      "serialized_keys": [
+        "content",
+        "createTime",
+        "docId",
+        "id",
+        "parentId",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "comment_id_commend": {
+      "row_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_commend"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "comment_id_uncommend": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "comment_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "docId",
+        "id"
+      ],
+      "unbacked_keys": [
+        "docId",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "comment_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "comment_u2_list_page_size_size": {
+      "row_columns": [
+        "total"
+      ],
+      "select_columns": [
+        "*",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_comment"
+      ],
+      "serialized_keys": [
+        "count",
+        "data",
+        "page",
+        "size"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data",
+        "page",
+        "size"
+      ],
+      "unused_columns": []
+    },
+    "comment_uncommend_u3": {
+      "row_columns": [
+        "doc_id"
+      ],
+      "select_columns": [
+        "doc_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_comment"
+      ],
+      "serialized_keys": [
+        "count",
+        "uncommended"
+      ],
+      "unbacked_keys": [
+        "count",
+        "uncommended"
+      ],
+      "unused_columns": []
+    },
+    "correlation_create_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "docId"
+      ],
+      "unbacked_keys": [
+        "created",
+        "docId"
+      ],
+      "unused_columns": []
+    },
+    "correlation_doc_docId_delete": {
+      "row_columns": [
+        "correlation_type",
+        "create_time",
+        "doc_id",
+        "id",
+        "related_doc_id"
+      ],
+      "select_columns": [
+        "correlation_type",
+        "create_time",
+        "doc_id",
+        "id",
+        "related_doc_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_correlation"
+      ],
+      "serialized_keys": [
+        "correlationType",
+        "createTime",
+        "docId",
+        "id",
+        "relatedDocId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "correlation_u2_doc_delete": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "deleted",
+        "docId"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "docId"
+      ],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "correlation_update_doc_docId": {
+      "row_columns": [
+        "correlation_type",
+        "create_time",
+        "doc_id",
+        "id",
+        "related_doc_id"
+      ],
+      "select_columns": [
+        "correlation_type",
+        "create_time",
+        "doc_id",
+        "id",
+        "related_doc_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_correlation"
+      ],
+      "serialized_keys": [
+        "correlationType",
+        "createTime",
+        "docId",
+        "id",
+        "relatedDocId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "correlation_update_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "docId",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "docId",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "data_document_id": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "data_document_id_array_data": {
+      "row_columns": [
+        "author_id",
+        "content",
+        "create_time",
+        "creator",
+        "id",
+        "publish_time",
+        "status",
+        "title"
+      ],
+      "select_columns": [
+        "author_id",
+        "content",
+        "create_time",
+        "creator",
+        "id",
+        "publish_time",
+        "status",
+        "title"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "authorId",
+        "content",
+        "createTime",
+        "creator",
+        "id",
+        "publishTime",
+        "status",
+        "title"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "data_document_id_path0": {
+      "row_columns": [
+        "create_time",
+        "doc_id",
+        "field_name",
+        "field_value",
+        "id"
+      ],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "field_name",
+        "field_value",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document_field"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "fieldName",
+        "fieldValue",
+        "id"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "data_document_readable": {
+      "row_columns": [
+        "owns",
+        "published"
+      ],
+      "select_columns": [
+        "owns",
+        "published"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "delete_by_id": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "delete_doc_fields_base": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "documentId"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "documentId"
+      ],
+      "unused_columns": []
+    },
+    "design_appdict_create_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "design_appdict_delete_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "design_appdict_id": {
+      "row_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "createTime",
+        "creator",
+        "dataValue",
+        "id",
+        "pathLevels"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "design_appdict_id_mockdeletetoget": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "design_appdict_id_mockputtopost": {
+      "row_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "createTime",
+        "creator",
+        "dataValue",
+        "id",
+        "pathLevels"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "design_appdict_update_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "designer_search": {
+      "row_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [
+        "appDictFlag",
+        "appInfoFlag",
+        "createTime",
+        "creator",
+        "dataValue",
+        "id",
+        "pathLevels"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "designer_u2_search": {
+      "row_columns": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "select_columns": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [
+        "count",
+        "data",
+        "id",
+        "keyword",
+        "kind",
+        "label"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data",
+        "keyword"
+      ],
+      "unused_columns": []
+    },
+    "dict_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "dict_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "dict_save": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "document_achive_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "archived",
+        "id"
+      ],
+      "unbacked_keys": [
+        "archived",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "document_batch_delete_mock_u3": {
+      "row_columns": [
+        "cnt"
+      ],
+      "select_columns": [
+        "cnt"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "batchName",
+        "wouldDelete"
+      ],
+      "unbacked_keys": [
+        "batchName"
+      ],
+      "unused_columns": []
+    },
+    "document_batch_delete_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "batchName",
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "batchName",
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "document_batch_name_status_u3": {
+      "row_columns": [
+        "cnt"
+      ],
+      "select_columns": [
+        "cnt"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "batchName",
+        "count"
+      ],
+      "unbacked_keys": [
+        "batchName"
+      ],
+      "unused_columns": []
+    },
+    "document_batch_status_u3": {
+      "row_columns": [
+        "batch_name",
+        "cnt"
+      ],
+      "select_columns": [
+        "batch_name",
+        "cnt"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "batchName",
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "document_cipher_id_permission_read_person_person": {
+      "row_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_document_cipher"
+      ],
+      "serialized_keys": [
+        "cipherText",
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_cipher_id_persist_view_record": {
+      "row_columns": [
+        "doc_id",
+        "person_id",
+        "record_data",
+        "view_id"
+      ],
+      "select_columns": [
+        "doc_id",
+        "person_id",
+        "record_data",
+        "view_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_viewrecord"
+      ],
+      "serialized_keys": [
+        "docId",
+        "personId",
+        "recordData",
+        "viewId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_cipher_permission_read_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "author_id",
+        "creator",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "id",
+        "person",
+        "readable"
+      ],
+      "unbacked_keys": [
+        "id",
+        "person",
+        "readable"
+      ],
+      "unused_columns": [
+        "author_id",
+        "creator",
+        "status"
+      ]
+    },
+    "document_cipher_publish_content": {
+      "row_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_document_cipher"
+      ],
+      "serialized_keys": [
+        "cipherText",
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_cipher_publish_content_mockputtopost": {
+      "row_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "cipher_text",
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_document_cipher"
+      ],
+      "serialized_keys": [
+        "cipherText",
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_control_u3": {
+      "row_columns": [
+        "creator",
+        "status"
+      ],
+      "select_columns": [
+        "creator",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "allowEdit",
+        "allowManage",
+        "allowRead",
+        "controller",
+        "id"
+      ],
+      "unbacked_keys": [
+        "allowEdit",
+        "allowManage",
+        "allowRead",
+        "controller",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "document_filter_paging_manager_u3": {
+      "row_columns": [
+        "category_id"
+      ],
+      "select_columns": [
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_column"
+      ],
+      "serialized_keys": [
+        "category_name"
+      ],
+      "unbacked_keys": [
+        "category_name"
+      ],
+      "unused_columns": [
+        "id",
+        "name"
+      ]
+    },
+    "document_id_view_count": {
+      "row_columns": [],
+      "select_columns": [
+        "coalesce"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_document_view_count"
+      ],
+      "serialized_keys": [
+        "id",
+        "viewCount"
+      ],
+      "unbacked_keys": [
+        "id",
+        "viewCount"
+      ],
+      "unused_columns": [
+        "coalesce"
+      ]
+    },
+    "document_list_document_data_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "*",
+        "doc_id",
+        "field_name",
+        "field_value"
+      ],
+      "select_count": 3,
+      "select_tables": [
+        "x_cms_data_document",
+        "x_cms_data_document_field"
+      ],
+      "serialized_keys": [
+        "data"
+      ],
+      "unbacked_keys": [
+        "data"
+      ],
+      "unused_columns": [
+        "doc_id",
+        "field_name",
+        "field_value"
+      ]
+    },
+    "document_notify_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "notified"
+      ],
+      "unbacked_keys": [
+        "id",
+        "notified"
+      ],
+      "unused_columns": []
+    },
+    "document_permission_read_u3": {
+      "row_columns": [
+        "author_id",
+        "creator",
+        "status"
+      ],
+      "select_columns": [
+        "author_id",
+        "creator",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "id",
+        "readable"
+      ],
+      "unbacked_keys": [
+        "id",
+        "readable"
+      ],
+      "unused_columns": []
+    },
+    "document_persons_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "category_id",
+        "creator",
+        "person_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_data_document",
+        "x_cms_permission"
+      ],
+      "serialized_keys": [
+        "count",
+        "id",
+        "persons"
+      ],
+      "unbacked_keys": [
+        "count",
+        "id",
+        "persons"
+      ],
+      "unused_columns": [
+        "app_id",
+        "category_id",
+        "creator",
+        "person_id"
+      ]
+    },
+    "document_publish_html_u3": {
+      "row_columns": [
+        "content",
+        "title"
+      ],
+      "select_columns": [
+        "content",
+        "title"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "id",
+        "url"
+      ],
+      "unbacked_keys": [
+        "id",
+        "url"
+      ],
+      "unused_columns": []
+    },
+    "document_search": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "content",
+        "id",
+        "rank",
+        "title"
+      ],
+      "unbacked_keys": [
+        "content",
+        "id",
+        "rank",
+        "title"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_category_change": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "categoryId",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "categoryId",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_commend": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "commended",
+        "docId"
+      ],
+      "unbacked_keys": [
+        "commended",
+        "docId"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "status"
+      ],
+      "unbacked_keys": [
+        "id",
+        "status"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_document_data": {
+      "row_columns": [
+        "field_name",
+        "field_value"
+      ],
+      "select_columns": [
+        "field_name",
+        "field_value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document_field"
+      ],
+      "serialized_keys": [
+        "docId"
+      ],
+      "unbacked_keys": [
+        "docId"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_fields": {
+      "row_columns": [
+        "name"
+      ],
+      "select_columns": [
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document_field"
+      ],
+      "serialized_keys": [
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_filter_count": {
+      "row_columns": [
+        "total"
+      ],
+      "select_columns": [
+        "total"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "total"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_u2_get": {
+      "row_columns": [],
+      "select_columns": [
+        "*",
+        "category_name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_column",
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "category_name"
+      ]
+    },
+    "document_u2_list_mine": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "category_id",
+        "category_name",
+        "count",
+        "create_time",
+        "creator",
+        "id",
+        "publish_time",
+        "status",
+        "title"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_column",
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "app_id",
+        "category_id",
+        "category_name",
+        "create_time",
+        "creator",
+        "id",
+        "publish_time",
+        "status",
+        "title"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count"
+      ]
+    },
+    "document_u2_review_audit": {
+      "row_columns": [
+        "action",
+        "create_time",
+        "id",
+        "operator",
+        "operator_name",
+        "opinion"
+      ],
+      "select_columns": [
+        "action",
+        "create_time",
+        "hit",
+        "id",
+        "n",
+        "operator",
+        "operator_name",
+        "opinion"
+      ],
+      "select_count": 3,
+      "select_tables": [
+        "x_cms_data_document",
+        "x_cms_review_audit"
+      ],
+      "serialized_keys": [
+        "action",
+        "createTime",
+        "id",
+        "operator",
+        "operatorName",
+        "opinion"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "hit",
+        "n"
+      ]
+    },
+    "document_u2_set_top": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "isTop"
+      ],
+      "unbacked_keys": [
+        "id",
+        "isTop"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_status_response": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_uncommend": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "docId",
+        "removed"
+      ],
+      "unbacked_keys": [
+        "docId",
+        "removed"
+      ],
+      "unused_columns": []
+    },
+    "document_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "field_row_to_value": {
+      "row_columns": [
+        "create_time",
+        "doc_id",
+        "field_name",
+        "field_value",
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "fieldName",
+        "fieldValue",
+        "id"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_copy_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "content_base64",
+        "content_type",
+        "creator",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "appId",
+        "copiedTo"
+      ],
+      "unbacked_keys": [
+        "appId",
+        "copiedTo"
+      ],
+      "unused_columns": [
+        "content_base64",
+        "content_type",
+        "creator",
+        "name",
+        "size"
+      ]
+    },
+    "file_delete_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "file_download_with_app_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ]
+    },
+    "file_flag_appInfo_appInfoFlag_content": {
+      "row_columns": [
+        "app_id",
+        "content_base64",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_columns": [
+        "app_id",
+        "content_base64",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "appId",
+        "contentBase64",
+        "contentType",
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_flag_appInfo_appInfoFlag_download": {
+      "row_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "appId",
+        "contentType",
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_id": {
+      "row_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "appId",
+        "contentType",
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_id_content": {
+      "row_columns": [
+        "content_base64",
+        "content_type",
+        "id"
+      ],
+      "select_columns": [
+        "content_base64",
+        "content_type",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "contentBase64",
+        "contentType",
+        "id"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_id_download": {
+      "row_columns": [
+        "content_base64",
+        "content_type",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_columns": [
+        "content_base64",
+        "content_type",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [
+        "contentBase64",
+        "contentType",
+        "id",
+        "name",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_id_mockputtopost": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_id_upload": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "file_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [
+        "id",
+        "name"
+      ],
+      "unused_columns": []
+    },
+    "file_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "file_update_u3": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "fileinfo_batch_download_doc_docId_site_site": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "upload_person"
+      ]
+    },
+    "fileinfo_binary_base64_u3": {
+      "row_columns": [
+        "content_base64",
+        "original_name"
+      ],
+      "select_columns": [
+        "content_base64",
+        "original_name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file",
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "base64",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [
+        "base64",
+        "id",
+        "name"
+      ],
+      "unused_columns": []
+    },
+    "fileinfo_copy_to_doc_docId": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_download_document_id": {
+      "row_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "createTime",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size",
+        "uploadPerson"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_download_document_id_stream": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "upload_person"
+      ]
+    },
+    "fileinfo_download_transfer_flag_flag": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "upload_person"
+      ]
+    },
+    "fileinfo_edit_id_doc_docId": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_edit_id_doc_docId_mockputtopost": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id": {
+      "row_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "createTime",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size",
+        "uploadPerson"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id_binary_base64_size": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "doc_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id_doc_docId_change_seqnumber_seqNumber": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id_document_documentId": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id_online_info": {
+      "row_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_columns": [
+        "content_type",
+        "create_time",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size",
+        "upload_person"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "createTime",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size",
+        "uploadPerson"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_id_preview_pdf": {
+      "row_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_columns": [
+        "content_type",
+        "doc_id",
+        "file_id",
+        "id",
+        "original_name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [
+        "contentType",
+        "docId",
+        "fileId",
+        "id",
+        "originalName",
+        "size"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_replace_to_doc_docId": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_u2_copy_to_doc": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "copied",
+        "docId"
+      ],
+      "unbacked_keys": [
+        "copied",
+        "docId"
+      ],
+      "unused_columns": []
+    },
+    "fileinfo_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "fileinfo_u2_doc_gate": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "fileinfo_u2_filter": {
+      "row_columns": [
+        "total"
+      ],
+      "select_columns": [
+        "*",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_u2_replace_to_doc": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "docId",
+        "moved"
+      ],
+      "unbacked_keys": [
+        "docId",
+        "moved"
+      ],
+      "unused_columns": []
+    },
+    "fileinfo_update_document_docId_attachment_id": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_update_document_docId_attachment_id_callback_callback": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_update_id_content": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_upload_doc_docId_save_as_flag": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_upload_document_docId": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_upload_document_docId_callback_callback": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_upload_with_url": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "fileinfo_upload_with_url_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "form_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "form_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "form_filter_list": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_formFlag_appinfo_appFlag": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_get_with_appinfo_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "form_id": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_id_mockputtopost": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_list_all": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_list_app_appId": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_row_to_json": {
+      "row_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appId",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "form_runtime_by_document": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name"
+      ]
+    },
+    "form_runtime_by_id": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name"
+      ]
+    },
+    "form_runtime_envelope": {
+      "row_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appId",
+        "data",
+        "definition",
+        "form",
+        "hasMobile",
+        "id",
+        "name",
+        "relatedFormMap",
+        "relatedScriptMap"
+      ],
+      "unbacked_keys": [
+        "data",
+        "form",
+        "hasMobile",
+        "relatedFormMap",
+        "relatedScriptMap"
+      ],
+      "unused_columns": []
+    },
+    "form_save": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "form_submit": {
+      "row_columns": [
+        "definition"
+      ],
+      "select_columns": [
+        "definition"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [
+        "errors",
+        "valid"
+      ],
+      "unbacked_keys": [
+        "errors",
+        "valid"
+      ],
+      "unused_columns": []
+    },
+    "form_u2_create": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "form_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "form_u2_update": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
+    "formversion_id": {
+      "row_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form_v2"
+      ],
+      "serialized_keys": [
+        "appId",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "gate_appdict_writer": {
+      "row_columns": [
+        "creator"
+      ],
+      "select_columns": [
+        "creator"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "get_by_id": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "_"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "get_control_config": {
+      "row_columns": [
+        "allow_anonymous",
+        "enabled",
+        "max_category_count"
+      ],
+      "select_columns": [
+        "allow_anonymous",
+        "enabled",
+        "max_category_count"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_assemble_control_config"
+      ],
+      "serialized_keys": [
+        "allowAnonymous",
+        "enabled",
+        "maxCategoryCount"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "image_encode_base64": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "message",
+        "success"
+      ],
+      "unbacked_keys": [
+        "message",
+        "success"
+      ],
+      "unused_columns": []
+    },
+    "image_encode_base64_size_size": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "message",
+        "size",
+        "success"
+      ],
+      "unbacked_keys": [
+        "message",
+        "size",
+        "success"
+      ],
+      "unused_columns": []
+    },
+    "image_resize_id_id_width_width_height_height": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "height",
+        "message",
+        "success",
+        "width"
+      ],
+      "unbacked_keys": [
+        "height",
+        "message",
+        "success",
+        "width"
+      ],
+      "unused_columns": []
+    },
+    "input_compare_impl": {
+      "row_columns": [
+        "alias",
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "alias",
+        "exist",
+        "existAlias",
+        "existId",
+        "existName",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [
+        "exist",
+        "existAlias",
+        "existId",
+        "existName",
+        "name"
+      ],
+      "unused_columns": []
+    },
+    "input_cover_impl": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "input_create_impl": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "input_resolve_appinfo": {
+      "row_columns": [],
+      "select_columns": [
+        "alias",
+        "id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "alias",
+        "id"
+      ]
+    },
+    "list_control_sections": {
+      "row_columns": [
+        "enabled",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "enabled",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_assemble_control_section"
+      ],
+      "serialized_keys": [
+        "enabled",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "list_from_table": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "list_from_table_filtered": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "list_from_table_filtered_inner": {
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [
+        "*",
+        "count"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "__",
+        "___"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "list_from_table_inner": {
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [
+        "*",
+        "count"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "__"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "output_appInfoFlag_select": {
+      "row_columns": [
+        "app_id",
+        "config",
+        "create_time",
+        "creator",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "app_id",
+        "config",
+        "create_time",
+        "creator",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_output"
+      ],
+      "serialized_keys": [
+        "appId",
+        "config",
+        "createTime",
+        "creator",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "output_appInfoFlag_select_mockputtopost": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "permission_management_refresh_all": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "permission_management_refresh_category_categoryId": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "query_doc_fields_by_name": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "field_name",
+        "field_value",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document_field"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "doc_id",
+        "field_name",
+        "field_value",
+        "id"
+      ]
+    },
+    "queryview_excel": {
+      "row_columns": [
+        "excel_data",
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "excel",
+        "id",
+        "name",
+        "queryFlag",
+        "viewFlag"
+      ],
+      "unbacked_keys": [
+        "excel",
+        "name",
+        "queryFlag",
+        "viewFlag"
+      ],
+      "unused_columns": []
+    },
+    "queryview_execute_body": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "parameters",
+        "view"
+      ],
+      "unbacked_keys": [
+        "parameters",
+        "view"
+      ],
+      "unused_columns": []
+    },
+    "queryview_execute_v2": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "page",
+        "size"
+      ],
+      "unbacked_keys": [
+        "page",
+        "size"
+      ],
+      "unused_columns": []
+    },
+    "queryview_execute_v2_body": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "page",
+        "parameters",
+        "size",
+        "view"
+      ],
+      "unbacked_keys": [
+        "page",
+        "parameters",
+        "size",
+        "view"
+      ],
+      "unused_columns": []
+    },
+    "queryview_flag_definition": {
+      "row_columns": [
+        "content"
+      ],
+      "select_columns": [
+        "content",
+        "id",
+        "query_flag",
+        "view_flag"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [
+        "content",
+        "fields",
+        "queryFlag",
+        "viewFlag"
+      ],
+      "unbacked_keys": [
+        "fields"
+      ],
+      "unused_columns": [
+        "id"
+      ]
+    },
+    "queryview_flag_list": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ]
+    },
+    "queryview_import_model_list": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_import_model"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "queryview_list": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ]
+    },
+    "queryview_list_by_query_flag": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ]
+    },
+    "queryview_search": {
+      "row_columns": [
+        "category",
+        "category_id",
+        "id",
+        "name",
+        "query_type",
+        "status",
+        "title"
+      ],
+      "select_columns": [
+        "category",
+        "category_id",
+        "id",
+        "name",
+        "query_type",
+        "status",
+        "title"
+      ],
+      "select_count": 7,
+      "select_tables": [
+        "x_cms_column",
+        "x_cms_data_document",
+        "x_org_person",
+        "x_org_unit",
+        "x_process_definition",
+        "x_process_surface",
+        "x_query_view"
+      ],
+      "serialized_keys": [
+        "category",
+        "categoryName",
+        "designList",
+        "docList",
+        "id",
+        "name",
+        "personList",
+        "processList",
+        "status",
+        "title",
+        "unitName",
+        "viewList"
+      ],
+      "unbacked_keys": [
+        "designList",
+        "docList",
+        "personList",
+        "processList",
+        "viewList"
+      ],
+      "unused_columns": []
+    },
+    "queryview_table_list": {
+      "row_columns": [],
+      "select_columns": [
+        "*",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_query_table"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "total"
+      ]
+    },
+    "queryview_table_row": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_query_table",
+        "x_query_table_data"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "queryview_view_detail": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "queryview_view_list_by_query": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "update_time",
+        "view_flag"
+      ]
+    },
+    "queryview_view_list_paging": {
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "total",
+        "update_time",
+        "view_flag"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_query_view"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "query_flag",
+        "query_type",
+        "total",
+        "update_time",
+        "view_flag"
+      ]
+    },
+    "review_v2_search": {
+      "row_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_comment"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "docId",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "review_v2_search_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "category_id",
+        "creator",
+        "id",
+        "publish_time",
+        "title"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "category_id",
+        "creator",
+        "id",
+        "publish_time",
+        "title"
+      ]
+    },
+    "script_id": {
+      "row_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_script"
+      ],
+      "serialized_keys": [
+        "appId",
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "scriptContent",
+        "uniqueName"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "script_id_mockputtopost": {
+      "row_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "script_content"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "script_content"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_script"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "scriptContent"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "script_load_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "id",
+        "imported",
+        "name",
+        "script_content"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_script"
+      ],
+      "serialized_keys": [
+        "count",
+        "scripts"
+      ],
+      "unbacked_keys": [
+        "count",
+        "scripts"
+      ],
+      "unused_columns": [
+        "id",
+        "imported",
+        "name",
+        "script_content"
+      ]
+    },
+    "script_post_nested_u3": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [
+        "appId",
+        "imported"
+      ],
+      "unbacked_keys": [
+        "appId",
+        "imported"
+      ],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "script_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "appId",
+        "id"
+      ],
+      "unbacked_keys": [
+        "appId",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "script_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "script_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "script_uniqueName_app_flag": {
+      "row_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "id",
+        "imported",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "id",
+        "imported",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_script"
+      ],
+      "serialized_keys": [
+        "appId",
+        "createTime",
+        "creator",
+        "id",
+        "imported",
+        "name",
+        "scriptContent",
+        "uniqueName"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "script_uniqueName_app_flag_imported": {
+      "row_columns": [
+        "app_id",
+        "id",
+        "imported",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "id",
+        "imported",
+        "name",
+        "script_content",
+        "unique_name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_script"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id",
+        "imported",
+        "name",
+        "scriptContent",
+        "uniqueName"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "scriptversion_id": {
+      "row_columns": [
+        "app_id",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form_v2"
+      ],
+      "serialized_keys": [
+        "appId",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "definition",
+        "status"
+      ]
+    },
+    "soft_delete_after_gate": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "soft_delete_by_id": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "count",
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "count",
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "templateform_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "templateform_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "templateform_id": {
+      "row_columns": [
+        "app_id",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form_v2"
+      ],
+      "serialized_keys": [
+        "appId",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time"
+      ]
+    },
+    "templateform_id_mockdeletetoget": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "templateform_save": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "templateform_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "templateform_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "u2_gate_by_sql": {
+      "row_columns": [
+        "owner"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "u2_write_permissions": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "granted",
+        "roleType",
+        "scopeId"
+      ],
+      "unbacked_keys": [
+        "granted",
+        "roleType",
+        "scopeId"
+      ],
+      "unused_columns": []
+    },
+    "u3_batch_modify_impl": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "modified"
+      ],
+      "unbacked_keys": [
+        "modified"
+      ],
+      "unused_columns": []
+    },
+    "u3_can_manage_scope": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_cms_appinfo",
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "u3_cipher_publish_workflow_impl": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "ciphered"
+      ],
+      "unbacked_keys": [
+        "ciphered"
+      ],
+      "unused_columns": []
+    },
+    "u3_publish_content_impl": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "published"
+      ],
+      "unbacked_keys": [
+        "published"
+      ],
+      "unused_columns": []
+    },
+    "u3_save_scope_permissions": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "granted",
+        "roleType",
+        "scope",
+        "scopeId"
+      ],
+      "unbacked_keys": [
+        "granted",
+        "roleType",
+        "scope",
+        "scopeId"
+      ],
+      "unused_columns": []
+    },
+    "u4_bundle_payload": {
+      "row_columns": [
+        "bundle_data",
+        "bundle_data_v2",
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "bundle",
+        "id",
+        "name",
+        "queryFlag",
+        "viewFlag"
+      ],
+      "unbacked_keys": [
+        "bundle",
+        "name",
+        "queryFlag",
+        "viewFlag"
+      ],
+      "unused_columns": []
+    },
+    "u4_metadata_query": {
+      "row_columns": [],
+      "select_columns": [
+        "*"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "_"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "u4_require_gated_row": {
+      "row_columns": [
+        "creator"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "update_control_config": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "config",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "config",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "upsert_by_id": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "saved"
+      ],
+      "unbacked_keys": [
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "uuid_random": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "uuid"
+      ],
+      "unbacked_keys": [
+        "uuid"
+      ],
+      "unused_columns": []
+    },
+    "view_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "view_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "view_id_mockputtopost": {
+      "row_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "view_config"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "view_config"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_view"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "viewConfig"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "view_save": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "view_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "view_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "view_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "viewcategory_u2_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id"
+      ],
+      "unbacked_keys": [
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "viewcategory_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "viewfieldconfig_id_mockputtopost": {
+      "row_columns": [
+        "create_time",
+        "creator",
+        "field_config",
+        "field_name",
+        "id"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "field_config",
+        "field_name",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_viewfieldconfig"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "creator",
+        "fieldConfig",
+        "fieldName",
+        "id"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "viewfieldconfig_u2_create": {
+      "row_columns": [],
+      "select_columns": [
+        "owner"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_view"
+      ],
+      "serialized_keys": [
+        "id",
+        "viewId"
+      ],
+      "unbacked_keys": [
+        "id",
+        "viewId"
+      ],
+      "unused_columns": [
+        "owner"
+      ]
+    },
+    "viewfieldconfig_u2_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "viewfieldconfig_u2_update": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "viewrecord_document_docId_has_view": {
+      "row_columns": [
+        "cnt"
+      ],
+      "select_columns": [
+        "cnt"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_viewrecord"
+      ],
+      "serialized_keys": [
+        "value"
+      ],
+      "unbacked_keys": [
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "viewrecord_unread_u3": {
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [
+        "count",
+        "docIds",
+        "person"
+      ],
+      "unbacked_keys": [
+        "count",
+        "docIds",
+        "person"
+      ],
+      "unused_columns": []
+    },
+    "write_doc_field_path": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "deleted",
+        "docId",
+        "fieldName",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "created",
+        "deleted",
+        "docId",
+        "fieldName",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "write_doc_fields_base": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "documentId"
+      ],
+      "unbacked_keys": [
+        "documentId"
+      ],
+      "unused_columns": []
+    },
+    "write_operation_log": {
+      "row_columns": [
+        "app_id",
+        "category_id"
+      ],
+      "select_columns": [
+        "app_id",
+        "category_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "xform_create": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "xform_delete": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "xform_save": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "id",
+        "saved"
+      ],
+      "unused_columns": []
+    }
+  },
+  "schema_version": 1,
+  "source": "crates/cms_assemble_control/src",
+  "summary": {
+    "handlers": 248,
+    "handlers_with_select": 151,
+    "handlers_with_serialized_keys": 187,
+    "handlers_with_unbacked_keys": 121,
+    "selects": 156,
+    "serialized_keys": 131,
+    "unbacked_keys": 240,
+    "unparsed": 23,
+    "unused_columns": 222
+  },
+  "tool": "scripts/field_inventory_snapshot.py",
+  "unparsed": [
+    {
+      "reason": "Map::from_iter 里的序列化键不是字面量",
+      "scope": "appdict_data_write"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "assert_fields_match_aliases"
+    },
+    {
+      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
+      "scope": "assert_fields_match_aliases"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "comment_u2_create"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "document_u2_commend"
+    },
+    {
+      "reason": "Map::from_iter 里的序列化键不是字面量",
+      "scope": "document_u2_status_response"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "fileinfo_update_id_content"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "form_u2_create"
+    },
+    {
+      "reason": "impl body 内的 SQL/序列化未纳入清单",
+      "scope": "impl:ViewCountBuffer"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "input_create_impl"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "item_alias"
+    },
+    {
+      "reason": "macro_rules body 内的 SQL/序列化未纳入清单",
+      "scope": "macro:data_path_write_handlers"
+    },
+    {
+      "reason": "无法解析的 SELECT：SELECT 投影为空",
+      "scope": "narrow_select_alias_sets"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'\\\\\"xcreateTime\\\\\"'",
+      "scope": "narrow_select_alias_sets"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "permission_u2_app_info"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "permission_u2_category_info"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "router"
+    },
+    {
+      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
+      "scope": "script_u2_create"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "select_aliases"
+    },
+    {
+      "reason": "函数体外的 SQL/序列化未纳入清单",
+      "scope": "top-level"
+    },
+    {
+      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
+      "scope": "u2_check_owner"
+    },
+    {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "u4_row_payload"
+    },
+    {
+      "reason": "Map::from_iter 里的序列化键不是字面量",
+      "scope": "write_doc_fields_base"
+    }
+  ]
+}

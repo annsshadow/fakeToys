@@ -113,6 +113,20 @@ jobs:
         run: |
           python3 scripts/field_inventory_snapshot.py --check
           python3 scripts/field_inventory_snapshot.py --self-test
+      - name: Field inventory drift guard - cms_assemble_control (no DB)
+        # 第二把尺子：把字段清单快照推广到 cms_assemble_control，独立快照
+        # （backend 根目录，因 scripts/** 被 .gitignore 整体忽略）与独立 --check。
+        # 漂移处置同上：要么修业务代码保持响应不变，要么 --write 重生成快照
+        # 并在提交信息里解释为何该列/键变更是被背书的；--self-test 证明尺子有效。
+        run: |
+          python3 scripts/field_inventory_snapshot.py --check \
+            --source crates/cms_assemble_control/src \
+            --snapshot field_inventory.cms_assemble_control.snapshot.json \
+            --crate cms_assemble_control
+          python3 scripts/field_inventory_snapshot.py --self-test \
+            --source crates/cms_assemble_control/src \
+            --snapshot field_inventory.cms_assemble_control.snapshot.json \
+            --crate cms_assemble_control
 
   unit-tests:
     needs: changes
