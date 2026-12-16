@@ -12,11 +12,14 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // R27：单个创建撞唯一约束（23505）必须归类为输入错误（400），
@@ -152,5 +155,104 @@ func TestAdminCreateRedeemCodesBatchBrokenPool(t *testing.T) {
 
 	if _, err := ts.AdminCreateRedeemCodes(ctx, 3, map[string]int{"coin": 1}, 1, nil); err == nil {
 		t.Fatal("连接池已关闭时批量生成必须报错")
+	}
+}
+
+// TestAdminCreateRedeemCodesBatchConflictRetry 验证唯一冲突（23505）不改变批量语义：
+// 用 BEFORE INSERT 触发器强制前几行撞一个已存在的码，确认这些行被
+// ON CONFLICT DO NOTHING 跳过、换码补齐，最终仍凑够 count 个互不相同的码，
+// 且事务没有被判 aborted（后续 INSERT 照常成功）。
+//
+// 这是改前 savepoint 隔离 23505 与改后 ON CONFLICT DO NOTHING 必须共同
+// 满足的契约：「单个码冲突不影响其它码」。
+func TestAdminCreateRedeemCodesBatchConflictRetry(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+
+	const collideCode = "ZZCONFLICTSEED1" // 预置冲突码（TEXT 列无格式约束）
+	ts.exec(t, `INSERT INTO redeem_codes (code, reward, max_uses)
+		VALUES ($1, '{"coin":1}'::jsonb, 1)`, collideCode)
+
+	ts.exec(t, `CREATE TABLE svc_collide_counter (n int NOT NULL)`)
+	ts.exec(t, `INSERT INTO svc_collide_counter VALUES (0)`)
+	ts.exec(t, `CREATE OR REPLACE FUNCTION svc_force_collide() RETURNS trigger
+		LANGUAGE plpgsql AS $$
+		BEGIN
+			UPDATE svc_collide_counter SET n = n + 1;
+			IF (SELECT n FROM svc_collide_counter) <= 3 THEN
+				NEW.code := '`+collideCode+`';
+			END IF;
+			RETURN NEW;
+		END $$`)
+	ts.exec(t, `CREATE TRIGGER svc_force_collide BEFORE INSERT ON redeem_codes
+		FOR EACH ROW EXECUTE FUNCTION svc_force_collide()`)
+	defer func() {
+		ts.exec(t, `DROP TRIGGER svc_force_collide ON redeem_codes`)
+		ts.exec(t, `DROP FUNCTION svc_force_collide()`)
+	}()
+
+	items, err := ts.AdminCreateRedeemCodes(ctx, 10, map[string]int{"coin": 9}, 1, nil)
+	if err != nil {
+		t.Fatalf("冲突重试后批量生成应成功：%v", err)
+	}
+	if len(items) != 10 {
+		t.Fatalf("换码补齐后应有 10 个码，实际 %d", len(items))
+	}
+	seen := map[string]bool{}
+	for _, it := range items {
+		if it.Code == collideCode {
+			t.Fatalf("不应把预置的冲突码 %s 当成本批生成的码返回", collideCode)
+		}
+		if seen[it.Code] {
+			t.Fatalf("返回了重复码：%s", it.Code)
+		}
+		seen[it.Code] = true
+		var n int
+		if err := ts.pool.QueryRow(ctx,
+			`SELECT COUNT(*) FROM redeem_codes WHERE code = $1`, it.Code).Scan(&n); err != nil {
+			t.Fatalf("统计码 %s 失败：%v", it.Code, err)
+		}
+		if n != 1 {
+			t.Fatalf("码 %s 应恰好落 1 行，实际 %d", it.Code, n)
+		}
+	}
+	var seedCount int
+	if err := ts.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM redeem_codes WHERE code = $1`, collideCode).Scan(&seedCount); err != nil {
+		t.Fatalf("统计预置码失败：%v", err)
+	}
+	if seedCount != 1 {
+		t.Fatalf("预置冲突码应仍为 1 行（没被重复插入），实际 %d", seedCount)
+	}
+}
+
+// TestAdminCreateRedeemCodesBatchSingleRoundTrip 验证 100 个码的正常路径只发
+// 1 次批量 Query（无 per-code savepoint、无逐条 QueryRow），守住
+// 「往返 300 → 1」的收敛目标；回归到逐条插入会在这里变红。
+func TestAdminCreateRedeemCodesBatchSingleRoundTrip(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	reward := map[string]int{"coin": 3}
+	raw, err := json.Marshal(reward)
+	if err != nil {
+		t.Fatalf("marshal reward: %v", err)
+	}
+
+	err = ts.DB.Tx(ctx, func(tx pgx.Tx) error {
+		ct := &countingTx{Tx: tx}
+		items, err := ts.createRedeemCodesTx(ctx, ct, 100, raw, reward, 1, nil, nil)
+		if err != nil {
+			return err
+		}
+		if len(items) != 100 {
+			t.Fatalf("应生成 100 个码，实际 %d", len(items))
+		}
+		if ct.queries != 1 {
+			t.Errorf("100 个码应只发 1 次批量 Query 往返，实际 %d 次（回归到逐条/savepoint 会 >1）", ct.queries)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("批量建码失败：%v", err)
 	}
 }

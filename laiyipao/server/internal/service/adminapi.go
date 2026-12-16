@@ -1728,7 +1728,21 @@ func (s *Service) AdminCreateRedeemCodes(ctx context.Context, count int, reward 
 }
 
 // createRedeemCodesTx 是 AdminCreateRedeemCodes 的事务内部分（R86 抽出，
-// 幂等键版本在同一事务里复用）。seen 去重与 savepoint 隔离冲突原样保留。
+// 幂等键版本在同一事务里复用）。
+//
+// # 批量建码往返收敛
+//
+// 改前每码一个 savepoint：tx.Begin（SAVEPOINT）+ QueryRow（INSERT）+
+// Commit（RELEASE SAVEPOINT）= 3 次往返/码，100 码最坏 300 次往返。
+// 改后一条多行 INSERT ... SELECT FROM unnest(...) RETURNING 一次发完；
+// 唯一冲突用 ON CONFLICT (code) DO NOTHING 隔离（PG 不会把事务判为 aborted，
+// 与 savepoint 隔离 23505 语义等价），被跳过的码下一轮补齐，直到凑够 count。
+// 正常路径（无冲突）只要 1 次 INSERT 往返 + 可选 1 次审计往返。
+//
+// 失败语义逐条保持不变：
+//   - 唯一冲突（23505）→ 换码重试，不影响其它码；
+//   - 其它任何错误（触发器异常 / schema 缺失 / 连接中断 …）→ 整批失败，
+//     由调用方事务回滚；审计写失败同理（见函数末尾）。
 func (s *Service) createRedeemCodesTx(ctx context.Context, tx pgx.Tx,
 	count int, raw []byte, reward map[string]int, maxUses int, expiresAt *time.Time,
 	auditCtx *AdminAuditCtx) ([]AdminRedeemCodeView, error) {
@@ -1740,39 +1754,49 @@ func (s *Service) createRedeemCodesTx(ctx context.Context, tx pgx.Tx,
 	out := make([]AdminRedeemCodeView, 0, count)
 	seen := map[string]bool{}
 	for len(out) < count {
-		code, err := randomRedeemCode(12)
-		if err != nil {
-			return nil, fmt.Errorf("generate redeem code: %w", err)
-		}
-		if seen[code] {
-			continue
-		}
-		// 唯一冲突用 savepoint 隔离：PG 里一条语句失败会把整个事务判为
-		// aborted，不隔离的话后续 INSERT 全部报 25P02，没法「换码重试」。
-		sp, err := tx.Begin(ctx)
-		if err != nil {
-			return nil, err
-		}
-		var id int
-		var storedExpiresAt *time.Time
-		if err := sp.QueryRow(ctx,
-			`INSERT INTO redeem_codes (code, reward, max_uses, expires_at)
-			 VALUES ($1,$2,$3,$4) RETURNING id, expires_at`,
-			code, raw, maxUses, expiresAt).Scan(&id, &storedExpiresAt); err != nil {
-			_ = sp.Rollback(ctx)
-			if isUniqueViolation(err) {
-				continue // 极小概率冲突：换码重试
+		need := count - len(out)
+		codes := make([]string, 0, need)
+		for len(codes) < need {
+			code, err := randomRedeemCode(12)
+			if err != nil {
+				return nil, fmt.Errorf("generate redeem code: %w", err)
 			}
+			if seen[code] {
+				continue
+			}
+			seen[code] = true
+			codes = append(codes, code)
+		}
+		// 一条多行 INSERT 发完 need 个码；ON CONFLICT (code) DO NOTHING
+		// 把 23505 吞成「跳过该行」，不再让整个事务进入 aborted 状态。
+		rows, err := tx.Query(ctx, `
+			INSERT INTO redeem_codes (code, reward, max_uses, expires_at)
+			SELECT c.code, $2::jsonb, $3, $4
+			FROM unnest($1::text[]) AS c(code)
+			ON CONFLICT (code) DO NOTHING
+			RETURNING id, code, expires_at`, codes, raw, maxUses, expiresAt)
+		if err != nil {
 			return nil, fmt.Errorf("create redeem code: %w", err)
 		}
-		if err := sp.Commit(ctx); err != nil {
-			return nil, err
+		for rows.Next() {
+			var id int
+			var code string
+			var storedExpiresAt *time.Time
+			if err := rows.Scan(&id, &code, &storedExpiresAt); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("create redeem code: %w", err)
+			}
+			out = append(out, AdminRedeemCodeView{
+				ID: id, Code: code, Reward: reward, MaxUses: maxUses,
+				ExpiresAt: storedExpiresAt, Enabled: true,
+			})
 		}
-		seen[code] = true
-		out = append(out, AdminRedeemCodeView{
-			ID: id, Code: code, Reward: reward, MaxUses: maxUses,
-			ExpiresAt: storedExpiresAt, Enabled: true,
-		})
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("create redeem code: %w", err)
+		}
+		rows.Close()
+		// 本轮若有码被 ON CONFLICT 跳过，out 不足 count，下一轮换码补齐。
 	}
 	// R34：整批码与「谁生成了这一批」的审计在同一事务里提交。
 	// 审计写不进去就一个码都不留 —— 宁可让运营重试，也不留一批
