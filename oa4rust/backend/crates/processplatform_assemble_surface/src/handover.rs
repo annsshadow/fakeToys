@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
 pub(crate) async fn handover_list_paging_page_size_size_core(
@@ -9,7 +10,7 @@ pub(crate) async fn handover_list_paging_page_size_size_core(
     session: Option<Extension<shared::session::Session>>,
     page: i64,
     size: i64,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let session = u4_require_session(session)?;
     let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
@@ -21,31 +22,7 @@ pub(crate) async fn handover_list_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     let total: i64 = client
         .query_one(
@@ -55,11 +32,7 @@ pub(crate) async fn handover_list_paging_page_size_size_core(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        total,
-        0,
-    )))
+    Ok(Json(ActionResult::legacy_success(data, total, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -67,7 +40,7 @@ pub async fn handover_list_paging_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     handover_list_paging_page_size_size_core(pool, session, page, size).await
 }
 
@@ -76,7 +49,7 @@ pub async fn handover_list_paging_page_size_size_p3(
     pool: Extension<Pool>,
     axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     handover_list_paging_page_size_size_core(pool, session, page, size).await
 }
 
@@ -84,7 +57,7 @@ pub async fn handover_list_paging_page_size_size_p3(
 pub async fn handover_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -96,26 +69,7 @@ pub async fn handover_id(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("handover not found"))),
@@ -127,7 +81,7 @@ pub async fn handover_id_cancel(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_HANDOVER", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
@@ -152,26 +106,7 @@ pub async fn handover_id_cancel(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("handover not found"))),
@@ -183,7 +118,7 @@ pub async fn handover_id_process(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_HANDOVER", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
@@ -208,26 +143,7 @@ pub async fn handover_id_process(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("handover not found"))),
