@@ -169,7 +169,7 @@ async fn r656_anon_icon_owner_gate() {
 
     let constants = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/crates/shared/src/middleware/constants.rs"
+        "/crates/shared_http/src/middleware/constants.rs"
     ))
     .expect("read constants.rs");
     assert!(
@@ -187,7 +187,7 @@ async fn r656_anon_icon_owner_gate() {
 
     let rbac = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/crates/shared/src/middleware/rbac.rs"
+        "/crates/shared_http/src/middleware/rbac.rs"
     ))
     .expect("read rbac.rs");
     assert!(

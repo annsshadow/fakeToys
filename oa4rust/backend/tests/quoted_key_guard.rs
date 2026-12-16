@@ -20,7 +20,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// 合法例外文件（相对仓库内 oa4rust/ 的路径）：SQL 标识符引用。
-const ALLOWED_FILES: &[&str] = &["crates/shared/src/db/dialect.rs"];
+const ALLOWED_FILES: &[&str] = &["crates/shared_db/src/db/dialect.rs"];
 
 /// 行内出现该标记即跳过（SQL 标识符引用语境）。
 const SKIP_MARKERS: &[&str] = &["quote_ident", "IDENT"];
