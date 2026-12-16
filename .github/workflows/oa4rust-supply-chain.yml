@@ -134,19 +134,31 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
-          ALWAYS_ON_JSON='["changes", "floating-rustsec"]'
+          # floating-rustsec 的 job 条件是 schedule/workflow_dispatch：push/PR
+          # 下必然 skipped，不能当 always-on 核心 job，否则每次 push 必红。
+          EVENT_NAME='${{ github.event_name }}'
+          ALWAYS_ON_JSON='["changes"]'
           GATED_JSON='["pinned-rustsec"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          # 可选 job：按事件条件天然可能 skipped，出现在 needs 里是合法的，
+          # 但只有周期审计触发时才要求它必须跑（此时它被放进 ALWAYS_ON）。
+          OPTIONAL_JSON='["floating-rustsec"]'
+          # 定时/手动触发时把 floating-rustsec 也列为必须运行的 job，防止
+          # 周期审计被条件改写后悄悄 skip；push/PR 下它本就不该跑。
+          if [[ "$EVENT_NAME" == "schedule" || "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            ALWAYS_ON_JSON='["changes", "floating-rustsec"]'
+          fi
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
+          optional = set(json.loads(sys.argv[5]))
           raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
           # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
           # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按 job 名的映射。
           matched = raw if isinstance(raw, dict) else {name: bool(raw) for name in gated}
-          unknown = set(results) - (always_on | gated)
+          unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)
