@@ -1202,7 +1202,8 @@ fn get_routes_with_write_sql_are_gated_or_allowlisted() {
 #[test]
 fn admin_write_public_intersection_writes_have_in_body_gates() {
     let constants_src = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/shared_http/src/middleware/constants.rs"),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("crates/shared_http/src/middleware/constants.rs"),
     )
     .expect("读取 constants.rs 失败");
     let rbac_src = std::fs::read_to_string(
@@ -1283,7 +1284,8 @@ fn admin_write_public_intersection_writes_have_in_body_gates() {
 #[test]
 fn write_method_routes_without_gate_must_be_allowlisted_anonymous() {
     let constants_src = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/shared_http/src/middleware/constants.rs"),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("crates/shared_http/src/middleware/constants.rs"),
     )
     .expect("读取 constants.rs 失败");
     let rbac_src = std::fs::read_to_string(
