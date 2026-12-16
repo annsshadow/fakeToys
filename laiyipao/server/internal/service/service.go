@@ -1014,21 +1014,26 @@ func (s *Service) grantWallet(ctx context.Context, tx pgx.Tx, userID int64, delt
 			return fmt.Errorf("%w: 未知货币 %q", ErrBadInput, currency)
 		}
 
-		// 增减两条语句的占位符不同，因此参数切片必须分别构造，
-		// 否则会出现"传了 3 个参数但 SQL 只有 2 个占位符"的运行期错误。
-		var q string
-		args := []any{userID, delta}
-		if delta > 0 {
-			q = fmt.Sprintf(
-				`UPDATE user_wallets SET %s = %s + $2, updated_at = now()
-				 WHERE user_id = $1 RETURNING %s`, col, col, col)
-		} else {
+		// 一条语句完成「改余额 + 记流水」：流水里的 balance 取自 UPDATE 的
+		// RETURNING，不能先查再插。扣减的余额校验留在 UPDATE 的 WHERE 里，
+		// 不够时 upd 为空 → INSERT ... SELECT 不插任何行 → ErrNoRows，
+		// 与改前的可读错误一致。
+		args := []any{userID, delta, currency, reason, refID}
+		where := "user_id = $1"
+		if delta < 0 {
 			// 扣减必须显式校验余额，靠 CHECK 约束兜底会整批失败且无法给出可读错误
 			args = append(args, -delta)
-			q = fmt.Sprintf(
-				`UPDATE user_wallets SET %s = %s + $2, updated_at = now()
-				 WHERE user_id = $1 AND %s >= $3 RETURNING %s`, col, col, col, col)
+			where = fmt.Sprintf("user_id = $1 AND %s >= $6", col)
 		}
+		q := fmt.Sprintf(
+			`WITH upd AS (
+				UPDATE user_wallets SET %[1]s = %[1]s + $2, updated_at = now()
+				 WHERE %[2]s
+				 RETURNING %[1]s
+			)
+			INSERT INTO wallet_flows (user_id, currency, delta, balance, reason, ref_id)
+			SELECT $1, $3, $2, upd.%[1]s, $4, $5 FROM upd
+			RETURNING balance`, col, where)
 
 		var balance int64
 		if err := tx.QueryRow(ctx, q, args...).Scan(&balance); err != nil {
@@ -1036,12 +1041,6 @@ func (s *Service) grantWallet(ctx context.Context, tx pgx.Tx, userID int64, delt
 				return fmt.Errorf("%w: %s 不足（需要 %d）", ErrBadInput, currency, -delta)
 			}
 			return fmt.Errorf("grant %s: %w", currency, err)
-		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO wallet_flows (user_id, currency, delta, balance, reason, ref_id)
-			 VALUES ($1,$2,$3,$4,$5,$6)`,
-			userID, currency, delta, balance, reason, refID); err != nil {
-			return fmt.Errorf("insert flow: %w", err)
 		}
 	}
 	return nil

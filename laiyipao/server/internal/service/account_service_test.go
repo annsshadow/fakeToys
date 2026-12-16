@@ -527,8 +527,10 @@ func TestGrantWallet(t *testing.T) {
 	}
 }
 
-// TestGrantWalletFlowInsertError 覆盖「扣款成功、写流水失败」分支。
-// 流水是审计与对账的依据，漏写等于资金变动不可追溯。
+// TestGrantWalletFlowInsertError 覆盖「写流水失败」分支。
+// 流水是审计与对账的依据，漏写等于资金变动不可追溯：错误必须冒出来，
+// 且必须点名失败的 wallet_flows（余额与流水现在是同一条语句，不会再出现
+// 「扣了钱没记账」的中间态）。
 func TestGrantWalletFlowInsertError(t *testing.T) {
 	ts := openScratchService(t)
 	ctx := context.Background()
@@ -536,13 +538,26 @@ func TestGrantWalletFlowInsertError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建号失败：%v", err)
 	}
+	var before int64
+	if err := ts.pool.QueryRow(ctx,
+		`SELECT coin FROM user_wallets WHERE user_id = $1`, tp.User.ID).Scan(&before); err != nil {
+		t.Fatalf("读余额失败：%v", err)
+	}
 
 	ts.renameTable(t, "wallet_flows", "wallet_flows_bak")
 	err = ts.DB.Tx(ctx, func(tx pgx.Tx) error {
 		return ts.grantWallet(ctx, tx, tp.User.ID, map[string]int64{"coin": 5}, "test", 0)
 	})
 	ts.renameTable(t, "wallet_flows_bak", "wallet_flows")
-	mustErr(t, err, "insert flow")
+	mustErr(t, err, "wallet_flows")
+	var after int64
+	if qerr := ts.pool.QueryRow(ctx,
+		`SELECT coin FROM user_wallets WHERE user_id = $1`, tp.User.ID).Scan(&after); qerr != nil {
+		t.Fatalf("读余额失败：%v", qerr)
+	}
+	if after != before {
+		t.Errorf("流水写失败时余额必须原样不动：%d → %d", before, after)
+	}
 }
 
 func TestLoadWalletRegenAndErrors(t *testing.T) {
