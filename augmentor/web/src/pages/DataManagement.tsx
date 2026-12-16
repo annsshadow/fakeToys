@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react'
 import {
   Table,
   Button,
@@ -181,17 +181,23 @@ export default function DataManagement() {
     }
   }, [])
 
+  // 列表请求序号：切文件 / 翻页 / 搜索时，先发后到的旧响应不能覆盖新结果
+  // （同一类竞态在共享组件 DataList 里由 previewSeq 守着，这一页自己那份列表也要守）。
+  const listSeq = useRef(0)
+
   const loadDataList = useCallback(async () => {
+    const seq = ++listSeq.current
     setLoading(true)
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
+      if (seq !== listSeq.current) return
       setData(result.items)
       setRowIndices(result.indices)
       setTotal(result.total)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载数据失败'))
+      if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载数据失败'))
     } finally {
-      setLoading(false)
+      if (seq === listSeq.current) setLoading(false)
     }
   }, [selectedFile, page, pageSize, search])
 
