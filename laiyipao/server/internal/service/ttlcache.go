@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,6 +15,10 @@ import (
 // 任何一个请求走。所有被缓存的都是少量行（≤ 榜单 200 行 / 看板 9 段），
 // 30s 是给极端库抖动留的余量而不是正常路径的预算。
 const cacheLoadTimeout = 30 * time.Second
+
+// errCacheLoadPanicked 交给等待者：loader panic 时不能让它们拿到
+// 「零值 + nil error」这种假成功。
+var errCacheLoadPanicked = errors.New("cache loader panicked")
 
 // ttlCache 是「单值 + 有效期」的进程内缓存。
 //
@@ -172,17 +177,27 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 	// loader 的 ctx 与首请求解耦：取消不传播，仅保留 value 与独立超时。
 	loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cacheLoadTimeout)
 	defer cancel()
+	// 收尾必须走 defer：loader panic 时若跳过清理，inflight 会永远非 nil，
+	// 这个缓存键之后每次调用都卡在 <-call.done 上（HTTP 层 recover 之后
+	// 进程还活着，但该键已死到重启）。
+	completed := false
+	defer func() {
+		c.mu.Lock()
+		if !completed {
+			call.err = errCacheLoadPanicked
+		}
+		// 加载期间可能被 flush：代次变了就不写回，避免把旧值重新钉进缓存。
+		if completed && call.err == nil && c.gen == gen {
+			c.val, c.at, c.ok = call.val, time.Now(), true
+		}
+		c.inflight = nil
+		c.mu.Unlock()
+		// close 之前的写（val/err/inflight=nil）对 <-done 之后可见，
+		// 这是等待者能安全读 call.val/err 的 happens-before 保证。
+		close(call.done)
+	}()
 	call.val, call.err = load(loadCtx)
-	c.mu.Lock()
-	// 加载期间可能被 flush：代次变了就不写回，避免把旧值重新钉进缓存。
-	if call.err == nil && c.gen == gen {
-		c.val, c.at, c.ok = call.val, time.Now(), true
-	}
-	c.inflight = nil
-	c.mu.Unlock()
-	// close 之前的写（val/err/inflight=nil）对 <-done 之后可见，
-	// 这是等待者能安全读 call.val/err 的 happens-before 保证。
-	close(call.done)
+	completed = true
 	return call.val, call.err
 }
 

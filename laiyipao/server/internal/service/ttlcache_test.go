@@ -370,3 +370,42 @@ func TestTTLCacheWaiterSurvivesRequesterCancellation(t *testing.T) {
 		t.Fatalf("等待者应拿到成功结果: %v", err)
 	}
 }
+
+// TestTTLCacheGetOrLoadPanicDoesNotWedge：loader panic 之后缓存必须仍然可用。
+//
+// 缺陷：getOrLoad 在锁外跑 loader，inflight 的清理与 done 的关闭都在 loader
+// 正常返回之后。loader panic 时这两步都不会执行：inflight 永远非 nil，
+// 之后每个 getOrLoad 都卡在 `<-call.done` 上。HTTP 层会 recover 这次请求，
+// 所以进程不死、日志里有一次 panic，但这个缓存键已被永久钉死到重启。
+func TestTTLCacheGetOrLoadPanicDoesNotWedge(t *testing.T) {
+	var c ttlCache[int]
+	now := time.Now()
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("loader panic 必须继续向上传播")
+			}
+		}()
+		_, _ = c.getOrLoad(context.Background(), now, time.Minute,
+			func(context.Context) (int, error) { panic("boom") })
+	}()
+
+	type result struct {
+		v   int
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		v, err := c.getOrLoad(context.Background(), now, time.Minute,
+			func(context.Context) (int, error) { return 42, nil })
+		done <- result{v, err}
+	}()
+	select {
+	case r := <-done:
+		if r.err != nil || r.v != 42 {
+			t.Fatalf("panic 之后应能重新加载 42，实际 v=%d err=%v", r.v, r.err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("loader panic 之后 getOrLoad 被永久卡死（inflight 未清理、done 未关闭）")
+	}
+}
