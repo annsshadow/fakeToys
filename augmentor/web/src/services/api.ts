@@ -396,6 +396,20 @@ export const getDataFiles = async (): Promise<DataFileListResponse> => {
 }
 
 /**
+ * 数据管理页的文件列表：走 `all_files=true` 档。
+ *
+ * 上传落点就是白名单根目录，文件名由用户决定；默认档只列
+ * `train_data*.json`，于是「上传成功」之后表格里什么都没有（演示数据
+ * `demo_data.json` 也一样）。其它 7 处选择器继续吃默认档，只有这一页
+ * 要的是「盘上有什么就列什么」。
+ */
+export const getAllDataFiles = async (): Promise<DataFileListResponse> => {
+  return checkedResponse<DataFileListResponse>('getAllDataFiles', dataFileListResponseSchema, () =>
+    api.get('/data/list?all_files=true'),
+  )
+}
+
+/**
  * 备份源候选：走 `all_files=true` 档，候选口径与白名单同宽（A304 / L251）。
  *
  * 与 `getDataFiles()` 分成两只函数，是为了让其余 7 处数据文件选择器继续吃默认档

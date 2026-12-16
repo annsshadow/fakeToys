@@ -173,6 +173,15 @@ describe('数据管理', () => {
     expect(instance.get).toHaveBeenCalledWith('/data/list')
   })
 
+  // 数据管理页是上传落点，必须看到盘上全部 JSON，否则刚上传的文件在表格里消失
+  it('getAllDataFiles 走 all_files=true 档', async () => {
+    const payload = { files: [{ name: 'demo_data.json', path: 'data/demo_data.json', size: 9 }] }
+    respondWith(payload)
+
+    await expect(api.getAllDataFiles()).resolves.toBe(payload)
+    expect(instance.get).toHaveBeenCalledWith('/data/list?all_files=true')
+  })
+
   // A304 / L251：宽档只有备份源那一格在用，所以钉的是「query 挂在路径串上、没有 params 对象」
   it('getBackupSourceCandidates 走 all_files=true 档，且不再传 params', async () => {
     const payload = { files: [{ name: 'p.json', path: 'data/p.json', size: 3 }] }

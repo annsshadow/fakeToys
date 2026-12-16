@@ -26,7 +26,7 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   isTimeoutError,
-  getDataFiles,
+  getAllDataFiles,
   loadData,
   updateDataItem,
   deleteDataItem,
@@ -148,7 +148,9 @@ export default function DataManagement() {
 
   const loadFiles = useCallback(async () => {
     try {
-      const result = await getDataFiles()
+      // 这里必须用 all_files 档：本页就是上传落点，文件名由用户决定，
+      // 默认档（只列 train_data*.json）会让刚上传成功的文件在表格里消失。
+      const result = await getAllDataFiles()
       setFiles(result.files)
       if (result.files.length > 0) {
         setSelectedFile(result.files[0].name)
