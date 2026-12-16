@@ -1044,7 +1044,11 @@ func (s *Service) AdminGrantCurrencyIdem(ctx context.Context, userID int64,
 	if amount < 0 {
 		reason = "admin_revoke"
 	}
-	return s.RunIdempotent(ctx, "admin.users.grant", key, reqHash,
+	// 键由客户端生成，必须按管理员隔离：不同管理员可能生成同一个键
+	// （UUID 概率低，但不能靠概率做隔离）。不隔离时 B 会重放 A 的响应，
+	// B 自己的发放被静默跳过（余额不动、审计不写）。
+	endpoint := fmt.Sprintf("admin.users.grant:%d", audit.AdminID)
+	return s.RunIdempotent(ctx, endpoint, key, reqHash,
 		func(tx pgx.Tx) (any, error) {
 			wallet, err := s.grantCurrencyTx(ctx, tx, userID, currency, amount, reason, &audit)
 			if err != nil {

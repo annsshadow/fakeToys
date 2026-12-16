@@ -1635,7 +1635,9 @@ func (s *Service) AdminCreateAnnouncementIdem(ctx context.Context,
 		now := time.Now()
 		at = &now
 	}
-	out, replayed, err := s.RunIdempotent(ctx, "admin.announcements.create", key, reqHash,
+	// 键空间按管理员隔离（理由见 AdminGrantCurrencyIdem）。
+	out, replayed, err := s.RunIdempotent(ctx,
+		fmt.Sprintf("admin.announcements.create:%d", audit.AdminID), key, reqHash,
 		func(tx pgx.Tx) (any, error) {
 			created, err := s.createAnnouncementTx(ctx, tx, title, body, published, at, &audit)
 			if err != nil {
@@ -2051,7 +2053,8 @@ func (s *Service) AdminCreateRedeemCodesIdem(ctx context.Context,
 	if err != nil {
 		return nil, false, err
 	}
-	return s.RunIdempotent(ctx, "admin.redeem-codes.batch", key, reqHash,
+	// 键空间按管理员隔离（理由见 AdminGrantCurrencyIdem）。
+	return s.RunIdempotent(ctx, fmt.Sprintf("admin.redeem-codes.batch:%d", audit.AdminID), key, reqHash,
 		func(tx pgx.Tx) (any, error) {
 			items, err := s.createRedeemCodesTx(ctx, tx, count, raw, reward, maxUses, expiresAt, &audit)
 			if err != nil {

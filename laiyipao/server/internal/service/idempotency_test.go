@@ -204,6 +204,81 @@ func TestAdminGrantCurrencyIdemReplayCreditsOnce(t *testing.T) {
 	}
 }
 
+// TestAdminGrantCurrencyIdemKeyScopedPerAdmin：幂等键空间必须按管理员隔离。
+//
+// 键由客户端生成，不同管理员可能生成同一个键（UUID 概率低，但不能靠概率
+// 做隔离）。若不隔离，B 的操作会因 A 用过同键而被静默跳过：B 拿到 A 的
+// 响应、余额不动、审计也不写。
+func TestAdminGrantCurrencyIdemKeyScopedPerAdmin(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	adminA, _, _ := ts.newAdminFixture(t, "r96grant-a", 1)
+	adminB, _, _ := ts.newAdminFixture(t, "r96grant-b", 1)
+	uid := ts.newUser(t, ctx)
+	auditA := AdminAuditCtx{AdminID: adminA, IP: "127.0.0.1"}
+	auditB := AdminAuditCtx{AdminID: adminB, IP: "127.0.0.1"}
+
+	key := r96Key("cross-admin")
+	reqHash := HashRequestBody([]byte(`{"user":1,"currency":"coin","amount":100}`))
+	before := ts.wallet(t, ctx, uid).Coin
+
+	if _, replayed, err := ts.AdminGrantCurrencyIdem(ctx, uid, "coin", 100, key, reqHash, auditA); err != nil || replayed {
+		t.Fatalf("A 首次发币：err=%v replayed=%v", err, replayed)
+	}
+	_, replayed, err := ts.AdminGrantCurrencyIdem(ctx, uid, "coin", 100, key, reqHash, auditB)
+	if err != nil {
+		t.Fatalf("B 用与 A 相同的键应各自执行，实际 %v", err)
+	}
+	if replayed {
+		t.Fatal("B 不许重放 A 的响应（幂等键必须按管理员隔离）")
+	}
+	if got := ts.wallet(t, ctx, uid).Coin; got != before+200 {
+		t.Fatalf("两位管理员各发 100，余额应 %d → %d，实际 %d", before, before+200, got)
+	}
+}
+
+// TestAdminIdempotencyKeysScopedPerAdminAcrossEndpoints 把同一隔离契约钉在
+// 另两条幂等路径上：公告创建与兑换码批量。同 key 同请求体，两位管理员
+// 必须各执行一次（修前第二次会被当成重放而跳过）。
+func TestAdminIdempotencyKeysScopedPerAdminAcrossEndpoints(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	adminA, _, _ := ts.newAdminFixture(t, "r96scope-a", 1)
+	adminB, _, _ := ts.newAdminFixture(t, "r96scope-b", 1)
+	auditA := AdminAuditCtx{AdminID: adminA}
+	auditB := AdminAuditCtx{AdminID: adminB}
+
+	// 公告：同 key 同体（标题也相同），修后应有两行。
+	title := "幂等隔离-" + r96Key("ann")
+	annKey := r96Key("scope-ann")
+	annHash := HashRequestBody([]byte(`{"title":"x","body":"正文","published":false}`))
+	for _, audit := range []AdminAuditCtx{auditA, auditB} {
+		if _, replayed, err := ts.AdminCreateAnnouncementIdem(ctx, title, "正文", false, annKey, annHash, audit); err != nil {
+			t.Fatalf("建公告失败：%v", err)
+		} else if replayed {
+			t.Fatalf("管理员 %d 不许重放他人的公告响应", audit.AdminID)
+		}
+	}
+	if got := ts.scalar(t, ctx, `SELECT COUNT(*) FROM announcements WHERE title = $1`, title); got != 2 {
+		t.Fatalf("两位管理员各建一条公告，应为 2 行，实际 %d", got)
+	}
+
+	// 兑换码：同 key 同体，修后应多出两批（每批 1 个码）。
+	codeKey := r96Key("scope-code")
+	codeHash := HashRequestBody([]byte(`{"count":1,"reward":{"coin":1}}`))
+	before := ts.scalar(t, ctx, `SELECT COUNT(*) FROM redeem_codes`)
+	for _, audit := range []AdminAuditCtx{auditA, auditB} {
+		if _, replayed, err := ts.AdminCreateRedeemCodesIdem(ctx, 1, map[string]int{"coin": 1}, 1, nil, codeKey, codeHash, audit); err != nil {
+			t.Fatalf("建兑换码失败：%v", err)
+		} else if replayed {
+			t.Fatalf("管理员 %d 不许重放他人的建码响应", audit.AdminID)
+		}
+	}
+	if got := ts.scalar(t, ctx, `SELECT COUNT(*) FROM redeem_codes`); got != before+2 {
+		t.Fatalf("两批各 1 个码，应 %d → %d，实际 %d", before, before+2, got)
+	}
+}
+
 // TestAdminGrantCurrencyIdemValidatesBeforeTx 覆盖参数边界：0 与超限都在
 // 进入幂等事务之前被挡下（不留下幂等记录，也就不需要为「无意义请求」
 // 消耗一次查重）。
