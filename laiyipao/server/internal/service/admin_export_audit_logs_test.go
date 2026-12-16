@@ -6,7 +6,7 @@ package service
 //
 // 关键行为锚点：
 //   - 输出是 UTF-8 BOM + CSV（Excel 中文兼容）；
-//   - 表头 7 列齐全（id/admin_id/username/action/target/detail/created_at）；
+//   - 表头 8 列齐全（id/admin_id/username/action/target/ip/detail/created_at）；
 //   - detail 以原始 JSON 文本导出（归档不解析，坏数据不中断）；
 //   - NULL 的 admin_id 导出为空串；
 //   - 库故障必须报错而不是静默返回空 CSV。
