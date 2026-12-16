@@ -1456,7 +1456,8 @@ func (s *Server) adminAuditLogs(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	items, total, err := s.Svc.AdminListAuditLogs(c.RequestCtx(), limit, offset, action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
+	items, total, err := s.Svc.AdminListAuditLogs(c.RequestCtx(), limit, offset, action, int64(adminID), dateFrom, dateTo,
+		c.Query("target", ""), c.Query("username", ""))
 	if err != nil {
 		return err
 	}
@@ -1477,7 +1478,8 @@ func (s *Server) adminExportAuditLogs(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	data, err := s.Svc.AdminExportAuditLogs(c.RequestCtx(), action, int64(adminID), dateFrom, dateTo, c.Query("target", ""))
+	data, err := s.Svc.AdminExportAuditLogs(c.RequestCtx(), action, int64(adminID), dateFrom, dateTo,
+		c.Query("target", ""), c.Query("username", ""))
 	if err != nil {
 		return err
 	}

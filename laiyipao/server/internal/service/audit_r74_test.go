@@ -23,7 +23,8 @@ package service
 //  1. set_redeem_enabled / update_redeem_code 的 detail 必含
 //     `code`（码文本）与 `before`/`after` 快照 —— 每行审计自包含，
 //     不依赖被操作对象还存在；
-//  2. 列表与导出都接受 `target` 精确过滤，口径一致。
+//  2. 列表与导出都接受 `target` 过滤，口径一致（t23 起为**子串**匹配：
+//     「这个对象被动过几次」不必先知道完整 target；用户输入的 %/_ 按字面量处理）。
 
 import (
 	"context"
@@ -136,7 +137,7 @@ func TestUpdateRedeemCodeAuditHasBeforeAfter(t *testing.T) {
 }
 
 // TestAdminListAuditLogsFilterByTarget 按对象过滤：「这个兑换码被动过几次、谁动的」
-// 必须一次查出来，不能全表翻页。
+// 必须一次查出来，不能全表翻页。t23 起 target 为子串匹配。
 func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	ts := openScratchService(t)
 	ctx := context.Background()
@@ -149,7 +150,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	seedAuditTarget(t, ts, adminB, "update_redeem_code", "code#7", now.Add(-2*time.Hour))
 	seedAuditTarget(t, ts, adminA, "update_redeem_code", "code#9", now.Add(-1*time.Hour))
 
-	items, total, err := ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "code#7")
+	items, total, err := ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "code#7", "")
 	if err != nil {
 		t.Fatalf("target 过滤失败：%v", err)
 	}
@@ -163,7 +164,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	}
 
 	// 组合：target + action
-	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "update_redeem_code", 0, nil, nil, "code#7")
+	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "update_redeem_code", 0, nil, nil, "code#7", "")
 	if err != nil {
 		t.Fatalf("组合过滤失败：%v", err)
 	}
@@ -172,7 +173,7 @@ func TestAdminListAuditLogsFilterByTarget(t *testing.T) {
 	}
 
 	// 空 target 不过滤（既有行为不回退）
-	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "")
+	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "")
 	if err != nil {
 		t.Fatalf("空 target 失败：%v", err)
 	}
@@ -189,7 +190,7 @@ func TestAdminExportAuditLogsFilterByTarget(t *testing.T) {
 	seedAuditTarget(t, ts, adminA, "set_redeem_enabled", "code#7", time.Now())
 	seedAuditTarget(t, ts, adminA, "update_redeem_code", "code#9", time.Now())
 
-	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "code#7")
+	data, err := ts.AdminExportAuditLogs(ctx, "", 0, nil, nil, "code#7", "")
 	if err != nil {
 		t.Fatalf("导出失败：%v", err)
 	}

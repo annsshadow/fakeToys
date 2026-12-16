@@ -267,6 +267,9 @@ type AdminAuditLogView struct {
 	Username string `json:"username"`
 	Action   string `json:"action"`
 	Target   string `json:"target"`
+	// IP 是这次操作的来源地址（R 轮审计补记）。反代之后是反代地址，
+	// 生产必须正确透传 X-Forwarded-For 才精确。
+	IP string `json:"ip"`
 	// Detail 是审计明细（形状随 action 而变）→ 生成 `unknown`。
 	Detail    any       `json:"detail"`
 	CreatedAt time.Time `json:"created_at"`

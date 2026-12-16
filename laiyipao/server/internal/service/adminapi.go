@@ -2308,9 +2308,10 @@ func (s *Service) AdminExportAnnouncements(ctx context.Context, published *bool,
 //
 // action / adminID / dateFrom / dateTo 均为可选筛选（2026-10-31 新一轮
 // 第 18 轮）：空 action 不过滤、adminID=0 不过滤、nil 日期不过滤。
-// R74：新增 target 精确过滤 —— 「这个兑换码/这个玩家被动过几次、谁动的」
+// R74：新增 target 过滤 —— 「这个兑换码/这个玩家被动过几次、谁动的」
 // 必须能一次查出，全表翻页在实际运营里等于查不了。
-func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, action string, adminID int64, dateFrom, dateTo *time.Time, target string) ([]AdminAuditLogView, int64, error) {
+// t23：target 改为子串（strpos 字面量），并新增 username 过滤与 ip 列。
+func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, action string, adminID int64, dateFrom, dateTo *time.Time, target, username string) ([]AdminAuditLogView, int64, error) {
 	limit = clampLimit(limit, 100, 500)
 	// ⚠️ 2026-10-21（二轮审计 P2）：负 offset / 负 limit 必须夹住 ——
 	// 否则 PostgreSQL 直接报 `OFFSET must not be negative` → 整页 500。
@@ -2321,17 +2322,20 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	// 不是当前页的条数 —— 前端要拿它算页数。
 	action = strings.TrimSpace(action)
 	target = strings.TrimSpace(target)
+	username = strings.TrimSpace(username)
 	// 操作类型 / 管理员 / 日期范围筛选（2026-10-31 新一轮第 18 轮）。
 	// `$1 = ''` 与 `$2 = 0` 是「不过滤」哨兵；`$3/$4` 是日期（nil → NULL）。
-	// `$5` 是 target（'' → 不过滤）。
-	// 列表查询的 limit/offset 占 $6/$7，COUNT 查询没有它们。
+	// `$5` 是 target 子串（'' → 不过滤；strpos 避免用户输入 %/_ 被当通配符）。
+	// `$6` 是管理员用户名（'' → 不过滤）。
+	// 列表查询的 limit/offset 占 $7/$8，COUNT 查询没有它们。
 	where := `($1 = '' OR action = $1)
 	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
-	          AND ($5 = '' OR target = $5)`
-	countArgs := []any{action, adminID, dateFrom, dateTo, target}
-	listArgs := []any{action, adminID, dateFrom, dateTo, target, limit, offset}
+	          AND ($5 = '' OR strpos(target, $5) > 0)
+	          AND ($6 = '' OR username = $6)`
+	countArgs := []any{action, adminID, dateFrom, dateTo, target, username}
+	listArgs := []any{action, adminID, dateFrom, dateTo, target, username, limit, offset}
 
 	var total int64
 	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM admin_audit_logs WHERE `+where, countArgs...).Scan(&total); err != nil {
@@ -2350,8 +2354,8 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	// 写在这里是为了让下一次审计**不要**再把它当新问题报一遍。
 	// 要改它 = 改一个有测试守卫的**刻意决定**，那是产品决策，不是修 bug。
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, admin_id, username, action, target, detail, created_at
-		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT $6 OFFSET $7`, listArgs...)
+		`SELECT id, admin_id, username, action, target, ip, detail, created_at
+		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT $7 OFFSET $8`, listArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -2359,10 +2363,10 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	var out []AdminAuditLogView
 	for rows.Next() {
 		var id, adminID *int64
-		var username, action, target string
+		var username, action, target, ip string
 		var detail []byte
 		var createdAt time.Time
-		if err := rows.Scan(&id, &adminID, &username, &action, &target, &detail, &createdAt); err != nil {
+		if err := rows.Scan(&id, &adminID, &username, &action, &target, &ip, &detail, &createdAt); err != nil {
 			return nil, 0, err
 		}
 		var d any
@@ -2375,7 +2379,7 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 		}
 		out = append(out, AdminAuditLogView{
 			ID: id, AdminID: adminID, Username: username, Action: action,
-			Target: target, Detail: d, CreatedAt: createdAt,
+			Target: target, IP: ip, Detail: d, CreatedAt: createdAt,
 		})
 	}
 	return out, total, rows.Err()
@@ -2389,19 +2393,21 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 // 与列表的差异：detail 是原始 JSONB 文本**不解析**直接导出 ——
 // 列表对坏 jsonb 报 500 是 fail-loud 的有意取舍（见 AdminListAuditLogs），
 // 而导出是归档，应尽量把原始证据留下来，不能被一行坏数据中断。
-func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, adminID int64, dateFrom, dateTo *time.Time, target string) ([]byte, error) {
+func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, adminID int64, dateFrom, dateTo *time.Time, target, username string) ([]byte, error) {
 	action = strings.TrimSpace(action)
 	target = strings.TrimSpace(target)
-	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target）。
+	username = strings.TrimSpace(username)
+	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target；t23 补 username 与 target 子串）。
 	where := `($1 = '' OR action = $1)
 	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
-	          AND ($5 = '' OR target = $5)`
+	          AND ($5 = '' OR strpos(target, $5) > 0)
+	          AND ($6 = '' OR username = $6)`
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, admin_id, username, action, target, detail, created_at
 		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT 100001`,
-		action, adminID, dateFrom, dateTo, target)
+		action, adminID, dateFrom, dateTo, target, username)
 	if err != nil {
 		return nil, fmt.Errorf("export audit logs: %w", err)
 	}

@@ -24,7 +24,7 @@ func TestE2EAdminAuditLogsFilter(t *testing.T) {
 	if _, err := e.pool.Exec(context.Background(),
 		`INSERT INTO admin_audit_logs (admin_id, username, action, target, detail, created_at)
 		 VALUES (1, 'admin', 'update_redeem', 'a', '{}'::jsonb, $1),
-		        (1, 'admin', 'ban_user', 'b', '{}'::jsonb, $2),
+		        (1, 'ops', 'ban_user', 'b', '{}'::jsonb, $2),
 		        (1, 'admin', 'update_redeem', 'c', '{}'::jsonb, $3)`,
 		now.Add(-3*time.Hour), now.Add(-2*time.Hour), now.Add(-1*time.Hour)); err != nil {
 		t.Fatalf("插入审计日志失败：%v", err)
@@ -82,5 +82,30 @@ func TestE2EAdminAuditLogsFilter(t *testing.T) {
 	}
 	if totalCombo, ok := body["total"].(float64); !ok || totalCombo != 0 {
 		t.Errorf("target=a+action=ban_user 应 0 条（对象 a 没有 ban 记录），实际 %v", body["total"])
+	}
+
+	// t23：target 改为子串匹配（strpos 字面量，不把 %/_ 当通配符）。
+	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&target=a", adminTok)
+	if status != fiber.StatusOK {
+		t.Fatalf("target 子串筛选应 200，实际 %d %v", status, body)
+	}
+	if totalSub, ok := body["total"].(float64); !ok || totalSub != 1 {
+		t.Errorf("target=a 应 1 条，实际 %v", body["total"])
+	}
+	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&target=%25", adminTok)
+	if status != fiber.StatusOK {
+		t.Fatalf("target=%% 应 200，实际 %d %v", status, body)
+	}
+	if totalPct, ok := body["total"].(float64); !ok || totalPct != 0 {
+		t.Errorf("target=%% 应按字面量匹配 0 条，实际 %v", body["total"])
+	}
+
+	// t23：按管理员用户名过滤（admin_id 之外的常用维度）。
+	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&username=ops", adminTok)
+	if status != fiber.StatusOK {
+		t.Fatalf("username 筛选应 200，实际 %d %v", status, body)
+	}
+	if totalUser, ok := body["total"].(float64); !ok || totalUser != 1 {
+		t.Errorf("username=ops 应 1 条，实际 %v", body["total"])
 	}
 }

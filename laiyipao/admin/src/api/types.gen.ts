@@ -40,6 +40,7 @@ export interface AdminAuditLogView {
   username: string
   action: string
   target: string
+  ip: string
   detail: unknown
   created_at: string
 }

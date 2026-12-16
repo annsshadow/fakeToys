@@ -188,6 +188,7 @@ describe('ContentView 列表渲染', () => {
           username: 'admin',
           action: 'grant_currency',
           target: '9',
+          ip: '203.0.113.7',
           detail: { currency: 'coin', amount: -300 },
           created_at: '2026-01-02T03:04:05Z',
         },
@@ -206,8 +207,9 @@ describe('ContentView 列表渲染', () => {
     expect(text).toContain('可用') // enabled=true
     expect(text).toContain('停用') // enabled=false
     expect(text).toContain('—') // 空时间
-    // 审计日志：管理员 / 操作 / 对象 三列按服务端字段渲染
+    // 审计日志：管理员 / 操作 / 对象 / IP 列按服务端字段渲染
     expect(text).toContain('admin')
+    expect(text).toContain('203.0.113.7')
     // 第 56 轮：操作类型显示中文标签
     expect(text).toContain('发放货币')
     expect(text).not.toContain('grant_currency')
@@ -1013,6 +1015,63 @@ describe('ContentView 公告筛选竞态（第 59 轮）', () => {
 
     expect(wrapper.text()).toContain('新筛选结果')
     expect(wrapper.text()).not.toContain('旧筛选结果')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
+  type AuditVm = {
+    logAction: string
+    logUsername: string
+    logTarget: string
+    logDateRange: [string, string] | null
+    logPage: number
+    loadLogs: () => Promise<void>
+    applyLogFilter: () => void
+  }
+
+  it('筛选条件（action/username/target/日期）原样带给接口，并回到第一页', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as AuditVm
+    fetchAuditLogs.mockClear()
+    vm.logPage = 3
+    vm.logAction = 'update_redeem'
+    vm.logUsername = 'ops'
+    vm.logTarget = 'user#12'
+    vm.logDateRange = ['2026-01-01', '2026-01-31']
+    vm.applyLogFilter()
+    await flushPromises()
+
+    expect(vm.logPage).toBe(1)
+    expect(fetchAuditLogs).toHaveBeenCalledWith(50, 0, {
+      action: 'update_redeem',
+      username: 'ops',
+      target: 'user#12',
+      date_from: '2026-01-01',
+      date_to: '2026-01-31',
+    })
+    wrapper.unmount()
+  })
+
+  it('翻页按 PAGE_SIZE 换算 offset', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as AuditVm
+    fetchAuditLogs.mockClear()
+    vm.logPage = 2
+    await vm.loadLogs()
+
+    expect(fetchAuditLogs).toHaveBeenCalledWith(50, 50, expect.any(Object))
+    wrapper.unmount()
+  })
+
+  it('加载失败：提示审计日志错误，不抛出未处理拒绝', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as AuditVm
+    fetchAuditLogs.mockRejectedValueOnce(new Error('审计服务挂了'))
+    await vm.loadLogs()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('审计日志加载失败：审计服务挂了')
     wrapper.unmount()
   })
 })

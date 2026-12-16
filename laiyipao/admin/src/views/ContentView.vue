@@ -83,6 +83,7 @@ const redeemUserId = ref<number | undefined>(undefined)
 // 审计筛选（2026-10-31 新一轮第 18 轮）：操作类型 + 日期范围。
 // R74：补「对象」过滤 —— 「这个兑换码/玩家被谁动过」必须能直接查。
 const logAction = ref('')
+const logUsername = ref('')
 const logTarget = ref('')
 const logDateRange = ref<[string, string] | null>(null)
 
@@ -245,6 +246,7 @@ async function loadLogs() {
   try {
     const l = await fetchAuditLogs(PAGE_SIZE, (logPage.value - 1) * PAGE_SIZE, {
       action: logAction.value || undefined,
+      username: logUsername.value || undefined,
       target: logTarget.value || undefined,
       date_from: logDateRange.value?.[0] || undefined,
       date_to: logDateRange.value?.[1] || undefined,
@@ -290,6 +292,7 @@ async function onExportAuditLogs() {
     const blob = await exportAuditLogsCsv({
       // 与列表过滤同口径（2026-10-31 新一轮第 18 轮；R74 补 target）
       action: logAction.value || undefined,
+      username: logUsername.value || undefined,
       target: logTarget.value || undefined,
       date_from: logDateRange.value?.[0] || undefined,
       date_to: logDateRange.value?.[1] || undefined,
@@ -1196,10 +1199,19 @@ loadAll()
               @keyup.enter="applyLogFilter"
               @clear="applyLogFilter"
             />
-            <!-- R74：对象过滤（兑换码 id / user#id 等 target 精确匹配） -->
+            <!-- t23：管理员用户名过滤（与 admin_id 同维度的可读形式） -->
+            <el-input
+              v-model="logUsername"
+              placeholder="管理员用户名"
+              clearable
+              style="width: 150px"
+              @keyup.enter="applyLogFilter"
+              @clear="applyLogFilter"
+            />
+            <!-- R74：对象过滤；t23 起为子串匹配（不必知道完整 target） -->
             <el-input
               v-model="logTarget"
-              placeholder="对象（如兑换码 id / user#12）"
+              placeholder="对象（子串，如 user#12）"
               clearable
               style="width: 190px"
               @keyup.enter="applyLogFilter"
@@ -1250,6 +1262,7 @@ loadAll()
                 <el-button size="small" text type="primary" @click="copyAuditTarget(row.target)">复制</el-button>
               </template>
             </el-table-column>
+            <el-table-column prop="ip" label="IP" width="130" />
             <el-table-column label="详情" min-width="180">
               <template #default="{ row }">
                 <span class="audit-detail-preview">{{ auditDetailPreview(row.detail) }}</span>
@@ -1301,6 +1314,7 @@ loadAll()
                 <el-descriptions-item label="管理员">{{ auditDetailRow.username || '—' }}</el-descriptions-item>
                 <el-descriptions-item label="操作">{{ actionLabel(auditDetailRow.action) }}</el-descriptions-item>
                 <el-descriptions-item label="对象">{{ auditDetailRow.target || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="IP">{{ auditDetailRow.ip || '—' }}</el-descriptions-item>
                 <el-descriptions-item label="时间">{{ fmtTime(auditDetailRow.created_at) }}</el-descriptions-item>
               </el-descriptions>
               <div class="audit-detail-actions">
