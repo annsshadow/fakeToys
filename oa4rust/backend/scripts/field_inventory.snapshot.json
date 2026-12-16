@@ -201,18 +201,11 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xalias",
         "xapplicationCategory",
         "xcreateTime",
-        "xcreatorPerson",
-        "xdescription",
         "xicon",
-        "xiconHue",
         "xid",
-        "xlastUpdatePerson",
-        "xlastUpdateTime",
         "xname",
-        "xproperties",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -228,15 +221,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xalias",
-        "xcreatorPerson",
-        "xdescription",
-        "xiconHue",
-        "xlastUpdatePerson",
-        "xlastUpdateTime",
-        "xproperties"
-      ]
+      "unused_columns": []
     },
     "application_list_complex": {
       "row_columns": [
@@ -3328,19 +3313,10 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
         "xdata",
         "xid",
-        "xidentity",
-        "xperson",
         "xprocess",
-        "xprocessAlias",
         "xprocessName",
         "xtitle",
         "xupdateTime"
@@ -3359,17 +3335,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xapplication",
-        "xapplicationName",
-        "xidentity",
-        "xperson",
-        "xprocessAlias"
-      ]
+      "unused_columns": []
     },
     "draft_id_start": {
       "row_columns": [
@@ -3452,18 +3418,9 @@
       ],
       "select_columns": [
         "count",
-        "xactivity",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xperson",
         "xprocess",
-        "xprocessAlias",
         "xprocessName",
         "xstatus",
         "xtitle",
@@ -3484,16 +3441,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "count",
-        "xactivity",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xapplication",
-        "xapplicationName",
-        "xidentity",
-        "xperson",
-        "xprocessAlias"
+        "count"
       ]
     },
     "draft_mockputtopost": {
@@ -13575,20 +13523,10 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
         "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xwork"
       ],
       "select_count": 1,
       "select_tables": [
@@ -13603,17 +13541,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
+        "xwork"
       ]
     },
     "worklog_list_job_job": {
@@ -13623,20 +13551,10 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
         "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
@@ -13651,17 +13569,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
+        "xjob"
       ]
     },
     "worklog_list_rollback_workorworkcompleted_workOrWorkCompleted": {
@@ -13671,20 +13579,10 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
         "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xwork"
       ],
       "select_count": 1,
       "select_tables": [
@@ -13699,17 +13597,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
+        "xwork"
       ]
     },
     "worklog_list_workorworkcompleted_workOrWorkCompleted": {
@@ -13782,7 +13670,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 7,
-    "unused_columns": 328
+    "unused_columns": 273
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
