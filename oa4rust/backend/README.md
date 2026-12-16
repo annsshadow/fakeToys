@@ -25,7 +25,8 @@
 
 Windows 宿主因 printpdf 依赖的 mingw 链接上限无法运行 `cargo test`，判据以 CI
 Ubuntu 为准。若本机有 Docker，可用一个装着 Rust 1.100.1 的容器复现 CI 的
-`unit-tests` 与 `integration-tests` 两个 job，避免「改完只能等 CI 判」：
+`unit-tests`、`integration-tests` 两个 job 与 `quality` job 的三把字段清单门禁，
+避免「改完只能等 CI 判」：
 
 ```bash
 # 在容器内；DATABASE_URL 指向一个与容器网络互通的 PostgreSQL
@@ -34,9 +35,11 @@ bash /workspace/oa4rust/backend/run-ci-tests-locally.sh
 ```
 
 脚本按 CI 同构执行 `--migrate-only`、`cargo test --workspace --lib --no-fail-fast`
-以及 integration 的三条命令，日志落在 `$LOG_DIR`（默认 `/tmp/oa4rust-ci-local`）。
-可用 `SKIP_MIGRATE=1` / `SKIP_INTEGRATION=1` 跳过对应阶段。脚本不内嵌任何主机、
-端口或凭据，工具链版本以 [`rust-toolchain.toml`](rust-toolchain.toml) 为准。
+以及 integration 的三条命令；随后对 surface / cms_assemble_control / mcp_server
+三份快照各跑一遍 `--check`（漂移即红）与 `--self-test`（注入改动必须红），
+与 CI quality job 同构。日志落在 `$LOG_DIR`（默认 `/tmp/oa4rust-ci-local`）。
+可用 `SKIP_MIGRATE=1` / `SKIP_INTEGRATION=1` / `SKIP_FIELDS=1` 跳过对应阶段。
+脚本不内嵌任何主机、端口或凭据，工具链版本以 [`rust-toolchain.toml`](rust-toolchain.toml) 为准。
 
 供应链扫描器由 CI 使用 Rust 1.88.0 运行；这与应用在 `[workspace.package]` 中声明的最低 Rust 版本是两个独立约束。
 

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# 在 Linux 容器里复现 oa4rust CI 的两个核心测试 job（unit-tests / integration-tests）。
+# 在 Linux 容器里复现 oa4rust CI 的核心测试 job（unit-tests / integration-tests）
+# 与 quality job 的三把字段清单门禁（surface / cms_assemble_control / mcp_server）。
 # Windows 宿主因 printpdf 依赖 mingw 链接上限跑不了 cargo test，CI Ubuntu 才是判据；
 # 本脚本让本地容器与 CI 同构，避免「改完只能等 CI 判」。
 #
 # 前置：带 Rust 1.100.1 的容器（见 rust-toolchain.toml）+ 网络可达的 PostgreSQL，
-#       二者互通。本脚本不内嵌任何主机/端口/凭据，全部由 DATABASE_URL 传入。
+#       二者互通；字段清单门禁还需 python3。本脚本不内嵌任何主机/端口/凭据，
+#       全部由 DATABASE_URL 传入。
 #
 # 用法（在容器内执行）：
 #   export DATABASE_URL='postgres://<user>:<pass>@<host>:<port>/<db>'
@@ -15,6 +17,7 @@
 #   LOG_DIR              日志目录（默认 /tmp/oa4rust-ci-local）
 #   SKIP_MIGRATE=1       库已初始化时跳过 --migrate-only
 #   SKIP_INTEGRATION=1   只跑单测
+#   SKIP_FIELDS=1        跳过三份字段清单 --check + --self-test
 #   RUST_MIN_STACK / RUST_LOG / DATABASE_DIALECT 可覆盖默认值
 
 set -uo pipefail
@@ -88,6 +91,33 @@ if [[ "${SKIP_INTEGRATION:-0}" != "1" ]]; then
   code=$?
   summary "$LOG_DIR/integration_runner.log"
   record "integration:integration_runner" "$code"
+fi
+
+# 与 CI quality job 的三把字段清单门禁同构：每把尺子既 --check（SELECT 投影、
+# 序列化键、DTO 字段漂移即红）又 --self-test（注入改动必须红，证明尺子有牙齿）。
+# 三份快照分别是 surface（默认路径）、cms_assemble_control、mcp_server（后两者
+# 快照在 backend 根目录，因 scripts/** 被 .gitignore 忽略）。
+if [[ "${SKIP_FIELDS:-0}" != "1" ]]; then
+  field_gate() {
+    local label="$1"; shift
+    echo "===== [fields: $label] ====="
+    local code=0
+    python3 scripts/field_inventory_snapshot.py "$@" --check > "$LOG_DIR/fields_${label}_check.log" 2>&1 || code=$?
+    summary "$LOG_DIR/fields_${label}_check.log"
+    python3 scripts/field_inventory_snapshot.py "$@" --self-test > "$LOG_DIR/fields_${label}_selftest.log" 2>&1 || code=$((code + 1))
+    summary "$LOG_DIR/fields_${label}_selftest.log"
+    record "fields:$label" "$code"
+  }
+
+  field_gate surface
+  field_gate cms \
+    --source crates/cms_assemble_control/src \
+    --snapshot field_inventory.cms_assemble_control.snapshot.json \
+    --crate cms_assemble_control
+  field_gate mcp \
+    --source crates/mcp_server/src \
+    --snapshot field_inventory.mcp_server.snapshot.json \
+    --crate mcp_server
 fi
 
 echo "===== SUMMARY ====="
