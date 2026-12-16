@@ -126,6 +126,14 @@ mod dto_contract_tests {
         assert_fields_match_aliases(&serialized_keys(&SurfaceDetail::default()), &saved, &[]);
     }
 
+    // 发布端点同样复用详情 DTO：它先 UPDATE 再按 id 回读，投影分叉必须变红。
+    #[test]
+    fn dto_contract_surface_publish_reuses_detail() {
+        let src = include_str!("../surface.rs");
+        let published = select_aliases(function_body(src, "publish_surface"), "SELECT ", "\\");
+        assert_fields_match_aliases(&serialized_keys(&SurfaceDetail::default()), &published, &[]);
+    }
+
     #[test]
     fn dto_contract_surface_content_keeps_legacy_null() {
         assert_eq!(surface_content(None), serde_json::Value::Null);
