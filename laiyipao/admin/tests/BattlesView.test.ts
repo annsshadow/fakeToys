@@ -492,7 +492,10 @@ describe('BattlesView 运营侧验真入口', () => {
     const wrapper = await openDetailOf(battleFixture({ id: 8 }), { readonly: true })
     expect(wrapper.text()).not.toContain('提交比对')
     expect(hashInput(wrapper).attributes('disabled')).toBeDefined()
-    const vm = wrapper.vm as unknown as { submitVerify: () => Promise<void> }
+    const vm = wrapper.vm as unknown as { submitVerify: () => Promise<void>; verifyHashInput: string }
+    // 复核 F1：不填哈希时先撞「空输入不提交」分支，删掉 readonly 早退这条断言也不会红。
+    // 这里显式给哈希赋值，让唯一的拦路者只能是 readonly 守卫。
+    vm.verifyHashInput = 'readonly-should-not-submit'
     await vm.submitVerify()
     await flushPromises()
     expect(verifyBattle).not.toHaveBeenCalled()
