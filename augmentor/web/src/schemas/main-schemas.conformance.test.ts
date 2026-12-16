@@ -421,8 +421,8 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       expect(fields!.length, `${model.className} 解析出 0 个字段`).toBeGreaterThan(0)
       pythonFields += fields!.length
     }
-    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）→ **423**（t73：VersionInfo.current，摘要与详情各 +1）
-    expect(pythonFields).toBe(423) // **t73**：VersionInfo.current
+    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）→ **423**（t73：VersionInfo.current，摘要与详情各 +1）→ **426**（t80：VersionDiffResponse 新增 added/removed/modified_items）
+    expect(pythonFields).toBe(426) // **t80**：diff 响应新增三列逐条摘要
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

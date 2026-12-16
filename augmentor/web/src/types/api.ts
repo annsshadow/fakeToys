@@ -293,12 +293,26 @@ export interface VersionDataResponse {
 }
 
 /** `POST /api/versions/diff` */
+export interface VersionDiffItem {
+  /** 差异条目的身份键（数据集里 instruction 即自然主键） */
+  instruction: string
+  /** 该条目的输出摘录 */
+  output: string
+}
+
 export interface VersionDiffResponse {
   version1: string
   version2: string
   added_count: number
   removed_count: number
   modified_count: number
+  /**
+   * 逐条摘要：每类最多 100 条（后端 DIFF_PREVIEW_LIMIT），计数字段仍是全量。
+   * 旧后端不返回这些字段，因此可选。
+   */
+  added_items?: VersionDiffItem[]
+  removed_items?: VersionDiffItem[]
+  modified_items?: VersionDiffItem[]
 }
 
 export interface VersionHistoryEntry {

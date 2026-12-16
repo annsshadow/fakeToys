@@ -11,6 +11,8 @@ import {
   message,
   Tag,
   Popconfirm,
+  Collapse,
+  Typography,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -37,11 +39,37 @@ import {
 import type {
   DataItem,
   VersionDetail,
+  VersionDiffItem,
   VersionDiffResponse,
   VersionHistoryEntry,
   VersionInfo,
 } from '../types/api'
 import { historyRowKey } from '../lib/rowKey'
+
+/** 逐条差异摘要：条目被后端截断时（count > 实际条数）补一行「仅显示前 N 条」。 */
+function DiffItemList({ items, count }: { items?: VersionDiffItem[]; count: number }) {
+  const shown = items ?? []
+  if (shown.length === 0) {
+    return <Typography.Text type="secondary">无条目摘要</Typography.Text>
+  }
+  return (
+    <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+      {shown.map((item, index) => (
+        <div key={index} data-testid="diff-item">
+          <Typography.Text strong>{item.instruction || '（空 instruction）'}</Typography.Text>
+          <div>
+            <Typography.Text type="secondary">{item.output || '（空 output）'}</Typography.Text>
+          </div>
+        </div>
+      ))}
+      {count > shown.length && (
+        <Typography.Text type="secondary">
+          仅显示前 {shown.length} 条（共 {count} 条）
+        </Typography.Text>
+      )}
+    </Space>
+  )
+}
 
 export default function Versions() {
   const [versions, setVersions] = useState<VersionInfo[]>([])
@@ -328,6 +356,29 @@ export default function Versions() {
     },
   ]
 
+  const diffSections = diffResult
+    ? [
+        {
+          key: 'added',
+          label: '新增条目',
+          count: diffResult.added_count,
+          items: diffResult.added_items,
+        },
+        {
+          key: 'removed',
+          label: '移除条目',
+          count: diffResult.removed_count,
+          items: diffResult.removed_items,
+        },
+        {
+          key: 'modified',
+          label: '修改条目',
+          count: diffResult.modified_count,
+          items: diffResult.modified_items,
+        },
+      ].filter((section) => section.count > 0)
+    : []
+
   return (
     <div>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
@@ -451,6 +502,18 @@ export default function Versions() {
                   修改: <Tag color="orange">{diffResult.modified_count}</Tag>
                 </div>
               </Space>
+              {diffSections.length > 0 && (
+                <Collapse
+                  size="small"
+                  style={{ marginTop: 8 }}
+                  defaultActiveKey={diffSections.map((section) => section.key)}
+                  items={diffSections.map((section) => ({
+                    key: section.key,
+                    label: `${section.label}（${section.count}）`,
+                    children: <DiffItemList items={section.items} count={section.count} />,
+                  }))}
+                />
+              )}
             </Card>
           )}
         </Space>

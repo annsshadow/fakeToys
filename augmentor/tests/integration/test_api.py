@@ -460,6 +460,58 @@ class TestVersionRoutes:
         assert response.status_code == 200
         assert response.json()["added_count"] == 0
 
+    def test_diff_returns_item_previews(self, client, data_file):
+        """计数之外要回逐条摘要：新增/移除/修改各带 instruction 与 output"""
+        Path(data_file).write_text(json.dumps([
+            {"instruction": "keep", "output": "0"},
+            {"instruction": "change", "output": "old"},
+            {"instruction": "drop", "output": "gone"},
+        ], ensure_ascii=False), encoding="utf-8")
+        first = client.post(f"/api/versions/create?filename={data_file}", json={}).json()["version_id"]
+
+        Path(data_file).write_text(json.dumps([
+            {"instruction": "keep", "output": "0"},
+            {"instruction": "change", "output": "new"},
+            {"instruction": "add", "output": "fresh"},
+        ], ensure_ascii=False), encoding="utf-8")
+        second = client.post(f"/api/versions/create?filename={data_file}", json={}).json()["version_id"]
+
+        body = client.post("/api/versions/diff", json={
+            "version1": first, "version2": second
+        }).json()
+
+        assert (body["added_count"], body["removed_count"], body["modified_count"]) == (1, 1, 1)
+        assert body["added_items"] == [{"instruction": "add", "output": "fresh"}]
+        assert body["removed_items"] == [{"instruction": "drop", "output": "gone"}]
+        assert body["modified_items"] == [{"instruction": "change", "output": "new"}]
+
+    def test_diff_previews_are_capped_and_excerpted(self, client, data_file):
+        """逐条摘要必须可控：每类最多 DIFF_PREVIEW_LIMIT 条，单字段最多 DIFF_PREVIEW_TEXT_LIMIT 字符"""
+        from api.routes.version import DIFF_PREVIEW_LIMIT, DIFF_PREVIEW_TEXT_LIMIT
+
+        Path(data_file).write_text(json.dumps([{"instruction": "base", "output": "0"}]), encoding="utf-8")
+        first = client.post(f"/api/versions/create?filename={data_file}", json={}).json()["version_id"]
+
+        long_text = "长" * (DIFF_PREVIEW_TEXT_LIMIT + 30)
+        items = [{"instruction": "base", "output": "0"}] + [
+            {"instruction": f"new-{i}", "output": long_text}
+            for i in range(DIFF_PREVIEW_LIMIT + 1)
+        ]
+        Path(data_file).write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+        second = client.post(f"/api/versions/create?filename={data_file}", json={}).json()["version_id"]
+
+        body = client.post("/api/versions/diff", json={
+            "version1": first, "version2": second
+        }).json()
+
+        # 计数是全长，摘要列表被截到上限；单字段被截断且加省略号
+        assert body["added_count"] == DIFF_PREVIEW_LIMIT + 1
+        assert len(body["added_items"]) == DIFF_PREVIEW_LIMIT
+        assert body["added_items"][0]["instruction"] == "new-0"
+        assert body["added_items"][0]["output"].endswith("…")
+        assert len(body["added_items"][0]["output"]) == DIFF_PREVIEW_TEXT_LIMIT + 1
+        assert body["removed_items"] == [] and body["modified_items"] == []
+
     def test_rollback_and_delete(self, client, data_file):
         """回滚需成功，且当前版本不可删除"""
         first = client.post(

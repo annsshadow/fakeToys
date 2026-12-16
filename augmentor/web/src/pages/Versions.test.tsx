@@ -224,6 +224,40 @@ describe('Versions 对比', () => {
     expect(await screen.findByText('8')).toBeInTheDocument()
     expect(screen.getByText('对比结果')).toBeInTheDocument()
   })
+
+  it('渲染逐条差异摘要，被截断时提示仅显示前 N 条', async () => {
+    spies.diffVersions.mockResolvedValue({
+      version1: 'v-1',
+      version2: 'v-2',
+      added_count: 3,
+      removed_count: 0,
+      modified_count: 0,
+      added_items: [
+        { instruction: '问题一', output: '答案一' },
+        { instruction: '问题二', output: '答案二' },
+      ],
+      removed_items: [],
+      modified_items: [],
+    })
+
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /版本对比/ }))
+
+    const selects = await screen.findAllByRole('combobox')
+    fireEvent.change(selects[0], { target: { value: 'v-1' } })
+    fireEvent.change(selects[1], { target: { value: 'v-2' } })
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+
+    await waitFor(() => expect(spies.diffVersions).toHaveBeenCalledWith('v-1', 'v-2'))
+    // 摘要逐条渲染（身份键 instruction + output 摘录）
+    expect(await screen.findByText('问题一')).toBeInTheDocument()
+    expect(screen.getByText('答案二')).toBeInTheDocument()
+    expect(screen.getAllByTestId('diff-item')).toHaveLength(2)
+    // added_count=3 但只回了 2 条 ⇒ 必须提示被截断
+    expect(screen.getByText('仅显示前 2 条（共 3 条）')).toBeInTheDocument()
+  })
 })
 
 describe('Versions 详情/数据/操作历史（L211 接线）', () => {

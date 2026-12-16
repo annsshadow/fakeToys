@@ -467,7 +467,10 @@ CALLS = {
                 "version2": _create_version(c, "train.json", label="second"),
             },
         ),
-        keys=_keys("version1", "version2", "added_count", "removed_count", "modified_count"),
+        keys=_keys(
+            "version1", "version2", "added_count", "removed_count", "modified_count",
+            "added_items", "removed_items", "modified_items",
+        ),
     ),
     ("GET", "/api/versions/history"): _Case(
         request=lambda c: c.get("/api/versions/history"),
@@ -475,8 +478,8 @@ CALLS = {
     ),
     ("GET", "/api/versions/{version_id}"): _Case(
         request=lambda c: c.get(f"/api/versions/{_fresh_version(c)}"),
-        # `metadata` 只出现在详情里，列表项没有
-        keys=_keys("version_id", "label", "description", "created_at", "item_count", "metadata"),
+        # `metadata` 只出现在详情里，列表项没有；`current` 继承自 VersionInfo（t73 起的当前版本标记）
+        keys=_keys("version_id", "label", "description", "created_at", "item_count", "metadata", "current"),
     ),
     ("GET", "/api/versions/{version_id}/data"): _Case(
         request=lambda c: c.get(f"/api/versions/{_fresh_version(c)}/data"),

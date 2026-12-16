@@ -3,6 +3,7 @@
 
 """版本管理 API 路由"""
 
+import json
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -47,16 +48,50 @@ class VersionCreateResponse(BaseModel):
     version_id: str
 
 
+class DiffItemPreview(BaseModel):
+    """一条差异条目的摘要（身份键是 instruction，output 给上下文）"""
+    instruction: str
+    output: str
+
+
 class VersionDiffResponse(BaseModel):
     """版本对比结果
 
     `added_count` / `removed_count` / `modified_count` 以 version1 为基准。
+    `*_items` 是逐条摘要，每类最多 `DIFF_PREVIEW_LIMIT` 条（完整条目可能很大，
+    计数字段仍为全量数）；每个字段截断到 `DIFF_PREVIEW_TEXT_LIMIT` 字符。
     """
     version1: str
     version2: str
     added_count: int
     removed_count: int
     modified_count: int
+    added_items: List[DiffItemPreview] = []
+    removed_items: List[DiffItemPreview] = []
+    modified_items: List[DiffItemPreview] = []
+
+
+# 每类差异最多回多少条摘要：大版本整份 diff 可能上万条，响应要可控。
+DIFF_PREVIEW_LIMIT = 100
+# 单条摘要每个字段的字符上限：够运营辨认，又不至于把整条长文本搬回来。
+DIFF_PREVIEW_TEXT_LIMIT = 120
+
+
+def _diff_excerpt(value: Any) -> str:
+    """把字段压成定长摘录：非字符串先转文本，超长截断并加省略号。"""
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return text if len(text) <= DIFF_PREVIEW_TEXT_LIMIT else text[:DIFF_PREVIEW_TEXT_LIMIT] + "…"
+
+
+def _diff_previews(items: List[Dict[str, Any]]) -> List[DiffItemPreview]:
+    """只回前 DIFF_PREVIEW_LIMIT 条；被截掉的部分由计数字段负责。"""
+    return [
+        DiffItemPreview(
+            instruction=_diff_excerpt(item.get("instruction", "")),
+            output=_diff_excerpt(item.get("output", "")),
+        )
+        for item in items[:DIFF_PREVIEW_LIMIT]
+    ]
 
 
 class VersionHistoryResponse(BaseModel):
@@ -160,7 +195,10 @@ async def diff_versions(request: DiffRequest):
             "version2": diff.version2,
             "added_count": diff.added_count,
             "removed_count": diff.removed_count,
-            "modified_count": diff.modified_count
+            "modified_count": diff.modified_count,
+            "added_items": _diff_previews(diff.added_items),
+            "removed_items": _diff_previews(diff.removed_items),
+            "modified_items": _diff_previews(diff.modified_items)
         }
     except Exception as e:
         raise_boundary_error(
