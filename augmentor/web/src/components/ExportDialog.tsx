@@ -71,7 +71,14 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
       return
     }
 
-    const values = await form.validateFields(['format', 'outputDir'])
+    // 校验失败时 antd 已把字段级错误画在 Form.Item 上；这里必须自己接住，
+    // 否则是一次未处理的 rejection（输出目录为空时控制台报 unhandled promise）。
+    let values: { format: string; outputDir: string }
+    try {
+      values = await form.validateFields(['format', 'outputDir'])
+    } catch {
+      return
+    }
     setExportLoading(true)
     try {
       await batchExport({ dataset: inputFile }, values.outputDir, [values.format])
