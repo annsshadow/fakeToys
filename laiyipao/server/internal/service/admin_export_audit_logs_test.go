@@ -55,7 +55,7 @@ func TestAdminExportAuditLogsCSV(t *testing.T) {
 		t.Fatalf("应有表头 + 至少 2 行数据，实际 %d 行", len(records))
 	}
 
-	wantHeader := []string{"id", "admin_id", "username", "action", "target", "detail", "created_at"}
+	wantHeader := []string{"id", "admin_id", "username", "action", "target", "ip", "detail", "created_at"}
 	if len(records[0]) != len(wantHeader) {
 		t.Fatalf("表头列数 = %d，期望 %d：%v", len(records[0]), len(wantHeader), records[0])
 	}
@@ -74,8 +74,8 @@ func TestAdminExportAuditLogsCSV(t *testing.T) {
 			if rec[1] != "" {
 				t.Errorf("NULL admin_id 应导出为空串，实际 %q", rec[1])
 			}
-			if rec[5] != `{"reason": "测试"}` {
-				t.Errorf("detail 应以原始 JSON 文本导出，实际 %q", rec[5])
+			if rec[6] != `{"reason": "测试"}` {
+				t.Errorf("detail 应以原始 JSON 文本导出，实际 %q", rec[6])
 			}
 		}
 	}

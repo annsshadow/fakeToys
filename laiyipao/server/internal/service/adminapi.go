@@ -2405,7 +2405,7 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 	          AND ($5 = '' OR strpos(target, $5) > 0)
 	          AND ($6 = '' OR username = $6)`
 	rows, err := s.pool.Query(ctx,
-		`SELECT id, admin_id, username, action, target, detail, created_at
+		`SELECT id, admin_id, username, action, target, ip, detail, created_at
 		 FROM admin_audit_logs WHERE `+where+` ORDER BY id DESC LIMIT 100001`,
 		action, adminID, dateFrom, dateTo, target, username)
 	if err != nil {
@@ -2416,7 +2416,7 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 	buf := s.newExportBuffer()
 	buf.WriteString("\xEF\xBB\xBF")
 	w := csv.NewWriter(buf)
-	header := []string{"id", "admin_id", "username", "action", "target", "detail", "created_at"}
+	header := []string{"id", "admin_id", "username", "action", "target", "ip", "detail", "created_at"}
 	if err := w.Write(header); err != nil {
 		return nil, fmt.Errorf("write csv header: %w", err)
 	}
@@ -2425,10 +2425,10 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 	for rows.Next() {
 		n++
 		var id, adminID *int64
-		var username, action, target string
+		var username, action, target, ip string
 		var detail []byte
 		var createdAt time.Time
-		if err := rows.Scan(&id, &adminID, &username, &action, &target, &detail, &createdAt); err != nil {
+		if err := rows.Scan(&id, &adminID, &username, &action, &target, &ip, &detail, &createdAt); err != nil {
 			return nil, fmt.Errorf("scan export audit log: %w", err)
 		}
 		rec := []string{
@@ -2437,6 +2437,7 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 			username,
 			action,
 			target,
+			ip,
 			string(detail),
 			createdAt.Format(time.RFC3339),
 		}
