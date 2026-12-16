@@ -328,6 +328,15 @@ describe('LevelsView 重新生成 100 关', () => {
     expect(document.body.textContent).toContain('生成器异常')
     wrapper.unmount()
   })
+
+  // t31：重新生成覆盖全部 100 关，是破坏性写操作（后端 requireWritable）。
+  // 只读账号此前仍能看到并点击，确认后必吃 403；必须与同页其它写按钮一致隐藏。
+  it('readonly 账号：不显示「重新生成 100 关」按钮', async () => {
+    const wrapper = await mountLevels([levelFixture()], 1, { readonly: true })
+    expect(wrapper.text(), '只读账号不得看到全量重新生成入口').not.toContain('重新生成 100 关')
+    expect(regenerateLevels).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })
 
 describe('LevelsView 工具栏与操作列交互', () => {

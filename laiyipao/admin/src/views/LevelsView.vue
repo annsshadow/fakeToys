@@ -513,7 +513,7 @@ const asRow = (r: unknown) => r as AdminLevelView
           @keyup.enter="load"
         />
         <el-button @click="load">查询</el-button>
-        <el-button type="warning" plain @click="onRegen">重新生成 100 关</el-button>
+        <el-button v-if="!isReadonly" type="warning" plain @click="onRegen">重新生成 100 关</el-button>
         <span class="toolbar-spacer" />
         <span class="result-count" aria-live="polite">共 {{ total }} 关</span>
       </div>
