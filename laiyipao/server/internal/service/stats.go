@@ -785,9 +785,15 @@ func (s *Service) AdminSetUserStatus(ctx context.Context, userID int64, banned b
 		status = 2
 	}
 	err := s.DB.Tx(ctx, func(tx txType) error {
-		if _, err := tx.Exec(ctx,
-			`UPDATE users SET status = $2, ban_reason = $3 WHERE id = $1`, userID, status, reason); err != nil {
+		tag, err := tx.Exec(ctx,
+			`UPDATE users SET status = $2, ban_reason = $3 WHERE id = $1`, userID, status, reason)
+		if err != nil {
 			return fmt.Errorf("set user status: %w", err)
+		}
+		// 不存在的用户必须在这里就停：修前 0 行也照样提交（还写了一条
+		// ban_user 审计），随后回读查不到用户 → 500「服务内部错误」。
+		if tag.RowsAffected() == 0 {
+			return fmt.Errorf("%w: 用户 %d 不存在", ErrNotFound, userID)
 		}
 		// 封禁即吊销所有 refresh token，否则封禁后仍可用长期令牌续命；
 		// 失败则整单回滚（status 恢复原值），不允许「半封」状态。

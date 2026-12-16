@@ -413,6 +413,11 @@ func TestE2EAdminUserManagement(t *testing.T) {
 	if status != fiber.StatusBadRequest {
 		t.Errorf("user id 非法应 400，实际 %d", status)
 	}
+	// 不存在的用户是 404，不是 500：修前 UPDATE 0 行也提交，回读失败兜底成 500。
+	status, _ = e.post(t, "/api/v1/admin/users/987654321/ban", tok, map[string]any{"reason": "x"})
+	if status != fiber.StatusNotFound {
+		t.Errorf("不存在的用户封禁应 404，实际 %d", status)
+	}
 
 	// 封禁：默认理由、状态写库、refresh token 全部吊销
 	status, body := e.post(t, fmt.Sprintf("/api/v1/admin/users/%d/ban", uid), tok, map[string]any{})
