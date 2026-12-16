@@ -1820,6 +1820,18 @@ def compare_snapshots(expected: dict, actual: dict) -> list[str]:
         # 修正后元数据一致，下面的完整比对照常执行，不会掩盖真实列/键漂移。
         return meta_problems
     problems.extend(meta_problems)
+    # summary 是据以判断收敛进展的派生指标（unbacked_keys / unused_columns /
+    # unparsed 等）。它由 handlers/unparsed 算出，但作为独立字段写进快照：
+    # 手工篡改（把指标改成 0 让数字"好看"）不会改变任何 handler 的列表，
+    # 逐项比对发现不了，门禁会被骗绿。这里单独比对每个计数，堵住这条绕过
+    # 门禁的路。只比对两边都有的 key，兼容同 schema 快照的字段集合差异。
+    exp_sum = expected.get("summary", {})
+    act_sum = actual.get("summary", {})
+    for key in sorted(set(exp_sum) & set(act_sum)):
+        if exp_sum[key] != act_sum[key]:
+            problems.append(
+                f"summary {key}: 快照={exp_sum[key]} 当前={act_sum[key]}"
+            )
     exp_unparsed = {(u["scope"], u["reason"]) for u in expected.get("unparsed", [])}
     act_unparsed = {(u["scope"], u["reason"]) for u in actual.get("unparsed", [])}
     for scope, reason in sorted(exp_unparsed - act_unparsed):
@@ -2399,9 +2411,40 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         else:
             print("[self-test] SKIP：--write 参数错配 —— source 不在 crates/<crate>/src 结构下")
 
+        # summary 派生指标：手改快照 summary 让它"好看"但 handler 列表不变，
+        # 门禁必须发现（否则指标可被静默篡改骗绿）。
+        print("[self-test] 12 篡改 summary 指标：--check 必须变红且点名被改的 key")
+        bad_sum = json.loads(snapshot.read_text(encoding="utf-8"))
+        sum_keys = bad_sum.get("summary", {})
+        tampered_key = next(
+            (k for k in ("unbacked_keys", "unused_columns", "unparsed") if k in sum_keys),
+            None,
+        )
+        if tampered_key is not None:
+            # 改成必然不同于当前值的数（当前计数 >= 0，取 0 若已是 0 则取 1）。
+            cur = sum_keys[tampered_key]
+            sum_keys[tampered_key] = 1 if cur == 0 else 0
+            bad_sum_snapshot = tmpdir / "bad_summary.snapshot.json"
+            bad_sum_snapshot.write_text(
+                json.dumps(bad_sum, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            sum_code, sum_problems, _ = run_check(
+                source, bad_sum_snapshot, crate, source_label=source_label, warn_unparsed=False
+            )
+            if sum_code == 0:
+                print("[self-test] FAIL：篡改 summary 指标后 --check 仍为绿")
+                return 1
+            if not any(p.startswith(f"summary {tampered_key}") for p in sum_problems):
+                print(f"[self-test] FAIL：漂移清单未点名 summary {tampered_key}：{sum_problems[:5]}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={sum_code}，点名 summary {tampered_key}")
+        else:
+            print("[self-test] SKIP：篡改 summary —— 快照无 unbacked_keys/unused_columns/unparsed 指标")
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配）均让门禁变红；"
+          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）均让门禁变红；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
 
