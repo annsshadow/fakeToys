@@ -449,7 +449,6 @@
         "alias",
         "app_type",
         "enabled",
-        "icon",
         "id",
         "manager"
       ],
@@ -465,9 +464,7 @@
         "manager"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "icon"
-      ]
+      "unused_columns": []
     },
     "appinfo_id_permission": {
       "row_columns": [
@@ -605,12 +602,9 @@
       ],
       "select_columns": [
         "app_id",
-        "ext_content",
         "id",
         "name",
-        "parent_id",
-        "sort_order",
-        "status"
+        "parent_id"
       ],
       "select_count": 1,
       "select_tables": [
@@ -623,11 +617,7 @@
         "parentId"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "ext_content",
-        "sort_order",
-        "status"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_bind_categoryId_view_mockputtopost": {
       "row_columns": [
@@ -745,7 +735,6 @@
       ],
       "select_columns": [
         "app_id",
-        "ext_content",
         "id",
         "name",
         "parent_id",
@@ -765,9 +754,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "ext_content"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_id_execute_projection": {
       "row_columns": [
@@ -778,12 +765,9 @@
       ],
       "select_columns": [
         "app_id",
-        "ext_content",
         "id",
         "name",
-        "parent_id",
-        "sort_order",
-        "status"
+        "parent_id"
       ],
       "select_count": 1,
       "select_tables": [
@@ -796,11 +780,7 @@
         "parentId"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "ext_content",
-        "sort_order",
-        "status"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_id_permission": {
       "row_columns": [
@@ -3987,7 +3967,6 @@
       ],
       "select_columns": [
         "content",
-        "id",
         "query_flag",
         "view_flag"
       ],
@@ -4004,9 +3983,7 @@
       "unbacked_keys": [
         "fields"
       ],
-      "unused_columns": [
-        "id"
-      ]
+      "unused_columns": []
     },
     "queryview_flag_list": {
       "row_columns": [],
@@ -4547,10 +4524,8 @@
       ],
       "select_columns": [
         "app_id",
-        "definition",
         "id",
-        "name",
-        "status"
+        "name"
       ],
       "select_count": 1,
       "select_tables": [
@@ -4562,10 +4537,7 @@
         "name"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "definition",
-        "status"
-      ]
+      "unused_columns": []
     },
     "soft_delete_after_gate": {
       "row_columns": [],
@@ -5271,7 +5243,7 @@
     "serialized_keys": 131,
     "unbacked_keys": 240,
     "unparsed": 23,
-    "unused_columns": 194
+    "unused_columns": 183
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

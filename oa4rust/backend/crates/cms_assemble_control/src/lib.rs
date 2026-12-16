@@ -1450,7 +1450,7 @@ pub async fn appinfo_id_control(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, alias, app_type, icon, enabled, manager FROM x_cms_appinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, alias, app_type, enabled, manager FROM x_cms_appinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -1624,7 +1624,7 @@ pub async fn categoryinfo_bind_categoryId_view(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&category_id],
         )
         .await
@@ -1984,7 +1984,7 @@ pub async fn categoryinfo_id_control(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2047,7 +2047,7 @@ pub async fn categoryinfo_id_execute_projection(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -6812,7 +6812,7 @@ pub async fn scriptversion_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, definition, status FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, app_id, name FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -8772,7 +8772,7 @@ pub async fn queryview_flag_definition(
 
     let row = client
         .query_opt(
-            "SELECT id, view_flag, query_flag, content FROM x_query_view WHERE view_flag = $1 AND query_flag = $2 LIMIT 1",
+            "SELECT view_flag, query_flag, content FROM x_query_view WHERE view_flag = $1 AND query_flag = $2 LIMIT 1",
             &[&view_flag, &query_flag],
         )
         .await
