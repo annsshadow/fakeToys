@@ -1824,9 +1824,18 @@ def compare_snapshots(expected: dict, actual: dict) -> list[str]:
     # unparsed 等）。它由 handlers/unparsed 算出，但作为独立字段写进快照：
     # 手工篡改（把指标改成 0 让数字"好看"）不会改变任何 handler 的列表，
     # 逐项比对发现不了，门禁会被骗绿。这里单独比对每个计数，堵住这条绕过
-    # 门禁的路。只比对两边都有的 key，兼容同 schema 快照的字段集合差异。
+    # 门禁的路。键集也必须对称一致：只比对两边共有 key 会留下另一条绕过——
+    # 把整个 summary key 从快照删掉（例如删 unused_columns 让难看的 273 消失），
+    # 该 key 就不在交集里、不会被比对、门禁照样骗绿。任一方向的键集差异都报，
+    # 快照必须完整产出当前工具的每个指标（工具升级后需 --write 重生成）。
     exp_sum = expected.get("summary", {})
     act_sum = actual.get("summary", {})
+    for key in sorted(set(exp_sum) - set(act_sum)):
+        problems.append(f"summary 快照多余 key: {key}（当前工具已不产出，需 --write）")
+    for key in sorted(set(act_sum) - set(exp_sum)):
+        problems.append(
+            f"summary 快照缺失 key: {key}（当前={act_sum[key]}，快照被删改或工具升级后需 --write）"
+        )
     for key in sorted(set(exp_sum) & set(act_sum)):
         if exp_sum[key] != act_sum[key]:
             problems.append(
@@ -2442,9 +2451,44 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         else:
             print("[self-test] SKIP：篡改 summary —— 快照无 unbacked_keys/unused_columns/unparsed 指标")
 
+        # summary 键集对称比对：从快照里整块删掉一个指标 key（让难看的计数
+        # 消失）也是篡改。t109 的比对只取两边共有 key 交集，删掉 key 后它
+        # 不在交集里就被跳过、门禁被骗绿（本地复现 compare 返回 0）。这里
+        # 端到端造一份缺 key 的快照，要求 --check 变红且点名缺失的 key。
+        print("[self-test] 13 删除 summary 整个 key：--check 必须变红且点名缺失 key")
+        key_sum = json.loads(snapshot.read_text(encoding="utf-8"))
+        sum_keys = key_sum.get("summary", {})
+        drop_key = next(
+            (k for k in ("unbacked_keys", "unused_columns", "unparsed") if k in sum_keys),
+            None,
+        )
+        if drop_key is not None:
+            removed = sum_keys.pop(drop_key)
+            key_snapshot = tmpdir / "missing_summary_key.snapshot.json"
+            key_snapshot.write_text(
+                json.dumps(key_sum, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            key_code, key_problems, _ = run_check(
+                source, key_snapshot, crate, source_label=source_label, warn_unparsed=False
+            )
+            if key_code == 0:
+                print("[self-test] FAIL：删除 summary key 后 --check 仍为绿")
+                return 1
+            if not any(f"summary 快照缺失 key: {drop_key}" in p for p in key_problems):
+                print(f"[self-test] FAIL：漂移清单未点名缺失的 summary key {drop_key}：{key_problems[:5]}")
+                return 1
+            print(
+                f"[self-test]   RED as required: --check exit={key_code}，"
+                f"点名缺失 key {drop_key}（原值 {removed}）"
+            )
+        else:
+            print("[self-test] SKIP：删除 summary key —— 快照无可删的指标 key")
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
           "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）均让门禁变红；"
+          "summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
 
