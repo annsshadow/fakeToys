@@ -108,31 +108,21 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 
 	// 1) 列表那一行
 	//
-	// ⚠️ 查询与 `AdminListUsers` **逐字同形**（同样的 JOIN 与同样的验真子查询）。
-	// 另写一份就会漂 —— 而漂了的表现是「详情页的验真计数与列表页不一样」，
-	// 运营会以为数据在变。
+	// ⚠️ 查询与 `AdminListUsers` 的**第一段逐字同形**（同样的 JOIN）。
+	// 验真计数是第二阶段、只查这一个用户（见下）：
+	// 全表 GROUP BY 再 JOIN 会把全服聚合压到一次单用户请求上。
 	var u AdminUserView
 	err := s.pool.QueryRow(ctx, `
 		SELECT u.id, u.nickname, u.is_guest, u.status,
 		       COALESCE(p.max_stage, 0), COALESCE(p.level_exp, 0),
 		       COALESCE(w.coin, 0), COALESCE(w.gem, 0),
-		       u.created_at, u.last_login_at,
-		       COALESCE(v.checked, 0), COALESCE(v.mismatched, 0)
+		       u.created_at, u.last_login_at
 		FROM users u
 		LEFT JOIN user_progress p ON p.user_id = u.id
 		LEFT JOIN user_wallets w ON w.user_id = u.id
-		LEFT JOIN (
-			SELECT br.user_id,
-			       COUNT(*) AS checked,
-			       COUNT(*) FILTER (WHERE NOT rv.matched) AS mismatched
-			FROM replay_verifications rv
-			JOIN battle_records br ON br.id = rv.battle_id
-			GROUP BY br.user_id
-		) v ON v.user_id = u.id
 		WHERE u.id = $1`, userID).
 		Scan(&u.ID, &u.Nickname, &u.IsGuest, &u.Status, &u.MaxStage,
-			&u.Power, &u.Coin, &u.Gem, &u.CreatedAt, &u.LastLoginAt,
-			&u.VerifyChecked, &u.VerifyMismatched)
+			&u.Power, &u.Coin, &u.Gem, &u.CreatedAt, &u.LastLoginAt)
 	if err != nil {
 		// ⚠️ 2026-10-21（二轮审计）：「不存在」与「查不了」必须分开。
 		//
@@ -145,6 +135,18 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 			return AdminUserDetailResp{}, fmt.Errorf("%w: 用户 %d 不存在", ErrNotFound, userID)
 		}
 		return AdminUserDetailResp{}, fmt.Errorf("load user detail: %w", err)
+	}
+
+	// 1b) 验真计数：只聚合这一个用户的战报（与 AdminListUsers 第二阶段同形，
+	// 关联路径 replay_verifications → battle_records 的 owner 才是被验人）。
+	// 聚合在零行时返回 0/0，不需要 COALESCE。
+	if err := s.pool.QueryRow(ctx, `
+		SELECT COUNT(*), COUNT(*) FILTER (WHERE NOT rv.matched)
+		FROM replay_verifications rv
+		JOIN battle_records br ON br.id = rv.battle_id
+		WHERE br.user_id = $1`, userID).
+		Scan(&u.VerifyChecked, &u.VerifyMismatched); err != nil {
+		return AdminUserDetailResp{}, fmt.Errorf("verify stats: %w", err)
 	}
 	out.User = u
 
