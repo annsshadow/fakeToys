@@ -186,8 +186,14 @@ if (!ciSrc.includes('lifecycle-survival-check.mjs')) {
   errors('.github/workflows/laiyipao-ci.yml 没有调用 lifecycle-survival-check.mjs —— ' +
     '守卫只有被真正会跑的流程执行才有意义（multi-instance-check 是手工脚本）');
 }
-if (!/services:[\s\S]*?postgres:/.test(ciSrc)) {
-  errors('.github/workflows/laiyipao-ci.yml 没有 PostgreSQL service —— 存活守卫会因连不上库而假红');
+// 两种接法都算数：原生 services 块，或 ./scripts/postgres-service 复合动作
+// （a0e55111e 起改为后者，让 127.0.0.1:5432 由同一份脚本提供）。判据是
+// 「server job 能拿到库」，不是某一种 YAML 形状。
+const hasPostgresService = /services:[\s\S]*?postgres:/.test(ciSrc);
+const hasPostgresAction = /uses:\s*\.\/scripts\/postgres-service/.test(ciSrc);
+if (!hasPostgresService && !hasPostgresAction) {
+  errors('.github/workflows/laiyipao-ci.yml 没有 PostgreSQL（services 块或 '
+    + './scripts/postgres-service 复合动作）—— 存活守卫会因连不上库而假红');
 }
 
 // ── 5) 输出 ─────────────────────────────────────────────────────────────
