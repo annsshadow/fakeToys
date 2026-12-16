@@ -50,8 +50,10 @@ export default function Dashboard() {
           <Card>
             <Statistic
               title="服务状态"
-              value={health?.status === 'ok' ? '正常' : '未知'}
-              valueStyle={{ color: health?.status === 'ok' ? '#3f8600' : '#cf1322' }}
+              value={health ? (health.status === 'ok' ? '正常' : '异常') : '-'}
+              valueStyle={
+                health ? { color: health.status === 'ok' ? '#3f8600' : '#cf1322' } : undefined
+              }
             />
             <div style={{ color: '#888', fontSize: 12 }}>版本 {health?.version || '-'}</div>
           </Card>

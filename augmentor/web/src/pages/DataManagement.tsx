@@ -146,6 +146,8 @@ export default function DataManagement() {
   const [editModalVisible, setEditModalVisible] = useState(false)
   const [editingItem, setEditingItem] = useState<DataItem | null>(null)
   const [editingIndex, setEditingIndex] = useState(-1)
+  // 编辑弹窗的保存中状态：没有它时连点「确定」会重复提交同一条
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const loadFiles = useCallback(async () => {
     try {
@@ -270,6 +272,7 @@ export default function DataManagement() {
 
   const handleSaveEdit = async () => {
     if (editingItem && editingIndex >= 0) {
+      setSavingEdit(true)
       try {
         await updateDataItem(selectedFile, editingIndex, editingItem)
         message.success('保存成功')
@@ -277,6 +280,8 @@ export default function DataManagement() {
         loadDataList()
       } catch (err) {
         message.error(apiErrorDetail(err, '保存失败'))
+      } finally {
+        setSavingEdit(false)
       }
     }
   }
@@ -681,6 +686,7 @@ export default function DataManagement() {
         title="编辑数据"
         open={editModalVisible}
         onOk={handleSaveEdit}
+        confirmLoading={savingEdit}
         onCancel={() => setEditModalVisible(false)}
         width={600}
       >

@@ -485,7 +485,7 @@ export default function Settings() {
               description={
                 cfgResult.is_valid
                   ? '判决来自 body 里的 is_valid，不是 HTTP 状态码：这一支校验不通过也回 200。' +
-                    '合法也**不等于没有问题清单**——出厂那份实测 is_valid 为 true，却带着 5 条' +
+                    '合法也不等于没有问题清单——出厂那份实测 is_valid 为 true，却带着 5 条' +
                     '「环境变量未设置: …_API_KEY」的警告，它们照样列在下面。'
                   : undefined
               }
@@ -533,7 +533,7 @@ export default function Settings() {
           />
         )}
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          路径留空时校验的是**服务自己**正在用的那份（AUGMENTOR_CONFIG_PATH，缺省 config.yaml）；
+          路径留空时校验的是服务自己正在用的那份（AUGMENTOR_CONFIG_PATH，缺省 config.yaml）；
           那份不存在时同样回 200，判决是「不合法」加一句「文件不存在: …」，不是 404。
           显式填路径时走数据白名单：白名单外 403、不存在 404、空串 400「文件路径 不能为空」
           （三档实测）——所以本层把空串丢成「不送这一格」，走服务自己那份。判决通道与本页其余动作不同：校验不通过也回

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card, Select, Table, Input, Space, Tag, message } from 'antd'
 import { apiErrorDetail, getDataFiles, loadData } from '../services/api'
 import type { DataItem } from '../types/api'
@@ -32,6 +32,8 @@ export default function DataList({
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
+  // 预览请求序号：快速切换文件时，先发后到的旧响应不能覆盖新预览
+  const previewSeq = useRef(0)
 
   useEffect(() => {
     getDataFiles()
@@ -46,14 +48,20 @@ export default function DataList({
       return
     }
 
+    const seq = ++previewSeq.current
     setLoading(true)
     loadData(value, 1, previewSize, search)
       .then((result) => {
+        if (seq !== previewSeq.current) return
         setItems(result.items || [])
         setTotal(result.total || 0)
       })
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据预览失败')))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        if (seq === previewSeq.current) message.error(apiErrorDetail(err, '加载数据预览失败'))
+      })
+      .finally(() => {
+        if (seq === previewSeq.current) setLoading(false)
+      })
   }, [value, search, previewSize, showPreview])
 
   const columns = [

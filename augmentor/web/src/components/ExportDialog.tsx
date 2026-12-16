@@ -43,7 +43,9 @@ const FORMAT_OPTIONS = [
 export default function ExportDialog({ inputFile, open, onClose }: ExportDialogProps) {
   const [form] = Form.useForm()
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
-  const [loading, setLoading] = useState(false)
+  // 预览与导出各用一只 loading：共用时点「预览」会让「导出」也转圈，分不清谁在跑
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [exportLoading, setExportLoading] = useState(false)
 
   const handlePreview = async () => {
     if (!inputFile) {
@@ -52,14 +54,14 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
     }
 
     const values = await form.validateFields(['format'])
-    setLoading(true)
+    setPreviewLoading(true)
     try {
       const result = await previewExport(inputFile, values.format)
       setPreview(result)
     } catch (err) {
       message.error(apiErrorDetail(err, '预览失败，请检查数据集与格式'))
     } finally {
-      setLoading(false)
+      setPreviewLoading(false)
     }
   }
 
@@ -70,7 +72,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
     }
 
     const values = await form.validateFields(['format', 'outputDir'])
-    setLoading(true)
+    setExportLoading(true)
     try {
       await batchExport({ dataset: inputFile }, values.outputDir, [values.format])
       message.success('导出完成')
@@ -78,7 +80,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
     } catch (err) {
       message.error(bulkErrorDetail(err, '导出失败'))
     } finally {
-      setLoading(false)
+      setExportLoading(false)
     }
   }
 
@@ -102,10 +104,10 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
       footer={
         <Space>
           <Button onClick={onClose}>取消</Button>
-          <Button onClick={handlePreview} loading={loading}>
+          <Button onClick={handlePreview} loading={previewLoading}>
             预览
           </Button>
-          <Button type="primary" onClick={handleExport} loading={loading}>
+          <Button type="primary" onClick={handleExport} loading={exportLoading}>
             导出
           </Button>
         </Space>

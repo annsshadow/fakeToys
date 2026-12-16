@@ -158,7 +158,9 @@ describe('Dashboard 统计卡的渲染面', () => {
     expect(tags[1].className).toContain('ant-tag-blue')
   })
 
-  it('健康异常时状态卡显示「未知」而不是「正常」', async () => {
+  // 「未知」是加载期的旧文案：健康检查已回非 ok 时再说「未知」是在掩盖服务端的状态。
+  // 现在加载期显示「-」，非 ok 显示「异常」；断言的核心不变：绝不能显示「正常」。
+  it('健康异常时状态卡显示「异常」而不是「正常」', async () => {
     spies.healthCheck.mockResolvedValue({ status: 'degraded', version: '3.0.0' })
     spies.getConfig.mockResolvedValue(CONFIG)
     spies.getModels.mockResolvedValue({ models: [], default: 'ernie' })
@@ -166,7 +168,8 @@ describe('Dashboard 统计卡的渲染面', () => {
 
     render(<Dashboard />)
 
-    await waitFor(() => expect(screen.getByText('未知')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('异常')).toBeInTheDocument())
+    expect(screen.queryByText('正常')).not.toBeInTheDocument()
   })
 })
 
