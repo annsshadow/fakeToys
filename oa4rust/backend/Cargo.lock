@@ -3897,6 +3897,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "deadpool-postgres",
+ "serde",
  "serde_json",
  "shared",
  "tokio",

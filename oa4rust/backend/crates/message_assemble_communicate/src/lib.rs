@@ -12,6 +12,9 @@ use shared::{
 };
 use uuid::Uuid;
 
+use crate::dto::consume_message_row::ConsumeMessageRow;
+
+mod dto;
 pub mod routes;
 #[cfg(test)]
 mod tests_u2;
@@ -144,31 +147,8 @@ pub async fn receive_list(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -253,31 +233,8 @@ pub async fn consume_list_consume_count_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -375,31 +332,8 @@ pub async fn consume_list_consume_person_person_count_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2331,31 +2265,8 @@ pub async fn instant_list_currentperson_count_count_asc(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2391,31 +2302,8 @@ pub async fn instant_list_currentperson_count_count_desc(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2451,31 +2339,8 @@ pub async fn instant_list_currentperson_noim_count_count_desc(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2511,31 +2376,8 @@ pub async fn instant_list_currentperson_not_consumed_count_count_asc(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2571,31 +2413,8 @@ pub async fn instant_list_currentperson_not_consumed_count_count_desc(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2639,31 +2458,8 @@ pub async fn instant_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
@@ -2700,31 +2496,8 @@ pub async fn instant_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "consume".to_string(),
-                    Value::String(row.get::<_, Option<String>>("consume").unwrap_or_default()),
-                ),
-                (
-                    "content".to_string(),
-                    Value::String(row.get::<_, Option<String>>("content").unwrap_or_default()),
-                ),
-                (
-                    "sender".to_string(),
-                    Value::String(row.get::<_, Option<String>>("sender").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ConsumeMessageRow::from_row(row))
+                .expect("ConsumeMessageRow 必须可序列化")
         })
         .collect();
 
