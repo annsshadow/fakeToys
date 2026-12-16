@@ -2412,8 +2412,11 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	// 或者输入完整地址逐条看。空串 = 不过滤（与其它过滤参数同一哨兵）。
 	//
 	// 列表查询的 limit/offset 占 $8/$9，COUNT 查询没有它们。
+	// $2 > 0 时 `admin_id = $2` 与旧 `COALESCE(admin_id, 0) = $2` 等价
+	// （NULL 行两种写法都排除），但 COALESCE 包住列会让
+	// (admin_id, id DESC) 索引（00037）失效。
 	where := `($1 = '' OR action = $1)
-	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
+	          AND ($2 = 0 OR admin_id = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
@@ -2486,7 +2489,7 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target；t23 补 username 与 target 子串；
 	// t27 补 ip 精确匹配）。
 	where := `($1 = '' OR action = $1)
-	          AND ($2 = 0 OR COALESCE(admin_id, 0) = $2)
+	          AND ($2 = 0 OR admin_id = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
