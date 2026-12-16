@@ -83,6 +83,9 @@ class TestVersionLifecycle:
         versions = response.json()["versions"]
         assert any(v["version_id"] == vid for v in versions)
         assert any(v["label"] == "v1" for v in versions)
+        # 刚创建的版本就是当前版本：current 恰好只有它为 True
+        # （前端据此禁用「删除当前版本」，不再靠历史日志推导）。
+        assert [v["version_id"] for v in versions if v["current"]] == [vid]
 
     def test_get_detail_and_data(self, version_env):
         client, a, _, _ = version_env

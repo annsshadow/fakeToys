@@ -27,6 +27,8 @@ class VersionInfo(BaseModel):
     description: str
     created_at: str
     item_count: int
+    # 当前版本标记：前端据此禁用「删除」，不再靠历史日志推导。
+    current: bool = False
 
 
 class VersionDetailResponse(VersionInfo):
@@ -92,6 +94,7 @@ async def list_versions():
     try:
         p = get_pipeline()
         versions = p.version_manager.list_versions()
+        current_id = p.version_manager.get_current_version()
         return {
             "versions": [
                 {
@@ -99,7 +102,8 @@ async def list_versions():
                     "label": v.label,
                     "description": v.description,
                     "created_at": v.created_at,
-                    "item_count": v.item_count
+                    "item_count": v.item_count,
+                    "current": v.version_id == current_id,
                 }
                 for v in versions
             ]
