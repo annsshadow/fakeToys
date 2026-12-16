@@ -132,7 +132,7 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
           style={{ marginTop: 16 }}
           type="info"
           showIcon
-          message={`当前进度 ${progress.progress_percent || '0%'}`}
+          title={`当前进度 ${progress.progress_percent || '0%'}`}
           description={`已处理 ${progress.processed_items ?? 0} / ${progress.total_items ?? 0} 条，预计剩余 ${progress.remaining_time || '未知'}`}
         />
       )}

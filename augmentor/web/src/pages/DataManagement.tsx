@@ -794,7 +794,7 @@ export default function DataManagement() {
       </Card>
 
       <Card title="合并数据集" size="small" style={{ marginTop: 16 }}>
-        <Space wrap direction="vertical" align="start">
+        <Space wrap orientation="vertical" align="start">
           <Space wrap>
             {files.map((file) => (
               <Checkbox
@@ -842,7 +842,7 @@ export default function DataManagement() {
       </Card>
 
       <Card title="训练 / 验证 / 测试分割" size="small" style={{ marginTop: 16 }}>
-        <Space wrap direction="vertical" align="start">
+        <Space wrap orientation="vertical" align="start">
           <Space wrap>
             <Input
               placeholder="输出目录，如 splits"
@@ -1030,7 +1030,7 @@ export default function DataManagement() {
       </Card>
 
       <Card title="多源聚合" size="small" style={{ marginTop: 16 }}>
-        <Space wrap direction="vertical" align="start">
+        <Space wrap orientation="vertical" align="start">
           <Space wrap>
             {files.map((file) => (
               <span

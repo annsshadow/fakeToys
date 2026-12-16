@@ -140,7 +140,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="导出前请留意以下问题"
+          title="导出前请留意以下问题"
           description={
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {preview.warnings.map((warning, index) => (

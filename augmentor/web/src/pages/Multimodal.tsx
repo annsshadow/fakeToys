@@ -119,7 +119,7 @@ export default function Multimodal() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="多模态数据处理"
+        title="多模态数据处理"
         description={
           formats
             ? `支持图像格式：${formats.image_extensions.join('、')}；支持音频格式：${formats.audio_extensions.join('、')}`
@@ -234,7 +234,7 @@ export default function Multimodal() {
                     style={{ marginTop: 16 }}
                     type="warning"
                     showIcon
-                    message={`扫描有 ${scanResult.warning_count} 条告警`}
+                    title={`扫描有 ${scanResult.warning_count} 条告警`}
                     description={
                       <ul style={{ margin: 0, paddingInlineStart: 16 }}>
                         {(scanResult.warnings || []).map((w, i) => (
@@ -251,7 +251,7 @@ export default function Multimodal() {
                     style={{ marginTop: 16 }}
                     type="info"
                     showIcon
-                    message={`逐条记录被截断：共 ${scanResult.total_records} 条，表里只列了前 ${(scanResult.records || []).length} 条`}
+                    title={`逐条记录被截断：共 ${scanResult.total_records} 条，表里只列了前 ${(scanResult.records || []).length} 条`}
                   />
                 )}
                 <Table

@@ -520,7 +520,7 @@ export default function System() {
             <Statistic
               title="运行状态"
               value={status?.status === 'ok' ? '正常' : '未知'}
-              valueStyle={{ color: status?.status === 'ok' ? '#3f8600' : '#cf1322' }}
+              styles={{ content: { color: status?.status === 'ok' ? '#3f8600' : '#cf1322' } }}
             />
           </Col>
           <Col span={6}>
@@ -533,8 +533,10 @@ export default function System() {
             <Statistic
               title="模型可用"
               value={status ? (status.model_available ? '是' : '否') : '-'}
-              valueStyle={{
-                color: status?.model_available ? '#3f8600' : '#cf1322',
+              styles={{
+                content: {
+                  color: status?.model_available ? '#3f8600' : '#cf1322',
+                },
               }}
             />
           </Col>
@@ -610,7 +612,7 @@ export default function System() {
               type="info"
               showIcon
               style={{ marginBottom: 16 }}
-              message="综合状态没取到，这份依赖诊断来自不碰管道的那条端点"
+              title="综合状态没取到，这份依赖诊断来自不碰管道的那条端点"
               description="服务状态要真构造管道，所以它比依赖诊断更容易失败（模型没配、依赖缺失都能让它拉不动）。下面这些读数不依赖它。"
             />
           )}
@@ -618,7 +620,7 @@ export default function System() {
             type={diag.all_required_present ? 'success' : 'warning'}
             showIcon
             style={{ marginBottom: 16 }}
-            message={
+            title={
               diag.all_required_present
                 ? `必需依赖齐备（共 ${diag.available_count} 项可用）`
                 : '缺少必需依赖，部分功能将不可用'
@@ -665,7 +667,7 @@ export default function System() {
                     ))}
                   </Space>
                 ) : (
-                  <Alert type="success" showIcon message="没有功能因依赖缺失而降级" />
+                  <Alert type="success" showIcon title="没有功能因依赖缺失而降级" />
                 )}
               </Card>
             </Col>
@@ -689,14 +691,14 @@ export default function System() {
                 <Statistic
                   title="自动建库"
                   value={vector.enabled ? '开' : '关'}
-                  valueStyle={{ color: vector.enabled ? '#3f8600' : '#cf1322' }}
+                  styles={{ content: { color: vector.enabled ? '#3f8600' : '#cf1322' } }}
                 />
               </Col>
               <Col span={6}>
                 <Statistic
                   title="磁盘索引"
                   value={vector.exists ? '已存在' : '不存在'}
-                  valueStyle={{ color: vector.exists ? '#3f8600' : '#cf1322' }}
+                  styles={{ content: { color: vector.exists ? '#3f8600' : '#cf1322' } }}
                 />
               </Col>
               <Col span={6}>
@@ -716,7 +718,7 @@ export default function System() {
           <Alert
             type="warning"
             showIcon
-            message="向量库状态未取到"
+            title="向量库状态未取到"
             description="上面那张服务状态不受影响：两面各自独立取。"
           />
         )}
@@ -859,7 +861,7 @@ export default function System() {
             type="warning"
             showIcon
             style={{ marginTop: 12 }}
-            message="备份列表未取到"
+            title="备份列表未取到"
             description="上面两张卡不受影响：三面各自独立取。"
           />
         )}
@@ -1072,7 +1074,7 @@ export default function System() {
             type="warning"
             showIcon
             style={{ marginTop: 12 }}
-            message="已登记数据集未取到"
+            title="已登记数据集未取到"
             description="上面几张卡不受影响：每一面各自独立取。"
           />
         )}
@@ -1088,8 +1090,10 @@ export default function System() {
             <Statistic
               title="校验问题"
               value={graph ? graph.issues.length : '-'}
-              valueStyle={{
-                color: graph && graph.issues.length > 0 ? '#cf1322' : undefined,
+              styles={{
+                content: {
+                  color: graph && graph.issues.length > 0 ? '#cf1322' : undefined,
+                },
               }}
             />
           </Col>
@@ -1100,7 +1104,7 @@ export default function System() {
             type="error"
             showIcon
             style={{ marginTop: 12 }}
-            message={`依赖关系上有 ${graph.issues.length} 处问题`}
+            title={`依赖关系上有 ${graph.issues.length} 处问题`}
             description={
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {graph.issues.map((issue) => (
@@ -1189,8 +1193,10 @@ export default function System() {
                 <Statistic
                   title="触发告警"
                   value={snapshot.alerts.length}
-                  valueStyle={{
-                    color: snapshot.alerts.length > 0 ? '#cf1322' : undefined,
+                  styles={{
+                    content: {
+                      color: snapshot.alerts.length > 0 ? '#cf1322' : undefined,
+                    },
                   }}
                 />
               </Col>
@@ -1200,7 +1206,7 @@ export default function System() {
                 type="error"
                 showIcon
                 style={{ marginTop: 12 }}
-                message={`快照 ${snapshot.snapshot_id} 触发 ${snapshot.alerts.length} 条告警`}
+                title={`快照 ${snapshot.snapshot_id} 触发 ${snapshot.alerts.length} 条告警`}
                 description={
                   <ul style={{ margin: 0, paddingLeft: 18 }}>
                     {snapshot.alerts.map((alert) => (
@@ -1225,8 +1231,10 @@ export default function System() {
                   value={suiteResult.pass_rate * 100}
                   precision={0}
                   suffix="%"
-                  valueStyle={{
-                    color: suiteResult.failed_tests > 0 ? '#cf1322' : undefined,
+                  styles={{
+                    content: {
+                      color: suiteResult.failed_tests > 0 ? '#cf1322' : undefined,
+                    },
                   }}
                 />
               </Col>
@@ -1362,8 +1370,10 @@ export default function System() {
                 <Statistic
                   title="失败条数"
                   value={migration.failed_items}
-                  valueStyle={{
-                    color: migration.failed_items > 0 ? '#cf1322' : undefined,
+                  styles={{
+                    content: {
+                      color: migration.failed_items > 0 ? '#cf1322' : undefined,
+                    },
                   }}
                 />
               </Col>
@@ -1432,11 +1442,13 @@ export default function System() {
               <Statistic
                 title="被丢掉"
                 value={streamReport.total_input - streamReport.total_output}
-                valueStyle={{
-                  color:
-                    streamReport.total_input - streamReport.total_output > 0
-                      ? '#cf1322'
-                      : undefined,
+                styles={{
+                  content: {
+                    color:
+                      streamReport.total_input - streamReport.total_output > 0
+                        ? '#cf1322'
+                        : undefined,
+                  },
                 }}
               />
             </Col>

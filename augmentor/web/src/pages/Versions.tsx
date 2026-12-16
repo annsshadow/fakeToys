@@ -313,7 +313,7 @@ export default function Versions() {
         confirmLoading={creating}
         onCancel={() => setCreateModalVisible(false)}
       >
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>选择文件：</label>
             <select
@@ -361,7 +361,7 @@ export default function Versions() {
         }}
         width={600}
       >
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>版本 1：</label>
             <select
@@ -396,7 +396,7 @@ export default function Versions() {
           </div>
           {diffResult && (
             <Card size="small" title="对比结果">
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <div>
                   新增: <Tag color="green">{diffResult.added_count}</Tag>
                 </div>
@@ -422,7 +422,7 @@ export default function Versions() {
         cancelButtonProps={{ style: { display: 'none' } }}
       >
         {detail && (
-          <Space direction="vertical" style={{ width: '100%' }}>
+          <Space orientation="vertical" style={{ width: '100%' }}>
             <div>标签：{detail.label}</div>
             <div>描述：{detail.description}</div>
             <div>创建时间：{detail.created_at}</div>

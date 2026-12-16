@@ -217,7 +217,7 @@ export default function Augmentation() {
   return (
     <div>
       <Card title="数据增强配置" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>输入文件：</label>
             <Select
@@ -287,7 +287,7 @@ export default function Augmentation() {
               status={running ? 'active' : 'normal'}
             />
             <div style={{ marginTop: 16 }}>
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <div>
                   任务 ID: <Tag>{progress.task_id}</Tag>
                 </div>
@@ -355,7 +355,7 @@ export default function Augmentation() {
           </Button>
         }
       >
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>任务 ID：</label>
             <Input
@@ -367,7 +367,7 @@ export default function Augmentation() {
           </div>
           {report ? (
             <div data-testid="augment-report">
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <div>
                   任务 ID: <Tag>{report.task_id}</Tag>
                 </div>

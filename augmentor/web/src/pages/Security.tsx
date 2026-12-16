@@ -292,7 +292,7 @@ export default function Security() {
                       type={leakage.is_clean ? 'success' : 'warning'}
                       showIcon
                       style={{ marginBottom: 16 }}
-                      message={
+                      title={
                         leakage.is_clean
                           ? '未检出泄漏，训练集与测试集互不重叠'
                           : `检出 ${leakage.total_leaks} 处泄漏，评测结果可能被高估`
@@ -377,7 +377,7 @@ export default function Security() {
                       type={audit.ready ? 'success' : 'warning'}
                       showIcon
                       style={{ marginBottom: 16 }}
-                      message={audit.ready ? '数据集已就绪' : '数据集尚未就绪，请先处理下列问题'}
+                      title={audit.ready ? '数据集已就绪' : '数据集尚未就绪，请先处理下列问题'}
                     />
                     <Row gutter={16} style={{ marginBottom: 16 }}>
                       <Col span={4}>
@@ -433,7 +433,7 @@ export default function Security() {
                           dataSource={auditFindings}
                         />
                       ) : (
-                        <Alert type="success" showIcon message="未发现问题" />
+                        <Alert type="success" showIcon title="未发现问题" />
                       )}
                     </Card>
                   </>

@@ -596,7 +596,7 @@ export default function Analysis() {
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          message={loadError}
+          title={loadError}
           action={
             <Button
               size="small"
@@ -756,7 +756,7 @@ export default function Analysis() {
                     type="info"
                     showIcon
                     style={{ marginBottom: 12 }}
-                    message={`落在支持清单之外：${profile.outside_supported.join('、')}`}
+                    title={`落在支持清单之外：${profile.outside_supported.join('、')}`}
                     description="其中 mixed 是检测标签而不是语言码，出现它不构成错误。"
                   />
                 )}
@@ -864,11 +864,11 @@ export default function Analysis() {
                     type="info"
                     showIcon
                     style={{ marginBottom: 12 }}
-                    message={`方法 ${searchResult.method} 不产出高亮片段，命中数以「命中 N 条」那个计数为准`}
+                    title={`方法 ${searchResult.method} 不产出高亮片段，命中数以「命中 N 条」那个计数为准`}
                   />
                 )}
                 {highlightRows.length === 0 && searchResult.total_matches === 0 && (
-                  <Alert type="warning" showIcon message="没有命中" />
+                  <Alert type="warning" showIcon title="没有命中" />
                 )}
                 {highlightRows.length > 0 && (
                   <Table
@@ -932,11 +932,7 @@ export default function Analysis() {
                   <Tag>集合 {semanticResult.collection}</Tag>
                 </Space>
                 {semanticResult.results.length === 0 ? (
-                  <Alert
-                    type="warning"
-                    showIcon
-                    message="没有命中（前 K 条取到 0 条或数据面为空）"
-                  />
+                  <Alert type="warning" showIcon title="没有命中（前 K 条取到 0 条或数据面为空）" />
                 ) : (
                   <Table
                     size="small"
@@ -1004,7 +1000,7 @@ export default function Analysis() {
                     type="info"
                     showIcon
                     style={{ width: 'auto' }}
-                    message={`判定只看两项：规模增益不低于门槛（本次 ${minScaleGain}），且去重增益不低于 −0.05`}
+                    title={`判定只看两项：规模增益不低于门槛（本次 ${minScaleGain}），且去重增益不低于 −0.05`}
                   />
                 </Space>
                 <Table
@@ -1070,7 +1066,7 @@ export default function Analysis() {
                   type="info"
                   showIcon
                   style={{ width: 'auto' }}
-                  message="字段候选取自回执：先不限定字段跑一次，清单才会出现"
+                  title="字段候选取自回执：先不限定字段跑一次，清单才会出现"
                 />
               )}
             </Space>
@@ -1086,7 +1082,7 @@ export default function Analysis() {
                     type="warning"
                     showIcon
                     style={{ marginBottom: 12 }}
-                    message="空数据集：实测三个统计字典全为 {}，下面按「无内容」渲染而不补 0"
+                    title="空数据集：实测三个统计字典全为 {}，下面按「无内容」渲染而不补 0"
                   />
                 )}
                 {/* 后端已经排好行的摘要原样给出，重排它就是二次说谎的机会 */}
@@ -1138,7 +1134,7 @@ export default function Analysis() {
                   }))}
                 />
                 {Object.keys(stats.quality_metrics).length === 0 ? (
-                  <Alert type="info" showIcon message="回执没有质量指标（空数据集实测如此）" />
+                  <Alert type="info" showIcon title="回执没有质量指标（空数据集实测如此）" />
                 ) : (
                   <Table
                     size="small"
@@ -1219,7 +1215,7 @@ export default function Analysis() {
                 type="info"
                 showIcon
                 style={{ width: 'auto' }}
-                message="稀疏判据为覆盖率低于 0.1，该阈值由后端固定、这只端点不接受调用方改它"
+                title="稀疏判据为覆盖率低于 0.1，该阈值由后端固定、这只端点不接受调用方改它"
               />
             </Space>
             {features && (
@@ -1252,12 +1248,7 @@ export default function Analysis() {
                     }))}
                 />
                 {features.sparse_fields.length === 0 ? (
-                  <Alert
-                    type="success"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                    message="无稀疏字段"
-                  />
+                  <Alert type="success" showIcon style={{ marginBottom: 16 }} title="无稀疏字段" />
                 ) : (
                   <Space wrap style={{ marginBottom: 16 }}>
                     <span>稀疏字段：</span>
@@ -1272,7 +1263,7 @@ export default function Analysis() {
                   <Alert
                     type="warning"
                     showIcon
-                    message="意图分布为空：实测空集与「一条问话都没有」的集都会回 {}"
+                    title="意图分布为空：实测空集与「一条问话都没有」的集都会回 {}"
                   />
                 ) : (
                   <Table
@@ -1340,7 +1331,7 @@ export default function Analysis() {
                         type="info"
                         showIcon
                         style={{ width: 'auto' }}
-                        message="判决只看平均质量分（之差小于 0.01 判平手），通过率与长度面不参与"
+                        title="判决只看平均质量分（之差小于 0.01 判平手），通过率与长度面不参与"
                       />
                       {/* 幽灵匹配键比幽灵字段名更危险：实测给一个两侧都没有的键，
                         两份毫不相干的数据会回 `common_items: 1`、`similarity_score: 1.0`

@@ -406,7 +406,7 @@ export default function Quality() {
           style={{ marginBottom: 12 }}
           type="info"
           showIcon
-          message="这份数据能不能进下游训练：先打健康分，再用三条默认规则判定"
+          title="这份数据能不能进下游训练：先打健康分，再用三条默认规则判定"
           description="三条规则是 pass_rate ≥ 阈值（error）、duplicate_rate ≤ 阈值（error）、completeness ≥ 阈值（warning）。健康分本身不参与门禁判决——它只回答「这批数据整体好不好」，verdict 只由上面三条规则算出来，所以「等级 healthy」与「门禁 failed」可以同时为真。"
         />
         <Space wrap>
@@ -520,7 +520,7 @@ export default function Quality() {
             style={{ marginTop: 12 }}
             type="warning"
             showIcon
-            message={`权重已填 ${gateWeightsFilled.length} / ${HEALTH_WEIGHT_LABELS.length} 个`}
+            title={`权重已填 ${gateWeightsFilled.length} / ${HEALTH_WEIGHT_LABELS.length} 个`}
             description="四个权重要么全填、要么全留空（留空就用后端默认）。全填时个数必须是 4、之和必须是 1.0，否则后端回 400。"
           />
         )}
@@ -736,7 +736,7 @@ export default function Quality() {
                   </Col>
                   <Col span={8}>
                     <Card title="长度分布">
-                      <Space direction="vertical">
+                      <Space orientation="vertical">
                         <span>最短：{profiling.length_stats.min ?? '-'}</span>
                         <span>最长：{profiling.length_stats.max ?? '-'}</span>
                         <span>平均：{profiling.length_stats.avg?.toFixed(1) ?? '-'}</span>
@@ -814,7 +814,7 @@ export default function Quality() {
                         : 'success'
                       : 'error'
                   }
-                  message={
+                  title={
                     validation.is_valid
                       ? validation.warning_count > 0
                         ? `没有错误，但有 ${validation.warning_count} 条警告`
@@ -857,7 +857,7 @@ export default function Quality() {
                     />
                   </Card>
                 ) : (
-                  <Alert type="success" showIcon message="这份文件没有报出任何问题" />
+                  <Alert type="success" showIcon title="这份文件没有报出任何问题" />
                 )}
               </>
             ) : (
@@ -874,7 +874,7 @@ export default function Quality() {
                     style={{ marginBottom: 16 }}
                     showIcon
                     type={gateVerdictCopy.type}
-                    message={`门禁判定：${gate.gate.verdict}（passed = ${String(gate.gate.passed)}）`}
+                    title={`门禁判定：${gate.gate.verdict}（passed = ${String(gate.gate.passed)}）`}
                     description={`${gateVerdictCopy.text}。gate.passed 与「verdict 不是 failed」同义：verdict 是 warned 时它仍然是 true，所以别把它当「干净」读。`}
                   />
                   <Row gutter={16} style={{ marginBottom: 16 }}>
@@ -948,7 +948,7 @@ export default function Quality() {
                     style={{ marginTop: 16 }}
                     type="info"
                     showIcon
-                    message="读这一页之前要知道的六件事"
+                    title="读这一页之前要知道的六件事"
                     description={
                       <ul style={{ margin: 0, paddingLeft: 18 }}>
                         <li>

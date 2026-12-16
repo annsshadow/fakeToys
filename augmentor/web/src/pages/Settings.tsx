@@ -375,7 +375,7 @@ export default function Settings() {
           type="info"
           showIcon
           style={{ marginBottom: 12 }}
-          message="这些键本页只能看、不能改"
+          title="这些键本页只能看、不能改"
           description={
             'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件——点「保存配置」是把 GET 取回的原值回送，所以值不会变，要改得直接编辑 config.yaml 再重启。versioning / visualization 两节根本不在写入清单里，送进去只会落进 ignored_keys。这张卡的内容是从 GET 的响应键里扣掉上面三张表单卡之后剩下的，所以后端往响应里加一节会自动出现在这里，不会静默消失。'
           }
@@ -453,7 +453,7 @@ export default function Settings() {
           <Alert
             type="info"
             showIcon
-            message="还没有推荐值"
+            title="还没有推荐值"
             description="这一步只读数据、不写配置；取到建议后仍要点「保存配置」才落盘。"
           />
         )}
@@ -477,7 +477,7 @@ export default function Settings() {
             <Alert
               type={cfgResult.is_valid ? 'success' : 'error'}
               showIcon
-              message={
+              title={
                 cfgResult.is_valid
                   ? '这份配置合法（判决是 body 里的 is_valid）'
                   : '这份配置不合法——下面逐条列出'
@@ -495,14 +495,18 @@ export default function Settings() {
                 <Statistic
                   title="错误"
                   value={cfgResult.summary.errors ?? cfgResult.errors.length}
-                  valueStyle={{ color: cfgResult.errors.length > 0 ? '#cf1322' : undefined }}
+                  styles={{
+                    content: { color: cfgResult.errors.length > 0 ? '#cf1322' : undefined },
+                  }}
                 />
               </Col>
               <Col span={8}>
                 <Statistic
                   title="警告"
                   value={cfgResult.summary.warnings ?? cfgResult.warnings.length}
-                  valueStyle={{ color: cfgResult.warnings.length > 0 ? '#d46b08' : undefined }}
+                  styles={{
+                    content: { color: cfgResult.warnings.length > 0 ? '#d46b08' : undefined },
+                  }}
                 />
               </Col>
               <Col span={8}>
@@ -528,7 +532,7 @@ export default function Settings() {
           <Alert
             type="info"
             showIcon
-            message="还没有校验结果"
+            title="还没有校验结果"
             description="这一步只读配置、不写配置；它校验的是服务端磁盘上那份文件，与本页表单里未保存的改动无关。"
           />
         )}
@@ -618,7 +622,7 @@ export default function Settings() {
             <Alert
               type={(saveResult.ignored_keys ?? []).length === 0 ? 'success' : 'warning'}
               showIcon
-              message={saveResult.message}
+              title={saveResult.message}
               description={
                 '这一句是 POST /api/config 真回的 message，不是本页拼的。success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
               }
@@ -643,7 +647,7 @@ export default function Settings() {
           <Alert
             type="info"
             showIcon
-            message="还没保存过"
+            title="还没保存过"
             description="点「保存配置」之后，这一格显示后端真回的那份回执（message 与 ignored_keys）。"
           />
         )}
