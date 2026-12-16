@@ -106,7 +106,8 @@ export default function Quality() {
   const [threshold, setThreshold] = useState(0.6)
   const [outlierMethod, setOutlierMethod] = useState('zscore')
   const [outlierThreshold, setOutlierThreshold] = useState(3)
-  const [loading, setLoading] = useState(false)
+  // 每个动作各自一只 loading：一只请求在跑时，其它按钮不该跟着转圈
+  const [busy, setBusy] = useState<string | null>(null)
   const [evaluation, setEvaluation] = useState<QualityEvaluationResponse | null>(null)
   const [dedup, setDedup] = useState<DedupResponse | null>(null)
   const [report, setReport] = useState<QualityReportResponse | null>(null)
@@ -142,19 +143,45 @@ export default function Quality() {
    * 泛型是为了让 `onDone` 与 `task` 的结果类型绑在一起：否则 `onDone` 只能是
    * `(data: any) => void`，而 `src/pages` 层是禁止写 `any` 的。
    */
-  const run = async <T,>(task: () => Promise<T>, onDone: (data: T) => void, failText: string) => {
+  const run = async <T,>(
+    task: () => Promise<T>,
+    onDone: (data: T) => void,
+    failText: string,
+    action: string,
+  ) => {
     if (!file) {
       message.warning('请先选择数据集')
       return
     }
-    setLoading(true)
+    setBusy(action)
     try {
       onDone(await task())
     } catch (err) {
       message.error(apiErrorDetail(err, failText))
     } finally {
-      setLoading(false)
+      setBusy(null)
     }
+  }
+
+  /**
+   * 换数据集时清掉上一份数据的结果
+   *
+   * 不清的话，旧统计会继续挂在页面上，看起来像新文件的结果（同一个阈值下两份数据的
+   * 通过率完全不同，张冠李戴比没有结果更糟）。
+   */
+  const handleFileChange = (next: string) => {
+    if (next === file) return
+    setFile(next)
+    setEvaluation(null)
+    setDedup(null)
+    setReport(null)
+    setCleaning(null)
+    setAnnotation(null)
+    setBenchmark(null)
+    setOutliers(null)
+    setProfiling(null)
+    setValidation(null)
+    setGate(null)
   }
 
   const suggestionList = (
@@ -269,7 +296,7 @@ export default function Quality() {
 
   return (
     <div>
-      <DataList value={file} onChange={setFile} previewSize={3} />
+      <DataList value={file} onChange={handleFileChange} previewSize={3} />
 
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
@@ -283,40 +310,44 @@ export default function Quality() {
           />
           <Button
             type="primary"
-            loading={loading}
+            loading={busy === 'evaluate'}
             onClick={() =>
-              run(() => evaluateQuality(file, threshold), setEvaluation, '质量评估失败')
+              run(() => evaluateQuality(file, threshold), setEvaluation, '质量评估失败', 'evaluate')
             }
           >
             质量评估
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => dedupData(file), setDedup, '去重分析失败')}
+            loading={busy === 'dedup'}
+            onClick={() => run(() => dedupData(file), setDedup, '去重分析失败', 'dedup')}
           >
             智能去重
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => qualityReport(file, threshold), setReport, '生成报告失败')}
+            loading={busy === 'report'}
+            onClick={() =>
+              run(() => qualityReport(file, threshold), setReport, '生成报告失败', 'report')
+            }
           >
             生成报告
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => cleanData(file), setCleaning, '数据清洗失败')}
+            loading={busy === 'clean'}
+            onClick={() => run(() => cleanData(file), setCleaning, '数据清洗失败', 'clean')}
           >
             数据清洗
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => annotateData(file), setAnnotation, '自动标注失败')}
+            loading={busy === 'annotate'}
+            onClick={() => run(() => annotateData(file), setAnnotation, '自动标注失败', 'annotate')}
           >
             自动标注
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => runBenchmark(file, threshold), setBenchmark, '基准测试失败')}
+            loading={busy === 'benchmark'}
+            onClick={() =>
+              run(() => runBenchmark(file, threshold), setBenchmark, '基准测试失败', 'benchmark')
+            }
           >
             质量基准
           </Button>
@@ -337,20 +368,21 @@ export default function Quality() {
             onChange={(value) => setOutlierThreshold(Number(value ?? 3))}
           />
           <Button
-            loading={loading}
+            loading={busy === 'outliers'}
             onClick={() =>
               run(
                 () => detectOutliers(file, outlierMethod, outlierThreshold),
                 setOutliers,
                 '离群点检测失败',
+                'outliers',
               )
             }
           >
             离群点检测
           </Button>
           <Button
-            loading={loading}
-            onClick={() => run(() => profileDataset(file), setProfiling, '数据画像失败')}
+            loading={busy === 'profile'}
+            onClick={() => run(() => profileDataset(file), setProfiling, '数据画像失败', 'profile')}
           >
             数据画像
           </Button>
@@ -362,9 +394,14 @@ export default function Quality() {
             style={{ width: 260 }}
           />
           <Button
-            loading={loading}
+            loading={busy === 'validate'}
             onClick={() =>
-              run(() => validateDataset(file, validationPreset), setValidation, '结构校验失败')
+              run(
+                () => validateDataset(file, validationPreset),
+                setValidation,
+                '结构校验失败',
+                'validate',
+              )
             }
           >
             结构校验
@@ -436,7 +473,7 @@ export default function Quality() {
           </Button>
           <Button
             type="primary"
-            loading={loading}
+            loading={busy === 'gate'}
             disabled={gateWeightsPartial}
             onClick={() =>
               run(
@@ -455,6 +492,7 @@ export default function Quality() {
                   }),
                 setGate,
                 '健康门禁失败',
+                'gate',
               )
             }
           >

@@ -61,9 +61,14 @@ vi.mock('../services/api', async (importOriginal) => {
 // DataList 替身：一个按钮把 'a.json' 选进父组件
 vi.mock('../components/DataList', () => ({
   default: (props: { onChange: (v: string) => void }) => (
-    <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
-      pick
-    </button>
+    <>
+      <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
+        pick
+      </button>
+      <button type="button" data-testid="pick-file-b" onClick={() => props.onChange('b.json')}>
+        pick b
+      </button>
+    </>
   ),
 }))
 vi.mock('../components/QualityChart', () => ({
@@ -116,6 +121,64 @@ describe('Quality 质量评估', () => {
     // 总数 100 / 通过 82 / 过滤 18 / 通过率 82.00%（后缀单独 span）
     expect(values.slice(0, 3)).toEqual(['100', '82', '18'])
     expect(values[3]).toContain('82.00')
+  })
+})
+
+describe('Quality 换文件清结果', () => {
+  it('切换数据集后不再显示上一份数据的评估结果', async () => {
+    spies.evaluateQuality.mockResolvedValue({
+      total_samples: 3,
+      passed_samples: 1,
+      filtered_samples: 2,
+      pass_rate: 0.33,
+      avg_score: 0.5,
+      threshold: 0.6,
+      semantic_evaluated: false,
+      effective_weights: [0.25, 0.25, 0.25, 0.25],
+    })
+
+    render(<Quality />)
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    expect(await screen.findByText('样本总数')).toBeInTheDocument()
+
+    // 换文件：旧统计必须消失，否则看起来像新文件的结果
+    fireEvent.click(screen.getByTestId('pick-file-b'))
+    await waitFor(() => expect(screen.queryByText('样本总数')).not.toBeInTheDocument())
+  })
+})
+
+describe('Quality 各动作独立 loading', () => {
+  it('质量评估在跑时只有该按钮转圈，其它动作不跟着转', async () => {
+    let resolve!: (value: unknown) => void
+    spies.evaluateQuality.mockImplementation(
+      () =>
+        new Promise((r) => {
+          resolve = r
+        }),
+    )
+
+    render(<Quality />)
+    fireEvent.click(screen.getByTestId('pick-file'))
+    const evaluateBtn = screen.getByRole('button', { name: /质量评估/ })
+    const dedupBtn = screen.getByRole('button', { name: /智能去重/ })
+    fireEvent.click(evaluateBtn)
+
+    // 先证明请求确实在跑（评估按钮带 loading 类），再看其它按钮没被连带
+    await waitFor(() => expect(evaluateBtn.className).toContain('ant-btn-loading'))
+    expect(dedupBtn.className).not.toContain('ant-btn-loading')
+
+    resolve({
+      total_samples: 1,
+      passed_samples: 1,
+      filtered_samples: 0,
+      pass_rate: 1,
+      avg_score: 1,
+      threshold: 0.6,
+      semantic_evaluated: false,
+      effective_weights: [0.25, 0.25, 0.25, 0.25],
+    })
+    await waitFor(() => expect(evaluateBtn.className).not.toContain('ant-btn-loading'))
   })
 })
 
