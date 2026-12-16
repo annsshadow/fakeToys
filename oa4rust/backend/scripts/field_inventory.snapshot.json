@@ -27,6 +27,7 @@
     "dto/mod.rs",
     "dto/process_manager.rs",
     "dto/read.rs",
+    "dto/review.rs",
     "dto/snap.rs",
     "dto/surface.rs",
     "dto/task.rs",
@@ -7833,7 +7834,9 @@
       "row_columns": [
         "xserial"
       ],
-      "select_columns": [],
+      "select_columns": [
+        "xserial"
+      ],
       "select_count": 0,
       "select_tables": [],
       "serialized_keys": [],
@@ -13806,7 +13809,7 @@
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
     "handlers": 559,
-    "handlers_with_select": 519,
+    "handlers_with_select": 520,
     "handlers_with_serialized_keys": 529,
     "handlers_with_unbacked_keys": 44,
     "selects": 541,

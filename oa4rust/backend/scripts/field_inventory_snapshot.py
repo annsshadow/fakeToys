@@ -682,6 +682,20 @@ def parse_select(sql: str) -> ParsedSelect:
     return ParsedSelect(columns=columns, tables=tables)
 
 
+_RETURNING_RE = re.compile(r"\bRETURNING\b", re.I)
+
+
+def _returning_projection(sql: str) -> str | None:
+    """``RETURNING`` 之后的投影文本（取最后一处：CTE 里可能有内层 RETURNING）。"""
+    last = None
+    for last in _RETURNING_RE.finditer(sql):
+        pass
+    if last is None:
+        return None
+    tail = sql[last.end():].strip().rstrip(";").strip()
+    return tail or None
+
+
 # ─────────────────────────── 序列化键 / Row 列 ───────────────────────────
 
 
@@ -1249,6 +1263,10 @@ class HandlerInventory:
     # SELECT 列求交，避免「SELECT 在后面」时漏判）。
     inline_key_columns: dict[str, set[str]] = field(default_factory=dict)
     select_count: int = 0
+    # INSERT/UPDATE/DELETE 的 RETURNING 投影同样是 row 的列来源
+    # （如 `INSERT ... RETURNING "xid"` 后 row.get("xid")），单独计数，
+    # 不混进 selects（summary 里的 selects 只数真正的 SELECT）。
+    returning_count: int = 0
 
 
 def _row_columns_in(tokens: list[Token]) -> set[str]:
@@ -1530,13 +1548,36 @@ def inventory_scope(scope: Scope,
                 try:
                     parsed = parse_select(sql_text)
                 except SqlParseError as exc:
-                    problems.add(f"无法解析的 SELECT：{exc}")
+                    # `WITH ... INSERT ... RETURNING` 没有顶层 SELECT：
+                    # 退回解析 RETURNING 投影，实在没有才报错。
+                    returning = _returning_projection(sql_text)
+                    if returning is None:
+                        problems.add(f"无法解析的 SELECT：{exc}")
+                        continue
+                    try:
+                        parsed = parse_select("SELECT " + returning)
+                    except SqlParseError as rexc:
+                        problems.add(f"无法解析的 RETURNING：{rexc}")
+                        continue
+                    inv.returning_count += 1
+                    inv.select_columns.update(parsed.columns)
+                    inv.select_tables.update(parsed.tables)
                     continue
                 inv.select_count += 1
                 inv.select_columns.update(parsed.columns)
                 inv.select_tables.update(parsed.tables)
             elif head_word in ("INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE"):
-                continue
+                returning = _returning_projection(text)
+                if returning is None:
+                    continue
+                try:
+                    parsed = parse_select("SELECT " + returning)
+                except SqlParseError as exc:
+                    problems.add(f"无法解析的 RETURNING：{exc}")
+                    continue
+                inv.returning_count += 1
+                inv.select_columns.update(parsed.columns)
+                inv.select_tables.update(parsed.tables)
             elif re.search(r"\bSELECT\b", text, re.I):
                 problems.add("SQL 字面量不以已知语句开头")
         else:
@@ -1552,7 +1593,7 @@ def inventory_scope(scope: Scope,
                 _scan_inserts(tokens, idx, inv, problems)
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
-    if serialized_structs and inv.select_count:
+    if serialized_structs and (inv.select_count or inv.returning_count):
         # 词法器把 ``->`` 切成两个 punct：'-' 和 '>'。
         arrow = next((k for k in range(len(scope.signature) - 1)
                       if scope.signature[k].value == "-"
@@ -1576,7 +1617,7 @@ def inventory_scope(scope: Scope,
     # 内联 map 的背书同样限定在本 handler 自己的 SELECT 列上（F4 口径）：
     # row.get("x") 读的列若不在本函数的 SELECT 里，要么是别名错位、要么是运行期
     # 取列失败，都不该被当成「已有来源」洗白。
-    if inv.select_count:
+    if inv.select_count or inv.returning_count:
         for key, cols in inv.inline_key_columns.items():
             consumed = cols & inv.select_columns
             if consumed:
@@ -1676,6 +1717,7 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
             slot.select_columns |= inv.select_columns
             slot.select_tables |= inv.select_tables
             slot.select_count += inv.select_count
+            slot.returning_count += inv.returning_count
             slot.serialized_keys |= inv.serialized_keys
             slot.row_columns |= inv.row_columns
             slot.backed_keys |= inv.backed_keys
@@ -1862,6 +1904,25 @@ def _inject_select_column(source: str) -> tuple[str, int]:
         injected = raw[:sel.end()] + " __self_test_probe," + raw[sel.end():]
         return source[:t.start] + injected + source[t.end:], t.line
     raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
+
+
+def _inject_returning_column(source: str) -> tuple[str, int]:
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        text = t.value.strip()
+        m = _SQL_WORD_RE.match(text)
+        if not m or m.group(0).upper() not in ("INSERT", "UPDATE", "DELETE"):
+            continue
+        if not _RETURNING_RE.search(text):
+            continue
+        raw = source[t.start:t.end]
+        idx = raw.upper().find("RETURNING")
+        if idx < 0:
+            continue
+        end = idx + len("RETURNING")
+        return source[:t.start] + raw[:end] + " __self_test_col," + raw[end:] + source[t.end:], t.line
+    raise ScanError("自检注入失败：找不到带 RETURNING 的 SQL 字面量")
 
 
 def _inject_map_entry(source: str, payload: str) -> tuple[str, int]:
@@ -2094,6 +2155,19 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={code}，const 展开的列已计入")
 
+        print("[self-test] 9c 注入：RETURNING 投影多一列：--check 必须变红")
+        code, problems = _check_tree("returning_column", source, snapshot, crate, tmpdir,
+                                     source_label, _inject_returning_column)
+        if code == 0:
+            print("[self-test] FAIL：改掉 RETURNING 后 --check 仍然为绿（返回列没被当成行来源？）")
+            return 1
+        if not any("__self_test_col" in p for p in problems):
+            print("[self-test] FAIL：注入的 RETURNING 列没有出现在漂移清单里")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，RETURNING 列已计入")
+
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
         str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
@@ -2116,7 +2190,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
 
     print("[self-test] PASS：基线绿，注入 SELECT 列 / 序列化键 / 不可解析 handler / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列后都变红，投影占位边界仍 fail-loud")
+          "format! 常量列 / RETURNING 列后都变红，投影占位边界仍 fail-loud")
     return 0
 
 
