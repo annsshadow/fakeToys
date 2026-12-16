@@ -12,7 +12,7 @@ pub async fn serialnumber_generate_process_processId_name_name_serial(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xid = $1",
             &[&processId],
         )
         .await
@@ -35,7 +35,7 @@ pub async fn serialnumber_list_application_applicationFlag(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xapplication = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xapplication = $1 ORDER BY \"xcreateTime\" DESC",
             &[&applicationFlag],
         )
         .await
@@ -59,7 +59,7 @@ pub(crate) async fn serialnumber_list_paging_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE 1=1 ORDER BY \"xcreateTime\" DESC LIMIT $1::bigint OFFSET $2::bigint",
             &[&size, &offset],
         )
         .await
@@ -97,7 +97,7 @@ pub async fn serialnumber_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xactivity, \"xactivityName\", xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xid = $1",
             &[&id],
         )
         .await

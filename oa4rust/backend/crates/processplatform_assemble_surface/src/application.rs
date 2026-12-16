@@ -31,7 +31,7 @@ pub async fn application_list_complex(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE 1=1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE 1=1 ORDER BY \"xcreateTime\" DESC",
             &[],
         )
         .await
@@ -94,7 +94,7 @@ pub async fn application_list_key_key(
     // be quoted.
     let rows = client
         .query(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM \"PP_E_APPLICATION\" WHERE xkey = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM \"PP_E_APPLICATION\" WHERE xkey = $1 ORDER BY \"xcreateTime\" DESC",
             &[&key],
         )
         .await
@@ -113,7 +113,7 @@ pub async fn application_list_range(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE 1=1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE 1=1 ORDER BY \"xcreateTime\" DESC",
             &[],
         )
         .await
@@ -133,7 +133,7 @@ pub async fn application_list_terminal_terminal(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM \"PP_E_APPLICATION\" WHERE xterminal = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM \"PP_E_APPLICATION\" WHERE xterminal = $1 ORDER BY \"xcreateTime\" DESC",
             &[&terminal],
         )
         .await
@@ -153,7 +153,7 @@ pub async fn application_flag(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -176,7 +176,7 @@ pub async fn application_flag_icon(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -199,7 +199,7 @@ pub async fn application_flag_is_manager(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -222,7 +222,7 @@ pub async fn application_flag_onlyRemoveNotCompleted(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xalias, xdescription, \"xapplicationCategory\", xicon, \"xiconHue\", \"xcreatorPerson\", \"xlastUpdateTime\", \"xlastUpdatePerson\", xproperties, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATION WHERE xid = $1",
             &[&flag],
         )
         .await

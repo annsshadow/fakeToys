@@ -12,7 +12,7 @@ pub async fn readrecord_list_job_job(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xtitle, xapplication, \"xapplicationName\", xprocess, \"xprocessName\", xperson, xidentity, xunit, \"xcreatorPerson\", \"xcreatorIdentity\", \"xcreatorUnit\", \"xstartTime\", \"xcompletedTime\", xstatus, \"xcreateTime\", \"xupdateTime\" FROM PP_C_JOB WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_JOB WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",
             &[&job],
         )
         .await
@@ -38,7 +38,7 @@ pub async fn readrecord_list_workorworkcompleted_workOrWorkCompleted(
     u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xdata, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DATA_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DATA_RECORD WHERE xwork = $1 ORDER BY \"xcreateTime\" DESC",
             &[&workOrWorkCompleted],
         )
         .await

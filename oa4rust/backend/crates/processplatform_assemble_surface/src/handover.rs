@@ -16,7 +16,7 @@ pub(crate) async fn handover_list_paging_page_size_size_core(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            r#"SELECT xid, xtitle, xperson, xidentity, "xcreateTime", "xupdateTime" FROM PP_C_HANDOVER WHERE xperson = $3 ORDER BY "xcreateTime" DESC LIMIT $1::bigint OFFSET $2::bigint"#,
+            r#"SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_HANDOVER WHERE xperson = $3 ORDER BY "xcreateTime" DESC LIMIT $1::bigint OFFSET $2::bigint"#,
             &[&size, &offset, &session.person_unique],
         )
         .await
@@ -61,7 +61,7 @@ pub async fn handover_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xtitle, xperson, xidentity, \"xcreateTime\", \"xupdateTime\" FROM PP_C_HANDOVER WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_HANDOVER WHERE xid = $1",
             &[&id],
         )
         .await

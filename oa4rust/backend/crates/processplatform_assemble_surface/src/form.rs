@@ -12,7 +12,7 @@ pub async fn form_v2_lookup_taskcompleted_taskcompleted(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&taskcompleted],
         )
         .await
@@ -35,7 +35,7 @@ pub async fn form_v2_lookup_taskcompleted_taskcompleted_mobile(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&taskcompleted],
         )
         .await
@@ -157,7 +157,7 @@ pub async fn form_v2_lookup_workorworkcompleted_workOrWorkCompleted_mobile(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&workOrWorkCompleted],
         )
         .await
@@ -180,7 +180,7 @@ pub async fn form_v2_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&id],
         )
         .await
@@ -203,7 +203,7 @@ pub async fn form_v2_id_mobile(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&id],
         )
         .await
@@ -226,7 +226,7 @@ pub async fn form_flag(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -249,7 +249,7 @@ pub async fn form_flag_application_applicationFlag(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -272,7 +272,7 @@ pub async fn form_flag_application_applicationFlag_mobile(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&flag],
         )
         .await
@@ -295,7 +295,7 @@ pub async fn form_flag_mobile(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&flag],
         )
         .await

@@ -99,6 +99,59 @@ pub(crate) fn select_aliases(src: &str, start: &str, end: &str) -> Vec<String> {
         .collect()
 }
 
+/// 扫描源码里所有窄三键投影（`SELECT xid, "xcreateTime", "xupdateTime" FROM`），
+/// 返回每个 SELECT 的别名集合。Rust 源码文本里双引号带 `\"` 转义，此处按原文匹配。
+///
+/// 与 `select_aliases` 共用同一套顶层逗号切分与别名清理规则，但不依赖固定锚点，
+/// 可一次覆盖整份源码里的所有窄投影；配合数量断言可防止漏收窄/回退成宽投影。
+pub(crate) fn narrow_select_alias_sets(src: &str) -> Vec<Vec<String>> {
+    let needle = "SELECT xid, \\\"xcreateTime\\\", \\\"xupdateTime\\\" FROM";
+    let mut out = Vec::new();
+    let mut idx = 0usize;
+    while let Some(rel) = src[idx..].find(needle) {
+        let select_at = idx + rel;
+        let proj_at = select_at + "SELECT ".len();
+        let from_at = select_at + needle.len();
+        let projection = &src[proj_at..from_at];
+
+        let mut items = Vec::new();
+        let mut item_start = 0usize;
+        let mut depth = 0i32;
+        let mut in_single = false;
+        let mut in_double = false;
+        let mut prev = '\0';
+        for (i, c) in projection.char_indices() {
+            match c {
+                '\'' if !in_double && prev != '\\' => in_single = !in_single,
+                '"' if !in_single && prev != '\\' => in_double = !in_double,
+                _ => {}
+            }
+            if !in_single && !in_double {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    ',' if depth == 0 => {
+                        items.push(projection[item_start..i].trim().to_string());
+                        item_start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            prev = c;
+        }
+        items.push(projection[item_start..].trim().to_string());
+        out.push(
+            items
+                .into_iter()
+                .filter(|item| !item.is_empty())
+                .map(|item| item_alias(&item))
+                .collect(),
+        );
+        idx = from_at;
+    }
+    out
+}
+
 /// 取一列 SELECT 表达式的别名：优先顶层 `AS` 之后，否则最后一个 token。
 fn item_alias(item: &str) -> String {
     if let Some(pos) = top_level_as(item) {

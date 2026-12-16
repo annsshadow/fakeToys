@@ -37,8 +37,8 @@ impl IdTimeRow {
 #[cfg(test)]
 mod dto_contract_tests {
     use crate::dto::contract::{
-        assert_fields_match_aliases, assert_legacy_null_semantics, function_body, select_aliases,
-        serialized_keys,
+        assert_fields_match_aliases, assert_legacy_null_semantics, function_body,
+        narrow_select_alias_sets, select_aliases, serialized_keys,
     };
 
     use super::IdTimeRow;
@@ -174,4 +174,57 @@ mod dto_contract_tests {
             assert_fields_match_aliases(&keys, &aliases, &[]);
         }
     }
+
+    // t11：把三键宽投影收窄推广到 work.rs 以外的族。每份源码里的每条窄投影都
+    // 逐条断言 serde 键与 SELECT 归一化别名一一对应；数量断言锁住投影数，防止
+    // 漏收窄或回退成宽投影。control/keylock 用跨行别名写法、worklog 是混合返回，
+    // 不在本表内，各有独立处理。
+    #[test]
+    fn dto_contract_narrow_projections_across_families_match_select() {
+        let keys = serialized_keys(&IdTimeRow::default());
+        let files: [(&str, usize); 27] = [
+            (include_str!("../application.rs"), 9),
+            (include_str!("../applicationdict.rs"), 27),
+            (include_str!("../correlation.rs"), 5),
+            (include_str!("../data.rs"), 66),
+            (include_str!("../datarecord.rs"), 2),
+            (include_str!("../documentversion.rs"), 6),
+            (include_str!("../draft.rs"), 6),
+            (include_str!("../file.rs"), 3),
+            (include_str!("../form.rs"), 9),
+            (include_str!("../handover.rs"), 3),
+            (include_str!("../job.rs"), 4),
+            (include_str!("../mode.rs"), 4),
+            (include_str!("../process.rs"), 11),
+            (include_str!("../read.rs"), 36),
+            (include_str!("../readcompleted.rs"), 27),
+            (include_str!("../readrecord.rs"), 2),
+            (include_str!("../record.rs"), 2),
+            (include_str!("../review.rs"), 17),
+            (include_str!("../route.rs"), 4),
+            (include_str!("../script.rs"), 2),
+            (include_str!("../serialnumber.rs"), 6),
+            (include_str!("../service.rs"), 2),
+            (include_str!("../sign.rs"), 7),
+            (include_str!("../task.rs"), 46),
+            (include_str!("../taskcompleted.rs"), 31),
+            (include_str!("../work.rs"), 57),
+            (include_str!("../workcompleted.rs"), 23),
+        ];
+        for (src, expected) in files {
+            let sets = narrow_select_alias_sets(src);
+            assert_eq!(
+                sets.len(),
+                expected,
+                "窄三键投影数量不符：期望 {expected}，实际 {}",
+                sets.len()
+            );
+            for aliases in &sets {
+                assert_fields_match_aliases(&keys, aliases, &[]);
+            }
+        }
+    }
+
+    // NULL → "" 语义对所有窄投影共用同一个 DTO，现有
+    // dto_contract_id_time_row_null_maps_to_empty_string 已覆盖，无需按族重复。
 }
