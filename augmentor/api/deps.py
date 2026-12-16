@@ -664,6 +664,11 @@ def raise_internal_error(exc: Exception) -> None:
     操作系统对名字形状的判词（errno 22 / 36）不是服务端故障，与 to_http_error 同一判据、
     住同一处。
 
+    A280 的第 404 档：``FileNotFoundError``（资源不存在）raise 404 +「文件不存在」，
+    与 to_http_error 的第一支同文案同判据。其余 ``OSError``（权限、磁盘满、被占用）
+    仍走 500：本仓没有 Retry-After 重试通道，改成 503 / 429 只会换一个码而不带来可重试
+    语义，状态码是对外契约，故维持现状。
+
     L274 的第二条例外：``DatasetTextError``（数据集里「被当作文本用的字段」装了非字符串
     值）也 raise 400，文案取 `str(exc)`——那句判决点名**第几条、哪个字段、实际是什么类型**，
     是调用方修自己那份文件唯一需要的信息，而 `to_http_error` 的 ``ValueError`` 支本来就
@@ -673,6 +678,10 @@ def raise_internal_error(exc: Exception) -> None:
     """
     if isinstance(exc, DatasetTextError):
         raise HTTPException(status_code=400, detail=str(exc))
+    if isinstance(exc, FileNotFoundError):
+        # A280 ①：「资源不存在」是客户端错误，不该收敛成 500。与 to_http_error
+        # 的 404 支同一文案、同一判据（这里只是 raise 而不是返回）。
+        raise HTTPException(status_code=404, detail="文件不存在")
     if is_rejected_path_name(exc):
         raise HTTPException(status_code=400, detail=INVALID_PATH_NAME_DETAIL)
     logger.exception("未分类异常收敛为 500，原文仅留服务端日志、不转发客户端")

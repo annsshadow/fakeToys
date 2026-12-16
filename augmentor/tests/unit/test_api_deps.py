@@ -301,6 +301,19 @@ class TestRaiseInternalErrorL180:
             assert leaked not in ei.value.detail
         assert any("未分类异常收敛为 500" in r.message for r in caplog.records)
 
+    def test_missing_resource_is_404_not_500(self):
+        """A280 ①：资源不存在是客户端错误，不得收敛成 500（文案与 to_http_error 同口径）。"""
+        import api.deps as deps
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as ei:
+            deps.raise_internal_error(
+                FileNotFoundError(2, "No such file or directory", "D:/deploy/x.json")
+            )
+        assert ei.value.status_code == 404
+        assert ei.value.detail == "文件不存在"
+        assert "D:/deploy/x.json" not in ei.value.detail
+
     def test_no_raw_500_detail_str_leak_in_routes(self):
         """禁令主判据：`api/` 全包 27 只源文件里，500 档的原文泄漏点恰好 0 处"""
         files = api_source_files()
