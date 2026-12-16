@@ -353,6 +353,7 @@ describe('schema 解析器自证（防恒真）', () => {
       'description',
       'created_at',
       'item_count',
+      'current',
     ])
     // `label: Optional[str]` 无默认值 ⇒ 键恒在、值可为 null
     expect(fields?.find((field) => field.name === 'label')?.hasDefault).toBe(false)
@@ -374,6 +375,7 @@ describe('schema 解析器自证（防恒真）', () => {
       'description',
       'created_at',
       'item_count',
+      'current',
       'metadata',
     ])
   })
@@ -419,8 +421,8 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       expect(fields!.length, `${model.className} 解析出 0 个字段`).toBeGreaterThan(0)
       pythonFields += fields!.length
     }
-    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）
-    expect(pythonFields).toBe(421) // **C19**：token 账本字段进 TranslateResponse
+    // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）→ **423**（t73：VersionInfo.current，摘要与详情各 +1）
+    expect(pythonFields).toBe(423) // **t73**：VersionInfo.current
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

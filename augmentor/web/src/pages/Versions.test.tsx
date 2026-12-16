@@ -129,6 +129,39 @@ describe('Versions 当前版本', () => {
     // 非当前版本那行不打标、删除仍可用（在 Popconfirm 里）
     expect(rows[1].textContent).not.toContain('当前版本')
   })
+
+  it('current 字段与历史推导不一致时以 current 为准', async () => {
+    // 历史推导会说 v-1（桩历史首条 create v-1），但后端明确说 v-2 才是当前版本
+    spies.getVersions.mockResolvedValueOnce({
+      versions: [
+        {
+          version_id: 'v-1',
+          label: '首版',
+          description: 'd',
+          created_at: 't',
+          item_count: 12,
+          current: false,
+        },
+        {
+          version_id: 'v-2',
+          label: '次版',
+          description: 'e',
+          created_at: 't2',
+          item_count: 20,
+          current: true,
+        },
+      ],
+    })
+
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('当前版本')).toBeInTheDocument())
+    const rows = document.querySelectorAll('tbody tr.ant-table-row')
+    expect(rows[0].textContent).not.toContain('当前版本')
+    expect(rows[1].textContent).toContain('当前版本')
+    // 字段在就是权威来源：不该再为兜底去读历史
+    expect(spies.getVersionHistory).not.toHaveBeenCalled()
+  })
 })
 
 describe('Versions 创建版本', () => {

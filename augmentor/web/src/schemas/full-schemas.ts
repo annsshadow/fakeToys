@@ -624,17 +624,19 @@ export const vectorStatusResponseSchema = z.object({
   storage_dir: z.string(),
 })
 
-/** `api/routes/version.py:32` → VersionDetailResponse */
+/** `api/routes/version.py:34` → VersionDetailResponse */
 export const versionDetailResponseSchema = z.object({
   version_id: z.string(),
   label: z.string().nullable(),
   description: z.string(),
   created_at: z.string(),
   item_count: z.number(),
+  // 与 versionInfoSchema 同步：新后端才有，过渡期可缺席
+  current: z.boolean().optional(),
   metadata: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/version.py:48` → VersionDiffResponse */
+/** `api/routes/version.py:50` → VersionDiffResponse */
 export const versionDiffResponseSchema = z.object({
   version1: z.string(),
   version2: z.string(),
@@ -643,7 +645,7 @@ export const versionDiffResponseSchema = z.object({
   modified_count: z.number(),
 })
 
-/** `api/routes/version.py:60` → VersionHistoryResponse */
+/** `api/routes/version.py:62` → VersionHistoryResponse */
 export const versionHistoryResponseSchema = z.object({
   history: z.array(z.record(z.string(), z.unknown())),
 })

@@ -181,6 +181,8 @@ export const versionInfoSchema = z.object({
   description: z.string(),
   created_at: z.string(),
   item_count: z.number(),
+  // 后端新版本才有（t73）：过渡期旧后端不带，页面据此回退历史推导
+  current: z.boolean().optional(),
 })
 
 /** `GET /api/versions` → `VersionListResponse` */

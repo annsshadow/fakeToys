@@ -74,7 +74,6 @@ export default function Versions() {
   useEffect(() => {
     loadVersions()
     loadFiles()
-    loadCurrentVersion()
   }, [])
 
   const loadVersions = async () => {
@@ -82,6 +81,25 @@ export default function Versions() {
     try {
       const result = await getVersions()
       setVersions(result.versions)
+      // 后端为每个版本回 `current: bool` 时以它为准（唯一权威）；字段缺失的过渡期
+      // 旧后端才回退到历史推导。用 `!== undefined` 判「字段在不在」，而不是找
+      // current === true 的行：字段在但全为 false 表示确实没有当前版本，不该再猜。
+      if (result.versions.some((v) => v.current !== undefined)) {
+        setCurrentVersionId(result.versions.find((v) => v.current)?.version_id ?? null)
+      } else {
+        // 过渡期兜底：旧后端不带 current 字段时，从操作历史推导（历史按时间
+        // 倒序，create/rollback 是唯一改写 current 的两处 ⇒ 取首条）。
+        try {
+          const history = await getVersionHistory(20)
+          const latest = history.history.find(
+            (entry) => entry.action === 'create' || entry.action === 'rollback',
+          )
+          setCurrentVersionId(latest ? latest.version_id : null)
+        } catch {
+          // 辅助信息，失败不打扰用户：删除时后端仍会给出「不能删除当前版本」
+          setCurrentVersionId(null)
+        }
+      }
     } catch (err) {
       message.error(apiErrorDetail(err, '加载版本列表失败'))
     } finally {
@@ -95,19 +113,6 @@ export default function Versions() {
       setFiles(result.files.map((f) => f.name))
     } catch (err) {
       message.error(apiErrorDetail(err, '加载文件列表失败'))
-    }
-  }
-
-  const loadCurrentVersion = async () => {
-    try {
-      const result = await getVersionHistory(20)
-      const latest = result.history.find(
-        (entry) => entry.action === 'create' || entry.action === 'rollback',
-      )
-      setCurrentVersionId(latest ? latest.version_id : null)
-    } catch {
-      // 辅助信息，失败不打扰用户：删除时后端仍会给出「不能删除当前版本」
-      setCurrentVersionId(null)
     }
   }
 
@@ -125,7 +130,6 @@ export default function Versions() {
       setNewVersionLabel('')
       setNewVersionDesc('')
       loadVersions()
-      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '创建版本失败'))
     } finally {
@@ -139,7 +143,6 @@ export default function Versions() {
       await rollbackVersion(versionId)
       message.success('回滚成功')
       loadVersions()
-      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '回滚失败'))
     } finally {
@@ -153,7 +156,6 @@ export default function Versions() {
       await deleteVersion(versionId)
       message.success('删除成功')
       loadVersions()
-      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '删除失败'))
     } finally {

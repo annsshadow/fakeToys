@@ -256,6 +256,11 @@ export interface VersionInfo {
   description: string
   created_at: string
   item_count: number
+  /**
+   * 是否是当前版本。后端新版本才有这个字段：过渡期旧后端不带它，
+   * 前端此时回退到操作历史推导（Versions.tsx）。
+   */
+  current?: boolean
 }
 
 /** `GET /api/versions/{id}` 比列表多一个 `metadata` */
