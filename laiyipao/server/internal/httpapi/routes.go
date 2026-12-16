@@ -710,7 +710,9 @@ func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	afterPower := s.Svc.ComputePowerFor(afterBuild)
 	// 余额一并回给客户端：升级必然花钱，让前端再发一次 /wallet 才能刷新余额
 	// 是个可避免的竞态（玩家连点两次会看到中间态）。
-	w, err := s.Svc.LoadWallet(c.RequestCtx(), userIDFrom(c))
+	// 这里的钱包必须在 UpgradeSkill 之后读（扣费已入账），不能复用升级前的值；
+	// uid 则直接复用上面已经取过的那一份，避免同一请求里重复解析 Locals。
+	w, err := s.Svc.LoadWallet(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
