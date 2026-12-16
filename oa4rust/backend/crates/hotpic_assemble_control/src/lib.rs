@@ -7,10 +7,12 @@ use axum::{
     extract::{Extension, Path},
 };
 use deadpool_postgres::Pool;
+use dto::hotpic_row::HotpicRow;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 pub const API_BASE: &str = "/hotpic_assemble_control";
+pub mod dto;
 pub mod routes;
 
 /// 写面会话存在档：无会话先 401，在任何 `pool.get()` 之前（离线可证）。
@@ -94,6 +96,7 @@ pub async fn get_control_config(
     let enabled = count > 0;
 
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：配置对象：enabled/cacheEnabled 由计数计算、defaultScale 为常量，非行映射，保留手写。
         serde_json::Map::from_iter([
             ("enabled".to_string(), Value::Bool(enabled)),
             ("cacheEnabled".to_string(), Value::Bool(count > 0)),
@@ -124,6 +127,7 @@ pub async fn list_control_panels(
         .enumerate()
         .map(|(i, row)| {
             let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+            // 保留手写：控制面板配置：id/name/type 来自 DISTINCT creator 行，enabled/hotpic 为常量，异构，保留手写。
             Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(format!("panel-{}", i))),
                 ("name".to_string(), Value::String(creator.clone())),
@@ -188,6 +192,7 @@ pub async fn update_control_config(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：config 为请求携带的任意 JSON 值，updated 为时间戳，非固定行 DTO，保留手写。
         serde_json::Map::from_iter([
             ("updated".to_string(), Value::Bool(result > 0)),
             ("config".to_string(), config),
@@ -217,6 +222,7 @@ pub async fn list_control_applications(
             let application: String = row
                 .get::<_, Option<String>>("application")
                 .unwrap_or_default();
+            // 保留手写：name 来自行、enabled 为常量标志，非同构行 DTO，保留手写。
             Value::Object(serde_json::Map::from_iter([
                 (
                     "application".to_string(),
@@ -265,27 +271,7 @@ pub async fn list_hotpics(pool: Extension<Pool>) -> Result<Json<ActionResult<Val
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(HotpicRow::from_row(row)).expect("HotpicRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -313,25 +299,8 @@ pub async fn get_hotpic(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(HotpicRow::from_row(&row)).expect("HotpicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("hotpic not found"))),
@@ -410,6 +379,7 @@ pub async fn create_hotpic(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    // 保留手写：三键为入参回显（非 SELECT 行映射），无 from_row 语义，保留手写。
     let result = Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(id)),
         ("title".to_string(), Value::String(title)),
@@ -446,6 +416,7 @@ pub async fn save_hotpic(
     }
 
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：saved 为写操作结果标志、非行字段，响应异构，保留手写。
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
             ("saved".to_string(), Value::Bool(result > 0)),
@@ -480,6 +451,7 @@ pub async fn delete_hotpic(
     }
 
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：deleted 为删除结果标志、非行字段，保留手写。
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
             ("deleted".to_string(), Value::Bool(result > 0)),
@@ -503,25 +475,8 @@ pub async fn cipher_hotpic_bbs_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(HotpicRow::from_row(&row)).expect("HotpicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("hotpic not found"))),
@@ -544,25 +499,8 @@ pub async fn cipher_hotpic_cms_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(HotpicRow::from_row(&row)).expect("HotpicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("hotpic not found"))),
@@ -586,27 +524,7 @@ pub async fn cipher_hotpic_filter_list_page_page_count_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(HotpicRow::from_row(row)).expect("HotpicRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -633,25 +551,8 @@ pub async fn cipher_hotpic_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(HotpicRow::from_row(&row)).expect("HotpicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("hotpic not found"))),
@@ -711,6 +612,7 @@ pub async fn user_hotpic_changeTitle(
     }
 
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：saved 为写结果标志，与 id/title 混合，非同构行 DTO，保留手写。
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
             ("title".to_string(), Value::String(title)),
@@ -772,27 +674,7 @@ pub async fn user_hotpic_filter_list_page_page_count_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(HotpicRow::from_row(row)).expect("HotpicRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -826,6 +708,7 @@ pub async fn user_hotpic_application_infoId(
 
     match row {
         Some(row) => {
+            // 保留手写：五键行之外另插 application/infoId 两键（七键异构），不可复用 HotpicRow，保留手写。
             let mut result = serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 ("title".to_string(), Value::String(row.get("title"))),
@@ -881,6 +764,7 @@ pub async fn user_hotpic_id(
             Some(o) if !o.is_empty() => o,
             _ => {
                 return Ok(Json(ActionResult::success(Value::Object(
+                    // 保留手写：DELETE 分支的 {id, deleted} 标志，非行映射，保留手写。
                     serde_json::Map::from_iter([
                         ("id".to_string(), Value::String(id)),
                         ("deleted".to_string(), Value::Bool(false)),
@@ -897,6 +781,7 @@ pub async fn user_hotpic_id(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         return Ok(Json(ActionResult::success(Value::Object(
+            // 保留手写：DELETE 分支的 {id, deleted} 标志，非行映射，保留手写。
             serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(id)),
                 ("deleted".to_string(), Value::Bool(result > 0)),
@@ -915,25 +800,8 @@ pub async fn user_hotpic_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("title".to_string(), Value::String(row.get("title"))),
-                (
-                    "imageUrl".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("image_url")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    row.get::<_, Option<String>>("creator").into(),
-                ),
-                (
-                    "createTime".to_string(),
-                    row.get::<_, Option<String>>("create_time").into(),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(HotpicRow::from_row(&row)).expect("HotpicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("hotpic not found"))),
@@ -964,6 +832,7 @@ pub async fn user_hotpic_delete_by_ids(
         return Err(ownership_error(&pool, "x_hotpic", &id).await);
     }
     Ok(Json(ActionResult::success(Value::Object(
+        // 保留手写：批量删除回显 {id, id2}，非行映射，保留手写。
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
             ("id2".to_string(), Value::String(id2)),
