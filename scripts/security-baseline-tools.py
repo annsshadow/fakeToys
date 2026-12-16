@@ -120,7 +120,9 @@ def lock_check() -> int:
         return 1
     failures: list[str] = []
     for path in requirements:
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        # 与 scripts/generate-python-lock.py 同一口径：CRLF 与 LF 同哈希，
+        # 否则锁文件只在一种检出方式下一致（CI 是 LF）。
+        digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         names = parse_requirements(path)
         entry = lock.get(path.name)
         if not isinstance(entry, dict):

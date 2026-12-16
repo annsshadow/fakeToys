@@ -33,7 +33,9 @@ def main() -> int:
         return 1
     payload = {
         path.name: {
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            # 行尾归一后再哈希：Windows 检出是 CRLF、CI 是 LF，
+            # 按原始字节算会让锁文件只在生成它的那台机器上通过。
+            "sha256": hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "packages": parse_requirements(path),
         }
         for path in files
