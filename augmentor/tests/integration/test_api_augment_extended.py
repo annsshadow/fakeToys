@@ -81,6 +81,38 @@ class TestStartAugmentation:
         )
         assert response.status_code == 200
 
+    def test_start_without_model_is_not_silent_success(self, augment_env, monkeypatch):
+        """无模型后端时任务必须留下失败明细，而不是 3/3 空成功
+
+        改前：断点 3/3、failed_items 0、产物 []、报告 errors []，页面还提示
+        「增强任务完成！」。改后每笔都记失败，报告与进度都能看出原因。
+        """
+        client, in_name, out_name, _ = augment_env
+        import api.deps as deps
+        monkeypatch.setattr(deps._pipeline, "model_backend", None)
+
+        response = client.post(
+            "/api/augment/start",
+            json={
+                "input_file": in_name,
+                "output_file": out_name,
+                "use_checkpoint": True,
+                "use_quality": False,
+                "use_dedup": False,
+            },
+        )
+        assert response.status_code == 200
+        task_id = response.json()["task_id"]
+
+        progress = client.get(f"/api/augment/progress?task_id={task_id}").json()
+        assert progress["failed_items"] == 3
+
+        report = client.get(f"/api/augment/report/{task_id}").json()
+        assert report["output_count"] == 0
+        assert len(report["errors"]) == 3
+        assert {e["error_type"] for e in report["errors"]} == {
+            "ModelNotConfiguredError"}
+
 
 class TestProgressAndCheckpoints:
     def test_progress_structure(self, augment_env):

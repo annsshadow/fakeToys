@@ -23,6 +23,7 @@ from .config import (REQUEST_TIMEOUT_RANGE, AppConfig, load_config,
 from .validation import require_count, require_ratio, require_seconds, require_within_dir
 from .retry import MAX_RETRY_AFTER
 from .models import create_model_backend, extract_json_array
+from .exceptions import ModelNotConfiguredError
 from .quality import QualityScorer
 from .dedup import Deduplicator
 from .export import Exporter, ExportFormat
@@ -237,6 +238,18 @@ class AugmentorPipeline:
 
         return []
 
+    def _require_model_backend(self):
+        """写路径的前置判据：没有模型后端＝本笔失败，而不是空成功。
+
+        `_generate_variants` 对「没配模型」按契约回空列表（只读能力仍要可用），
+        但增强是写路径：把它记成成功会让任务显示 3/3「完成」、failed_items 0、
+        产物 []，报告里连一条错误都没有。抛进调用方的失败分支才会说真话。
+        """
+        if self.model_backend is None:
+            raise ModelNotConfiguredError(
+                "模型后端不可用：未配置可用模型，无法生成增强变体"
+            )
+
     async def _agenerate_variants(self, item: Dict) -> List[Dict]:
         """`_generate_variants` 的异步孪生体。
 
@@ -301,7 +314,9 @@ class AugmentorPipeline:
         """
         try:
             variants = self._generate_variants(item)
-            
+
+            self._require_model_backend()
+
             # 质量检查
             if use_quality_check and variants:
                 variants = self._filter_by_score(item, variants)
@@ -351,6 +366,9 @@ class AugmentorPipeline:
         """
         try:
             variants = await self._agenerate_variants(item)
+
+            # 与同步版一字不差的失败判据：无模型后端 = 本笔失败，而不是空成功。
+            self._require_model_backend()
 
             if use_quality_check and variants:
                 variants = await asyncio.to_thread(self._filter_by_score, item, variants)
@@ -678,6 +696,7 @@ class AugmentorPipeline:
                 logger.info(f"处理 {idx + 1}/{len(items)}: {item.get('instruction', '')[:50]}...")
                 
                 try:
+                    self._require_model_backend()
                     variants = self.augment_seed(
                         item,
                         use_quality_check=use_quality_check,

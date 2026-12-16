@@ -375,6 +375,41 @@ class TestModelBackendNone:
         )
         assert report["output_count"] == 0
 
+    def test_process_single_item_without_backend_is_a_failure(self, pipeline):
+        """无模型后端时单条结果必须记失败，而不是空成功
+
+        改前 `_generate_variants` 回空列表、调用方原样记成功 ⇒ 断点 3/3、
+        failed_items 0、产物 []，报告里连一条错误都没有。
+        """
+        from queue import Queue
+
+        pipeline.model_backend = None
+        mailbox = Queue()
+        errors = []
+        pipeline._process_single_item(
+            2, {"instruction": "问题", "output": "回答"},
+            use_quality_check=False, result_queue=mailbox, errors=errors,
+        )
+        assert mailbox.get() == (2, False, [])
+        assert [e["error_type"] for e in errors] == ["ModelNotConfiguredError"]
+
+    def test_augment_dataset_without_backend_marks_each_item_failed(
+            self, pipeline, seed_file, tmp_path):
+        """无模型后端时每条种子都进错误明细（改前 errors 恒为空）"""
+        pipeline.model_backend = None
+        output = tmp_path / "out_no_backend_errors.json"
+        report = pipeline.augment_dataset(
+            seed_file, str(output),
+            use_checkpoint=False, use_quality_check=False,
+            use_dedup=False, use_parallel=False
+        )
+        assert report["output_count"] == 0
+        assert len(report["errors"]) == 5
+        assert {e["error_type"] for e in report["errors"]} == {
+            "ModelNotConfiguredError"}
+        if Path(output).exists():
+            assert json.loads(Path(output).read_text(encoding="utf-8")) == []
+
 
 class TestExportAndAnalyzeExtended:
     """导出与分析扩展测试"""
