@@ -82,7 +82,7 @@ N_CONCURRENT = 20
 #: 追加式写（`open(..., "a")`、`history.jsonl`）不在这一族。
 #: 后两格（`_save_datasets` / `_save_dependencies`）由 L290 接进来，理由见下面名单的归因段。
 WRITE_CALLS = {"atomic_write_json", "atomic_write_text", "_save_index", "write_json_file",
-               "_save_datasets", "_save_dependencies"}
+               "write_json_file_locked", "_save_datasets", "_save_dependencies"}
 #: 「读回整份」的写法，与上面**同一目标**成对出现才叫读-改-写
 READ_CALLS = {"read_items", "read_json_file", "_load_index", "load_version", "load_config",
               "_load_datasets", "_load_dependencies"}
@@ -323,6 +323,65 @@ def test_concurrent_deletes_land_exactly(tmp_path, monkeypatch):
     left = json.loads((tmp_path / name).read_text(encoding="utf-8"))
     expected = len(ITEMS) - N_CONCURRENT
     assert len(left) == expected, f"删除丢失 {len(left) - expected} 次"
+
+
+def test_upload_serializes_with_item_update(tmp_path, monkeypatch):
+    """上传（整份覆盖）与单条更新（读-改-写）并发 ⇒ 上传内容必须留在终态
+
+    改前实测：`update` 读回旧快照、等上传落盘之后再整份写回 ⇒ 上传的整份数据集被
+    吞掉，而两个请求都回 200（`api/routes/data.py` 的上传写段从前不参与
+    `mutate_json_file` 那把 `path_lock`）。改后上传的写段在写线程里等同一把锁 ⇒
+    串行成某个先后次序，本用例钉死的是「先读后写被排在上传之后」这一种。
+
+    判据不靠 sleep 赌窗口：用钩子把 update 停在「读回之后、写回之前」，再发上传。
+    修复前上传在 0.3 s 内必然完成；修复后它必然被锁挡住（update 正持着锁），
+    所以 `upload_finished.wait(0.3)` 的两种结果自己就把改前改后分开了。
+    """
+    monkeypatch.setenv("AUGMENTOR_DATA_ROOTS", str(tmp_path))
+    _authorize(monkeypatch)
+    name = _seed(tmp_path)
+
+    read_done = threading.Event()
+    release = threading.Event()
+    orig = deps.read_items
+
+    def hooked(fp):
+        items = orig(fp)
+        read_done.set()
+        release.wait(5)
+        return items
+
+    monkeypatch.setattr(deps, "read_items", hooked)
+
+    upload_finished = threading.Event()
+    seen: Dict[str, httpx.Response] = {}
+
+    def do_update():
+        seen["update"] = _single(lambda c: c.put(
+            f"/api/data/update/{name}", params={"index": 0},
+            json={"instruction": "UPDATED", "output": "u"}))
+
+    def do_upload():
+        seen["upload"] = _single(lambda c: c.post(
+            "/api/data/upload",
+            files={"file": (name, json.dumps([{"instruction": "UPLOADED", "output": "x"}]).encode(),
+                            "application/json")}))
+        upload_finished.set()
+
+    updater = threading.Thread(target=do_update)
+    updater.start()
+    assert read_done.wait(5), "更新请求没有走到读回那一步"
+    uploader = threading.Thread(target=do_upload)
+    uploader.start()
+    upload_finished.wait(0.3)  # 修前：上传已完成；修后：被 path_lock 挡住，必然超时
+    release.set()
+    updater.join(5)
+    uploader.join(5)
+
+    assert seen["update"].status_code == 200, seen["update"].text
+    assert seen["upload"].status_code == 200, seen["upload"].text
+    on_disk = json.loads((tmp_path / name).read_text(encoding="utf-8"))
+    assert [i.get("instruction") for i in on_disk] == ["UPLOADED"], on_disk[:3]
 
 
 def test_concurrent_backup_create_keeps_every_row(tmp_path):

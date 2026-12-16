@@ -95,7 +95,7 @@ class TestUpload500:
         async def _boom(path, data):
             raise OSError("写失败")
 
-        monkeypatch.setattr(data_module, "write_json_file", _boom)
+        monkeypatch.setattr(data_module, "write_json_file_locked", _boom)
         client, _ = data_env
         content = json.dumps([{"instruction": "x", "output": "y"}]).encode("utf-8")
         response = client.post(

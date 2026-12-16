@@ -33,7 +33,7 @@ from ..deps import (
     run_in_thread,
     to_http_error,
     verify_api_key,
-    write_json_file,
+    write_json_file_locked,
 )
 from ..schemas import SuccessResponse
 
@@ -117,6 +117,30 @@ def _safe_data_path(filename: str) -> Path:
     return resolve_within_roots(filename, "文件路径")
 
 
+def _require_data_file(filename: str) -> Path:
+    """解析数据文件路径：必须存在且是普通文件
+
+    目录也过 `exists()`，但把它当数据集用会在 Windows 上抛 `PermissionError`，
+    被读侧「替换窗口」的重试启发式吞成 503「数据集正被写入」——那是谎报并发写
+    （analyze/visualize 更会直接落 500）。这里提前判死成明确的 400。
+
+    Args:
+        filename: 客户端传入的文件名或路径
+
+    Returns:
+        已 resolve 的绝对路径
+
+    Raises:
+        HTTPException: 400 参数非法/不是数据文件；403 路径越界；404 文件不存在
+    """
+    file_path = _safe_data_path(filename)
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="文件不存在")
+    if not file_path.is_file():
+        raise HTTPException(status_code=400, detail="不是数据文件")
+    return file_path
+
+
 @router.get("/api/data/list", response_model=DataFileListResponse, summary="列出数据文件")
 async def list_data_files(all_files: bool = False):
     """列出白名单根目录下的 JSON 文件（默认只列 `train_data*.json`）
@@ -185,9 +209,7 @@ async def load_data(filename: str, page: int = 1, page_size: int = 20, search: s
     except DataValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    file_path = _safe_data_path(filename)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="文件不存在")
+    file_path = _require_data_file(filename)
 
     try:
         items = await read_json_file(file_path)
@@ -240,9 +262,7 @@ async def update_data_item(
     _auth: None = Depends(verify_api_key),
 ):
     """更新单条数据"""
-    file_path = _safe_data_path(filename)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="文件不存在")
+    file_path = _require_data_file(filename)
 
     try:
         def _replace(items: list) -> None:
@@ -269,9 +289,7 @@ async def delete_data_item(
     filename: str, index: int, _auth: None = Depends(verify_api_key)
 ):
     """删除单条数据"""
-    file_path = _safe_data_path(filename)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="文件不存在")
+    file_path = _require_data_file(filename)
 
     try:
         def _remove(items: list) -> None:
@@ -397,7 +415,7 @@ def _upload_landing_path(filename: str, source: Optional[str]) -> Path:
 
     **第二件事**：源是表格时把落点名换成 `.json`。转换器写边为同一件事站了
     `_reject_unwritable_output`：把 JSON 字节写进 `x.csv` 的名字就是一份假容器，
-    而上传的产物**本来就是** JSON 字节（`write_json_file`）。上传面不做名字游戏 ⇒
+    而上传的产物**本来就是** JSON 字节（`write_json_file_locked`）。上传面不做名字游戏 ⇒
     同一个数据集换扩展名再传一次不会覆盖它，也就不会把一份表格「转存」成同名的
     另一份数据。
     """
@@ -536,6 +554,8 @@ async def upload_data(
     source = _upload_source_format(name, input_format)
     content = await _read_upload_body(file, max_upload_bytes())
     save_path = _upload_landing_path(name, source)
+    if save_path.is_dir():
+        raise HTTPException(status_code=400, detail="不是数据文件")
 
     try:
         if source is None:
@@ -552,7 +572,7 @@ async def upload_data(
     assert_dataset_shape(items, "上传内容")
 
     try:
-        await write_json_file(save_path, items)
+        await write_json_file_locked(save_path, items)
     except HTTPException:
         raise
     except Exception as e:
@@ -570,9 +590,7 @@ async def upload_data(
 )
 async def analyze_data(filename: str):
     """分析数据集（覆盖度、统计信息、去重报告）"""
-    file_path = _safe_data_path(filename)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="文件不存在")
+    file_path = _require_data_file(filename)
 
     try:
         p = get_pipeline()
@@ -598,9 +616,7 @@ async def visualize_data(filename: str):
     折回 `visualizations/<名>` 的相对形——客户端拿到的是稳定形状，服务器
     目录不出现在响应里（与 A398 同一口径）。
     """
-    file_path = _safe_data_path(filename)
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="文件不存在")
+    file_path = _require_data_file(filename)
 
     try:
         p = get_pipeline()

@@ -814,9 +814,10 @@ async def read_json_file(file_path: Path) -> list:
 def _sync_write_json(file_path: Path, data: list):
     """同步写入 JSON 文件 —— 整份数据集落盘的**唯一咽喉**，原子替换在 `atomic_write_json`
 
-    为什么这一层必须有名字：API 面写数据集的三条边（`api/routes/data.py` 的三处
-    `write_json_file`：更新单条、删除单条、上传落点）全部汇到这里，所以「读者看不见
-    半份」这一条只需在一处成立。把它接进 `augmentor/atomic_write.py` 而不是在此复刻八行，
+    为什么这一层必须有名字：API 面写数据集的三处整份写回（`api/routes/data.py` 上传
+    落点的 `write_json_file_locked`，以及 `mutate_json_file` 里更新、删除单条的锁内
+    写回）全部落在 `atomic_write_json` 上，所以「读者看不见半份」这一条只需在一处成立。
+    把它接进 `augmentor/atomic_write.py` 而不是在此复刻八行，
     是因为断点写边（`augmentor/checkpoint.py` 的 `_save_checkpoint`）撞的是同一族缺陷，
     而它的读侧后果更重 —— 那里截断不报错，而是把已有进度读成「没有断点」。两兄弟模块共用
     一把尺子，漂移就有守卫可抓（`tests/unit/test_atomic_json_write_l99.py`）。
@@ -839,6 +840,25 @@ async def write_json_file(file_path: Path, data: list):
         data: 数据列表
     """
     await asyncio.to_thread(_sync_write_json, file_path, data)
+
+
+async def write_json_file_locked(file_path: Path, data: list):
+    """写 JSON 文件，并在**写线程内**持有该路径的 `path_lock`
+
+    与 `mutate_json_file`（读-改-写整段持锁）共用同一把按路径的可重入锁。上传是整份
+    覆盖：若它的写不参与这把锁，一次「读回旧快照 → 上传落盘 → 旧快照整份写回」的交错
+    就会把上传的整份数据集凭空吞掉，而两个请求都回 200。锁必须在线程里拿、不能在
+    `await` 上持线程锁（理由同 `mutate_json_file`）。
+
+    Args:
+        file_path: 文件路径
+        data: 数据列表
+    """
+    def _locked_write():
+        with path_lock(file_path):
+            _sync_write_json(file_path, data)
+
+    await asyncio.to_thread(_locked_write)
 
 
 async def run_in_thread(func: Callable[..., Any], *args, **kwargs) -> Any:

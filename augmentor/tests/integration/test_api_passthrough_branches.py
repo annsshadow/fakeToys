@@ -119,7 +119,7 @@ class TestDataRoutePassthrough:
         async def _boom_write(file_path, data):
             raise HTTPException(status_code=500, detail="disk full")
 
-        monkeypatch.setattr(data_module, "write_json_file", _boom_write)
+        monkeypatch.setattr(data_module, "write_json_file_locked", _boom_write)
         client, _ = env
         response = client.post(
             "/api/data/upload",

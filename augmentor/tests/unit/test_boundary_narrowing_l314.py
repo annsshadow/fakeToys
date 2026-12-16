@@ -208,6 +208,31 @@ class TestTheDomainVerdictsAreFourHundreds:
         resp = client.get("/api/data/load/%s" % (tmp_path / "nope.json").name)
         assert resp.status_code == 404, resp.text[:160]
 
+    def test_a_directory_is_not_a_data_file(self, client, tmp_path, monkeypatch):
+        """目录 `exists()` 为真，但把它当数据集用必须给 400，不许是 503/500
+
+        改前实测（Windows）：load / update / delete 回 **503「数据集正被写入」**
+        （`open(目录)` 的 `PermissionError` 被读侧「替换窗口」的重试启发式吞掉，
+        谎报有人在并发写），analyze 回 **500**（pipeline 直接 `open`）。
+        """
+        monkeypatch.setenv("AUGMENTOR_DATA_ROOTS",
+                           os.pathsep.join([os.getcwd(), str(tmp_path)]))
+        (tmp_path / "subdir").mkdir()
+        faces = [
+            client.get("/api/data/load/subdir"),
+            client.get("/api/analyze/subdir"),
+            client.get("/api/visualize/subdir"),
+            client.put("/api/data/update/subdir", params={"index": 0},
+                       json={"instruction": "x", "output": "y"}),
+            client.delete("/api/data/delete/subdir", params={"index": 0}),
+            client.post("/api/data/upload", files={
+                "file": ("subdir", b'[{"instruction": "x", "output": "y"}]',
+                         "application/json")}),
+        ]
+        for resp in faces:
+            assert resp.status_code == 400, (resp.request.url, resp.status_code, resp.text[:160])
+            assert "不是数据文件" in resp.json()["detail"], resp.text[:160]
+
     def test_the_good_bodies_still_succeed(self, client, corpus):
         """合法请求仍是 200（判据没有把合法域收窄）"""
         for path in ("/api/data/load/%s", "/api/analyze/%s"):
