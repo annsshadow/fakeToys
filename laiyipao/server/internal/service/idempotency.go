@@ -148,14 +148,20 @@ func (s *Service) RunIdempotent(ctx context.Context, endpoint, key, reqHash stri
 		// 对方已提交：重查它的响应重放（READ COMMITTED 下现已可见）。
 		// 若对方在我们重查前恰好也回滚（极端：对方后续步骤失败），
 		// 则退化为「客户端重试」——如实上抛，调用方会拿到错误而不是假结果。
+		// ⚠️ 必须校验 request_hash：并发下同 key 可能来自**不同的请求体**，
+		// 只取 response 会把别人的结果当成自己的重放（409 契约被旁路）。
+		var storedHash string
 		var stored []byte
 		qerr := s.pool.QueryRow(ctx, `
-			SELECT response FROM admin_idempotency_keys
+			SELECT request_hash, response FROM admin_idempotency_keys
 			 WHERE endpoint = $1 AND key = $2
 			   AND created_at > now() - $3::interval`,
-			endpoint, key, IdemWindow).Scan(&stored)
+			endpoint, key, IdemWindow).Scan(&storedHash, &stored)
 		if qerr != nil {
 			return nil, false, fmt.Errorf("idempotency race retry: %w", qerr)
+		}
+		if storedHash != reqHash {
+			return nil, false, ErrIdemConflict
 		}
 		return stored, true, nil
 	}

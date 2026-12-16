@@ -134,6 +134,56 @@ func TestRunIdempotentReplaysAndRollsBack(t *testing.T) {
 	}
 }
 
+// TestRunIdempotentRaceRetryRejectsDifferentHash 钉住并发重放路径的哈希校验：
+// 同 key 并发、请求体不同的两个请求，后到者不能拿到先到者的响应。
+// 非并发路径有这道校验（同 key 换体 → ErrIdemConflict），
+// 若重放路径漏掉它，409 契约就被并发旁路了。
+func TestRunIdempotentRaceRetryRejectsDifferentHash(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	ep := "test.r96.race-conflict"
+	key := r96Key("race-conflict")
+	hashA := HashRequestBody([]byte(`{"x":"a"}`))
+	hashB := HashRequestBody([]byte(`{"x":"b"}`))
+
+	aInFn := make(chan struct{})
+	bInFn := make(chan struct{})
+	aCommitted := make(chan struct{})
+	bDone := make(chan struct{})
+
+	var aBody, bBody []byte
+	var aErr, bErr error
+	var bReplayed bool
+
+	go func() {
+		aBody, _, aErr = ts.RunIdempotent(ctx, ep, key, hashA, func(tx pgx.Tx) (any, error) {
+			close(aInFn)
+			<-bInFn // B 的查重已完成（未命中）
+			return map[string]any{"who": "a"}, nil
+		})
+		close(aCommitted)
+	}()
+	<-aInFn
+
+	go func() {
+		defer close(bDone)
+		bBody, bReplayed, bErr = ts.RunIdempotent(ctx, ep, key, hashB, func(tx pgx.Tx) (any, error) {
+			close(bInFn)
+			<-aCommitted // A 已提交：B 的 INSERT 必然撞主键
+			return map[string]any{"who": "b"}, nil
+		})
+	}()
+
+	<-bDone
+	if aErr != nil {
+		t.Fatalf("A 执行失败：%v", aErr)
+	}
+	if !errors.Is(bErr, ErrIdemConflict) {
+		t.Fatalf("B 与 A 同 key 但请求体不同，必须返回 ErrIdemConflict；实际 err=%v replayed=%v body=%s（A 的 body=%s）",
+			bErr, bReplayed, bBody, aBody)
+	}
+}
+
 // TestAdminGrantCurrencyIdemReplayCreditsOnce 是资金路径的核心守卫：
 // 同 key 重放不许二次加币、二次写流水、二次写审计。
 func TestAdminGrantCurrencyIdemReplayCreditsOnce(t *testing.T) {
