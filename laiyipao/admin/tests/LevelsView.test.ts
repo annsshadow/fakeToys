@@ -643,4 +643,180 @@ describe('LevelsView 波次抽屉', () => {
     wrapper.unmount()
   })
 
+  // t53：补齐「按 wave_index 渲染」的显式断言 —— 此前只断言了 spawns 摊平文本，
+  // 没有断言每波卡片读出后端给的 wave_index；索引错位会让运营改错波次。
+  it('打开抽屉：每波按后端 wave_index 标注「第 N 波」', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [
+        { wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] },
+        { wave_index: 1, spawns: [{ enemy_id: 2, count: 3, interval: 900, delay: 100 }] },
+        { wave_index: 2, spawns: [{ enemy_id: 3, count: 4, interval: 1000, delay: 200 }] },
+      ],
+    })
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as { openWaves: (r: AdminLevelView) => Promise<void> }
+    await vm.openWaves(levelFixture())
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('第 0 波')
+    expect(text).toContain('第 1 波')
+    expect(text).toContain('第 2 波')
+    expect(text).toContain('共 3 波')
+    wrapper.unmount()
+  })
+
+  // t53：增删后 wave_index 重排已有用例，但「保存请求体与界面一致」没验 ——
+  // 若 reindex 只改了显示数组、真正提交时用了旧快照，运营看到的和实际落库的会不一致。
+  it('增删波次后保存：PUT 请求体与界面 waveRows 完全一致且索引连续', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({ waves: [] })
+    updateLevelWaves.mockReset()
+    const saved = [
+      { wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] },
+      { wave_index: 1, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] },
+    ]
+    updateLevelWaves.mockResolvedValue({ waves: saved })
+    const wrapper = await mountLevels([levelFixture({ id: 4, wave_count: 0 })])
+    const vm = wrapper.vm as unknown as WaveVM & {
+      levels: Array<{ id: number; wave_count: number }>
+    }
+    await vm.openWaves(levelFixture({ id: 4 }))
+    await flushPromises()
+
+    vm.addWave()
+    vm.addWave()
+    vm.removeWave(0) // 先加两波再删第一波：剩余一波必须重排成索引 0
+    vm.addWave()     // 再补一波：索引 0,1
+    await flushPromises()
+    expect(vm.waveRows.map((w) => w.wave_index)).toEqual([0, 1])
+
+    // 记录提交瞬间的界面状态（保存后会被响应回填，所以要在调用前留快照）。
+    const uiSnapshot = JSON.parse(JSON.stringify(vm.waveRows))
+    await vm.saveWaves()
+    await flushPromises()
+
+    expect(updateLevelWaves).toHaveBeenCalledTimes(1)
+    expect(updateLevelWaves).toHaveBeenCalledWith(4, uiSnapshot)
+    wrapper.unmount()
+  })
+
+  // t53：saveWaves 成功同步列表 wave_count 此前只在「生成器重建」路径验过，
+  // 正常保存路径没有断言 —— 运营改完波数后列表仍显示旧值是可见的数据错位。
+  it('保存成功：响应回填编辑区并同步列表行 wave_count', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] }],
+    })
+    updateLevelWaves.mockReset()
+    const after = [
+      { wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] },
+      { wave_index: 1, spawns: [{ enemy_id: 2, count: 2, interval: 900, delay: 0 }] },
+    ]
+    updateLevelWaves.mockResolvedValue({ waves: after })
+    const row = levelFixture({ id: 9, wave_count: 1 })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(row)
+    await flushPromises()
+
+    vm.addWave() // 界面加到 2 波
+    await vm.saveWaves()
+    await flushPromises()
+
+    expect(vm.waveRows).toEqual(after)          // 编辑区用响应回填
+    expect(row.wave_count).toBe(2)              // 列表行同步服务端最终波数
+    wrapper.unmount()
+  })
+
+  // t53：readonly 下的新增/删除/添加第一波按钮此前没验，只验了保存与字段 ——
+  // 这些入口若漏挂 disabled，只读账号仍能在界面上改编辑区数据（虽无法提交）。
+  it('readonly 账号：新增/删除/添加第一波入口全部禁用', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] }],
+    })
+    const wrapper = await mountLevels([levelFixture()], 1, { readonly: true })
+    const vm = wrapper.vm as unknown as { openWaves: (r: AdminLevelView) => Promise<void> }
+    await vm.openWaves(levelFixture())
+    await flushPromises()
+
+    const byText = (needle: string) =>
+      wrapper.findAllComponents({ name: 'ElButton' }).filter((b) => b.text().includes(needle))
+    const add = byText('新增波次')
+    const del = byText('删除本波')
+    expect(add.length).toBeGreaterThan(0)
+    expect(del.length).toBeGreaterThan(0)
+    for (const b of [...add, ...del]) expect(b.props('disabled')).toBe(true)
+    wrapper.unmount()
+
+    // 空态下的「添加第一波」也必须禁用（另一个入口，非空态时不渲染）。
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({ waves: [] })
+    const wrapper2 = await mountLevels([levelFixture()], 1, { readonly: true })
+    const vm2 = wrapper2.vm as unknown as { openWaves: (r: AdminLevelView) => Promise<void> }
+    await vm2.openWaves(levelFixture())
+    await flushPromises()
+    const first = wrapper2.findAllComponents({ name: 'ElButton' })
+      .filter((b) => b.text().includes('添加第一波'))
+    expect(first.length).toBeGreaterThan(0)
+    expect(first[0].props('disabled')).toBe(true)
+    wrapper2.unmount()
+  })
+
+  // t53：保存中重复点击是任务点名的缺陷形态。代码有 waveSaving 守卫但无测试，
+  // 这里用未决 Promise 卡住第一次保存，第二次点击必须被拦（只发一次 PUT）。
+  it('保存中重复点击：只发一次 PUT（waveSaving 守卫）', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] }],
+    })
+    updateLevelWaves.mockReset()
+    let resolveSave!: (v: unknown) => void
+    updateLevelWaves.mockImplementationOnce(
+      () => new Promise((r) => { resolveSave = r }),
+    )
+    const wrapper = await mountLevels([levelFixture({ id: 3, wave_count: 1 })])
+    const vm = wrapper.vm as unknown as WaveVM & { waveSaving: boolean }
+    await vm.openWaves(levelFixture({ id: 3 }))
+    await flushPromises()
+
+    const p1 = vm.saveWaves()
+    await flushPromises()
+    expect(vm.waveSaving).toBe(true)
+    const p2 = vm.saveWaves() // 保存中再点：必须直接返回，不再发请求
+    expect(updateLevelWaves).toHaveBeenCalledTimes(1)
+
+    resolveSave({ waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 9, interval: 800, delay: 0 }] }] })
+    await Promise.all([p1, p2])
+    await flushPromises()
+    expect(vm.waveSaving).toBe(false)
+    wrapper.unmount()
+  })
+
+  // t53 缺陷修复：saveWaves 与 rebuild 同为写操作，但重建函数有 isReadonly
+  // 守卫、saveWaves 曾漏掉 —— 仅靠模板 v-if 隐藏按钮不是 fail-closed，
+  // 程序化触发（键盘快捷键/状态竞态重渲染）仍会让 readonly 发出 PUT。
+  // 此用例在修复前会红（updateLevelWaves 被调用），修复后必须零调用。
+  it('readonly 账号直接调用 saveWaves 也不得发 PUT（函数级守卫）', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 2, interval: 800, delay: 0 }] }],
+    })
+    updateLevelWaves.mockReset()
+    updateLevelWaves.mockResolvedValue({ waves: [] })
+    const wrapper = await mountLevels([levelFixture()], 1, { readonly: true })
+    const vm = wrapper.vm as unknown as WaveVM
+    await vm.openWaves(levelFixture())
+    await flushPromises()
+
+    await vm.saveWaves()
+    await flushPromises()
+
+    expect(updateLevelWaves, 'readonly 不得发出写请求，守卫必须在函数级 fail-closed')
+      .not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
 })

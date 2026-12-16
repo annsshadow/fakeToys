@@ -390,7 +390,9 @@ function removeSpawn(wave: AdminLevelWaveView, index: number) {
 
 /** 保存整关波次：成功用响应回填，失败原样展示后端错误文案。 */
 async function saveWaves() {
-  if (waveSaving.value || waveLoading.value || !waveTarget.value) return
+  // 写操作必须在函数级 fail-closed：与 rebuildWavesFromGenerator 同口径，
+  // 不能只靠模板 v-if 隐藏按钮（程序化触发/状态竞态重渲染会绕过界面）。
+  if (isReadonly.value || waveSaving.value || waveLoading.value || !waveTarget.value) return
   waveSaving.value = true
   try {
     const res = await updateLevelWaves(waveTarget.value.id, waveRows.value)
