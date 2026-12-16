@@ -347,17 +347,12 @@ func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
 	if len(waves) > 50 {
 		return nil, fmt.Errorf("%w: 波次数最多 50 波，收到 %d", ErrBadInput, len(waves))
 	}
-	seen := make(map[int]bool, len(waves))
 	enemyIDs := make(map[int]bool)
 	for i, w := range waves {
 		if w.WaveIndex != i {
 			return nil, fmt.Errorf("%w: 第 %d 项的 wave_index 是 %d，必须从 0 开始连续且唯一",
 				ErrBadInput, i+1, w.WaveIndex)
 		}
-		if seen[w.WaveIndex] {
-			return nil, fmt.Errorf("%w: wave_index %d 重复", ErrBadInput, w.WaveIndex)
-		}
-		seen[w.WaveIndex] = true
 		if len(w.Spawns) == 0 {
 			return nil, fmt.Errorf("%w: 第 %d 波没有任何刷怪", ErrBadInput, w.WaveIndex)
 		}
