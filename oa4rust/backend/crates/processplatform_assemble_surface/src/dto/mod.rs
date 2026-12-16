@@ -14,6 +14,7 @@ pub(crate) mod designer;
 pub(crate) mod idtime;
 pub(crate) mod process_manager;
 pub(crate) mod read;
+pub(crate) mod record;
 pub(crate) mod review;
 pub(crate) mod snap;
 pub(crate) mod surface;

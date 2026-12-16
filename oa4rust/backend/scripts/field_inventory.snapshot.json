@@ -28,6 +28,7 @@
     "dto/mod.rs",
     "dto/process_manager.rs",
     "dto/read.rs",
+    "dto/record.rs",
     "dto/review.rs",
     "dto/snap.rs",
     "dto/surface.rs",
@@ -6866,7 +6867,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
         "xtitle",
         "xupdateTime"
       ],
@@ -6882,9 +6882,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xjob"
-      ]
+      "unused_columns": []
     },
     "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core": {
       "row_columns": [
@@ -6896,7 +6894,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
         "xtitle",
         "xupdateTime"
       ],
@@ -6912,9 +6909,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xjob"
-      ]
+      "unused_columns": []
     },
     "review_count_application": {
       "row_columns": [],
@@ -13793,7 +13788,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 7,
-    "unused_columns": 332
+    "unused_columns": 330
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

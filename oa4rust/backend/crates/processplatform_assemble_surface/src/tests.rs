@@ -416,11 +416,14 @@ mod tests {
 // 列表 handler 与分页 core 原仅序列化 id/createTime/updateTime，SELECT 中的 xtitle
 // 被吞噬导致移动端 process.vue textOf(r,['title','id'],'记录') 恒退化为不可读 UUID。
 // 旧守卫从 lib.rs 截源码，函数迁到 record.rs 后必然 panic；现在直接对 record.rs 的
-// 真实实现做契约断言：键集恰好四键、title 读 xtitle、外层投影五列、x_record 白名单
-// 与 xwork 同域过滤、legacy_success 形状，且禁止伪造 status/source/text/opinion。
+// 真实实现做契约断言：返回 RecordRow（serde 恰好四键）、from_row 读 xtitle 真列、
+// 外层投影收窄到四列、x_record 白名单与 xwork 同域过滤、legacy_success 形状，且禁止
+// 伪造 status/source/text/opinion。t20 把两处手写 Map 收敛为 RecordRow 后，本守卫
+// 改为核对 DTO 而非字符串化的 Map。
 #[cfg(test)]
 mod r79_record_title_serialization_tests {
-    use crate::dto::contract::{function_body, select_aliases};
+    use crate::dto::contract::{function_body, row_get_columns, select_aliases, serialized_keys};
+    use crate::dto::record::RecordRow;
 
     const RECORD_SRC: &str = include_str!("record.rs");
     const HANDLER: &str = "record_list_workorworkcompleted_workOrWorkCompleted";
@@ -434,44 +437,18 @@ mod r79_record_title_serialization_tests {
         ]
     }
 
-    fn row_map(block: &str) -> &str {
-        let start = block.find("Map::from_iter([").expect("行映射必须存在");
-        let rest = &block[start..];
-        let end = rest.find("]))").expect("行映射必须闭合");
-        &rest[..end]
-    }
-
-    fn map_keys(map: &str) -> Vec<String> {
-        let mut keys = Vec::new();
-        let mut rest = map;
-        while let Some(i) = rest.find("\".to_string()") {
-            let open = rest[..i].rfind('"').expect("键字面量必须有开引号");
-            keys.push(rest[open + 1..i].to_string());
-            rest = &rest[i + "\".to_string()".len()..];
-        }
-        keys.sort();
-        keys.dedup();
-        keys
-    }
-
-    fn entry<'a>(map: &'a str, key: &str) -> &'a str {
-        let needle = format!("\"{key}\".to_string()");
-        let start = map.find(&needle).unwrap_or_else(|| panic!("缺少键 {key}"));
-        let rest = &map[start..];
-        let end = rest[needle.len()..]
-            .find("\".to_string()")
-            .map(|i| needle.len() + i)
-            .unwrap_or(rest.len());
-        &rest[..end]
-    }
-
     #[test]
     fn r79_rows_expose_only_id_title_create_time_update_time() {
+        let keys = serialized_keys(&RecordRow::default());
         for (name, block) in blocks() {
             assert_eq!(
-                map_keys(row_map(block)),
+                keys,
                 ["createTime", "id", "title", "updateTime"],
-                "{name} 的列表行键集必须恰好是 id/title/createTime/updateTime（少键=字段吞噬，多键=伪造）"
+                "RecordRow 的键集必须恰好是 id/title/createTime/updateTime（少键=字段吞噬，多键=伪造）"
+            );
+            assert!(
+                block.contains("ActionResult<Vec<RecordRow>>"),
+                "{name} 必须返回 RecordRow 而非手写 Value"
             );
             for bogus in ["status", "source", "text", "opinion"] {
                 assert!(
@@ -484,8 +461,10 @@ mod r79_record_title_serialization_tests {
 
     #[test]
     fn r79_title_comes_from_xtitle_column() {
-        for (name, block) in blocks() {
-            let map = row_map(block);
+        let dto = include_str!("dto/record.rs");
+        let from = &dto[dto.find("fn from_row").expect("找不到 RecordRow::from_row")..];
+        let cols = row_get_columns(from);
+        for (name, _) in blocks() {
             for (key, column) in [
                 ("id", "xid"),
                 ("title", "xtitle"),
@@ -493,20 +472,20 @@ mod r79_record_title_serialization_tests {
                 ("updateTime", "xupdateTime"),
             ] {
                 assert!(
-                    entry(map, key).contains(format!("\"{column}\"").as_str()),
-                    "{name} 的 {key} 必须读取真实列 {column}"
+                    cols.contains(&column.to_string()),
+                    "{name} 的 RecordRow::from_row 必须读取真实列 {column}（对应 {key}）"
                 );
             }
         }
     }
 
     #[test]
-    fn r79_select_reads_five_columns_from_x_record_with_same_scope() {
+    fn r79_select_reads_four_columns_from_x_record_with_same_scope() {
         for (name, block) in blocks() {
             assert_eq!(
                 select_aliases(block, "SELECT ", " FROM (SELECT"),
-                ["xid", "xjob", "xtitle", "xcreateTime", "xupdateTime"],
-                "{name} 的外层 SELECT 必须恰好投影五列"
+                ["xid", "xtitle", "xcreateTime", "xupdateTime"],
+                "{name} 的外层 SELECT 必须恰好投影四列（xjob 从未序列化，t20 已收窄）"
             );
             assert!(
                 block.contains("FROM x_record r"),

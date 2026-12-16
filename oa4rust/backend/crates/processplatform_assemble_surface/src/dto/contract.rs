@@ -331,7 +331,7 @@ fn json_map_keys(body: &str) -> Vec<String> {
 /// `row.get("id")`、`row.get::<_, Option<String>>("xworkCompleted")` 都算；
 /// 用于 handler 里同时含有大段 SQL 字符串时，只比较真正读的列，而不是整条 SQL。
 /// `.get` 与 `row` 之间允许换行（rustfmt 会把长调用拆成两行）。
-fn row_get_columns(body: &str) -> Vec<String> {
+pub(crate) fn row_get_columns(body: &str) -> Vec<String> {
     let mut cols = Vec::new();
     let mut idx = 0;
     while let Some(i) = body[idx..].find(".get") {
