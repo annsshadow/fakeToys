@@ -9,6 +9,7 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
+use crate::dto::person::PersonRow;
 use crate::pagination::page_result;
 
 /// 创建人员请求体（契约路径 POST /person）
@@ -91,6 +92,9 @@ pub async fn get(
     // xadmin 是内置超级管理员，非数据库 person 记录；后端侧返回虚拟详情
     // （实测基准见 docs/audits/2026-08-24-001-behavior-compare-first-run.md），此处对齐该语义。
     if flag == "xadmin" {
+        // 异构分支：xadmin 是虚拟 person，无对应数据库行；这里返回动态键集合
+        // （control/distinguishedName/mail/weixin/qq/employee 等）且包裹结构不同
+        // （legacy_success(data, 0, -1)），无法无损收敛到 PersonRow，保持手写。
         let data = Value::Object(serde_json::Map::from_iter([
             (
                 "control".to_string(),
@@ -128,23 +132,7 @@ pub async fn get(
         Err(_) => return Ok(Json(ActionResult::error("person not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("uniqueId".to_string(), Value::String(row.get("unique_id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "mobile".to_string(),
-            Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-        ),
-        (
-            "email".to_string(),
-            Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-        ),
-        (
-            "locked".to_string(),
-            Value::Bool(row.get::<_, Option<bool>>("locked").unwrap_or(false)),
-        ),
-    ]));
+    let result = serde_json::to_value(PersonRow::from_row(&row)).expect("PersonRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -201,25 +189,7 @@ async fn query_page(
 
     let mut data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("uniqueId".to_string(), Value::String(row.get("unique_id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "locked".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("locked").unwrap_or(false)),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(PersonRow::from_row(row)).expect("PersonRow 必须可序列化"))
         .collect();
 
     if !is_next {
@@ -408,23 +378,7 @@ pub async fn update(
         Err(_) => return Ok(Json(ActionResult::error("person not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("uniqueId".to_string(), Value::String(row.get("unique_id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "mobile".to_string(),
-            Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-        ),
-        (
-            "email".to_string(),
-            Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-        ),
-        (
-            "locked".to_string(),
-            Value::Bool(row.get::<_, Option<bool>>("locked").unwrap_or(false)),
-        ),
-    ]));
+    let result = serde_json::to_value(PersonRow::from_row(&row)).expect("PersonRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -466,6 +420,10 @@ pub async fn delete(
         )));
     };
 
+    // 本分支的布尔字段沿用裸 row.get::<bool>（NULL→panic），与同族其他
+    // 分支 Option→false 的 NULL 语义不同。schema 只写 DEFAULT FALSE、
+    // 未加 NOT NULL，无法证明两分支行为恒等；为避免改变错误行为，
+    // 这里保持手写，不收敛到 DTO（DTO 的 from_row 统一为 NULL→false）。
     let result = Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get("id"))),
         ("uniqueId".to_string(), Value::String(row.get("unique_id"))),

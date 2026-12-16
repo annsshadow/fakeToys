@@ -9,6 +9,7 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
+use crate::dto::unit::UnitRow;
 use crate::pagination::page_result;
 
 /// 创建单位请求体（契约路径 POST /unit）
@@ -66,21 +67,7 @@ pub async fn get(
         Err(_) => return Ok(Json(ActionResult::error("unit not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "parentId".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("parent_id")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "level".to_string(),
-            Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
-        ),
-    ]));
+    let result = serde_json::to_value(UnitRow::from_row(&row)).expect("UnitRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -102,23 +89,7 @@ pub async fn list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, Ap
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(UnitRow::from_row(row)).expect("UnitRow 必须可序列化"))
         .collect();
 
     let total = data.len() as i64;
@@ -181,23 +152,7 @@ async fn query_page(
 
     let mut data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(UnitRow::from_row(row)).expect("UnitRow 必须可序列化"))
         .collect();
 
     if !is_next {
@@ -269,15 +224,8 @@ pub async fn create(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(id)),
-        ("name".to_string(), Value::String(req.name)),
-        ("parentId".to_string(), Value::String(parent_id)),
-        (
-            "level".to_string(),
-            Value::Number(serde_json::Number::from(req.level)),
-        ),
-    ]));
+    let result = serde_json::to_value(UnitRow::new(id, req.name, parent_id, req.level))
+        .expect("UnitRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -318,21 +266,7 @@ pub async fn update(
         Err(_) => return Ok(Json(ActionResult::error("unit not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "parentId".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("parent_id")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "level".to_string(),
-            Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
-        ),
-    ]));
+    let result = serde_json::to_value(UnitRow::from_row(&row)).expect("UnitRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -361,21 +295,7 @@ pub async fn delete(
         )));
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "parentId".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("parent_id")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "level".to_string(),
-            Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
-        ),
-    ]));
+    let result = serde_json::to_value(UnitRow::from_row(&row)).expect("UnitRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }

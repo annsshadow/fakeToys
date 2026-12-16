@@ -9,6 +9,7 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
+use crate::dto::group_role::GroupRoleRow;
 use crate::pagination::page_result;
 
 /// 创建角色请求体（契约路径 POST /role）
@@ -64,21 +65,8 @@ pub async fn get(
         Err(_) => return Ok(Json(ActionResult::error("role not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "description".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("description")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "disable".to_string(),
-            Value::Bool(row.get::<_, Option<bool>>("disable").unwrap_or(false)),
-        ),
-    ]));
+    let result =
+        serde_json::to_value(GroupRoleRow::from_row(&row)).expect("GroupRoleRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -128,21 +116,7 @@ async fn query_page(
     let mut data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "description".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("description")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "disable".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("disable").unwrap_or(false)),
-                ),
-            ]))
+            serde_json::to_value(GroupRoleRow::from_row(row)).expect("GroupRoleRow 必须可序列化")
         })
         .collect();
 
@@ -247,12 +221,8 @@ pub async fn create(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(id)),
-        ("name".to_string(), Value::String(req.name)),
-        ("description".to_string(), Value::String(description)),
-        ("disable".to_string(), Value::Bool(false)),
-    ]));
+    let result = serde_json::to_value(GroupRoleRow::new(id, req.name, description, false))
+        .expect("GroupRoleRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -307,21 +277,8 @@ pub async fn update(
         Err(_) => return Ok(Json(ActionResult::error("role not found"))),
     };
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        (
-            "description".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("description")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "disable".to_string(),
-            Value::Bool(row.get::<_, Option<bool>>("disable").unwrap_or(false)),
-        ),
-    ]));
+    let result =
+        serde_json::to_value(GroupRoleRow::from_row(&row)).expect("GroupRoleRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -363,6 +320,10 @@ pub async fn delete(
         )));
     };
 
+    // 本分支的布尔字段沿用裸 row.get::<bool>（NULL→panic），与同族其他
+    // 分支 Option→false 的 NULL 语义不同。schema 只写 DEFAULT FALSE、
+    // 未加 NOT NULL，无法证明两分支行为恒等；为避免改变错误行为，
+    // 这里保持手写，不收敛到 DTO（DTO 的 from_row 统一为 NULL→false）。
     let result = Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get("id"))),
         ("name".to_string(), Value::String(row.get("name"))),
