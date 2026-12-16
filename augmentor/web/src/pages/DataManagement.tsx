@@ -650,7 +650,11 @@ export default function DataManagement() {
           <select
             aria-label="选择数据文件"
             value={selectedFile}
-            onChange={(e) => setSelectedFile(e.target.value)}
+            onChange={(e) => {
+              setSelectedFile(e.target.value)
+              // 切文件是换数据集：沿用上一份文件的页码会请求到空页（T116）
+              setPage(1)
+            }}
             style={{ padding: '4px 8px', borderRadius: 4 }}
           >
             {files.map((file) => (
