@@ -685,7 +685,7 @@ pub async fn anonymous_document_id_view(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, title, content, author_id, status, publish_time::text, creator, create_time::text FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, title, content, author_id, status, creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -1570,7 +1570,7 @@ pub async fn categoryinfo_alias_alias(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE alias = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE alias = $1 AND deleted_at IS NULL",
             &[&alias],
         )
         .await
@@ -1624,7 +1624,7 @@ pub async fn categoryinfo_bind_categoryId_view(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&category_id],
         )
         .await
@@ -1678,7 +1678,7 @@ pub async fn categoryinfo_bind_categoryId_view_mockputtopost(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&category_id],
         )
         .await
@@ -1916,7 +1916,7 @@ pub async fn categoryinfo_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -1984,7 +1984,7 @@ pub async fn categoryinfo_id_control(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -2047,7 +2047,7 @@ pub async fn categoryinfo_id_execute_projection(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content, creator, create_time::text FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, name, parent_id, app_id, sort_order, status, ext_content FROM x_cms_categoryinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -4405,7 +4405,7 @@ pub async fn fileinfo_batch_download_doc_docId_site_site(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, doc_id, file_id, original_name, size, content_type, upload_person, create_time::text FROM x_cms_fileinfo WHERE doc_id = $1 AND deleted_at IS NULL",
+            "SELECT id, doc_id, file_id, original_name, size, content_type FROM x_cms_fileinfo WHERE doc_id = $1 AND deleted_at IS NULL",
             &[&doc_id],
         )
         .await
@@ -4571,7 +4571,7 @@ pub async fn fileinfo_download_document_id_stream(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, doc_id, file_id, original_name, size, content_type, upload_person, create_time::text FROM x_cms_fileinfo WHERE doc_id = $1 AND deleted_at IS NULL LIMIT 100",
+            "SELECT id, doc_id, file_id, original_name, size, content_type FROM x_cms_fileinfo WHERE doc_id = $1 AND deleted_at IS NULL LIMIT 100",
             &[&doc_id],
         )
         .await
@@ -4629,7 +4629,7 @@ pub async fn fileinfo_download_transfer_flag_flag(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, doc_id, file_id, original_name, size, content_type, upload_person, create_time::text FROM x_cms_fileinfo WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, doc_id, file_id, original_name, size, content_type FROM x_cms_fileinfo WHERE id = $1 AND deleted_at IS NULL",
             &[&flag],
         )
         .await
@@ -6002,7 +6002,7 @@ pub async fn formversion_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, definition, status, creator, create_time::text FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, app_id, name, definition, status FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -6743,7 +6743,7 @@ pub async fn script_uniqueName_app_flag_imported(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, unique_name, script_content, imported, creator, create_time::text FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
+            "SELECT id, app_id, name, unique_name, script_content, imported FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
             &[&app_flag, &unique_name],
         )
         .await
@@ -6812,7 +6812,7 @@ pub async fn scriptversion_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, definition, status, creator, create_time::text FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, app_id, name, definition, status FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -7447,7 +7447,7 @@ pub async fn templateform_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, definition, status, creator, create_time::text FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT id, app_id, name, definition, status, creator FROM x_cms_form_v2 WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -12547,7 +12547,7 @@ pub async fn document_persons_u3(
     let client = shared::db::acquire(&pool).await?;
     let doc = client
         .query_opt(
-            "SELECT app_id, category_id, creator FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT app_id, category_id FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await

@@ -35,10 +35,8 @@
       "select_columns": [
         "author_id",
         "content",
-        "create_time",
         "creator",
         "id",
-        "publish_time",
         "status",
         "title"
       ],
@@ -55,10 +53,7 @@
         "title"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "publish_time"
-      ]
+      "unused_columns": []
     },
     "anonymous_fileinfo_download_document_id": {
       "row_columns": [
@@ -578,8 +573,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -601,10 +594,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "creator"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_bind_categoryId_view": {
       "row_columns": [
@@ -615,8 +605,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -636,8 +624,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator",
         "ext_content",
         "sort_order",
         "status"
@@ -655,8 +641,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -678,10 +662,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "creator"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_extContent": {
       "row_columns": [
@@ -730,8 +711,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -753,10 +732,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "creator"
-      ]
+      "unused_columns": []
     },
     "categoryinfo_id_control": {
       "row_columns": [
@@ -769,8 +745,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -792,8 +766,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator",
         "ext_content"
       ]
     },
@@ -806,8 +778,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "ext_content",
         "id",
         "name",
@@ -827,8 +797,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator",
         "ext_content",
         "sort_order",
         "status"
@@ -1979,7 +1947,6 @@
       "select_columns": [
         "app_id",
         "category_id",
-        "creator",
         "person_id"
       ],
       "select_count": 2,
@@ -2000,7 +1967,6 @@
       "unused_columns": [
         "app_id",
         "category_id",
-        "creator",
         "person_id"
       ]
     },
@@ -2639,13 +2605,11 @@
       ],
       "select_columns": [
         "content_type",
-        "create_time",
         "doc_id",
         "file_id",
         "id",
         "original_name",
-        "size",
-        "upload_person"
+        "size"
       ],
       "select_count": 1,
       "select_tables": [
@@ -2660,10 +2624,7 @@
         "size"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "upload_person"
-      ]
+      "unused_columns": []
     },
     "fileinfo_binary_base64_u3": {
       "row_columns": [
@@ -2751,13 +2712,11 @@
       ],
       "select_columns": [
         "content_type",
-        "create_time",
         "doc_id",
         "file_id",
         "id",
         "original_name",
-        "size",
-        "upload_person"
+        "size"
       ],
       "select_count": 1,
       "select_tables": [
@@ -2772,10 +2731,7 @@
         "size"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "upload_person"
-      ]
+      "unused_columns": []
     },
     "fileinfo_download_transfer_flag_flag": {
       "row_columns": [
@@ -2788,13 +2744,11 @@
       ],
       "select_columns": [
         "content_type",
-        "create_time",
         "doc_id",
         "file_id",
         "id",
         "original_name",
-        "size",
-        "upload_person"
+        "size"
       ],
       "select_count": 1,
       "select_tables": [
@@ -2809,10 +2763,7 @@
         "size"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "upload_person"
-      ]
+      "unused_columns": []
     },
     "fileinfo_edit_id_doc_docId": {
       "row_columns": [],
@@ -3590,8 +3541,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "definition",
         "id",
         "name",
@@ -3609,10 +3558,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "creator"
-      ]
+      "unused_columns": []
     },
     "gate_appdict_writer": {
       "row_columns": [
@@ -4572,8 +4518,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "id",
         "imported",
         "name",
@@ -4593,10 +4537,7 @@
         "uniqueName"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "creator"
-      ]
+      "unused_columns": []
     },
     "scriptversion_id": {
       "row_columns": [
@@ -4606,8 +4547,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
-        "creator",
         "definition",
         "id",
         "name",
@@ -4624,8 +4563,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator",
         "definition",
         "status"
       ]
@@ -4699,7 +4636,6 @@
       ],
       "select_columns": [
         "app_id",
-        "create_time",
         "creator",
         "definition",
         "id",
@@ -4719,9 +4655,7 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time"
-      ]
+      "unused_columns": []
     },
     "templateform_id_mockdeletetoget": {
       "row_columns": [],
@@ -5337,7 +5271,7 @@
     "serialized_keys": 131,
     "unbacked_keys": 240,
     "unparsed": 23,
-    "unused_columns": 222
+    "unused_columns": 194
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
