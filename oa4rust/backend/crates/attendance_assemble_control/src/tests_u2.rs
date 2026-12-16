@@ -2119,6 +2119,14 @@ mod u2_tests {
         let other = OTHER.to_string();
         let admin_sess = || Some(Extension(shared::testing::test_session("admin")));
         let owner_sess = || Some(Extension(shared::testing::test_session(OWNER)));
+        // 同包用例并发共享一个库：把查询收窄到本用例独有的月份，
+        // 否则别处刚插入的行会让 COUNT 与本页行数对不上（假失败）。
+        let month_q = || {
+            axum::extract::Query(std::collections::HashMap::from([(
+                "month".to_string(),
+                "2099-01".to_string(),
+            )]))
+        };
 
         fn ids_of(
             res: &axum::Json<shared::response::ActionResult<serde_json::Value>>,
@@ -2173,20 +2181,17 @@ mod u2_tests {
         .await
         .unwrap();
         c.execute(
-            "INSERT INTO x_attendance_detail (id, person_id, date, status, creator, create_time, update_time)              VALUES ('t168-detail-owner', $1, '2026-06-11', 'normal', $1, NOW()::text, NOW()::text),                     ('t168-detail-other', $2, '2026-06-12', 'normal', $2, NOW()::text, NOW()::text),                     ('t168-detail-org', 't168-org-1', '2026-06-13', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-miss', 't168-ghost-1', '2026-06-14', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-admin', 'admin', '2026-06-15', 'normal', 'admin', NOW()::text, NOW()::text)",
+            "INSERT INTO x_attendance_detail (id, person_id, date, status, creator, create_time, update_time)              VALUES ('t168-detail-owner', $1, '2099-01-11', 'normal', $1, NOW()::text, NOW()::text),                     ('t168-detail-other', $2, '2099-01-12', 'normal', $2, NOW()::text, NOW()::text),                     ('t168-detail-org', 't168-org-1', '2099-01-13', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-miss', 't168-ghost-1', '2099-01-14', 'normal', 't168', NOW()::text, NOW()::text),                     ('t168-detail-admin', 'admin', '2099-01-15', 'normal', 'admin', NOW()::text, NOW()::text)",
             &[&owner, &other],
         )
         .await
         .unwrap();
 
         // ① admin 视角：既有四键逐字不变，只在末尾多一个 personName
-        let res = crate::attendancedetail_filter_list(
-            Extension(pool.clone()),
-            admin_sess(),
-            axum::extract::Query(std::collections::HashMap::new()),
-        )
-        .await
-        .expect("admin 明细列表必须成功");
+        let res =
+            crate::attendancedetail_filter_list(Extension(pool.clone()), admin_sess(), month_q())
+                .await
+                .expect("admin 明细列表必须成功");
         let all = res
             .0
             .data
@@ -2212,7 +2217,7 @@ mod u2_tests {
         );
         assert_eq!(
             hit["date"],
-            serde_json::json!("2026-06-11"),
+            serde_json::json!("2099-01-11"),
             "date 键必须原样: {hit:?}"
         );
         assert_eq!(
@@ -2269,13 +2274,10 @@ mod u2_tests {
         );
 
         // ⑤ 本人视角：收窄语义不变，且收窄后的行同样带姓名
-        let own = crate::attendancedetail_filter_list(
-            Extension(pool.clone()),
-            owner_sess(),
-            axum::extract::Query(std::collections::HashMap::new()),
-        )
-        .await
-        .expect("本人明细列表必须成功");
+        let own =
+            crate::attendancedetail_filter_list(Extension(pool.clone()), owner_sess(), month_q())
+                .await
+                .expect("本人明细列表必须成功");
         assert_eq!(
             ids_of(&own),
             vec!["t168-detail-owner".to_string()],
