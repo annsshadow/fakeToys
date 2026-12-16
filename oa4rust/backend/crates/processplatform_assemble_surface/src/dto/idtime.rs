@@ -10,7 +10,8 @@ use serde::Serialize;
 /// 只带主键与时间戳的行。
 ///
 /// 字段名保持 legacy 驼峰；可空字符串列用 `String`，NULL 输出 `""`
-/// （与 legacy `unwrap_or_default` 一致）。
+/// （与 legacy `unwrap_or_default` 一致）。旧手写映射里若某列用非 `Option`
+/// 的 `row.get`，NULL 会在运行时 panic；统一到本 DTO 后一律是空串。
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IdTimeRow {

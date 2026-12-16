@@ -1735,8 +1735,9 @@ func (s *Service) AdminCreateRedeemCodes(ctx context.Context, count int, reward 
 // 改前每码一个 savepoint：tx.Begin（SAVEPOINT）+ QueryRow（INSERT）+
 // Commit（RELEASE SAVEPOINT）= 3 次往返/码，100 码最坏 300 次往返。
 // 改后一条多行 INSERT ... SELECT FROM unnest(...) RETURNING 一次发完；
-// 唯一冲突用 ON CONFLICT (code) DO NOTHING 隔离（PG 不会把事务判为 aborted，
-// 与 savepoint 隔离 23505 语义等价），被跳过的码下一轮补齐，直到凑够 count。
+// 唯一冲突用 ON CONFLICT (code) DO NOTHING 隔离（PG 不会把事务判为 aborted）。
+// redeem_codes 可撞的唯一约束只有 code（id 由序列给），所以这与原先
+// savepoint 逐码隔离 23505 的实际语义等价；被跳过的码下一轮补齐，直到凑够 count。
 // 正常路径（无冲突）只要 1 次 INSERT 往返 + 可选 1 次审计往返。
 //
 // 失败语义逐条保持不变：
@@ -1768,7 +1769,7 @@ func (s *Service) createRedeemCodesTx(ctx context.Context, tx pgx.Tx,
 			codes = append(codes, code)
 		}
 		// 一条多行 INSERT 发完 need 个码；ON CONFLICT (code) DO NOTHING
-		// 把 23505 吞成「跳过该行」，不再让整个事务进入 aborted 状态。
+		// 把 code 唯一冲突吞成「跳过该行」，不再让整个事务进入 aborted 状态。
 		rows, err := tx.Query(ctx, `
 			INSERT INTO redeem_codes (code, reward, max_uses, expires_at)
 			SELECT c.code, $2::jsonb, $3, $4
