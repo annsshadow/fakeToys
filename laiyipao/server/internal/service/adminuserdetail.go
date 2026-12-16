@@ -250,11 +250,32 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 
 	// 7) 最近验真记录
 	seg(5, func() {
+		// 原 SQL 用 `verifier_id = $1 OR battle_id IN (...)`：OR 无法用
+		// (verifier_id, id DESC) 索引，且优化器只能倒扫主键再逐行过滤。
+		// 拆成「我发起的」与「我的战报被验的」两路，各自按 id DESC 取
+		// TOP 10 后 UNION（不是 UNION ALL：同一行同时命中两路时原 OR
+		// 语义只出一次，UNION 去重保住这一点），最后统一排序 LIMIT 10。
+		// 两路都直接取全部列、不再回表 —— 回表版本的计划里外层会变成
+		// Seq Scan，反而比原查询更慢。
 		vrows, err := s.pool.Query(ctx, `
-		SELECT id, battle_id, verifier_id, admin_verifier_id,
-		       expected_hash, actual_hash, matched, created_at
-		FROM replay_verifications
-		WHERE verifier_id = $1 OR battle_id IN (SELECT id FROM battle_records WHERE user_id = $1)
+		WITH mine AS (
+		    SELECT id, battle_id, verifier_id, admin_verifier_id,
+		           expected_hash, actual_hash, matched, created_at
+		    FROM replay_verifications
+		    WHERE verifier_id = $1
+		    ORDER BY id DESC LIMIT 10
+		), battles AS (
+		    SELECT rv.id, rv.battle_id, rv.verifier_id, rv.admin_verifier_id,
+		           rv.expected_hash, rv.actual_hash, rv.matched, rv.created_at
+		    FROM replay_verifications rv
+		    WHERE rv.battle_id IN (SELECT id FROM battle_records WHERE user_id = $1)
+		    ORDER BY rv.id DESC LIMIT 10
+		)
+		SELECT * FROM (
+		    SELECT * FROM mine
+		    UNION
+		    SELECT * FROM battles
+		) u
 		ORDER BY id DESC LIMIT 10`, userID)
 		if err != nil {
 			errs[5] = fmt.Errorf("load user verifications: %w", err)
