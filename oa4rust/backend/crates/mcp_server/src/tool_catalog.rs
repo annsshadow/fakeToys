@@ -397,8 +397,10 @@ mod tests {
         // changing the authoritative def must be caught.
         let defs = crate::tool_bridge::all_route_defs_for_test();
         for (name, method, path, _) in CURATED_TOOLS {
-            // 生成器给同路径多 method 的整组工具名加了 _<method> 后缀，
-            // 名字唯一 ⇒ route_map 不再有「后写覆盖前写」的遮蔽。
+            // 生成器给同路径多 method 的整组工具名加了 _<method> 后缀：
+            // curated 面里名字唯一 ⇒ route_map 不再有「后写覆盖前写」的遮蔽。
+            // 生成产物里仍有同名定义（均不在 curated 面），那是独立债务，
+            // 不由本测试兜底。
             let found = defs
                 .iter()
                 .find(|d| d.tool_name == *name)
