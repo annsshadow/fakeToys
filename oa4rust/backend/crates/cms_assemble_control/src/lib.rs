@@ -8,10 +8,13 @@ use deadpool_postgres::Pool;
 use deadpool_postgres::tokio_postgres::types::ToSql;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
+
+use crate::dto::application_info_row::AppInfoRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+mod dto;
 pub mod queryview_u4;
 pub mod routes;
 
@@ -72,26 +75,8 @@ pub async fn application_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "alias".to_string(),
-                    Value::String(row.get::<_, Option<String>>("alias").unwrap_or_default()),
-                ),
-                ("appType".to_string(), Value::String(row.get("app_type"))),
-                (
-                    "icon".to_string(),
-                    Value::String(row.get::<_, Option<String>>("icon").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("enabled").unwrap_or_default()),
-                ),
-                (
-                    "manager".to_string(),
-                    Value::String(row.get::<_, Option<String>>("manager").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AppInfoRow::from_row(&row)).expect("AppInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("application not found"))),
@@ -765,26 +750,8 @@ pub async fn appinfo_alias_alias(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "alias".to_string(),
-                    Value::String(row.get::<_, Option<String>>("alias").unwrap_or_default()),
-                ),
-                ("appType".to_string(), Value::String(row.get("app_type"))),
-                (
-                    "icon".to_string(),
-                    Value::String(row.get::<_, Option<String>>("icon").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("enabled").unwrap_or(false)),
-                ),
-                (
-                    "manager".to_string(),
-                    Value::String(row.get::<_, Option<String>>("manager").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AppInfoRow::from_row(&row)).expect("AppInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("appinfo not found"))),
@@ -876,26 +843,8 @@ pub async fn appinfo_get_user_publish_appId(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "alias".to_string(),
-                    Value::String(row.get::<_, Option<String>>("alias").unwrap_or_default()),
-                ),
-                ("appType".to_string(), Value::String(row.get("app_type"))),
-                (
-                    "icon".to_string(),
-                    Value::String(row.get::<_, Option<String>>("icon").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("enabled").unwrap_or(false)),
-                ),
-                (
-                    "manager".to_string(),
-                    Value::String(row.get::<_, Option<String>>("manager").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AppInfoRow::from_row(&row)).expect("AppInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("appinfo not found"))),
@@ -1426,26 +1375,8 @@ pub async fn appinfo_appId_icon_size_size(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "alias".to_string(),
-                    Value::String(row.get::<_, Option<String>>("alias").unwrap_or_default()),
-                ),
-                ("appType".to_string(), Value::String(row.get("app_type"))),
-                (
-                    "icon".to_string(),
-                    Value::String(row.get::<_, Option<String>>("icon").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("enabled").unwrap_or(false)),
-                ),
-                (
-                    "manager".to_string(),
-                    Value::String(row.get::<_, Option<String>>("manager").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AppInfoRow::from_row(&row)).expect("AppInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("appinfo not found"))),
@@ -1488,26 +1419,8 @@ pub async fn appinfo_id(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "alias".to_string(),
-                    Value::String(row.get::<_, Option<String>>("alias").unwrap_or_default()),
-                ),
-                ("appType".to_string(), Value::String(row.get("app_type"))),
-                (
-                    "icon".to_string(),
-                    Value::String(row.get::<_, Option<String>>("icon").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("enabled").unwrap_or_default()),
-                ),
-                (
-                    "manager".to_string(),
-                    Value::String(row.get::<_, Option<String>>("manager").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AppInfoRow::from_row(&row)).expect("AppInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("appinfo not found"))),
