@@ -4464,9 +4464,7 @@
       ],
       "select_columns": [
         "xcreateTime",
-        "xdata",
         "xid",
-        "xjob",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -4479,10 +4477,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xdata",
-        "xjob"
-      ]
+      "unused_columns": []
     },
     "datarecord_list_job_job": {
       "row_columns": [
@@ -4492,9 +4487,7 @@
       ],
       "select_columns": [
         "xcreateTime",
-        "xdata",
         "xid",
-        "xjob",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -4507,10 +4500,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xdata",
-        "xjob"
-      ]
+      "unused_columns": []
     },
     "delete_surface": {
       "row_columns": [
@@ -23944,7 +23934,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5248
+    "unused_columns": 5244
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

@@ -96,5 +96,19 @@ mod dto_contract_tests {
             );
             assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
         }
+
+        let datarecord = include_str!("../datarecord.rs");
+        let get = select_aliases(
+            function_body(datarecord, "datarecord_get_job_job_path_path"),
+            "SELECT ",
+            " FROM PP_C_DATA_RECORD WHERE xid = $1",
+        );
+        assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &get, &[]);
+        let list = select_aliases(
+            function_body(datarecord, "datarecord_list_job_job"),
+            "SELECT ",
+            " FROM PP_C_DATA_RECORD WHERE xjob = $1",
+        );
+        assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &list, &[]);
     }
 }
