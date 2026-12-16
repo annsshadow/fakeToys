@@ -12,11 +12,12 @@ import { describe, expect, it } from 'vitest'
 // 双向反证开关：默认 true 保持硬断言；反证步骤临时改 false 证明断言确为拦点。
 const STRICT = true
 
-const libPath = resolve(import.meta.dirname, '../../backend/crates/processplatform_assemble_surface/src/lib.rs')
+// C3 拆分后 record 族 handler / core 在 record.rs（lib.rs 只剩模块声明与 router）。
+const recordPath = resolve(import.meta.dirname, '../../backend/crates/processplatform_assemble_surface/src/record.rs')
 const routesPath = resolve(import.meta.dirname, '../../backend/crates/processplatform_assemble_surface/src/routes.rs')
 const vuePath = resolve(import.meta.dirname, '../../mobile/src/pages/process/process.vue')
 const svcPath = resolve(import.meta.dirname, '../../mobile/src/services/index.ts')
-const libSrc = readFileSync(libPath, 'utf8')
+const recordSrc = readFileSync(recordPath, 'utf8')
 const routesSrc = readFileSync(routesPath, 'utf8')
 const vueSrc = readFileSync(vuePath, 'utf8')
 const svcSrc = readFileSync(svcPath, 'utf8')
@@ -31,12 +32,12 @@ function between(src: string, start: string, end: string): string {
 function compact(s: string): string { return s.replace(/\s+/g, '') }
 
 const HANDLER_START = 'pub async fn record_list_workorworkcompleted_workOrWorkCompleted('
-const HANDLER_END = '#[allow(non_snake_case)]\nasync fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core('
-const CORE_START = 'async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core('
+const HANDLER_END = '#[allow(non_snake_case)]\npub(crate) async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core('
+const CORE_START = 'pub(crate) async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core('
 const CORE_END = '#[allow(non_snake_case)]\npub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size('
 
-const handler = between(libSrc, HANDLER_START, HANDLER_END)
-const core = between(libSrc, CORE_START, CORE_END)
+const handler = between(recordSrc, HANDLER_START, HANDLER_END)
+const core = between(recordSrc, CORE_START, CORE_END)
 
 function pair(field: string, column: string): string {
   // 前缀匹配：兼容单行 id/title 与多行 createTime/updateTime 的尾逗号差异；
@@ -146,9 +147,9 @@ describe('R79 流转记录 xtitle 真列映射（行为级活断言）', () => {
     expect(recordsLoop).toMatch(/textOf\(\s*\w+\s*,\s*\['createTime'\]\s*\)/)
     expect(svcSrc).toContain('/processplatform/assemble/surface/record/list/workorworkcompleted/${workId}')
     expect(routesSrc).toContain('.route("/processplatform/assemble/surface/record/list/workorworkcompleted/{workOrWorkCompleted}", get(record_list_workorworkcompleted_workOrWorkCompleted))')
-    expect(libSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(')
-    expect(libSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4(')
-    expect(libSrc).toContain('record_id_manage')
-    expect(libSrc).toContain('record_id_manage_mockdeletetoget')
+    expect(recordSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(')
+    expect(recordSrc).toContain('record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4(')
+    expect(recordSrc).toContain('record_id_manage')
+    expect(recordSrc).toContain('record_id_manage_mockdeletetoget')
   })
 })

@@ -42,7 +42,8 @@ describe("R268 calendar setting_create 重复 code 约束违反映射", () => {
   it("B(权威约束): uq_cal_setting_code 唯一索引且 23505 被定性为不可重试 500", () => {
     const mig = src("../../../migrations/074_u2_small_modules.sql");
     expect(/CREATE\s+UNIQUE\s+INDEX\s+IF\s+NOT\s+EXISTS\s+"uq_cal_setting_code"\s+ON\s+"cal_setting"\s*\(\s*"code"\s*\)/i.test(mig)).toBe(true);
-    const db = src("../../../crates/shared/src/db/mod.rs");
+    // C7 拆分后 db 模块在 shared_db（shared 只剩 facade）。
+    const db = src("../../../crates/shared_db/src/db/mod.rs");
     expect(/23505\s+唯一冲突/.test(db)).toBe(true);
     expect(/23505/.test(fnBody(db, "fn sqlstate_is_retryable("))).toBe(false);
     expect(/AppError::Internal/.test(fnBody(db, "pub fn classify_query_error("))).toBe(true);

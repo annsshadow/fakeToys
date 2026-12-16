@@ -14,7 +14,8 @@ import { resolve } from 'node:path'
 const LIB = resolve(import.meta.dirname, '../src/lib.rs')
 const ROUTES = resolve(import.meta.dirname, '../src/routes.rs')
 const MIG = resolve(import.meta.dirname, '../../../migrations/008_file_tables.sql')
-const SHARED_DB = resolve(import.meta.dirname, '../../shared/src/db/mod.rs')
+// C7 拆分后 db 模块在 shared_db（shared 只剩 facade）。
+const SHARED_DB = resolve(import.meta.dirname, '../../shared_db/src/db/mod.rs')
 const PROGINIT = resolve(import.meta.dirname, '../../program_init/src/lib.rs')
 const PERSON = resolve(import.meta.dirname, '../../control/src/person.rs')
 const CMS = resolve(import.meta.dirname, '../../cms_assemble_control/src/lib.rs')

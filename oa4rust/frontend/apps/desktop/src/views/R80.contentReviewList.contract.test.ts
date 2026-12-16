@@ -124,7 +124,7 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     const handlerSrc = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/lib.rs'), 'utf8')
     expect(handlerSrc, 'manager handler 必须存在').toContain('pub async fn document_filter_paging_manager_u3')
     expect(handlerSrc, 'handler 必须走真实表分页').toContain('list_from_table_filtered_legacy(&pool, "x_cms_data_document"')
-    const respSrc = readFileSync(resolve(VDIR, '../../../../../backend/crates/shared/src/response.rs'), 'utf8')
+    const respSrc = readFileSync(resolve(VDIR, '../../../../../backend/crates/shared_http/src/response.rs'), 'utf8')
     expect(respSrc, '返回信封 data 字段').toMatch(/pub data: Option<T>/)
     expect(respSrc, 'legacy_success 承载数组').toContain('pub fn legacy_success(data: T, count: i64, size: i64)')
     const reg = readFileSync(resolve(VDIR, '../../../../../tests/contracts/backend-registered-routes.fixture.ts'), 'utf8')

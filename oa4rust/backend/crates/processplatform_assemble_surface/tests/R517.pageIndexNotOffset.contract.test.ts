@@ -13,14 +13,20 @@
  *  - shared::response::page_window 自身须按 (page - 1).saturating_mul(size) 算 offset（防被改坏）；
  *  - 三条内存注入反证证明上述断言双向有效（不写工作树）。
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const LIB = resolve(import.meta.dirname, '../src/lib.rs')
-const RESPONSE = resolve(import.meta.dirname, '../../shared/src/response.rs')
+const SRC_DIR = resolve(import.meta.dirname, '../src')
+const RESPONSE = resolve(import.meta.dirname, '../../shared_http/src/response.rs')
 
-const lib = () => readFileSync(LIB, 'utf8')
+// C3 拆分后 handler 分散在 src 的族模块里：拼起整个 src 再按函数体判定。
+const lib = () =>
+  readdirSync(SRC_DIR)
+    .filter((f) => f.endsWith('.rs'))
+    .sort()
+    .map((f) => readFileSync(resolve(SRC_DIR, f), 'utf8'))
+    .join('\n')
 const response = () => readFileSync(RESPONSE, 'utf8')
 
 /** 截取 fn <name>(...) 的完整花括号函数体（花括号计数定位结束）。 */

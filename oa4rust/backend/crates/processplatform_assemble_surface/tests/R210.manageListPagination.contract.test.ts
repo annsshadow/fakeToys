@@ -19,15 +19,22 @@
  * 故以「源码函数体 + 参照实现文本对比」替代 HTTP 请求断言——断言 read manage core
  * 必须呈现 legacy_success 分页数组语义，而非 read not found 单行语义。
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const LIB = resolve(import.meta.dirname, '../src/lib.rs')
+const SRC_DIR = resolve(import.meta.dirname, '../src')
 const ROUTES = resolve(import.meta.dirname, '../src/routes.rs')
 const GEN = resolve(import.meta.dirname, '../../mcp_server/src/generated_routes.rs')
 
-const lib = () => readFileSync(LIB, 'utf8')
+// C3 拆分后 handler 分散在 src 的族模块里：拼起整个 src，判据仍是「源码函数体」，
+// 但不再因为文件搬家而把「函数找不到」误报成「分页缺陷仍在」。
+const lib = () =>
+  readdirSync(SRC_DIR)
+    .filter((f) => f.endsWith('.rs'))
+    .sort()
+    .map((f) => readFileSync(resolve(SRC_DIR, f), 'utf8'))
+    .join('\n')
 const routes = () => readFileSync(ROUTES, 'utf8')
 const gen = () => readFileSync(GEN, 'utf8')
 

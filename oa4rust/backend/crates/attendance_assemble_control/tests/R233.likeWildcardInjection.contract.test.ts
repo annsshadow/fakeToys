@@ -14,7 +14,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const LIB = resolve(import.meta.dirname, '../src/lib.rs')
-const SHARED_DB = resolve(import.meta.dirname, '../../shared/src/db/mod.rs')
+// C7 拆分后 db 模块在 shared_db（shared 只剩 facade）。
+const SHARED_DB = resolve(import.meta.dirname, '../../shared_db/src/db/mod.rs')
 const BBS_SUBJECT = resolve(import.meta.dirname, '../../bbs/src/subject.rs')
 const read = (p: string): string => readFileSync(p, 'utf8')
 const lib = read(LIB)

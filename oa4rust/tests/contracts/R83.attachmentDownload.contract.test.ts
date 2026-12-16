@@ -17,7 +17,7 @@
  * mock 严格 16 真字段禁塞端点外字段自证（R41-F1/R43-F1）；
  * 真挂载 jsdom 断言 href 精确指向 download/{encodeURIComponent(id)} 非 '#'、download=fileName。
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
@@ -28,8 +28,14 @@ const VIEWS = resolve(CDIR, '../../frontend/apps/desktop/src/views')
 const src = (): string => readFileSync(VIEW, 'utf8')
 const FACADE = readFileSync(resolve(CDIR, '../../frontend/packages/apis/src/domainFacades.ts'), 'utf8')
 const ROUTES = readFileSync(resolve(CDIR, '../../backend/crates/processplatform_assemble_surface/src/routes.rs'), 'utf8')
-const LIB = readFileSync(resolve(CDIR, '../../backend/crates/processplatform_assemble_surface/src/lib.rs'), 'utf8')
-const RESP = readFileSync(resolve(CDIR, '../../backend/crates/shared/src/response.rs'), 'utf8')
+// C3 拆分后 handler 分散在族模块；C7 之后信封在 shared_http。
+const SURFACE_SRC = resolve(CDIR, '../../backend/crates/processplatform_assemble_surface/src')
+const LIB = readdirSync(SURFACE_SRC)
+  .filter((f) => f.endsWith('.rs'))
+  .sort()
+  .map((f) => readFileSync(resolve(SURFACE_SRC, f), 'utf8'))
+  .join('\n')
+const RESP = readFileSync(resolve(CDIR, '../../backend/crates/shared_http/src/response.rs'), 'utf8')
 
 const DOWNLOAD_PREFIX = '/processplatform/assemble/surface/attachment/download/'
 // u2_att_json 16 真字段（lib.rs:25185-25215），禁塞 url/link/downloadUrl 等端点外字段自证。

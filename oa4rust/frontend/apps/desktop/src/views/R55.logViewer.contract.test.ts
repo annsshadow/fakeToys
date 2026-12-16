@@ -24,7 +24,7 @@ const API_TS = readFileSync(resolve(VDIR, '../../../../packages/sdk/src/api.ts')
 const ROUTES_RS = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/routes.rs'), 'utf8')
 const CMS_LIB = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/lib.rs'), 'utf8')
 const MIGRATION = readFileSync(resolve(VDIR, '../../../../../backend/migrations/023_create_cms_assemble_tables.sql'), 'utf8')
-const RESPONSE_RS = readFileSync(resolve(VDIR, '../../../../../backend/crates/shared/src/response.rs'), 'utf8')
+const RESPONSE_RS = readFileSync(resolve(VDIR, '../../../../../backend/crates/shared_http/src/response.rs'), 'utf8')
 
 // x_cms_log 十真列（migrations/023:103-114，row_to_json 原样 snake_case），禁端点外字段。
 const REAL_ROW = {
