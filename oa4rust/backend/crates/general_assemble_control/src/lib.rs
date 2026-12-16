@@ -14,6 +14,10 @@ use shared::response::ActionResult;
 pub const API_BASE: &str = "/general_assemble_control";
 pub mod routes;
 
+mod dto;
+
+use dto::{AreaRow, InvoiceRow};
+
 #[cfg(test)]
 mod security_gate_tests;
 #[cfg(test)]
@@ -631,52 +635,7 @@ pub async fn area_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::String(row.get::<_, Option<String>>("level").unwrap_or_default()),
-                ),
-                (
-                    "province".to_string(),
-                    Value::String(row.get::<_, Option<String>>("province").unwrap_or_default()),
-                ),
-                (
-                    "city".to_string(),
-                    Value::String(row.get::<_, Option<String>>("city").unwrap_or_default()),
-                ),
-                (
-                    "district".to_string(),
-                    Value::String(row.get::<_, Option<String>>("district").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AreaRow::from_row(row)).expect("AreaRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -704,52 +663,7 @@ pub async fn area_list_province_province(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::String(row.get::<_, Option<String>>("level").unwrap_or_default()),
-                ),
-                (
-                    "province".to_string(),
-                    Value::String(row.get::<_, Option<String>>("province").unwrap_or_default()),
-                ),
-                (
-                    "city".to_string(),
-                    Value::String(row.get::<_, Option<String>>("city").unwrap_or_default()),
-                ),
-                (
-                    "district".to_string(),
-                    Value::String(row.get::<_, Option<String>>("district").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AreaRow::from_row(row)).expect("AreaRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -777,52 +691,7 @@ pub async fn area_list_province_province_city_city(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::String(row.get::<_, Option<String>>("level").unwrap_or_default()),
-                ),
-                (
-                    "province".to_string(),
-                    Value::String(row.get::<_, Option<String>>("province").unwrap_or_default()),
-                ),
-                (
-                    "city".to_string(),
-                    Value::String(row.get::<_, Option<String>>("city").unwrap_or_default()),
-                ),
-                (
-                    "district".to_string(),
-                    Value::String(row.get::<_, Option<String>>("district").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AreaRow::from_row(row)).expect("AreaRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -850,52 +719,7 @@ pub async fn area_list_province_province_city_city_district_district(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::String(row.get::<_, Option<String>>("level").unwrap_or_default()),
-                ),
-                (
-                    "province".to_string(),
-                    Value::String(row.get::<_, Option<String>>("province").unwrap_or_default()),
-                ),
-                (
-                    "city".to_string(),
-                    Value::String(row.get::<_, Option<String>>("city").unwrap_or_default()),
-                ),
-                (
-                    "district".to_string(),
-                    Value::String(row.get::<_, Option<String>>("district").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AreaRow::from_row(row)).expect("AreaRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -1001,50 +825,8 @@ pub async fn area_get(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "level".to_string(),
-                    Value::String(row.get::<_, Option<String>>("level").unwrap_or_default()),
-                ),
-                (
-                    "province".to_string(),
-                    Value::String(row.get::<_, Option<String>>("province").unwrap_or_default()),
-                ),
-                (
-                    "city".to_string(),
-                    Value::String(row.get::<_, Option<String>>("city").unwrap_or_default()),
-                ),
-                (
-                    "district".to_string(),
-                    Value::String(row.get::<_, Option<String>>("district").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(AreaRow::from_row(&row)).expect("AreaRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("area not found"))),
@@ -1672,35 +1454,8 @@ pub async fn invoice_download_flag_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "flag".to_string(),
-                    Value::String(row.get::<_, Option<String>>("flag").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(InvoiceRow::from_row(&row)).expect("InvoiceRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("invoice not found"))),
@@ -1736,35 +1491,8 @@ pub async fn invoice_get_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "flag".to_string(),
-                    Value::String(row.get::<_, Option<String>>("flag").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(InvoiceRow::from_row(&row)).expect("InvoiceRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("invoice not found"))),
@@ -1801,35 +1529,7 @@ pub async fn invoice_list_paging_page_size_size(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "flag".to_string(),
-                    Value::String(row.get::<_, Option<String>>("flag").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(InvoiceRow::from_row(row)).expect("InvoiceRow 必须可序列化")
         })
         .collect();
 
