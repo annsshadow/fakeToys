@@ -8780,7 +8780,6 @@
         "xtitle"
       ],
       "select_columns": [
-        "xcreateTime",
         "xid",
         "xperson",
         "xtitle"
@@ -8795,9 +8794,7 @@
         "title"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xcreateTime"
-      ]
+      "unused_columns": []
     },
     "task_list_filter_page_size_size_manage_core": {
       "row_columns": [
@@ -9261,7 +9258,6 @@
         "xtitle"
       ],
       "select_columns": [
-        "xcreateTime",
         "xid",
         "xperson",
         "xtitle"
@@ -9276,9 +9272,7 @@
         "title"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xcreateTime"
-      ]
+      "unused_columns": []
     },
     "task_list_person_person_exclude_draft_isExcludeDraft_manage": {
       "row_columns": [
@@ -13788,7 +13782,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 7,
-    "unused_columns": 330
+    "unused_columns": 328
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

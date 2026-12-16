@@ -1,7 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! PP_C_TASK / x_task 待办列表行 DTO：filter 走 PP_C_TASK 23 列，paging 走 x_task 新栈 9 列。
+//! PP_C_TASK / x_task 待办列表行 DTO：filter 走 PP_C_TASK 23 列，paging 走 x_task 新栈 9 列，
+//! manage 列表走三键简行（id/title/person）。
 
 use deadpool_postgres::tokio_postgres::Row;
 use serde::Serialize;
@@ -150,14 +151,40 @@ impl TaskPagingRow {
     }
 }
 
+/// `/task/list/date/.../manage` 与 `/task/list/person/.../manage` 的响应行。
+///
+/// 两处 legacy 映射都只序列化 `{id, title, person}` 三键，SELECT 却多取一列
+/// `xcreateTime`（仅供 WHERE/ORDER BY，从不进响应）。字段名保持 legacy 驼峰，
+/// 可空字符串按 legacy 语义用 `String`，NULL 输出 `""`。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskBriefRow {
+    pub id: String,
+    pub title: String,
+    pub person: String,
+}
+
+impl TaskBriefRow {
+    pub(crate) fn from_row(row: &Row) -> Self {
+        Self {
+            id: row.get::<_, Option<String>>("xid").unwrap_or_default(),
+            title: row.get::<_, Option<String>>("xtitle").unwrap_or_default(),
+            person: row.get::<_, Option<String>>("xperson").unwrap_or_default(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod dto_contract_tests {
     use crate::dto::contract::{
         assert_fields_match_aliases, assert_legacy_null_semantics, function_body, legacy_key,
-        select_aliases, serialized_keys,
+        row_get_columns, select_aliases, serialized_keys,
     };
 
-    use super::{TaskListRow, TaskPagingRow};
+    use super::{TaskBriefRow, TaskListRow, TaskPagingRow};
+
+    // 本 DTO 自身源码，用于核对 from_row 的列来源。
+    const DTO_SRC: &str = include_str!("task.rs");
 
     #[test]
     fn dto_contract_task_list_row_fields_match_select() {
@@ -203,5 +230,37 @@ mod dto_contract_tests {
         // NULL 列 → ""（不是 null）：把任一字段改回 Option<String> 时本测试变红。
         assert_legacy_null_semantics::<TaskListRow>("TaskListRow");
         assert_legacy_null_semantics::<TaskPagingRow>("TaskPagingRow");
+        assert_legacy_null_semantics::<TaskBriefRow>("TaskBriefRow");
+    }
+
+    // t22：两个 manage 列表此前 SELECT 4 列却只序列化 3 键。投影收窄后，serde
+    // 键必须与 SELECT 别名一一对应（逐函数核对，漏收窄/别名漂移即变红）。
+    #[test]
+    fn dto_contract_task_brief_row_fields_match_select() {
+        let src = include_str!("../task.rs");
+        let keys = serialized_keys(&TaskBriefRow::default());
+        for handler in [
+            "task_list_date_hour_exclude_draft_manage",
+            "task_list_person_exclude_draft_manage",
+        ] {
+            let aliases = select_aliases(function_body(src, handler), "SELECT ", " FROM PP_C_TASK");
+            assert_fields_match_aliases(&keys, &aliases, &[]);
+        }
+    }
+
+    /// from_row 只能读这三个真实列，漏列会运行期 panic，多列会破坏列契约。
+    #[test]
+    fn dto_contract_task_brief_row_from_row_columns_match_fields() {
+        let from = &DTO_SRC[DTO_SRC
+            .find("impl TaskBriefRow")
+            .expect("找不到 TaskBriefRow impl")..];
+        let mut cols = row_get_columns(from);
+        cols.sort();
+        cols.dedup();
+        assert_eq!(
+            cols,
+            ["xid", "xperson", "xtitle"],
+            "from_row 读的列必须与 SELECT 投影别名完全一致"
+        );
     }
 }

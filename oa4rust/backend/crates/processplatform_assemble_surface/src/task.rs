@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::dto::idtime::IdTimeRow;
-use crate::dto::task::{TaskListRow, TaskPagingRow};
+use crate::dto::task::{TaskBriefRow, TaskListRow, TaskPagingRow};
 
 #[allow(non_snake_case)]
 pub async fn task_count_filter(
@@ -1516,7 +1516,7 @@ pub async fn task_list_date_hour_exclude_draft_manage(
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Vec<Value>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<TaskBriefRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let _ = (hour, is_exclude_draft);
     let rows = client
@@ -1527,31 +1527,13 @@ pub async fn task_list_date_hour_exclude_draft_manage(
             // （'YYYY-MM-DD HH:MI:SS'）存储——多处以 ORDER BY "xcreateTime" DESC
             // 依赖字典序即时间序。不选 `"xcreateTime"::timestamp` 铸造：存量脏值
             // （空串/非时间文本）会让整条查询运行时 500，比现状更糟。
-            "SELECT xid, xtitle, xperson, \"xcreateTime\" FROM PP_C_TASK \
+            "SELECT xid, xtitle, xperson FROM PP_C_TASK \
              WHERE LEFT(\"xcreateTime\", 10) = $1 ORDER BY \"xcreateTime\" DESC LIMIT 50",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default()),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<TaskBriefRow> = rows.iter().map(TaskBriefRow::from_row).collect();
     let data_len = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(data, data_len, 0)))
 }
@@ -1561,7 +1543,7 @@ pub async fn task_list_person_exclude_draft_manage(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((person, is_exclude_draft)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Vec<Value>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<TaskBriefRow>>>, AppError> {
     // t100：path 里的 person 是查询主体，只有本人或 admin 可查；
     // 非 admin 传他人 person 直接 403，绝不静默改成会话人。
     let sess = u4_require_session(session)?;
@@ -1574,31 +1556,13 @@ pub async fn task_list_person_exclude_draft_manage(
     let _ = is_exclude_draft;
     let rows = client
         .query(
-            "SELECT xid, xtitle, xperson, \"xcreateTime\" FROM PP_C_TASK \
+            "SELECT xid, xtitle, xperson FROM PP_C_TASK \
              WHERE xperson = $1 ORDER BY \"xcreateTime\" DESC LIMIT 50",
             &[&person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xperson").unwrap_or_default()),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<TaskBriefRow> = rows.iter().map(TaskBriefRow::from_row).collect();
     let data_len = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(data, data_len, 0)))
 }
