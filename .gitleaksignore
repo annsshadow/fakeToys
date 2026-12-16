@@ -1,0 +1,24 @@
+# gitleaks 已复核的误报（指纹 = 文件:规则:行号）。
+# 下面每条都人工看过：测试夹具的假密钥、文档里的占位串、协议常量或普通标识符，
+# 不是真凭据。行号变动会让条目重新报出来，这是有意的保守行为：
+# 重新核对一遍再改行号，不要把新文件/新规则加进来。
+.github/workflows/oa4rust-ci.yml:generic-api-key:626
+augmentor/docker/.env.example:generic-api-key:7
+augmentor/docs/ops/augmentor-r579-datamanagement-textarea-audit.md:generic-api-key:51
+augmentor/tests/integration/test_rmw_serialization_l273.py:generic-api-key:267
+augmentor/tests/unit/test_validation_finite_echo_l284.py:generic-api-key:65
+docs/work/cross/plans/2026-12-15-001-ci-changes-job-and-aggregate-gate-plan.md:generic-api-key:175
+docs/work/oa4rust/audits/2026-12-07-001-oa4rust-ia-100rounds-baseline.md:generic-api-key:226
+docs/work/oa4rust/audits/2026-12-07-001-oa4rust-ia-100rounds-baseline.md:generic-api-key:231
+docs/work/oa4rust/audits/2026-12-07-001-oa4rust-ia-100rounds-baseline.md:generic-api-key:264
+oa4rust/backend/crates/auth/src/oidc.rs:jwt:291
+oa4rust/backend/crates/auth/src/oidc.rs:jwt:292
+oa4rust/backend/crates/auth/src/password.rs:generic-api-key:453
+oa4rust/backend/crates/auth/src/password.rs:generic-api-key:470
+oa4rust/backend/crates/auth/src/password.rs:generic-api-key:491
+oa4rust/backend/crates/auth/src/tests.rs:generic-api-key:647
+oa4rust/backend/crates/auth/src/tests.rs:generic-api-key:656
+oa4rust/backend/crates/file_assemble_control/src/tests_u2.rs:generic-api-key:184
+oa4rust/backend/crates/realtime/src/lib.rs:generic-api-key:590
+oa4rust/backend/crates/signature/src/lib.rs:private-key:181
+oa4rust/mobile/src/pages/process/process.readableTitleRuntime.contract.test.ts:generic-api-key:49
