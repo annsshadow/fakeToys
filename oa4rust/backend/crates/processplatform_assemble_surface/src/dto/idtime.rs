@@ -112,4 +112,66 @@ mod dto_contract_tests {
         );
         assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &list, &[]);
     }
+
+    // work.rs 的这些列表端点此前 SELECT 23 列却只序列化 {id, createTime, updateTime}
+    // 三键；投影收窄后必须与 IdTimeRow 一一对应。逐函数核对，任何一处别名漂移、
+    // 漏收窄或误删在途列都会让本测试变红。
+    #[test]
+    fn dto_contract_id_time_row_work_projections_match_select() {
+        let src = include_str!("../work.rs");
+        let keys = serialized_keys(&IdTimeRow::default());
+        for handler in [
+            "work_application_applicationFlag_process_processFlag",
+            "work_filter_attribute_application_applicationFlag",
+            "work_filter_attribute_application_applicationFlag_manage",
+            "work_list_count_application_applicationFlag_process_manage_core",
+            "work_list_filter_page_size_size_manage_core",
+            "work_list_paging_page_size_size_application_applicationFlag_filter_manage_core",
+            "work_list_id_next_count_application_applicationFlag",
+            "work_list_id_next_count_application_applicationFlag_filter",
+            "work_list_id_next_count_application_applicationFlag_filter_manage",
+            "work_list_id_next_count_application_applicationFlag_manage",
+            "work_list_id_next_count_creator_current",
+            "work_list_id_next_count_creator_current_filter",
+            "work_list_id_next_count_process_processFlag",
+            "work_list_id_prev_count_application_applicationFlag",
+            "work_list_id_prev_count_application_applicationFlag_filter",
+            "work_list_id_prev_count_application_applicationFlag_filter_manage",
+            "work_list_id_prev_count_application_applicationFlag_manage",
+            "work_list_id_prev_count_creator_current",
+            "work_list_id_prev_count_creator_current_filter",
+            "work_list_id_prev_count_process_processFlag",
+            "work_process_processFlag",
+            "work_process_processFlag_force",
+            "work_v2_list",
+            "work_v2_list_paging_page_size_size_core",
+            "work_v2_list_id_activity_goback",
+            "work_v2_list_id_next_count",
+            "work_v2_list_id_prev_count",
+            "work_v2_workorworkcompleted_workOrWorkCompleted",
+            "work_v2_id_add_split",
+            "work_v2_id_reroute",
+            "work_v2_id_retract",
+            "work_v2_id_rollback",
+            "work_v2_id_terminate",
+            "work_v2_id_terminate_manage",
+            "work_v2_id_trigger_processing",
+            "work_v3_retract",
+            "work_v3_retract_stage_job_job",
+            "work_v3_workorworkcompleted_workOrWorkCompleted_permission",
+            "work_workorworkcompleted_workOrWorkCompleted",
+            "work_id",
+            "work_id_assignment_manage",
+            "work_id_close_check",
+            "work_id_manage",
+            "work_id_processing",
+            "work_id_projection",
+            "work_id_refer",
+            "work_id_relative_manage",
+            "work_id_single_manage",
+        ] {
+            let aliases = select_aliases(function_body(src, handler), "SELECT ", " FROM PP_C_WORK");
+            assert_fields_match_aliases(&keys, &aliases, &[]);
+        }
+    }
 }

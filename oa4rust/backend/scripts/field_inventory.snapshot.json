@@ -21,6 +21,7 @@
     "doc.rs",
     "documentversion.rs",
     "draft.rs",
+    "dto/application.rs",
     "dto/attachment.rs",
     "dto/idtime.rs",
     "dto/mod.rs",
@@ -18839,28 +18840,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -18873,28 +18854,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_count_credential_application_appId": {
       "row_columns": [],
@@ -18948,28 +18908,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -18982,28 +18922,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_filter_attribute_application_applicationFlag_manage": {
       "row_columns": [
@@ -19012,28 +18931,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19046,28 +18945,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id": {
       "row_columns": [
@@ -19076,28 +18954,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19110,28 +18968,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_assignment_manage": {
       "row_columns": [
@@ -19140,28 +18977,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19174,28 +18991,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_close_check": {
       "row_columns": [
@@ -19204,28 +19000,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19238,28 +19014,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_manage": {
       "row_columns": [
@@ -19268,28 +19023,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19302,28 +19037,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_mockdeletetoget": {
       "row_columns": [
@@ -19355,28 +19069,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19389,28 +19083,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_processing_mockputtopost": {
       "row_columns": [
@@ -19442,28 +19115,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19476,28 +19129,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_refer": {
       "row_columns": [
@@ -19506,28 +19138,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19540,28 +19152,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_relative_manage": {
       "row_columns": [
@@ -19570,28 +19161,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19604,28 +19175,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_relative_manage_mockdeletetoget": {
       "row_columns": [
@@ -19657,28 +19207,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19691,28 +19221,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_id_single_manage_mockdeletetoget": {
       "row_columns": [
@@ -19782,28 +19291,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19816,28 +19305,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_filter_page_size_size_manage_core": {
       "row_columns": [
@@ -19846,28 +19314,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19880,28 +19328,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_application_applicationFlag": {
       "row_columns": [
@@ -19910,28 +19337,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -19944,28 +19351,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_application_applicationFlag_filter": {
       "row_columns": [
@@ -19974,28 +19360,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20008,28 +19374,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_application_applicationFlag_filter_manage": {
       "row_columns": [
@@ -20038,28 +19383,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20072,28 +19397,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_application_applicationFlag_manage": {
       "row_columns": [
@@ -20102,28 +19406,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20136,28 +19420,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_creator_current": {
       "row_columns": [
@@ -20166,28 +19429,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20200,28 +19443,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_creator_current_filter": {
       "row_columns": [
@@ -20230,28 +19452,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20264,28 +19466,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_next_count_process_processFlag": {
       "row_columns": [
@@ -20294,28 +19475,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20328,28 +19489,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_application_applicationFlag": {
       "row_columns": [
@@ -20358,28 +19498,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20392,28 +19512,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_application_applicationFlag_filter": {
       "row_columns": [
@@ -20422,28 +19521,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20456,28 +19535,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_application_applicationFlag_filter_manage": {
       "row_columns": [
@@ -20486,28 +19544,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20520,28 +19558,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_application_applicationFlag_manage": {
       "row_columns": [
@@ -20550,28 +19567,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20584,28 +19581,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_creator_current": {
       "row_columns": [
@@ -20614,28 +19590,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20648,28 +19604,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_creator_current_filter": {
       "row_columns": [
@@ -20678,28 +19613,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20712,28 +19627,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_id_prev_count_process_processFlag": {
       "row_columns": [
@@ -20742,28 +19636,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20776,28 +19650,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_list_my_paging_page_size_size_core": {
       "row_columns": [
@@ -20846,28 +19699,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20880,28 +19713,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_process_processFlag": {
       "row_columns": [
@@ -20910,28 +19722,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -20944,28 +19736,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_process_processFlag_force": {
       "row_columns": [
@@ -20974,28 +19745,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21008,28 +19759,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_u2_v3_retract": {
       "row_columns": [
@@ -21064,28 +19794,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21098,28 +19808,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_add_split_mockputtopost": {
       "row_columns": [
@@ -21151,28 +19840,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21185,28 +19854,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_reroute_mockputtopost": {
       "row_columns": [
@@ -21238,28 +19886,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21272,28 +19900,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_retract_mockputtopost": {
       "row_columns": [
@@ -21325,28 +19932,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21359,28 +19946,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_rollback_mockputtopost": {
       "row_columns": [
@@ -21412,28 +19978,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21446,28 +19992,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_terminate_manage": {
       "row_columns": [
@@ -21476,28 +20001,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21510,28 +20015,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_trigger_processing": {
       "row_columns": [
@@ -21540,28 +20024,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21574,28 +20038,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_list": {
       "row_columns": [
@@ -21604,28 +20047,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21638,28 +20061,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_list_id_activity_goback": {
       "row_columns": [
@@ -21668,28 +20070,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21702,28 +20084,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_list_id_next_count": {
       "row_columns": [
@@ -21732,28 +20093,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21766,28 +20107,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_list_id_prev_count": {
       "row_columns": [
@@ -21796,28 +20116,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21830,28 +20130,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_list_paging_page_size_size_core": {
       "row_columns": [
@@ -21860,28 +20139,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21894,28 +20153,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v2_workorworkcompleted_workOrWorkCompleted": {
       "row_columns": [
@@ -21924,28 +20162,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -21958,28 +20176,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v3_retract": {
       "row_columns": [
@@ -21988,28 +20185,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -22022,28 +20199,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v3_retract_stage_job_job": {
       "row_columns": [
@@ -22052,28 +20208,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -22086,28 +20222,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_v3_workorworkcompleted_workOrWorkCompleted_permission": {
       "row_columns": [
@@ -22116,28 +20231,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -22150,28 +20245,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "work_workorworkcompleted_workOrWorkCompleted": {
       "row_columns": [
@@ -22180,28 +20254,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
         "xid",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -22214,28 +20268,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityAlias",
-        "xactivityArrivedTime",
-        "xactivityDescription",
-        "xactivityName",
-        "xactivityToken",
-        "xactivityType",
-        "xactivityUnique",
-        "xapplication",
-        "xapplicationAlias",
-        "xapplicationName",
-        "xcreatorIdentity",
-        "xcreatorPerson",
-        "xcreatorUnit",
-        "xjob",
-        "xprocess",
-        "xprocessName",
-        "xserial",
-        "xstartTime",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "workcompleted_filter_attribute_application_applicationFlag": {
       "row_columns": [
@@ -23835,7 +21868,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5200
+    "unused_columns": 4240
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
