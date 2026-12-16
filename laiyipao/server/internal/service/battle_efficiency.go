@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package service
 
-// R20 战斗效率趋势聚合：权威 count 取 battle_records 行数（30 天 UTC 窗口），
-// shots/hits/heat_max/leaked/duration_ms 取 SUM；按日分桶，命中率 hits/shots。
+// R20 战斗效率趋势聚合：权威 count 取 battle_records 行数（30 天业务日窗口，
+// Asia/Shanghai 日界），shots/hits/heat_max/leaked/duration_ms 取 SUM；
+// 按业务日分桶，命中率 hits/shots。
 // 所有除法在分母为 0 时归零；不写 NaN/Infinity，不改结算/score/replay_hash。
 // me 与 admin 复用同一聚合函数，me 额外 WHERE user_id = 当前登录用户。
 
@@ -95,7 +96,7 @@ func AggregateBattleEfficiency(rows []battleEfficiencyRow, now time.Time) Battle
 		})
 	}
 	sort.Slice(buckets, func(i, j int) bool { return buckets[i].Bucket < buckets[j].Bucket })
-	u := now.UTC()
+	u := now.In(businessLocation)
 	resp := BattleEfficiencyResp{
 		WindowDays:      battleEfficiencyWindowDays,
 		WindowFrom:      u.AddDate(0, 0, -battleEfficiencyWindowDays).Format("2006-01-02"),
@@ -142,7 +143,7 @@ func deriveBattleEfficiencyInsight(resp BattleEfficiencyResp) BattleEfficiencyAI
 // queryBattleEfficiency 是 me/admin 共用的唯一聚合 SQL 形状；userID<=0 表示 admin 全平台。
 func (s *Service) queryBattleEfficiency(ctx context.Context, userID int64, from, to time.Time) ([]battleEfficiencyRow, error) {
 	sql := `
-		SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS bucket,
+		SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD') AS bucket,
 		       COUNT(*)::bigint AS battles,
 		       COALESCE(SUM(shots), 0)::bigint AS shots,
 		       COALESCE(SUM(hits), 0)::bigint AS hits,
@@ -174,8 +175,8 @@ func (s *Service) queryBattleEfficiency(ctx context.Context, userID int64, from,
 }
 
 func battleEfficiencyWindow(now time.Time) (time.Time, time.Time) {
-	u := now.UTC()
-	midnight := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
+	u := now.In(businessLocation)
+	midnight := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, businessLocation)
 	return midnight.AddDate(0, 0, -battleEfficiencyWindowDays), midnight.AddDate(0, 0, 1)
 }
 

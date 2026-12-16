@@ -102,3 +102,12 @@ func TestAggregateBattleEfficiencyAIInsightFourCriteria(t *testing.T) {
 		t.Fatal("AI CTA 不得为空")
 	}
 }
+
+// 窗口标签按业务日界（Asia/Shanghai）切分：UTC 17:00 已是北京次日 01:00。
+func TestAggregateBattleEfficiencyWindowUsesBusinessDay(t *testing.T) {
+	now := time.Date(2026, 11, 24, 17, 0, 0, 0, time.UTC) // 北京 2026-11-25 01:00
+	got := AggregateBattleEfficiency(nil, now)
+	if got.WindowTo != "2026-11-25" || got.WindowFrom != "2026-10-26" {
+		t.Fatalf("窗口应按业务日界：from=%s to=%s，期望 2026-10-26..2026-11-25", got.WindowFrom, got.WindowTo)
+	}
+}

@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+
+	"github.com/laiyipao/server/internal/service"
 )
 
 func r20InsertBattle(t *testing.T, e *e2e, uid int64, createdAt time.Time, shots, hits, heat, leaked, duration int) {
@@ -144,5 +146,40 @@ func TestE2ER20DailyBucketsSortedAndAdminParity(t *testing.T) {
 		if meBody[k] != admBody[k] {
 			t.Fatalf("admin 与 me 同口径字段 %s 不同：%v vs %v", k, meBody[k], admBody[k])
 		}
+	}
+}
+
+// E2E：日桶按**业务日界**（Asia/Shanghai）切分，不是 UTC 日界。
+//
+// 两场战报都在北京「昨天」：01:00 与 10:00。UTC 下前者属于前天 17:00、
+// 后者属于昨天 02:00，会被切成两个桶；按业务日界它们同属昨天，只应有一个桶。
+func TestE2ER20BucketsUseBusinessDay(t *testing.T) {
+	skipIfNoAdminDB(t)
+	e2eScratchDB(t)
+	e := newE2E(t)
+	uid, tok := e.newPlayer(t, "r20bizday")
+
+	loc := service.BusinessLocation()
+	now := time.Now().In(loc)
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	yesterday := midnight.AddDate(0, 0, -1)
+	r20InsertBattle(t, e, uid, yesterday.Add(1*time.Hour), 10, 7, 60, 2, 120000)
+	r20InsertBattle(t, e, uid, yesterday.Add(10*time.Hour), 4, 1, 20, 1, 30000)
+
+	status, body := e.get(t, "/api/v1/me/battle-efficiency?window_days=30", tok)
+	if status != fiber.StatusOK {
+		t.Fatalf("me 应 200，实际 %d %v", status, body)
+	}
+	b := r20Buckets(t, body)
+	if len(b) != 1 {
+		t.Fatalf("同一业务日的两场应落进 1 个桶，实际 %d：%v", len(b), b)
+	}
+	row, _ := b[0].(map[string]any)
+	want := yesterday.Format("2006-01-02")
+	if row["bucket"] != want {
+		t.Errorf("bucket = %v，期望 %s", row["bucket"], want)
+	}
+	if n, _ := row["battles"].(float64); n != 2 {
+		t.Errorf("battles = %v，期望 2", row["battles"])
 	}
 }
