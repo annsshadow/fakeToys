@@ -11,8 +11,10 @@ import { ElDrawer, ElInputNumber } from 'element-plus'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
 import type { AdminBattleView } from '@/api'
 import { __resetReactionLabelCache } from '@/reactions'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchBattles = vi.hoisted(() => vi.fn())
 const fetchBattleDetail = vi.hoisted(() => vi.fn())
@@ -104,10 +106,29 @@ async function makeRouter() {
   return router
 }
 
-async function mountBattles(items: AdminBattleView[] = [], total = items.length) {
+async function mountBattles(
+  items: AdminBattleView[] = [],
+  total = items.length,
+  opts: { readonly?: boolean } = {},
+) {
   fetchBattles.mockResolvedValue({ items, total })
   const router = await makeRouter()
-  const wrapper = mount(BattlesView, { global: { plugins: [ElementPlus, router] } })
+  const wrapper = mount(BattlesView, {
+    global: {
+      plugins: [ElementPlus, router],
+      ...(opts.readonly
+        ? {
+            provide: {
+              [ADMIN_ROLE_KEY]: {
+                role: ref('readonly'),
+                name: ref('只读账号'),
+                isReadonly: computed(() => true),
+              },
+            },
+          }
+        : {}),
+    },
+  })
   await flushPromises()
   return wrapper
 }
@@ -409,7 +430,7 @@ describe('BattlesView 运营侧验真入口', () => {
    * 早先一版三条都踩了，症状是 6 条用例全红而功能其实写好了 ——
    * 「测试全红」和「功能坏了」看起来一模一样，必须逐条核对前提。
    */
-  async function openDetailOf(row: AdminBattleView) {
+  async function openDetailOf(row: AdminBattleView, opts: { readonly?: boolean } = {}) {
     fetchBattleDetail.mockResolvedValueOnce({
       battle: {
         ...detailBase,
@@ -418,7 +439,7 @@ describe('BattlesView 运营侧验真入口', () => {
         seed: '424242',
       },
     })
-    const wrapper = await mountBattles([row])
+    const wrapper = await mountBattles([row], 1, opts)
     const btn = wrapper.findAll('button').find((b) => b.text() === '详情')
     expect(btn, '找不到「详情」按钮').toBeTruthy()
     await btn!.trigger('click')
@@ -464,6 +485,18 @@ describe('BattlesView 运营侧验真入口', () => {
     await submitBtn(wrapper).trigger('click')
     await flushPromises()
     expect(verifyBattle).not.toHaveBeenCalled()
+  })
+
+  it('readonly 账号：验真输入框禁用、无提交按钮，且不发请求', async () => {
+    // t32：验真会写回核对计数，是写操作；只读账号不得提交。
+    const wrapper = await openDetailOf(battleFixture({ id: 8 }), { readonly: true })
+    expect(wrapper.text()).not.toContain('提交比对')
+    expect(hashInput(wrapper).attributes('disabled')).toBeDefined()
+    const vm = wrapper.vm as unknown as { submitVerify: () => Promise<void> }
+    await vm.submitVerify()
+    await flushPromises()
+    expect(verifyBattle).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('一致时显示结论与两个哈希', async () => {
@@ -868,4 +901,3 @@ describe('BattlesView 日期范围筛选（第 100 轮）', () => {
     wrapper.unmount()
   })
 })
-

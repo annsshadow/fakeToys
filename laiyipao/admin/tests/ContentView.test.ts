@@ -12,7 +12,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
 import { fmtTime } from '@/utils/format'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchAnnouncements = vi.hoisted(() => vi.fn())
 const createAnnouncement = vi.hoisted(() => vi.fn())
@@ -61,13 +63,31 @@ async function makeRouter() {
   return router
 }
 
-async function mountContent(data: { announcements?: Row[]; codes?: Row[]; logs?: Row[] } = {}) {
+async function mountContent(
+  data: { announcements?: Row[]; codes?: Row[]; logs?: Row[] } = {},
+  opts: { readonly?: boolean } = {},
+) {
   fetchAnnouncements.mockResolvedValue({ items: data.announcements ?? [] })
   fetchRedeemCodes.mockResolvedValue({ items: data.codes ?? [] })
   fetchAuditLogs.mockResolvedValue({ items: data.logs ?? [] })
   fetchAdminRedeemUsages.mockResolvedValue({ items: [], total: 0 })
   const router = await makeRouter()
-  const wrapper = mount(ContentView, { global: { plugins: [ElementPlus, router] } })
+  const wrapper = mount(ContentView, {
+    global: {
+      plugins: [ElementPlus, router],
+      ...(opts.readonly
+        ? {
+            provide: {
+              [ADMIN_ROLE_KEY]: {
+                role: ref('readonly'),
+                name: ref('只读账号'),
+                isReadonly: computed(() => true),
+              },
+            },
+          }
+        : {}),
+    },
+  })
   await flushPromises()
   return wrapper
 }
@@ -767,6 +787,62 @@ describe('ContentView 公告发布/撤回快捷切换（第 84 轮）', () => {
     await flushPromises()
 
     expect(document.body.textContent).toContain('发布状态切换失败：公告不存在')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 只读账号写守卫（t32）', () => {
+  const annRow: Row = {
+    id: 1,
+    title: '版本更新',
+    body: '修复若干问题',
+    published: true,
+    published_at: '2026-01-01T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z',
+  }
+  const codeRow: Row = {
+    id: 1,
+    code: 'LYP-RO-001',
+    reward: { coin: 100 },
+    max_uses: 3,
+    used_count: 0,
+    expires_at: null,
+    enabled: true,
+  }
+
+  it('公告与兑换码的写入口全部隐藏或禁用，只读阅读入口保留', async () => {
+    const wrapper = await mountContent({ announcements: [annRow], codes: [codeRow] }, { readonly: true })
+
+    const texts = wrapper.findAll('button').map((b) => b.text())
+    // 写入口：发布切换、编辑、删除、兑换码编辑/启停。
+    for (const t of ['撤回', '发布', '编辑', '删除', '停用', '启用']) {
+      expect(texts, `只读账号不得看到写按钮「${t}」`).not.toContain(t)
+    }
+    // 阅读入口保留：复制正文/预览/复制码。
+    expect(texts).toContain('复制正文')
+    expect(texts).toContain('预览')
+    expect(texts).toContain('复制')
+
+    // 表单提交按钮仍在（可见）但必须禁用。
+    for (const t of ['创建', '生成', '批量生成']) {
+      const btn = wrapper.findAll('button').find((b) => b.text() === t)
+      expect(btn, `找不到「${t}」按钮`).toBeTruthy()
+      expect(btn!.attributes('disabled'), `「${t}」必须禁用`).toBeDefined()
+    }
+    wrapper.unmount()
+  })
+
+  it('只读账号即使直接调用写方法也不发请求', async () => {
+    const wrapper = await mountContent({ announcements: [annRow], codes: [codeRow] }, { readonly: true })
+    const vm = wrapper.vm as unknown as Vm
+    vm.annForm = { title: '新公告', body: '正文', published: true }
+    vm.codeForm = { code: 'LYP-RO-002', reward: 'coin:100', max_uses: 1, expires_at: '' }
+    await vm.submitAnnouncement()
+    await vm.submitCode()
+    await flushPromises()
+
+    expect(createAnnouncement).not.toHaveBeenCalled()
+    expect(createRedeemCode).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

@@ -17,6 +17,10 @@ import {
 import { fetchReactionLabels, labelOfReaction, type ReactionLabels } from '@/reactions'
 import { csvDataRowCount, exportDateLabel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { useAdminRole } from '@/utils/adminRole'
+
+// t32：验真会写回核对计数，是写操作；只读账号不得提交。
+const { isReadonly } = useAdminRole()
 
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '没有匹配的战报'
@@ -265,6 +269,7 @@ const verifyResult = ref<VerifyResult | null>(null)
 const verifying = ref(false)
 
 async function submitVerify() {
+  if (isReadonly.value) return
   if (!detail.value || verifying.value) return
   if (!verifyHashInput.value.trim()) {
     ElMessage.warning('请先粘贴重放算出的哈希')
@@ -641,8 +646,9 @@ const asRow = (r: unknown) => r as AdminBattleView
             placeholder="粘贴重放算出的 replay_hash"
             size="small"
             style="flex: 1"
+            :disabled="isReadonly"
           />
-          <el-button size="small" :loading="verifying" @click="submitVerify">
+          <el-button v-if="!isReadonly" size="small" :loading="verifying" @click="submitVerify">
             提交比对
           </el-button>
         </div>

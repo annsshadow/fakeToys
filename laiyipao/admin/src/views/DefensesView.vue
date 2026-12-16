@@ -9,6 +9,10 @@ import { cappedTotal } from '@/utils/offsetPager'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
 import type { AiInsight } from '@/utils/aiInsight'
+import { useAdminRole } from '@/utils/adminRole'
+
+// t32：删除防御是写操作；只读账号不得看到入口。
+const { isReadonly } = useAdminRole()
 
 const router = useRouter()
 
@@ -230,6 +234,7 @@ function resetFilters() {
  * 删除会连带该防线的挑战记录（CASCADE），需二次确认。
  */
 async function onDeleteDefense(r: AdminDefenseView) {
+  if (isReadonly.value) return
   try {
     await ElMessageBox.confirm(
       `删除「${r.owner_name}」的防线「${r.name}」？该玩家将失去防线，相关挑战记录也会删除。`,
@@ -435,7 +440,7 @@ load()
         <!-- 删除（2026-10-31 实质优化第 26 轮） -->
         <el-table-column label="操作" width="70" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" text type="danger" @click="onDeleteDefense(asRow(row))">删除</el-button>
+            <el-button v-if="!isReadonly" size="small" text type="danger" @click="onDeleteDefense(asRow(row))">删除</el-button>
           </template>
         </el-table-column>
         <template #empty>

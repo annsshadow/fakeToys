@@ -30,6 +30,10 @@ import {
 } from '@/api'
 import { auditDetailFull, auditDetailPreview, csvDataRowCount, exportDateLabel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { useAdminRole } from '@/utils/adminRole'
+
+// t32：只读账号不得看到任何写入口（服务端仍会 403，这里只是提前提示）。
+const { isReadonly } = useAdminRole()
 
 const activeTab = ref('announcements')
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
@@ -344,6 +348,7 @@ async function onExportRedeemCodes() {
 
 const annSaving = ref(false)
 async function submitAnnouncement() {
+  if (isReadonly.value) return
   if (annSaving.value) return
   if (!annForm.value.title.trim() || !annForm.value.body.trim()) {
     ElMessage.error('标题与正文都不能为空')
@@ -450,6 +455,7 @@ function closePreview() {
  * 撤回是可见性变化，玩家端缓存会被服务端立即失效（第 59 轮）。
  */
 async function onToggleAnnPublished(a: AdminAnnouncementView) {
+  if (isReadonly.value) return
   const next = !a.published
   try {
     await updateAnnouncement(a.id, { title: a.title, body: a.body, published: next })
@@ -465,6 +471,7 @@ async function onToggleAnnPublished(a: AdminAnnouncementView) {
  * 删除不可恢复，必须二次确认；玩家端缓存最迟 30 秒后消失。
  */
 async function onDeleteAnn(a: AdminAnnouncementView) {
+  if (isReadonly.value) return
   try {
     await ElMessageBox.confirm(
       `删除公告「${a.title}」？删除后玩家端将无法看到，且不可恢复。`,
@@ -515,6 +522,7 @@ async function onExportAnnouncements() {
  * 禁用立即生效（玩家端 Redeem 的 SQL 带 enabled 条件）。
  */
 async function onToggleRedeemCode(c: AdminRedeemCodeView) {
+  if (isReadonly.value) return
   const next = !c.enabled
   try {
     await ElMessageBox.confirm(
@@ -549,6 +557,7 @@ function parseReward(s: string): Record<string, number> | null {
 
 const codeSaving = ref(false)
 async function submitCode() {
+  if (isReadonly.value) return
   if (codeSaving.value) return
   const reward = parseReward(codeForm.value.reward)
   if (!reward) {
@@ -598,6 +607,7 @@ const batchGeneratedCodes = ref<AdminRedeemCodeView[]>([])
 const batchCodesVisible = ref(false)
 
 async function submitCodeBatch() {
+  if (isReadonly.value) return
   if (batchLoading.value) return
   const reward = parseReward(codeForm.value.reward)
   if (!reward) {
@@ -861,7 +871,7 @@ loadAll()
                 <el-form-item>
                   <el-checkbox v-model="annForm.published">立即发布</el-checkbox>
                 </el-form-item>
-                <el-button type="primary" :loading="annSaving" @click="submitAnnouncement">
+                <el-button type="primary" :loading="annSaving" :disabled="isReadonly" @click="submitAnnouncement">
                   {{ editingAnnId !== null ? '更新' : '创建' }}
                 </el-button>
                 <!-- 玩家端预览（2026-11-01 新一轮第 54 轮） -->
@@ -922,6 +932,7 @@ loadAll()
                 <el-table-column label="操作" width="110" fixed="right">
                   <template #default="{ row }">
                     <el-button
+                      v-if="!isReadonly"
                       size="small"
                       text
                       :type="row.published ? 'warning' : 'success'"
@@ -931,8 +942,8 @@ loadAll()
                     </el-button>
                     <el-button size="small" text type="primary" @click="copyAnnBody(row as AdminAnnouncementView)">复制正文</el-button>
                     <el-button size="small" text @click="previewAnnouncement(row as AdminAnnouncementView)">预览</el-button>
-                    <el-button size="small" text @click="startEditAnn(row as AdminAnnouncementView)">编辑</el-button>
-                    <el-button size="small" text type="danger" @click="onDeleteAnn(row as AdminAnnouncementView)">删除</el-button>
+                    <el-button v-if="!isReadonly" size="small" text @click="startEditAnn(row as AdminAnnouncementView)">编辑</el-button>
+                    <el-button v-if="!isReadonly" size="small" text type="danger" @click="onDeleteAnn(row as AdminAnnouncementView)">删除</el-button>
                   </template>
                 </el-table-column>
         <template #empty>
@@ -1001,7 +1012,7 @@ loadAll()
               <el-input v-model="codeForm.expires_at" placeholder="2026-12-31T23:59:59Z" style="width: 200px" />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" :loading="codeSaving" @click="submitCode">
+              <el-button type="primary" :loading="codeSaving" :disabled="isReadonly" @click="submitCode">
                 {{ editingCodeId !== null ? '更新' : '生成' }}
               </el-button>
               <!-- 批量生成（2026-11-01 新一轮第 57 轮）：复用当前奖励/次数/过期时间 -->
@@ -1009,10 +1020,10 @@ loadAll()
                 v-model="batchCount"
                 :min="1"
                 :max="100"
-                :disabled="editingCodeId !== null || batchLoading"
+                :disabled="isReadonly || editingCodeId !== null || batchLoading"
                 style="width: 110px; margin-left: 8px"
               />
-              <el-button :disabled="editingCodeId !== null || batchLoading" @click="submitCodeBatch">
+              <el-button :disabled="isReadonly || editingCodeId !== null || batchLoading" @click="submitCodeBatch">
                 {{ batchLoading ? '批量生成中…' : '批量生成' }}
               </el-button>
               <el-button v-if="editingCodeId !== null" @click="cancelEditCode">取消编辑</el-button>
@@ -1072,8 +1083,8 @@ loadAll()
               <template #default="{ row }">
                 <!-- 复制单个码（2026-11-01 新一轮第 76 轮）：客服/内测分发 -->
                 <el-button size="small" text type="primary" @click="copyRedeemCode(row.code)">复制</el-button>
-                <el-button size="small" text @click="startEditCode(row as AdminRedeemCodeView)">编辑</el-button>
-                <el-button size="small" text :type="row.enabled ? 'danger' : 'success'"
+                <el-button v-if="!isReadonly" size="small" text @click="startEditCode(row as AdminRedeemCodeView)">编辑</el-button>
+                <el-button v-if="!isReadonly" size="small" text :type="row.enabled ? 'danger' : 'success'"
                   @click="onToggleRedeemCode(row as AdminRedeemCodeView)">
                   {{ row.enabled ? '停用' : '启用' }}
                 </el-button>

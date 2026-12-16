@@ -18,13 +18,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchDefenses = vi.hoisted(() => vi.fn())
 const fetchAdminDefenseChallenges = vi.hoisted(() => vi.fn())
+const deleteDefense = vi.hoisted(() => vi.fn())
 
 vi.mock('@/api', () => ({
   fetchDefenses,
   fetchAdminDefenseChallenges,
+  deleteDefense,
 }))
 
 import DefensesView from '@/views/DefensesView.vue'
@@ -65,10 +69,29 @@ async function makeRouter() {
   return router
 }
 
-async function mountDefenses(items: Array<Record<string, unknown>> = [], total = items.length) {
+async function mountDefenses(
+  items: Array<Record<string, unknown>> = [],
+  total = items.length,
+  opts: { readonly?: boolean } = {},
+) {
   fetchDefenses.mockResolvedValue({ items, total })
   const router = await makeRouter()
-  const wrapper = mount(DefensesView, { global: { plugins: [ElementPlus, router] } })
+  const wrapper = mount(DefensesView, {
+    global: {
+      plugins: [ElementPlus, router],
+      ...(opts.readonly
+        ? {
+            provide: {
+              [ADMIN_ROLE_KEY]: {
+                role: ref('readonly'),
+                name: ref('只读账号'),
+                isReadonly: computed(() => true),
+              },
+            },
+          }
+        : {}),
+    },
+  })
   await flushPromises()
   return wrapper
 }
@@ -414,6 +437,21 @@ describe('DefensesView 挑战记录加载竞态（第 90 轮）', () => {
     expect(dialog.exists(), '找不到挑战记录对话框').toBe(true)
     expect(dialog.text()).toContain('新筛选玩家')
     expect(dialog.text()).not.toContain('旧筛选玩家')
+    wrapper.unmount()
+  })
+})
+
+describe('DefensesView 只读账号写守卫（t32）', () => {
+  it('只读账号看不到「删除」按钮，直接调用删除也不发请求', async () => {
+    const wrapper = await mountDefenses([defenseFixture()], 1, { readonly: true })
+    const texts = wrapper.findAll('button').map((b) => b.text())
+    expect(texts, '只读账号不得看到删除入口').not.toContain('删除')
+    expect(texts, '复制/查询等只读入口应保留').toContain('复制')
+
+    const vm = wrapper.vm as unknown as { onDeleteDefense: (r: unknown) => Promise<void> }
+    await vm.onDeleteDefense(defenseFixture())
+    await flushPromises()
+    expect(deleteDefense).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })
