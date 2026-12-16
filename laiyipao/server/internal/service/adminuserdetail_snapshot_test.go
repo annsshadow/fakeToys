@@ -70,7 +70,7 @@ func (tr *adminDetailDeleteTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Con
 }
 
 // openTracedService 在与 openTestService 相同的库上建一个带 tracer 的 Service。
-func openTracedService(t *testing.T, dsn string, tr *adminDetailDeleteTracer) *testService {
+func openTracedService(t *testing.T, dsn string, tr pgx.QueryTracer) *testService {
 	t.Helper()
 	pc, err := pgxpool.ParseConfig(dsn)
 	if err != nil {

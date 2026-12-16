@@ -415,6 +415,17 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		}
 	}
 
+	// 主行快照是锚点（t67）：2) 钱包段与 9) 防线段各自又读了一次
+	// user_wallets / users，而 User.Coin/Gem、User.Nickname 已经在快照里。
+	// 两次读之间的扣费、发放或改名会让同一个 200 响应里出现两套互相矛盾
+	// 的值（例如 user.coin=100 而 wallet.coin=0）。这两段是补充展示数据，
+	// 不承担存在性判据，所以不把它们并进快照事务（那会牺牲并发），
+	// 只把重复的展示字段钉回主行快照。
+	wallet.Coin, wallet.Gem = out.User.Coin, out.User.Gem
+	if defense != nil {
+		defense.OwnerName = out.User.Nickname
+	}
+
 	out.Wallet = map[string]int64{
 		"coin":   wallet.Coin,
 		"gem":    wallet.Gem,
