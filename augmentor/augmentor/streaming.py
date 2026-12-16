@@ -518,6 +518,9 @@ class StreamWriter:
         self.format = format
         self._file = None
         self._first_chunk = True
+        # L202：整批写完才清；中途抛出就一直保持 True，close()/__exit__ 据此
+        # 不补闭合括号，避免把写崩的产物伪装成合法 JSON。
+        self._failed = False
     
     def __enter__(self):
         self._file = open(self.file_path, self.mode, encoding='utf-8')
@@ -533,7 +536,8 @@ class StreamWriter:
             # （实测 json.loads 报 Illegal trailing comma）。用户先看到 TypeError，
             # 回头看文件还以为「写到一半了」，其实是永久损坏。
             # 不补则盘上是明确的截断形态，且调用方本来就要处理正在传播的那个异常。
-            if exc_type is None and self.format == 'json' and self.mode == 'w':
+            if (exc_type is None and not self._failed
+                    and self.format == 'json' and self.mode == 'w'):
                 self._file.write(']')
             self._file.close()
             self._file = None
@@ -547,6 +551,7 @@ class StreamWriter:
         if not self._file:
             raise StreamError("写入器未打开")
         
+        self._failed = True
         for item in chunk:
             if self.format == 'jsonl':
                 line = json.dumps(item, ensure_ascii=False)
@@ -561,12 +566,13 @@ class StreamWriter:
                 self._file.write(payload)
                 self._first_chunk = False
         
+        self._failed = False
         self._file.flush()
     
     def close(self):
         """关闭写入器"""
         if self._file:
-            if self.format == 'json' and self.mode == 'w':
+            if self.format == 'json' and self.mode == 'w' and not self._failed:
                 self._file.write(']')
             self._file.close()
             self._file = None

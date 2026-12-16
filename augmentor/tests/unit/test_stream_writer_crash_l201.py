@@ -20,7 +20,9 @@
 **崩掉的产物不许看起来像好的**：不补括号的 `'[{"a": 1}'` 一看就是截断，
 补了括号的 `'[{"a": 1},]'` 会被 `json.loads` 当成「差一点」而被反复重试。
 
-`close()` 维持原语义（显式 close = 成功路径，照旧补括号）。
+L202 补记：`close()` 在成功路径照旧补括号，但**写崩过就不再补**——调用方
+catch 住异常后再 close() 是常见写法，旧行为会把截断的产物补成一份合法 JSON，
+让丢数据看起来像写完了。
 """
 
 import json
@@ -79,6 +81,31 @@ class TestCrashMidWriteDoesNotLookSalvageable:
                 writer.write_chunk([{"b": Boom()}])
         assert '{"a": 1}' in out.read_text(encoding="utf-8")
         assert '{"c": 3}' in out.read_text(encoding="utf-8")
+
+    def test_explicit_close_after_crash_does_not_append_bracket(self, tmp_path):
+        """L202：catch 住 TypeError 再 close()，产物不许被补成合法 JSON"""
+        out = tmp_path / "crash.json"
+        writer = StreamWriter(str(out), format="json", mode="w")
+        writer.__enter__()
+        writer.write_chunk([{"a": 1}])
+        with pytest.raises(TypeError):
+            writer.write_chunk([{"b": Boom()}])
+        writer.close()
+        raw = out.read_text(encoding="utf-8")
+        assert raw == '[{"a": 1}', (
+            f"写崩后 close() 不许补括号，实为 {raw!r}——补了就是一份「合法」的丢数据产物"
+        )
+        with pytest.raises(json.JSONDecodeError):
+            json.loads(raw)
+
+    def test_successful_close_still_appends_bracket(self, tmp_path):
+        """成功路径语义不变：显式 close 照旧补 ']' 且可解析"""
+        out = tmp_path / "ok.json"
+        writer = StreamWriter(str(out), format="json", mode="w")
+        writer.__enter__()
+        writer.write_chunk([{"a": 1}])
+        writer.close()
+        assert json.loads(out.read_text(encoding="utf-8")) == [{"a": 1}]
 
 
 class TestHappyPathIsUnchanged:
