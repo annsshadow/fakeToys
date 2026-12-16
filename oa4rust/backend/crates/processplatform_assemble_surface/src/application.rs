@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::application::ApplicationRow;
 use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
 pub async fn application_list(
     pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<ApplicationRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -17,56 +18,10 @@ pub async fn application_list(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    row.get::<_, Option<String>>("xname")
-                        .map(Value::String)
-                        .unwrap_or(Value::Null),
-                ),
-                (
-                    "icon".to_string(),
-                    row.get::<_, Option<String>>("xicon")
-                        .map(Value::String)
-                        .unwrap_or(Value::Null),
-                ),
-                (
-                    "category".to_string(),
-                    row.get::<_, Option<String>>("xapplicationCategory")
-                        .map(Value::String)
-                        .unwrap_or(Value::Null),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<ApplicationRow> = rows.iter().map(ApplicationRow::from_row).collect();
 
     let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -132,7 +87,7 @@ pub async fn application_list_complex_manage_person(
 pub async fn application_list_key_key(
     pool: Extension<Pool>,
     axum::extract::Path(key): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     // The "PP_E_APPLICATION" view maps the legacy key semantics (xid AS xkey);
     // the underlying table has no xkey column and its mixed-case columns must
@@ -145,31 +100,10 @@ pub async fn application_list_key_key(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("xid"))),
-                (
-                    "createTime".to_string(),
-                    Value::String(row.get("xcreateTime")),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(row.get("xupdateTime")),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -195,7 +129,7 @@ pub async fn application_list_range(
 pub async fn application_list_terminal_terminal(
     pool: Extension<Pool>,
     axum::extract::Path(terminal): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -205,31 +139,10 @@ pub async fn application_list_terminal_terminal(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("xid"))),
-                (
-                    "createTime".to_string(),
-                    Value::String(row.get("xcreateTime")),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(row.get("xupdateTime")),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
