@@ -195,7 +195,8 @@ export default function Settings() {
     setLoading(true)
     try {
       const result = await updateConfig({
-        default_model: defaultModel,
+        // 模型列表加载失败时 defaultModel 是空串：照发会把默认模型清空并落盘
+        ...(defaultModel ? { default_model: defaultModel } : {}),
         augmentation: config?.augmentation,
         quality: config?.quality,
         dedup: config?.dedup,
@@ -232,7 +233,8 @@ export default function Settings() {
    */
   const saveApiKey = () => {
     const trimmed = apiKeyInput.trim()
-    setApiKey(apiKeyInput)
+    // 存 trim 后的值：判定「已存」用的也是它，否则首尾空格会让两者不一致
+    setApiKey(trimmed)
     setApiKeyStored(Boolean(trimmed))
     // 空输入走的是 `removeItem`，这时候说「已存进」就是假话
     message.success(

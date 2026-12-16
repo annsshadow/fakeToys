@@ -13,6 +13,7 @@ import {
   Card,
   Checkbox,
   InputNumber,
+  Popconfirm,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -568,13 +569,19 @@ export default function DataManagement() {
             icon={<EditOutlined />}
             onClick={() => handleEdit(record, absoluteIndex(index))}
           />
-          <Button
-            type="link"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => handleDelete(absoluteIndex(index))}
-          />
+          <Popconfirm
+            title="删除这条数据？"
+            description={
+              record.instruction
+                ? `「${String(record.instruction).slice(0, 40)}」删除后不可恢复。`
+                : '删除后不可恢复。'
+            }
+            okText="删除"
+            cancelText="取消"
+            onConfirm={() => handleDelete(absoluteIndex(index))}
+          >
+            <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+          </Popconfirm>
         </Space>
       ),
     },

@@ -21,6 +21,7 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   getExportFormats,
+  getAllDataFiles,
   previewExport,
   batchExport,
 } from '../services/api'
@@ -46,6 +47,8 @@ export default function Export() {
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设
+  const [allFiles, setAllFiles] = useState<string[]>([])
   const [batchForm] = Form.useForm()
   const [batchResult, setBatchResult] = useState<Record<string, Record<string, string>> | null>(
     null,
@@ -55,6 +58,9 @@ export default function Export() {
     getExportFormats()
       .then((result) => setFormats(result.formats || []))
       .catch((err) => message.error(apiErrorDetail(err, '加载导出格式失败')))
+    getAllDataFiles()
+      .then((result) => setAllFiles(result.files.map((f) => f.name)))
+      .catch((err) => message.error(apiErrorDetail(err, '加载数据集列表失败')))
   }, [])
 
   const handlePreview = async () => {
@@ -76,7 +82,8 @@ export default function Export() {
     setLoading(true)
     try {
       const datasets = values.files.reduce((acc: Record<string, string>, name: string) => {
-        acc[name.replace(/\.[^.]+$/, '')] = name
+        // 键用完整文件名：去扩展名会让 a.json / a.jsonl 这类同名文件静默互相覆盖
+        acc[name] = name
         return acc
       }, {})
       const result = await batchExport(datasets, values.outputDir, values.formats)
@@ -163,7 +170,9 @@ export default function Export() {
               mode="multiple"
               style={{ minWidth: 320 }}
               placeholder="选择多个数据集"
-              options={file ? [{ label: file, value: file }] : []}
+              options={(file && !allFiles.includes(file) ? [file, ...allFiles] : allFiles).map(
+                (name) => ({ label: name, value: name }),
+              )}
             />
           </Form.Item>
           <Form.Item name="formats" rules={[{ required: true, message: '请选择格式' }]}>

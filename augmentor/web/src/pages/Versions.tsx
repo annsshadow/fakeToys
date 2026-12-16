@@ -58,6 +58,12 @@ export default function Versions() {
   const [detailItems, setDetailItems] = useState<DataItem[]>([])
   const [historyModalVisible, setHistoryModalVisible] = useState(false)
   const [history, setHistory] = useState<VersionHistoryEntry[]>([])
+  // 加载/执行态：表格、行内动作与两个 Modal 各自独立，避免一个请求把所有按钮都转圈
+  const [tableLoading, setTableLoading] = useState(false)
+  const [rowBusy, setRowBusy] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [diffing, setDiffing] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   useEffect(() => {
     loadVersions()
@@ -65,11 +71,14 @@ export default function Versions() {
   }, [])
 
   const loadVersions = async () => {
+    setTableLoading(true)
     try {
       const result = await getVersions()
       setVersions(result.versions)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载版本列表失败'))
+    } finally {
+      setTableLoading(false)
     }
   }
 
@@ -88,6 +97,7 @@ export default function Versions() {
       return
     }
 
+    setCreating(true)
     try {
       await createVersion(selectedFile, newVersionLabel, newVersionDesc)
       message.success('创建版本成功')
@@ -97,26 +107,34 @@ export default function Versions() {
       loadVersions()
     } catch (err) {
       message.error(apiErrorDetail(err, '创建版本失败'))
+    } finally {
+      setCreating(false)
     }
   }
 
   const handleRollback = async (versionId: string) => {
+    setRowBusy(versionId)
     try {
       await rollbackVersion(versionId)
       message.success('回滚成功')
       loadVersions()
     } catch (err) {
       message.error(apiErrorDetail(err, '回滚失败'))
+    } finally {
+      setRowBusy(null)
     }
   }
 
   const handleDelete = async (versionId: string) => {
+    setRowBusy(versionId)
     try {
       await deleteVersion(versionId)
       message.success('删除成功')
       loadVersions()
     } catch (err) {
       message.error(apiErrorDetail(err, '删除失败'))
+    } finally {
+      setRowBusy(null)
     }
   }
 
@@ -126,17 +144,21 @@ export default function Versions() {
       return
     }
 
+    setDiffing(true)
     try {
       const result = await diffVersions(diffVersion1, diffVersion2)
       setDiffResult(result)
     } catch (err) {
       message.error(apiErrorDetail(err, '对比失败'))
+    } finally {
+      setDiffing(false)
     }
   }
 
   // 详情与数据分两个按钮、两个端点：`GET /api/versions/{id}` 只回元数据，
   // `GET /api/versions/{id}/data` 要整份加载版本文件——点开一行不该默认付后者的代价。
   const handleShowDetail = async (versionId: string) => {
+    setRowBusy(versionId)
     try {
       const result = await getVersion(versionId)
       setDetail(result)
@@ -144,10 +166,13 @@ export default function Versions() {
       setDetailModalVisible(true)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载版本详情失败'))
+    } finally {
+      setRowBusy(null)
     }
   }
 
   const handleShowData = async (versionId: string) => {
+    setRowBusy(versionId)
     try {
       const result = await getVersionData(versionId)
       setDetailItems(result.items)
@@ -157,16 +182,21 @@ export default function Versions() {
       setDetailModalVisible(true)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载版本数据失败'))
+    } finally {
+      setRowBusy(null)
     }
   }
 
   const handleShowHistory = async () => {
+    setHistoryLoading(true)
     try {
       const result = await getVersionHistory(50)
       setHistory(result.history)
       setHistoryModalVisible(true)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载操作历史失败'))
+    } finally {
+      setHistoryLoading(false)
     }
   }
 
@@ -207,6 +237,8 @@ export default function Versions() {
             type="link"
             size="small"
             icon={<EyeOutlined />}
+            loading={rowBusy === record.version_id}
+            disabled={rowBusy !== null && rowBusy !== record.version_id}
             onClick={() => handleShowDetail(record.version_id)}
           >
             详情
@@ -215,6 +247,8 @@ export default function Versions() {
             type="link"
             size="small"
             icon={<DatabaseOutlined />}
+            loading={rowBusy === record.version_id}
+            disabled={rowBusy !== null && rowBusy !== record.version_id}
             onClick={() => handleShowData(record.version_id)}
           >
             数据
@@ -223,12 +257,25 @@ export default function Versions() {
             title="确定回滚到此版本？"
             onConfirm={() => handleRollback(record.version_id)}
           >
-            <Button type="link" size="small" icon={<RollbackOutlined />}>
+            <Button
+              type="link"
+              size="small"
+              icon={<RollbackOutlined />}
+              loading={rowBusy === record.version_id}
+              disabled={rowBusy !== null && rowBusy !== record.version_id}
+            >
               回滚
             </Button>
           </Popconfirm>
           <Popconfirm title="确定删除此版本？" onConfirm={() => handleDelete(record.version_id)}>
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              loading={rowBusy === record.version_id}
+              disabled={rowBusy !== null && rowBusy !== record.version_id}
+            >
               删除
             </Button>
           </Popconfirm>
@@ -251,18 +298,19 @@ export default function Versions() {
           <Button icon={<DiffOutlined />} onClick={() => setDiffModalVisible(true)}>
             版本对比
           </Button>
-          <Button icon={<HistoryOutlined />} onClick={handleShowHistory}>
+          <Button icon={<HistoryOutlined />} loading={historyLoading} onClick={handleShowHistory}>
             操作历史
           </Button>
         </Space>
       </div>
 
-      <Table columns={columns} dataSource={versions} rowKey="version_id" />
+      <Table columns={columns} dataSource={versions} rowKey="version_id" loading={tableLoading} />
 
       <Modal
         title="创建版本"
         open={createModalVisible}
         onOk={handleCreate}
+        confirmLoading={creating}
         onCancel={() => setCreateModalVisible(false)}
       >
         <Space direction="vertical" style={{ width: '100%' }}>
@@ -306,6 +354,7 @@ export default function Versions() {
         title="版本对比"
         open={diffModalVisible}
         onOk={handleDiff}
+        confirmLoading={diffing}
         onCancel={() => {
           setDiffModalVisible(false)
           setDiffResult(null)

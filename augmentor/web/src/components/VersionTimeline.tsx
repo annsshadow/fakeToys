@@ -1,6 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Card, Timeline, Tag, Empty, Button, message } from 'antd'
+import { useState } from 'react'
+import { Card, Timeline, Tag, Empty, Button, message, Popconfirm } from 'antd'
 import { apiErrorDetail, rollbackVersion } from '../services/api'
 import type { VersionInfo } from '../types/api'
 
@@ -23,6 +24,9 @@ export default function VersionTimeline({
   onRollback,
   currentVersion,
 }: VersionTimelineProps) {
+  // 正在回滚的版本 id：驱动按钮的 loading 与禁用，防连点重复提交
+  const [rollingBack, setRollingBack] = useState<string | null>(null)
+
   if (!versions?.length) {
     return (
       <Card title="版本历史">
@@ -32,12 +36,15 @@ export default function VersionTimeline({
   }
 
   const handleRollback = async (versionId: string) => {
+    setRollingBack(versionId)
     try {
       await rollbackVersion(versionId)
       message.success(`已回滚到 ${versionId}`)
       onRollback?.()
     } catch (err) {
       message.error(apiErrorDetail(err, '回滚失败'))
+    } finally {
+      setRollingBack(null)
     }
   }
 
@@ -62,14 +69,23 @@ export default function VersionTimeline({
               </div>
               {version.description && <div style={{ fontSize: 12 }}>{version.description}</div>}
               {version.version_id !== currentVersion && (
-                <Button
-                  size="small"
-                  type="link"
-                  style={{ paddingLeft: 0 }}
-                  onClick={() => handleRollback(version.version_id)}
+                <Popconfirm
+                  title={`回滚到 ${version.version_id}？`}
+                  description="回滚会用该版本覆盖当前数据，不可撤销。"
+                  okText="回滚"
+                  cancelText="取消"
+                  onConfirm={() => handleRollback(version.version_id)}
                 >
-                  回滚到此版本
-                </Button>
+                  <Button
+                    size="small"
+                    type="link"
+                    style={{ paddingLeft: 0 }}
+                    loading={rollingBack === version.version_id}
+                    disabled={rollingBack !== null && rollingBack !== version.version_id}
+                  >
+                    回滚到此版本
+                  </Button>
+                </Popconfirm>
               )}
             </div>
           ),

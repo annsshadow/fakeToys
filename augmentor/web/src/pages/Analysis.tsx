@@ -267,22 +267,25 @@ export default function Analysis() {
   const [comparison, setComparison] = useState<CompareResponse | null>(null)
   const [charts, setCharts] = useState<Record<string, string> | null>(null)
   const [loading, setLoading] = useState(false)
+  // 自动加载（进页面/切文件）失败时的可见错误：只 console.error 的话页面会停在旧数据上
+  const [loadError, setLoadError] = useState('')
 
   const loadFiles = useCallback(async () => {
     try {
       const result = await getDataFiles()
       setFiles(result.files.map((f) => f.name))
-    } catch {
-      console.error('加载文件列表失败')
+    } catch (err) {
+      setLoadError(apiErrorDetail(err, '加载文件列表失败'))
     }
   }, [])
 
   const loadAnalysis = useCallback(async () => {
+    setLoadError('')
     try {
       const result = await analyzeData(selectedFile)
       setAnalysis(result)
-    } catch {
-      console.error('分析数据失败')
+    } catch (err) {
+      setLoadError(apiErrorDetail(err, '分析数据失败'))
     }
   }, [selectedFile])
 
@@ -579,6 +582,25 @@ export default function Analysis() {
 
   return (
     <div>
+      {loadError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={loadError}
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                loadFiles()
+                if (selectedFile) loadAnalysis()
+              }}
+            >
+              重试
+            </Button>
+          }
+        />
+      )}
       <div style={{ marginBottom: 16 }}>
         <Select
           style={{ width: 300 }}

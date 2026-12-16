@@ -37,6 +37,7 @@ window.ResizeObserver = window.ResizeObserver || (RO as unknown as typeof Resize
 
 const spies = vi.hoisted(() => ({
   getExportFormats: null as unknown as ReturnType<typeof vi.fn>,
+  getAllDataFiles: null as unknown as ReturnType<typeof vi.fn>,
   previewExport: null as unknown as ReturnType<typeof vi.fn>,
   batchExport: null as unknown as ReturnType<typeof vi.fn>,
 }))
@@ -44,11 +45,15 @@ const spies = vi.hoisted(() => ({
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   spies.getExportFormats = vi.fn().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
+  spies.getAllDataFiles = vi.fn().mockResolvedValue({
+    files: [{ name: 'a.json' }, { name: 'b.jsonl' }],
+  })
   spies.previewExport = vi.fn()
   spies.batchExport = vi.fn()
   return {
     ...actual,
     getExportFormats: spies.getExportFormats,
+    getAllDataFiles: spies.getAllDataFiles,
     previewExport: spies.previewExport,
     batchExport: spies.batchExport,
   }
@@ -128,15 +133,15 @@ describe('Export 批量导出', () => {
     expect(spies.batchExport).not.toHaveBeenCalled()
   })
 
-  it('reduce 把文件名去扩展名后作为 datasets 键（纯函数口径）', () => {
-    // handleBatch 里的 datasets 构造是本页唯一的业务变换：把「a.json」映射成 { a: 'a.json' }。
-    // 组件内联无法单独导出，这里用与源码逐字一致的表达式钉住它的语义，
-    // 源码那处一旦改坏（例如漏了 replace）此断言即失配。
+  it('reduce 以完整文件名为 datasets 键（纯函数口径，同名不同扩展不互相覆盖）', () => {
+    // handleBatch 里的 datasets 构造：键曾用去扩展名的 stem（a.json 与 a.jsonl 都成 a，
+    // 后者静默覆盖前者）。组件内联无法单独导出，这里用与源码逐字一致的表达式钉住语义，
+    // 源码那处一旦改回去（重新引入 replace）此断言即失配。
     const files = ['a.json', 'b.data.jsonl', 'c']
     const datasets = files.reduce((acc: Record<string, string>, name: string) => {
-      acc[name.replace(/\.[^.]+$/, '')] = name
+      acc[name] = name
       return acc
     }, {})
-    expect(datasets).toEqual({ a: 'a.json', 'b.data': 'b.data.jsonl', c: 'c' })
+    expect(datasets).toEqual({ 'a.json': 'a.json', 'b.data.jsonl': 'b.data.jsonl', c: 'c' })
   })
 })
