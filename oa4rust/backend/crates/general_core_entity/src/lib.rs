@@ -13,6 +13,9 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+use crate::dto::row_dto::{DictItemRow, DictRow, FileDetailRow, InvoiceDetailRow};
+
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
@@ -155,14 +158,12 @@ pub async fn dict_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                (
-                    "application".to_string(),
-                    Value::String(m.application.clone()),
-                ),
-            ]))
+            serde_json::to_value(DictRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                application: m.application.clone(),
+            })
+            .expect("row DTO 序列化不可能失败")
         })
         .collect();
 
@@ -191,12 +192,13 @@ pub async fn dict_item_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("dictId".to_string(), Value::String(m.dict_id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("value".to_string(), Value::String(m.value.clone())),
-            ]))
+            serde_json::to_value(DictItemRow {
+                id: m.id.clone(),
+                dict_id: m.dict_id.clone(),
+                name: m.name.clone(),
+                value: m.value.clone(),
+            })
+            .expect("row DTO 序列化不可能失败")
         })
         .collect();
 
@@ -244,13 +246,14 @@ pub async fn dict_create(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("name".to_string(), Value::String(name)),
-            ("application".to_string(), Value::String(application)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DictRow {
+            id,
+            name,
+            application,
+        })
+        .expect("row DTO 序列化不可能失败"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -265,14 +268,12 @@ pub async fn dict_get(
 
     match model {
         Some(m) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                (
-                    "application".to_string(),
-                    Value::String(m.application.clone()),
-                ),
-            ]));
+            let result = serde_json::to_value(DictRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                application: m.application.clone(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("dict not found"))),
@@ -313,13 +314,14 @@ pub async fn dict_update(
             active.application = sea_orm::ActiveValue::Set(application.clone());
             active.update(&db.0).await?;
 
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("name".to_string(), Value::String(name)),
-                    ("application".to_string(), Value::String(application)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DictRow {
+                    id,
+                    name,
+                    application,
+                })
+                .expect("row DTO 序列化不可能失败"),
+            )))
         }
         None => Ok(Json(ActionResult::error("dict not found"))),
     }
@@ -346,14 +348,12 @@ pub async fn dict_delete(
                 .exec(&db.0)
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                (
-                    "application".to_string(),
-                    Value::String(m.application.clone()),
-                ),
-            ]));
+            let result = serde_json::to_value(DictRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                application: m.application.clone(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("dict not found"))),
@@ -399,14 +399,15 @@ pub async fn dict_item_create(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("dictId".to_string(), Value::String(dict_id)),
-            ("name".to_string(), Value::String(name)),
-            ("value".to_string(), Value::String(value)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DictItemRow {
+            id,
+            dict_id,
+            name,
+            value,
+        })
+        .expect("row DTO 序列化不可能失败"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -421,12 +422,13 @@ pub async fn dict_item_get(
 
     match model {
         Some(m) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("dictId".to_string(), Value::String(m.dict_id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("value".to_string(), Value::String(m.value.clone())),
-            ]));
+            let result = serde_json::to_value(DictItemRow {
+                id: m.id.clone(),
+                dict_id: m.dict_id.clone(),
+                name: m.name.clone(),
+                value: m.value.clone(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("dict item not found"))),
@@ -473,14 +475,15 @@ pub async fn dict_item_update(
             active.value = sea_orm::ActiveValue::Set(value.clone());
             active.update(&db.0).await?;
 
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("dictId".to_string(), Value::String(dict_id)),
-                    ("name".to_string(), Value::String(name)),
-                    ("value".to_string(), Value::String(value)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DictItemRow {
+                    id,
+                    dict_id,
+                    name,
+                    value,
+                })
+                .expect("row DTO 序列化不可能失败"),
+            )))
         }
         None => Ok(Json(ActionResult::error("dict item not found"))),
     }
@@ -507,12 +510,13 @@ pub async fn dict_item_delete(
                 .exec(&db.0)
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("dictId".to_string(), Value::String(m.dict_id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("value".to_string(), Value::String(m.value.clone())),
-            ]));
+            let result = serde_json::to_value(DictItemRow {
+                id: m.id.clone(),
+                dict_id: m.dict_id.clone(),
+                name: m.name.clone(),
+                value: m.value.clone(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("dict item not found"))),
@@ -665,23 +669,15 @@ pub async fn file_get(
 
     match model {
         Some(m) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("mimeType".to_string(), Value::String(m.mime_type.clone())),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(m.size)),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(m.creator.clone().unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(FileDetailRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                mime_type: m.mime_type.clone(),
+                size: m.size,
+                creator: m.creator.clone().unwrap_or_default(),
+                create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Err(ownership_error(&db.0, "x_general_file", &id).await),
@@ -735,25 +731,17 @@ pub async fn file_update(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::Internal)?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("name".to_string(), Value::String(name)),
-            ("mimeType".to_string(), Value::String(mime_type)),
-            (
-                "size".to_string(),
-                Value::Number(serde_json::Number::from(m.size)),
-            ),
-            (
-                "creator".to_string(),
-                Value::String(m.creator.clone().unwrap_or_default()),
-            ),
-            (
-                "createTime".to_string(),
-                Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(FileDetailRow {
+            id,
+            name,
+            mime_type,
+            size: m.size,
+            creator: m.creator.clone().unwrap_or_default(),
+            create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+        })
+        .expect("row DTO 序列化不可能失败"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -782,23 +770,15 @@ pub async fn file_delete(
     }
 
     let m = model.ok_or(AppError::NotFound)?;
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(m.id.clone())),
-        ("name".to_string(), Value::String(m.name.clone())),
-        ("mimeType".to_string(), Value::String(m.mime_type.clone())),
-        (
-            "size".to_string(),
-            Value::Number(serde_json::Number::from(m.size)),
-        ),
-        (
-            "creator".to_string(),
-            Value::String(m.creator.clone().unwrap_or_default()),
-        ),
-        (
-            "createTime".to_string(),
-            Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-        ),
-    ]));
+    let result = serde_json::to_value(FileDetailRow {
+        id: m.id.clone(),
+        name: m.name.clone(),
+        mime_type: m.mime_type.clone(),
+        size: m.size,
+        creator: m.creator.clone().unwrap_or_default(),
+        create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+    })
+    .expect("row DTO 序列化不可能失败");
     Ok(Json(ActionResult::success(result)))
 }
 
@@ -821,23 +801,15 @@ pub async fn file_download(
 
     match model {
         Some(m) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("mimeType".to_string(), Value::String(m.mime_type.clone())),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(m.size)),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(m.creator.clone().unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(FileDetailRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                mime_type: m.mime_type.clone(),
+                size: m.size,
+                creator: m.creator.clone().unwrap_or_default(),
+                create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Err(ownership_error(&db.0, "x_general_file", &id).await),
@@ -925,27 +897,17 @@ pub async fn invoice_get(
 
     match model {
         Some(m) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("number".to_string(), Value::String(m.number.clone())),
-                ("date".to_string(), Value::String(m.date.clone())),
-                (
-                    "amount".to_string(),
-                    Value::Number(
-                        serde_json::Number::from_f64(m.amount)
-                            .unwrap_or_else(|| serde_json::Number::from(0)),
-                    ),
-                ),
-                ("status".to_string(), Value::String(m.status.clone())),
-                (
-                    "creator".to_string(),
-                    Value::String(m.creator.clone().unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(InvoiceDetailRow {
+                id: m.id.clone(),
+                number: m.number.clone(),
+                date: m.date.clone(),
+                amount: serde_json::Number::from_f64(m.amount)
+                    .unwrap_or_else(|| serde_json::Number::from(0)),
+                status: m.status.clone(),
+                creator: m.creator.clone().unwrap_or_default(),
+                create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+            })
+            .expect("row DTO 序列化不可能失败");
             Ok(Json(ActionResult::success(result)))
         }
         None => Err(ownership_error(&db.0, "x_general_invoice", &id).await),
@@ -1010,29 +972,19 @@ pub async fn invoice_update(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::Internal)?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("number".to_string(), Value::String(number)),
-            ("date".to_string(), Value::String(date)),
-            (
-                "amount".to_string(),
-                Value::Number(
-                    serde_json::Number::from_f64(amount)
-                        .unwrap_or_else(|| serde_json::Number::from(0)),
-                ),
-            ),
-            ("status".to_string(), Value::String(status)),
-            (
-                "creator".to_string(),
-                Value::String(m.creator.clone().unwrap_or_default()),
-            ),
-            (
-                "createTime".to_string(),
-                Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(InvoiceDetailRow {
+            id,
+            number,
+            date,
+            amount: serde_json::Number::from_f64(amount)
+                .unwrap_or_else(|| serde_json::Number::from(0)),
+            status,
+            creator: m.creator.clone().unwrap_or_default(),
+            create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+        })
+        .expect("row DTO 序列化不可能失败"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -1061,27 +1013,17 @@ pub async fn invoice_delete(
     }
 
     let m = model.ok_or(AppError::NotFound)?;
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(m.id.clone())),
-        ("number".to_string(), Value::String(m.number.clone())),
-        ("date".to_string(), Value::String(m.date.clone())),
-        (
-            "amount".to_string(),
-            Value::Number(
-                serde_json::Number::from_f64(m.amount)
-                    .unwrap_or_else(|| serde_json::Number::from(0)),
-            ),
-        ),
-        ("status".to_string(), Value::String(m.status.clone())),
-        (
-            "creator".to_string(),
-            Value::String(m.creator.clone().unwrap_or_default()),
-        ),
-        (
-            "createTime".to_string(),
-            Value::String(m.create_time.map(|dt| dt.to_string()).unwrap_or_default()),
-        ),
-    ]));
+    let result = serde_json::to_value(InvoiceDetailRow {
+        id: m.id.clone(),
+        number: m.number.clone(),
+        date: m.date.clone(),
+        amount: serde_json::Number::from_f64(m.amount)
+            .unwrap_or_else(|| serde_json::Number::from(0)),
+        status: m.status.clone(),
+        creator: m.creator.clone().unwrap_or_default(),
+        create_time: m.create_time.map(|dt| dt.to_string()).unwrap_or_default(),
+    })
+    .expect("row DTO 序列化不可能失败");
     Ok(Json(ActionResult::success(result)))
 }
 
