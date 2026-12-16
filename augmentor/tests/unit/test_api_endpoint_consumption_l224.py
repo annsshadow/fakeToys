@@ -477,7 +477,9 @@ class TestRulerSeesTheRealSurface:
         两格分开记，不把旧漂算成本轮的。
         """
         shapes = call_shapes()
-        assert len(shapes) == 82, f"服务层调用形状现量 82，实得 {len(shapes)}"  # **L338**：两条写入口
+        # 82 → 81：/data/list 只剩 all_files 一档后，原来的 () 与 ("all_files",)
+        # 两种调用形状合并成一种（同一路径不再有两种参数形态）。
+        assert len(shapes) == 81, f"服务层调用形状现量 81，实得 {len(shapes)}"  # **L338**：两条写入口
         # 旧写法是 `<= {"GET","POST","PUT","DELETE","PATCH"}`，而 CALL 那条正则本身只可能
         # 匹到这五个动词 ⇒ 构造式恒真。换成与契约面（另一侧权威）对账，才有牙齿。
         assert {m for m, _, _ in shapes} <= {m for m, _ in operations()}, \
@@ -499,7 +501,7 @@ class TestRulerSeesTheRealSurface:
         assert not outside, f"这些文件绕过服务层直接拼路径：{outside}"
 
     def test_corpus_excludes_test_files(self):
-        """语料口径本身：24 只产品文件在场（含 `api.ts`），31 只测试替身被排除在外
+        """语料口径本身：25 只产品文件在场（含 `api.ts`），34 只测试替身被排除在外
 
         旧写法里的第二支 `assert not any(p == API_TS for p in tests)` 是构造式恒真 ——
         `tests` 是按 `.test.` 筛出来的，而 `API_TS` 叫 `api.ts`，两条名单永不相交。
@@ -511,19 +513,21 @@ class TestRulerSeesTheRealSurface:
         产品数仍是 **23**：`test/` 目录下的共享夹具不是产品文件，不能拿来抬 ratchet。
         23 → **24**：`web/src/lib/echarts.ts`（ECharts 按需引入，2026-10-30 优化）。
         测试替身 23 → **26** = 24 只 `*.test.*` + `test/setup.ts` + `test/valid-response.ts`。
-        26 → **31**（本轮前端格式化/a11y 批次合流后按现量重钉）：现量 28 只 `*.test.*`
-        + `test/setup.ts` + `test/valid-response.ts` + `test/valid-response.test.ts`。
-        新增的 5 只来自 #288 合流后的两批：DataManagement 的 `transform/translate/upload`
-        三只拆分测试、`Quality.healthgate.test.tsx` 与 `services/api.optional-defaults.test.ts`
-        （a11y 三只 `R5xx.*.contract.test.ts` 此前已计入 26）。
+        26 → **31**：现量 28 只 `*.test.*` + `test/setup.ts` + `test/valid-response.ts`
+        + `test/valid-response.test.ts`。
+        31 → **34**（2026-12-17 按现量重钉）：现量 32 只 `*.test.*` + 两份 `test/` 夹具；
+        新增的 3 只都是随可用性修复落地的测试文件（版本时间线回滚确认、导出对话框
+        错误展示等），不是产品文件。
         """
-        assert len(front_source_files()) == 24, \
-            f"前端产品语料现量 24 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 24 → 25：新增 lib/rowKey.ts（版本操作历史的稳定 rowKey），是产品代码
+        # 不是测试替身，按现量续钉。
+        assert len(front_source_files()) == 25, \
+            f"前端产品语料现量 25 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 31, f"被排除的测试替身现量 31 只，实得 {len(excluded)} 只"
+        assert len(excluded) == 34, f"被排除的测试替身现量 34 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:
@@ -579,9 +583,10 @@ class TestTheParamsWindowIsScoped:
         for shape in (("GET", "/api/data/list"), ("POST", "/api/versions/{}/rollback"),
                       ("DELETE", "/api/versions/{}")):
             assert shape not in bound, f"这条裸调用白得了别人的 params 块：{shape}"
-        # 合并面继续钉，但钉成集合而不是「同一路径的最后一格」：两档都在，各回各的键
+        # 合并面继续钉，但钉成集合而不是「同一路径的最后一格」：宽档统一之后
+        # 只剩 all_files 一种键集（此前是 () 与 ("all_files",) 两种并存）。
         listed = {keys for m, p, keys in call_shapes() if (m, p) == ("GET", "/api/data/list")}
-        assert listed == {(), ("all_files",)}, listed
+        assert listed == {("all_files",)}, listed
 
     def test_the_gap_budget_is_load_bearing(self):
         """上限的两端都量过：收到 3 判没 14 条，放到无穷今天不多收一条

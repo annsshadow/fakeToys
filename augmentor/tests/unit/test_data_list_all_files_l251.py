@@ -244,13 +244,21 @@ class TestWhatTheListHandsBackIsReachable:
 
 
 @needs_web_src
-class TestTheFrontendAsksForTheWideModeOnlyWhereItSaysSo:
-    """接线面：系统页六处候选共用一只宽档 fetcher，其余 8 处选择器继续吃默认档"""
+class TestTheFrontendAsksForTheWideModeEverywhere:
+    """接线面：所有数据文件选择器都吃宽档 fetcher。
 
-    def test_api_ts_has_exactly_one_wide_call_and_one_bare_call(self):
+    2026-12-17 的设计变更：上传落点就是白名单根目录、文件名由用户决定，而
+    默认档只列 `train_data*.json` ⇒ 刚上传的文件在增强/分析/质量/导出等选择器
+    里全都看不见，流程根本起不来（浏览器实测）。宽档只放开名字这道闸，
+    扫描范围与白名单同源（A304），列出来的每一份都读得到。原先「只有系统页
+    用宽档」的判据因此反转。
+    """
+
+    def test_api_ts_has_no_bare_call_and_two_wide_calls(self):
         text = strip_comments(API_TS.read_text(encoding="utf-8"))
-        assert text.count("'/data/list?all_files=true'") == 1
-        assert text.count("api.get('/data/list')") == 1
+        # getDataFiles（所有选择器）与 getBackupSourceCandidates（备份源）都走宽档
+        assert text.count("'/data/list?all_files=true'") == 2
+        assert text.count("api.get('/data/list')") == 0
 
     def test_the_system_page_is_the_consumer_of_the_wide_fetcher(self):
         page = strip_comments(SYSTEM_TSX.read_text(encoding="utf-8"))
@@ -259,15 +267,12 @@ class TestTheFrontendAsksForTheWideModeOnlyWhereItSaysSo:
         # 六处候选共用 `dataFiles` 这一份 state ⇒ 一次宽档取回，六张卡一起变宽
         assert page.count("options={dataFiles.map") == 6
 
-    def test_the_default_fetcher_still_has_eight_page_consumers(self):
-        """其余页面一字未动：默认档的选择器现量 **9** 处调用（8 个页面，其中增强页占 2 处）
+    def test_the_shared_fetcher_has_ten_page_consumers(self):
+        """宽档 fetcher 的页面消费点按现量钉住（实测 10 处，见 callers 列表）。
 
-        **归因（按现量，不是按推算）**：钉数那一轮量到的是 **8** 处。后来**增强页自己**
-        多了一处 —— 第 34 轮那一句「产物已落盘，立刻刷新文件列表」（改前左侧输入选择器
-        看不到新文件，用户要手动刷新页面才能加载增强结果）⇒ `Augmentation.tsx` 里
-        `getDataFiles()` 从 1 处变成 **2** 处（挂载一次 + 终态一次）⇒ 8 → **9**。
-        本轮按现量续钉，**不把这一处算成新缺陷**：宽档那一族的两条判据（api.ts 里各恰好一处
-        调用、系统页只吃宽档）本轮一格未动，动的只是「默认档还剩几处」这一格计数。
+        这一格只是「还有哪些页面在用它」的现量台账，不是安全性判据：安全性由
+        宽档本身的白名单扫描范围（A304）保证。数字变了就按实测续钉，并在提交
+        信息里说明哪一页新增/减少了调用。
         """
         callers = []
         for path in sorted(SRC.rglob("*.tsx")):
@@ -276,4 +281,4 @@ class TestTheFrontendAsksForTheWideModeOnlyWhereItSaysSo:
             count = strip_comments(path.read_text(encoding="utf-8")).count("getDataFiles(")
             if count:
                 callers.append((path.name, count))
-        assert sum(c for _, c in callers) == 9, callers
+        assert sum(c for _, c in callers) == 10, callers

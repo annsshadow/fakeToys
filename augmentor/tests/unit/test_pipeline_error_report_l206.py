@@ -29,6 +29,13 @@ def files(tmp_path):
 def pipeline(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     real = AugmentorPipeline(config=AppConfig())
+    # 增强是写路径：没有模型后端会 fail-loud（7928bfbb2），而本文件测的是
+    # 单条失败如何上报，不是「没配模型」。给一个最小可用后端。
+    class _StubBackend:
+        def generate(self, prompt, *args, **kwargs):
+            return '[{"instruction": "stub", "input": "", "output": "stub"}]'
+
+    real.model_backend = _StubBackend()
     monkeypatch.setattr(real.checkpoint_manager, "get_progress",
                         lambda *a, **k: None)
     return real
