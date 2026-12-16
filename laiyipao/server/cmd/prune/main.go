@@ -41,6 +41,13 @@
 //
 // 注意：`--table=wallet_flows` 依然被拒绝 —— 归档不等于把主表放进
 // 删除白名单，「删流水」这条路永远不开放。
+//
+// # 过期登录令牌
+//
+// refresh_tokens / admin_tokens 每次登录或刷新都会插一行，过期后只是
+// 再也验证不通过，却没有任何代码删除它们 —— 表只增不减。它们不是业务
+// 数据，过期即无用，所以按 `expires_at < now()` 清理、与 --days 无关；
+// 同样默认 dry-run，`--expired-tokens` 显式开启。
 package main
 
 import (
@@ -80,6 +87,26 @@ var pruneTargets = []pruneTarget{
 	},
 }
 
+// tokenTarget 是一张按过期时间清理的令牌表。
+type tokenTarget struct {
+	table string
+	// why 同 pruneTarget.why：dry-run 输出里要说明为什么可以删。
+	why string
+}
+
+// tokenTargets 是过期令牌的白名单。它们不涉及业务保留期：
+// 过期之后无论保留多久都不会再被验证通过。
+var tokenTargets = []tokenTarget{
+	{
+		table: "refresh_tokens",
+		why:   "玩家刷新令牌。过期后不会再被验证通过，保留只会让表和索引无限增长",
+	},
+	{
+		table: "admin_tokens",
+		why:   "后台登录令牌。同上，过期即无用",
+	},
+}
+
 // opts 是命令行解析结果。
 type opts struct {
 	Days          int
@@ -87,6 +114,7 @@ type opts struct {
 	Batch         int
 	Target        string // 空 = 全部；否则只清理这一张
 	ArchiveWallet bool   // 开启后把老 wallet_flows 搬到冷表（不是删除）
+	ExpiredTokens bool   // 开启后清理已过期的登录令牌（与 Days 无关）
 }
 
 // minRetentionDays 是 --days 的硬下限（见包注释）。
@@ -113,6 +141,8 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	target := fs.String("table", "", "只清理这一张表（留空 = 全部白名单表）")
 	archiveWallet := fs.Bool("archive-wallet-flows", false,
 		"把超过保留期的 wallet_flows 归档到冷表 wallet_flows_archive（与 --days 共用截止时间）")
+	expiredTokens := fs.Bool("expired-tokens", false,
+		"清理已过期的登录令牌（refresh_tokens / admin_tokens，按 expires_at，与 --days 无关）")
 	if err := fs.Parse(args); err != nil {
 		return opts{}, err
 	}
@@ -129,7 +159,10 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	if *target != "" && !isKnownTable(*target) {
 		return opts{}, fmt.Errorf("未知表 %q（白名单：%v）", *target, knownTables())
 	}
-	return opts{Days: *days, Apply: *apply, Batch: *batch, Target: *target, ArchiveWallet: *archiveWallet}, nil
+	return opts{
+		Days: *days, Apply: *apply, Batch: *batch, Target: *target,
+		ArchiveWallet: *archiveWallet, ExpiredTokens: *expiredTokens,
+	}, nil
 }
 
 func isKnownTable(t string) bool {
@@ -241,6 +274,26 @@ func run(ctx context.Context, db *store.DB, o opts, out io.Writer) error {
 		}
 	}
 
+	// 过期令牌：与 --days 无关（过期即无用），显式 --expired-tokens 才处理。
+	if o.ExpiredTokens {
+		for _, t := range tokenTargets {
+			var n int64
+			if err := db.Pool.QueryRow(ctx,
+				`SELECT COUNT(*) FROM `+t.table+` WHERE expires_at < now()`).Scan(&n); err != nil {
+				return fmt.Errorf("统计过期令牌 %s 失败: %w", t.table, err)
+			}
+			fmt.Fprintf(out, "\n%-22s 待删（已过期） %8d 行\n    %s\n", t.table, n, t.why)
+			if !o.Apply || n == 0 {
+				continue
+			}
+			deleted, err := deleteExpiredInBatches(ctx, db, t.table, o.Batch)
+			if err != nil {
+				return fmt.Errorf("清理过期令牌 %s 失败（已删 %d 行）: %w", t.table, deleted, err)
+			}
+			fmt.Fprintf(out, "%-22s 已删 %8d 行\n", t.table, deleted)
+		}
+	}
+
 	if !o.Apply {
 		fmt.Fprintln(out, "\n以上为统计结果。确认无误后加 --apply 执行。")
 		fmt.Fprintln(out, "⚠️ 删除不可逆：battle_records 一旦删除，对应战报的回放与验真将永久失效。")
@@ -298,6 +351,36 @@ func deleteInBatches(ctx context.Context, db *store.DB, table string, cutoff tim
 			`DELETE FROM `+table+` WHERE id IN (
 			   SELECT id FROM `+table+` WHERE created_at < $1 ORDER BY id LIMIT $2
 			 )`, cutoff, batch)
+		if err != nil {
+			return total, err
+		}
+		n := tag.RowsAffected()
+		total += n
+		if n == 0 {
+			return total, nil
+		}
+		// 每批之间让出一次，避免长时间占住连接池里的同一条连接
+		select {
+		case <-ctx.Done():
+			return total, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// deleteExpiredInBatches 分批删除过期令牌。
+//
+// 与 deleteInBatches 的差别只有截止条件：expires_at < now() 而不是
+// created_at < cutoff。ORDER BY expires_at 让每批都从索引最左端取，
+// 迁移 00038 的 (expires_at) 索引因此是线性推进的。
+func deleteExpiredInBatches(ctx context.Context, db *store.DB, table string, batch int) (int64, error) {
+	var total int64
+	for {
+		// 同样：table 来自白名单常量。
+		tag, err := db.Pool.Exec(ctx,
+			`DELETE FROM `+table+` WHERE id IN (
+			   SELECT id FROM `+table+` WHERE expires_at < now() ORDER BY expires_at LIMIT $1
+			 )`, batch)
 		if err != nil {
 			return total, err
 		}
