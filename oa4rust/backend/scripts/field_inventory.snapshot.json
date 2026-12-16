@@ -23,6 +23,7 @@
     "draft.rs",
     "dto/application.rs",
     "dto/attachment.rs",
+    "dto/designer.rs",
     "dto/idtime.rs",
     "dto/mod.rs",
     "dto/process_manager.rs",
@@ -3060,10 +3061,14 @@
     },
     "designer_get_flow": {
       "row_columns": [
+        "category",
+        "create_time",
         "creator",
         "id",
         "name",
-        "process_definition"
+        "process_definition",
+        "update_time",
+        "version"
       ],
       "select_columns": [
         "category",
@@ -3093,7 +3098,15 @@
       "unused_columns": []
     },
     "designer_list_flows": {
-      "row_columns": [],
+      "row_columns": [
+        "category",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "status",
+        "version"
+      ],
       "select_columns": [
         "category",
         "count",
@@ -3108,17 +3121,18 @@
       "select_tables": [
         "x_process_definition"
       ],
-      "serialized_keys": [],
-      "unbacked_keys": [],
-      "unused_columns": [
+      "serialized_keys": [
         "category",
-        "count",
-        "create_time",
+        "createTime",
         "creator",
         "id",
         "name",
         "status",
         "version"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count"
       ]
     },
     "doc_to_word_for_job": {
@@ -4158,32 +4172,6 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
-    },
-    "list_row": {
-      "row_columns": [
-        "id",
-        "name"
-      ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
-      "serialized_keys": [
-        "category",
-        "createTime",
-        "creator",
-        "id",
-        "name",
-        "status",
-        "version"
-      ],
-      "unbacked_keys": [
-        "category",
-        "createTime",
-        "creator",
-        "status",
-        "version"
-      ],
       "unused_columns": []
     },
     "list_surfaces": {
@@ -11590,17 +11578,6 @@
         "allowed"
       ]
     },
-    "version": {
-      "row_columns": [
-        "version"
-      ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
-      "serialized_keys": [],
-      "unbacked_keys": [],
-      "unused_columns": []
-    },
     "work_application_applicationFlag_process_processFlag": {
       "row_columns": [
         "xcreateTime",
@@ -13808,15 +13785,15 @@
   "schema_version": 1,
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
-    "handlers": 559,
+    "handlers": 557,
     "handlers_with_select": 520,
     "handlers_with_serialized_keys": 529,
-    "handlers_with_unbacked_keys": 44,
+    "handlers_with_unbacked_keys": 43,
     "selects": 541,
     "serialized_keys": 81,
-    "unbacked_keys": 108,
+    "unbacked_keys": 103,
     "unparsed": 7,
-    "unused_columns": 339
+    "unused_columns": 332
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

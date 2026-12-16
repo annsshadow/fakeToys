@@ -21,10 +21,11 @@ use axum::{
 };
 use deadpool_postgres::Pool;
 use serde::Deserialize;
-use serde_json::{Map, Value};
 use shared::error::AppError;
 use shared::response::{ActionResult, page_window};
 use shared::session::Session;
+
+use crate::dto::designer::{FlowDetail, FlowListRow};
 
 #[derive(Debug, Deserialize)]
 pub struct ListQuery {
@@ -70,35 +71,13 @@ pub(crate) async fn u4_require_process_owner(
     }
 }
 
-fn text(row: &deadpool_postgres::tokio_postgres::Row, column: &str) -> Value {
-    Value::String(row.get::<_, Option<String>>(column).unwrap_or_default())
-}
-
-fn version(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    Value::Number(serde_json::Number::from(
-        row.get::<_, Option<i32>>("version").unwrap_or(0),
-    ))
-}
-
-fn list_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    Value::Object(Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        ("name".to_string(), Value::String(row.get("name"))),
-        ("category".to_string(), text(row, "category")),
-        ("status".to_string(), text(row, "status")),
-        ("version".to_string(), version(row)),
-        ("creator".to_string(), text(row, "creator")),
-        ("createTime".to_string(), text(row, "create_time")),
-    ]))
-}
-
 /// 流程定义清单（移动端「可发起流程」+ 桌面设计器列表）。
 pub async fn designer_list_flows(
     Extension(pool): Extension<Pool>,
     session: Option<Extension<Session>>,
     Path(category): Path<String>,
     Query(params): Query<ListQuery>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<FlowListRow>>>, AppError> {
     let _session = u4_require_session(session)?;
     let category = u4_segment(&category, "category")?;
     let (size, offset) = page_window(params.page.unwrap_or(1), params.size.unwrap_or(20))?;
@@ -130,12 +109,8 @@ pub async fn designer_list_flows(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     drop(client);
 
-    let data: Vec<Value> = rows.iter().map(list_row).collect();
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        total,
-        size,
-    )))
+    let data: Vec<FlowListRow> = rows.iter().map(FlowListRow::from_row).collect();
+    Ok(Json(ActionResult::legacy_success(data, total, size)))
 }
 
 /// 流程定义详情（移动端发起页读取绑定表单 flag）。
@@ -143,7 +118,7 @@ pub async fn designer_get_flow(
     Extension(pool): Extension<Pool>,
     session: Option<Extension<Session>>,
     Path(id): Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<FlowDetail>>, AppError> {
     let session = u4_require_session(session)?;
     let id = u4_segment(&id, "id")?;
 
@@ -167,20 +142,5 @@ pub async fn designer_get_flow(
     )
     .await?;
 
-    let mut map = Map::new();
-    map.insert("id".to_string(), Value::String(row.get("id")));
-    map.insert("name".to_string(), Value::String(row.get("name")));
-    map.insert("category".to_string(), text(&row, "category"));
-    map.insert("version".to_string(), version(&row));
-    map.insert("creator".to_string(), text(&row, "creator"));
-    map.insert("createTime".to_string(), text(&row, "create_time"));
-    map.insert("updateTime".to_string(), text(&row, "update_time"));
-    if let Some(definition) = row
-        .get::<_, Option<String>>("process_definition")
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-    {
-        map.insert("processDefinition".to_string(), definition);
-    }
-
-    Ok(Json(ActionResult::success(Value::Object(map))))
+    Ok(Json(ActionResult::success(FlowDetail::from_row(&row))))
 }
