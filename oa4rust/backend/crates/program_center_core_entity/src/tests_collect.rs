@@ -320,12 +320,16 @@ async fn collect_create_lifecycle_with_real_db() {
     }
     let pool = shared::testing::test_pool();
     let client = pool.get().await.expect("test pool");
-    for sql in [
-        "DELETE FROM x_program_collect WHERE person_id LIKE 't48-collect-%' OR creator_person LIKE 't48-collect-%'",
-        "DELETE FROM x_program_collect WHERE id LIKE 't8-collect-%'",
-    ] {
-        client.execute(sql, &[]).await.unwrap();
-    }
+    // 只清理本测试自己的 t48-collect-% 夹具。不要碰 t8-collect-% 前缀：那是
+    // collect_list_and_delete_lifecycle_with_real_db 的专属夹具，两个带库测试在
+    // 同一二进制里并行跑、共享同一张表，删它会让对方的 "alice row visible" 失败。
+    client
+        .execute(
+            "DELETE FROM x_program_collect WHERE person_id LIKE 't48-collect-%' OR creator_person LIKE 't48-collect-%'",
+            &[],
+        )
+        .await
+        .unwrap();
     drop(client);
 
     let url = "https://example.invalid/t48-article";
