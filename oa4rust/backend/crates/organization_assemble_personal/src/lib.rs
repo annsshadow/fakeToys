@@ -11,7 +11,11 @@ use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 pub const API_BASE: &str = "/organization_assemble_personal";
+mod dto;
 pub mod routes;
+
+use crate::dto::personal_setting_row::PersonalSettingRow;
+use crate::dto::user_role_row::UserRoleRow;
 
 /// 安全审计（round4-b75）：个人自定义字段更新真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
@@ -86,23 +90,8 @@ pub async fn user_setting(
         });
     };
 
-    let mut map = serde_json::Map::new();
-    if let Some(v) = row.get::<_, Option<String>>("mobile") {
-        map.insert("mobile".to_string(), Value::String(v));
-    }
-    if let Some(v) = row.get::<_, Option<String>>("email") {
-        map.insert("email".to_string(), Value::String(v));
-    }
-    if let Some(v) = row.get::<_, Option<String>>("icon") {
-        map.insert("icon".to_string(), Value::String(v));
-    }
-    if let Some(v) = row.get::<_, Option<String>>("theme") {
-        map.insert("theme".to_string(), Value::String(v));
-    }
-    if let Some(v) = row.get::<_, Option<String>>("lang") {
-        map.insert("lang".to_string(), Value::String(v));
-    }
-    let data = Value::Object(map);
+    let data = serde_json::to_value(PersonalSettingRow::from_row(&row))
+        .expect("PersonalSettingRow 必须可序列化");
 
     Ok(Json(ActionResult::success(data)))
 }
@@ -146,16 +135,7 @@ pub async fn user_role_list(
     let roles: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(UserRoleRow::from_row(row)).expect("UserRoleRow 必须可序列化")
         })
         .collect();
 
