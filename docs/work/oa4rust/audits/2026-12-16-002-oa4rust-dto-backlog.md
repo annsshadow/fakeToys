@@ -65,3 +65,18 @@
 3. **message_assemble_communicate 剩余**：t38 已验证该 crate 的无损转换路径可行，剩余 `{consume,consumeTime,content,id,sender}`×4 与 `{createTime,id,name,type}`×3 投影精确，复用现有 contract 工具即可低成本追加；`{content,conversationId,id}` 族的 WIDE SELECT 需逐函数确认后再决定是否收窄。
 
 > 本报告为只读盘点，仅新增本文档；未修改任何源码，未 git add/commit/push。临时扫描脚本与中间 JSON 不作为交付物。
+
+## 收尾结论（2026-12-16）
+
+剩余 6 个 crate 逐项核对后**全部低收益**，不满足「复用≥3 + SELECT 可精确收窄 + NULL 语义一致」三个条件：
+
+| crate | Map 总数 | 可收敛 | 原因 |
+|---|---|---|---|
+| processplatform_service_processing | 41 | 0 | 最高频 `{id}`×4 是删除/上传回显；`get_process` 10 键含嵌套 tasks 数组，异构返回 |
+| program_center_core_entity | 27 | 0 | `{count,data}`×5、`{id}`×5 是 ActionResult 包装；create/update 是入参回显 |
+| correlation_service_processing | 10 | 0 | 唯一规整 6 键族复用仅 2，其余是增删改回显与状态对象 |
+| query_service_processing | 8 | 0 | 全是 results/total/error/processed 状态计算对象 |
+| organization_assemble_authentication | 2 | 0 | 两处键集各异，单处 |
+| correlation_core_express | 2 | 0 | 状态对象（含中文键），非行映射 |
+
+**决定：DTO 收敛线关闭。** 真正高价值的行族已全部覆盖；继续做属凑数改代码，收益不抵契约测试与回归风险。将来新增 crate 或出现新的宽投影族时再单独评估。
