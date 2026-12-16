@@ -59,6 +59,11 @@ export default function Versions() {
   const [detailItems, setDetailItems] = useState<DataItem[]>([])
   const [historyModalVisible, setHistoryModalVisible] = useState(false)
   const [history, setHistory] = useState<VersionHistoryEntry[]>([])
+  // 当前版本：版本列表接口不带这个字段，但 create/rollback 都会改写 current 并各记
+  // 一条历史，历史又是按时间倒序给的 ⇒ 第一条 create/rollback 就是当前版本。
+  // 取不到（窗口里没有、或请求失败）就保持 null：宁可不禁用，让后端 400 的明确
+  // 文案兜底，也不猜错把别的版本禁掉。
+  const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
   // 加载/执行态：表格、行内动作与两个 Modal 各自独立，避免一个请求把所有按钮都转圈
   const [tableLoading, setTableLoading] = useState(false)
   const [rowBusy, setRowBusy] = useState<string | null>(null)
@@ -69,6 +74,7 @@ export default function Versions() {
   useEffect(() => {
     loadVersions()
     loadFiles()
+    loadCurrentVersion()
   }, [])
 
   const loadVersions = async () => {
@@ -92,6 +98,19 @@ export default function Versions() {
     }
   }
 
+  const loadCurrentVersion = async () => {
+    try {
+      const result = await getVersionHistory(20)
+      const latest = result.history.find(
+        (entry) => entry.action === 'create' || entry.action === 'rollback',
+      )
+      setCurrentVersionId(latest ? latest.version_id : null)
+    } catch {
+      // 辅助信息，失败不打扰用户：删除时后端仍会给出「不能删除当前版本」
+      setCurrentVersionId(null)
+    }
+  }
+
   const handleCreate = async () => {
     if (!selectedFile) {
       message.warning('请选择文件')
@@ -106,6 +125,7 @@ export default function Versions() {
       setNewVersionLabel('')
       setNewVersionDesc('')
       loadVersions()
+      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '创建版本失败'))
     } finally {
@@ -119,6 +139,7 @@ export default function Versions() {
       await rollbackVersion(versionId)
       message.success('回滚成功')
       loadVersions()
+      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '回滚失败'))
     } finally {
@@ -132,6 +153,7 @@ export default function Versions() {
       await deleteVersion(versionId)
       message.success('删除成功')
       loadVersions()
+      loadCurrentVersion()
     } catch (err) {
       message.error(apiErrorDetail(err, '删除失败'))
     } finally {
@@ -212,6 +234,12 @@ export default function Versions() {
       title: '标签',
       dataIndex: 'label',
       key: 'label',
+      render: (text: string, record) => (
+        <Space size={4}>
+          {text}
+          {record.version_id === currentVersionId && <Tag color="blue">当前版本</Tag>}
+        </Space>
+      ),
     },
     {
       title: '描述',
@@ -268,18 +296,31 @@ export default function Versions() {
               回滚
             </Button>
           </Popconfirm>
-          <Popconfirm title="确定删除此版本？" onConfirm={() => handleDelete(record.version_id)}>
+          {record.version_id === currentVersionId ? (
             <Button
               type="link"
               size="small"
               danger
               icon={<DeleteOutlined />}
-              loading={rowBusy === record.version_id}
-              disabled={rowBusy !== null && rowBusy !== record.version_id}
+              disabled
+              title="当前版本不能删除"
             >
               删除
             </Button>
-          </Popconfirm>
+          ) : (
+            <Popconfirm title="确定删除此版本？" onConfirm={() => handleDelete(record.version_id)}>
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                loading={rowBusy === record.version_id}
+                disabled={rowBusy !== null && rowBusy !== record.version_id}
+              >
+                删除
+              </Button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },

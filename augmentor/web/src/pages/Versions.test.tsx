@@ -114,6 +114,23 @@ describe('Versions 列表渲染', () => {
   })
 })
 
+describe('Versions 当前版本', () => {
+  it('历史里最新一条 create/rollback 指向的版本打「当前版本」标并禁用删除', async () => {
+    render(<Versions />)
+
+    // 桩历史最新一条是 create v-1 ⇒ v-1 就是当前版本
+    await waitFor(() => expect(screen.getByText('当前版本')).toBeInTheDocument())
+    const rows = document.querySelectorAll('tbody tr.ant-table-row')
+    expect(rows[0].textContent).toContain('当前版本')
+    const delBtn = Array.from(rows[0].querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('删除'),
+    ) as HTMLButtonElement
+    expect(delBtn.disabled).toBe(true)
+    // 非当前版本那行不打标、删除仍可用（在 Popconfirm 里）
+    expect(rows[1].textContent).not.toContain('当前版本')
+  })
+})
+
 describe('Versions 创建版本', () => {
   it('未选文件就确定得到 warning，不调服务层', async () => {
     render(<Versions />)
@@ -121,7 +138,7 @@ describe('Versions 创建版本', () => {
     await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: /创建版本/ }))
     // 弹窗的确定按钮
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     await waitFor(() => expect(document.body.textContent).toContain('请选择文件'))
     expect(spies.createVersion).not.toHaveBeenCalled()
@@ -141,7 +158,7 @@ describe('Versions 创建版本', () => {
     const descInput = document.querySelector('textarea') as HTMLTextAreaElement
     fireEvent.change(descInput, { target: { value: '初始快照' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     await waitFor(() =>
       expect(spies.createVersion).toHaveBeenCalledWith('seed.json', 'v1.0', '初始快照'),
@@ -168,7 +185,7 @@ describe('Versions 对比', () => {
     // 对比弹窗里两个原生 select
     fireEvent.change(selects[0], { target: { value: 'v-1' } })
     fireEvent.change(selects[1], { target: { value: 'v-2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     await waitFor(() => expect(spies.diffVersions).toHaveBeenCalledWith('v-1', 'v-2'))
     expect(await screen.findByText('8')).toBeInTheDocument()

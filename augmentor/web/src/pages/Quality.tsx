@@ -184,6 +184,10 @@ export default function Quality() {
     setGate(null)
   }
 
+  // List→Listy 只记录、不在本轮迁移：List 在 antd v6 仍可用，只是一句弃用警告；
+  // Listy 是另一套组件，dataSource/renderItem 的 props 面要逐处重审，且本页测试
+  // 按 .ant-list-item 取行（Quality.healthgate.test.tsx），迁移得连测试一起改。
+  // 等 antd 真移除 List 的那次升级一并做，眼下收益只有消警告。
   const suggestionList = (
     <List
       size="small"

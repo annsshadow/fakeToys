@@ -366,7 +366,9 @@ describe('Augmentation 断点列表（L211 接线）', () => {
     // 取消：删除接口仍不得被调用，断点仍在。antd 确认框是静态 DOM、关闭动画不卸载，
     // 主动 destroyAll 清理后再进入下一段，避免残留旧框干扰
     const cancelBtn = document.querySelectorAll('.ant-modal-confirm-btns button')[0] as HTMLElement
-    expect(cancelBtn && cancelBtn.textContent).toContain('Cancel')
+    // 页面测试直接渲染页面、不经过入口的 ConfigProvider，所以按钮文案既可能是
+    // antd 默认英文，也可能是接入 zhCN 之后的中文：这里只钉「这是取消那只按钮」。
+    expect(cancelBtn && cancelBtn.textContent).toMatch(/取消|Cancel/)
     fireEvent.click(cancelBtn)
     expect(spies.deleteCheckpoint).not.toHaveBeenCalled()
     expect(screen.getByText('ck-a')).toBeInTheDocument()
@@ -376,7 +378,7 @@ describe('Augmentation 断点列表（L211 接线）', () => {
     closeAndConfirm()
     await waitFor(() => expect(document.querySelector('.ant-modal-confirm')).toBeTruthy())
     const okBtn = document.querySelector('.ant-modal-confirm-btns .ant-btn-primary') as HTMLElement
-    expect(okBtn && okBtn.textContent).toContain('OK')
+    expect(okBtn && okBtn.textContent).toMatch(/确定|OK/)
     fireEvent.click(okBtn)
 
     await waitFor(() => expect(spies.deleteCheckpoint).toHaveBeenCalledWith('ck-a'))

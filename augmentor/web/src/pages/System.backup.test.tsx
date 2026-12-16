@@ -345,7 +345,7 @@ describe('System 恢复与删除', () => {
     fireEvent.click(screen.getAllByRole('button', { name: '删除备份 mybak' })[0])
     // 还没确认就不该发
     expect(spies.deleteBackup).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     await waitFor(() => expect(spies.deleteBackup).toHaveBeenCalledWith('mybak'))
     await waitFor(() => expect(document.body.textContent).toContain('已删除备份 mybak'))
@@ -484,7 +484,7 @@ describe('System 清理旧备份（L243，A300 的写面）', () => {
     fireEvent.click(screen.getByRole('button', { name: '清理旧备份' }))
     expect(spies.cleanupBackups).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     // 数字框初值 10 = 服务端默认，页面不送 backup_dir（落点由服务端白名单首根决定）
     await waitFor(() => expect(spies.cleanupBackups).toHaveBeenCalledWith({ maxBackups: 10 }))
@@ -503,7 +503,7 @@ describe('System 清理旧备份（L243，A300 的写面）', () => {
     fireEvent.click(screen.getByRole('button', { name: '清理旧备份' }))
 
     expect(await screen.findByText('只保留最新 3 份备份？')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
     await waitFor(() => expect(spies.cleanupBackups).toHaveBeenCalledWith({ maxBackups: 3 }))
   })
 
@@ -515,7 +515,7 @@ describe('System 清理旧备份（L243，A300 的写面）', () => {
     await waitBackups()
 
     fireEvent.click(screen.getByRole('button', { name: '清理旧备份' }))
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
 
     await waitFor(() => expect(document.body.textContent).toContain('缺少或无效的 X-API-Key'))
   })

@@ -194,6 +194,8 @@ export default function Export() {
           </Form.Item>
         </Form>
 
+        {/* List→Listy 只记录、不迁移：理由同 Quality.tsx（v6 里 List 仍可用，只是弃用警告，
+            迁移要重审 props 并改测试的 DOM 断言，收益仅消警告）。 */}
         {batchResult && (
           <List
             style={{ marginTop: 16 }}
