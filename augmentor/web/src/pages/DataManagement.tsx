@@ -191,12 +191,17 @@ export default function DataManagement() {
     }
   }, [selectedFile, loadDataList])
 
+  const [exportingFormat, setExportingFormat] = useState('')
+
   const handleExport = async (format: string) => {
+    setExportingFormat(format)
     try {
       await exportData(selectedFile, './exports', [format])
       message.success(`导出为 ${format} 格式成功`)
     } catch (err) {
       message.error(bulkErrorDetail(err, '导出失败'))
+    } finally {
+      setExportingFormat('')
     }
   }
 
@@ -644,16 +649,32 @@ export default function DataManagement() {
           <Button icon={<PlayCircleOutlined />} onClick={handleLoadDemo}>
             加载演示数据
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={() => handleExport('jsonl')}>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingFormat === 'jsonl'}
+            onClick={() => handleExport('jsonl')}
+          >
             导出 JSONL
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={() => handleExport('llama_factory')}>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingFormat === 'llama_factory'}
+            onClick={() => handleExport('llama_factory')}
+          >
             导出 Llama-Factory
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={() => handleExport('alpaca')}>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingFormat === 'alpaca'}
+            onClick={() => handleExport('alpaca')}
+          >
             导出 Alpaca
           </Button>
-          <Button icon={<DownloadOutlined />} onClick={() => handleExport('sharegpt')}>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingFormat === 'sharegpt'}
+            onClick={() => handleExport('sharegpt')}
+          >
             导出 ShareGPT
           </Button>
         </Space>

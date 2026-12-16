@@ -157,6 +157,7 @@ export default function System() {
   const [dsBusy, setDsBusy] = useState(false)
   // 第五、六张卡（监控/自测 与 迁移/流式）共用一格 busy：'monitor' | 'auto-test' | 'migrate' | 'stream'
   const [opsBusy, setOpsBusy] = useState('')
+  const [edgeLoading, setEdgeLoading] = useState(false)
   const [qaFile, setQaFile] = useState('')
   const [snapshot, setSnapshot] = useState<QualitySnapshotResponse | null>(null)
   const [suiteResult, setSuiteResult] = useState<TestSuiteResponse | null>(null)
@@ -992,16 +993,20 @@ export default function System() {
         <Space size="small" wrap style={{ marginTop: 12 }}>
           <Button
             size="small"
+            loading={edgeLoading}
             onClick={async () => {
               const source = window.prompt('源数据集 id')
               const target = window.prompt('目标数据集 id')
               if (!source || !target) return
+              setEdgeLoading(true)
               try {
                 await addDependencyEdge({ sourceDataset: source, targetDataset: target })
                 message.success('依赖边已建立')
                 await refreshLineage()
               } catch (err) {
                 message.error(apiErrorDetail(err, '建边失败'))
+              } finally {
+                setEdgeLoading(false)
               }
             }}
           >

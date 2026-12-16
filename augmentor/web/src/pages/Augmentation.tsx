@@ -39,6 +39,7 @@ export default function Augmentation() {
   // 的稳定回调，读 state 会拿到闭包里的陈旧值。
   const taskIdRef = useRef<string | undefined>(undefined)
   const [checkpoints, setCheckpoints] = useState<string[]>([])
+  const [checkpointsLoading, setCheckpointsLoading] = useState(false)
   // L277：轮询开关是一个**状态**，定时器由 effect 拥有——终态（`progress >= 1`）把开关关掉，
   // 表随之被 cleanup 清掉；再点一次「开始增强」把开关打开，表重新起。
   // 改前这里没有开关：`setInterval` 住在挂载 effect 的局部变量里，`checkProgress` 够不着它，
@@ -79,11 +80,14 @@ export default function Augmentation() {
   }
 
   const loadCheckpoints = async () => {
+    setCheckpointsLoading(true)
     try {
       const result = await getCheckpoints()
       setCheckpoints(result.checkpoints)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载断点列表失败'))
+    } finally {
+      setCheckpointsLoading(false)
     }
   }
 
@@ -298,7 +302,12 @@ export default function Augmentation() {
         title="断点列表"
         style={{ marginTop: 16 }}
         extra={
-          <Button size="small" icon={<ReloadOutlined />} onClick={loadCheckpoints}>
+          <Button
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={checkpointsLoading}
+            onClick={loadCheckpoints}
+          >
             刷新
           </Button>
         }

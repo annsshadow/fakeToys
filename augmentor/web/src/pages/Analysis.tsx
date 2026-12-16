@@ -267,25 +267,34 @@ export default function Analysis() {
   const [comparison, setComparison] = useState<CompareResponse | null>(null)
   const [charts, setCharts] = useState<Record<string, string> | null>(null)
   const [loading, setLoading] = useState(false)
+  // 自动加载与动作按钮的 loading 分开：文件列表与分析结果互不覆盖
+  const [filesLoading, setFilesLoading] = useState(false)
+  const [analysisLoading, setAnalysisLoading] = useState(false)
   // 自动加载（进页面/切文件）失败时的可见错误：只 console.error 的话页面会停在旧数据上
   const [loadError, setLoadError] = useState('')
 
   const loadFiles = useCallback(async () => {
+    setFilesLoading(true)
     try {
       const result = await getDataFiles()
       setFiles(result.files.map((f) => f.name))
     } catch (err) {
       setLoadError(apiErrorDetail(err, '加载文件列表失败'))
+    } finally {
+      setFilesLoading(false)
     }
   }, [])
 
   const loadAnalysis = useCallback(async () => {
     setLoadError('')
+    setAnalysisLoading(true)
     try {
       const result = await analyzeData(selectedFile)
       setAnalysis(result)
     } catch (err) {
       setLoadError(apiErrorDetail(err, '分析数据失败'))
+    } finally {
+      setAnalysisLoading(false)
     }
   }, [selectedFile])
 
@@ -604,6 +613,7 @@ export default function Analysis() {
       <div style={{ marginBottom: 16 }}>
         <Select
           style={{ width: 300 }}
+          loading={filesLoading}
           value={selectedFile}
           onChange={setSelectedFile}
           placeholder="选择要分析的文件"
@@ -614,6 +624,7 @@ export default function Analysis() {
             </Select.Option>
           ))}
         </Select>
+        {analysisLoading && <Tag color="processing">分析中…</Tag>}
       </div>
 
       {analysis && (

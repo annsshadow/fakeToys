@@ -85,6 +85,9 @@ describe('Multimodal 单条处理', () => {
     render(<Multimodal />)
 
     await waitFor(() => expect(spies.getMultimodalFormats).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('例如 data/images/sample.png'), {
+      target: { value: 'data/images/sample.png' },
+    })
     fireEvent.click(screen.getByRole('button', { name: /处.*理/ }))
 
     await waitFor(() => expect(screen.getByText('640 × 480')).toBeInTheDocument())
@@ -98,11 +101,24 @@ describe('Multimodal 单条处理', () => {
     render(<Multimodal />)
 
     await waitFor(() => expect(spies.getMultimodalFormats).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('例如 data/images/sample.png'), {
+      target: { value: 'data/images/sample.png' },
+    })
     fireEvent.click(screen.getByRole('button', { name: /处.*理/ }))
 
     await waitFor(() => expect(document.body.textContent).toContain('多模态处理失败'), {
       timeout: 10000,
     })
+  })
+
+  it('三项全空时不发请求并给出字段提示', async () => {
+    render(<Multimodal />)
+
+    await waitFor(() => expect(spies.getMultimodalFormats).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: /处.*理/ }))
+
+    await waitFor(() => expect(document.body.textContent).toContain('文本、图像、音频至少填一项'))
+    expect(spies.processMultimodal).not.toHaveBeenCalled()
   })
 })
 

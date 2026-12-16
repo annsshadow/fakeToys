@@ -54,7 +54,8 @@ export default function Security() {
   const [sanitized, setSanitized] = useState<SanitizeResponse | null>(null)
   const [leakage, setLeakage] = useState<LeakageResponse | null>(null)
   const [audit, setAudit] = useState<AuditResponse | null>(null)
-  const [loading, setLoading] = useState(false)
+  // 三只动作按钮各用各的令牌：一个在跑时其余按钮不跟着转圈
+  const [busy, setBusy] = useState('')
 
   useEffect(() => {
     getPiiPatterns()
@@ -72,14 +73,19 @@ export default function Security() {
    * 泛型让 `onDone` 与 `task` 的结果类型绑在一起，否则 `onDone` 只能是
    * `(data: any) => void`，而 `src/pages` 层禁止写 `any`。
    */
-  const run = async <T,>(task: () => Promise<T>, onDone: (data: T) => void, failText: string) => {
-    setLoading(true)
+  const run = async <T,>(
+    task: () => Promise<T>,
+    onDone: (data: T) => void,
+    failText: string,
+    token: string,
+  ) => {
+    setBusy(token)
     try {
       onDone(await task())
     } catch (err) {
       message.error(apiErrorDetail(err, failText))
     } finally {
-      setLoading(false)
+      setBusy('')
     }
   }
 
@@ -119,17 +125,27 @@ export default function Security() {
           <Space wrap>
             <Button
               type="primary"
-              loading={loading}
+              loading={busy === 'sanitize'}
               onClick={() =>
-                run(() => sanitizeData(file, undefined, includeExtra), setSanitized, 'PII 脱敏失败')
+                run(
+                  () => sanitizeData(file, undefined, includeExtra),
+                  setSanitized,
+                  'PII 脱敏失败',
+                  'sanitize',
+                )
               }
             >
               隐私脱敏
             </Button>
             <Button
-              loading={loading}
+              loading={busy === 'audit'}
               onClick={() =>
-                run(() => auditDataset(file, referenceFile || undefined), setAudit, '就绪审计失败')
+                run(
+                  () => auditDataset(file, referenceFile || undefined),
+                  setAudit,
+                  '就绪审计失败',
+                  'audit',
+                )
               }
             >
               就绪审计
@@ -255,12 +271,13 @@ export default function Security() {
                     />
                     <Button
                       type="primary"
-                      loading={loading}
+                      loading={busy === 'leakage'}
                       onClick={() =>
                         run(
                           () => checkLeakage(trainFile, testFile, fuzzyThreshold),
                           setLeakage,
                           '泄漏检测失败，请确认已选择两个数据集',
+                          'leakage',
                         )
                       }
                     >

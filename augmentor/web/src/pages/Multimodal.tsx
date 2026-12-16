@@ -49,7 +49,8 @@ export default function Multimodal() {
   const [formats, setFormats] = useState<MultimodalFormatsResponse | null>(null)
   const [singleResult, setSingleResult] = useState<MultimodalRecord | null>(null)
   const [scanResult, setScanResult] = useState<MultimodalScanResponse | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [processLoading, setProcessLoading] = useState(false)
+  const [scanLoading, setScanLoading] = useState(false)
   const [form] = Form.useForm()
 
   useEffect(() => {
@@ -59,24 +60,24 @@ export default function Multimodal() {
   }, [])
 
   const handleProcess = async (values: ProcessFormValues) => {
-    setLoading(true)
+    setProcessLoading(true)
     try {
       setSingleResult(await processMultimodal(values.text, values.image, values.audio))
     } catch (err) {
       message.error(apiErrorDetail(err, '多模态处理失败'))
     } finally {
-      setLoading(false)
+      setProcessLoading(false)
     }
   }
 
   const handleScan = async (values: ScanFormValues) => {
-    setLoading(true)
+    setScanLoading(true)
     try {
       setScanResult(await scanMultimodal(values.directory))
     } catch (err) {
       message.error(apiErrorDetail(err, '目录扫描失败，请确认目录存在'))
     } finally {
-      setLoading(false)
+      setScanLoading(false)
     }
   }
 
@@ -130,7 +131,20 @@ export default function Multimodal() {
         <Col span={12}>
           <Card title="单条处理">
             <Form form={form} layout="vertical" onFinish={handleProcess}>
-              <Form.Item name="text" label="文本说明">
+              <Form.Item
+                name="text"
+                label="文本说明"
+                rules={[
+                  {
+                    validator: () => {
+                      const { text, image, audio } = form.getFieldsValue()
+                      return text || image || audio
+                        ? Promise.resolve()
+                        : Promise.reject(new Error('文本、图像、音频至少填一项'))
+                    },
+                  },
+                ]}
+              >
                 <Input.TextArea rows={3} placeholder="可选，作为该记录的文本描述" />
               </Form.Item>
               <Form.Item name="image" label="图像路径">
@@ -139,7 +153,7 @@ export default function Multimodal() {
               <Form.Item name="audio" label="音频路径">
                 <Input placeholder="例如 data/audio/sample.wav" />
               </Form.Item>
-              <Button type="primary" htmlType="submit" loading={loading}>
+              <Button type="primary" htmlType="submit" loading={processLoading}>
                 处理
               </Button>
             </Form>
@@ -195,7 +209,7 @@ export default function Multimodal() {
               >
                 <Input placeholder="例如 data/multimodal" />
               </Form.Item>
-              <Button type="primary" htmlType="submit" loading={loading}>
+              <Button type="primary" htmlType="submit" loading={scanLoading}>
                 扫描目录
               </Button>
             </Form>
