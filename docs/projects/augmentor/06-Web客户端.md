@@ -1,6 +1,6 @@
 # 06 · Web 客户端
 
-> **现量复核**：依据 `web/src/App.tsx:20-30,34-90,147-159`（11 页与路由）、`web/package.json`（React 19 / AntD 6 / ECharts 6 / React Router 7 / Axios / Zod / Vite 8 / Vitest 5 / TypeScript 5.9）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:480`（82 个前端调用形状）。端点契约以 [03-API文档.md](03-API文档.md) 为唯一权威。
+> **现量复核**：依据 `web/src/App.tsx:20-30,34-90,147-159`（11 页与路由）、`web/package.json`（React 19 / AntD 6 / ECharts 6 / React Router 7 / Axios / Zod / Vite 8 / Vitest 5 / TypeScript 5.9）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:482`（81 个前端调用形状）。端点契约以 [03-API文档.md](03-API文档.md) 为唯一权威。
 
 ## 1. 页面清单（11 页）
 
