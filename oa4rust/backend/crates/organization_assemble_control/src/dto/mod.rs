@@ -7,6 +7,7 @@
 //! 可空文本列用 `String` + `unwrap_or_default`（NULL → `""`）。契约测试
 //! （测试名含 `dto_contract`）逐字段断言结构体字段 == SELECT 别名。
 
+pub(crate) mod identity;
 pub(crate) mod role;
 
 #[cfg(test)]

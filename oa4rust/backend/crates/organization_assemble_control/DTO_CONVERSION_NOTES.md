@@ -1,0 +1,40 @@
+# organization_assemble_control 行映射审计与 DTO 收敛说明（t89）
+
+## 选择理由
+
+backlog（2026-12-16-002）虽把本 crate 标为「已处理」，但复核发现 `src/dto/` 仅含 `role.rs` + `contract.rs`，身份行族（来自 `x_org_identity` / `x_org_duty` 的六键映射）从未处理、也无放弃记录。该族满足三条件：复用高（23 处）、SELECT 投影精确（固定 6 列 `id, name, unit_id, identity_id, creator, create_time::text`，无冗余列可收窄）、NULL 语义一致（22 处完全相同）。故本轮选它收敛。
+
+括号平衡解析全 crate `Map::from_iter` 块共 82 处，其中身份形状（`identityId` 键）23 处。逐块规范化（去空白）比对：22 处逐字一致，1 处 NULL 语义不同（见保留项）。
+
+身份行键集（6 键）：`{id, name, unitId, identityId, creator, createTime}`。
+
+## 已转换（1 DTO / 22 处）
+
+新建 `src/dto/identity.rs` 定义 `IdentityRow`（`#[serde(rename_all = "camelCase")]`），`dto/mod.rs` 注册 `pub(crate) mod identity;`，`lib.rs` 增 `use crate::dto::identity::IdentityRow;`。22 处 `Value::Object(Map::from_iter([...]))` 统一替换为 `serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")`。
+
+SELECT 投影已是最小六列（动态 `WHERE`/`ORDER BY` 用 `format!`，但投影列固定），无需收窄。`from_row` 逐列严格复刻 legacy NULL 语义：
+
+- `id` / `name`：裸 `row.get`（NULL → panic，与旧代码一致）；
+- `unit_id` / `identity_id` / `creator` / `create_time`：`row.get::<_, Option<String>>(...).unwrap_or_default()`（NULL → `""`）。
+
+JSON 键名、键序、值与旧手写完全一致，形状不变。
+
+已转换的 22 个 handler：`identity_list_like_mockputtopost`、`identity_list_like_pinyin`、`identity_list_like_pinyin_mockputtopost`、`identity_list_pinyininitial`、`identity_list_pinyininitial_mockputtopost`、`identity_flag`、`identity_flag_mockputtopost`、`unitduty_flag`、`unitduty_update_member`、`unitduty_list_flag_prev_count`、`unitduty_list_flag_next_count`、`unitduty_list_unit_unitFlag`、`unitduty_list_name_name`、`unitduty_list_like`、`unitduty_list_identity_identityFlag`、`identity_list_flag_unitduty_name_unitDutyName`、`identity_list_flag_prev_count`、`identity_list_flag_next_count`、`identity_list_unitduty_name_unitDutyName`、`identity_list_unit_unitFlag`、`identity_list_person_personFlag`、`identity_list_like`。
+
+## 保留手写（逐条理由）
+
+### `identity_flag_mockdeletetoget`（1 处，lib.rs 原 L1723 附近）
+
+该函数对 `unitId` 与 `creator` 也用裸 `row.get`（NULL → panic），而其余 22 处对这两列用 `Option<String> + unwrap_or_default`（NULL → `""`）。NULL 语义不同，若强行套 `IdentityRow` 会把「NULL 崩溃」悄悄改成「NULL→空串」，属行为变化。故保留原手写映射，与 `role.rs` 对 `role_flag_mockdeletetoget` 的既有处理一致。契约测试不覆盖此函数。
+
+## 契约测试
+
+`src/dto/identity.rs` 内 3 项 `dto_contract` 测试：
+
+1. serde 键 == 主 SELECT 投影别名：逐个比对 22 个 handler 的函数体，含子查询的函数（`unit_id IN (SELECT id ...)`）只取含 `identity_id` 的六列主投影，跳过子查询单列 `SELECT id`；
+2. `from_row` 读的列 == DTO 字段：`row.get` 列名集合锁定为 `create_time/creator/id/identity_id/name/unit_id`；
+3. NULL 语义逐字段：锁定 `id`/`name` 保持裸 get（禁止被误改为 Option），其余四列保持 `Option<String> + unwrap_or_default`，并断言默认序列化所有字段输出 `""`。
+
+## 指标
+
+本轮只替换 JSON 构造方式（`Value::Object(Map::from_iter)` → `serde_json::to_value(DTO)`），不改变响应 JSON 形状、键名、键序或字段清单统计口径。字段清单 `--check` 前后应保持一致（无新增序列化键、无 SELECT 列变化）；若快照有变，须 `--write` 并在此说明。

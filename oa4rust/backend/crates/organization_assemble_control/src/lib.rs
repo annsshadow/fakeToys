@@ -1,6 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::dto::identity::IdentityRow;
 use crate::dto::role::RoleRow;
 #[allow(dead_code)]
 use axum::{
@@ -1393,32 +1394,7 @@ pub async fn identity_list_like_mockputtopost(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -1443,32 +1419,7 @@ pub async fn identity_list_like_pinyin(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -1493,32 +1444,7 @@ pub async fn identity_list_like_pinyin_mockputtopost(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -1544,32 +1470,7 @@ pub async fn identity_list_pinyininitial(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -1594,32 +1495,7 @@ pub async fn identity_list_pinyininitial_mockputtopost(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -1654,32 +1530,8 @@ pub async fn identity_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(IdentityRow::from_row(&row))
+                .expect("IdentityRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -1763,32 +1615,8 @@ pub async fn identity_flag_mockputtopost(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(IdentityRow::from_row(&row))
+                .expect("IdentityRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("identity not found"))),
@@ -2975,32 +2803,8 @@ pub async fn unitduty_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(IdentityRow::from_row(&row))
+                .expect("IdentityRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("unit duty not found"))),
@@ -3021,32 +2825,7 @@ pub async fn unitduty_update_member(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3090,32 +2869,7 @@ pub async fn unitduty_list_flag_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3157,32 +2911,7 @@ pub async fn unitduty_list_flag_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3209,32 +2938,7 @@ pub async fn unitduty_list_unit_unitFlag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3262,32 +2966,7 @@ pub async fn unitduty_list_name_name(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3316,32 +2995,7 @@ pub async fn unitduty_list_like(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -3368,32 +3022,7 @@ pub async fn unitduty_list_identity_identityFlag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4530,32 +4159,7 @@ pub async fn identity_list_flag_unitduty_name_unitDutyName(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4599,32 +4203,7 @@ pub async fn identity_list_flag_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4666,32 +4245,7 @@ pub async fn identity_list_flag_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4718,32 +4272,7 @@ pub async fn identity_list_unitduty_name_unitDutyName(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4770,32 +4299,7 @@ pub async fn identity_list_unit_unitFlag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4822,32 +4326,7 @@ pub async fn identity_list_person_personFlag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
@@ -4876,32 +4355,7 @@ pub async fn identity_list_like(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "identityId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("identity_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(IdentityRow::from_row(row)).expect("IdentityRow 必须可序列化")
         })
         .collect();
 
