@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::idtime::IdTimeRow;
 use crate::dto::process_manager::ProcessManagerRow;
 
 // ── surface/process_manager/list（桌面 ProcessManagerApp 配置串引用，查 x_process_definition）──
@@ -29,7 +30,7 @@ pub async fn process_manager_list(
 pub async fn process_activity_activity_activityType_activityType(
     pool: Extension<Pool>,
     axum::extract::Path((activity, _activityType)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -41,26 +42,7 @@ pub async fn process_activity_activity_activityType_activityType(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),
@@ -71,7 +53,7 @@ pub async fn process_activity_activity_activityType_activityType(
 pub async fn process_list_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -81,39 +63,11 @@ pub async fn process_list_application_applicationFlag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -121,7 +75,7 @@ pub async fn process_list_application_applicationFlag(
 pub async fn process_list_application_applicationFlag_filter(
     pool: Extension<Pool>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -131,39 +85,11 @@ pub async fn process_list_application_applicationFlag_filter(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -171,7 +97,7 @@ pub async fn process_list_application_applicationFlag_filter(
 pub async fn process_list_available_identity_process_flag(
     pool: Extension<Pool>,
     axum::extract::Path(flag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -181,39 +107,11 @@ pub async fn process_list_available_identity_process_flag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -221,7 +119,7 @@ pub async fn process_list_available_identity_process_flag(
 pub async fn process_list_controllable_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -231,46 +129,18 @@ pub async fn process_list_controllable_application_applicationFlag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
 #[allow(non_snake_case)]
 pub async fn process_list_ids(
     pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -280,45 +150,17 @@ pub async fn process_list_ids(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     let count = data.len() as i64;
-    Ok(Json(ActionResult::legacy_success(
-        Value::Array(data),
-        count,
-        0,
-    )))
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
 pub async fn process_flag(
     pool: Extension<Pool>,
     axum::extract::Path(flag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -330,26 +172,7 @@ pub async fn process_flag(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),
@@ -360,7 +183,7 @@ pub async fn process_flag(
 pub async fn process_flag_allowrerouteto(
     pool: Extension<Pool>,
     axum::extract::Path(flag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -372,26 +195,7 @@ pub async fn process_flag_allowrerouteto(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),
@@ -402,7 +206,7 @@ pub async fn process_flag_allowrerouteto(
 pub async fn process_flag_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path((flag, _applicationFlag)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -414,26 +218,7 @@ pub async fn process_flag_application_applicationFlag(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),
@@ -444,7 +229,7 @@ pub async fn process_flag_application_applicationFlag(
 pub async fn process_flag_complex(
     pool: Extension<Pool>,
     axum::extract::Path(flag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -456,26 +241,7 @@ pub async fn process_flag_complex(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),
@@ -486,7 +252,7 @@ pub async fn process_flag_complex(
 pub async fn process_flag_onlyRemoveNotCompleted(
     pool: Extension<Pool>,
     axum::extract::Path((flag, _onlyRemoveNotCompleted)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -498,26 +264,7 @@ pub async fn process_flag_onlyRemoveNotCompleted(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("process not found"))),

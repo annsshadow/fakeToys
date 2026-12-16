@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
 pub async fn record_job_job_manage(
     pool: Extension<Pool>,
     axum::extract::Path(job): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -19,26 +20,7 @@ pub async fn record_job_job_manage(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("record not found"))),
@@ -49,7 +31,7 @@ pub async fn record_job_job_manage(
 pub async fn record_list_job_job(
     pool: Extension<Pool>,
     axum::extract::Path(job): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -59,39 +41,11 @@ pub async fn record_list_job_job(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -99,7 +53,7 @@ pub async fn record_list_job_job(
 pub async fn record_list_job_job_paging_page_size_size(
     pool: Extension<Pool>,
     axum::extract::Path((job, page, size)): axum::extract::Path<(String, i64, i64)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -110,39 +64,11 @@ pub async fn record_list_job_job_paging_page_size_size(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -298,7 +224,7 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_siz
 pub async fn record_id_manage(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -310,26 +236,7 @@ pub async fn record_id_manage(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("record not found"))),
@@ -341,7 +248,7 @@ pub async fn record_id_manage_mockdeletetoget(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     require_admin_opt(&pool.0, session.as_ref().map(|Extension(s)| s)).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
@@ -372,26 +279,7 @@ pub async fn record_id_manage_mockdeletetoget(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("record not found"))),
@@ -403,7 +291,7 @@ pub async fn record_id_manage_mockputtopost(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     require_admin_opt(&pool.0, session.as_ref().map(|Extension(s)| s)).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client
@@ -428,26 +316,7 @@ pub async fn record_id_manage_mockputtopost(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("record not found"))),
