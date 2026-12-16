@@ -795,8 +795,13 @@ mod cov_middleware_tests {
 
     #[test]
     fn cors_middleware_reads_env_config_without_panic() {
-        // 非生产环境缺省 origin 为 http://localhost:3000（from_env 的缺省分支）
-        let _ = cors_middleware();
+        // 进程级 APP_PUBLIC_ORIGIN 由 config.rs 的 from_env_enforces_every_security_invariant
+        // 在并行测试线程里反复改写成非法值（其测试②注入 https://example.com/path 等），
+        // 本测试原先直接调 cors_middleware() 读真实 env，全量 --workspace --lib 并行时
+        // 会偶发读到那批临时非法值而 panic（单跑必过、全跑偶发红）。
+        // env 读取与校验的正确性已由 config.rs 的 from_env 闸门测试完整覆盖；这里只验证
+        // CORS 层对 from_env 开发默认值能无 panic 构造，改用参数化纯函数避开进程全局竞争。
+        let _ = cors_middleware_for_origin("http://localhost:3000");
     }
 
     #[tokio::test]
