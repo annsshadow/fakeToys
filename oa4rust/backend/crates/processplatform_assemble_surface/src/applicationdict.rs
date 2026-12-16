@@ -2,54 +2,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
 pub async fn applicationdict_list_application_applicationFlag(
     pool: Extension<Pool>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xapplication = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xapplication = $1 ORDER BY \"xcreateTime\" DESC",
             &[&applicationFlag],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
-        .collect();
+    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
 
     {
         let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(
-            Value::Array(data),
-            count,
-            0,
-        )))
+        Ok(Json(ActionResult::legacy_success(data, count, 0)))
     }
 }
 
@@ -60,11 +33,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag(
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -72,26 +45,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag(
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -105,11 +59,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_dat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -117,26 +71,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_dat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -151,11 +86,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -163,26 +98,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -198,7 +114,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -238,26 +154,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -273,7 +170,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -301,26 +198,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -331,11 +209,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 pub async fn applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data(
     pool: Extension<Pool>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1)): axum::extract::Path<(String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -343,26 +221,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -374,7 +233,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1)): axum::extract::Path<(String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -414,26 +273,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -445,7 +285,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1)): axum::extract::Path<(String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -473,26 +313,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -503,11 +324,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 pub async fn applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data(
     pool: Extension<Pool>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2)): axum::extract::Path<(String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -515,26 +336,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -546,7 +348,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2)): axum::extract::Path<(String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -586,26 +388,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -617,7 +400,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2)): axum::extract::Path<(String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -645,26 +428,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -675,11 +439,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 pub async fn applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data(
     pool: Extension<Pool>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2, _path3)): axum::extract::Path<(String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -687,26 +451,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -718,7 +463,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2, _path3)): axum::extract::Path<(String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -758,26 +503,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -789,7 +515,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((applicationDictFlag, _applicationFlag, _path0, _path1, _path2, _path3)): axum::extract::Path<(String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -817,26 +543,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -855,11 +562,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         _path3,
         _path4,
     )): axum::extract::Path<(String, String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -867,26 +574,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -906,7 +594,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         _path3,
         _path4,
     )): axum::extract::Path<(String, String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -946,26 +634,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -985,7 +654,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         _path3,
         _path4,
     )): axum::extract::Path<(String, String, String, String, String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1013,26 +682,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1061,11 +711,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -1073,26 +723,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1122,7 +753,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1162,26 +793,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1211,7 +823,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1239,26 +851,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1289,11 +882,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -1301,26 +894,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1352,7 +926,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1392,26 +966,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1443,7 +998,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1471,26 +1026,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1523,11 +1059,11 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_APPLICATIONDICT WHERE xid = $1",
             &[&applicationDictFlag],
         )
         .await
@@ -1535,26 +1071,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1588,7 +1105,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1628,26 +1145,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),
@@ -1681,7 +1179,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
         String,
         String,
     )>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // 四轮第十批：系统级元数据 PP_E_APPLICATIONDICT 的别名写族。mockdeletetoget 有 7 档注册在
     // GET 上，csrf_middleware 与 requires_admin 两道中间件都只认写方法，够不着这条路；
     // handler 自己是唯一一道门，故与本 crate R4-7（lib.rs:750）同口径收 admin。
@@ -1709,26 +1207,7 @@ pub async fn applicationdict_applicationDictFlag_application_applicationFlag_pat
 
     match row {
         Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let data = IdTimeRow::from_row(&row);
             Ok(Json(ActionResult::success(data)))
         }
         None => Ok(Json(ActionResult::error("applicationdict not found"))),

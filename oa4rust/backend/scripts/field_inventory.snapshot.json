@@ -524,12 +524,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -542,12 +538,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_data": {
       "row_columns": [
@@ -556,12 +547,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -574,12 +561,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_data": {
       "row_columns": [
@@ -588,12 +570,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -606,12 +584,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_data_mockdeletetoget": {
       "row_columns": [
@@ -666,12 +639,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -684,12 +653,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_data_mockdeletetoget": {
       "row_columns": [
@@ -744,12 +708,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -762,12 +722,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_data_mockdeletetoget": {
       "row_columns": [
@@ -822,12 +777,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -840,12 +791,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_data_mockdeletetoget": {
       "row_columns": [
@@ -900,12 +846,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -918,12 +860,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_data_mockdeletetoget": {
       "row_columns": [
@@ -978,12 +915,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -996,12 +929,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_data_mockdeletetoget": {
       "row_columns": [
@@ -1056,12 +984,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -1074,12 +998,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data_mockdeletetoget": {
       "row_columns": [
@@ -1134,12 +1053,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -1152,12 +1067,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data_mockdeletetoget": {
       "row_columns": [
@@ -1212,12 +1122,8 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -1230,12 +1136,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "attachment_id": {
       "row_columns": [],
@@ -23934,7 +23835,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 108,
     "unparsed": 7,
-    "unused_columns": 5244
+    "unused_columns": 5200
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
