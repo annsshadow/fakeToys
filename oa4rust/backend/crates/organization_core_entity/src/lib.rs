@@ -17,10 +17,13 @@ use shared::{
     response::{ActionResult, option_to_json},
 };
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
 use entities::{org_bind, org_custom, org_definition, org_group, org_identity, org_person};
+
+use crate::dto::row_dto::{OrgCustomRow, OrgDefinitionRow, OrgIdentityRow};
 
 /// 安全审计（round4-b80）：org 实体 12 把 sea_orm CRUD 真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
@@ -223,12 +226,13 @@ pub async fn definition_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("category".to_string(), Value::String(m.category.clone())),
-                ("type".to_string(), Value::String(m.type_.clone())),
-            ]))
+            serde_json::to_value(OrgDefinitionRow {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                category: m.category.clone(),
+                type_: m.type_.clone(),
+            })
+            .expect("row DTO must serialize")
         })
         .collect();
 
@@ -299,12 +303,13 @@ pub async fn identity_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("personId".to_string(), Value::String(m.person_id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("type".to_string(), Value::String(m.type_.clone())),
-            ]))
+            serde_json::to_value(OrgIdentityRow {
+                id: m.id.clone(),
+                person_id: m.person_id.clone(),
+                name: m.name.clone(),
+                type_: m.type_.clone(),
+            })
+            .expect("row DTO must serialize")
         })
         .collect();
 
@@ -379,18 +384,13 @@ pub async fn custom_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                (
-                    "identityId".to_string(),
-                    Value::String(m.identity_id.clone()),
-                ),
-                ("fieldName".to_string(), Value::String(m.field_name.clone())),
-                (
-                    "fieldValue".to_string(),
-                    Value::String(m.field_value.clone()),
-                ),
-            ]))
+            serde_json::to_value(OrgCustomRow {
+                id: m.id.clone(),
+                identity_id: m.identity_id.clone(),
+                field_name: m.field_name.clone(),
+                field_value: m.field_value.clone(),
+            })
+            .expect("row DTO must serialize")
         })
         .collect();
 
@@ -470,15 +470,13 @@ pub async fn definition_create(
     };
     let model = active.insert(&db.0).await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(model.id.clone())),
-        ("name".to_string(), Value::String(model.name.clone())),
-        (
-            "category".to_string(),
-            Value::String(model.category.clone()),
-        ),
-        ("type".to_string(), Value::String(model.type_.clone())),
-    ]));
+    let result = serde_json::to_value(OrgDefinitionRow {
+        id: model.id.clone(),
+        name: model.name.clone(),
+        category: model.category.clone(),
+        type_: model.type_.clone(),
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -524,12 +522,13 @@ pub async fn definition_update(
         return Err(ownership_error(&db.0, "x_org_definition", &id).await);
     }
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(id)),
-        ("name".to_string(), Value::String(name)),
-        ("category".to_string(), Value::String(category)),
-        ("type".to_string(), Value::String(type_)),
-    ]));
+    let result = serde_json::to_value(OrgDefinitionRow {
+        id,
+        name,
+        category,
+        type_,
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -693,15 +692,13 @@ pub async fn identity_create(
     };
     let model = active.insert(&db.0).await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(model.id.clone())),
-        (
-            "personId".to_string(),
-            Value::String(model.person_id.clone()),
-        ),
-        ("name".to_string(), Value::String(model.name.clone())),
-        ("type".to_string(), Value::String(model.type_.clone())),
-    ]));
+    let result = serde_json::to_value(OrgIdentityRow {
+        id: model.id.clone(),
+        person_id: model.person_id.clone(),
+        name: model.name.clone(),
+        type_: model.type_.clone(),
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -747,12 +744,13 @@ pub async fn identity_update(
         return Err(ownership_error(&db.0, "x_org_identity", &id).await);
     }
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(id)),
-        ("personId".to_string(), Value::String(person_id)),
-        ("name".to_string(), Value::String(name)),
-        ("type".to_string(), Value::String(type_)),
-    ]));
+    let result = serde_json::to_value(OrgIdentityRow {
+        id,
+        person_id,
+        name,
+        type_,
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -908,21 +906,13 @@ pub async fn custom_create(
     };
     let model = active.insert(&db.0).await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(model.id.clone())),
-        (
-            "identityId".to_string(),
-            Value::String(model.identity_id.clone()),
-        ),
-        (
-            "fieldName".to_string(),
-            Value::String(model.field_name.clone()),
-        ),
-        (
-            "fieldValue".to_string(),
-            Value::String(model.field_value.clone()),
-        ),
-    ]));
+    let result = serde_json::to_value(OrgCustomRow {
+        id: model.id.clone(),
+        identity_id: model.identity_id.clone(),
+        field_name: model.field_name.clone(),
+        field_value: model.field_value.clone(),
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
@@ -952,21 +942,13 @@ pub async fn custom_update(
 
     let updated = active.update(&db.0).await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(updated.id.clone())),
-        (
-            "identityId".to_string(),
-            Value::String(updated.identity_id.clone()),
-        ),
-        (
-            "fieldName".to_string(),
-            Value::String(updated.field_name.clone()),
-        ),
-        (
-            "fieldValue".to_string(),
-            Value::String(updated.field_value.clone()),
-        ),
-    ]));
+    let result = serde_json::to_value(OrgCustomRow {
+        id: updated.id.clone(),
+        identity_id: updated.identity_id.clone(),
+        field_name: updated.field_name.clone(),
+        field_value: updated.field_value.clone(),
+    })
+    .expect("row DTO must serialize");
 
     Ok(Json(ActionResult::success(result)))
 }
