@@ -6,6 +6,8 @@ use axum::{Json, extract::Extension};
 use base64::Engine;
 use deadpool_postgres::Pool;
 use serde_json::Value;
+
+use crate::dto::attachment_row::AttachmentRow;
 use shared::{
     db::dialect,
     error::AppError,
@@ -16,6 +18,7 @@ use std::sync::Arc;
 pub use shared::{ControlClient, ControlPool, DynControlPool, RowGet};
 
 pub const API_BASE: &str = "/file_assemble_control";
+mod dto;
 pub mod routes;
 
 #[cfg(test)]
@@ -883,51 +886,7 @@ pub async fn attachment_list_editor_owner(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -956,51 +915,7 @@ pub async fn attachment_list_folder_folderId(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1029,51 +944,7 @@ pub async fn attachment_list_share_owner(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1101,51 +972,7 @@ pub async fn attachment_list_top(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1345,53 +1172,10 @@ pub async fn attachment_id(
     match row {
         Some(row) => {
             require_file_read_owner(&pool, &session, &row).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                    (
-                        "referenceType".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("reference_type")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "extension".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("extension")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "length".to_string(),
-                        Value::Number(serde_json::Number::from(
-                            row.get::<_, Option<i64>>("length").unwrap_or(0),
-                        )),
-                    ),
-                    (
-                        "mimeType".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("mime_type")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "createTime".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("create_time")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(AttachmentRow::from_row(&row))
+                    .expect("AttachmentRow 必须可序列化"),
+            )))
         }
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
@@ -1610,51 +1394,7 @@ pub async fn attachment2_list_editor_owner(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1682,51 +1422,7 @@ pub async fn attachment2_list_filter_name(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1754,51 +1450,7 @@ pub async fn attachment2_list_folder_folderId(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1826,51 +1478,7 @@ pub async fn attachment2_list_share_owner(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1897,51 +1505,7 @@ pub async fn attachment2_list_top(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -1988,51 +1552,7 @@ pub async fn attachment2_list_type_page_size_size(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -2160,53 +1680,10 @@ pub async fn attachment2_id(
     match row {
         Some(row) => {
             require_file_read_owner(&pool, &session, &row).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                    (
-                        "referenceType".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("reference_type")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "extension".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("extension")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "length".to_string(),
-                        Value::Number(serde_json::Number::from(
-                            row.get::<_, Option<i64>>("length").unwrap_or(0),
-                        )),
-                    ),
-                    (
-                        "mimeType".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("mime_type")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                    (
-                        "createTime".to_string(),
-                        Value::String(
-                            row.get::<_, Option<String>>("create_time")
-                                .unwrap_or_default(),
-                        ),
-                    ),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(AttachmentRow::from_row(&row))
+                    .expect("AttachmentRow 必须可序列化"),
+            )))
         }
         None => Ok(Json(ActionResult::error("attachment not found"))),
     }
@@ -2991,51 +2468,7 @@ pub async fn file_list_referencetype(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -3081,51 +2514,7 @@ pub async fn file_list_referencetype_referenceType_reference_reference(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttachmentRow::from_row(row)).expect("AttachmentRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -3670,53 +3059,10 @@ pub async fn file_id(
         .query_opt("SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "mimeType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("mime_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]),
-        )))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(AttachmentRow::from_row(&row))
+                .expect("AttachmentRow 必须可序列化"),
+        ))),
         None => Ok(Json(ActionResult::error("file not found"))),
     }
 }
