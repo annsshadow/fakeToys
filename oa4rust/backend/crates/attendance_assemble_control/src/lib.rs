@@ -17,7 +17,10 @@ use shared::{
 };
 
 pub const API_BASE: &str = "/attendance_assemble_control";
+mod dto;
 pub mod routes;
+
+use dto::{AttendanceAdminRow, AttendanceDetailRow, StatisticDayRow, StatisticMonthRow};
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
 // 游标仍是上一页末行的 id（旧契约不变）；分页条件改为按 (排序键..., id) 的
@@ -511,34 +514,8 @@ pub async fn attendanceadmin_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(AttendanceAdminRow::from_row(row))
+                .expect("AttendanceAdminRow 必须可序列化")
         })
         .collect();
 
@@ -572,34 +549,8 @@ pub async fn attendanceadmin_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(AttendanceAdminRow::from_row(&row))
+                .expect("AttendanceAdminRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -608,13 +559,8 @@ pub async fn attendanceadmin_id(
             }
             // F8：无结果不再静默返回 null（前端无法区分空态与缺字段）；按 2003 契约
             // 返回带真实字段名、值为空串的空对象，保留 type=success 兼容。
-            let empty = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(String::new())),
-                ("personId".to_string(), Value::String(String::new())),
-                ("unitId".to_string(), Value::String(String::new())),
-                ("creator".to_string(), Value::String(String::new())),
-                ("createTime".to_string(), Value::String(String::new())),
-            ]));
+            let empty = serde_json::to_value(AttendanceAdminRow::default())
+                .expect("AttendanceAdminRow 必须可序列化");
             Ok(Json(ActionResult::success(empty)))
         }
     }
@@ -1637,7 +1583,7 @@ pub async fn attendancedetail_filter_list_topUnit(
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status, unit_id FROM x_attendance_detail \
+            "SELECT id, person_id, date, status FROM x_attendance_detail \
              WHERE unit_id IS NULL AND ($1::text IS NULL OR person_id = $1::text) ORDER BY date DESC",
             &[&scope],
         )
@@ -1647,27 +1593,8 @@ pub async fn attendancedetail_filter_list_topUnit(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -1759,27 +1686,8 @@ pub async fn attendancedetail_filter_list_user(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -1817,27 +1725,8 @@ pub async fn attendancedetail_filter_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -1875,27 +1764,8 @@ pub async fn attendancedetail_filter_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -1929,27 +1799,8 @@ pub async fn attendancedetail_list_persons_nonesign(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -1984,27 +1835,8 @@ pub async fn attendancedetail_list_file_id(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -2040,27 +1872,8 @@ pub async fn attendancedetail_mobile_filter_list_page_page_count_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -2108,38 +1921,20 @@ pub async fn attendancedetail_mobile_mobilepreview(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(AttendanceDetailRow::from_row(&row))
+                .expect("AttendanceDetailRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         // F8：mobilepreview 空态按真实字段返回空对象，避免静默 null。
-        None => Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(String::new())),
-                ("personId".to_string(), Value::String(person_id)),
-                ("date".to_string(), Value::String(date)),
-                ("status".to_string(), Value::String(String::new())),
-            ]),
-        )))),
+        None => Ok(Json(ActionResult::success(
+            serde_json::to_value(AttendanceDetailRow {
+                id: String::new(),
+                person_id,
+                date,
+                status: String::new(),
+            })
+            .expect("AttendanceDetailRow 必须可序列化"),
+        ))),
     }
 }
 
@@ -2173,27 +1968,8 @@ pub async fn attendancedetail_mobile_my(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化")
         })
         .collect();
 
@@ -2269,27 +2045,8 @@ pub async fn attendancedetail_mobile_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(AttendanceDetailRow::from_row(&row))
+                .expect("AttendanceDetailRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -2411,27 +2168,8 @@ pub async fn attendancedetail_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(AttendanceDetailRow::from_row(&row))
+                .expect("AttendanceDetailRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -3919,7 +3657,7 @@ pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            &format!("SELECT id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 keyset_next_where(&date_keyset("x_attendance_statisticshow", WORK_DATE_COL)),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(false)),
             &[&id, &count, &scope],
@@ -3930,23 +3668,8 @@ pub async fn statisticshow_filter_topUnitDay_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticDayRow::from_row(row))
+                .expect("StatisticDayRow 必须可序列化")
         })
         .collect();
 
@@ -3972,7 +3695,7 @@ pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
 
     let rows = client
         .query(
-            &format!("SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
+            &format!("SELECT id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT $2",
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).predicate(false),
                 date_keyset("x_attendance_statisticshow", WORK_DATE_COL).order_by(true)),
             &[&id, &count, &scope],
@@ -3983,23 +3706,8 @@ pub async fn statisticshow_filter_topUnitDay_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticDayRow::from_row(row))
+                .expect("StatisticDayRow 必须可序列化")
         })
         .collect();
 
@@ -4261,28 +3969,8 @@ pub async fn statisticshow_filter_unitMonth_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticMonthRow::from_row(row))
+                .expect("StatisticMonthRow 必须可序列化")
         })
         .collect();
 
@@ -4322,28 +4010,8 @@ pub async fn statisticshow_filter_unitMonth_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticMonthRow::from_row(row))
+                .expect("StatisticMonthRow 必须可序列化")
         })
         .collect();
 
@@ -4524,7 +4192,7 @@ pub async fn statisticshow_topUnit_day_name_year_month(
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2 AND ($3::text IS NULL OR person_id = $3::text) ORDER BY work_date ASC",
+            "SELECT id, work_date, status FROM x_attendance_statisticshow WHERE unit_id IS NULL AND year = $1 AND month = $2 AND ($3::text IS NULL OR person_id = $3::text) ORDER BY work_date ASC",
             &[&year, &month, &scope],
         )
         .await
@@ -4533,23 +4201,8 @@ pub async fn statisticshow_topUnit_day_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticDayRow::from_row(row))
+                .expect("StatisticDayRow 必须可序列化")
         })
         .collect();
 
@@ -4627,7 +4280,7 @@ pub async fn statisticshow_unit_day_topUnit_name_date(
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 AND unit_id IS NOT NULL AND ($3::text IS NULL OR person_id = $3::text) LIMIT 100",
+            "SELECT id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND work_date = $2 AND unit_id IS NOT NULL AND ($3::text IS NULL OR person_id = $3::text) LIMIT 100",
             &[&name, &date, &scope],
         )
         .await
@@ -4636,23 +4289,8 @@ pub async fn statisticshow_unit_day_topUnit_name_date(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticDayRow::from_row(row))
+                .expect("StatisticDayRow 必须可序列化")
         })
         .collect();
 
@@ -4733,7 +4371,7 @@ pub async fn statisticshow_unit_day_name_year_month(
 
     let rows = client
         .query(
-            "SELECT id, unit_id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY work_date ASC LIMIT 100",
+            "SELECT id, work_date, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY work_date ASC LIMIT 100",
             &[&name, &year, &month, &scope],
         )
         .await
@@ -4742,23 +4380,8 @@ pub async fn statisticshow_unit_day_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticDayRow::from_row(row))
+                .expect("StatisticDayRow 必须可序列化")
         })
         .collect();
 
@@ -4901,28 +4524,8 @@ pub async fn statisticshow_unit_topUnit_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticMonthRow::from_row(row))
+                .expect("StatisticMonthRow 必须可序列化")
         })
         .collect();
 
@@ -4957,28 +4560,8 @@ pub async fn statisticshow_unit_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticMonthRow::from_row(row))
+                .expect("StatisticMonthRow 必须可序列化")
         })
         .collect();
 
