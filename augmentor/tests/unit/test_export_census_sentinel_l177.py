@@ -160,8 +160,10 @@ def test_scanned_corpus_scale():
     # 产品面 133 一格未动 —— 本轮改的是既有产品文件的内容，没新增产品文件）。
     # C19 重量：产品面 +1（api/token_ledger.py）、测试面 +3（test_c19_semantic_mode /
     # test_c19_token_ledger / test_c19_translate_token_receipt）⇒ (134, 479) → (135, 482)。
-    assert (n_products, n_tests) == (135, 482), \
-        f"语料规模现量 (135, 482)，实得 {(n_products, n_tests)}（C19 新增 1 只产品文件 + 3 支守卫）"
+    # **A356 候选② 补记**：482 → **483**（新增 `tests/unit/test_read_retry_transient_window.py`
+    # ⇒ 测试面 +1；产品面 135 一格未动 —— 本轮改的是 api/deps.py 的**内容**，没新增产品文件）。
+    assert (n_products, n_tests) == (135, 483), \
+        f"语料规模现量 (135, 483)，实得 {(n_products, n_tests)}（A356 候选② 新增 1 支守卫）"
 
 
 def test_every_all_symbol_has_a_consumer():

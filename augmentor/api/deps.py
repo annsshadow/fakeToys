@@ -995,6 +995,16 @@ def _reject_nonfinite(_literal: str):
 # 错误体是中文固定文案，原文只进服务端日志、不进响应体也不落部署路径。
 # 循环刻意住在这个 helper 里而不是 `read_items` 体内：l298 的结构臂钉的是「读侧
 # 有没有重试循环」，把它抽出来既不放松那把尺子，也让判据只有一份。
+#
+# 候选② 先补记：同一替换窗口里读者还会撞上另外两形 —— ① 目录项正在换名 ⇒ `open()`
+# 抛 `FileNotFoundError`；② 已打开但内容尚未落定 ⇒ 读到空文本。两形与 PermissionError
+# 同窗口、同退避，但**耗尽后的归宿不同**：文件真不存在就原样抛 `FileNotFoundError`
+# （路由层照旧折 404），空内容就原样抛标准 `JSONDecodeError`（`read_items` 照旧折
+# 400）—— 只有 PermissionError 回 503。**非空的坏 JSON 绝不重试**：损坏是确定性
+# 错误，重试只会把它藏起来。每形重试各记一次数，事后能判断窗口是否真的发生过。
+_READ_RETRY_COUNTS = {"permission": 0, "missing": 0, "empty": 0}
+
+
 def _read_json_with_retry(file_path, *, attempts: int = 3, delay: float = 0.01):
     import time
 
@@ -1002,13 +1012,36 @@ def _read_json_with_retry(file_path, *, attempts: int = 3, delay: float = 0.01):
     for i in range(attempts):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
-                return json.load(f, parse_constant=_reject_nonfinite)
+                text = f.read()
         except PermissionError as exc:
             last = exc
+            _READ_RETRY_COUNTS["permission"] += 1
             logger.warning("读数据集撞上瞬时 PermissionError，第 %s/%s 次重试: %s",
                            i + 1, attempts, exc)
             if i + 1 < attempts:
                 time.sleep(delay)
+            continue
+        except FileNotFoundError as exc:
+            last = exc
+            _READ_RETRY_COUNTS["missing"] += 1
+            logger.warning("读数据集撞上瞬时 FileNotFoundError（写侧正在替换？），"
+                           "第 %s/%s 次重试: %s", i + 1, attempts, exc)
+            if i + 1 < attempts:
+                time.sleep(delay)
+            continue
+        try:
+            return json.loads(text, parse_constant=_reject_nonfinite)
+        except json.JSONDecodeError as exc:
+            if text.strip():
+                raise
+            last = exc
+            _READ_RETRY_COUNTS["empty"] += 1
+            logger.warning("读数据集读到空内容（写侧正在替换？），第 %s/%s 次重试",
+                           i + 1, attempts)
+            if i + 1 < attempts:
+                time.sleep(delay)
+    if not isinstance(last, PermissionError):
+        raise last
     logger.exception("读数据集重试耗尽，按 503 回执", exc_info=last)
     raise HTTPException(status_code=503, detail="数据集正被写入，请稍后重试") from last
 
