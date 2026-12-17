@@ -22,8 +22,8 @@ pub mod routes;
 
 use dto::{
     AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow, SelfHolidayRow,
-    SettingRow, StatisticDayRow, StatisticMonthRow, StatisticalCycleRow, UnitDayRow,
-    WorkdayConfigRow,
+    SettingRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow, StatisticalCycleRow,
+    UnitDayRow, WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -3792,7 +3792,7 @@ pub async fn statisticshow_persons_unit_subnested_name_year_month(
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            "SELECT id, person_id, unit_id, year, month FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
             &[&name, &year, &month, &scope],
         )
         .await
@@ -3801,23 +3801,8 @@ pub async fn statisticshow_persons_unit_subnested_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowUnitRow::from_row(row))
+                .expect("StatisticShowUnitRow 必须可序列化")
         })
         .collect();
 
@@ -3843,7 +3828,7 @@ pub async fn statisticshow_persons_unit_name_year_month(
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            "SELECT id, person_id, unit_id, year, month FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
             &[&name, &year, &month, &scope],
         )
         .await
@@ -3852,23 +3837,8 @@ pub async fn statisticshow_persons_unit_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowUnitRow::from_row(row))
+                .expect("StatisticShowUnitRow 必须可序列化")
         })
         .collect();
 
@@ -4089,7 +4059,7 @@ pub async fn statisticshow_unit_subnested_name_year_month(
 
     let rows = client
         .query(
-            "SELECT id, person_id, unit_id, year, month, status FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
+            "SELECT id, person_id, unit_id, year, month FROM x_attendance_statisticshow WHERE unit_id = $1 AND year = $2 AND month = $3 AND ($4::text IS NULL OR person_id = $4::text) ORDER BY person_id ASC",
             &[&name, &year, &month, &scope],
         )
         .await
@@ -4098,23 +4068,8 @@ pub async fn statisticshow_unit_subnested_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowUnitRow::from_row(row))
+                .expect("StatisticShowUnitRow 必须可序列化")
         })
         .collect();
 
