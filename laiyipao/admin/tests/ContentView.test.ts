@@ -1511,3 +1511,46 @@ describe('ContentView 启停/撤回后分页回落（筛选结果变小时）', 
     wrapper.unmount()
   })
 })
+
+describe('ContentView 编辑中删除目标（脏状态）', () => {
+  const annRow: Row = {
+    id: 7,
+    title: '待删公告',
+    body: '正文',
+    published: false,
+    published_at: null,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+
+  it('删除正在编辑的公告后退出编辑态：后续提交不得更新已删除的 id', async () => {
+    box.confirm.mockResolvedValueOnce(undefined)
+    deleteAnnouncement.mockResolvedValueOnce({ id: 7 })
+    const wrapper = await mountContent({ announcements: [annRow] })
+    // 删除后服务端不再返回这条
+    fetchAnnouncements.mockResolvedValue({ items: [], total: 0 })
+    const vm = wrapper.vm as unknown as {
+      startEditAnn: (a: Row) => void
+      onDeleteAnn: (a: Row) => Promise<void>
+      editingAnnId: number | null
+      annForm: { title: string; body: string; published: boolean }
+      submitAnnouncement: () => Promise<void>
+    }
+    vm.startEditAnn(annRow)
+    expect(vm.editingAnnId).toBe(7)
+
+    await vm.onDeleteAnn(annRow)
+    await flushPromises()
+
+    expect(vm.editingAnnId, '删除正在编辑的公告后必须退出编辑态').toBeNull()
+    expect(vm.annForm, '编辑表单必须清空，不能留着已删除的公告').toEqual({
+      title: '',
+      body: '',
+      published: false,
+    })
+
+    updateAnnouncement.mockClear()
+    await vm.submitAnnouncement()
+    expect(updateAnnouncement, '不得再对已删除的公告发出更新请求').not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})

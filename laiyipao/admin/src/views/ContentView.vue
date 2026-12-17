@@ -489,6 +489,9 @@ async function onDeleteAnn(a: AdminAnnouncementView) {
   try {
     await deleteAnnouncement(a.id)
     ElMessage.success('公告已删除')
+    // 删的正是正在编辑的这条：必须退出编辑态并清空表单，
+    // 否则「更新」按钮还留着，再点就是对已删除 id 发更新（404）。
+    if (editingAnnId.value === a.id) cancelEditAnn()
     // 删除的是当前页最后一条且不在第一页：先回退一页，避免重拉后停在已不存在的空页
     if (announcements.value.length === 1 && annPage.value > 1) annPage.value -= 1
     await loadAll()
