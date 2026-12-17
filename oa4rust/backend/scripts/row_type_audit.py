@@ -17,8 +17,10 @@
   * 从每个 `row.get::<_, T>("col")`（含 `Option<T>`）与带类型标注的
     `let x: T = row.get("col")` 提取读取目标类型与可空性；
   * 把每个读取关联到其最近的字面量 SELECT 的投影表达式与 FROM 表；
-   * 派生两类候选（failing candidates）：
-       [A] 可空列（无 NOT NULL / PK / DEFAULT）读成非 Option<T>
+    * 派生两类候选（failing candidates）：
+       [A] 可空列（无 NOT NULL / PK）读成非 Option<T>。DEFAULT 不豁免：
+           DEFAULT 只作用于省略该列的 INSERT，显式写 NULL 仍可落库
+           （历史缺陷 x_cms_commend.create_time 就是 DEFAULT 列上的 NULL 行）。
        [T] DDL 类型族与 Rust 目标类型族不兼容，且投影未做 `::text` 转换
            （聚合 COALESCE/COUNT 等隐式非空，`::text`/CAST/to_char 视为已转换）
    * 测试代码排除（成体系假阳性）：测试夹具里的 `row.get` 是「刚写入已知
@@ -391,13 +393,14 @@ def scan_source(source: Path, tables: dict) -> list[dict]:
             ci = tables.get(tbl.lower(), {}).get(source_col.lower())
             if not ci:
                 continue
-            ddl_ty, not_null, has_default = ci
+            ddl_ty, not_null, _has_default = ci
             df = ddl_family(ddl_ty)
             rf = RUST_FAMILY.get(ty.lower())
             line = txt.count("\n", 0, pos) + 1
             rel = str(path)
             cls = None
-            if not is_opt and not not_null and not has_default:
+            # DEFAULT 不再豁免：它只覆盖「INSERT 省略该列」，显式 NULL 仍可写入。
+            if not is_opt and not not_null:
                 cls = "A"
             elif df and rf and df != rf and not CAST_TEXT_RE.search(expr):
                 cls = "T"
@@ -486,6 +489,15 @@ pub async fn timestamp_as_string() {
         &[]).await?;
     for row in &rows {
         let _: Option<String> = row.get::<_, Option<String>>("mins");
+    }
+}
+// DEFAULT 不是非空保证：显式 NULL 仍可落库
+pub async fn default_column_as_string() {
+    let rows = client.query(
+        "SELECT id, status FROM x_process_definition",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, String>("status");
     }
 }
 """
@@ -590,6 +602,12 @@ pub async fn fixture() {
             (
                 not any(k.startswith("T|") and "|mins|" in k for k in post_keys),
                 "带 ::text 语义修复后 mins 不应命中 [T]",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("A|") and "|status|" in k for k in pre_keys),
+                "DEFAULT 列（x_process_definition.status）非 Option 读必须命中 [A]",
             )
         )
         checks.append(

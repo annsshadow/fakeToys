@@ -2402,7 +2402,9 @@ pub async fn file_copy_attachment_attachmentId_referencetype_referenceType_refer
     let ext: String = row
         .get::<_, Option<String>>("extension")
         .unwrap_or_default();
-    let length: i64 = row.get("length");
+    // length 可空 BIGINT（DEFAULT 0 不挡显式 NULL）：非 Option 解码遇 NULL 会
+    // panic，NULL 按 0 处理，与同表其它读取点口径一致。
+    let length: i64 = row.get::<_, Option<i64>>("length").unwrap_or(0);
     let mime: String = row
         .get::<_, Option<String>>("mime_type")
         .unwrap_or_default();
