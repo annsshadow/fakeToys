@@ -93,7 +93,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'models/base.py:284-292', '1. **必须覆盖所有影响输出的输入**——provider / model / 采样参数 / prompt。'),
     ('OPTIMIZATION_LOOP.md', 'models/base.py:309', '`temperature: 1.0` 是**同一份配置**（`models.<名字>.temperature` 的界'),
     ('OPTIMIZATION_LOOP.md', 'ollama.py:71', '"options": {'),
-    ('OPTIMIZATION_LOOP.md', 'openai_model.py:73', '"model": self.config.model,'),
+    ('OPTIMIZATION_LOOP.md', 'openai_model.py:82', '"model": self.config.model,'),
     ('OPTIMIZATION_LOOP.md', 'ops.py:134', 'verdict_exit(not issues)'),
     ('OPTIMIZATION_LOOP.md', 'ops.py:31', 'verdict_exit(report.all_required_present, enforce=args.gate)'),
     ('OPTIMIZATION_LOOP.md', 'parser.py:275-281', 'compare_parser.add_argument("--key-fields", type=str, nargs="+", defau'),

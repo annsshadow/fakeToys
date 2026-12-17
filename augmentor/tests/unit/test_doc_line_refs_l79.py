@@ -592,6 +592,12 @@ MEASURED = {
              # 余 −1 是 A64 那串裸坐标合并）、`ambiguous_line` 63 → **59**（−4，
              # 裸坐标同理退出）、`bare` 145 → **134**（−11）、`ambiguous_file` 与
              # `scratch_missing` 一格未动（存量）。
+             # 2026-12-17 位移处置（130 **不变**）：OpenAI base_url 支持（7862a08ce）在
+             # `models/openai_model.py` 的 `__init__` 里插了 base_url 相关行，账本里
+             # `openai_model.py:73` 的被引行从 `"model": self.config.model,` 换成了
+             # `def _build_request(...)`（该行不再是漂移档），同一处引用按现量改钉
+             # `:82`（payload 首键所在行）⇒ 档位成员换了人、**格数一格未变**。
+             # 这是「换点」而非「降锚」：判据本身一字未动，只把坐标跟到真代码行。
              "file_tokens": 1685, "code_but_no_name_match": 130},
     #: L156 面位移（290 → 285）：streaming.py 插 `StreamConfig.__post_init__` 后，账本 5 条
     #: streaming.py 历史行引用（A145 行 2 条、A147 行 3 条）被引行换位、退出本档，按

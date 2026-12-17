@@ -162,8 +162,13 @@ def test_scanned_corpus_scale():
     # test_c19_token_ledger / test_c19_translate_token_receipt）⇒ (134, 479) → (135, 482)。
     # **A356 候选② 补记**：482 → **483**（新增 `tests/unit/test_read_retry_transient_window.py`
     # ⇒ 测试面 +1；产品面 135 一格未动 —— 本轮改的是 api/deps.py 的**内容**，没新增产品文件）。
-    assert (n_products, n_tests) == (135, 483), \
-        f"语料规模现量 (135, 483)，实得 {(n_products, n_tests)}（A356 候选② 新增 1 支守卫）"
+    # **OpenAI base_url 与备份索引新鲜度**：483 → **485**（新增
+    # `tests/unit/test_openai_base_url.py` 与 `tests/unit/test_backup_index_freshness_l181.py`
+    # ⇒ 测试面 +2；产品面 135 一格未动 —— 本轮改的是 models/openai_model.py 与
+    # web 备份页的**内容**，没新增产品文件。两支新文件都没有 parametrize，
+    # 不改下面按 parametrize 展开的量面）。
+    assert (n_products, n_tests) == (135, 485), \
+        f"语料规模现量 (135, 485)，实得 {(n_products, n_tests)}（OpenAI base_url + 备份索引新鲜度 +2）"
 
 
 def test_every_all_symbol_has_a_consumer():
