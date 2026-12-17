@@ -166,6 +166,54 @@ func TestMismatchRateSeparatesSampleFromZeroMismatch(t *testing.T) {
 	}
 }
 
+// TestMismatchRateExcludesSkillsOnlyScope 守住「熔断只看引擎侧样本」。
+//
+// S 段（replay_skills）的不符是作弊证据，不是引擎漂移信号；而且熔断只对引擎生效。
+// 把 S 段样本算进引擎的不符率，等于让刷伪造 replay_skills 的攻击
+// （或一次真实的作弊高峰）把整局引擎的 enforce 熔断掉。
+func TestMismatchRateExcludesSkillsOnlyScope(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	uid := recomputeProbeUser(t, ts, "ratescope")
+	since := time.Now().Add(-time.Hour)
+
+	beforeMismatch, beforeTotal, err := ts.Service.recomputeMismatchRate(ctx, since)
+	if err != nil {
+		t.Fatalf("recomputeMismatchRate: %v", err)
+	}
+
+	// S 段的不符行：不进引擎侧统计。
+	ts.Service.RecordRecompute(ctx, RecomputeRecord{
+		BattleID: 0, UserID: uid, LevelID: 4,
+		MismatchedFields: []string{"replay_skills"},
+		Mode:             RecomputeEnforce, Rejected: true,
+		EngineVersion: RecomputeEngineVersionSkillsOnly,
+	})
+	m1, t1, err := ts.Service.recomputeMismatchRate(ctx, since)
+	if err != nil {
+		t.Fatalf("recomputeMismatchRate: %v", err)
+	}
+	if t1 != beforeTotal || m1 != beforeMismatch {
+		t.Fatalf("S 段行不应计入引擎侧不符率：total %d→%d，mismatch %d→%d",
+			beforeTotal, t1, beforeMismatch, m1)
+	}
+
+	// 引擎侧行仍然计入。
+	ts.Service.RecordRecompute(ctx, RecomputeRecord{
+		BattleID: 0, UserID: uid, LevelID: 4,
+		MismatchedFields: []string{"score"},
+		Mode:             RecomputeEnforce,
+		EngineVersion:    RecomputeEngineVersionWholeBattle,
+	})
+	m2, t2, err := ts.Service.recomputeMismatchRate(ctx, since)
+	if err != nil {
+		t.Fatalf("recomputeMismatchRate: %v", err)
+	}
+	if t2 != t1+1 || m2 != m1+1 {
+		t.Fatalf("引擎侧不符行必须计入：total %d→%d，mismatch %d→%d", t1, t2, m1, m2)
+	}
+}
+
 // TestAdminListRecomputesFilters 守住后台读侧的筛选与分页。
 //
 // 为什么在这条上花力气：这张表是 R1 的**唯一**观测面，

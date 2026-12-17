@@ -611,11 +611,19 @@ func (s *Service) RecordRecompute(ctx context.Context, r RecomputeRecord) {
 // 形状是 (mismatch, total) 而不是「一个比率」——
 // 分母为 0 时「比率」只能返回 0，那会让「样本不足」与「零不符」不可区分，
 // 而熔断判定必须能区分这两者（见 evaluateBreaker 的注释）。
+//
+// ⚠️ 只统计**引擎侧**样本（t136）：S 段（replay_skills）的不符是作弊证据，
+// 不是引擎漂移信号，而熔断只对引擎生效（见 RecomputeScope 的注释）。
+// 不过滤的话，「S 段不符」也会把引擎 enforce 熔断掉 —— 一个刷伪造
+// replay_skills 的攻击者可以借此关掉整局引擎的拒发（或一次真实的
+// 作弊高峰把防护降级），与「熔断只对引擎生效」正好相反。
 func (s *Service) recomputeMismatchRate(ctx context.Context, since time.Time) (int, int, error) {
 	var mismatch, total int
 	err := s.pool.QueryRow(ctx, `
 		SELECT COUNT(*) FILTER (WHERE mismatched_fields <> '{}'), COUNT(*)
-		FROM settle_recomputes WHERE created_at >= $1`, since).
+		FROM settle_recomputes
+		WHERE created_at >= $1 AND engine_version <> $2`,
+		since, RecomputeEngineVersionSkillsOnly).
 		Scan(&mismatch, &total)
 	if err != nil {
 		return 0, 0, fmt.Errorf("recompute mismatch rate: %w", err)
