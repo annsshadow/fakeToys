@@ -16,6 +16,7 @@
   ],
   "files": [
     "dto/application_info_row.rs",
+    "dto/commend_row.rs",
     "dto/contract.rs",
     "dto/file_info_basic_row.rs",
     "dto/file_info_row.rs",
