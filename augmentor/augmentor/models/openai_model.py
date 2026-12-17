@@ -17,7 +17,10 @@ logger = logging.getLogger(__name__)
 class OpenAIBackend(ModelBackend):
     """OpenAI 模型后端 - 优化版"""
     
-    API_URL = "https://api.openai.com/v1/chat/completions"
+    # 官方默认端点。DEFAULT_BASE_URL 是「从哪个前缀拼路径」的唯一权威；
+    # API_URL 保留为兼容既有引用（测试与调用方），值与默认 self.api_url 相同。
+    DEFAULT_BASE_URL = "https://api.openai.com/v1"
+    API_URL = f"{DEFAULT_BASE_URL}/chat/completions"
     
     def __init__(self,
                  config: ModelConfig,
@@ -32,7 +35,8 @@ class OpenAIBackend(ModelBackend):
         """初始化 OpenAI 后端
 
         Args:
-            config: 模型配置，必须包含 api_key
+            config: 模型配置，必须包含 api_key；base_url 可选，指向 OpenAI 兼容端点
+                    （本地 LM Studio 等填 http://127.0.0.1:1234/v1），未配置走官方地址
             response_cache_dir: 磁盘响应缓存目录，None 即不启用（见基类说明）
             response_cache_ttl: 磁盘缓存生存时间（秒）
             response_cache_max_bytes: 磁盘缓存容量上限（字节）
@@ -55,6 +59,11 @@ class OpenAIBackend(ModelBackend):
         )
         if not config.api_key:
             raise ModelNotConfiguredError("OpenAI 后端需要 api_key")
+        # base_url 可指向任意 OpenAI 兼容端点（本地 LM Studio / vLLM 等）。
+        # 与 Claude/Gemini/Ollama 同口径：未配置走官方默认，统一去尾斜杠再拼路径。
+        # 本地服务同样要求填 api_key（填任意占位串即可），不放宽 fail-loud 契约。
+        base_url = (config.base_url or self.DEFAULT_BASE_URL).rstrip('/')
+        self.api_url = f"{base_url}/chat/completions"
         # 异步客户端与它所属的事件循环。**必须记 loop**：httpx 的 AsyncClient
         # 绑定创建它的循环，跨循环复用会抛「Event loop is closed」或静默挂死
         # （测试里 `asyncio.run` 多次就是这个形状）。
@@ -99,7 +108,7 @@ class OpenAIBackend(ModelBackend):
         headers, payload = self._build_request(prompt)
 
         session = self._get_session()
-        response = session.post(self.API_URL, json=payload, headers=headers,
+        response = session.post(self.api_url, json=payload, headers=headers,
                                 timeout=self._request_timeout)
         response.raise_for_status()
 
@@ -129,7 +138,7 @@ class OpenAIBackend(ModelBackend):
 
         headers, payload = self._build_request(prompt)
         client = await self._async_client_for(httpx)
-        response = await client.post(self.API_URL, json=payload, headers=headers)
+        response = await client.post(self.api_url, json=payload, headers=headers)
         response.raise_for_status()
         return self._parse_response(response.json())
 
