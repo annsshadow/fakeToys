@@ -53,8 +53,16 @@ jobs:
             matched:
               - 'llm-lab/**'
               - 'augmentor/web/**'
-              - 'scripts/check-warnings.mjs'
-              - 'scripts/tests/docs-integrity.test.mjs'
+              # T236：四个 oa4rust 生成物/交叉验证门禁的输入全在这棵树下（脚本在
+              # oa4rust/backend/scripts/，产物在 oa4rust/backend/crates/）。不列它
+              # 的话，只改生成器/产物的 PR 命中不了本过滤器 ⇒ warnings-gate 被 skip，
+              # 新接的门禁在最该生效的那类 PR 上静默不跑。
+              - 'oa4rust/backend/**'
+              # T237：本 job 现在直接跑 scripts/ 下的门禁与它们自己的测试
+              # （check-warnings 的 script-paths 项、--only 参数回归、
+              # ci-workflow-gate 的结构契约自测）。任何 scripts/ 改动都可能
+              # 让它们失效，所以整棵子树都算输入，不再逐文件列举。
+              - 'scripts/**'
               - '.github/workflows/warnings-gate.yml'
 
   warnings-gate:
@@ -79,8 +87,21 @@ jobs:
           # 当天最新的 3.15，新解释器的 DeprecationWarning 会误触本门禁。
           python-version: "3.12"
 
-      - name: Install llm-lab test deps (numpy + pytest)
-        run: python -m pip install --quiet -r llm-lab/requirements.txt
+      # T236：oa4rust 生成物门禁里的 generated-tests / openapi-paths 两个生成器
+      # 会调 rustfmt 格式化产物（`rustup which rustfmt` / `shutil.which("rustfmt")`，
+      # 见 generate_handler_tests.py 与 gen_openapi_paths.py）。没有 rustfmt 时
+      # 它们只打一行 WARN 并跳过格式化 ⇒ 与已提交产物不一致、门禁误红。
+      # 版本与 oa4rust/backend/rust-toolchain.toml 的 channel 一致；其余两项（generated-artifacts、
+      # r7-readonly-cross-check）只用到 Python 标准库与 git（checkout 已提供）。
+      - name: Install Rust toolchain (rustfmt for generated artifact checks)
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: 1.100.1
+          components: rustfmt
+
+      # T237：ci-workflow-gate.py 需要 PyYAML（它解析 .github/workflows/*.yml）。
+      - name: Install llm-lab test deps (numpy + pytest) and PyYAML
+        run: python -m pip install --quiet -r llm-lab/requirements.txt pyyaml
 
       # augmentor/web 的 build+lint 需要依赖；npm ci 走 lockfile，可缓存
       - name: Install augmentor/web dependencies
@@ -91,8 +112,36 @@ jobs:
       # 第 86 轮：docs-integrity 项（文档里写的路径必须真实存在，秒级）同样纳入。
       # ⚠️ 新增检查项必须**同时**加进 scripts/check-warnings.mjs 的 CHECKS 和这里的
       # --only 列表；只加 CHECKS 不改这里 = CI 静默不跑（本地能跑，CI 永远绿）。
+      # T237：script-paths 守卫「CHECKS 引用的本地脚本必须存在且被 git 跟踪」，
+      # 它此前从未进 CI（有脚本、无调用点）；admin-config-drift 仍不接线，见
+      # docs/work/cross 的门禁矩阵（当前本地即红，修复属 laiyipao/admin）。
       - name: Cross-subproject warning gates
-        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity
+        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity,script-paths
+
+      # T236：oa4rust 生成物/交叉验证四项（此前只在 CHECKS 里、CI 从未跑过）单独
+      # 成 step 并设 timeout：与上面的 clippy/Vite 长尾混在一个 step 时，step 级
+      # 超时会先误杀 clippy（rust-lints 自己的 CHECKS timeout 是 30 分钟）。
+      # 耗时依据（2026-12-18 本机四项并发）：总墙钟 12.1 s，其中 generated-tests
+      # 12.0 s、generated-artifacts 6.1 s、r7-readonly-cross-check 4.6 s、
+      # openapi-paths 4.4 s。CI 慢机按 10 倍算仍 ≈ 2 min ⇒ 5 分钟（>20 倍余量）。
+      # 依赖：generated-tests / openapi-paths 要 rustfmt（上一 step 安装）与 Python
+      # （setup-python 3.12）；generated-artifacts / r7-readonly-cross-check 只用
+      # Python 标准库与 git（checkout 已提供）。
+      - name: oa4rust generated-artifact gates
+        timeout-minutes: 5
+        run: node scripts/check-warnings.mjs --only generated-tests,openapi-paths,generated-artifacts,r7-readonly-cross-check
+
+      # T237：--only 是「全部检查项」的白名单机制，它自己的参数回归此前没有任何
+      # CI 在跑（scripts/tests/check-warnings-only.test.mjs 是孤儿测试）。
+      - name: check-warnings --only argument handling
+        run: node --test scripts/tests/check-warnings-only.test.mjs
+
+      # T237：全量 workflow 结构契约 + 注入式自测（每个 workflow 的 gate body
+      # 用注入的 needs 结果真执行一遍，证明 paths 命中时 skipped 会让 gate 红）。
+      # 此前它只被 scripts/tests/supplychain-contract.test.mjs 引用，而那个测试
+      # 本身从未进 CI ⇒ 11 个 workflow 的结构契约在 CI 上完全没有被执行过。
+      - name: Workflow gate structural contract (all workflows)
+        run: python scripts/ci-workflow-gate.py --self-test
 
       # 注入式自测：证明上面那个门禁**确实会红**。只跑绿的门禁等于没门禁。
       - name: docs-integrity gate must actually fail on a dead path

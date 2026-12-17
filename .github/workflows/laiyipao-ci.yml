@@ -310,6 +310,13 @@ jobs:
       # 一直没人发现。
       - name: Type-check the test sources too
         run: pnpm type-check:test
+      # 生成物门禁（T237）：音效 wav 由 scripts/gen-sfx.mjs 生成，--check 逐字节对拍。
+      # 此前它只有本地脚本入口（sfx:check），没有任何 CI 调用点 ⇒ 生成物漂移
+      # （改了生成器没重生成、或有人手改了 wav）会静默上线。a11y:check 不在这里
+      # 重复接：styles/c12A11yGate.e2e.test.ts 已经真的子进程执行门禁（含负向注入），
+      # 由下面的 pnpm test 覆盖。
+      - name: Generated SFX assets must match the generator
+        run: pnpm sfx:check
       - name: Run Vitest tests
         run: pnpm test
       # 覆盖率门禁（2026-10-27）：阈值写在 vitest.config.ts（ratchet，只许升）。
