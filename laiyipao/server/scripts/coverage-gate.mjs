@@ -15,7 +15,8 @@
 // 三条反漂移守卫（见 checkScope）就是为了让口径本身也受门禁约束：
 //
 //   - 零覆盖包必须显式进清单 —— 否则「新加一个没有测试的 cmd/」会静默拉低分母；
-//   - 清单里的包一旦有覆盖必须移除 —— 否则清单会永久陈旧、排除面越缩越大；
+//   - 清单里的包一旦有覆盖必须移除（或在行上登记一个覆盖上限，
+//     见 parseScope）—— 否则清单会永久陈旧、排除面越缩越大；
 //   - 清单里的包必须仍然存在 —— 否则改名/删除后清单指向空气，排除形同虚设。
 //
 // 这三条都是「安静地失效」的形状，所以本文件配套 coverage-gate.test.mjs
@@ -34,8 +35,13 @@ const MODULE_PREFIX = "github.com/laiyipao/server";
 /**
  * 解析排除清单。
  *
- * 每行格式：`<包目录>  # <理由>`；`#` 之后是理由，整行以 `#` 开头是注释。
+ * 每行格式：`<包目录> [覆盖上限%]  # <理由>`；`#` 之后是理由，整行以 `#` 开头是注释。
  * 理由为空视为错误 —— 「为了到线」不是可以静默剔除的理由。
+ *
+ * 可选的覆盖上限只用于「整个包属于不可测场景，但其中一小块真实逻辑已被
+ * 单测覆盖」的情况（当前只有 cmd/smoke_restore）。它把「豁免 + 已部分覆盖」
+ * 表达成**登记过的事实**而不是二选一：没有上限 → 有覆盖即红（旧口径，
+ * 不许无条件放宽）；超过上限 → 红（豁免不得永久陈旧）。
  */
 export function parseScope(text) {
   const entries = [];
@@ -47,12 +53,34 @@ export function parseScope(text) {
     if (!line || line.startsWith("#")) return;
 
     const hash = line.indexOf("#");
-    const pkg = normalizePkg(hash === -1 ? line : line.slice(0, hash));
+    const head = hash === -1 ? line : line.slice(0, hash);
     const reason = hash === -1 ? "" : line.slice(hash + 1).trim();
+    const fields = head.trim().split(/\s+/).filter(Boolean);
+    const pkg = normalizePkg(fields[0] || "");
 
     if (!pkg) {
       errors.push(`coverage-scope.list 第 ${i + 1} 行：缺少包路径`);
       return;
+    }
+    if (fields.length > 2) {
+      errors.push(
+        `coverage-scope.list 第 ${i + 1} 行（${pkg}）：最多两个字段（<包目录> [覆盖上限%]），` +
+          `实际 ${fields.length} 个 — 缺少理由或写错了格式`,
+      );
+      return;
+    }
+    let maxPct;
+    if (fields.length === 2) {
+      maxPct = Number(fields[1]);
+      // 只接受十进制写法：Number("0x10") / Number("5e1") 都能过数值检查，
+      // 但那不是人写进清单的东西，静默解释成 16 / 50 会让人看不懂门禁的判定。
+      if (!/^\d+(\.\d+)?$/.test(fields[1]) || !Number.isFinite(maxPct) || maxPct <= 0 || maxPct > 100) {
+        errors.push(
+          `coverage-scope.list 第 ${i + 1} 行（${pkg}）：覆盖上限必须是 (0,100] 的数字，` +
+            `实际 ${JSON.stringify(fields[1])}`,
+        );
+        return;
+      }
     }
     if (!reason) {
       errors.push(
@@ -68,7 +96,7 @@ export function parseScope(text) {
       return;
     }
     seen.set(pkg, i + 1);
-    entries.push({ pkg, reason, line: i + 1 });
+    entries.push({ pkg, reason, line: i + 1, maxPct });
   });
 
   return { entries, errors };
@@ -160,11 +188,25 @@ export function evaluate(profileText, scopeText, opts = {}) {
 
     if (excluded.has(pkg)) {
       // 守卫 2：清单陈旧 —— 有人开始测它了，该从清单删掉。
+      //
+      // 例外：行上登记过覆盖上限（maxPct）。那不是放宽守卫，而是把
+      // 「这个包整体不可测、但其中一小块已被真实单测覆盖」写成可审的事实：
+      // 没有上限 → 有覆盖即红；有上限 → 只在**超过上限**时红。
+      // 两种情况下只要判红，都说明豁免需要重新复核。
       if (s.covered > 0) {
-        failures.push(
-          `清单里的 ${pkg} 实际覆盖率 ${p.toFixed(1)}%（${s.covered}/${s.total}）> 0 —— ` +
-            "说明它已经有测试了，请从 coverage-scope.list 删除该行",
-        );
+        const cap = excluded.get(pkg).maxPct;
+        if (cap === undefined) {
+          failures.push(
+            `清单里的 ${pkg} 实际覆盖率 ${p.toFixed(1)}%（${s.covered}/${s.total}）> 0 —— ` +
+              "说明它已经有测试了，请从 coverage-scope.list 删除该行",
+          );
+        } else if (p > cap) {
+          failures.push(
+            `清单里的 ${pkg} 实际覆盖率 ${p.toFixed(1)}%（${s.covered}/${s.total}）` +
+              `超过登记上限 ${cap}% —— 说明被覆盖的部分已经超出「不可测场景里的一小块」，` +
+              "请复核 coverage-scope.list 里那一行（调上限或删除）",
+          );
+        }
       }
       continue;
     }

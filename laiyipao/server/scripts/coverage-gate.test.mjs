@@ -36,6 +36,20 @@ function pl(pkg, file, stmts, count) {
   return `${MOD}/${pkg}/${file}:1.1,2.2 ${stmts} ${count}`;
 }
 
+/**
+ * 造「total 条语句里只有 covered 条被执行」的包。
+ *
+ * profile 的第三个字段是**执行次数**：count>0 的块整块计入已覆盖语句，
+ * 所以「17/480」必须写成「17 条 count=1 + 463 条 count=0」两块，
+ * 不能写成一行 `480 17`（那表示 480 条全部被执行过 17 次）。
+ */
+function plPartial(pkg, file, covered, total) {
+  const lines = [];
+  if (covered > 0) lines.push(pl(pkg, file, covered, 1));
+  if (total - covered > 0) lines.push(pl(pkg, file, total - covered, 0));
+  return lines.join("\n");
+}
+
 function profile(...lines) {
   return "mode: atomic\n" + lines.join("\n") + "\n";
 }
@@ -142,5 +156,73 @@ check("G1 空 profile → 拦下（门禁拿不到数据）", evaluate("mode: at
   );
 }
 
+// ── H 豁免 + 已部分覆盖：显式登记覆盖上限 ─────────────────────────────
+// 背景：cmd/smoke_restore 是恢复库演练工具，t158 给其中「与结算面同源」的
+// levelFor/replayHash 补了真实单测，于是它不再是 0 覆盖（17/480 = 3.5%）。
+// 守卫 2 的口径「有覆盖就必须删行」在这里二选一都错：删行会把 480 条
+// 恢复产物专属语句压进分母，无条件放宽又会让所有陈旧豁免永久合法。
+// 结论是把它表达成**登记过的事实**：行上写一个上限，超过上限才红。
+console.log("=== H 豁免带上限：部分覆盖显式登记 ===");
+check(
+  "H1 清单行带上限 5%，实测 3.54%（17/480）→ 放行（且不计入分母）",
+  evaluate(
+    profile(pl("internal/svc", "svc.go", 20000, 18000), plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore 5  # 恢复库巡检；单测只覆盖 levelFor/replayHash"),
+  ),
+  true,
+);
+check(
+  "H2 同样的部分覆盖但**没登记上限** → 仍必须红（不无条件放宽守卫 2）",
+  evaluate(
+    profile(pl("internal/svc", "svc.go", 20000, 18000), plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore  # 恢复库巡检"),
+  ),
+  false,
+);
+check(
+  "H3 实测超过登记上限（50% > 5%）→ 红（豁免不得永久陈旧）",
+  evaluate(
+    profile(pl("internal/svc", "svc.go", 20000, 18000), plPartial("cmd/smoke_restore", "main.go", 240, 480)),
+    scope("cmd/smoke_restore 5  # 恢复库巡检"),
+  ),
+  false,
+);
+check(
+  "H4 上限不是数字 → 红（格式错误，不静默当成包名）",
+  evaluate(
+    profile(plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore abc  # 恢复库巡检"),
+  ),
+  false,
+);
+check(
+  "H5 上限越界（101）→ 红",
+  evaluate(
+    profile(plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore 101  # 恢复库巡检"),
+  ),
+  false,
+);
+check(
+  "H5b 上限写成十六进制（0x10）→ 红（只接受十进制，不静默解释成 16）",
+  evaluate(
+    profile(plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore 0x10  # 恢复库巡检"),
+  ),
+  false,
+);
+{
+  const res = evaluate(
+    profile(plPartial("cmd/smoke_restore", "main.go", 17, 480)),
+    scope("cmd/smoke_restore 5  # 恢复库巡检"),
+  );
+  checkCond(
+    "H6 上限被解析进 entries（maxPct=5）",
+    res.entries[0] && res.entries[0].maxPct === 5,
+    `实际 ${res.entries[0] && res.entries[0].maxPct}`,
+  );
+}
+
 console.log(bad === 0 ? "\n全部用例通过" : `\n${bad} 个用例失败`);
 process.exit(bad === 0 ? 0 : 1);
+
