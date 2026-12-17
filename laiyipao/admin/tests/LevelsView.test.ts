@@ -900,6 +900,45 @@ describe('LevelsView 加载失败不得伪装成空态（t242）', () => {
   })
 })
 
+describe('LevelsView 只读账号的函数级写守卫（t266）', () => {
+  it('模板隐藏之外：直接调用启停/编辑保存/重新生成都不发请求', async () => {
+    box.confirm.mockResolvedValue(undefined)
+    const row = levelFixture({ id: 1, enabled: true })
+    fetchLevels.mockResolvedValue({ items: [row], total: 1 })
+    updateLevel.mockResolvedValue({ level: row })
+    regenerateLevels.mockResolvedValue({ generated: 100 })
+    const wrapper = mount(LevelsView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as unknown as {
+      toggleEnabled: (r: AdminLevelView) => Promise<void>
+      onRegen: () => Promise<void>
+      openEdit: (r: AdminLevelView) => void
+      submitEdit: () => Promise<void>
+    }
+
+    await vm.toggleEnabled(row)
+    vm.openEdit(row)
+    await vm.submitEdit()
+    await vm.onRegen()
+    await flushPromises()
+
+    expect(updateLevel, '只读账号不得启停/保存关卡').not.toHaveBeenCalled()
+    expect(regenerateLevels, '只读账号不得重新生成关卡').not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
 describe('LevelsView 编辑后筛选结果同步', () => {
   it('关键词筛选下改名：保存后按当前筛选重拉，不让旧行留在结果里', async () => {
     const row = levelFixture({ id: 2, name: '旧名字' })

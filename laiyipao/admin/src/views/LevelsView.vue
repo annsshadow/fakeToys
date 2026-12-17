@@ -156,6 +156,9 @@ async function load() {
 }
 
 async function toggleEnabled(row: AdminLevelView) {
+  // t266：写操作必须在函数级 fail-closed（与 t53/t246/t250/t261 同口径）——
+  // 模板 v-if 只是隐藏按钮，不能作为唯一守卫。
+  if (isReadonly.value) return
   const next = !row.enabled
   // 2026-10-21（P5-2）：停用一关会影响**所有玩家**（他们点进去拿不到关卡数据），
   // 此前一次点击直接生效，唯一的反馈是「已停用」三个字。
@@ -246,6 +249,7 @@ function parseStarTargets(text: string): number[] | null {
 }
 
 async function submitEdit() {
+  if (isReadonly.value) return
   if (editSaving.value || !editRow.value) return
   const stars = parseStarTargets(starTargetsText.value)
   if (!stars) {
@@ -295,6 +299,7 @@ async function submitEdit() {
 
 
 async function onRegen() {
+  if (isReadonly.value) return
   try {
     await ElMessageBox.confirm(
       '重新生成会用当前生成器覆盖全部 100 关的波次与难度（自定义的防线血量会保留）。确认？',
