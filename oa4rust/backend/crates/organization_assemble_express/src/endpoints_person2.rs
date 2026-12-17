@@ -121,7 +121,7 @@ async fn login_recent(
     } else {
         LOGIN_RECENT_IDS_SQL
     };
-    // row_to_map 不识别 last_login 列时忽略；id 列恒在首位
+    // last_login 是 TIMESTAMP：row_to_map 按类型跳过不支持的列（不会当 String 读而 panic）。
     let sql = match limit {
         Some(_) => format!("{base} LIMIT $1"),
         None => base.to_string(),

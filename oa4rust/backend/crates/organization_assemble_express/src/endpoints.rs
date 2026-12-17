@@ -16,6 +16,7 @@ use axum::{
     extract::{Extension, Json, Path},
 };
 use deadpool_postgres::Pool;
+use deadpool_postgres::tokio_postgres::types::Type;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
@@ -162,28 +163,63 @@ fn cols_sql(cols: Cols) -> String {
         .join(", ")
 }
 
+/// row_to_map 对一列的取值策略。
+///
+/// `tokio_postgres::Row::get` 是**强类型**的：拿 `Option<String>` 去读 TIMESTAMP /
+/// 整型列会在运行期 panic，而不是返回 Err。历史实现把「非 bool 列」一律当
+/// `Option<String>`，于是 `/person/list/login/recent/object` 的
+/// `MAX(lr.login_time) AS last_login`（TIMESTAMP）一旦有登录记录就会 500。
+/// 这里先按 Postgres 类型分类；未识别的类型跳过（该列不出现在 JSON 里），绝不 panic。
+#[derive(Debug, PartialEq, Eq)]
+enum CellKind {
+    Bool,
+    Int2,
+    Int4,
+    Int8,
+    Text,
+    Unsupported,
+}
+
+fn cell_kind(ty: &Type) -> CellKind {
+    match *ty {
+        Type::BOOL => CellKind::Bool,
+        Type::INT2 => CellKind::Int2,
+        Type::INT4 => CellKind::Int4,
+        Type::INT8 => CellKind::Int8,
+        Type::TEXT | Type::VARCHAR | Type::BPCHAR | Type::NAME | Type::UNKNOWN => CellKind::Text,
+        _ => CellKind::Unsupported,
+    }
+}
+
+/// JSON 键名：历史契约里只有 member_count 输出为驼峰 memberCount，其余列名原样。
+fn json_key(name: &str) -> &str {
+    if name == "member_count" {
+        "memberCount"
+    } else {
+        name
+    }
+}
+
 pub(crate) fn row_to_map(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    use deadpool_postgres::tokio_postgres::types::Type;
     let mut map = serde_json::Map::new();
     for col in row.columns() {
         let name = col.name();
-        if name == "level" {
-            if let Some(v) = row.get::<_, Option<i32>>(name) {
-                map.insert("level".to_string(), Value::Number((v as i64).into()));
-            }
-            continue;
-        }
-        if name == "member_count" {
-            let v: i64 = row.get(name);
-            map.insert("memberCount".to_string(), Value::Number(v.into()));
-            continue;
-        }
-        let val: Option<Value> = match *col.type_() {
-            Type::BOOL => row.get::<_, Option<bool>>(name).map(Value::Bool),
-            _ => row.get::<_, Option<String>>(name).map(Value::String),
+        let val: Option<Value> = match cell_kind(col.type_()) {
+            CellKind::Bool => row.get::<_, Option<bool>>(name).map(Value::Bool),
+            CellKind::Int2 => row
+                .get::<_, Option<i16>>(name)
+                .map(|v| Value::Number((v as i64).into())),
+            CellKind::Int4 => row
+                .get::<_, Option<i32>>(name)
+                .map(|v| Value::Number((v as i64).into())),
+            CellKind::Int8 => row
+                .get::<_, Option<i64>>(name)
+                .map(|v| Value::Number(v.into())),
+            CellKind::Text => row.get::<_, Option<String>>(name).map(Value::String),
+            CellKind::Unsupported => None,
         };
         if let Some(v) = val {
-            map.insert(name.to_string(), v);
+            map.insert(json_key(name).to_string(), v);
         }
     }
     Value::Object(map)
@@ -660,4 +696,40 @@ pub async fn identity_list_unit_sub_nested(
     Json(body): Json<Value>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
     identity_list_with_units(pool, body, true).await
+}
+
+#[cfg(test)]
+mod row_to_map_tests {
+    use super::{CellKind, cell_kind, json_key};
+    use deadpool_postgres::tokio_postgres::types::Type;
+
+    /// 证伪点：旧实现把任何非 bool 列都当 Option<String> 读，TIMESTAMP 列会 panic。
+    /// 分类必须明确「不支持」并由 row_to_map 跳过，而不是当成文本。
+    #[test]
+    fn timestamp_column_is_not_read_as_string() {
+        assert_eq!(cell_kind(&Type::TIMESTAMP), CellKind::Unsupported);
+        assert_eq!(cell_kind(&Type::TIMESTAMPTZ), CellKind::Unsupported);
+    }
+
+    #[test]
+    fn numeric_and_text_columns_have_typed_cells() {
+        assert_eq!(cell_kind(&Type::BOOL), CellKind::Bool);
+        assert_eq!(cell_kind(&Type::INT2), CellKind::Int2);
+        assert_eq!(cell_kind(&Type::INT4), CellKind::Int4);
+        assert_eq!(cell_kind(&Type::INT8), CellKind::Int8);
+        assert_eq!(cell_kind(&Type::TEXT), CellKind::Text);
+        assert_eq!(cell_kind(&Type::VARCHAR), CellKind::Text);
+        assert_eq!(cell_kind(&Type::BPCHAR), CellKind::Text);
+        assert_eq!(cell_kind(&Type::NAME), CellKind::Text);
+        assert_eq!(cell_kind(&Type::UNKNOWN), CellKind::Text);
+    }
+
+    /// member_count → memberCount 是唯一的历史重命名；其余列名必须原样。
+    #[test]
+    fn only_member_count_is_renamed() {
+        assert_eq!(json_key("member_count"), "memberCount");
+        assert_eq!(json_key("id"), "id");
+        assert_eq!(json_key("unit_id"), "unit_id");
+        assert_eq!(json_key("level"), "level");
+    }
 }
