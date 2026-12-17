@@ -24,8 +24,28 @@ import (
 // `acquired / max` 是唯一能提前看出来的信号。
 func renderMetrics(st service.CacheStats, ps service.PoolStats, ss service.SettleStats, ac accessAggSnapshot) string {
 	var b strings.Builder
+	// declared 记录已经写过元数据的指标名。
+	//
+	// Prometheus 文本格式规定：一个指标名只能有一行 `# HELP` 与一行 `# TYPE`，
+	// 解析器遇到第二行直接报错（second HELP line for metric name）。而一次
+	// scrape 是**原子**的：一条格式错误会让这次抓取的全部指标一起丢失，
+	// 不是只丢某一条。旧实现按样本逐行打印元数据，`access_requests_total`
+	// 有 4 身份 × 3 状态段 = 12 份，`access_user_errors` 有 top-N 份。
+	declared := map[string]bool{}
+	meta := func(name, typ, help string) {
+		if declared[name] {
+			return
+		}
+		declared[name] = true
+		fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s %s\n", name, help, name, typ)
+	}
 	emit := func(name, help string, v int64) {
-		fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s counter\n%s %d\n", name, help, name, name, v)
+		meta(name, "counter", help)
+		fmt.Fprintf(&b, "%s %d\n", name, v)
+	}
+	gauge := func(name, help string, v int64) {
+		meta(name, "gauge", help)
+		fmt.Fprintf(&b, "%s %d\n", name, v)
 	}
 	emit("laiyipao_dashboard_cache_hits_total", "看板缓存命中总数", st.DashboardHits)
 	emit("laiyipao_dashboard_cache_misses_total", "看板缓存未命中总数", st.DashboardMisses)
@@ -39,37 +59,32 @@ func renderMetrics(st service.CacheStats, ps service.PoolStats, ss service.Settl
 	for _, seg := range service.SettleSegmentNames {
 		s := ss.Segments[seg]
 		emit("laiyipao_settle_seg_"+seg+"_ms_sum", "结算分段累计毫秒", s.SumMs)
-		emit("laiyipao_settle_seg_"+seg+"_ms_max", "结算分段单次最慢毫秒", s.MaxMs)
+		// 单次最慢会回落，是 gauge 不是 counter（counter 的语义是只增，
+		// 抓取端会把回落当 reset，rate() 全是噪声）。
+		gauge("laiyipao_settle_seg_"+seg+"_ms_max", "结算分段单次最慢毫秒", s.MaxMs)
 	}
 
 	// R85：访问身份 × 状态段计数（认证失败率=bad_token 4xx / 请求总数）；
 	// 错误 top-N（谁在被打/谁在刷）。进程内口径，多实例用 sum() 聚合。
 	// admin#N 是 R86 补的第四态（此前管理端请求全被误标 bad_token）。
+	meta("laiyipao_access_requests_total", "counter", "访问请求计数（身份类 × 状态段）")
 	for _, identity := range []string{"anon", "bad_token", "user", "admin"} {
 		for _, class := range []string{"2xx", "4xx", "5xx"} {
 			fmt.Fprintf(&b,
-				"# HELP laiyipao_access_requests_total 访问请求计数（身份类 × 状态段）\n"+
-					"# TYPE laiyipao_access_requests_total counter\n"+
-					"laiyipao_access_requests_total{identity=%q,status=%q} %d\n",
+				"laiyipao_access_requests_total{identity=%q,status=%q} %d\n",
 				identity, class, ac.Counts[identity][class])
 		}
 	}
+	meta("laiyipao_access_user_errors", "gauge", "单用户 4xx+5xx 计数 top10")
 	for _, e := range ac.TopErr {
-		fmt.Fprintf(&b,
-			"# HELP laiyipao_access_user_errors 单用户 4xx+5xx 计数 top10\n"+
-				"# TYPE laiyipao_access_user_errors gauge\n"+
-				"laiyipao_access_user_errors{user=\"user#%d\"} %d\n",
-			e.UserID, e.Errors)
+		fmt.Fprintf(&b, "laiyipao_access_user_errors{user=\"user#%d\"} %d\n", e.UserID, e.Errors)
 	}
 
-	gauge := func(name, help string, v int32) {
-		fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s gauge\n%s %d\n", name, help, name, name, v)
-	}
-	gauge("laiyipao_db_pool_total_conns", "连接池当前连接总数", ps.TotalConns)
-	gauge("laiyipao_db_pool_idle_conns", "连接池空闲连接数", ps.IdleConns)
-	gauge("laiyipao_db_pool_acquired_conns", "连接池被请求占用的连接数", ps.AcquiredConns)
-	gauge("laiyipao_db_pool_constructing_conns", "连接池正在建立的连接数", ps.ConstructingConns)
-	gauge("laiyipao_db_pool_max_conns", "连接池上限（DB_MAX_CONNS）", ps.MaxConns)
+	gauge("laiyipao_db_pool_total_conns", "连接池当前连接总数", int64(ps.TotalConns))
+	gauge("laiyipao_db_pool_idle_conns", "连接池空闲连接数", int64(ps.IdleConns))
+	gauge("laiyipao_db_pool_acquired_conns", "连接池被请求占用的连接数", int64(ps.AcquiredConns))
+	gauge("laiyipao_db_pool_constructing_conns", "连接池正在建立的连接数", int64(ps.ConstructingConns))
+	gauge("laiyipao_db_pool_max_conns", "连接池上限（DB_MAX_CONNS）", int64(ps.MaxConns))
 	return b.String()
 }
 
