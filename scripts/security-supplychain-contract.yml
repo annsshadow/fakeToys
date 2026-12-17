@@ -1,16 +1,25 @@
 # C25 supply-chain security gate contract. Jobs below are classified for the
 # aggregate gate; every job must appear in exactly one list and gate.needs must
-# match the union. `changes.*` filters are consumed by the gated jobs only.
+# match the union of always_on + gated + optional + pair. `changes.*` filters are
+# consumed by the gated jobs only.
 supplychain-security.yml:
   always_on:
     - changes
-    - secrets-baseline
     - python-lock-consistency
     - sbom
   gated:
-    - gitleaks-baseline
     - npm-audit
     - pip-audit
+  # 互斥对：secrets-baseline 只在 gitleaks 路径没命中时跑，gitleaks-baseline
+  # 只在命中时跑；workflow 的 PAIR_JSON 注释明确说前者不能算 always-on。
+  pair:
+    - secrets-baseline
+    - gitleaks-baseline
+  # paths-filter 的 outputs.matched 按过滤器名索引，gate 用它把 job 映射到过滤器。
+  filter_map:
+    gitleaks-baseline: gitleaks
+    npm-audit: npm
+    pip-audit: pip
   paths:
     gitleaks-baseline:
       - '**/*.py'

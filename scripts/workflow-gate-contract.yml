@@ -15,6 +15,9 @@ docs.yml:
 laiyipao-ci.yml:
   always_on: [changes, dependency-audit]
   gated: [server, admin, miniapp]
+  # gate 的 BACKEND_CHANGED / FRONTEND_CHANGED 各自约束哪些 job（注入负向用例时用）。
+  backend_gated: [server]
+  frontend_gated: [admin, miniapp]
 llm-lab-ci.yml:
   always_on: [changes]
   gated: [numpy-gate, torch-observe]
@@ -22,8 +25,11 @@ oa4rust-ci.yml:
   always_on: [changes, quality, security-regression, openapi-guard, fi002-column-scan, column-nullability-scan, limit-scan, shared-coverage]
   gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke]
 oa4rust-supply-chain.yml:
-  always_on: [changes, floating-rustsec]
+  # floating-rustsec 的 job 条件是 schedule/workflow_dispatch：push/PR 下必然
+  # skipped，workflow 把它作为 OPTIONAL_JSON 传入，不能算 always-on。
+  always_on: [changes]
   gated: [pinned-rustsec]
+  optional: [floating-rustsec]
 oa4rust-web.yml:
   always_on: [changes]
   gated: [frontend-qa]

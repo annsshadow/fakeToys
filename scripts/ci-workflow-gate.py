@@ -7,9 +7,12 @@ Hard requirements:
   1. pull_request has no `paths:` filter (paths-filtered workflows can never be required checks)
   2. every workflow has exactly one aggregate gate with `if: always()`
   3. PR workflows have an in-workflow `changes` job using dorny/paths-filter
-  4. the gate depends on every other job and declares its always_on/gated splits
+  4. the gate depends on every other job and the contract classifies each job as
+     always_on / gated / optional / pair (gate.needs must equal their union)
   5. the workflow's OWN gate Python body, executed with injected needs results,
-     fails when a path-matched gated job is reported skipped ("paths 命中必跑")
+     fails when a path-matched gated job is reported skipped ("paths 命中必跑");
+     the injected argv is built from the gate step's own `python3 - "$A" "$B" ...`
+     variable names (unregistered names fail loud instead of guessing a shape)
 
 The guard extracts the heredoc Python block from each workflow's gate step and
 runs it in-process. The workflow's real gate logic is therefore the single source
@@ -98,6 +101,132 @@ def gate_python_body(step: dict[str, Any], path_name: str) -> str:
     return "\n".join(line[common:] if line.strip() else "" for line in lines)
 
 
+GATE_ARGV_RE = re.compile(r"python3?\s+-\s+((?:\"\$[A-Z0-9_]+\"\s*)+)")
+GATE_ENV_RE = re.compile(r"(?m)^\s*([A-Z][A-Z0-9_]*)='([^']*)'\s*$")
+
+
+def gate_argv_names(step: dict[str, Any], path_name: str) -> list[str]:
+    """gate 步骤 `python3 - "$A" "$B" ...` 的变量名与顺序。
+
+    注入侧必须按 gate 自己声明的 argv 契约传参，而不是按 workflow 名字猜形状：
+    gate 新增一个变量（OPTIONAL_JSON / PAIR_JSON / FILTER_JSON ...）时这里自动
+    跟上；未登记的变量由 arg_value() fail-loud。
+    """
+    text = str(step.get("run") or "")
+    match = GATE_ARGV_RE.search(text)
+    if not match:
+        raise ValueError(f"{path_name}: gate 步骤没有 `python3 - \"$VAR\" ...` 参数")
+    return re.findall(r"\$([A-Z0-9_]+)", match.group(1))
+
+
+def gate_literal_env(step: dict[str, Any]) -> dict[str, Any]:
+    """gate 步骤里 ``NAME='JSON'`` 形式的静态字面量（同名多次赋值取第一次）。
+
+    第一次赋值就是默认事件（push/PR）的分支；``${{ ... }}`` 动态值不参与。
+    用于把 contract 的分类与 workflow 自己的字面量对撞——contract 漂移
+    （例如把 optional 的 job 又列回 always_on）会当场变红。
+    """
+    literals: dict[str, Any] = {}
+    for match in GATE_ENV_RE.finditer(str(step.get("run") or "")):
+        name, raw = match.group(1), match.group(2)
+        if "${{" in raw or name in literals:
+            continue
+        try:
+            literals[name] = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+    return literals
+
+
+def arg_value(name: str, ctx: dict[str, Any]) -> str:
+    """gate argv 变量名 → 注入值。
+
+    按变量名注册（不是按 workflow 名字硬编码形状）。ctx 里的 mode 为
+    "good"（全 success，pair 恰好跑一个）/ "bad"（target=skipped 且其过滤器命中）/
+    "pair"（pair 两个都 skipped）。未登记的变量名必须 fail-loud 并点名。
+    """
+    mode: str = ctx["mode"]
+    target: str = ctx["target"]
+    needs: list[str] = ctx["needs"]
+    gated: list[str] = ctx["gated"]
+    always_on: list[str] = ctx["always_on"]
+    optional: list[str] = ctx["optional"]
+    pair: list[str] = ctx["pair"]
+    filter_map: dict[str, str] = ctx["filter_map"]
+
+    if name == "NEEDS_JSON":
+        results = {job: {"result": "success"} for job in needs}
+        if pair:
+            # 互斥对正常只有一个跑：good/bad 模式先跳过第一个，让 pair 断言成立。
+            results[pair[0]] = {"result": "skipped"}
+        if mode == "bad":
+            results[target] = {"result": "skipped"}
+        elif mode == "pair":
+            for job in pair:
+                results[job] = {"result": "skipped"}
+        elif mode == "optional":
+            # optional job 在 push/PR 下本来就该 skipped；若 contract 误把它算进
+            # always_on，gate 会因此判红，本模式就会失败。
+            for job in optional:
+                results[job] = {"result": "skipped"}
+        return json.dumps(results, ensure_ascii=False)
+    if name == "MATCHED_JSON":
+        # supplychain-security 的 matched 按**过滤器名**索引；其余按 job 名。
+        keys = sorted(set(filter_map.values())) if filter_map else gated
+        matched = {key: mode == "good" for key in keys}
+        if mode == "bad":
+            matched[filter_map.get(target, target)] = True
+        return json.dumps(matched, ensure_ascii=False)
+    if name == "ALWAYS_ON_JSON":
+        return json.dumps(always_on, ensure_ascii=False)
+    if name == "GATED_JSON":
+        return json.dumps(gated, ensure_ascii=False)
+    if name == "OPTIONAL_JSON":
+        return json.dumps(optional, ensure_ascii=False)
+    if name == "PAIR_JSON":
+        return json.dumps(pair, ensure_ascii=False)
+    if name == "FILTER_JSON":
+        return json.dumps(filter_map, ensure_ascii=False)
+    if name == "FILTERS_JSON":
+        # 真实 CI 的 needs.changes.outputs.<filter> 是字符串 "true"/"false"，
+        # gate body 用 `filters.get(name) == "true"` 判定；注入 bool 会永远为假。
+        return json.dumps(
+            {job: ("true" if mode == "bad" and job == target else "false") for job in gated},
+            ensure_ascii=False,
+        )
+    if name == "BACKEND_CHANGED":
+        return "true" if mode == "bad" and target in ctx["backend_gated"] else "false"
+    if name == "FRONTEND_CHANGED":
+        return "true" if mode == "bad" and target in ctx["frontend_gated"] else "false"
+    raise ValueError(
+        f"{ctx['workflow']}: 未登记的 gate argv 变量 {name}（注入侧不知道该传什么形状）"
+    )
+
+
+def registry_self_check() -> list[str]:
+    """未登记的 argv 变量必须 fail-loud 并点名（防止静默传错形状）。"""
+    ctx: dict[str, Any] = {
+        "workflow": "<self-check>",
+        "mode": "good",
+        "target": "",
+        "needs": [],
+        "always_on": [],
+        "gated": [],
+        "optional": [],
+        "pair": [],
+        "filter_map": {},
+        "backend_gated": [],
+        "frontend_gated": [],
+    }
+    try:
+        arg_value("__SELF_TEST_UNKNOWN_ARGV__", ctx)
+    except ValueError as exc:
+        if "__SELF_TEST_UNKNOWN_ARGV__" in str(exc):
+            return []
+        return [f"未登记 argv 的报错没有点名变量：{exc}"]
+    return ["未登记的 argv 变量被静默接受了"]
+
+
 def run_injected(code: str, args: list[str]) -> int:
     """Run the workflow's own gate Python body with injected argv values."""
     original = sys.argv
@@ -173,13 +302,30 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     contract = (contracts().get(path.name) or {}) if isinstance(contracts().get(path.name), dict) else {}
     declared_always = [str(name) for name in contract.get("always_on") or []]
     declared_gated = [str(name) for name in contract.get("gated") or []]
+    declared_optional = [str(name) for name in contract.get("optional") or []]
+    declared_pair = [str(name) for name in contract.get("pair") or []]
+    declared_filter = {
+        str(key): str(value) for key, value in (contract.get("filter_map") or {}).items()
+    }
+    # 前后端过滤器只影响注入的 *_CHANGED 值；未声明时按 gated 全算 backend。
+    backend_gated = [str(name) for name in contract.get("backend_gated") or declared_gated]
+    frontend_gated = [str(name) for name in contract.get("frontend_gated") or []]
     if not declared_always and not declared_gated:
         failures.append(f"{path.name}: gate contract 未声明 always_on/gated")
-    if sorted(declared_always + declared_gated) != sorted(deps):
+    # needs 的并集校验必须覆盖 gate 可能拿到的全部分类：always_on+gated+optional+pair。
+    classified = declared_always + declared_gated + declared_optional + declared_pair
+    if sorted(classified) != sorted(deps):
         failures.append(
-            f"{path.name}: gate contract needs={sorted(declared_always + declared_gated)} 与 gate.needs={sorted(deps)} 不一致"
+            f"{path.name}: gate contract needs={sorted(classified)} 与 gate.needs={sorted(deps)} 不一致"
         )
-    config = {"always_on": declared_always, "gated": declared_gated, "needs": sorted(deps)}
+    config = {
+        "always_on": declared_always,
+        "gated": declared_gated,
+        "optional": declared_optional,
+        "pair": declared_pair,
+        "filter_map": declared_filter,
+        "needs": sorted(deps),
+    }
 
     steps = gate.get("steps") or []
     decision_steps = [s for s in steps if isinstance(s, dict) and "Decide gate result" in str(s.get("name") or "")]
@@ -192,49 +338,84 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
         except ValueError as exc:
             failures.append(str(exc))
 
+    if decision_steps:
+        # contract 是人工维护的分类表，workflow 里的字面量是事实来源：
+        # 两边不一致就报，不靠人眼复核（floating-rustsec / secrets-baseline 这类漂移）。
+        literals = gate_literal_env(decision_steps[0])
+        for var, declared in (
+            ("ALWAYS_ON_JSON", declared_always),
+            ("GATED_JSON", declared_gated),
+            ("OPTIONAL_JSON", declared_optional),
+            ("PAIR_JSON", declared_pair),
+            ("FILTER_JSON", declared_filter),
+        ):
+            if var not in literals:
+                continue
+            literal = literals[var]
+            if isinstance(literal, list):
+                literal = [str(item) for item in literal]
+            elif isinstance(literal, dict):
+                literal = {str(key): str(value) for key, value in literal.items()}
+            if literal != declared:
+                failures.append(
+                    f"{path.name}: contract 与 workflow 的 {var} 不一致："
+                    f"contract={declared} workflow={literal}"
+                )
+
     if self_test and code and not failures:
-        good = {name: {"result": "success"} for name in deps}
-        args_good = [json.dumps(good, ensure_ascii=False)]
-        if path.name == "laiyipao-ci.yml":
-            args_good += ["false", "false"]
-        elif path.name == "oa4rust-ci.yml":
-            args_good += ["false"]
-        else:
-            args_good += [
-                json.dumps({name: True for name in declared_gated}, ensure_ascii=False),
-                json.dumps(declared_always, ensure_ascii=False),
-                json.dumps(declared_gated, ensure_ascii=False),
-            ]
-        rc = run_injected(code, args_good)
-        if rc != 0:
+        # 注入参数按 gate 步骤自己的 argv 变量名与顺序生成（不再按 workflow 名字
+        # 硬编码形状）：gate 加参数时这里自动跟上，未登记的变量 fail-loud。
+        try:
+            argv_names = gate_argv_names(decision_steps[0], path.name)
+        except ValueError as exc:
+            failures.append(str(exc))
+            return failures, config
+        base_ctx: dict[str, Any] = {
+            "workflow": path.name,
+            "needs": sorted(deps),
+            "always_on": declared_always,
+            "gated": declared_gated,
+            "optional": declared_optional,
+            "pair": declared_pair,
+            "filter_map": declared_filter,
+            "backend_gated": backend_gated,
+            "frontend_gated": frontend_gated,
+        }
+
+        def inject(mode: str, target: str = "") -> int | None:
+            ctx = {**base_ctx, "mode": mode, "target": target}
+            try:
+                args = [arg_value(name, ctx) for name in argv_names]
+            except ValueError as exc:
+                failures.append(str(exc))
+                return None
+            return run_injected(code, args)
+
+        rc = inject("good")
+        if rc is not None and rc != 0:
             failures.append(f"{path.name}: 注入全 success 时 gate 未通过（exit {rc}）")
-        if not declared_gated:
+        if not declared_gated and not declared_pair:
             if "pull_request" in doc.get("on", {}) and "paths" not in str(gate.get("steps", "")):
                 failures.append(f"{path.name}: PR workflow 没有 path-gated job，无法证明 paths 命中必跑")
-        else:
-            for target in declared_gated:
-                bad = dict(good)
-                bad[target] = {"result": "skipped"}
-                args_bad = [json.dumps(bad, ensure_ascii=False)]
-                if path.name == "laiyipao-ci.yml":
-                    backend = "true" if target == "server" else "false"
-                    frontend = "true" if target in ("admin", "miniapp") else "false"
-                    args_bad += [backend, frontend]
-                elif path.name == "oa4rust-ci.yml":
-                    args_bad += ["true"]
-                else:
-                    matched = {name: False for name in declared_gated}
-                    matched[target] = True
-                    args_bad += [
-                        json.dumps(matched, ensure_ascii=False),
-                        json.dumps(declared_always, ensure_ascii=False),
-                        json.dumps(declared_gated, ensure_ascii=False),
-                    ]
-                rc = run_injected(code, args_bad)
-                if rc == 0:
-                    failures.append(
-                        f"{path.name}: 注入 {target}=skipped 且 paths 命中时 gate 仍通过（exit {rc}）"
-                    )
+        for target in declared_gated:
+            rc = inject("bad", target)
+            if rc == 0:
+                failures.append(
+                    f"{path.name}: 注入 {target}=skipped 且 paths 命中时 gate 仍通过（exit {rc}）"
+                )
+        if declared_pair:
+            rc = inject("pair")
+            if rc == 0:
+                failures.append(
+                    f"{path.name}: pair {declared_pair} 两个都 skipped 时 gate 仍通过（exit {rc}）"
+                )
+        if declared_optional:
+            rc = inject("optional")
+            if rc != 0:
+                failures.append(
+                    f"{path.name}: optional {declared_optional} 被跳过时 gate 未通过"
+                    f"（exit {rc}；contract 是否把它算进 always_on？）"
+                )
     return failures, config
 
 
@@ -283,6 +464,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  gate: always_on={config['always_on']} gated={config['gated']}")
     if args.stats:
         print(f"TOTAL: jobs={total_jobs} pg_services={total_pg}")
+    if args.self_test:
+        failures.extend(registry_self_check())
     if failures:
         for failure in failures:
             print(f"::error::{failure}", file=sys.stderr)
