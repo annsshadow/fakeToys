@@ -304,16 +304,18 @@ describe('聚合卡的渲染面', () => {
     expect(spies.aggregateDatasets).not.toHaveBeenCalled()
   })
 
-  it('一个来源都没勾时点对聚合不发请求', async () => {
+  it('一个来源都没勾时聚合按钮禁用并说明原因，且不发请求', async () => {
     const { container } = render(<DataManagement />)
     await waitFiles(container)
 
     fireEvent.change(screen.getByLabelText('聚合输出文件名'), { target: { value: 'agg.json' } })
-    click('聚合勾选的来源')
+    // t150：从「点了收一句 warning」改为「事先禁用 + hover 说明真实原因」
+    const aggBtn = screen.getByRole('button', { name: /聚合勾选的来源/ })
+    expect(aggBtn).toBeDisabled()
+    fireEvent.mouseEnter(aggBtn.parentElement as HTMLElement)
+    expect(await screen.findByText('先勾选至少一个来源')).toBeInTheDocument()
 
-    await waitFor(() => expect(document.body.textContent).toContain('至少要勾一个来源'), {
-      timeout: 10000,
-    })
+    click('聚合勾选的来源')
     expect(spies.aggregateDatasets).not.toHaveBeenCalled()
   })
 

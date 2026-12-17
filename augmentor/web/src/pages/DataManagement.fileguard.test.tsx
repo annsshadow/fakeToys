@@ -98,4 +98,23 @@ describe('未选中文件时的动作闸', () => {
     await waitFor(() => expect(button('转换选中的文件')).toBeDisabled())
     expect(button('导出 JSONL')).toBeDisabled()
   })
+
+  it('聚合：已选文件但未勾来源时禁用并提示，勾上来源后可点', async () => {
+    const { container } = render(<DataManagement />)
+    await waitFor(() =>
+      expect((container.querySelector('select') as HTMLSelectElement).value).toBe('a.json'),
+    )
+
+    // 未勾来源 ⇒ 禁用（旧实现可点，点了只收一句 warning）
+    expect(button('聚合勾选的来源')).toBeDisabled()
+    fireEvent.mouseEnter(button('聚合勾选的来源').parentElement as HTMLElement)
+    expect(await screen.findByText('先勾选至少一个来源')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '聚合来源 a.json' }))
+    await waitFor(() => expect(button('聚合勾选的来源')).toBeEnabled())
+
+    // 取消勾选又回到禁用
+    fireEvent.click(screen.getByRole('checkbox', { name: '聚合来源 a.json' }))
+    await waitFor(() => expect(button('聚合勾选的来源')).toBeDisabled())
+  })
 })
