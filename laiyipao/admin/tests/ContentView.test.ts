@@ -19,6 +19,7 @@ import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 const fetchAnnouncements = vi.hoisted(() => vi.fn())
 const createAnnouncement = vi.hoisted(() => vi.fn())
 const updateAnnouncement = vi.hoisted(() => vi.fn())
+const deleteAnnouncement = vi.hoisted(() => vi.fn())
 const fetchRedeemCodes = vi.hoisted(() => vi.fn())
 const createRedeemCode = vi.hoisted(() => vi.fn())
 const createRedeemCodesBatch = vi.hoisted(() => vi.fn())
@@ -34,6 +35,7 @@ vi.mock('@/api', () => ({
   fetchAnnouncements,
   createAnnouncement,
   updateAnnouncement,
+  deleteAnnouncement,
   fetchRedeemCodes,
   createRedeemCode,
   createRedeemCodesBatch,
@@ -1406,6 +1408,42 @@ describe('ContentView 兑换码启停后筛选结果与计数同步', () => {
     expect(wrapper.text(), '已停用的码不应继续留在「启用」筛选结果里').not.toContain('LYP-OFF-001')
     const codeKpi = wrapper.findAll('.kpi-main').find((c) => c.text().includes('兑换码'))
     expect(codeKpi?.find('.kpi-value').text(), '兑换码 KPI 计数应随重拉结果更新').toBe('0')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 公告末页删除后回退（分页残留）', () => {
+  const annRow: Row = {
+    id: 51,
+    title: '末页公告',
+    body: '正文',
+    published: false,
+    published_at: null,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+
+  it('删除当前页最后一条公告：回到上一页并以 offset=0 重拉，不停在已不存在的空页', async () => {
+    box.confirm.mockResolvedValueOnce(undefined)
+    deleteAnnouncement.mockResolvedValueOnce({ id: 51 })
+    const wrapper = await mountContent({ announcements: [annRow] })
+    const vm = wrapper.vm as unknown as {
+      annPage: number
+      onDeleteAnn: (a: Row) => Promise<void>
+    }
+    // 运营在第 2 页：共 51 条、每页 50 条 → 第 2 页只有这 1 条。
+    vm.annPage = 2
+    // 删除后服务端只剩第 1 页的 50 条。
+    fetchAnnouncements.mockResolvedValue({ items: [], total: 50 })
+
+    await vm.onDeleteAnn(annRow)
+    await flushPromises()
+
+    expect(vm.annPage, '删掉末页最后一条后必须回退一页，否则停在已不存在的空页').toBe(1)
+    expect(fetchAnnouncements, '重拉必须用第 1 页的 offset').toHaveBeenLastCalledWith(
+      50,
+      0,
+      expect.any(Object),
+    )
     wrapper.unmount()
   })
 })
