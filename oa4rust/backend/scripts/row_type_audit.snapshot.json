@@ -2,5 +2,29 @@
   "schema": 1,
   "tool": "scripts/row_type_audit.py",
   "source": "crates",
-  "findings": []
+  "findings": [
+    "A|crates/attendance_assemble_control/src/lib.rs|check_in_type|x_attendance_v2_checkin_record|TEXT|String",
+    "A|crates/attendance_assemble_control/src/lib.rs|record_date_string|x_attendance_v2_checkin_record|TEXT|String",
+    "A|crates/attendance_assemble_control/src/lib.rs|user_id|x_attendance_v2_checkin_record|TEXT|String",
+    "A|crates/auth/src/lib.rs|locked|auth_person|BOOLEAN|bool",
+    "A|crates/auth/src/two_factor.rs|locked|auth_person|BOOLEAN|bool",
+    "A|crates/calendar/src/lib.rs|end_time|CAL_EVENT|TEXT|String",
+    "A|crates/calendar/src/lib.rs|start_time|CAL_EVENT|TEXT|String",
+    "A|crates/cms_assemble_control/src/lib.rs|size|x_cms_file|BIGINT|i64",
+    "A|crates/component_assemble_control/src/lib.rs|max_component_count|x_component_assemble_control_config|BIGINT|i64",
+    "A|crates/correlation_service_processing/src/u2.rs|target_bundle|x_correlation|TEXT|String",
+    "A|crates/correlation_service_processing/src/u2.rs|target_type|x_correlation|TEXT|String",
+    "A|crates/general_assemble_control/src/lib.rs|is_holiday|x_general_assemble_worktime|BOOLEAN|bool",
+    "A|crates/general_assemble_control/src/lib.rs|is_workday|x_general_assemble_worktime|BOOLEAN|bool",
+    "A|crates/general_assemble_control/src/lib.rs|is_worktime|x_general_assemble_worktime|BOOLEAN|bool",
+    "A|crates/organization_assemble_control/src/u2_org.rs|level|x_org_unit|INTEGER|i32",
+    "A|crates/personal/src/u2.rs|enabled|x_empower|BOOLEAN|bool",
+    "A|crates/processplatform_service_processing/src/lib.rs|activity_token|x_task|VARCHAR(255)|String",
+    "A|crates/processplatform_service_processing/src/lib.rs|creator|x_work|VARCHAR(255)|String",
+    "A|crates/processplatform_service_processing/src/lib.rs|snap_data|x_snap|JSONB|String",
+    "A|crates/processplatform_service_processing/src/lib.rs|to_activity|x_process_transition|TEXT|String",
+    "A|crates/processplatform_service_processing/src/lib.rs|work_id|x_process_transition|TEXT|String",
+    "A|crates/shared_http/src/session.rs|created_at|auth_session|TIMESTAMP|NaiveDateTime",
+    "A|crates/shared_http/src/session.rs|locked|auth_person|BOOLEAN|bool"
+  ]
 }

@@ -224,7 +224,9 @@ RUST_FAMILY = {
 
 # ─────────────────────────── Rust 词法 ───────────────────────────
 
-STR_LIT_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# re.S：Rust 字符串可用 `\` + 换行续行，`.` 必须跨行才算转义对，
+# 否则这类多行 SQL 字面量整体匹配失败，其后的字面量还会被错配到更早的 SELECT。
+STR_LIT_RE = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
 # .get::<_, T>(...) / .get::<_, Option<T>>(...) 带 turbofish
 GET_TURBO_RE = re.compile(
     r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
@@ -491,6 +493,16 @@ pub async fn timestamp_as_string() {
         let _: Option<String> = row.get::<_, Option<String>>("mins");
     }
 }
+// 行继续符（反斜杠 + 换行）的多行 SQL 字面量：旧词法器在这里整个丢字面量
+pub async fn continued_sql_literal() {
+    let rows = client.query(
+        "SELECT id, creator, name \\
+         FROM x_work",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, String>("creator");
+    }
+}
 // DEFAULT 不是非空保证：显式 NULL 仍可落库
 pub async fn default_column_as_string() {
     let rows = client.query(
@@ -608,6 +620,12 @@ pub async fn fixture() {
             (
                 any(k.startswith("A|") and "|status|" in k for k in pre_keys),
                 "DEFAULT 列（x_process_definition.status）非 Option 读必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("A|") and "|creator|x_work|" in k for k in pre_keys),
+                "行继续符多行 SQL（x_work.creator）非 Option 读必须命中 [A]，且表必须是 x_work",
             )
         )
         checks.append(
