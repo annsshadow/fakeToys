@@ -64,3 +64,30 @@ describe('ExportDialog 导出失败', () => {
     errSpy.mockRestore()
   })
 })
+
+describe('ExportDialog 换数据集清残留预览', () => {
+  it('关掉对话框、换一份数据集再打开，不显示上一份的预览', async () => {
+    spies.previewExport.mockResolvedValue({
+      format: 'jsonl',
+      original_data: [],
+      converted_data: [{ instruction: '甲文件的问题', output: '甲文件的回答' }],
+      format_info: {
+        format: 'jsonl',
+        total_items: 2,
+        preview_items: 1,
+        fields: [],
+        required_fields: [],
+      },
+      warnings: [],
+    })
+
+    const { rerender } = render(<ExportDialog inputFile="a.json" open onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /预\s*览/ }))
+    expect(await screen.findByText('甲文件的问题')).toBeInTheDocument()
+
+    // 关闭 → 换文件 → 重新打开：预览属于 a.json，不能跟到 b.jsonl 名下
+    rerender(<ExportDialog inputFile="a.json" open={false} onClose={() => {}} />)
+    rerender(<ExportDialog inputFile="b.jsonl" open onClose={() => {}} />)
+    await waitFor(() => expect(screen.queryByText('甲文件的问题')).not.toBeInTheDocument())
+  })
+})

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Modal,
   Form,
@@ -46,6 +46,12 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
   // 预览与导出各用一只 loading：共用时点「预览」会让「导出」也转圈，分不清谁在跑
   const [previewLoading, setPreviewLoading] = useState(false)
   const [exportLoading, setExportLoading] = useState(false)
+
+  // 预览是对「这一份数据集」的结论：换文件或关掉对话框（组件常驻、只是 open 变 false）
+  // 之后必须清掉，否则下次打开会带着上一份的转换表，看起来像是新文件的预览。
+  useEffect(() => {
+    setPreview(null)
+  }, [inputFile, open])
 
   const handlePreview = async () => {
     if (!inputFile) {
