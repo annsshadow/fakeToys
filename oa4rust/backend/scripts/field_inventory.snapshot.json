@@ -8,6 +8,11 @@
     "tests_generated.rs",
     "tests_u2.rs"
   ],
+  "exemptions": {
+    "openapi_get": "响应 paths 的键来自 u2_collect_routes 运行时解析 routes.rs 的路由路径与 HTTP 方法，词法无法枚举；顶层 openapi/info/paths 字面量键已计入",
+    "u2_build_attribute_wo": "响应键来自 groups/months 参数切片里的 label（调用点决定），运行时才确定；表名/列名同样来自参数",
+    "u2_check_owner": "SQL 投影与表名都是函数参数（owner_col/table），单函数词法无法展开；调用点才是 &'static str 常量"
+  },
   "files": [
     "anonymous.rs",
     "application.rs",
@@ -3137,7 +3142,6 @@
       ],
       "select_count": 2,
       "select_tables": [
-        "_",
         "pp_c_attachment"
       ],
       "serialized_keys": [
@@ -3570,8 +3574,12 @@
         "n",
         "v"
       ],
-      "select_columns": [],
-      "select_count": 0,
+      "select_columns": [
+        "c",
+        "n",
+        "v"
+      ],
+      "select_count": 1,
       "select_tables": [],
       "serialized_keys": [
         "count",
@@ -7122,7 +7130,7 @@
       "select_columns": [
         "value"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_review"
       ],
@@ -10972,8 +10980,12 @@
         "name",
         "value"
       ],
-      "select_columns": [],
-      "select_count": 0,
+      "select_columns": [
+        "cnt",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
       "select_tables": [],
       "serialized_keys": [
         "count",
@@ -10991,8 +11003,12 @@
         "name",
         "value"
       ],
-      "select_columns": [],
-      "select_count": 0,
+      "select_columns": [
+        "cnt",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
       "select_tables": [],
       "serialized_keys": [
         "count",
@@ -11495,9 +11511,7 @@
         "xcreatorPerson"
       ],
       "select_count": 1,
-      "select_tables": [
-        "_"
-      ],
+      "select_tables": [],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
@@ -11510,9 +11524,7 @@
         "xperson"
       ],
       "select_count": 1,
-      "select_tables": [
-        "_"
-      ],
+      "select_tables": [],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
@@ -13699,36 +13711,20 @@
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
     "handlers": 557,
-    "handlers_with_select": 520,
+    "handlers_with_select": 523,
     "handlers_with_serialized_keys": 529,
     "handlers_with_unbacked_keys": 43,
-    "selects": 541,
+    "selects": 545,
     "serialized_keys": 81,
     "unbacked_keys": 103,
-    "unparsed": 7,
+    "unparsed": 3,
     "unused_columns": 276
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
     {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "filter_attr_options"
-    },
-    {
       "reason": "map.insert 的序列化键不是字面量",
       "scope": "openapi_get"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "review_u2_filter_create_entry"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_attr_group_counts"
-    },
-    {
-      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
-      "scope": "u2_attr_month_counts"
     },
     {
       "reason": "map.insert 的序列化键不是字面量",

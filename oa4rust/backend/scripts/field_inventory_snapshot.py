@@ -574,6 +574,12 @@ def _projection_column(item: str) -> str:
     if m:
         return _normalize_ident(m.group(2) or m.group(3))
 
+    # format! 投影里无法静态确定的占位已被替换成参数占位 $1。带显式 AS 别名的
+    # 投影项上面已经按别名返回（输出列名是别名，与表达式无关）；没有别名的
+    # 占位仍无法推导列名，保持 fail-loud。
+    if "$1" in item:
+        raise SqlParseError("dynamic SELECT projection (format!/placeholder)")
+
     m = re.fullmatch(
         r'(?:(?:"[^"]+"|[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)*("([^"]+)"|[A-Za-z_][A-Za-z0-9_]*)',
         item,
@@ -1672,10 +1678,12 @@ def _resolve_format_sql(tokens: list[Token], idx: int,
     """把 ``format!("SELECT {} ...", CONST)`` 的占位符按字符串常量展开。
 
     支持位置占位 ``{}`` 与简单命名占位 ``{name}``。投影（第一个 ``FROM`` 之前）
-    的占位必须能静态确定（字符串字面量或带字符串值的 ``const``）；``FROM``
-    之后的占位多用于 WHERE / ORDER BY / LIMIT 这类不产生列的位置，无法确定时
-    替换成中性标识符 ``_``，不影响投影解析。带格式说明的占位（``{:?}``）与
-    不配对的花括号一律返回 None，继续 fail-loud 进 ``unparsed``。
+    的占位若能静态确定（字符串字面量或带字符串值的 ``const``）就展开；无法
+    确定的占位一律替换成参数占位 ``$1``：投影项带显式 ``AS`` 别名时输出列名
+    仍是别名（可解析），没有别名时 ``_projection_column`` 仍 fail-loud；
+    ``FROM`` 之后的 ``$1`` 既不是裸列也不是幽灵表，不影响投影解析。带格式
+    说明的占位（``{:?}``）与不配对的花括号一律返回 None，继续 fail-loud 进
+    ``unparsed``。
     """
     text = tokens[idx].value
     stripped = _FORMAT_PLACEHOLDER.sub("", text)
@@ -1691,8 +1699,6 @@ def _resolve_format_sql(tokens: list[Token], idx: int,
             named[arg[0].value] = _format_arg_value(arg[2:], consts)
         else:
             positional.append(arg)
-    from_match = re.search(r"\bFROM\b", text, re.I)
-    boundary = from_match.start() if from_match else -1
     out: list[str] = []
     last = 0
     arg_i = 0
@@ -1708,9 +1714,10 @@ def _resolve_format_sql(tokens: list[Token], idx: int,
             if value is None and m.group(1) not in named:
                 value = _implicit_format_value(m.group(1), consts, tokens)
         if value is None:
-            if boundary < 0 or m.start() < boundary:
-                return None
-            value = "_"
+            # 投影里的占位交给 _projection_column 判定（有别名则解析成别名，
+            # 无别名仍 fail-loud）；FROM 之后的中性占位用 $1，避免被当成
+            # 裸列或幽灵表。
+            value = "$1"
         out.append(value)
     out.append(text[last:])
     if arg_i != len(positional):
@@ -1761,7 +1768,7 @@ def inventory_scope(scope: Scope,
             head_word = head.group(0).upper() if head else ""
             if head_word in ("SELECT", "WITH"):
                 sql_text = text
-                if consts:
+                if consts is not None:
                     resolved = _resolve_format_sql(tokens, idx, consts)
                     if resolved is not None:
                         sql_text = resolved
@@ -2081,6 +2088,15 @@ def compare_snapshots(expected: dict, actual: dict) -> list[str]:
             problems.append(
                 f"{name}: select_count {exp_h[name].get('select_count')} -> {act_h[name].get('select_count')}"
             )
+    # 豁免是人工复核过的「真动态」清单：它必须仍然对应一个当前 unparsed 候选。
+    # 候选消失（工具词法变强 / 代码改静态）后豁免就失去依据，必须报错让人复核，
+    # 否则豁免会变成永久的黑洞。
+    act_scopes = {u.get("scope") for u in actual.get("unparsed", [])}
+    for scope in sorted(expected.get("exemptions") or {}):
+        if scope not in act_scopes:
+            problems.append(
+                f"豁免已失效: {scope} 不再是 unparsed 候选（请删除豁免或复查解析）"
+            )
     return problems
 
 
@@ -2118,8 +2134,11 @@ def run_check(source: Path, snapshot: Path, crate: str,
     expected = _load_snapshot(snapshot)
     actual = inventory_tree(source, crate, source_label)
     if warn_unparsed:
+        exemptions = expected.get("exemptions") or {}
         for entry in actual["unparsed"]:
-            print(f"WARN unparsed handler: {entry['scope']}: {entry['reason']}")
+            note = (f"（已豁免：{exemptions[entry['scope']]}）"
+                    if entry["scope"] in exemptions else "")
+            print(f"WARN unparsed handler: {entry['scope']}: {entry['reason']}{note}")
     problems = compare_snapshots(expected, actual)
     if problems:
         print(f"field-inventory: DRIFT ({len(problems)} 处)  source={actual['source']}")
@@ -2150,7 +2169,18 @@ def run_write(source: Path, snapshot: Path, crate: str) -> int:
             file=sys.stderr,
         )
         return 2
+    # 豁免是人工复核的注解，不是从源码算出来的：重写快照时保留仍有效的条目，
+    # 失效的（scope 已不在 unparsed 候选里）明确打印并丢弃，不静默延续黑洞。
+    carried: dict[str, str] = {}
     actual = inventory_tree(source, crate)
+    candidates = {u["scope"] for u in actual["unparsed"]}
+    if snapshot.is_file():
+        for scope, reason in sorted((_load_snapshot(snapshot).get("exemptions") or {}).items()):
+            if scope in candidates:
+                carried[scope] = reason
+            else:
+                print(f"[field-inventory] 豁免已失效，写入时移除：{scope}")
+    actual["exemptions"] = carried
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     with snapshot.open("w", encoding="utf-8", newline="\n") as fh:
         json.dump(actual, fh, ensure_ascii=False, indent=2, sort_keys=True)
@@ -2393,7 +2423,15 @@ def _inject_const_sql_column(source: str) -> tuple[str, int]:
         if len(prev) < 3 or prev[-3] != "format":
             continue
         # 只注入投影能被静态展开的 format!（FROM 前不能有无名占位）。
-        if _resolve_format_sql(toks, i, {}) is None:
+        resolved = _resolve_format_sql(toks, i, {})
+        if resolved is None:
+            continue
+        # 展开后必须真能解析：占位中性替换成 $1 之后，仍可能因投影无别名
+        # 而 fail-loud。注入到这种 SQL 上只会改 unparsed 的原文、不改已记录的
+        # (scope, reason)，自检会假绿。
+        try:
+            parse_select(resolved)
+        except SqlParseError:
             continue
         raw = source[t.start:t.end]
         sel = re.search(r"(?i)\bSELECT\b", raw)
@@ -2846,21 +2884,62 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
         str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
         got = _resolve_format_sql(toks, str_idx, {"COLS": "a, b"})
-        if got != "SELECT a, b FROM t WHERE id = _":
+        if got != "SELECT a, b FROM t WHERE id = $1":
             print(f"[self-test] FAIL：FROM 之后的表达式实参应做中性替换，实际 {got!r}")
             return 1
         toks = tokenize('let sql = format!("SELECT {COLS} FROM t WHERE id = {}", w);')
         str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
         got = _resolve_format_sql(toks, str_idx, {"COLS": "a, b"})
-        if got != "SELECT a, b FROM t WHERE id = _":
+        if got != "SELECT a, b FROM t WHERE id = $1":
             print(f"[self-test] FAIL：隐式捕获的常量应被展开，实际 {got!r}")
             return 1
         toks = tokenize('let sql = format!("SELECT {} FROM t", w);')
         str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
-        if _resolve_format_sql(toks, str_idx, {}) is not None:
+        resolved = _resolve_format_sql(toks, str_idx, {})
+        if resolved != "SELECT $1 FROM t":
+            print(f"[self-test] FAIL：投影未知占位应中性替换成 $1，实际 {resolved!r}")
+            return 1
+        try:
+            parse_select(resolved)
+        except SqlParseError:
+            pass
+        else:
             print("[self-test] FAIL：投影里的未知占位被静默展开（应 fail-loud）")
             return 1
         print("[self-test]   boundary OK：投影 fail-loud，非投影中性替换")
+
+        # t219：format! 投影里的占位无法静态确定，但投影项带显式 AS 别名时
+        # 输出列名就是别名（与表达式无关）⇒ 可解析；没有别名仍 fail-loud。
+        print("[self-test] 4f 边界：format! 投影占位带 AS 别名可解析，无别名仍 fail-loud")
+        inv, problems = inventory_scope(
+            Scope(
+                name="__self_test_format_alias",
+                body=tokenize(
+                    'let sql = format!("SELECT {col} AS value, COUNT(*) AS cnt '
+                    'FROM {table} WHERE {col} IS NOT NULL");'
+                ),
+            ),
+            {},
+            {},
+        )
+        if problems:
+            print(f"[self-test] FAIL：带别名的投影占位仍被判无法解析：{sorted(problems)}")
+            return 1
+        if inv.select_columns != {"value", "cnt"}:
+            print(f"[self-test] FAIL：别名列集合错误：{sorted(inv.select_columns)}")
+            return 1
+        inv, problems = inventory_scope(
+            Scope(
+                name="__self_test_format_no_alias",
+                body=tokenize('let sql = format!("SELECT {cols} FROM x_task");'),
+            ),
+            {},
+            {},
+        )
+        if not any("dynamic SELECT projection" in p for p in problems):
+            print("[self-test] FAIL：无别名的动态投影不再 fail-loud")
+            return 1
+        print("[self-test]   boundary OK：别名投影可解析，无别名仍 fail-loud")
 
         # 元数据短路（多快照场景）：快照 source/crate/schema_version 配错说明
         # 比较的不是同一对象，必须只报元数据问题并 fail-loud，不能刷屏数百条
@@ -2984,13 +3063,36 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
         else:
             print("[self-test] SKIP：删除 summary key —— 快照无可删的指标 key")
 
+        # t219：豁免是人工注解，必须仍对应一个当前候选；失效豁免不能让门禁骗绿。
+        print("[self-test] 14 失效豁免：exemptions 的 scope 不再是候选时 --check 必须变红")
+        ex_snapshot = json.loads(snapshot.read_text(encoding="utf-8"))
+        ex_snapshot.setdefault("exemptions", {})["__self_test_stale_exemption__"] = (
+            "自检：该 scope 不是 unparsed 候选"
+        )
+        ex_path = tmpdir / "stale_exemption.snapshot.json"
+        ex_path.write_text(
+            json.dumps(ex_snapshot, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        ex_code, ex_problems, _ = run_check(
+            source, ex_path, crate, source_label=source_label, warn_unparsed=False
+        )
+        if ex_code == 0:
+            print("[self-test] FAIL：失效豁免没有让 --check 变红")
+            return 1
+        if not any("__self_test_stale_exemption__" in p for p in ex_problems):
+            print(f"[self-test] FAIL：漂移清单没有点名失效豁免：{ex_problems[:5]}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={ex_code}，点名失效豁免")
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
            "非白名单 Map 动态 insert 键 / json! 动态键 / "
            "SQL 字面量投影（须保持绿）/ "
            "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
             "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 集合运算分支 fail-loud / "
             "派生表内层投影列 / "
-            "元数据短路 / --write 参数错配 / summary 指标篡改）"
+           "format! 别名投影边界 / 元数据短路 / --write 参数错配 / summary 指标篡改 / "
+           "失效豁免）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0

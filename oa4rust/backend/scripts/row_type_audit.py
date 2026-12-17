@@ -40,13 +40,16 @@ fail-loud：DDL 无法解析直接报错；读取无法关联到 SELECT/表时�
   python scripts/row_type_audit.py                    # 打印当前候选
   python scripts/row_type_audit.py --write            # 写基线快照
   python scripts/row_type_audit.py --check            # CI 门禁：漂移即 exit 1
-  python scripts/row_type_audit.py --self-test        # 自检：注入两处历史缺陷必须被点名
+  python scripts/row_type_audit.py --self-test        # 自检：注入历史缺陷/词法边界必须被点名，
+                                                      # 并在真实源码副本上注入一处可空列非 Option 读，
+                                                      # 证明 --check 的比对逻辑必红
   python scripts/row_type_audit.py --check --snapshot PATH --source DIR --migrations DIR
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -231,6 +234,29 @@ RUST_FAMILY = {
 # re.S：Rust 字符串可用 `\` + 换行续行，`.` 必须跨行才算转义对，
 # 否则这类多行 SQL 字面量整体匹配失败，其后的字面量还会被错配到更早的 SELECT。
 STR_LIT_RE = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
+# raw string：r"..." / r#"..."# / r##"..."##（可带 b 前缀）。多行 SQL 常用它
+# 避免反斜杠转义；内容按原样取，不处理转义。
+RAW_STR_RE = re.compile(r'\b(?:b?r)(#*)"(.*?)"\1', re.S)
+
+
+def sql_literals(txt: str):
+    """返回 [(pos, text)]：普通字符串 + raw string 里的可读文本。
+
+    raw string 范围先从普通字符串匹配里屏蔽掉（等长空格），否则 raw 内容里的
+    引号会和相邻代码配对出假字面量。
+    """
+    items: list[tuple[int, str]] = []
+    masked = list(txt)
+    for m in RAW_STR_RE.finditer(txt):
+        items.append((m.start(), m.group(2)))
+        for i in range(m.start(), m.end()):
+            masked[i] = " "
+    for m in STR_LIT_RE.finditer("".join(masked)):
+        items.append((m.start(), m.group(1).replace('\\"', '"')))
+    items.sort()
+    return items
+
+
 # .get::<_, T>(...) / .get::<_, Option<T>>(...) 带 turbofish
 GET_TURBO_RE = re.compile(
     r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
@@ -372,11 +398,10 @@ def scan_source(source: Path, tables: dict) -> list[dict]:
         # 内联 `#[cfg(test)] mod {}` 块内的读取同样跳过。
         test_ranges = inline_test_ranges(txt)
         selects: list[tuple[int, re.Match]] = []
-        for m in STR_LIT_RE.finditer(txt):
-            s = m.group(1).replace('\\"', '"')
+        for pos, s in sql_literals(txt):
             sf = SELECT_FROM_RE.search(s)
             if sf:
-                selects.append((m.start(), sf))
+                selects.append((pos, sf))
         reads: list[tuple[int, str, str, bool]] = []
         for m in GET_TURBO_RE.finditer(txt):
             reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
@@ -462,8 +487,69 @@ def _pretty(findings: list[dict]) -> str:
     )
 
 
-def self_test(mig_dir: Path) -> int:
-    """注入两处已修历史缺陷 + 一个 TIMESTAMP-as-String 案例，验证扫描判据。"""
+# 注入自检用的一处「可空列 + 非 Option 读」：minutes 在 x_general_assemble_worktime 可空。
+INJECT_FIXTURE = """\
+pub async fn injected_probe() {
+    let rows = client.query(
+        "SELECT id, minutes FROM x_general_assemble_worktime",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, i64>("minutes");
+    }
+}
+"""
+INJECT_EXPECT = "|minutes|x_general_assemble_worktime|BIGINT|i64"
+
+
+def injection_check(source: Path, snapshot_path: Path, tables: dict) -> tuple[bool, str]:
+    """在真实源码副本上注入一处可空列非 Option 读，证明 --check 的比对必红。
+
+    基线为 0 条时，扫描器静默失效与「确实无缺陷」都会输出 0；这里复用 --check
+    的集合比对（当前候选 − 基线），注入后必须出现新增项，否则说明尺子坏了。
+    """
+    label = "注入自检: 人为注入可空列非 Option 读后 --check 必须红并点名注入项"
+    try:
+        baseline = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        return False, f"{label}（基线不可读: {exc}）"
+    old = set(baseline.get("findings", []))
+    tmp = Path(tempfile.mkdtemp(prefix="row_type_audit_inject_"))
+    try:
+        # 镜像真实 .rs 源码（硬链接优先，跨卷回退复制），只多一个注入文件。
+        for p in source.rglob("*.rs"):
+            dst = tmp / p.relative_to(source)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(p, dst)
+            except OSError:
+                shutil.copy2(p, dst)
+        # 副本先自扫一遍：除文件段外必须与真实基线逐项相等，才说明这份副本能
+        # 代表 --check 的输入（临时目录在 backend 根之外，key 的文件段不同）。
+        def sans_file(k: str) -> str:
+            parts = k.split("|")
+            return "|".join([parts[0]] + parts[2:])
+
+        base_cur = {finding_key(f) for f in scan_source(tmp, tables)}
+        if {sans_file(k) for k in base_cur} != {sans_file(k) for k in old}:
+            diff = sorted({sans_file(k) for k in base_cur} ^ {sans_file(k) for k in old})
+            return False, f"{label}（源码副本基线与快照不一致: {diff[:3]}）"
+        injected = tmp / "injected_probe.rs"
+        injected.write_text(INJECT_FIXTURE, encoding="utf-8")
+        cur = {finding_key(f) for f in scan_source(tmp, tables)}
+        added = sorted(cur - base_cur)
+        removed = sorted(base_cur - cur)
+        named = [k for k in added if INJECT_EXPECT in k]
+        if added and not removed and named:
+            return True, label
+        return False, (
+            f"{label}（added={added[:3]} removed={removed[:3]} named={named[:1]}）"
+        )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def self_test(source: Path, mig_dir: Path, snapshot_path: Path) -> int:
+    """注入已修历史缺陷 + 词法边界 + 一次真实源码注入，验证扫描判据与 --check 牙齿。"""
     pre_fix = """
 pub async fn worktime_forwarddays() {
     let rows = client.query(
@@ -514,6 +600,15 @@ pub async fn default_column_as_string() {
         &[]).await?;
     for row in &rows {
         let _ = row.get::<_, String>("status");
+    }
+}
+// raw string SQL：普通字符串词法器看不到
+pub async fn raw_string_sql() {
+    let rows = client.query(
+        r#"SELECT id, activity_token FROM x_task"#,
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, String>("activity_token");
     }
 }
 """
@@ -634,6 +729,12 @@ pub async fn fixture() {
         )
         checks.append(
             (
+                any(k.startswith("A|") and "|activity_token|x_task|" in k for k in pre_keys),
+                "raw string SQL（x_task.activity_token）非 Option 读必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
                 not any("|minutes|" in k for k in test_keys),
                 "假阳性排除: 独立测试文件 tests_generated.rs 非 Option 读不命中",
             )
@@ -663,6 +764,8 @@ pub async fn fixture() {
                 "路径归一化: finding_key 文件段是相对 backend 的 POSIX 路径，跨 checkout 根稳定且无绝对路径",
             )
         )
+        # 端到端：在真实源码副本上注入一处可空列非 Option 读，--check 的比对必须红并点名。
+        checks.append(injection_check(source, snapshot_path, tables))
 
         ok = True
         for passed, label in checks:
@@ -685,11 +788,15 @@ def main() -> int:
     ap.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     ap.add_argument("--write", action="store_true", help="写基线快照")
     ap.add_argument("--check", action="store_true", help="与基线比对，漂移 exit 1")
-    ap.add_argument("--self-test", action="store_true", help="注入历史缺陷验证判据")
+    ap.add_argument(
+        "--self-test",
+        action="store_true",
+        help="注入历史缺陷/词法边界，并在真实源码副本上验证 --check 必红",
+    )
     args = ap.parse_args()
 
     if args.self_test:
-        return self_test(args.migrations)
+        return self_test(args.source, args.migrations, args.snapshot)
 
     tables = parse_migrations(args.migrations)
     findings = scan_source(args.source, tables)
