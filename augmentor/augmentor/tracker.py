@@ -9,7 +9,7 @@ from typing import List, Dict, Optional
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-from .atomic_write import atomic_write_json
+from .atomic_write import atomic_write_json, path_lock
 from .validation import require_within_dir
 from datetime import datetime
 
@@ -107,35 +107,60 @@ class ExperimentTracker:
     
     def log_metric(self, metric_name: str, value: float, experiment_id: Optional[str] = None):  # L339/A364：run 把手
         """记录指标
-        
+
         Args:
             metric_name: 指标名称
             value: 指标值；experiment_id: 目标 run（缺省沿用实例当前实验）
         """
-        target = self.load_experiment(experiment_id) if experiment_id is not None else self._current_experiment  # 指定 run 不依赖实例把手
-        if target is None:
-            return
-        if metric_name not in target.metrics:
-            target.metrics[metric_name] = []
-        
-        target.metrics[metric_name].append(value)
-        self._save_experiment(target)
+        target_id = experiment_id
+        if target_id is None:
+            if self._current_experiment is None:
+                return
+            target_id = self._current_experiment.experiment_id
+
+        # T241：先按路径加锁，再重读。`_current_experiment` 只是内存快照，同一份
+        # 存储上的第二只 tracker 写入之后，拿旧快照整份写回会把对方刚记的指标
+        # 抹掉。与 backup / version / trend / dependency 同一族的修法：
+        # 锁内「重读 → 改 → 写回」。
+        with path_lock(self._get_experiment_path(target_id)):
+            target = self.load_experiment(target_id)
+            if target is None:
+                return
+            if metric_name not in target.metrics:
+                target.metrics[metric_name] = []
+
+            target.metrics[metric_name].append(value)
+            self._save_experiment(target)
+            if experiment_id is None:
+                self._current_experiment = target
     
     def end_experiment(self):
         """结束实验"""
         if self._current_experiment is None:
             return
-        
-        self._current_experiment.end_time = datetime.now().isoformat()
-        
-        # 计算最终指标
-        for metric_name, values in self._current_experiment.metrics.items():
-            if values:
-                self._current_experiment.final_metrics[metric_name] = values[-1]
-        
-        self._save_experiment(self._current_experiment)
-        logger.info(f"结束实验: {self._current_experiment.experiment_id}")
-        
+
+        experiment_id = self._current_experiment.experiment_id
+        handle = self._current_experiment
+        with path_lock(self._get_experiment_path(experiment_id)):
+            # T241：结束动作也先重读，否则会把别人记的指标连同 final_metrics
+            # 一起写回旧值。读不到才退回把手（不因缺文件而静默丢掉结束动作）。
+            fresh = self.load_experiment(experiment_id)
+            if fresh is not None:
+                # 盘上是已落盘的权威；把手上多出来的指标名（调用方直接改对象、
+                # 还没落盘的那种用法）并回来，既不吃别人的更新也不吞自己的。
+                for metric_name, values in handle.metrics.items():
+                    fresh.metrics.setdefault(metric_name, values)
+                handle.metrics = fresh.metrics
+            handle.end_time = datetime.now().isoformat()
+
+            # 计算最终指标
+            for metric_name, values in handle.metrics.items():
+                if values:
+                    handle.final_metrics[metric_name] = values[-1]
+
+            self._save_experiment(handle)
+        logger.info(f"结束实验: {experiment_id}")
+
         self._current_experiment = None
     
     def load_experiment(self, experiment_id: str) -> Optional[ExperimentResult]:

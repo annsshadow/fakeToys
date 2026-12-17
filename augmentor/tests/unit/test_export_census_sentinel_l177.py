@@ -189,8 +189,12 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_version_compare_cache_stale_t224.py` ⇒ 测试面 +1；产品面 135 一格未动
     # —— 本轮改的是 augmentor/version_control.py 的**内容**，没新增产品文件。
     # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
-    assert (n_products, n_tests) == (135, 490), \
-        f"语料规模现量 (135, 490)，实得 {(n_products, n_tests)}（T224 版本比较缓存失效 +1）"
+    # **T241 磁盘快照登记守卫 + tracker 快照修复**：490 → **492**（新增
+    # `tests/unit/test_disk_snapshot_registry_t241.py` 与 `tests/unit/test_tracker_snapshot_t241.py`
+    # ⇒ 测试面 +2；产品面 135 一格未动 —— 本轮改的是 augmentor/tracker.py 的**内容**，
+    # 没新增产品文件。两支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    assert (n_products, n_tests) == (135, 492), \
+        f"语料规模现量 (135, 492)，实得 {(n_products, n_tests)}（T241 快照守卫 +2）"
 
 
 def test_every_all_symbol_has_a_consumer():
