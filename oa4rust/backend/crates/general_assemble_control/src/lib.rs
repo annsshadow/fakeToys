@@ -2587,7 +2587,11 @@ pub async fn worktime_forwarddays_start_start_days_days(
                 ),
                 (
                     "minutes".to_string(),
-                    Value::String(row.get::<_, i64>("minutes").to_string()),
+                    Value::String(
+                        row.get::<_, Option<i64>>("minutes")
+                            .unwrap_or(0)
+                            .to_string(),
+                    ),
                 ),
                 (
                     "creator".to_string(),
@@ -2631,7 +2635,7 @@ pub async fn worktime_forwardminutes_start_start_minutes_minutes(
     let mut accumulated: i64 = 0;
 
     for row in &rows {
-        let record_minutes: i64 = row.get("minutes");
+        let record_minutes: i64 = row.get::<_, Option<i64>>("minutes").unwrap_or(0);
         accumulated += record_minutes;
         worktime_records.push(Value::Object(serde_json::Map::from_iter([
             (
