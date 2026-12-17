@@ -501,7 +501,7 @@ class TestRulerSeesTheRealSurface:
         assert not outside, f"这些文件绕过服务层直接拼路径：{outside}"
 
     def test_corpus_excludes_test_files(self):
-        """语料口径本身：25 只产品文件在场（含 `api.ts`），34 只测试替身被排除在外
+        """语料口径本身：25 只产品文件在场（含 `api.ts`），40 只测试替身被排除在外
 
         旧写法里的第二支 `assert not any(p == API_TS for p in tests)` 是构造式恒真 ——
         `tests` 是按 `.test.` 筛出来的，而 `API_TS` 叫 `api.ts`，两条名单永不相交。
@@ -518,6 +518,10 @@ class TestRulerSeesTheRealSurface:
         31 → **34**（2026-12-17 按现量重钉）：现量 32 只 `*.test.*` + 两份 `test/` 夹具；
         新增的 3 只都是随可用性修复落地的测试文件（版本时间线回滚确认、导出对话框
         错误展示等），不是产品文件。
+        34 → **40**（2026-12-17 按现量重钉）：现量 38 只 `*.test.*` + 两份 `test/` 夹具；
+        新增的 6 只全是可用性/回归用例（DataList 与 DataManagement 的可及名、文件守卫、
+        切文件页码重置、过期响应序号、删除后页码越界回退），产品文件仍是 25 只，未借测试
+        抬 ratchet。
         """
         # 24 → 25：新增 lib/rowKey.ts（版本操作历史的稳定 rowKey），是产品代码
         # 不是测试替身，按现量续钉。
@@ -527,7 +531,7 @@ class TestRulerSeesTheRealSurface:
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 34, f"被排除的测试替身现量 34 只，实得 {len(excluded)} 只"
+        assert len(excluded) == 40, f"被排除的测试替身现量 40 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:

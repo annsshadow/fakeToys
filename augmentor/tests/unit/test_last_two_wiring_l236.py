@@ -133,13 +133,15 @@ class TestThePageDefaultsAreTheContractDefaults:
     def test_the_billing_ack_has_no_contract_counterpart(self):
         """`trAck` 是页面自己加的那道闸，契约里没有它——不许被读成「后端默认不确认」
 
-        这一格同时钉两处接线：按钮 `disabled={!trAck}`（点不动）与 handler 里的
-        `if (!trAck)`（真点到了也不发）。两处拦的是同一件事的两面，少一处就只剩样式。
+        这一格同时钉两处接线：按钮 `disabled={!trAck || noFileSelected}`（点不动）与
+        handler 里的 `if (!trAck)`（真点到了也不发）。两处拦的是同一件事的两面，
+        少一处就只剩样式。`|| noFileSelected` 是后来的「没选中文件就禁用」守卫
+        （t43，同一道闸的另一半）：`!trAck` 仍是禁用条件的一部分，不是被替换掉。
         """
         assert not any("ack" in name for name in TranslateRequest.model_fields)
         assert state_initial("trAck") == "false"
         page = _page()
-        assert "disabled={!trAck}" in page
+        assert "disabled={!trAck || noFileSelected}" in page
         assert "if (!trAck)" in page
 
     def test_ts_response_keys_equal_the_response_model_in_order(self):
