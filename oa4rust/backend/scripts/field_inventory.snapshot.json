@@ -13537,26 +13537,13 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_record",
-        "x_task",
-        "x_work"
+        "x_record"
       ],
       "serialized_keys": [
         "createTime",
@@ -13564,19 +13551,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "worklog_list_job_job": {
       "row_columns": [
@@ -13585,26 +13560,13 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_record",
-        "x_task",
-        "x_work"
+        "x_record"
       ],
       "serialized_keys": [
         "createTime",
@@ -13612,19 +13574,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "worklog_list_rollback_workorworkcompleted_workOrWorkCompleted": {
       "row_columns": [
@@ -13633,26 +13583,13 @@
         "xupdateTime"
       ],
       "select_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
         "xcreateTime",
         "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_record",
-        "x_task",
-        "x_work"
+        "x_record"
       ],
       "serialized_keys": [
         "createTime",
@@ -13660,19 +13597,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xaction",
-        "xactivity",
-        "xactivityName",
-        "xactivityType",
-        "xcontent",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xtitle",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "worklog_list_workorworkcompleted_workOrWorkCompleted": {
       "row_columns": [
@@ -13744,7 +13669,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 7,
-    "unused_columns": 309
+    "unused_columns": 276
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

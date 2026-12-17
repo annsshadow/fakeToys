@@ -38,10 +38,42 @@ impl IdTimeRow {
 mod dto_contract_tests {
     use crate::dto::contract::{
         assert_fields_match_aliases, assert_legacy_null_semantics, function_body,
-        narrow_select_alias_sets, select_aliases, serialized_keys,
+        narrow_select_alias_sets, row_get_columns, select_aliases, serialized_keys,
     };
 
     use super::IdTimeRow;
+
+    const DTO_SRC: &str = include_str!("idtime.rs");
+    const WORKLOG_SRC: &str = include_str!("../worklog.rs");
+
+    /// worklog 三键族：3 个 handler 同形状（外层 4 列、内层 14 列），却只序列化
+    /// IdTimeRow 的三键。元素为 (handler, 旧外层 WHERE 的过滤列)。
+    const WORKLOG_IDTIME: [(&str, &str); 3] = [
+        ("worklog_list_add_split_work_workId", "xwork"),
+        ("worklog_list_job_job", "xjob"),
+        (
+            "worklog_list_rollback_workorworkcompleted_workOrWorkCompleted",
+            "xwork",
+        ),
+    ];
+
+    /// 外层派生表之前的投影（即响应真正用到的列）。
+    fn worklog_outer(name: &str) -> Vec<String> {
+        select_aliases(
+            function_body(WORKLOG_SRC, name),
+            "SELECT ",
+            " FROM (SELECT ",
+        )
+    }
+
+    /// 内层子查询的投影（即数据库真正算出来的列）。
+    fn worklog_inner(name: &str) -> Vec<String> {
+        select_aliases(
+            function_body(WORKLOG_SRC, name),
+            " FROM (SELECT ",
+            " FROM x_record r",
+        )
+    }
 
     // 第一个使用者：文件列表。它原来选 6 列却只序列化 3 键，多出的三列从未
     // 出现在响应里；投影收敛后必须与 DTO 严格一一对应。
@@ -229,4 +261,82 @@ mod dto_contract_tests {
 
     // NULL → "" 语义对所有窄投影共用同一个 DTO，现有
     // dto_contract_id_time_row_null_maps_to_empty_string 已覆盖，无需按族重复。
+
+    // ---- worklog 三键族（t201）：3 处同形状 SELECT ----
+    //
+    // 旧实现外层投影 4 列、内层 14 列，却只序列化 IdTimeRow 三键：内层 10 列
+    //（含 CASE 与两个 LEFT JOIN 的取数）算完即弃。契约测试逐条钉住「外层 = DTO
+    // 字段」「内层 = 只留被消费的列」「过滤下推、无死 JOIN」。
+
+    /// 契约一：外层 serde 键 == SELECT 别名（每处）。
+    #[test]
+    fn dto_contract_worklog_idtime_outer_projection_matches_fields() {
+        let keys = serialized_keys(&IdTimeRow::default());
+        for (name, _) in WORKLOG_IDTIME {
+            assert_fields_match_aliases(&keys, &worklog_outer(name), &[]);
+        }
+    }
+
+    /// 契约二：内层投影只保留被消费的列（id/createTime/updateTime）。
+    ///
+    /// 过滤已下推到内层 WHERE，因此过滤列本身不再需要出现在投影里。
+    #[test]
+    fn dto_contract_worklog_idtime_inner_projection_has_no_discarded_columns() {
+        for (name, filter) in WORKLOG_IDTIME {
+            let mut inner = worklog_inner(name);
+            inner.sort();
+            assert_eq!(
+                inner,
+                ["xcreateTime", "xid", "xupdateTime"],
+                "{name}: 内层投影还有算完即弃的列（过滤列 {filter} 应下推到 WHERE）"
+            );
+        }
+    }
+
+    /// 契约三：过滤下推到内层 WHERE，且不再保留只为被删列取数的 LEFT JOIN。
+    #[test]
+    fn dto_contract_worklog_idtime_filter_pushed_down_without_dead_joins() {
+        for (name, filter) in WORKLOG_IDTIME {
+            let body = function_body(WORKLOG_SRC, name);
+            assert!(
+                !body.contains(&format!("WHERE rec.{filter} = $1")),
+                "{name}: 过滤仍挂在外层派生表上，内层必须为它多算一列"
+            );
+            assert!(
+                !body.contains("LEFT JOIN x_work w") && !body.contains("LEFT JOIN x_task t"),
+                "{name}: 收窄后仍保留只为被删列取数的 LEFT JOIN"
+            );
+            assert!(
+                body.contains(
+                    "COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) = $1"
+                ),
+                "{name}: 过滤表达式必须原样下推到内层 WHERE"
+            );
+        }
+    }
+
+    /// 契约四：from_row 读的列 == DTO 字段（逐字段）。
+    #[test]
+    fn dto_contract_id_time_row_from_row_columns_match_fields() {
+        let impl_src = &DTO_SRC[..DTO_SRC.find("#[cfg(test)]").expect("找不到测试模块边界")];
+        let from = &impl_src[impl_src
+            .find("fn from_row")
+            .expect("找不到 IdTimeRow::from_row")..];
+        assert_eq!(
+            row_get_columns(from),
+            ["xcreateTime", "xid", "xupdateTime"],
+            "from_row 读的列必须与 DTO 字段一一对应"
+        );
+    }
+
+    /// 契约五：NULL 语义逐字段（三字段均为 NULL → ""）。
+    #[test]
+    fn dto_contract_id_time_row_null_semantics_per_field() {
+        assert_legacy_null_semantics::<IdTimeRow>("IdTimeRow");
+        assert_eq!(
+            serde_json::to_value(IdTimeRow::default()).expect("DTO 必须可序列化"),
+            serde_json::json!({"id": "", "createTime": "", "updateTime": ""}),
+            "各字段 NULL 语义不符 legacy"
+        );
+    }
 }
