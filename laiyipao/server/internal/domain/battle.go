@@ -485,7 +485,12 @@ func ValidateSettle(
 	// 两个检查都保留，调整顺序只影响报哪一个错，不影响放行判定。
 	//
 	// 失败局不查最短时长：秒退是合法行为。
-	if in.Result == "win" && in.Kills >= MaxKillsFor(gl) && int64(in.DurationMs) < limits.MinDurationMs {
+	//
+	// ⚠️ 「是否打完」必须用与下方通关判定**同一个判据**（击杀 + 漏怪 = 总怪数）。
+	// 这里曾写 `in.Kills >= MaxKillsFor(gl)`：漏过一只的通关不算「打完」，
+	// 于是 1 秒的假通关（38 杀 + 1 漏）绕过最短时长检查，照样拿到
+	// win 的奖励与进度。
+	if in.Result == "win" && enemiesResolved(gl, in.Kills, in.Leaked) && int64(in.DurationMs) < limits.MinDurationMs {
 		return SettleResult{}, fmt.Errorf("%w：%dms < %dms", ErrTooShort, in.DurationMs, limits.MinDurationMs)
 	}
 
@@ -636,7 +641,7 @@ func ValidateSettle(
 	// 之所以仍要服务端裁决而不是纯信客户端：kills + leaked 的守恒
 	// 由上面的 upper bound 校验保证（两者各自 <= maxKills 且都非负），
 	// 上报不实的部分会在第 2/7 步被拒。
-	res.Win = win && int64(in.Kills)+int64(in.Leaked) >= int64(maxKills)
+	res.Win = win && enemiesResolved(gl, in.Kills, in.Leaked)
 
 	// 9) 星级由服务端按门槛重算，不信任客户端上报
 	res.StarsRecomputed = computeStars(res.Score, gl.StarTargets)
@@ -688,6 +693,19 @@ func ValidateSettle(
 	}
 
 	return res, nil
+}
+
+// enemiesResolved 报告这一局是否已把全部敌人解决（击杀或漏进防线）。
+//
+// 这是「通关」的唯一判据，最短时长检查与 Win 判定都必须用它：
+// 两处各写一份时，漏怪的情形会在其中一处被当成「没打完」而豁免检查。
+// 用减法而不是 kills+leaked 相加：后者在 leaked 为极大值时溢出成负数。
+func enemiesResolved(gl GeneratedLevel, kills, leaked int) bool {
+	maxKills := MaxKillsFor(gl)
+	if kills < 0 || leaked < 0 || kills > maxKills {
+		return false
+	}
+	return leaked >= maxKills-kills
 }
 
 // computeStars 按三档门槛计算星级。
