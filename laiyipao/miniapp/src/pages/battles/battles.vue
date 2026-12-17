@@ -41,6 +41,16 @@
         <text class="filter-count">{{ hasMore ? '已加载' : '共' }} {{ items.length }} 场</text>
       </view>
 
+      <!-- 列表已有内容但最近一次刷新失败：保留旧内容，同时如实说明「这是旧的」并可重试 -->
+      <view v-if="loadError && items.length" class="card load-error-banner" role="alert" style="border-color: var(--bad)">
+        <text class="muted">战报加载失败：{{ loadError }}</text>
+        <view
+          class="r3-ai-cta load-error-retry"
+          role="button" tabindex="0"
+          @click="reload()" @keydown.enter="reload()" @keydown.space.prevent="reload()"
+        >重试 →</view>
+      </view>
+
       <!-- G96 战绩总账：击杀/漏怪/分数累计与均分 -->
       <view v-if="!loading && items.length" class="card total-card">
         <view class="card-title">战绩总账</view>
@@ -169,6 +179,18 @@
           <view class="skeleton-bar" style="width: 50%" />
           <view class="skeleton-bar" style="width: 14%; margin-left: auto" />
         </view>
+      </view>
+
+      <!-- 拉不到 ≠ 没有战报：接口失败时不能渲染「还没有战报」的空态 -->
+      <view v-else-if="loadError && items.length === 0" class="r3-empty r4-empty empty-state" role="alert">
+        <text class="r3-empty-slot empty-glyph">⚠</text>
+        <text class="r3-empty-title">战报加载失败</text>
+        <text class="r3-empty-reason">{{ loadError }}</text>
+        <view
+          class="r3-empty-action load-error-retry"
+          role="button" tabindex="0"
+          @click="reload()" @keydown.enter="reload()" @keydown.space.prevent="reload()"
+        >重试 →</view>
       </view>
 
       <view v-else-if="items.length === 0" class="r3-empty r4-empty empty-state" aria-live="polite" role="status">
@@ -374,10 +396,19 @@ const store = useGameStore()
 const items = ref<BattleHistoryItem[]>([])
 const loading = ref(false)
 const loadingMore = ref(false)
+/**
+ * 列表加载失败原因；空串 = 最近一次加载成功。
+ *
+ * 与 shop.vue 的 loadError 同一判据：失败时页面必须说「没拉到」，
+ * 而不是让 items 保持空数组、把「有战报但请求失败」渲染成「还没有战报」。
+ */
+const loadError = ref('')
 /** 是否还有更早的战报（上次返回满一页 20 条即视为还有更多）。 */
 const hasMore = ref(false)
 /** 服务端提供的 keyset 游标（上一页末行 id）；0 表示没有更多页。 */
 const nextCursor = ref(0)
+/** 当前 items 属于哪个筛选（失败时防止旧筛选的行冒充新筛选的结果）。 */
+let loadedFilter = 'all'
 /**
  * 列表请求序号（第 52 轮）：每次 reload / loadMore 各占一个序号。
  * 切筛选触发 reload 后，仍在飞的旧 loadMore 响应序号已过期，必须丢弃，
@@ -443,10 +474,12 @@ async function reload(): Promise<void> {
   // 因 seq 已过期不会复位忙标志，按钮会永久停在「加载中…」且后续无法再翻页。
   loadingMore.value = false
   loading.value = true
+  loadError.value = ''
   try {
     const res = await api.myBattleHistory(20, 0, filter.value === 'all' ? '' : filter.value)
     if (seq !== listReqSeq) return // 已有更新的 reload/loadMore，丢弃陈旧响应
     items.value = res.items ?? []
+    loadedFilter = filter.value
     // 服务端 MyBattleHistoryPage 先多取 1 行判断 hasMore：总数恰好满一页时
     // hasMore=false → next_cursor=0。以 next_cursor 为准，避免满页时按钮无效常驻。
     hasMore.value = (res.next_cursor ?? 0) > 0
@@ -460,8 +493,12 @@ async function reload(): Promise<void> {
         void loadDetail(target)
       }
     }
-  } catch {
-    // 战报加载失败：展示空态，不阻塞页面
+  } catch (e) {
+    if (seq !== listReqSeq) return
+    // 失败不阻塞页面，但必须如实上屏并可重试；已有列表内容保留。
+    // 例外：筛选已切换时旧筛选的行不能留在新筛选下（它们看起来像新结果）。
+    if (loadedFilter !== filter.value) items.value = []
+    loadError.value = (e as Error)?.message || '请稍后重试'
   } finally {
     if (seq === listReqSeq) loading.value = false
   }
@@ -961,7 +998,8 @@ async function loadMore() {
     hasMore.value = (res.next_cursor ?? 0) > 0
     nextCursor.value = res.next_cursor ?? 0
   } catch {
-    // 加载更多失败：保留按钮可重试
+    // 加载更多失败：按钮保留可重试，同时给一次即时反馈（不再静默）。
+    uni.showToast({ title: '加载更多失败，请重试', icon: 'none' })
   } finally {
     if (seq === listReqSeq) loadingMore.value = false
   }
