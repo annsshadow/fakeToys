@@ -135,15 +135,28 @@ class TestAugmentSeed:
 
         assert variants == []
 
-    def test_quality_check_filters_dissimilar(self, pipeline):
-        """开启质量检查时与原意偏离的变体应被过滤"""
+    def test_quality_check_filters_dissimilar(self, pipeline, monkeypatch):
+        """开启质量检查时被闸挡下的变体一条都不许留下
+
+        旧断言是 ``len(variants) <= 3``：而 `_parse_variants` 本来就按
+        `variants_per_seed=3` 截断，过滤逻辑完全失效时它也成立 ⇒ 这条断言
+        不可能因质量逻辑变化而失败（项目硬规则 8）。这里注入判决，钉住
+        「全被挡下 ⇒ 空」这一可区分的结果。
+        """
+        from augmentor.quality import QualityScore
+
+        monkeypatch.setattr(
+            pipeline.quality_scorer, "batch_score",
+            lambda items, existing_generated=None, include_semantic=True: [
+                QualityScore(0.0, 0.0, 0.0, 0.0, False) for _ in items
+            ],
+        )
         variants = pipeline.augment_seed(
             {"instruction": "如何申请入住安居乐寓？", "output": "通过 App 申请"},
             use_quality_check=True
         )
 
-        # 假模型产出的变体与原始问题语义差距大，应被过滤
-        assert len(variants) <= 3
+        assert variants == []
 
 
 class TestAugmentDataset:
@@ -661,13 +674,27 @@ class TestAugmentDatasetExtended:
         )
         assert report["quality_check"] is True
 
-    def test_augment_seed_quality_check_filters(self, pipeline):
-        """质量检查应过滤低质量变体"""
+    def test_augment_seed_quality_check_filters(self, pipeline, monkeypatch):
+        """质量检查只留通过的变体，且三条候选都过了闸（不是「原样返回」）"""
+        from augmentor.quality import QualityScore
+
+        seen = []
+
+        def fake_batch_score(items, existing_generated=None, include_semantic=True):
+            seen.append(len(items))
+            return [
+                QualityScore(0.0, 0.0, 0.0, 1.0 if i == 0 else 0.0, i == 0)
+                for i in range(len(items))
+            ]
+
+        monkeypatch.setattr(pipeline.quality_scorer, "batch_score", fake_batch_score)
         variants = pipeline.augment_seed(
             {"instruction": "如何申请入住安居乐寓？", "output": "通过App申请"},
             use_quality_check=True
         )
-        assert isinstance(variants, list)
+
+        assert seen == [3], "假模型给三条候选，质量闸应当对三条都打分"
+        assert [v["instruction"] for v in variants] == ["变体问题 0"]
 
 
 class TestPipelineExtended:
