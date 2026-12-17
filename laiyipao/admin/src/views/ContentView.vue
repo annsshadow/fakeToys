@@ -760,6 +760,8 @@ const ACTION_LABEL: Record<string, string> = {
   create_redeem_code: '创建兑换码',
   update_redeem_code: '更新兑换码',
   update_level: '更新关卡',
+  update_level_waves: '编辑关卡波次',
+  rebuild_level_waves: '从生成器重建波次',
   update_skill: '更新技能信息',
   regenerate_levels: '重生成关卡',
   update_shop_item: '更新商城商品',

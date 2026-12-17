@@ -1572,3 +1572,40 @@ describe('ContentView 加载失败不得伪装成空态（t242）', () => {
     wrapper.unmount()
   })
 })
+describe('ContentView 审计 action 中文标签（t249）', () => {
+  // 波次编辑/重建两条审计 action 是 t45 新加的服务端写入口，ACTION_LABEL
+  // 一直没跟上：审计日志里它们显示英文原名，运营看不出这是哪两个操作。
+  // 根 scripts/check-warnings.mjs 的 admin-config-drift 守卫会直接红。
+  it('波次编辑与重建的审计 action 显示中文标签', async () => {
+    const wrapper = await mountContent({
+      logs: [
+        {
+          id: 11,
+          username: 'admin',
+          action: 'update_level_waves',
+          target: '1',
+          detail: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 12,
+          username: 'admin',
+          action: 'rebuild_level_waves',
+          target: '1',
+          detail: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+    })
+    await wrapper.findAll('.el-tabs__item').find((t) => t.text() === '审计日志')!.trigger('click')
+    await flushPromises()
+
+    // 必须用整棵树的 text：`.el-table` 只命中第一个（公告）表，审计行在第三个 tab 的表里
+    const tableText = wrapper.text()
+    expect(tableText, 'update_level_waves 必须显示中文').toContain('编辑关卡波次')
+    expect(tableText, 'rebuild_level_waves 必须显示中文').toContain('从生成器重建波次')
+    expect(tableText, '不得回退成英文原名').not.toContain('update_level_waves')
+    expect(tableText).not.toContain('rebuild_level_waves')
+    wrapper.unmount()
+  })
+})
