@@ -25,7 +25,14 @@ export default function Dashboard() {
       .then((result) => {
         const list = result.versions || []
         setVersions(list)
-        setCurrentVersion(list.length ? list[0].version_id : null)
+        // 列表按 created_at 倒序，回滚只改 current 指针、不改 created_at ⇒
+        // current 会落在中间/末尾，首项只是「最新创建」。认后端 current 字段；
+        // 字段缺失的过渡期才回退旧口径（首项），与 Versions.tsx 的取值口径对齐。
+        if (list.some((v) => v.current !== undefined)) {
+          setCurrentVersion(list.find((v) => v.current)?.version_id ?? null)
+        } else {
+          setCurrentVersion(list.length ? list[0].version_id : null)
+        }
       })
       .catch((err) => message.error(apiErrorDetail(err, '加载版本列表失败')))
   }

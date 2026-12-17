@@ -173,6 +173,44 @@ describe('Dashboard 统计卡的渲染面', () => {
   })
 })
 
+describe('Dashboard 当前版本标记的取值', () => {
+  // 回归：list_versions 按 created_at 倒序，而 rollback 只改 current 指针、不改 created_at
+  // （augmentor/versioning.py:402,495-524）。回滚到旧版本后 current 落在列表中间/末尾，
+  // 首项只是「最新创建」而不是「当前」。旧实现写死 list[0]，会把非当前版本标成「当前」，
+  // 并给真正的当前版本渲染「回滚到此版本」按钮——用户据此误判甚至误操作。
+  it('current 字段与列表首项分叉时，标记认后端 current 而不是列表首项', async () => {
+    spies.healthCheck.mockResolvedValue({ status: 'ok', version: '3.0.0' })
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        {
+          version_id: 'v-newest',
+          label: '最新快照',
+          description: '',
+          created_at: '2026-12-17T16:00:00',
+          item_count: 3,
+          current: false,
+        },
+        {
+          version_id: 'v-current',
+          label: '回滚目标',
+          description: '',
+          created_at: '2026-12-17T10:00:00',
+          item_count: 5,
+          current: true,
+        },
+      ],
+    })
+
+    render(<Dashboard />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-current', 'v-current'),
+    )
+  })
+})
+
 describe('Dashboard 四条读取失败的可见性', () => {
   const CASES = [
     { fn: 'healthCheck' as const, text: '服务健康检查失败' },
