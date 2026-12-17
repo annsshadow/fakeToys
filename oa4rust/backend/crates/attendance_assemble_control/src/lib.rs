@@ -21,8 +21,8 @@ mod dto;
 pub mod routes;
 
 use dto::{
-    AttendanceAdminRow, AttendanceDetailRow, SettingRow, StatisticDayRow, StatisticMonthRow,
-    StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
+    AttendanceAdminRow, AttendanceDetailRow, ScheduleSettingRow, SettingRow, StatisticDayRow,
+    StatisticMonthRow, StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -2293,7 +2293,7 @@ pub async fn attendanceschedulesetting_list_all(
 
     let rows = client
         .query(
-            "SELECT id, name, setting_data, creator, create_time FROM x_attendance_schedule_setting ORDER BY create_time DESC",
+            "SELECT id, name, setting_data, create_time FROM x_attendance_schedule_setting ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -2302,23 +2302,8 @@ pub async fn attendanceschedulesetting_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "settingData".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("setting_data")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ScheduleSettingRow::from_row(row))
+                .expect("ScheduleSettingRow 必须可序列化")
         })
         .collect();
 
@@ -2339,7 +2324,7 @@ pub async fn attendanceschedulesetting_list_topUnit_name(
 
     let rows = client
         .query(
-            "SELECT id, name, setting_data, creator FROM x_attendance_schedule_setting WHERE unit_id IS NULL ORDER BY create_time DESC",
+            "SELECT id, name, setting_data FROM x_attendance_schedule_setting WHERE unit_id IS NULL ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -2348,23 +2333,8 @@ pub async fn attendanceschedulesetting_list_topUnit_name(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "settingData".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("setting_data")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ScheduleSettingRow::from_row(row))
+                .expect("ScheduleSettingRow 必须可序列化")
         })
         .collect();
 
@@ -2438,7 +2408,7 @@ pub async fn attendanceschedulesetting_id(
     let row = client
         .query_opt(
             &format!(
-                "SELECT id, name, setting_data, creator, create_time FROM x_attendance_schedule_setting WHERE id = $1 AND {}",
+                "SELECT id, name, setting_data, creator FROM x_attendance_schedule_setting WHERE id = $1 AND {}",
                 owner_scope(&["creator", "creator_person"], "$2")
             ),
             &[&id, &actor],
@@ -2448,23 +2418,8 @@ pub async fn attendanceschedulesetting_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "settingData".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("setting_data")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(ScheduleSettingRow::from_row(&row))
+                .expect("ScheduleSettingRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
