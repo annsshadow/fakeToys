@@ -431,6 +431,59 @@ def inferred_reads(txt: str) -> list[tuple[int, str, str, bool]]:
     return out
 
 
+# ── DTO from_row 跨函数关联 ──
+# `Foo::from_row(&row)` 的解码类型定义在 Foo 的 from_row 体内，SELECT 却在调用点：
+# 单文件词法扫描两边都看不到对方，这是成体系的漏检面。
+IMPL_RE = re.compile(r'\bimpl\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{', re.S)
+FROM_ROW_FN_RE = re.compile(r'\bfn\s+from_row\s*\(([^)]*)\)', re.S)
+FROM_ROW_CALL_RE = re.compile(
+    r'\b([A-Za-z_][A-Za-z0-9_]*)\s*::\s*from_row\s*\(\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)'
+)
+
+
+def collect_from_row_bodies(files: list[Path]) -> dict[str, list[tuple[str, str]]]:
+    """收集 DTO 名 → [(row 参数名, from_row 函数体)]。"""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for path in files:
+        txt = path.read_text(encoding="utf-8", errors="ignore")
+        for m in IMPL_RE.finditer(txt):
+            end = _matching(txt, m.end() - 1, "{", "}")
+            if end < 0:
+                continue
+            block = txt[m.end() : end]
+            fm = FROM_ROW_FN_RE.search(block)
+            if not fm:
+                continue
+            pm = re.search(r'([A-Za-z_][A-Za-z0-9_]*)\s*:', fm.group(1))
+            if not pm:
+                continue
+            bopen = block.find("{", fm.end())
+            if bopen < 0:
+                continue
+            bend = _matching(block, bopen, "{", "}")
+            if bend < 0:
+                continue
+            out.setdefault(m.group(1), []).append((pm.group(1), block[bopen : bend + 1]))
+    return out
+
+
+def _body_reads(body: str, param: str) -> list[tuple[str, str, bool]]:
+    """from_row 体内以 row 参数为接收者的读 → [(rust_type, column, is_option)]。"""
+    out: list[tuple[str, str, bool]] = []
+    getter = re.compile(r'\b' + re.escape(param) + r'\s*\.\s*get')
+    for m in GET_TURBO_RE.finditer(body):
+        if getter.search(m.group(0)):
+            out.append((m.group(2), m.group(3), m.group(1) is not None))
+    for m in GET_LET_RE.finditer(body):
+        if getter.search(m.group(0)):
+            out.append((m.group(2), m.group(3), m.group(1) is not None))
+    for pos, ty, col, is_opt in inferred_reads(body):
+        rm = re.match(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*get', body[pos:])
+        if rm and rm.group(1) == param:
+            out.append((ty, col, is_opt))
+    return out
+
+
 def _split_projections(projection: str) -> list[str]:
     parts: list[str] = []
     depth = 0
@@ -546,9 +599,45 @@ def _in_test_code(path: Path, pos: int, test_ranges: list[tuple[int, int]]) -> b
     return is_test_file(path) or any(a <= pos <= b for a, b in test_ranges)
 
 
+def _classify(
+    tables: dict, tbl: str, expr: str, col: str, ty: str, is_opt: bool
+) -> tuple[str, str] | None:
+    """按 DDL 可空性/类型族判定一条读，返回 (class, ddl_type) 或 None。"""
+    if AGG_RE.search(expr):
+        return None
+    ci = tables.get(tbl.lower(), {}).get(_source_column(expr, col).lower())
+    if not ci:
+        return None
+    ddl_ty, not_null, _has_default = ci
+    df = ddl_family(ddl_ty)
+    rf = RUST_FAMILY.get(ty.lower())
+    # DEFAULT 不再豁免：它只覆盖「INSERT 省略该列」，显式 NULL 仍可写入。
+    if not is_opt and not not_null:
+        return "A", ddl_ty
+    if df and rf and df != rf and not CAST_TEXT_RE.search(expr):
+        return "T", ddl_ty
+    return None
+
+
+def _finding(
+    path: Path, txt: str, pos: int, col: str, tbl: str, ddl_ty: str, ty: str, is_opt: bool, expr: str
+) -> dict:
+    return {
+        "class": "",
+        "file": str(path),
+        "line": txt.count("\n", 0, pos) + 1,
+        "column": col,
+        "table": tbl,
+        "ddl_type": ddl_ty,
+        "rust_type": ("Option<" + ty + ">" if is_opt else ty),
+        "expr": expr.strip()[:120],
+    }
+
+
 def scan_source(source: Path, tables: dict) -> list[dict]:
     findings: list[dict] = []
     files = sorted(source.rglob("*.rs")) if source.is_dir() else [source]
+    dto_bodies = collect_from_row_bodies(files)
     for path in files:
         # 成体系假阳性：独立测试文件的 row.get 是写入后读回断言，跳过整文件。
         if is_test_file(path):
@@ -587,37 +676,34 @@ def scan_source(source: Path, tables: dict) -> list[dict]:
             expr = _alias_expr(sf.group(1), col)
             if expr is None:
                 continue
-            if AGG_RE.search(expr):
-                continue
             tbl = _table_of(sf)
-            source_col = _source_column(expr, col)
-            ci = tables.get(tbl.lower(), {}).get(source_col.lower())
-            if not ci:
+            got = _classify(tables, tbl, expr, col, ty, is_opt)
+            if got:
+                f = _finding(path, txt, pos, col, tbl, got[1], ty, is_opt, expr)
+                f["class"] = got[0]
+                findings.append(f)
+        # DTO from_row 跨函数关联：读取类型在 DTO 体内，SELECT 在调用点。
+        for m in FROM_ROW_CALL_RE.finditer(txt):
+            if _in_test_code(path, m.start(), test_ranges):
                 continue
-            ddl_ty, not_null, _has_default = ci
-            df = ddl_family(ddl_ty)
-            rf = RUST_FAMILY.get(ty.lower())
-            line = txt.count("\n", 0, pos) + 1
-            rel = str(path)
-            cls = None
-            # DEFAULT 不再豁免：它只覆盖「INSERT 省略该列」，显式 NULL 仍可写入。
-            if not is_opt and not not_null:
-                cls = "A"
-            elif df and rf and df != rf and not CAST_TEXT_RE.search(expr):
-                cls = "T"
-            if cls:
-                findings.append(
-                    {
-                        "class": cls,
-                        "file": rel,
-                        "line": line,
-                        "column": col,
-                        "table": tbl,
-                        "ddl_type": ddl_ty,
-                        "rust_type": ("Option<" + ty + ">" if is_opt else ty),
-                        "expr": expr.strip()[:120],
-                    }
-                )
+            bodies = dto_bodies.get(m.group(1))
+            if not bodies:
+                continue
+            nearest = [sf for sp, sf in selects if 0 <= m.start() - sp < 4000]
+            if not nearest:
+                continue
+            sf = nearest[-1]
+            tbl = _table_of(sf)
+            for param, body in bodies:
+                for ty, col, is_opt in _body_reads(body, param):
+                    expr = _alias_expr(sf.group(1), col)
+                    if expr is None:
+                        continue
+                    got = _classify(tables, tbl, expr, col, ty, is_opt)
+                    if got:
+                        f = _finding(path, txt, m.start(), col, tbl, got[1], ty, is_opt, expr)
+                        f["class"] = got[0]
+                        findings.append(f)
     findings.sort(key=lambda f: (f["class"], f["file"], f["line"], f["column"]))
     return findings
 
@@ -695,12 +781,29 @@ pub async fn injected_qualified() {
         let _ = row.get::<_, chrono::NaiveDateTime>("created_at");
     }
 }
+
+struct InjectedDto {
+    mobile: String,
+}
+impl InjectedDto {
+    fn from_row(row: &Row) -> Self {
+        let mobile: String = row.get("mobile");
+        Self { mobile }
+    }
+}
+pub async fn injected_dto() {
+    let row = client.query_one(
+        "SELECT id, mobile FROM x_org_person WHERE id = 'p'",
+        &[]).await?;
+    let _ = InjectedDto::from_row(&row);
+}
 """
 INJECT_EXPECTS = (
     "|minutes|x_general_assemble_worktime|BIGINT|i64",
     "|enabled|x_component_assemble_control_config|BOOLEAN|bool",
     "|size|x_cms_file|BIGINT|i64",
     "|created_at|auth_session|TIMESTAMP|NaiveDateTime",
+    "|mobile|x_org_person|VARCHAR(50)|String",
 )
 
 
@@ -849,6 +952,23 @@ pub async fn qualified_turbo_read() {
     for row in &rows {
         let _ = row.get::<_, chrono::NaiveDateTime>("created_at");
     }
+}
+// DTO from_row 跨函数：解码类型在 DTO 体内（位于 SELECT 之前，单文件扫描看不到），
+// SELECT 在调用点。
+pub struct DtoProbe {
+    target_type: String,
+}
+impl DtoProbe {
+    pub fn from_row(row: &Row) -> Self {
+        let target_type: String = row.get("target_type");
+        Self { target_type }
+    }
+}
+pub async fn dto_from_row_call() {
+    let row = client.query_one(
+        "SELECT id, target_type FROM x_correlation WHERE from_type = 'a'",
+        &[]).await?;
+    let _ = DtoProbe::from_row(&row);
 }
 """
     post_fix = pre_fix.replace(
@@ -1006,6 +1126,15 @@ pub async fn fixture() {
                     for k in pre_keys
                 ),
                 "限定类型路径（row.get::<_, chrono::NaiveDateTime>）必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("A|") and "|target_type|x_correlation|TEXT|String" in k
+                    for k in pre_keys
+                ),
+                "DTO from_row 跨函数关联（x_correlation.target_type）必须命中 [A]",
             )
         )
         checks.append(
