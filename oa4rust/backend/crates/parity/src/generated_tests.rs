@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 51   Routes: 2812   Tests: 2811
+// Crates: 37   Routes: 2812   Tests: 2811
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
