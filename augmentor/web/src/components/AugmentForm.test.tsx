@@ -1,0 +1,112 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * `AugmentForm` 的进度轮询收表（T139）
+ *
+ * 存在理由：仪表盘这张「快速增强」卡每 5 秒无条件打一次 `GET /api/augment/progress`，
+ * 任务结束之后照打不误，页面挂着就一直打（Augmentation 页在 L277 已按同一口径修过：
+ * 终态收表、无任务也收表，并把「每 2 秒重发一次完成提示」一并收掉）。这里钉的是本组件
+ * 的那一份：
+ *
+ * ① 进度到终态（`progress >= 1`）之后不再打端点；
+ * ② 后端答「没有任务在跑」（`{status: 'no_checkpoint'}`）且本地没有刚启动的任务时收表。
+ *
+ * 证伪方式：旧实现是空依赖的 `setInterval`，推进几拍之后调用次数持续增长（红）。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { message } from 'antd'
+
+window.matchMedia =
+  window.matchMedia ||
+  ((query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList)
+class RO {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+window.ResizeObserver = window.ResizeObserver || (RO as unknown as typeof ResizeObserver)
+
+const spies = vi.hoisted(() => ({
+  getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
+  getProgress: null as unknown as ReturnType<typeof vi.fn>,
+  startAugmentation: null as unknown as ReturnType<typeof vi.fn>,
+}))
+
+vi.mock('../services/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/api')>()
+  spies.getDataFiles = vi.fn().mockResolvedValue({ files: [] })
+  spies.getProgress = vi.fn()
+  spies.startAugmentation = vi.fn()
+  return {
+    ...actual,
+    getDataFiles: spies.getDataFiles,
+    getProgress: spies.getProgress,
+    startAugmentation: spies.startAugmentation,
+  }
+})
+
+import AugmentForm from './AugmentForm'
+
+const DONE = {
+  task_id: 't-1',
+  total_items: 2,
+  processed_items: 2,
+  failed_items: 0,
+  progress: 1,
+  progress_percent: '100%',
+  elapsed_time: '0:00:01',
+  remaining_time: '0:00:00',
+  start_time: 's',
+  last_update: 'u',
+  avg_quality_score: 0.5,
+}
+
+beforeEach(() => {
+  spies.getProgress.mockReset()
+})
+
+afterEach(() => {
+  cleanup()
+  message.destroy()
+})
+
+describe('AugmentForm 进度轮询收表', () => {
+  it('任务到终态之后不再打进度端点', async () => {
+    vi.useFakeTimers()
+    spies.getProgress.mockResolvedValue(DONE)
+    render(<AugmentForm />)
+
+    await vi.advanceTimersByTimeAsync(5100)
+    // advanceTimersByTimeAsync 会顺带冲干净微任务，不必再 waitFor（假定时器下 waitFor 自己会卡住）
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+
+    // 终态之后多跑十拍：旧实现会原样变成十次请求
+    await vi.advanceTimersByTimeAsync(5000 * 10)
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('没有任务在跑时也收表，而不是每 5 秒白打一次', async () => {
+    vi.useFakeTimers()
+    spies.getProgress.mockResolvedValue({ status: 'no_checkpoint' })
+    render(<AugmentForm />)
+
+    await vi.advanceTimersByTimeAsync(5100)
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(5000 * 10)
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+})

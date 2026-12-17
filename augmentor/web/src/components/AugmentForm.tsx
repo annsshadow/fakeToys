@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card, Form, Select, Input, Button, Space, message, Alert } from 'antd'
 import { apiErrorDetail, getDataFiles, startAugmentation, getProgress } from '../services/api'
 import type { AugmentProgress } from '../types/api'
@@ -43,17 +43,35 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
       .catch((err) => message.error(apiErrorDetail(err, '加载数据文件列表失败')))
   }, [])
 
+  // 轮询开关：终态或「没有任务在跑」时收表。改前是空依赖的 setInterval，
+  // 任务结束之后照打不误（与 Augmentation 页 L277 修过的是同一类）。
+  const [polling, setPolling] = useState(true)
+  // 刚提交的任务可能还没建断点，这时后端会回 no_checkpoint，不能据此收表。
+  const runningRef = useRef(false)
+
   useEffect(() => {
+    if (!polling) return
     const timer = setInterval(() => {
       getProgress()
-        .then(setProgress)
+        .then((result) => {
+          setProgress(result)
+          if ('task_id' in result) {
+            if (result.progress >= 1) {
+              runningRef.current = false
+              setPolling(false)
+            }
+          } else if (!runningRef.current) {
+            setPolling(false)
+          }
+        })
         .catch(() => undefined)
     }, 5000)
     return () => clearInterval(timer)
-  }, [])
+  }, [polling])
 
   const handleSubmit = async (values: AugmentFormValues) => {
     setSubmitting(true)
+    runningRef.current = true
     try {
       await startAugmentation(
         values.inputFile,
@@ -64,8 +82,11 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
         values.useAsync,
       )
       message.success('增强任务已提交，可在进度面板查看状态')
+      // 上一轮到终态收过表，这里重新起表，否则第二次提交不再刷新进度。
+      setPolling(true)
       onSubmitted?.()
     } catch (err) {
+      runningRef.current = false
       message.error(apiErrorDetail(err, '增强任务启动失败'))
     } finally {
       setSubmitting(false)
