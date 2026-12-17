@@ -217,6 +217,7 @@ class DependencyManager:
         Returns:
             数据集信息
         """
+        self._refresh_datasets()
         return self._datasets.get(dataset_id)
     
     def list_datasets(self) -> List[DatasetInfo]:
@@ -225,6 +226,7 @@ class DependencyManager:
         Returns:
             数据集列表
         """
+        self._refresh_datasets()
         return list(self._datasets.values())
     
     def add_dependency(self, source_dataset: str, target_dataset: str,
@@ -291,6 +293,7 @@ class DependencyManager:
             )
         require_choice("direction", direction, choices=DEPENDENCY_DIRECTIONS)
 
+        self._refresh_dependencies()
         result = []
         
         for dep in self._dependencies:
@@ -336,6 +339,8 @@ class DependencyManager:
         Returns:
             依赖图
         """
+        self._refresh_datasets()
+        self._refresh_dependencies()
         graph = {
             "nodes": [],
             "edges": []
@@ -365,6 +370,8 @@ class DependencyManager:
         Returns:
             验证结果
         """
+        self._refresh_datasets()
+        self._refresh_dependencies()
         issues = []
         
         for dep in self._dependencies:
@@ -454,6 +461,21 @@ class DependencyManager:
             if color.get(node, WHITE) == WHITE:
                 visit(node, [])
         return issues
+
+    def _refresh_datasets(self) -> None:
+        """读侧把内存快照刷成磁盘最新账（T204）
+
+        `__init__` 与三处写点之外没有人重读：一只长生命周期实例在别人（另一只
+        实例 / 模块级函数）登记或注销之后仍报旧账。刷新只读（`_load_datasets`
+        不写盘），与 A307 / L249 的只读面判据不冲突。
+        """
+        with path_lock(self._registry_path):
+            self._datasets = self._load_datasets()
+
+    def _refresh_dependencies(self) -> None:
+        """同上，刷依赖边（`validate_dependencies` 的环检测也读这一份）"""
+        with path_lock(self._registry_path):
+            self._dependencies = self._load_dependencies()
 
 
 def register_dataset(name: str, path: str, item_count: int,
