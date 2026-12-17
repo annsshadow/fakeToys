@@ -17,6 +17,7 @@
  * 值班的人会以为防护开着。
  */
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {computed, onMounted, ref, onActivated} from 'vue'
@@ -50,6 +51,8 @@ function openUserDetail(userId: number) {
 }
 
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在台账上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
 // 2026-10-21（P5-6 / 二轮审计 P2-3）：readonly 账号看不到写入口。
 const { isReadonly } = useAdminRole()
 const statsLoading = ref(false)
@@ -245,6 +248,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchRecomputes({
       user_id: userId.value,
@@ -258,6 +262,7 @@ async function load() {
     total.value = res.total
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`重算台账加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -615,6 +620,7 @@ const asLevel = (r: unknown) => r as RecomputeLevelStat
         <span class="muted">共 {{ total }} 条</span>
       </div>
 
+      <LoadErrorAlert :error="loadError" what="重算台账" @retry="load" />
       <el-table class="data-grid" :data="rows" size="small" stripe>
         <el-table-column prop="id" label="ID" width="60" />
         <el-table-column label="战报" width="70">

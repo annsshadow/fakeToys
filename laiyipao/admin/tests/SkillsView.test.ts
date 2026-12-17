@@ -467,3 +467,20 @@ describe('SkillsView 技能加载竞态（第 91 轮）', () => {
     wrapper.unmount()
   })
 })
+
+describe('SkillsView 加载失败不得伪装成空态（t242）', () => {
+  it('技能拉取失败：DOM 里保留错误原文与重试入口，重试请求次数 +1', async () => {
+    fetchSkills.mockRejectedValueOnce(new Error('技能服务不可用'))
+    const wrapper = await mountSkills()
+
+    expect(wrapper.text(), '失败时必须留下可读错误，而不是只剩空态').toContain('技能列表加载失败')
+    expect(wrapper.text()).toContain('技能服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(fetchSkills).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})

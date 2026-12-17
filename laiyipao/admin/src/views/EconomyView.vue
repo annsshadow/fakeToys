@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { useAdminRole } from '@/utils/adminRole'
@@ -19,6 +20,9 @@ import {
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '暂无流水记录'
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在表上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
+const orderLoadError = ref('')
 // 2026-10-21（P5-6 / 二轮审计 P2-3）：readonly 账号看不到写入口。
 const { isReadonly } = useAdminRole()
 const flows = ref<AdminEconomyFlowView[]>([])
@@ -161,6 +165,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchEconomy()
     if (seq !== loadSeq) return
@@ -168,6 +173,7 @@ async function load() {
     shop.value = res.shop
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`经济数据加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -178,6 +184,7 @@ async function load() {
 let orderLoadSeq = 0
 async function loadOrders() {
   const seq = ++orderLoadSeq
+  orderLoadError.value = ''
   try {
     const res = await fetchAdminOrders(ORDER_PAGE_SIZE, (orderPage.value - 1) * ORDER_PAGE_SIZE, {
       // 状态 + 日期范围（2026-10-31 新一轮第 16 轮）
@@ -192,6 +199,7 @@ async function loadOrders() {
     orderTotal.value = res.total ?? res.items.length
   } catch (e) {
     if (seq !== orderLoadSeq) return
+    orderLoadError.value = (e as Error).message
     ElMessage.error(`订单加载失败：${(e as Error).message}`)
   }
 }
@@ -471,6 +479,7 @@ loadOrders()
     </div>
 
     <el-card shadow="never" header="货币流水" >
+      <LoadErrorAlert :error="loadError" what="商城与流水" @retry="load" />
       <el-table :data="flows" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
         <el-table-column label="货币" width="90">
           <template #default="{ row }">
@@ -534,6 +543,7 @@ loadOrders()
         <!-- 订单 CSV 导出（2026-11-01 新一轮第 40 轮） -->
         <el-button @click="onExportOrdersCsv">导出 CSV</el-button>
       </div>
+      <LoadErrorAlert :error="orderLoadError" what="订单列表" @retry="loadOrders" />
       <el-table :data="orders" size="small" stripe>
         <el-table-column prop="id" label="ID" width="55" />
         <el-table-column label="订单号" min-width="180">
@@ -664,4 +674,3 @@ loadOrders()
     </el-card>
   </div>
 </template>
-

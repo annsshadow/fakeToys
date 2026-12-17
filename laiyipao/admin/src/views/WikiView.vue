@@ -23,6 +23,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { fetchDashboardSoft } from '@/api'
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
 import type { AiInsight } from '@/utils/aiInsight'
 import { spreadStacksText, armorShredText, knockbackText, reactionAoeRadiusText } from '@/reactionMechanicsText'
@@ -683,6 +684,8 @@ function amplifyPctText(v: number): number {
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '暂无数据'
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧配置，在页面上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
 const cfg = ref<ConfigResp | null>(null)
 
 // R38：技能 id → 名称映射。技能表与合成技能表都是公开 /config 的一部分，
@@ -767,6 +770,7 @@ const topReaction = computed(() => {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     // config 端点无需管理员令牌，因此直接走底层 api 客户端而不经 admin 封装
     const { api } = await import('@/api/client')
@@ -793,6 +797,7 @@ async function load() {
       recInsight.value = insightFromRecommendation(await fetchAdminRecommendation('wiki'), aiInsight.value)
     } catch { recInsight.value = null }
   } catch (e) {
+    loadError.value = (e as Error).message
     ElMessage.error(`配置加载失败：${(e as Error).message}`)
   } finally {
     loading.value = false
@@ -816,6 +821,7 @@ onUnmounted(() => {
 
 <template>
   <div v-loading="loading" class="wiki">
+    <LoadErrorAlert :error="loadError" what="文档配置" @retry="load" />
     <AiInsightCard :insight="aiInsight" :loading="loading" />
     <!-- R9-WIKI(t89)：内容区眉题（§1B.2 SectionKicker），沿用全局 .section-kicker 令牌样式 -->
     <div class="section-kicker">

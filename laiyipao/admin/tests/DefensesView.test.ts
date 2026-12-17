@@ -537,3 +537,24 @@ describe('DefensesView 加载失败不得伪装成空态', () => {
     wrapper.unmount()
   })
 })
+
+describe('DefensesView 挑战记录加载失败不得伪装成空态（t242）', () => {
+  it('挑战记录拉取失败：DOM 里保留错误原文与重试入口，重试请求次数 +1', async () => {
+    fetchAdminDefenseChallenges.mockRejectedValueOnce(new Error('挑战服务不可用'))
+    const wrapper = await mountDefenses([defenseFixture()])
+    const vm = wrapper.vm as unknown as { openChallenges: () => void }
+    vm.openChallenges()
+    await flushPromises()
+
+    expect(wrapper.text(), '失败时必须留下可读错误，而不是只剩空态').toContain('挑战记录加载失败')
+    expect(wrapper.text()).toContain('挑战服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    fetchAdminDefenseChallenges.mockResolvedValueOnce({ items: [], total: 0 })
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(fetchAdminDefenseChallenges).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})

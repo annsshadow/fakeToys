@@ -70,11 +70,14 @@ const challengeTotal = ref(0)
 const challengePage = ref(1)
 const challengeDefenseId = ref<number | undefined>(undefined)
 const challengeChallengerId = ref<number | undefined>(undefined)
+// 三态（t242）：挑战记录失败时保留旧数据，在表上方常驻错误条 + 重试。
+const challengeLoadError = ref('')
 
 // 挑战记录筛选/翻页可连续触发：旧响应晚到会覆盖新筛选的列表与总数，只认最新一次。
 let challengeReqSeq = 0
 async function loadChallenges() {
   const seq = ++challengeReqSeq
+  challengeLoadError.value = ''
   try {
     const res = await fetchAdminDefenseChallenges(50, (challengePage.value - 1) * 50, {
       defense_id: challengeDefenseId.value,
@@ -85,6 +88,7 @@ async function loadChallenges() {
     challengeTotal.value = res.total ?? res.items.length
   } catch (e) {
     if (seq !== challengeReqSeq) return
+    challengeLoadError.value = (e as Error).message
     ElMessage.error(`挑战记录加载失败：${(e as Error).message}`)
   }
 }
@@ -481,6 +485,7 @@ load()
         <el-button @click="applyChallengeFilter">查询</el-button>
         <el-button @click="onExportChallengesCsv">导出 CSV</el-button>
       </div>
+      <LoadErrorAlert :error="challengeLoadError" what="挑战记录" @retry="loadChallenges" />
       <el-table :data="challenges" size="small" stripe max-height="480">
         <el-table-column label="ID" width="100">
           <!-- 复制挑战记录 ID（2026-11-01 新一轮第 99 轮）：贴工单 -->

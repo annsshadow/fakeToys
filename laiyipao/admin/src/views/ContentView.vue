@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import {onMounted, ref, onActivated, computed} from 'vue'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
@@ -80,6 +81,12 @@ const redeemUsages = ref<AdminRedeemUsageView[]>([])
 const redeemUsageTotal = ref(0)
 const redeemUsagePage = ref(1)
 const redeemUsageVisible = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在对应表上方常驻错误条 + 重试；
+// 原 toast 保留作即时反馈。四个区块各自独立，互不覆盖。
+const annLoadError = ref('')
+const codeLoadError = ref('')
+const logLoadError = ref('')
+const usageLoadError = ref('')
 // 使用记录筛选（2026-10-31 新一轮第 23 轮）：按码搜索 / 用户过滤。
 const redeemCodeKeyword = ref('')
 const redeemUserId = ref<number | undefined>(undefined)
@@ -145,6 +152,7 @@ function applyCodeFilter() {
 let redeemUsageReqSeq = 0
 async function loadRedeemUsages() {
   const seq = ++redeemUsageReqSeq
+  usageLoadError.value = ''
   try {
     const res = await fetchAdminRedeemUsages(PAGE_SIZE, (redeemUsagePage.value - 1) * PAGE_SIZE, {
       // 按码搜索 / 用户过滤（2026-10-31 新一轮第 23 轮）
@@ -156,6 +164,7 @@ async function loadRedeemUsages() {
     redeemUsageTotal.value = res.total ?? res.items.length
   } catch (e) {
     if (seq !== redeemUsageReqSeq) return
+    usageLoadError.value = (e as Error).message
     ElMessage.error(`使用记录加载失败：${(e as Error).message}`)
   }
 }
@@ -208,6 +217,7 @@ function openRedeemUsages() {
 let annReqSeq = 0
 async function loadAnnouncements() {
   const seq = ++annReqSeq
+  annLoadError.value = ''
   try {
     const a = await fetchAnnouncements(PAGE_SIZE, (annPage.value - 1) * PAGE_SIZE, {
       published: annPublished.value,
@@ -219,6 +229,7 @@ async function loadAnnouncements() {
     annTotal.value = a.total ?? a.items.length
   } catch (e) {
     if (seq !== annReqSeq) return
+    annLoadError.value = (e as Error).message
     ElMessage.error(`公告加载失败：${(e as Error).message}`)
   }
 }
@@ -228,6 +239,7 @@ async function loadAnnouncements() {
 let codeReqSeq = 0
 async function loadCodes() {
   const seq = ++codeReqSeq
+  codeLoadError.value = ''
   try {
     const c = await fetchRedeemCodes(PAGE_SIZE, (codePage.value - 1) * PAGE_SIZE, {
       keyword: codeKeyword.value || undefined,
@@ -239,6 +251,7 @@ async function loadCodes() {
     codeTotal.value = c.total ?? c.items.length
   } catch (e) {
     if (seq !== codeReqSeq) return
+    codeLoadError.value = (e as Error).message
     ElMessage.error(`兑换码加载失败：${(e as Error).message}`)
   }
 }
@@ -248,6 +261,7 @@ async function loadCodes() {
 let logReqSeq = 0
 async function loadLogs() {
   const seq = ++logReqSeq
+  logLoadError.value = ''
   try {
     const l = await fetchAuditLogs(PAGE_SIZE, (logPage.value - 1) * PAGE_SIZE, {
       action: logAction.value || undefined,
@@ -262,6 +276,7 @@ async function loadLogs() {
     logTotal.value = l.total ?? l.items.length
   } catch (e) {
     if (seq !== logReqSeq) return
+    logLoadError.value = (e as Error).message
     ElMessage.error(`审计日志加载失败：${(e as Error).message}`)
   }
 }
@@ -919,6 +934,7 @@ loadAll()
                 <span class="muted" style="margin-right: 8px">共 {{ annTotal }} 条</span>
                 <el-button size="small" @click="onExportAnnouncements">导出 CSV</el-button>
               </div>
+              <LoadErrorAlert :error="annLoadError" what="公告列表" @retry="loadAnnouncements" />
               <el-table :data="announcements" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
                 <el-table-column prop="id" label="ID" width="55" />
                 <el-table-column prop="title" label="标题" min-width="140" />
@@ -1073,6 +1089,7 @@ loadAll()
             <el-button size="small" @click="onExportRedeemCodes">导出 CSV</el-button>
             <el-button size="small" @click="openRedeemUsages">使用记录</el-button>
           </div>
+          <LoadErrorAlert :error="codeLoadError" what="兑换码列表" @retry="loadCodes" />
           <el-table :data="codes" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
             <el-table-column prop="id" label="ID" width="55" />
             <el-table-column prop="code" label="兑换码" min-width="150" />
@@ -1155,6 +1172,7 @@ loadAll()
             <el-button @click="applyRedeemUsageFilter">查询</el-button>
             <el-button @click="onExportRedeemUsagesCsv">导出 CSV</el-button>
           </div>
+          <LoadErrorAlert :error="usageLoadError" what="使用记录列表" @retry="loadRedeemUsages" />
           <el-table :data="redeemUsages" size="small" stripe max-height="480">
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column label="兑换码" min-width="180">
@@ -1273,6 +1291,7 @@ loadAll()
             <el-button size="small" :loading="reconcileBusy" @click="onReconcile">一致性对账</el-button>
             <el-button size="small" @click="onExportAuditLogs">导出 CSV</el-button>
           </div>
+          <LoadErrorAlert :error="logLoadError" what="审计日志列表" @retry="loadLogs" />
           <el-table :data="logs" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
             <el-table-column prop="id" label="ID" width="55" />
             <el-table-column prop="username" label="管理员" width="110" />

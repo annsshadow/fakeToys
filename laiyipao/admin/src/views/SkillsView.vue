@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {onMounted, ref, onActivated, computed} from 'vue'
 import { useAdminRole } from '@/utils/adminRole'
@@ -11,6 +12,8 @@ import { fetchSkills, updateSkill, type AdminSkillView, type SeedRecipe } from '
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '技能表为空'
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在表上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
 // 2026-10-21（P5-6 / 二轮审计 P2-3）：readonly 账号看不到写入口。
 const { isReadonly } = useAdminRole()
 const skills = ref<AdminSkillView[]>([])
@@ -78,6 +81,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchSkills()
     if (seq !== loadSeq) return
@@ -85,6 +89,7 @@ async function load() {
     recipes.value = res.recipes
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`技能加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -250,6 +255,7 @@ const asRow = (r: unknown) => r as AdminSkillView
       </div>
       </div>
 
+      <LoadErrorAlert :error="loadError" what="技能列表" @retry="load" />
       <el-table class="data-grid"
         :data="
           skills.filter(

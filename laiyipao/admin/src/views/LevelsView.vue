@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -18,6 +19,8 @@ import { useAdminRole } from '@/utils/adminRole'
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '没有匹配的关卡'
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在表上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
 const levels = ref<AdminLevelView[]>([])
 // 2026-10-21（P5-6）：readonly 账号看不到写入口。
 const { isReadonly } = useAdminRole()
@@ -71,6 +74,7 @@ const waveRows = ref<AdminLevelWaveView[]>([])
 const waveSaving = ref(false)
 // 切关/加载中：此时绝不能把上一关残留的波次保存到新关（t25 F1）。
 const waveLoading = ref(false)
+const waveLoadError = ref('')
 // 敌人目录（来自公开的 /config），用于 enemy_id 下拉；拉不到时回退数字输入。
 const enemyOptions = ref<Array<{ id: number; name: string }>>([])
 // 快速连开不同关卡的波次抽屉时，旧关的慢响应不得覆盖新关的波次列表
@@ -114,6 +118,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchLevels({ chapter: chapter.value, keyword: keyword.value || undefined })
     if (seq !== loadSeq) return
@@ -143,6 +148,7 @@ async function load() {
     total.value = res.total
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`关卡加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -357,6 +363,7 @@ async function openWaves(row: AdminLevelView) {
   // 更不能让「保存」把它们写到新关。
   waveRows.value = []
   waveLoading.value = true
+  waveLoadError.value = ''
   loadEnemyOptions()
   try {
     const res = await fetchLevelWaves(row.id)
@@ -364,10 +371,16 @@ async function openWaves(row: AdminLevelView) {
     waveRows.value = normalizeWaves(res.waves)
   } catch (e) {
     if (seq !== waveReqSeq) return
+    waveLoadError.value = (e as Error).message
     ElMessage.error((e as Error).message)
   } finally {
     if (seq === waveReqSeq) waveLoading.value = false
   }
+}
+
+/** 波次抽屉的错误条重试：只在仍有关卡目标时重开，避免空参数把抽屉清空。 */
+function retryWaves() {
+  if (waveTarget.value) openWaves(waveTarget.value)
 }
 
 function addWave() {
@@ -555,6 +568,7 @@ const asRow = (r: unknown) => r as AdminLevelView
       </div>
       </div>
 
+      <LoadErrorAlert :error="loadError" what="关卡列表" @retry="load" />
       <el-table class="data-grid" :data="levels" size="small" stripe>
         <el-table-column prop="id" label="ID" width="60" />
         <el-table-column prop="chapter" label="章节" width="64" />
@@ -657,6 +671,7 @@ const asRow = (r: unknown) => r as AdminLevelView
     </el-dialog>
 
     <el-drawer v-model="waveDrawer" :title="`${waveTarget?.name ?? ''} · 波次编排`" size="46%">
+      <LoadErrorAlert :error="waveLoadError" what="波次列表" @retry="retryWaves" />
       <div class="wave-toolbar">
         <el-button size="small" type="primary" plain :disabled="waveEditingLocked || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
         <el-popconfirm

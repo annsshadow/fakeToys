@@ -534,3 +534,20 @@ describe('RecomputesView 总账统计窗口竞态（第 91 轮）', () => {
     wrapper.unmount()
   })
 })
+
+describe('RecomputesView 加载失败不得伪装成空态（t242）', () => {
+  it('台账拉取失败：DOM 里保留错误原文与重试入口，重试请求次数 +1', async () => {
+    fetchRecomputes.mockRejectedValueOnce(new Error('台账服务不可用'))
+    const wrapper = await mountView()
+
+    expect(wrapper.text(), '失败时必须留下可读错误，而不是只剩空态').toContain('重算台账加载失败')
+    expect(wrapper.text()).toContain('台账服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    await retry!.trigger('click')
+    await settle(wrapper)
+    expect(fetchRecomputes).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})

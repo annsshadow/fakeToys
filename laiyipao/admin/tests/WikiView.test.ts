@@ -135,6 +135,22 @@ describe('WikiView 配置加载', () => {
     expect(document.body.textContent).toContain('配置加载失败：config 不可达')
     wrapper.unmount()
   })
+
+  it('config 请求失败：DOM 里保留错误原文与重试入口，重试请求次数 +1', async () => {
+    apiGet.mockRejectedValueOnce(new Error('config 不可达'))
+    const wrapper = await mountWiki()
+
+    expect(wrapper.text(), '失败时必须留下可读错误，而不是只剩空页面').toContain('文档配置加载失败')
+    expect(wrapper.text()).toContain('config 不可达')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    await retry!.trigger('click')
+    await flushPromises()
+    // apiGet 也被推荐接口共用，只看 /config 的调用次数
+    expect(apiGet.mock.calls.filter((c) => c[0] === '/config')).toHaveLength(2)
+    wrapper.unmount()
+  })
 })
 
 describe('WikiView 核心规则页签', () => {

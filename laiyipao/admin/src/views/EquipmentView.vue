@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import { onMounted, onActivated, ref, computed } from 'vue'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
@@ -10,6 +11,8 @@ import { fetchEquipment, type AdminEquipmentView } from '@/api'
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '目录为空'
 const loading = ref(false)
+// 三态（t242）：加载失败时保留旧数据，在目录上方常驻错误条 + 重试；toast 仍作即时反馈。
+const loadError = ref('')
 const equipment = ref<AdminEquipmentView[]>([])
 const gems = ref<import('@/api').SeedGem[]>([])
 const skins = ref<import('@/api').SeedSkin[]>([])
@@ -59,6 +62,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchEquipment()
     if (seq !== loadSeq) return
@@ -76,6 +80,7 @@ async function load() {
     // silently (a missing key shows up as a 0 here).
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`内容加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -126,6 +131,7 @@ onActivated(() => {
       <span class="result-count" aria-live="polite" role="status">当前目录 {{ currentCount() }} 款</span>
     </div>
 
+    <LoadErrorAlert :error="loadError" what="装备目录" @retry="load" />
     <el-tabs v-model="activeTab">
       <!-- 装备 -->
       <el-tab-pane label="装备" name="equipment">
