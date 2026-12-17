@@ -285,6 +285,9 @@ function nextPage() {
 }
 
 async function onBan(u: AdminUserView) {
+  // t246：写操作必须在函数级 fail-closed（与 t53 的 saveWaves 同口径）——
+  // 模板 v-if 只是隐藏按钮，不能作为唯一守卫。
+  if (isReadonly.value) return
   try {
     const { value } = await ElMessageBox.prompt(`封禁「${u.nickname}」的原因`, '封禁用户', {
       inputType: 'textarea',
@@ -311,6 +314,7 @@ async function onBan(u: AdminUserView) {
  * 封禁了要再走一次流程才能解开，解封了却只需要点错一下。
  */
 async function onUnban(u: AdminUserView) {
+  if (isReadonly.value) return
   try {
     await ElMessageBox.confirm(
       `解封「${u.nickname}」？该玩家将立即恢复登录与游戏权限。`,
@@ -330,6 +334,7 @@ async function onUnban(u: AdminUserView) {
 }
 
 async function onGrant(u: AdminUserView) {
+  if (isReadonly.value) return
   try {
     const { value } = await ElMessageBox.prompt(
       `给「${u.nickname}」发放资源。格式：coin 10000 / gem 500 / energy 200 / keys 5 / revive_token 1（货币为四货币或三种道具 revive_token/gem_wash_token/mastery_reset；数量为负 = 回收）`,
@@ -405,6 +410,7 @@ async function onGrant(u: AdminUserView) {
  * （其它设备立即被登出），提示里必须说清这一点。
  */
 async function onResetPassword(u: AdminUserView) {
+  if (isReadonly.value) return
   let newPassword = ''
   try {
     const { value } = await ElMessageBox.prompt(

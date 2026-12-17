@@ -10,15 +10,17 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
+import { computed, defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminUserDetailResp, AdminUserView } from '@/api'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchUsers = vi.hoisted(() => vi.fn())
 const fetchUserDetail = vi.hoisted(() => vi.fn())
 const banUser = vi.hoisted(() => vi.fn())
 const unbanUser = vi.hoisted(() => vi.fn())
 const grantUser = vi.hoisted(() => vi.fn())
+const resetPlayerPassword = vi.hoisted(() => vi.fn())
 const box = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn() }))
 const exportUserFlowsCsv = vi.hoisted(() => vi.fn())
 const exportUsersCsv = vi.hoisted(() => vi.fn())
@@ -29,6 +31,7 @@ vi.mock('@/api', () => ({
   banUser,
   unbanUser,
   grantUser,
+  resetPlayerPassword,
   exportUserFlowsCsv,
   exportUsersCsv,
 }))
@@ -1212,6 +1215,49 @@ describe('UsersView 加载失败不得伪装成空态', () => {
     await retry!.trigger('click')
     await flushPromises()
     expect(fetchUsers).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})
+
+describe('UsersView 只读账号的函数级写守卫（t246）', () => {
+  it('模板隐藏之外：直接调用封禁/解封/发放/重置密码都不发请求', async () => {
+    box.prompt
+      .mockResolvedValueOnce({ value: '恶意刷分' })
+      .mockResolvedValueOnce({ value: 'coin 100' })
+      .mockResolvedValueOnce({ value: 'newpassword123' })
+    box.confirm.mockResolvedValue(undefined)
+    const router = await makeRouter()
+    const wrapper = mount(UsersView, {
+      global: {
+        plugins: [ElementPlus, router],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as unknown as {
+      onBan: (u: AdminUserView) => Promise<void>
+      onUnban: (u: AdminUserView) => Promise<void>
+      onGrant: (u: AdminUserView) => Promise<void>
+      onResetPassword: (u: AdminUserView) => Promise<void>
+    }
+    const u = userFixture()
+
+    await vm.onBan(u)
+    await vm.onUnban(u)
+    await vm.onGrant(u)
+    await vm.onResetPassword(u)
+    await flushPromises()
+
+    expect(banUser, '只读账号不得封禁').not.toHaveBeenCalled()
+    expect(unbanUser, '只读账号不得解封').not.toHaveBeenCalled()
+    expect(grantUser, '只读账号不得发放资源').not.toHaveBeenCalled()
+    expect(resetPlayerPassword, '只读账号不得重置密码').not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })
