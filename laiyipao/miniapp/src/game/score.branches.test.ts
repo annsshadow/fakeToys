@@ -21,7 +21,7 @@ describe('scoreTimeBudget 缺省与非法字段', () => {
   it('没有可求和的波次或时长不足 1 秒时，锚点不可能为正，返回 null', () => {
     expect(scoreTimeBudget({ waves: [{}] }, 0)).toBeNull()
     expect(scoreTimeBudget({ waves: [{ spawns: [] }] } as never, 0)).toBeNull()
-    // 999ms 向下取整是 0 秒，乘 0.9 仍是 0 —— 不能伪造 1 秒锚点。
+    // 999ms 向下取整是 0 秒，乘 9 仍是 0 —— 不能伪造 1 秒锚点。
     expect(scoreTimeBudget({ waves: [{ spawns: [{ count: 2, interval: 999, delay: 0 }] }] } as never, 0)).toBeNull()
   })
 })

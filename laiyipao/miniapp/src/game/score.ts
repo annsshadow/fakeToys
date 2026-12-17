@@ -95,7 +95,7 @@ export interface ScoreTimeBudget {
   remainingSec: number
   /** 是否已进入钳分区或临近钳分 */
   warning: boolean
-  /** 是否已越过锚点、得分开始被裁剪 */
+  /** 是否已越过锚点、得分不再被裁剪（已满分） */
   clamped: boolean
   text: string
 }
@@ -108,7 +108,8 @@ interface WaveForBudget {
  * 从关卡波次推导剩余保分窗口。
  *
  * 与服务端 `theoreticalClearSec` / `speedAnchorSec` 同口径：
- * 每波取 `delay + (count-1)*interval` 的最大值求和并向下取整到秒，再乘 0.9。
+ * 每波取 `delay + (count-1)*interval` 的最大值求和并向下取整到秒，再乘 9
+ * （万分比系数 SpeedAnchorPermille=9000，即满分的 9 倍理论清怪秒数）。
  * 没有波次配置时返回 null —— 不允许拿本地硬编码秒数冒充服务端口径。
  */
 export function scoreTimeBudget(

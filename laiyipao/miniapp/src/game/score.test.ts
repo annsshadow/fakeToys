@@ -70,6 +70,19 @@ describe('R8 得分时间预算：锚点必须来自服务端同款规则', () =
     expect(clamped?.text).toContain('已免钳分')
     expect(clamped?.text, '锚点前是钳分区，不能谎称有保分窗口').not.toContain('保分窗口')
   })
+
+  it('口径文档不得与 SpeedAnchorPermille=9000 矛盾（9000‰=9 倍，不是 0.9 倍）', () => {
+    // 9000 permille = 9 倍。把系数写成 0.9 是把它误读成 900/1000 的典型错误：
+    // score.ts 自己的另一处注释（"满分锚点 = 理论清怪秒数 × 9"）与常量都是 9 倍，
+    // 一旦有人照 0.9 的注释去改实现，锚点会缩小 10 倍，玩家还没打完就满分。
+    // 这里钉住文档，防止同一算法的两处口径再次漂移。
+    const src = readFileSync(resolve(__dirname, './score.ts'), 'utf-8')
+    expect(src).not.toMatch(/再乘\s*0\.9/)
+    expect(src).toMatch(/理论清怪秒数\s*×\s*9/)
+
+    const branches = readFileSync(resolve(__dirname, './score.branches.test.ts'), 'utf-8')
+    expect(branches).not.toMatch(/乘\s*0\.9/)
+  })
 })
 describe('分数规则：前提检查', () => {
   // 上一条教训的直接对策。
