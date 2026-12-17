@@ -600,7 +600,11 @@ func TestAdminListBattles(t *testing.T) {
 	if err != nil {
 		t.Skipf("开局失败：%v", err)
 	}
-	_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
+	// 本关被改成只有 1 波：玩家侧 wave_count 以真实波次为准
+	// （见 level_authority.go），所以选牌序列最多 1 项。
+	in := loseSettleInput()
+	in.CardPicks = []int{0}
+	_, err = ts.SettleBattle(ctx, uid, tp.TokenID, in)
 	if err != nil {
 		t.Fatalf("结算失败：%v", err)
 	}

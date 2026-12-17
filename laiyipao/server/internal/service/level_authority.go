@@ -239,7 +239,8 @@ func (c *levelAuthorityCache) load(ctx context.Context) (playerLevelSnapshot, er
 	if err != nil {
 		return playerLevelSnapshot{}, err
 	}
-	for _, lv := range snap.levels {
+	for i := range snap.levels {
+		lv := &snap.levels[i]
 		wrows := allWaves[lv.ID]
 		ws := make([]domain.Wave, 0, len(wrows))
 		for _, wr := range wrows {
@@ -251,6 +252,16 @@ func (c *levelAuthorityCache) load(ctx context.Context) (playerLevelSnapshot, er
 		}
 		sort.Slice(ws, func(i, j int) bool { return ws[i].Index < ws[j].Index })
 		snap.waves[lv.ID] = ws
+		// levels.wave_count 只是表头：真正刷多少怪由 level_waves 决定。
+		//
+		// 两个后台写入口写同一事实：波次抽屉在事务里同步 wave_count =
+		// len(waves)，而关卡编辑弹窗（AdminUpdateLevel）可以单独改这个数字。
+		// 两者不一致时以真实波次为准：结算的 wave_reached / card_picks 上界
+		// （domain.ValidateSettle）与客户端 HUD 的「N/M」都读这个字段，
+		// 表头偏小会把打满全波的合法战报判成 wave_exceeded。
+		if len(ws) > 0 {
+			lv.WaveCount = len(ws)
+		}
 	}
 	return snap, nil
 }

@@ -37,12 +37,15 @@ func TestDiagnoseUsesTableAuthority(t *testing.T) {
 	}
 
 	// 打一局失败：loseSettleInput 的 kills=3。
+	// 本关被改成只有 1 波：玩家侧 wave_count 以真实波次为准，选牌最多 1 项。
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
 		t.Skipf("开局失败：%v", err)
 	}
-	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
+	in := loseSettleInput()
+	in.CardPicks = []int{0}
+	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, in); err != nil {
 		t.Fatalf("结算失败：%v", err)
 	}
 
