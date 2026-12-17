@@ -512,14 +512,7 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		}
 		tm.TxPrefetch = settleSince(txSeg)
 
-		// 3) 发掉落
-		txSeg = settleNow()
-		if err := s.grantWallet(ctx, tx, userID, res.Loot, "battle_reward", battleID); err != nil {
-			return err
-		}
-		tm.TxWallet = settleSince(txSeg)
-
-		// 4) 推进进度与统计（带回新专精点数与是否跨级，供事务后复用 —— R81）
+		// 3) 推进进度与统计（带回新专精点数与是否跨级，供事务后复用 —— R81）
 		txSeg = settleNow()
 		var perr error
 		newMax, newMasteryPoints, leveledUp, perr = s.applyProgress(ctx, tx, userID, gl.ID, res.Win, int64(in.Kills))
@@ -528,7 +521,7 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		}
 		tm.TxProgress = settleSince(txSeg)
 
-		// 5) 更新关卡星级（取历史最好）
+		// 4) 更新关卡星级（取历史最好）
 		// min_power_clear：第 143 轮起真的写值了 —— 效率榜（L-2）靠它排名。
 		// EXCLUDED=0（失败局）时保持旧值；两侧 >0 取更小（「通关时用的最低战力」）。
 		txSeg = settleNow()
@@ -550,7 +543,7 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		}
 		tm.TxStars = settleSince(txSeg)
 
-		// 6) 任务进度
+		// 5) 任务进度
 		txSeg = settleNow()
 		if err := s.bumpTasks(ctx, tx, userID, map[string]int64{
 			"kills":     int64(in.Kills),
@@ -561,6 +554,22 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 			return err
 		}
 		tm.TxTasks = settleSince(txSeg)
+
+		// 6) 发掉落（钱包**最后**加锁，见下）
+		//
+		// 顺序不是随手排的：钱包行是玩家所有写路径共用的热行，
+		// 而领奖（ClaimTask）与签到（SignIn）的事务是
+		// 「先 user_tasks 行、后 user_wallets 行」。
+		// 结算若反过来「先钱包、后任务行」，两条路径并发就是 ABBA：
+		// 结算持钱包等任务行，领奖持任务行等钱包 → 40P01 死锁，双 500。
+		//
+		// 锁序契约由 settle_lock_order_test.go 钉住（真实 SettleBattle +
+		// 阻塞事务观测锁持有关系）。改这里的顺序之前先看那条用例。
+		txSeg = settleNow()
+		if err := s.grantWallet(ctx, tx, userID, res.Loot, "battle_reward", battleID); err != nil {
+			return err
+		}
+		tm.TxWallet = settleSince(txSeg)
 
 		// 7) 写战报 —— 事务**最后**一步（见上方 R81 注释）。
 		//
