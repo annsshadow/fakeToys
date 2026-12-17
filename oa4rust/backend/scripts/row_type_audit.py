@@ -354,12 +354,14 @@ def _split_with_pos(s: str, base: int) -> list[tuple[int, str]]:
 
 
 # .get::<_, T>(...) / .get::<_, Option<T>>(...) 带 turbofish
+# 类型路径：允许限定名（chrono::NaiveDateTime / uuid::Uuid），只取最后一段做类型族判定。
+TYPE_PATH = r'(?:[A-Za-z0-9_]+::)*([A-Za-z0-9_]+)'
 GET_TURBO_RE = re.compile(
-    r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
+    r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*' + TYPE_PATH + r'\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
 )
 # let x: T = row.get("col") / let x: Option<T> = row.get("col")
 GET_LET_RE = re.compile(
-    r'let\s+[A-Za-z0-9_]+\s*:\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*=\s*[^;]{0,160}?\.get\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
+    r'let\s+[A-Za-z0-9_]+\s*:\s*(Option\s*<)?\s*' + TYPE_PATH + r'\s*>?\s*=\s*[^;]{0,160}?\.get\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
 )
 AGG_RE = re.compile(r'\b(COUNT|SUM|MAX|MIN|AVG|COALESCE|NOW|CURRENT_)\s*\(', re.I)
 # 投影对源列做了任意显式 `::type` / CAST(... AS ...) / to_char 转换，即视为
@@ -684,11 +686,21 @@ pub async fn injected_returning() {
         &[]).await?;
     let _size: i64 = row.get("size");
 }
+
+pub async fn injected_qualified() {
+    let rows = client.query(
+        "SELECT id, created_at FROM auth_session",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, chrono::NaiveDateTime>("created_at");
+    }
+}
 """
 INJECT_EXPECTS = (
     "|minutes|x_general_assemble_worktime|BIGINT|i64",
     "|enabled|x_component_assemble_control_config|BOOLEAN|bool",
     "|size|x_cms_file|BIGINT|i64",
+    "|created_at|auth_session|TIMESTAMP|NaiveDateTime",
 )
 
 
@@ -819,6 +831,24 @@ pub async fn returning_nullable_column() {
         "UPDATE x_cms_file SET name = 'x' WHERE id = 'y' RETURNING id, size",
         &[]).await?;
     let size: i64 = row.get("size");
+}
+// 限定类型路径：旧正则只认裸类型名，chrono::NaiveDateTime 整个读被漏掉
+pub async fn qualified_type_read() {
+    let rows = client.query(
+        "SELECT id, created_at FROM auth_session",
+        &[]).await?;
+    for row in &rows {
+        let created: chrono::NaiveDateTime = row.get("created_at");
+        let _ = created;
+    }
+}
+pub async fn qualified_turbo_read() {
+    let rows = client.query(
+        "SELECT id, created_at FROM auth_person",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, chrono::NaiveDateTime>("created_at");
+    }
 }
 """
     post_fix = pre_fix.replace(
@@ -956,6 +986,26 @@ pub async fn fixture() {
             (
                 any(k.startswith("A|") and "|size|x_cms_file|BIGINT|i64" in k for k in pre_keys),
                 "RETURNING 可空列（x_cms_file.size）非 Option 读必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("A|")
+                    and "|created_at|auth_session|TIMESTAMP|NaiveDateTime" in k
+                    for k in pre_keys
+                ),
+                "限定类型路径（let ...: chrono::NaiveDateTime = row.get）必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("A|")
+                    and "|created_at|auth_person|TIMESTAMP|NaiveDateTime" in k
+                    for k in pre_keys
+                ),
+                "限定类型路径（row.get::<_, chrono::NaiveDateTime>）必须命中 [A]",
             )
         )
         checks.append(
