@@ -447,7 +447,7 @@
               {{ p.slots.gems.length }} 宝石
             </text>
             <text v-if="presetElements(p).length" class="preset-elements">
-              元素：<text v-for="el in presetElements(p)" :key="el" class="pe-tag" :class="'badge-' + el">{{ el }}</text>
+              元素：<text v-for="el in presetElements(p)" :key="el" class="pe-tag" :class="'badge-' + el">{{ elementName(el) }}</text>
             </text>
           </view>
           <view class="skill-act">
@@ -519,6 +519,7 @@ import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { skillBaseDamageAtLevel } from '@/game/skill'
 import { HEAT_MAX } from '@/game/heatmap'
+import { ELEMENT_NAME, type Element } from '@/game/elements'
 import type { OwnedGem } from '@/api/client'
 import { captureGemGain, r10GemGainCacheKey } from '@/pages/_shared/r10GemGain'
 import type { SkillDef } from '@/game/types'
@@ -1249,6 +1250,16 @@ function presetElements(p: api.PresetView): string[] {
     if (def?.element) els.add(def.element)
   }
   return [...els]
+}
+
+/**
+ * 元素 key → 中文名。
+ *
+ * 元素映射的单一来源是 game/elements.ts 的 ELEMENT_NAME（图鉴/装备/战报
+ * 各页都读它，labels.ts 刻意不复制一份）。未知元素原样返回。
+ */
+function elementName(e: string): string {
+  return ELEMENT_NAME[e as Element] ?? e
 }
 const presetName = ref('')
 /** Y 批 R51/R52：空态可执行化。 */
