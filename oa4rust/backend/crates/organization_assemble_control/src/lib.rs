@@ -6,6 +6,7 @@ use crate::dto::identity::IdentityRow;
 use crate::dto::person_attribute_row::PersonAttributeRow;
 use crate::dto::person_card_row::PersonCardRow;
 use crate::dto::role::RoleRow;
+use crate::dto::unit_attribute_row::UnitAttributeRow;
 #[allow(dead_code)]
 use axum::{
     Json, Router, extract::Extension, routing::delete, routing::get, routing::post, routing::put,
@@ -2189,32 +2190,8 @@ pub async fn unitattribute_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("unitId".to_string(), Value::String(row.get("unit_id"))),
-                (
-                    "attributeKey".to_string(),
-                    Value::String(row.get("attribute_key")),
-                ),
-                (
-                    "attributeValue".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("attribute_value")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(UnitAttributeRow::from_row(&row))
+                .expect("UnitAttributeRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("unit attribute not found"))),
@@ -2288,32 +2265,8 @@ pub async fn unitattribute_flag_mockputtopost(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("unitId".to_string(), Value::String(row.get("unit_id"))),
-                (
-                    "attributeKey".to_string(),
-                    Value::String(row.get("attribute_key")),
-                ),
-                (
-                    "attributeValue".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("attribute_value")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(UnitAttributeRow::from_row(&row))
+                .expect("UnitAttributeRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("unit attribute not found"))),
@@ -2706,32 +2659,8 @@ pub async fn unitattribute_list_flag_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("unitId".to_string(), Value::String(row.get("unit_id"))),
-                (
-                    "attributeKey".to_string(),
-                    Value::String(row.get("attribute_key")),
-                ),
-                (
-                    "attributeValue".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("attribute_value")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(UnitAttributeRow::from_row(row))
+                .expect("UnitAttributeRow 必须可序列化")
         })
         .collect();
 
@@ -2773,32 +2702,8 @@ pub async fn unitattribute_list_flag_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("unitId".to_string(), Value::String(row.get("unit_id"))),
-                (
-                    "attributeKey".to_string(),
-                    Value::String(row.get("attribute_key")),
-                ),
-                (
-                    "attributeValue".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("attribute_value")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(UnitAttributeRow::from_row(row))
+                .expect("UnitAttributeRow 必须可序列化")
         })
         .collect();
 
@@ -2825,32 +2730,8 @@ pub async fn unitattribute_list_unit_flag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("unitId".to_string(), Value::String(row.get("unit_id"))),
-                (
-                    "attributeKey".to_string(),
-                    Value::String(row.get("attribute_key")),
-                ),
-                (
-                    "attributeValue".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("attribute_value")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(UnitAttributeRow::from_row(row))
+                .expect("UnitAttributeRow 必须可序列化")
         })
         .collect();
 
