@@ -1572,6 +1572,42 @@ describe('ContentView 加载失败不得伪装成空态（t242）', () => {
     wrapper.unmount()
   })
 })
+
+describe('ContentView 公告发布切换防重（t256）', () => {
+  it('连点「撤回」只发一次更新请求', async () => {
+    let resolve!: (v: Row) => void
+    const pending = new Promise<Row>((r) => {
+      resolve = r
+    })
+    updateAnnouncement.mockImplementation(() => pending)
+    const wrapper = await mountContent({
+      announcements: [
+        {
+          id: 1,
+          title: '重复点击公告',
+          body: '正文',
+          published: true,
+          published_at: null,
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+    })
+    const vm = wrapper.vm as unknown as {
+      announcements: Row[]
+      onToggleAnnPublished: (a: Row) => Promise<void>
+    }
+    const row = vm.announcements[0]
+
+    const p1 = vm.onToggleAnnPublished(row)
+    const p2 = vm.onToggleAnnPublished(row)
+    resolve({ id: 1 })
+    await Promise.all([p1, p2])
+    await flushPromises()
+
+    expect(updateAnnouncement, '连点只应发出一次更新').toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+})
 describe('ContentView 审计 action 中文标签（t249）', () => {
   // 波次编辑/重建两条审计 action 是 t45 新加的服务端写入口，ACTION_LABEL
   // 一直没跟上：审计日志里它们显示英文原名，运营看不出这是哪两个操作。

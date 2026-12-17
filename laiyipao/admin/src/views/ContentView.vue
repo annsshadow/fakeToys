@@ -464,6 +464,9 @@ function closePreview() {
   previewVisible.value = false
 }
 
+// 在途的切换行 id（t256）：行内按钮没有 loading，连点会重复写库并重复记审计。
+const annTogglingId = ref<number | null>(null)
+
 /**
  * 公告发布/撤回快捷切换（2026-11-01 新一轮第 84 轮）。
  * 发错状态（误发/误撤回）不必进编辑再改勾选：行内一键切换。
@@ -471,6 +474,8 @@ function closePreview() {
  */
 async function onToggleAnnPublished(a: AdminAnnouncementView) {
   if (isReadonly.value) return
+  if (annTogglingId.value === a.id) return
+  annTogglingId.value = a.id
   const next = !a.published
   try {
     await updateAnnouncement(a.id, { title: a.title, body: a.body, published: next })
@@ -483,6 +488,8 @@ async function onToggleAnnPublished(a: AdminAnnouncementView) {
     await loadAll()
   } catch (e) {
     ElMessage.error(`发布状态切换失败：${(e as Error).message}`)
+  } finally {
+    annTogglingId.value = null
   }
 }
 
