@@ -19,6 +19,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchEconomy = vi.hoisted(() => vi.fn())
 const fetchAdminOrders = vi.hoisted(() => vi.fn())
@@ -630,6 +632,51 @@ describe('EconomyView 加载失败不得伪装成空态（t242）', () => {
     await retry!.trigger('click')
     await flushPromises()
     expect(fetchEconomy).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})
+
+describe('EconomyView 只读账号的函数级写守卫（t250）', () => {
+  it('模板隐藏之外：直接调用改价/排序/上下架都不发请求', async () => {
+    box.prompt.mockResolvedValueOnce({ value: '5' })
+    box.confirm.mockResolvedValue(undefined)
+    fetchEconomy.mockResolvedValue({
+      flows: [],
+      shop: [shopFixture({ id: 1, sort_order: 1 }), shopFixture({ id: 2, sort_order: 2 })],
+    })
+    fetchAdminOrders.mockResolvedValue({ items: [], total: 0 })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/economy', component: { template: '<div />' } }],
+    })
+    await router.push('/economy')
+    await router.isReady()
+    const wrapper = mount(EconomyView, {
+      global: {
+        plugins: [ElementPlus, router],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as unknown as {
+      shop: Row[]
+      patchShop: (r: Row, field: string, label: string) => Promise<void>
+      moveShopItem: (r: Row, dir: -1 | 1) => Promise<void>
+      toggleOnSale: (r: Row) => Promise<void>
+    }
+
+    await vm.patchShop(vm.shop[0], 'limit_per_day', '限购次数')
+    await vm.moveShopItem(vm.shop[0], 1)
+    await vm.toggleOnSale(vm.shop[0])
+    await flushPromises()
+
+    expect(updateShopItem, '只读账号不得改商城数据').not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

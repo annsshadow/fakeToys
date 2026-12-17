@@ -301,6 +301,9 @@ function parsePriceMap(s: string): Record<string, number> | null {
 }
 
 async function patchShop(row: AdminShopItemView, field: string, label: string) {
+  // t250：写操作必须在函数级 fail-closed（与 t53/t246 同口径）——
+  // 模板 v-if 只是隐藏按钮，不能作为唯一守卫。
+  if (isReadonly.value) return
   try {
     // price 当前值显示成「金币:100、钻石:5」而不是 raw JSON；
     // 限购读的是 limit_per_day（服务端字段名，修前读 limit 恒空）
@@ -354,6 +357,7 @@ function isLastShopItem(row: AdminShopItemView): boolean {
 }
 
 async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> {
+  if (isReadonly.value) return
   const idx = shop.value.findIndex((s) => s.id === row.id)
   const target = shop.value[idx + dir]
   if (!target) return
@@ -376,6 +380,7 @@ async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> 
  * 下架是破坏性动作（玩家会立刻买不到），所以要二次确认。
  */
 async function toggleOnSale(row: AdminShopItemView) {
+  if (isReadonly.value) return
   const next = !row.enabled
   try {
     await ElMessageBox.confirm(
