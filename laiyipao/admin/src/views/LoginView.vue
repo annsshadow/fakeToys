@@ -62,6 +62,10 @@ async function submit() {
     if (await confirmTokenValid()) {
       ElMessage.success(`欢迎回来，${res.admin.username}`)
       router.replace(redirectTarget())
+    } else {
+      // 凭据已通过，但 /admin/me 没验过（500/断网，或令牌刚被吊销）。
+      // 不加这句的话页面**什么都不发生**：按钮退出 loading，运营不知道是成功了还是失败了。
+      errMsg.value = '登录成功，但会话校验失败，请重试'
     }
   } catch (e) {
     errMsg.value = (e as Error).message

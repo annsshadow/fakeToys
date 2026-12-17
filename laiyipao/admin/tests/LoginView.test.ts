@@ -119,6 +119,24 @@ describe('LoginView 登录流程', () => {
     expect(wrapper.text()).toContain('用户名或密码错误')
     expect(wrapper.text()).not.toContain('欢迎回来')
   })
+
+  it('登录成功但 /admin/me 校验失败：给出可见反馈，不静默停住', async () => {
+    adminLogin.mockResolvedValueOnce({
+      access_token: 'tok-x',
+      admin: { id: 1, username: '运营龙', role: 'admin' },
+    })
+    const { wrapper, router } = await mountLogin()
+    // 用户名密码都对，但随后那次会话验真撞上服务端 500（或断网）
+    stubMe(500)
+    const inputs = wrapper.findAll('input')
+    await inputs[0].setValue('admin')
+    await inputs[1].setValue('secret-pass')
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text(), '令牌验不过时不能什么都不说').toContain('会话校验失败')
+    expect(router.currentRoute.value.path).toBe('/admin/login')
+  })
 })
 
 describe('LoginView 已有令牌的挂载校验', () => {
