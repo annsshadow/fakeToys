@@ -78,6 +78,18 @@ export default function Export() {
     }
   }
 
+  // 预览是对「某一份文件 + 某一个目标格式」的结论：换任一边都必须清掉，
+  // 否则表格与计数会挂在新选择下，读起来像是新文件/新格式的读数。
+  const handleFileChange = (next: string) => {
+    if (next !== file) setPreview(null)
+    setFile(next)
+  }
+
+  const handleFormatChange = (next: string) => {
+    if (next !== previewFormat) setPreview(null)
+    setPreviewFormat(next)
+  }
+
   const handleBatch = async (values: BatchExportFormValues) => {
     setLoading(true)
     try {
@@ -109,14 +121,14 @@ export default function Export() {
 
   return (
     <div>
-      <DataList value={file} onChange={setFile} previewSize={3} />
+      <DataList value={file} onChange={handleFileChange} previewSize={3} />
 
       <Card title="格式预览" style={{ marginBottom: 16 }}>
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 220 }}
             value={previewFormat}
-            onChange={setPreviewFormat}
+            onChange={handleFormatChange}
             options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
           />
           <Button type="primary" loading={loading} onClick={handlePreview}>

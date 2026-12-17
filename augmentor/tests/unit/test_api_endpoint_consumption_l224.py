@@ -524,6 +524,8 @@ class TestRulerSeesTheRealSurface:
         抬 ratchet。
         40 → **41**：安全页切数据集后清空旧结论的回归用例 Security.staleResult.test.tsx，
         仍是测试替身，产品文件仍是 25 只。
+        41 → **42**：导出页切数据集/换格式时清空旧预览的回归用例
+        Export.stalePreview.test.tsx，仍是测试替身，产品文件仍是 25 只。
         """
         # 24 → 25：新增 lib/rowKey.ts（版本操作历史的稳定 rowKey），是产品代码
         # 不是测试替身，按现量续钉。
@@ -533,7 +535,7 @@ class TestRulerSeesTheRealSurface:
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 41, f"被排除的测试替身现量 41 只，实得 {len(excluded)} 只"
+        assert len(excluded) == 42, f"被排除的测试替身现量 42 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:
