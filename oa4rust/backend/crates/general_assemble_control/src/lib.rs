@@ -16,7 +16,7 @@ pub mod routes;
 
 mod dto;
 
-use dto::{AreaRow, InvoiceRow};
+use dto::{AreaRow, InvoiceRow, WorktimeFlag, WorktimeFlagRow};
 
 #[cfg(test)]
 mod security_gate_tests;
@@ -2679,7 +2679,7 @@ pub async fn worktime_forwardminutes_start_start_minutes_minutes(
 /// 无配置行时的工作日星期回退：Sakamoto 纯整数算法，返回 0=Mon..6=Sun。
 /// legacy 用 (year-2000)*365+(month-1)*30+day 伪造星期，与真实日历不符；
 /// 这里改为真日历，并保持下游 w >= 5 表示周六/周日的语义不变。
-fn worktime_fallback_weekday(date: &str) -> Option<u8> {
+pub(crate) fn worktime_fallback_weekday(date: &str) -> Option<u8> {
     if date.len() != 10 || date.chars().nth(4) != Some('-') || date.chars().nth(7) != Some('-') {
         return None;
     }
@@ -2705,36 +2705,21 @@ pub async fn worktime_indefinedholiday_date(
 
     let row = client
         .query_opt(
-            "SELECT id, date, is_holiday, creator, create_time FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
+            "SELECT date, is_holiday FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            // is_holiday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
-            let is_holiday: bool = row.get::<_, Option<bool>>("is_holiday").unwrap_or(false);
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                ("isHoliday".to_string(), Value::Bool(is_holiday)),
-                ("indefined".to_string(), Value::Bool(false)),
-            ]))))
-        }
-        None => {
-            let weekday = worktime_fallback_weekday(&date);
-            let is_weekend = weekday.map(|w| w >= 5).unwrap_or(false);
-            let is_holiday = is_weekend;
-            let indefined = weekday.is_none();
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                ("date".to_string(), Value::String(date)),
-                ("isHoliday".to_string(), Value::Bool(is_holiday)),
-                ("indefined".to_string(), Value::Bool(indefined)),
-            ]))))
-        }
+        Some(row) => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::from_row(&row, WorktimeFlag::Holiday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
+        None => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::fallback(date, WorktimeFlag::Holiday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
     }
 }
 
@@ -2747,36 +2732,21 @@ pub async fn worktime_indefinedworkday_date(
 
     let row = client
         .query_opt(
-            "SELECT id, date, is_workday, creator, create_time FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
+            "SELECT date, is_workday FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            // is_workday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
-            let is_workday: bool = row.get::<_, Option<bool>>("is_workday").unwrap_or(false);
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                ("isWorkday".to_string(), Value::Bool(is_workday)),
-                ("indefined".to_string(), Value::Bool(false)),
-            ]))))
-        }
-        None => {
-            let weekday = worktime_fallback_weekday(&date);
-            let is_weekend = weekday.map(|w| w >= 5).unwrap_or(false);
-            let is_workday = !is_weekend;
-            let indefined = weekday.is_none();
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                ("date".to_string(), Value::String(date)),
-                ("isWorkday".to_string(), Value::Bool(is_workday)),
-                ("indefined".to_string(), Value::Bool(indefined)),
-            ]))))
-        }
+        Some(row) => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::from_row(&row, WorktimeFlag::Workday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
+        None => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::fallback(date, WorktimeFlag::Workday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
     }
 }
 
@@ -2789,35 +2759,21 @@ pub async fn worktime_isholiday_date(
 
     let row = client
         .query_opt(
-            "SELECT id, date, is_holiday, creator, create_time FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
+            "SELECT date, is_holiday FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            // is_holiday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
-            let is_holiday: bool = row.get::<_, Option<bool>>("is_holiday").unwrap_or(false);
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                ("isHoliday".to_string(), Value::Bool(is_holiday)),
-                ("indefined".to_string(), Value::Bool(false)),
-            ]))))
-        }
-        None => {
-            let weekday = worktime_fallback_weekday(&date);
-            let is_weekend = weekday.map(|w| w >= 5).unwrap_or(false);
-            let indefined = weekday.is_none();
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                ("date".to_string(), Value::String(date)),
-                ("isHoliday".to_string(), Value::Bool(is_weekend)),
-                ("indefined".to_string(), Value::Bool(indefined)),
-            ]))))
-        }
+        Some(row) => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::from_row(&row, WorktimeFlag::Holiday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
+        None => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::fallback(date, WorktimeFlag::Holiday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
     }
 }
 
@@ -2830,35 +2786,21 @@ pub async fn worktime_isworkday_date(
 
     let row = client
         .query_opt(
-            "SELECT id, date, is_workday, creator, create_time FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
+            "SELECT date, is_workday FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            // is_workday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
-            let is_workday: bool = row.get::<_, Option<bool>>("is_workday").unwrap_or(false);
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                ("isWorkday".to_string(), Value::Bool(is_workday)),
-                ("indefined".to_string(), Value::Bool(false)),
-            ]))))
-        }
-        None => {
-            let weekday = worktime_fallback_weekday(&date);
-            let is_weekend = weekday.map(|w| w >= 5).unwrap_or(false);
-            let indefined = weekday.is_none();
-            Ok(Json(Value::Object(serde_json::Map::from_iter([
-                ("date".to_string(), Value::String(date)),
-                ("isWorkday".to_string(), Value::Bool(!is_weekend)),
-                ("indefined".to_string(), Value::Bool(indefined)),
-            ]))))
-        }
+        Some(row) => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::from_row(&row, WorktimeFlag::Workday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
+        None => Ok(Json(
+            serde_json::to_value(WorktimeFlagRow::fallback(date, WorktimeFlag::Workday))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        )),
     }
 }
 
@@ -2871,34 +2813,21 @@ pub async fn worktime_isworktime_date(
 
     let row = client
         .query_opt(
-            "SELECT id, date, is_worktime, minutes, creator, create_time FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
+            "SELECT date, is_worktime FROM x_general_assemble_worktime WHERE date = $1 LIMIT 1",
             &[&date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            // is_worktime 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
-            let is_worktime: bool = row.get::<_, Option<bool>>("is_worktime").unwrap_or(false);
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    (
-                        "date".to_string(),
-                        Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                    ),
-                    ("isWorktime".to_string(), Value::Bool(is_worktime)),
-                    ("indefined".to_string(), Value::Bool(false)),
-                ]),
-            ))))
-        }
-        None => Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("date".to_string(), Value::String(date)),
-                ("isWorktime".to_string(), Value::Bool(false)),
-                ("indefined".to_string(), Value::Bool(true)),
-            ]),
-        )))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(WorktimeFlagRow::from_row(&row, WorktimeFlag::Worktime))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        ))),
+        None => Ok(Json(ActionResult::success(
+            serde_json::to_value(WorktimeFlagRow::fallback(date, WorktimeFlag::Worktime))
+                .expect("WorktimeFlagRow 必须可序列化"),
+        ))),
     }
 }
 

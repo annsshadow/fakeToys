@@ -10,9 +10,11 @@
 
 pub(crate) mod area_row;
 pub(crate) mod invoice_row;
+pub(crate) mod worktime_flag_row;
 
 pub(crate) use area_row::AreaRow;
 pub(crate) use invoice_row::InvoiceRow;
+pub(crate) use worktime_flag_row::{WorktimeFlag, WorktimeFlagRow};
 
 #[cfg(test)]
 pub(crate) mod contract;
