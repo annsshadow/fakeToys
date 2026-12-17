@@ -46343,7 +46343,7 @@ async fn search_ftsearch_save_id_ftsearch_save_post() {}
 async fn search_ftsearch_save_id_ftsearch_save_put() {}
 #[utoipa::path(get,
     path = "/metrics",
-    tag = "shared",
+    tag = "shared_http",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -46351,10 +46351,10 @@ async fn search_ftsearch_save_id_ftsearch_save_put() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn shared_metrics_metrics_endpoint_get() {}
+async fn shared_http_metrics_metrics_endpoint_get() {}
 #[utoipa::path(get,
     path = "/ready",
-    tag = "shared",
+    tag = "shared_http",
     responses(
         (status = 200, description = "Success", body = serde_json::Value),
         (status = 400, description = "Bad Request"),
@@ -46362,7 +46362,7 @@ async fn shared_metrics_metrics_endpoint_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn shared_ready_ready_get() {}
+async fn shared_http_ready_ready_get() {}
 #[utoipa::path(post,
     path = "/signature/pdf/sign",
     tag = "signature",
@@ -49681,8 +49681,8 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         search_ftsearch_delete_id_ftsearch_delete_post,
         search_ftsearch_save_id_ftsearch_save_post,
         search_ftsearch_save_id_ftsearch_save_put,
-        shared_metrics_metrics_endpoint_get,
-        shared_ready_ready_get,
+        shared_http_metrics_metrics_endpoint_get,
+        shared_http_ready_ready_get,
         signature_pdf_sign_sign_pdf_handler_post,
         signature_pdf_status_signature_status_handler_post,
         signature_pdf_verify_verify_pdf_handler_post,
@@ -49715,7 +49715,7 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         (name = "query", description = "Query operations"),
         (name = "realtime", description = "Realtime operations"),
         (name = "search", description = "Search operations"),
-        (name = "shared", description = "Shared operations"),
+        (name = "shared_http", description = "Shared_http operations"),
         (name = "signature", description = "Signature operations"),
     ),
     modifiers(&SecurityAddon),

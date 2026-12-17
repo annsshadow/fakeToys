@@ -53,13 +53,16 @@ def run_rustfmt(path):
         print("WARN: rustfmt 不在 PATH，跳过生成物格式化（提交前请手动跑 cargo fmt）")
         return
     subprocess.run(
-        [exe, "--edition", "2021", str(path)],
+        [exe, "--edition", "2024", str(path)],
         check=True,
         capture_output=True,
     )
 
 CRATES_DIR = os.path.join(BACKEND_DIR, 'crates')
-EXCLUDE_CRATES = {'mcp_server', 'openapi'}
+# shared_db / shared_testkit：纯转发 crate，handler 全部不可直接访问（没有可生成
+# 的真实用例）。不新增只有 SKIPPED 注释的空壳产物；已有的空壳属既成基线，
+# 删除它们会迫使下调 MIN_FILES，留给后续专项。
+EXCLUDE_CRATES = {'mcp_server', 'openapi', 'shared_db', 'shared_testkit'}
 
 # ── 测试入口形态配置 ─────────────────────────────────────────────────────────
 # 路由注册测试要调用 crate 的路由入口。默认是 `crate::router(pool)`（router 只
@@ -119,6 +122,8 @@ ROUTER_ENTRY_KINDS: Dict[str, str] = {
     'personal': 'pool_session',
     # shared 自身的测试在 crate 内部编译：路径用 crate::，router 是模块内函数
     'shared': 'self_pool',
+    # C7 之后 router 归 shared_http，产物也归它（shared 只是转发 facade）。
+    'shared_http': 'self_pool',
 }
 DEFAULT_ENTRY_KIND = 'pool'
 
@@ -126,8 +131,9 @@ DEFAULT_ENTRY_KIND = 'pool'
 def entry_lines(kind: str) -> str:
     """返回构造 `let app = ...;` 的代码片段（含前置换行，已缩进）。"""
     if kind == 'self_pool':
-        # 生成物在 shared crate 自身内部编译：`shared::` 自引用无法解析，必须用
-        # `crate::`；且路由入口是模块 `router` 里的函数 `router`，不是根上的 router。
+        # 生成物在 crate 自身内部编译：`shared::` 自引用无法解析，必须用
+        # `crate::`；测试基建经 crate::testing 的 cfg(test) re-export 进来；
+        # 且路由入口是模块 `router` 里的函数 `router`，不是根上的 router。
         return ('        let pool = crate::testing::test_pool();\n'
                 '        let app = crate::router::router(pool);')
     if kind == 'pool':

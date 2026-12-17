@@ -45,5 +45,3 @@ pub use deadpool_postgres::Pool;
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod tests;
-#[cfg(test)]
-mod tests_generated;

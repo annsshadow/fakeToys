@@ -36,7 +36,7 @@ def run_rustfmt(paths):
         return
     for path in paths:
         subprocess.run(
-            [exe, "--edition", "2021", str(path)],
+            [exe, "--edition", "2024", str(path)],
             check=True,
             capture_output=True,
         )
@@ -808,6 +808,9 @@ def main():
         raise
 
     print(f"Generated {len(funcs)} path items, {len(tags)} tags -> {OUTPUT_FILE}")
+    # 只格式化本脚本自己产出的文件（request_types.rs 与 lib.rs）。tests.rs 是
+    # 手工维护的测试模块，由 `cargo fmt` 负责；若在这里顺手格式化它，
+    # check_openapi_up_to_date.py 的 finally 只回滚 TARGETS，就会把工作树弄脏。
     run_rustfmt([rt_path, OUTPUT_FILE])
 
 

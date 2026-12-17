@@ -37,17 +37,12 @@ mod tests {
         }
     }
 
-    // SKIPPED: crud_create has unresolvable param
-    // SKIPPED: crud_save has unresolvable param
-    // SKIPPED: crud_delete has unresolvable param
-    // SKIPPED: crud_save_owned has unresolvable param
-    // SKIPPED: crud_delete_owned has unresolvable param
+    // SKIPPED: crud_create not accessible
+    // SKIPPED: crud_save not accessible
+    // SKIPPED: crud_delete not accessible
+    // SKIPPED: crud_save_owned not accessible
+    // SKIPPED: crud_delete_owned not accessible
     // SKIPPED: crud_create_many not accessible
-    // SKIPPED: create_pool_with_url not accessible
-    // SKIPPED: create_pool not accessible
-    // SKIPPED: acquire not accessible
-    // SKIPPED: create_sea_orm_pool_with_url not accessible
-    // SKIPPED: create_sea_orm_pool not accessible
     // SKIPPED: shutdown_signal not accessible
     // SKIPPED: is_admin not accessible
     // SKIPPED: require_owner not accessible
@@ -58,8 +53,6 @@ mod tests {
     // SKIPPED: error_handler not accessible
     // SKIPPED: csrf_middleware not accessible
     // SKIPPED: auth_middleware not accessible
-    // SKIPPED: run_migrations not accessible
-    // SKIPPED: applied_versions not accessible
     // SKIPPED: validate_target not accessible
     // SKIPPED: fetch_limited not accessible
     // SKIPPED: cleanup not accessible
@@ -74,9 +67,4 @@ mod tests {
     // SKIPPED: remove_sessions_by_person not accessible
     // SKIPPED: broadcast_logout not accessible
     // SKIPPED: cleanup_expired_sessions not accessible
-    // SKIPPED: mock_db not accessible
-    // SKIPPED: is_db_available not accessible
-    // SKIPPED: upsert_fixture_person not accessible
-    // SKIPPED: send not accessible
-    // SKIPPED: send_request not accessible
 }

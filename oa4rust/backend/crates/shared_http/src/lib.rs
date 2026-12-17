@@ -33,3 +33,6 @@ pub use shared_db::{AppError, db, error};
 // 测试基建（shared_testkit 的源码），仅测试期可见。
 #[cfg(test)]
 pub(crate) use shared_testkit::testing;
+
+#[cfg(test)]
+mod tests_generated;

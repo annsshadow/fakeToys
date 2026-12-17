@@ -280,7 +280,9 @@ def main():
     if failures:
         print('tests_generated.rs 与生成器不一致：')
         for msg in failures:
-            print('  ✗ ' + msg)
+            # ASCII 前缀：GBK 等窄编码控制台打印 U+2717 会抛 UnicodeEncodeError，
+            # 把真实差异吞掉（只剩 traceback）。前缀本身不携带语义，内容在 msg。
+            print('  [FAIL] ' + msg)
         sys.exit(1)
 
     print(f'OK: {len(generated)} 个产物与生成器逐字一致（{total_tests} 条 tokio 测试，'
