@@ -18,11 +18,35 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 )
+
+// lockUserForPreset 在同一事务里锁住玩家行，把该用户的预设写操作串行化。
+//
+// 与宝石佩戴（gems.go 的 R102）同款：`user_presets` 上有唯一部分索引
+// `(user_id) WHERE is_current`，它只保证**最终**只有一个 current，
+// 不保证「先清后置」两条语句之间不冲突。并发切换预设时实测两种情况都会发生：
+//
+//	duplicate key ... idx_user_presets_current  (23505) → 上层 500
+//	deadlock detected                           (40P01) → 上层 500
+//
+// 锁在写入之前拿，后到者在新语句快照上看到先到者已提交的 current 并把它清掉。
+// 顺带把 SaveCurrentPreset 的「预设数上限」先查后插也变成真正互斥。
+func lockUserForPreset(ctx context.Context, tx pgx.Tx, userID int64) error {
+	var id int64
+	if err := tx.QueryRow(ctx,
+		`SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("%w: 玩家 %d 不存在", ErrNotFound, userID)
+		}
+		return fmt.Errorf("lock user for preset: %w", err)
+	}
+	return nil
+}
 
 // PresetSlots 是一份阵型预设的完整构筑快照（应用时客户端逐项消费）。
 type PresetSlots struct {
@@ -152,7 +176,11 @@ func (s *Service) SaveCurrentPreset(ctx context.Context, userID int64, name stri
 
 	var v PresetView
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		// 预设数上限（事务内查，防并发超限——同一用户并发保存预设的窗口极小）。
+		// 同一用户的预设写操作串行（锁用户行），下面的上限检查才是真正互斥的。
+		if err := lockUserForPreset(ctx, tx, userID); err != nil {
+			return err
+		}
+		// 预设数上限。
 		var n int
 		if err := tx.QueryRow(ctx,
 			`SELECT COUNT(*) FROM user_presets WHERE user_id = $1`, userID).Scan(&n); err != nil {
@@ -203,6 +231,11 @@ func (s *Service) SetCurrentPreset(ctx context.Context, userID int64, presetID i
 	var v PresetView
 	var raw []byte
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// 与 SaveCurrentPreset 同一个串行化点：否则并发的「设为当前」会撞
+		// 唯一索引或死锁（见 lockUserForPreset）。
+		if err := lockUserForPreset(ctx, tx, userID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx,
 			`UPDATE user_presets SET is_current = FALSE WHERE user_id = $1 AND is_current`, userID); err != nil {
 			return fmt.Errorf("clear current presets: %w", err)
