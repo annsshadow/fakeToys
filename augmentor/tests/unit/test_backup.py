@@ -218,10 +218,13 @@ class TestBackupEdgeCases:
         
         info = manager.backup(sample_file, "test_backup")
         
-        # 篡改校验和记录
-        for b in manager._index["backups"]:
+        # 篡改落盘的校验和记录：T181 起恢复以磁盘上的索引为准，改内存快照不再算数
+        index_path = backup_dir / "index.json"
+        index = json.loads(index_path.read_text(encoding="utf-8"))
+        for b in index["backups"]:
             if b["backup_id"] == "test_backup":
                 b["checksum"] = "tampered"
+        index_path.write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
         
         output_path = tmp_path / "restored.json"
         with pytest.raises(BackupIntegrityError):

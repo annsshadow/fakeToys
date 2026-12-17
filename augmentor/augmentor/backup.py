@@ -181,7 +181,7 @@ class DatasetBackup:
         Returns:
             恢复结果
         """
-        # 查找备份
+        self._reload_index()  # T181:读侧重读磁盘最新索引
         backup_info = None
         for backup in self._index["backups"]:
             if backup["backup_id"] == backup_id:
@@ -224,6 +224,7 @@ class DatasetBackup:
             （L329 之前写出的索引行没有这一格 ⇒ 补 `None`，而不是让同一份清单里
             有的行有、有的行没有）。
         """
+        self._reload_index()
         return [self._normalize_row(b) for b in self._index["backups"]]
 
     @staticmethod
@@ -279,6 +280,17 @@ class DatasetBackup:
         
         logger.info(f"备份删除成功: {backup_id}")
         return True
+
+    def _reload_index(self) -> None:
+        """T181：读侧与写侧同一份账、同一把锁。
+
+        写侧 backup()/delete_backup() 都在 path_lock 里重读索引再改；读侧此前只认
+        构造那一刻的 self._index。一只长 lived 的管理器在别人建完 / 删完备份之后
+        继续 list_backups()/get_backup_info()/restore()，看到的是过期快照：新建的
+        备份「不存在」、已删备份仍是幽灵。读侧必须和写侧一样按索引路径加锁重读。
+        """
+        with path_lock(self._index_file):
+            self._index = self._load_index()
     
     def get_backup_info(self, backup_id: str) -> Optional[Dict]:
         """获取备份信息
@@ -289,6 +301,7 @@ class DatasetBackup:
         Returns:
             备份信息
         """
+        self._reload_index()
         for backup in self._index["backups"]:
             if backup["backup_id"] == backup_id:
                 return self._normalize_row(backup)

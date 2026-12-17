@@ -705,7 +705,7 @@ func (s *Service) AdminListDefenses(ctx context.Context, limit, offset int, keyw
 		       d.snapshot_hash
 		FROM defenses d JOIN users u ON u.id = d.owner_id
 		WHERE `+where+`
-		ORDER BY d.power DESC LIMIT $1 OFFSET $2`, listArgs...)
+		ORDER BY d.power DESC, d.id DESC LIMIT $1 OFFSET $2`, listArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("admin defenses: %w", err)
 	}
