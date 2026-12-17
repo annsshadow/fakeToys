@@ -9,7 +9,9 @@ use shared::{error::AppError, response::ActionResult};
 pub mod routes;
 
 /// O23：`config_value` 是 TEXT，不能直接 `.get::<bool>()`（类型错配会 500）。
-/// 缺行是「没初始化配置」→ 503；有行但值不是 true/false 是真数据缺陷 → 500。
+/// 缺行是「没初始化配置」→ 503；有行但值不是 true/false 是真数据缺陷 → 500；
+/// 有行但 `config_value IS NULL`（可空 TEXT，缺值）→ 按「未启用」false 解码，
+/// 避免 `Row::get::<String>` 遇到 NULL 时 panic Whole handler。
 async fn read_sync_enabled(client: &deadpool_postgres::Object) -> Result<bool, AppError> {
     let row = client
         .query_opt(
@@ -21,13 +23,16 @@ async fn read_sync_enabled(client: &deadpool_postgres::Object) -> Result<bool, A
     let Some(row) = row else {
         return Err(AppError::missing_config("x_org_config.sync_enabled"));
     };
-    let raw: String = row.get("config_value");
-    raw.parse::<bool>().map_err(|e| {
-        AppError::internal_with_source(
-            concat!(file!(), ":", line!()),
-            format!("x_org_config.sync_enabled={raw:?}: {e}"),
-        )
-    })
+    let raw: Option<String> = row.get("config_value");
+    match raw {
+        Some(raw) => raw.parse::<bool>().map_err(|e| {
+            AppError::internal_with_source(
+                concat!(file!(), ":", line!()),
+                format!("x_org_config.sync_enabled={raw:?}: {e}"),
+            )
+        }),
+        None => Ok(false),
+    }
 }
 
 /// 获取组织服务状态
