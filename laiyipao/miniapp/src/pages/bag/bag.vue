@@ -508,7 +508,7 @@
 
 <script setup lang="ts">
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
-import { qualityName, affixName, gemAttrBadge, gemQualityBadge } from '@/utils/labels'
+import { qualityName, affixName, gemAttrBadge, gemQualityBadge, slotName } from '@/utils/labels'
 import { ref, computed, onMounted } from 'vue'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
@@ -1148,18 +1148,6 @@ function familyName(f: string): string {
     engineering: '工程',
   }
   return m[f] ?? f
-}
-
-function slotName(s: string): string {
-  const m: Record<string, string> = {
-    weapon: '武器',
-    helmet: '头盔',
-    armor: '护甲',
-    gloves: '手套',
-    boots: '靴子',
-    charm: '挂件',
-  }
-  return m[s] ?? s
 }
 
 function skillOf(slotIdx: number): SkillDef | undefined {

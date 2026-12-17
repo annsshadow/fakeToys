@@ -87,6 +87,29 @@ export function periodName(p: string): string {
 export const REPLAY_HASH_NAME = '回放哈希'
 
 /**
+ * 装备部位的中文名（单一来源）。
+ *
+ * key 与服务端 `SeedEquipment.Slot` 一致（weapon/helmet/armor/gloves/boots/charm）。
+ * 此前背包与装备图鉴各写一份，而且**已经不一致**：
+ * `armor` 一处叫「护甲」一处叫「胸甲」，`charm` 一处叫「挂件」一处叫「护符」。
+ * 同一件装备的部位在两页是两个名字，玩家会以为是两个不同的部位。
+ * 口径取多数（背包 / 运营后台 / 服务端注释）：护甲 / 挂件。
+ * 未知部位原样返回，不吞掉服务端新增种类。
+ */
+const SLOT_NAME: Record<string, string> = {
+  weapon: '武器',
+  helmet: '头盔',
+  armor: '护甲',
+  gloves: '手套',
+  boots: '靴子',
+  charm: '挂件',
+}
+
+export function slotName(s: string): string {
+  return SLOT_NAME[s] ?? s
+}
+
+/**
  * 奖励 JSON → 上屏文本。服务端下发的是英文 key（coin / gem / ...），
  * 直接上屏会显示 "coin ×100"，玩家看不懂；统一走 currencyName 翻成中文。
  * 未知 key 原样返回（不吞掉后端新增道具），非法 JSON 静默为空。

@@ -200,7 +200,7 @@
             </view>
             <text class="rxn-name">{{ e.name }}</text>
             <!-- 第六批 R47：★ 与 T 阶并列，玩家不必猜星星代表什么 -->
-            <text class="dim">{{ slotLabel(e.slot) }} · {{ tierLabel(e.tier) }}（T{{ e.tier }}）</text>
+            <text class="dim">{{ slotName(e.slot) }} · {{ tierLabel(e.tier) }}（T{{ e.tier }}）</text>
             <text v-if="e.element" class="tag" :class="'tag-' + e.element">{{ elementName(e.element) }}</text>
             <text v-if="isOwned(e.id)" class="chip hit">已拥有</text>
           </view>
@@ -256,6 +256,7 @@ import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthP
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
+import { slotName } from '@/utils/labels'
 import { ELEMENT_NAME, type Element } from '@/game/elements'
 import DefIcon from '@/components/DefIcon.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
@@ -328,7 +329,7 @@ const tierMatrix = computed(() => {
     tiers,
     rows: slots.map((slot) => ({
       slot,
-      label: slotLabel(slot),
+      label: slotName(slot),
       cells: tiers.map((tier) => {
         const eq = items.value.filter((e) => e.slot === slot && e.tier === tier)
         return eq.length ? Math.max(...eq.map((e) => e.base_armor)) : null
@@ -348,7 +349,7 @@ const bestPerSlot = computed(() => {
     const best = [...arr].sort((a, b) => (b.base_armor + b.base_bonus_pct) - (a.base_armor + a.base_bonus_pct))[0]!
     return {
       slot,
-      label: slotLabel(slot),
+      label: slotName(slot),
       name: best.name,
       armor: best.base_armor,
       bonus: best.base_bonus_pct,
@@ -367,7 +368,7 @@ const filteredItems = computed(() => {
   return items.value.filter((e) => {
     return (
       e.name.toLowerCase().includes(kw) ||
-      slotLabel(e.slot).toLowerCase().includes(kw) ||
+      slotName(e.slot).toLowerCase().includes(kw) ||
       (e.element && elementName(e.element).toLowerCase().includes(kw))
     )
   })
@@ -380,18 +381,6 @@ const ownedCount = computed(() => items.value.filter((e) => ownedIds.value.has(e
 
 function isOwned(id: number): boolean {
   return ownedIds.value.has(id)
-}
-
-function slotLabel(s: string): string {
-  const map: Record<string, string> = {
-    weapon: '武器',
-    helmet: '头盔',
-    armor: '胸甲',
-    gloves: '手套',
-    boots: '靴子',
-    charm: '护符',
-  }
-  return map[s] ?? s
 }
 
 function tierLabel(t: number): string {
