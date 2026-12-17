@@ -138,7 +138,16 @@ pub async fn update_single(
         ))));
     }
 
-    let owner = rows[0].get::<_, String>("xconsumer");
+    // t174：xconsumer 列可空（真库存在 NULL 行，见 mark_read 的 t122 修复注释）。
+    // 非 Option 的 String 取会在 NULL 上 panic → 500；空归属也不送归属门
+    // （空串只会被 admin 分支放行，等于把数据缺陷洗成放行），与 mark_read
+    // 对缺失归属的口径一致：回错误信封，不 500、不 403 误判、不误标记。
+    let owner = rows[0]
+        .get::<_, Option<String>>("xconsumer")
+        .unwrap_or_default();
+    if owner.trim().is_empty() {
+        return Ok(Json(ActionResult::error("consume not found")));
+    }
     shared::middleware::require_owner(&pool, &sess, &owner).await?;
 
     let updated = !rows.is_empty();
