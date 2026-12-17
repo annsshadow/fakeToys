@@ -15,6 +15,7 @@ pub(crate) mod statistic_day_row;
 pub(crate) mod statistic_month_row;
 pub(crate) mod statistical_cycle_row;
 pub(crate) mod unit_day_row;
+pub(crate) mod workday_config_row;
 
 pub(crate) use attendance_admin_row::AttendanceAdminRow;
 pub(crate) use attendance_detail_row::AttendanceDetailRow;
@@ -23,6 +24,7 @@ pub(crate) use statistic_day_row::StatisticDayRow;
 pub(crate) use statistic_month_row::StatisticMonthRow;
 pub(crate) use statistical_cycle_row::StatisticalCycleRow;
 pub(crate) use unit_day_row::UnitDayRow;
+pub(crate) use workday_config_row::WorkdayConfigRow;
 
 #[cfg(test)]
 pub(crate) mod contract;

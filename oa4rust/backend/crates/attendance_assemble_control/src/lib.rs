@@ -22,7 +22,7 @@ pub mod routes;
 
 use dto::{
     AttendanceAdminRow, AttendanceDetailRow, SettingRow, StatisticDayRow, StatisticMonthRow,
-    StatisticalCycleRow, UnitDayRow,
+    StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -3093,7 +3093,7 @@ pub async fn attendanceworkdayconfig_filter(
 
     let rows = client
         .query(
-            "SELECT id, work_date, is_workday, creator FROM x_attendance_workday_config WHERE work_date >= $1 AND work_date <= $2 ORDER BY work_date ASC",
+            "SELECT id, work_date, is_workday FROM x_attendance_workday_config WHERE work_date >= $1 AND work_date <= $2 ORDER BY work_date ASC",
             &[&start_date, &end_date],
         )
         .await
@@ -3102,23 +3102,8 @@ pub async fn attendanceworkdayconfig_filter(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "isWorkday".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("is_workday").unwrap_or(false)),
-                ),
-            ]))
+            serde_json::to_value(WorkdayConfigRow::from_row(row))
+                .expect("WorkdayConfigRow 必须可序列化")
         })
         .collect();
 
@@ -3141,7 +3126,7 @@ pub async fn attendanceworkdayconfig_list_all(
 
     let rows = client
         .query(
-            "SELECT id, work_date, is_workday, creator, create_time FROM x_attendance_workday_config ORDER BY work_date DESC",
+            "SELECT id, work_date, is_workday FROM x_attendance_workday_config ORDER BY work_date DESC",
             &[],
         )
         .await
@@ -3150,23 +3135,8 @@ pub async fn attendanceworkdayconfig_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "isWorkday".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("is_workday").unwrap_or(false)),
-                ),
-            ]))
+            serde_json::to_value(WorkdayConfigRow::from_row(row))
+                .expect("WorkdayConfigRow 必须可序列化")
         })
         .collect();
 
@@ -3190,7 +3160,7 @@ pub async fn attendanceworkdayconfig_id(
     let row = client
         .query_opt(
             &format!(
-                "SELECT id, work_date, is_workday, creator, create_time FROM x_attendance_workday_config WHERE id = $1 AND {}",
+                "SELECT id, work_date, is_workday, creator FROM x_attendance_workday_config WHERE id = $1 AND {}",
                 owner_scope(&["creator", "creator_person"], "$2")
             ),
             &[&id, &actor],
@@ -3200,23 +3170,8 @@ pub async fn attendanceworkdayconfig_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "isWorkday".to_string(),
-                    Value::Bool(row.get::<_, Option<bool>>("is_workday").unwrap_or(false)),
-                ),
-            ]));
+            let result = serde_json::to_value(WorkdayConfigRow::from_row(&row))
+                .expect("WorkdayConfigRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
