@@ -200,11 +200,14 @@ fn top_level_as(item: &str) -> Option<usize> {
             b'(' => depth += 1,
             b')' => depth -= 1,
             b' ' if depth == 0 && i + 3 < bytes.len() => {
-                let candidate = &item[i..i + 4];
-                if candidate.eq_ignore_ascii_case(" AS ") {
-                    found = Some(i);
-                    i += 4;
-                    continue;
+                // `item.get` 而不是 `&item[i..i + 4]`：投影里可能有中文（如 CASE 的
+                // '起始环节'），按字节切片会切在多字节字符中间而 panic。
+                if let Some(candidate) = item.get(i..i + 4) {
+                    if candidate.eq_ignore_ascii_case(" AS ") {
+                        found = Some(i);
+                        i += 4;
+                        continue;
+                    }
                 }
             }
             _ => {}
