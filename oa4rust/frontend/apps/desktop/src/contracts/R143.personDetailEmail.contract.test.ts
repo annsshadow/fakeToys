@@ -96,7 +96,12 @@ describe('R143 人员详情邮箱字段错配修复', () => {
     )
     const rm = compact(readFileSync(ROW_MAP_LIB, 'utf8'))
     expect(rm, 'row_to_map 须遍历结果列自动产出键').toContain(compact('for col in row.columns()'))
-    expect(rm, 'row_to_map 须以列名作 JSON 键').toContain(compact('map.insert(name.to_string(), v)'))
+    // 基线更新原因：t141 给 row_to_map 加了按 Postgres 类型分类取值（dfce8a103），插入改用
+    // json_key(name)；键名规则未变——除 member_count 输出驼峰 memberCount 外，其余列名原样。
+    expect(rm, 'row_to_map 须以列名作 JSON 键').toContain(compact('map.insert(json_key(name).to_string(), v)'))
+    expect(rm, '列名到 JSON 键只允许 member_count 一个驼峰例外').toContain(
+      compact('if name == "member_count" { "memberCount" } else { name }'),
+    )
   })
 
   it('两视图渲染邮箱真值（旧代码 email 缺键恒—，补列后显示真值）', () => {
