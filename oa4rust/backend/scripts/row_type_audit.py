@@ -32,6 +32,10 @@ fail-loud：DDL 无法解析直接报错；读取无法关联到 SELECT/表时�
 （动态 SQL 很多，属正常），但候选清单按规范化 key 写入快照，任何新增/消失
 都算漂移、`--check` 退出 1。
 
+豁免：已人工定性为误报的候选可写进快照的 `exemptions`（key → 理由），
+`--check` 仍会把它当作已知基线，但会校验每个豁免项仍是当前候选（候选消失
+即报错，要求删除过期豁免），避免「静默丢弃」或「理由与代码脱节」。
+
 用法（在 oa4rust/backend 下）：
   python scripts/row_type_audit.py                    # 打印当前候选
   python scripts/row_type_audit.py --write            # 写基线快照
@@ -693,14 +697,27 @@ def main() -> int:
     print(_pretty(findings))
 
     if args.write:
+        # 保留仍存在的豁免理由：--write 只刷新候选集合，不丢人工定性。
+        prev_exemptions: dict[str, str] = {}
+        if args.snapshot.exists():
+            try:
+                prev_exemptions = json.loads(
+                    args.snapshot.read_text(encoding="utf-8")
+                ).get("exemptions", {})
+            except (ValueError, OSError):
+                prev_exemptions = {}
+        keys = sorted({finding_key(f) for f in findings})
         payload = {
             "schema": SCHEMA_VERSION,
             "tool": TOOL_NAME,
             "source": str(args.source.relative_to(BACKEND_ROOT)) if args.source.is_relative_to(BACKEND_ROOT) else str(args.source),
             # 与 --check 的 set 比对口径一致：finding_key 不含行号，同一读取
             # 在不同行（如 r642 的 content_base64）会落进同一 key，去重后再写。
-            "findings": sorted({finding_key(f) for f in findings}),
+            "findings": keys,
         }
+        kept = {k: prev_exemptions[k] for k in keys if k in prev_exemptions}
+        if kept:
+            payload["exemptions"] = kept
         args.snapshot.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"已写快照: {args.snapshot}  ({len(payload['findings'])} 条)")
         return 0
@@ -721,7 +738,18 @@ def main() -> int:
             for k in removed:
                 print("  - 消失 " + k, file=sys.stderr)
             return 1
-        print(f"OK 行读取类型审计无漂移 ({len(cur)} 条基线候选)")
+        # 豁免是「已知误报」的人工定性：候选消失后必须清理，否则理由会与代码脱节。
+        exemptions = baseline.get("exemptions", {})
+        stale = sorted(set(exemptions) - cur)
+        if stale:
+            print("ERR 豁免项已不在候选中，请从快照删除:", file=sys.stderr)
+            for k in stale:
+                print("  - 过期豁免 " + k, file=sys.stderr)
+            return 1
+        print(
+            f"OK 行读取类型审计无漂移 ({len(cur)} 条基线候选，"
+            f"其中 {len(exemptions)} 条已定性误报)"
+        )
         return 0
 
     return 0

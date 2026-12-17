@@ -511,7 +511,9 @@ jobs:
         with:
           python-version: "3.x"
       - name: FI-002 static column scan (ratchet against baseline)
-        run: python scripts/fi002_column_scan.py
+        run: |
+          python scripts/fi002_column_scan.py --self-test
+          python scripts/fi002_column_scan.py
 
   # O36-D 类型一致性守卫：迁移累积的列类型 + 可空性 vs Rust 侧
   # `row.get::<_, T>` / `Value::String(row.get())` 解码。

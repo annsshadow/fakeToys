@@ -46,15 +46,19 @@ FI-002（docs/audits/found-issues.md）用「代码 SQL 字面量 vs live PG inf
   含大写的关系名保留原始大小写独立建模（小写表名走常规折叠路径不变），
   `analyze_sql` 的 TABLE_REF 对含大写的引号名按原始大小写查宇宙。全仓 5 个
   带引号含大写关系名（FILE_FOLDER/FILE_FILE/FILE_PERMISSION/FILE_SHARE/
-  PP_E_APPLICATION）补进大小写键。双向验证：查 "PP_E_APPLICATION" 的 xkey
-  命中、查 pp_e_application 的 xid 走小写折叠、大写幽灵列注入被点名；全仓
-  基线态 exit 0、零新增违规。**至此 B-1~B-7 全收口，无留待项**。
+   PP_E_APPLICATION）补进大小写键。双向验证：查 "PP_E_APPLICATION" 的 xkey
+   命中、查 pp_e_application 的 xid 走小写折叠、大写幽灵列注入被点名；全仓
+   基线态 exit 0、零新增违规。**至此 B-1~B-7 全收口，无留待项**。
+- **已收口（2026-12-18）**：`FROM/JOIN ( SELECT ... ) [AS] alias` 派生表——
+  内层子查询递归分析（真表真列继续查），外层对派生别名的裸列/限定列不记到
+  基表（修 worklog.rs:20 的 x_record.xid/xcreateTime/xupdateTime 误报）。
 
 ## 用法
 
     python scripts/fi002_column_scan.py                 # 棘轮模式（CI 用）
     python scripts/fi002_column_scan.py --report        # 打印全部未知对（含基线内）
     python scripts/fi002_column_scan.py --update-baseline  # 人工复核后重写基线
+    python scripts/fi002_column_scan.py --self-test     # 内存夹具自检（不读仓库文件）
 """
 
 from __future__ import annotations
@@ -490,8 +494,109 @@ def bare_cols_in_list(segment: str) -> set[str]:
     return cols
 
 
-def analyze_sql(sql: str) -> tuple[set[tuple[str, str]], dict[str, int]]:
-    """从一条 SQL 字面量抽取 (table, column) 引用，返回 (pairs, 统计)。"""
+def matching_paren(text: str, open_index: int) -> int | None:
+    """返回与 ``open_index`` 处 '(' 配对的 ')' 下标（跳过单引号字符串）。"""
+    depth = 0
+    i = open_index
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "'":
+            i += 1
+            while i < n:
+                if text[i] == "'":
+                    if i + 1 < n and text[i + 1] == "'":
+                        i += 2
+                        continue
+                    break
+                i += 1
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
+_FROM_JOIN_RE = re.compile(r"(from|join)\b", re.I)
+_DERIVED_ALIAS_RE = re.compile(r"(?:as\s+)?([A-Za-z_][A-Za-z0-9_]*|\"[^\"]+\")", re.I)
+_LATERAL_RE = re.compile(r"lateral\b\s*", re.I)
+
+
+def split_derived_tables(sql: str) -> tuple[str, list[tuple[str, str]]]:
+    """拆出顶层 ``FROM/JOIN ( SELECT ... ) [AS] alias`` 派生表。
+
+    返回 ``(外层 SQL, [(内层 SQL, 别名)])``：外层里派生表整体被替换成别名占位，
+    内层交给 ``analyze_sql`` 递归分析。这样外层的裸列/别名限定列属于派生关系，
+    不会被记到基表头上；内层的真表真列仍然逐条被检查（不是「有派生表就不查」）。
+    只认括号内以 SELECT/WITH 开头的派生表；函数调用、IN 列表等括号原样保留。
+    未写别名的派生表用 ``__derived_<n>__`` 占位，同样登记为非基表。
+    """
+    out: list[str] = []
+    derived: list[tuple[str, str]] = []
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            j = i + 1
+            while j < n:
+                if sql[j] == "'":
+                    if j + 1 < n and sql[j + 1] == "'":
+                        j += 2
+                        continue
+                    break
+                j += 1
+            out.append(sql[i:j + 1])
+            i = j + 1
+            continue
+        m = _FROM_JOIN_RE.match(sql, i) if ch.isalpha() or ch == "_" else None
+        if m and (i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")):
+            kw_end = m.end()
+            j = kw_end
+            while j < n and sql[j].isspace():
+                j += 1
+            lateral = _LATERAL_RE.match(sql, j)
+            if lateral:
+                j = lateral.end()
+            if j < n and sql[j] == "(":
+                close = matching_paren(sql, j)
+                if close is not None:
+                    inner = sql[j + 1:close]
+                    if re.match(r"\s*(select|with)\b", inner, re.I):
+                        k = close + 1
+                        while k < n and sql[k].isspace():
+                            k += 1
+                        am = _DERIVED_ALIAS_RE.match(sql, k)
+                        alias = ""
+                        if am and am.group(1).strip('"').lower() not in SQL_KEYWORDS:
+                            alias = am.group(1).strip('"').lower()
+                            k = am.end()
+                        if not alias:
+                            alias = f"__derived_{len(derived)}__"
+                        derived.append((inner, alias))
+                        out.append(f"{sql[i:kw_end]} {alias} ")
+                        i = k
+                        continue
+            out.append(sql[i:kw_end])
+            i = kw_end
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out), derived
+
+
+def analyze_sql(sql: str,
+                 inherited_ctes: set[str] | None = None
+                 ) -> tuple[set[tuple[str, str]], dict[str, int]]:
+    """从一条 SQL 字面量抽取 (table, column) 引用，返回 (pairs, 统计)。
+
+    顶层 ``FROM/JOIN ( SELECT ... ) [AS] alias`` 派生表会被拆出来递归分析
+    （见 ``split_derived_tables``）：内层继续查基表列，外层只认派生别名。
+    ``inherited_ctes`` 让递归的内层仍然知道外层 WITH 定义的 CTE 名。
+    """
     stats = {"unresolved_qualifier": 0, "ambiguous_bare": 0, "dynamic": 0}
     pairs: set[tuple[str, str]] = set()
 
@@ -506,14 +611,18 @@ def analyze_sql(sql: str) -> tuple[set[tuple[str, str]], dict[str, int]]:
     # CTE 名（WITH x AS (...)、WITH RECURSIVE a AS (...), b AS (...)）：
     # 它们是查询内临时关系，不是基表——当表用会报一堆假违规
     # （实测：base / chain / hit / events / gs 全是 CTE）。
-    cte_names: set[str] = set()
-    for m in re.finditer(
-        r"(?:\bwith\b(?:\s+recursive)?|,)\s*([A-Za-z_][A-Za-z0-9_]*)"
-        r"(?:\s*\([^()]*\))?\s+as\s*\(",
-        sql,
-        re.I,
-    ):
+    cte_names: set[str] = set(inherited_ctes or ())
+    for m in CTE_DEF_RE.finditer(sql):
         cte_names.add(m.group(1).lower())
+
+    # 顶层派生表：内层递归分析（真表真列继续查），外层只留别名占位。
+    sql, derived_tables = split_derived_tables(sql)
+    derived_names = {alias for _, alias in derived_tables}
+    for inner, _alias in derived_tables:
+        inner_pairs, inner_stats = analyze_sql(inner, cte_names)
+        pairs |= inner_pairs
+        for key, value in inner_stats.items():
+            stats[key] += value
 
     # 表引用 + 别名映射
     alias: dict[str, str] = {}
@@ -522,6 +631,12 @@ def analyze_sql(sql: str) -> tuple[set[tuple[str, str]], dict[str, int]]:
         raw = m.group(1)
         table = (m.group(2) or m.group(3) or "").strip('"').lower()
         if not table:
+            continue
+        # 派生表（及其再别名）不是基表：列归属由内层递归负责。
+        if table in derived_names:
+            ali = (m.group(4) or "").lower()
+            if ali and ali not in SQL_KEYWORDS:
+                derived_names.add(ali)
             continue
         # `ON CONFLICT ... DO UPDATE SET col = ...` 里的 UPDATE 不是表引用：
         # TABLE_REF_RE 会把 `UPDATE SET` 读成「表 set」。
@@ -554,6 +669,9 @@ def analyze_sql(sql: str) -> tuple[set[tuple[str, str]], dict[str, int]]:
     for m in QUALIFIED_RE.finditer(sql):
         left, right = m.group(1).lower(), m.group(2).lower()
         if left in SYSTEM_SCHEMAS:
+            continue
+        if left in derived_names:
+            # 派生表/其别名的列：不是任何基表的列（内层已单独检查）
             continue
         if left in cte_names:
             stats["unresolved_qualifier"] += 1
@@ -796,11 +914,86 @@ def write_baseline(violations: dict[tuple[str, str], list[str]], universe: dict[
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# ── 内存夹具自检 ────────────────────────────────────────────────────────────
+
+# worklog.rs:20 的派生表写法（外层投影 xid/xcreateTime/xupdateTime 来自 rec，
+# 不是 x_record；内层 WHERE 才是 x_record 的真列）。
+_SELF_TEST_WORKLOG_SQL = (
+    'SELECT xid, "xcreateTime", "xupdateTime" FROM ('
+    "SELECT r.id AS xid, "
+    "COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", "
+    "COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" "
+    "FROM x_record r WHERE r.deleted_at IS NULL"
+    ') AS rec ORDER BY "xcreateTime" DESC'
+)
+
+
+def run_self_test() -> int:
+    """内存夹具自检：派生表拆分既不误报，也不漏查内层基表列。"""
+    failures: list[str] = []
+
+    def want(pairs: set[tuple[str, str]], pair: tuple[str, str], why: str) -> None:
+        if pair not in pairs:
+            failures.append(f"{why}：缺少 {pair[0]}.{pair[1]}")
+
+    def reject(pairs: set[tuple[str, str]], pair: tuple[str, str], why: str) -> None:
+        if pair in pairs:
+            failures.append(f"{why}：不应出现 {pair[0]}.{pair[1]}")
+
+    # (a) 误报消除：外层三个投影属于派生表 rec，不能记到 x_record 头上。
+    pairs, _ = analyze_sql(_SELF_TEST_WORKLOG_SQL)
+    for col in ("xid", "xcreatetime", "xupdatetime"):
+        reject(pairs, ("x_record", col), "派生表外层投影被记到基表")
+    # 内层是真表真列，必须继续被检查（不是「有派生表就整条不查」）。
+    want(pairs, ("x_record", "deleted_at"), "派生表内层基表列未被检查")
+
+    # (b) 真缺陷仍能抓：内层投影注入不存在的列必须被点名。
+    bad_sql = _SELF_TEST_WORKLOG_SQL.replace("r.id AS xid", "r.__self_test_bad AS xid")
+    pairs, _ = analyze_sql(bad_sql)
+    want(pairs, ("x_record", "__self_test_bad"), "派生表内层坏列未被抓到")
+
+    # 派生表与基表混合 JOIN：派生别名 rec/d 的列不归属基表，基表限定列与
+    # WHERE 裸列仍要查。
+    mixed = (
+        "SELECT a.id, d.only_in_derived FROM x_task a JOIN "
+        "(SELECT t.xid AS only_in_derived FROM x_work t) d "
+        "ON d.only_in_derived = a.xid WHERE a.status = 'open'"
+    )
+    pairs, _ = analyze_sql(mixed)
+    for pair in (("x_task", "id"), ("x_task", "xid"), ("x_task", "status"), ("x_work", "xid")):
+        want(pairs, pair, "混合 JOIN 丢失列检查")
+    reject(pairs, ("x_task", "only_in_derived"), "派生表别名的列被记到基表")
+
+    # 无别名派生表：外层裸列同样不能归属内层基表，内层裸列仍查。
+    pairs, _ = analyze_sql("SELECT x FROM (SELECT y AS x FROM x_task) WHERE x > 1")
+    reject(pairs, ("x_task", "x"), "无别名派生表的外层裸列被记到基表")
+    want(pairs, ("x_task", "y"), "无别名派生表内层裸列未被检查")
+
+    # 回归保护：普通单表 SQL 的裸列仍照旧被抓。
+    pairs, _ = analyze_sql("SELECT xid, xmiss FROM x_task WHERE xmiss2 = $1")
+    want(pairs, ("x_task", "xmiss"), "SELECT 裸列不再被抓")
+    want(pairs, ("x_task", "xmiss2"), "WHERE 裸列不再被抓")
+
+    if failures:
+        for f in failures:
+            print(f"[fi002] self-test FAIL：{f}", file=sys.stderr)
+        return 1
+    print(
+        "[fi002] self-test OK：派生表外层投影不误报、内层坏列仍被抓、"
+        "混合/无别名/普通单表边界不倒退"
+    )
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="FI-002 静态列扫描")
     ap.add_argument("--report", action="store_true", help="打印全部未知对（含基线内）")
     ap.add_argument("--update-baseline", action="store_true", help="重写基线文件")
+    ap.add_argument("--self-test", action="store_true", help="内存夹具自检（不读仓库文件）")
     args = ap.parse_args()
+
+    if args.self_test:
+        return run_self_test()
 
     universe, warnings = build_universe()
     total_cols = sum(len(v) for v in universe.values())
