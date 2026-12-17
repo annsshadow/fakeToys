@@ -160,7 +160,7 @@
         <text class="card-title">反应机制对照</text>
         <view class="mech-row mech-head">
           <text class="dim mech-name">反应</text>
-          <text v-for="h in ['驱散','削甲','击退','增幅','持续','传播','溅射']" :key="h" class="dim mech-cell">{{ h }}</text>
+          <text v-for="h in ['驱散','削甲','击退','增幅','持续','传播','溅射','火区']" :key="h" class="dim mech-cell">{{ h }}</text>
         </view>
         <view v-for="m in mechanismTable" :key="m.key" class="mech-row">
           <text class="mech-name">{{ m.name }}</text>
@@ -221,7 +221,7 @@
             <text v-if="r.status_duration_ms > 0" class="stat">
               持续 {{ (r.status_duration_ms / 1000).toFixed(1) }}s
             </text>
-            <text v-if="r.aoe_radius > 0" class="stat">{{ r.spread_stacks > 0 ? '传播半径' : '溅射半径' }} {{ r.aoe_radius }}</text>
+            <text v-if="reactionRadiusText(r)" class="stat">{{ reactionRadiusText(r) }}</text>
             <text v-if="r.spread_stacks > 0" class="stat">层数传播 {{ r.spread_stacks }}</text>
             <text v-if="r.dispel_shield" class="stat">驱散护盾</text>
             <text v-if="r.amplify_pct > 0" class="stat">增幅 {{ r.amplify_pct / 10 }}%</text>
@@ -287,6 +287,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import { ELEMENT_NAME, ELEMENT_ORDER, ELEMENT_COLOR, lookupReaction, reachableReactions, type Element, type ReactionKey } from '@/game/elements'
 import { REACTION_PAIRS } from '@/utils/reactionPairs'
+import { reactionRadiusKind, reactionRadiusText } from '@/utils/reactionRadius'
 import DefIcon from '@/components/DefIcon.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchAdviceAction, applyAdviceAction, type R14AdviceAction } from '@/pages/_shared/r14AdviceAction'
@@ -353,21 +354,25 @@ const strengthRank = computed(() => {
   return arr.map((a) => ({ ...a, pct: Math.round(a.score / max * 100), label: Math.round(a.score * 100) / 100 }))
 })
 
-/** G105 反应机制对照表：7 种反应 × 5 种效果，有则点亮 —— 搭配前的速查表。 */
+/** G105 反应机制对照表：逐条反应点亮驱散/削甲/击退/增幅/持续/传播/溅射/火区 —— 搭配前的速查表。 */
 const mechanismTable = computed(() =>
-  allReactions.value.map((r) => ({
-    key: r.key,
-    name: r.name,
-    cells: [
-      { on: !!r.dispel_shield, label: '驱散' },
-      { on: Number(r.armor_shred_permille ?? 0) > 0, label: '削甲' },
-      { on: Number(r.knockback ?? 0) > 0, label: '击退' },
-      { on: Number(r.amplify_pct ?? 0) > 0, label: '增幅' },
-      { on: Number(r.status_duration_ms ?? 0) > 0, label: '持续' },
-      { on: Number(r.spread_stacks ?? 0) > 0, label: '传播' },
-      { on: Number(r.aoe_radius ?? 0) > 0 && Number(r.spread_stacks ?? 0) === 0, label: '溅射' },
-    ],
-  })),
+  allReactions.value.map((r) => {
+    const radiusKind = reactionRadiusKind(r)
+    return {
+      key: r.key,
+      name: r.name,
+      cells: [
+        { on: !!r.dispel_shield, label: '驱散' },
+        { on: Number(r.armor_shred_permille ?? 0) > 0, label: '削甲' },
+        { on: Number(r.knockback ?? 0) > 0, label: '击退' },
+        { on: Number(r.amplify_pct ?? 0) > 0, label: '增幅' },
+        { on: Number(r.status_duration_ms ?? 0) > 0, label: '持续' },
+        { on: radiusKind === 'spread', label: '传播' },
+        { on: radiusKind === 'splash', label: '溅射' },
+        { on: radiusKind === 'burn_cloud', label: '火区' },
+      ],
+    }
+  }),
 )
 
 const reactionMatrix = computed<MatrixCell[][]>(() =>

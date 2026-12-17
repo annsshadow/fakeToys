@@ -121,6 +121,27 @@ function reactionFixturesWithSpread() {
   ]
 }
 
+/** 燃烧云：aoe_radius=100 是持续火区半径，不是伤害溅射（见 server/internal/domain/elements.go ReactionBurnCloud）。 */
+function reactionFixturesWithBurnCloud() {
+  return [
+    ...reactionFixtures(),
+    {
+      key: 'burn_cloud',
+      name: '燃烧云',
+      base_coef: 40,
+      attack_weight_pct: 250,
+      status_duration_ms: 0,
+      aoe_radius: 100,
+      spread_stacks: 0,
+      dispel_shield: false,
+      amplify_pct: 0,
+      armor_shred_permille: 0,
+      knockback: 0,
+      descr: '造成反应伤害，并以命中点为中心生成半径 100 像素、持续 4 秒的燃烧云（每秒造成该次反应伤害的 50%）',
+    },
+  ]
+}
+
 async function mountReactions(
   elements: 'fire_ice' | 'fire_only' = 'fire_ice',
   reactions = reactionFixtures(),
@@ -262,6 +283,28 @@ describe('reactions.vue 反应图鉴', () => {
     expect(spread?.findAll('.mech-cell')[6]?.classes()).not.toContain('on')
     const steam = rows.find((r) => r.find('.mech-name')?.text() === '蒸汽爆发')
     expect(steam?.findAll('.mech-cell')[6]?.classes()).toContain('on')
+    wrapper.unmount()
+  })
+
+  it('燃烧云的 aoe_radius 是持续火区半径：图鉴不得写成溅射，速查表标为火区', async () => {
+    const wrapper = await mountReactions('fire_ice', reactionFixturesWithBurnCloud())
+    const text = wrapper.text()
+    // 旧实现按 spread_stacks === 0 一律当溅射，会把火区半径说成「溅射半径 100」。
+    expect(text).toContain('火区半径 100')
+    expect(text).not.toContain('溅射半径 100')
+    expect(wrapper.find('.mech-head').text()).toContain('火区')
+
+    const rows = wrapper.findAll('.mech-row')
+    const cloud = rows.find((r) => r.find('.mech-name')?.text() === '燃烧云')
+    const cloudCells = cloud!.findAll('.mech-cell')
+    expect(cloudCells[6]?.classes()).not.toContain('on') // 不点亮「溅射」
+    expect(cloudCells[7]?.classes()).toContain('on') // 点亮「火区」
+
+    // 真正的即时范围伤害反应仍归为溅射，不因这次修正被误伤。
+    const steam = rows.find((r) => r.find('.mech-name')?.text() === '蒸汽爆发')
+    const steamCells = steam!.findAll('.mech-cell')
+    expect(steamCells[6]?.classes()).toContain('on')
+    expect(steamCells[7]?.classes()).not.toContain('on')
     wrapper.unmount()
   })
 })
