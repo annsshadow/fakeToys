@@ -277,6 +277,9 @@ async function submitEdit() {
     editOpen.value = false
     // 表权威（2026-12-15 产品拍板 (a)）：写后即失效玩家侧缓存，下一次刷新生效
     ElMessage.success('已保存，玩家侧下次刷新生效')
+    // 关键词筛选是服务端按名称匹配：改名后这一行可能已不在结果集里。
+    // 原地 assign 会让筛选结果名不副实，有筛选时按当前条件重拉。
+    if (keyword.value) await load()
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {

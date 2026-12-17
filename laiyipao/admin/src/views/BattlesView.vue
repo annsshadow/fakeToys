@@ -278,6 +278,10 @@ async function submitVerify() {
   verifying.value = true
   try {
     verifyResult.value = await verifyBattle(detail.value.id, verifyHashInput.value.trim())
+    // 验真会写回该战报的核对计数（verify_checked / verify_mismatched），
+    // 列表的验真列、筛选「只看验真不匹配」与本页 KPI 都从它派生。
+    // 不重拉 = 运营看到「结论已出」，但列表计数还是旧的。
+    await load()
   } catch (e) {
     ElMessage.error(`验真失败：${(e as Error).message}`)
   } finally {

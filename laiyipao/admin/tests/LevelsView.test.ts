@@ -882,3 +882,30 @@ describe('LevelsView 波次抽屉', () => {
   })
 
 })
+
+describe('LevelsView 编辑后筛选结果同步', () => {
+  it('关键词筛选下改名：保存后按当前筛选重拉，不让旧行留在结果里', async () => {
+    const row = levelFixture({ id: 2, name: '旧名字' })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as {
+      keyword: string
+      openEdit: (r: AdminLevelView) => void
+      editForm: { name: string }
+      starTargetsText: string
+      submitEdit: () => Promise<void>
+    }
+    vm.keyword = '旧'
+    updateLevel.mockResolvedValueOnce({ level: { ...row, name: '新名字' } })
+    vm.openEdit(row)
+    vm.editForm.name = '新名字'
+    vm.starTargetsText = '60, 120, 180'
+    const before = fetchLevels.mock.calls.length
+
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(fetchLevels, '改名后该行可能不再匹配关键词筛选，必须按当前条件重拉').toHaveBeenCalledTimes(before + 1)
+    expect(fetchLevels).toHaveBeenLastCalledWith({ chapter: undefined, keyword: '旧' })
+    wrapper.unmount()
+  })
+})

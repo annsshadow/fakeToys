@@ -1447,3 +1447,67 @@ describe('ContentView 公告末页删除后回退（分页残留）', () => {
     wrapper.unmount()
   })
 })
+
+describe('ContentView 启停/撤回后分页回落（筛选结果变小时）', () => {
+  const annRow: Row = {
+    id: 51,
+    title: '末页公告',
+    body: '正文',
+    published: true,
+    published_at: '2026-01-01T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z',
+  }
+  const codeRow: Row = {
+    id: 88,
+    code: 'LYP-LAST-001',
+    reward: { coin: 100 },
+    max_uses: 100,
+    used_count: 0,
+    expires_at: null,
+    enabled: true,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+
+  it('「已发布」筛选下撤回末页最后一条公告：回到上一页并以 offset=0 重拉', async () => {
+    updateAnnouncement.mockResolvedValueOnce({ id: 51, updated: ['published'] })
+    const wrapper = await mountContent({ announcements: [annRow] })
+    const vm = wrapper.vm as unknown as {
+      annPublished: boolean | undefined
+      annPage: number
+      onToggleAnnPublished: (a: Row) => Promise<void>
+    }
+    vm.annPublished = true
+    vm.annPage = 2
+    // 撤回后「已发布」结果只剩第 1 页的 50 条
+    fetchAnnouncements.mockResolvedValue({ items: [], total: 50 })
+
+    await vm.onToggleAnnPublished(annRow)
+    await flushPromises()
+
+    expect(vm.annPage, '撤回末页最后一条后必须回退一页，否则停在已不存在的空页').toBe(1)
+    expect(fetchAnnouncements).toHaveBeenLastCalledWith(50, 0, expect.any(Object))
+    wrapper.unmount()
+  })
+
+  it('「启用状态=启用」筛选下停用末页最后一条兑换码：回到上一页并以 offset=0 重拉', async () => {
+    box.confirm.mockResolvedValueOnce(undefined)
+    setRedeemCodeEnabled.mockResolvedValueOnce({ item: { ...codeRow, enabled: false } })
+    const wrapper = await mountContent({ codes: [codeRow] })
+    const vm = wrapper.vm as unknown as {
+      codeEnabled: boolean | undefined
+      codePage: number
+      onToggleRedeemCode: (c: Row) => Promise<void>
+    }
+    vm.codeEnabled = true
+    vm.codePage = 2
+    // 停用后「启用」结果只剩第 1 页的 50 条
+    fetchRedeemCodes.mockResolvedValue({ items: [], total: 50 })
+
+    await vm.onToggleRedeemCode(codeRow)
+    await flushPromises()
+
+    expect(vm.codePage, '停用末页最后一条后必须回退一页，否则停在已不存在的空页').toBe(1)
+    expect(fetchRedeemCodes).toHaveBeenLastCalledWith(50, 0, expect.any(Object))
+    wrapper.unmount()
+  })
+})

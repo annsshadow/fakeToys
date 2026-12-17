@@ -480,6 +480,31 @@ describe('BattlesView 运营侧验真入口', () => {
     expect(verifyBattle).toHaveBeenCalledWith(42, 'recomputed-hash')
   })
 
+  it('验真成功后重拉列表：验真列与 KPI 同步服务端写回的核对计数', async () => {
+    // 两次列表响应：验真前 3 次核对 / 0 次不匹配；验真写回后 4 次核对 / 1 次不匹配。
+    fetchBattles
+      .mockResolvedValueOnce({
+        items: [battleFixture({ id: 42, verify_checked: 3, verify_mismatched: 0 })],
+        total: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [battleFixture({ id: 42, verify_checked: 4, verify_mismatched: 1 })],
+        total: 1,
+      })
+    const wrapper = await openDetailOf(
+      battleFixture({ id: 42, verify_checked: 3, verify_mismatched: 0 }),
+    )
+    expect(wrapper.find('.el-table').text()).toContain('一致 3')
+
+    await hashInput(wrapper).setValue('whatever')
+    await submitBtn(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(fetchBattles, '验真写回核对计数后必须重拉战报列表').toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.el-table').text(), '列表验真列必须显示服务端新计数').toContain('不匹配 1/4')
+    wrapper.unmount()
+  })
+
   it('空输入不提交（免得凭空记一条「不匹配」）', async () => {
     const wrapper = await openDetailOf(battleFixture({ id: 7 }))
     await submitBtn(wrapper).trigger('click')

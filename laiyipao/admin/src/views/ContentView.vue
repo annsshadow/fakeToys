@@ -460,6 +460,11 @@ async function onToggleAnnPublished(a: AdminAnnouncementView) {
   try {
     await updateAnnouncement(a.id, { title: a.title, body: a.body, published: next })
     ElMessage.success(next ? '公告已发布' : '公告已撤回')
+    // 发布状态筛选下这条会离开结果集：末页最后一条时先回退一页，避免重拉后停在空页
+    if (annPublished.value !== undefined && annPublished.value !== next &&
+        announcements.value.length === 1 && annPage.value > 1) {
+      annPage.value -= 1
+    }
     await loadAll()
   } catch (e) {
     ElMessage.error(`发布状态切换失败：${(e as Error).message}`)
@@ -542,6 +547,11 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
     Object.assign(c, res.item)
     ElMessage.success(next ? '已启用' : '已停用')
     // 启停会改变「启用状态」筛选结果、计数与审计日志；与公告启停一致，按当前条件重拉
+    // 筛选结果变小时同样先回收页码，否则末页最后一条会停在空页
+    if (codeEnabled.value !== undefined && codeEnabled.value !== next &&
+        codes.value.length === 1 && codePage.value > 1) {
+      codePage.value -= 1
+    }
     await loadAll()
   } catch (e) {
     ElMessage.error(`操作失败：${(e as Error).message}`)
