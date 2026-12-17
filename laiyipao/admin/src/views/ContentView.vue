@@ -539,6 +539,8 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
     const res = await setRedeemCodeEnabled(c.id, next)
     Object.assign(c, res.item)
     ElMessage.success(next ? '已启用' : '已停用')
+    // 启停会改变「启用状态」筛选结果、计数与审计日志；与公告启停一致，按当前条件重拉
+    await loadAll()
   } catch (e) {
     ElMessage.error(`操作失败：${(e as Error).message}`)
   }

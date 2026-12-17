@@ -22,11 +22,13 @@ const updateAnnouncement = vi.hoisted(() => vi.fn())
 const fetchRedeemCodes = vi.hoisted(() => vi.fn())
 const createRedeemCode = vi.hoisted(() => vi.fn())
 const createRedeemCodesBatch = vi.hoisted(() => vi.fn())
+const setRedeemCodeEnabled = vi.hoisted(() => vi.fn())
 const fetchAuditLogs = vi.hoisted(() => vi.fn())
 const fetchAdminRedeemUsages = vi.hoisted(() => vi.fn())
 const exportAnnouncementsCsv = vi.hoisted(() => vi.fn())
 const exportRedeemCodesCsv = vi.hoisted(() => vi.fn())
 const exportAuditLogsCsv = vi.hoisted(() => vi.fn())
+const box = vi.hoisted(() => ({ confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() }))
 
 vi.mock('@/api', () => ({
   fetchAnnouncements,
@@ -35,12 +37,17 @@ vi.mock('@/api', () => ({
   fetchRedeemCodes,
   createRedeemCode,
   createRedeemCodesBatch,
+  setRedeemCodeEnabled,
   fetchAuditLogs,
   fetchAdminRedeemUsages,
   exportAnnouncementsCsv,
   exportRedeemCodesCsv,
   exportAuditLogsCsv,
 }))
+vi.mock('element-plus', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('element-plus')>()
+  return { ...mod, ElMessageBox: box }
+})
 
 import ContentView from '@/views/ContentView.vue'
 
@@ -1337,6 +1344,68 @@ describe('ContentView 兑换码批量生成防重（R272）', () => {
     await flushPromises()
 
     expect(createRedeemCodesBatch, '双击「批量生成」只应发出一次请求').toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码启停后筛选结果与计数同步', () => {
+  function codeRow(over: Row = {}): Row {
+    return {
+      id: 88,
+      code: 'LYP-OFF-001',
+      reward: { coin: 100 },
+      max_uses: 100,
+      used_count: 0,
+      expires_at: null,
+      enabled: true,
+      created_at: '2026-01-01T00:00:00Z',
+      ...over,
+    }
+  }
+
+  it('在「启用状态=启用」筛选下停用最后一条可用码：应按当前筛选重拉列表，行与计数同步移除', async () => {
+    box.confirm.mockResolvedValueOnce(undefined)
+    setRedeemCodeEnabled.mockResolvedValueOnce({ item: codeRow({ enabled: false }) })
+    const wrapper = await mountContent({ codes: [codeRow()] })
+    const vm = wrapper.vm as unknown as {
+      codeEnabled: boolean | undefined
+      applyCodeFilter: () => void
+    }
+
+    await wrapper.findAll('.el-tabs__item').find((t) => t.text() === '兑换码')!.trigger('click')
+    await flushPromises()
+    vm.codeEnabled = true
+    vm.applyCodeFilter()
+    await flushPromises()
+    expect(fetchRedeemCodes).toHaveBeenLastCalledWith(50, 0, {
+      keyword: undefined,
+      enabled: true,
+      expired: undefined,
+    })
+    expect(wrapper.text()).toContain('LYP-OFF-001')
+    const callsBeforeToggle = fetchRedeemCodes.mock.calls.length
+
+    // 服务端停用成功后的筛选结果：已没有「启用」状态的码
+    fetchRedeemCodes.mockResolvedValueOnce({ items: [], total: 0 })
+    const disableBtn = wrapper.findAll('button').find((b) => b.text() === '停用')
+    expect(disableBtn, '启用中的兑换码应提供「停用」按钮').toBeTruthy()
+    await disableBtn!.trigger('click')
+    await flushPromises()
+
+    expect(box.confirm).toHaveBeenCalledTimes(1)
+    expect(setRedeemCodeEnabled).toHaveBeenCalledWith(88, false)
+    expect(
+      fetchRedeemCodes.mock.calls.length,
+      '停用成功后必须按当前筛选重新拉取兑换码列表',
+    ).toBe(callsBeforeToggle + 1)
+    expect(fetchRedeemCodes).toHaveBeenLastCalledWith(50, 0, {
+      keyword: undefined,
+      enabled: true,
+      expired: undefined,
+    })
+    expect(wrapper.text(), '已停用的码不应继续留在「启用」筛选结果里').not.toContain('LYP-OFF-001')
+    const codeKpi = wrapper.findAll('.kpi-main').find((c) => c.text().includes('兑换码'))
+    expect(codeKpi?.find('.kpi-value').text(), '兑换码 KPI 计数应随重拉结果更新').toBe('0')
     wrapper.unmount()
   })
 })
