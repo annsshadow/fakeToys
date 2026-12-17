@@ -41,7 +41,7 @@ export function normalizeBattleCausal(detail: BattleDetail | null): BattleCausal
       hasHistory: false, battleId: 0, score: 0, stars: 0, leaked: 0, reactions: 0,
       topElements: [], topReactions: [],
       text: '没有战报：先打一场战斗，才能解释「本局靠什么拿分」。',
-      source: 'battle_records',
+      source: '战报记录',
     }
   }
   const topElements = topPairs(detail.elements_used ?? {}).map((x) => ({ name: ELEMENT_LABEL[x.name] ?? x.name, count: x.count }))
@@ -59,7 +59,7 @@ export function normalizeBattleCausal(detail: BattleDetail | null): BattleCausal
     topReactions,
     text: '本局靠' + (elementText || '出战元素（战报未细分）') + '推进，触发 ' + num(detail.reactions) +
       ' 次反应（' + (reactionText || '战报未细分') + '），拿到 ' + num(detail.score) + ' 分、' + num(detail.stars) + ' 星。',
-    source: 'battle_records/战报 #' + detail.id + ' · ' + String(detail.replay_hash || '').slice(0, 8),
+    source: '战报 #' + detail.id + ' · ' + String(detail.replay_hash || '').slice(0, 8),
   }
 }
 

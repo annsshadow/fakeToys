@@ -110,6 +110,69 @@ export function slotName(s: string): string {
 }
 
 /**
+ * 服务端 evidence / based_on 里 `source` 标识的中文名（单一来源）。
+ *
+ * 服务端把这些标识当机器可读契约下发（`advice_action.go`、`recommendation_impact.go`、
+ * `recommendations.go` 的 `Source:` 字面量），直接把英文标识渲染给玩家就是
+ * 「依据：battle_records」「battle_records · 7d」这种看不懂的文本。
+ *
+ * 只在展示层翻译，**不改服务端标识**。未知标识原样返回：
+ * 新加的数据源应该以英文原文暴露出来（fail loud），而不是被吞成空串或「未知」。
+ */
+const SOURCE_NAME: Record<string, string> = {
+  battle_records: '战报',
+  'battle_records.elements_used': '战报·元素使用',
+  'battle_records.reactions_used': '战报·反应触发',
+  user_skills: '技能持有',
+  user_equipment: '装备持有',
+  'build.attacker': '当前出战配置',
+  'domain.damage.go': '伤害公式',
+  battles: '对战记录',
+  dashboard: '总览面板',
+  profile: '账号档案',
+  config: '配置',
+  '/config': '配置',
+  'config/store': '本地配置',
+  rule_only: '纯规则',
+  'source=battle': '来源：战斗页',
+  'source=reactions': '来源：反应图鉴',
+}
+
+export function sourceName(s: string): string {
+  if (!s) return s
+  const known = SOURCE_NAME[s]
+  if (known) return known
+  // 带版本号的配置标识要解析前缀 + 版本，而不是只做精确查表：
+  // `config:v12` / `/config(v=abc)` → 「配置 v12」/「配置 vabc」。
+  const m = /^\/config\(v=([^)]*)\)$/.exec(s) ?? /^config:(.*)$/.exec(s)
+  if (m) {
+    const ver = (m[1] ?? '').replace(/^v/, '')
+    return ver ? `配置 v${ver}` : '配置'
+  }
+  return s
+}
+
+/** 服务端 evidence 的 `window` 标识 → 中文（`all` / `profile` 也在服务端实际使用）。 */
+const WINDOW_NAME: Record<string, string> = {
+  '7d': '近 7 日',
+  '30d': '近 30 日',
+  '1d': '今日',
+  current: '当前',
+  now: '当前',
+  all: '累计',
+  profile: '账号档案',
+}
+
+export function windowName(w: string): string {
+  return WINDOW_NAME[w] ?? w
+}
+
+/** `based_on` 数组 → 上屏文本：逐项走 sourceName，` · ` 分隔。 */
+export function basedOnNames(list: readonly string[] | null | undefined): string {
+  return (list ?? []).map((s) => sourceName(s)).join(' · ')
+}
+
+/**
  * 奖励 JSON → 上屏文本。服务端下发的是英文 key（coin / gem / ...），
  * 直接上屏会显示 "coin ×100"，玩家看不懂；统一走 currencyName 翻成中文。
  * 未知 key 原样返回（不吞掉后端新增道具），非法 JSON 静默为空。

@@ -57,7 +57,7 @@
           <view v-for="(ev, i) in r6Rec.evidence" :key="'e' + i" class="r6-ev">
             <text class="r6-ev-metric">{{ ev.metric }}</text>
             <text class="r6-ev-val">{{ fmtEv(ev.value) }}{{ ev.unit }}</text>
-            <text class="r6-ev-src">{{ ev.source }} · {{ ev.window }}</text>
+            <text class="r6-ev-src">{{ sourceName(ev.source) }} · {{ windowName(ev.window) }}</text>
           </view>
         </view>
         <view class="r6-why">
@@ -85,7 +85,7 @@
         </text>
         <view v-else class="r7-causal-empty" aria-live="polite" role="status">
           <text>{{ r7Causal.text }}</text>
-          <text class="r7-causal-src">规则引擎 · 依据：battle_records；收益数据不可用，不展示预计数值。</text>
+          <text class="r7-causal-src">规则引擎 · 依据：战报；收益数据不可用，不展示预计数值。</text>
         </view>
         <text class="r7-causal-src">依据：{{ r7Causal.source }} · 本地规则引擎不编造收益数字</text>
       </view>
@@ -256,7 +256,7 @@ import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthP
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
-import { slotName } from '@/utils/labels'
+import { slotName, sourceName, windowName } from '@/utils/labels'
 import { ELEMENT_NAME, type Element } from '@/game/elements'
 import DefIcon from '@/components/DefIcon.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
@@ -469,7 +469,7 @@ const r7WhyUnavailable = computed(() => {
 const r7BasisText = computed(() => {
   const v = r7Impact.value
   if (!v) return '服务端未提供依据'
-  const evidence = v.evidence.map((e) => e.metric + ' ' + fmtEv(e.value) + e.unit + '（' + e.source + ' · ' + e.window + '）')
+  const evidence = v.evidence.map((e) => e.metric + ' ' + fmtEv(e.value) + e.unit + '（' + sourceName(e.source) + ' · ' + windowName(e.window) + '）')
   return v.basis.concat(evidence).join('；')
 })
 

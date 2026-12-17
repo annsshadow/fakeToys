@@ -75,7 +75,7 @@
           <view v-for="(ev, i) in r6Rec.evidence" :key="'e' + i" class="r6-ev">
             <text class="r6-ev-metric">{{ ev.metric }}</text>
             <text class="r6-ev-val">{{ fmtEv(ev.value) }}{{ ev.unit }}</text>
-            <text class="r6-ev-src">{{ ev.source }} · {{ ev.window }}</text>
+            <text class="r6-ev-src">{{ sourceName(ev.source) }} · {{ windowName(ev.window) }}</text>
           </view>
         </view>
         <view class="r6-why">
@@ -300,6 +300,7 @@ import DefIcon from '@/components/DefIcon.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchRecommendationImpact, type R7ImpactView } from '@/pages/_shared/r7ImpactApply'
 import { fetchLatestBattleCausal, normalizeBattleCausal, type BattleCausalView } from '@/pages/_shared/r7GameplayCausal'
+import { sourceName, windowName } from '@/utils/labels'
 
 const store = useGameStore()
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板

@@ -283,9 +283,9 @@
               <view v-if="r14Advice" class="r14-advice r14-enter">
                 <text class="r14-advice-badge">{{ r14Advice.badge }} · 可执行建议</text>
                 <block v-if="r14Advice.status === 'ready'">
-                  <text class="r14-advice-text">依据 {{ r14Advice.basedOn[0] }}：一键换上「{{ r14Advice.candidateName }}」</text>
+                  <text class="r14-advice-text">依据 {{ sourceName(r14Advice.basedOn[0] ?? '') }}：一键换上「{{ r14Advice.candidateName }}」</text>
                   <text v-if="r14Advice.impact" class="r14-advice-text">预计每波伤害 {{ fmt(r14Advice.impact.baseline.estimatedDamagePerWave) }} → {{ fmt(r14Advice.impact.candidate.estimatedDamagePerWave) }}（服务端收益预估）</text>
-                  <text class="r14-advice-basis">依据：{{ r14Advice.basedOn.join(' · ') }} · 服务端五条件裁决（不伪造 id）</text>
+                  <text class="r14-advice-basis">依据：{{ basedOnNames(r14Advice.basedOn) }} · 服务端五条件裁决（不伪造 id）</text>
                   <text id="r14-advice-action-btn" class="r14-advice-cta" role="button" data-r14-source="battle" @click="r14OpenCompare()" tabindex="0" @keydown.enter="r14OpenCompare()">一键替换为 {{ r14Advice.candidateName }} →</text>
                   <text v-if="r14ApplyDone" class="apply-done r14-advice-done" role="status" aria-live="polite">已替换为「{{ r14ApplyDone }}」，出战配置已更新。</text>
                 </block>
@@ -342,7 +342,7 @@
         <view v-if="r14Advice?.impact" class="r7-vs-row">
           <text class="r7-vs-label">每波伤害 {{ fmt(r14Advice.impact.baseline.estimatedDamagePerWave) }} → {{ fmt(r14Advice.impact.candidate.estimatedDamagePerWave) }}</text>
         </view>
-        <text v-if="r14Advice" class="r7-basis">依据：{{ r14Advice.basedOn.join(' · ') }}</text>
+        <text v-if="r14Advice" class="r7-basis">依据：{{ basedOnNames(r14Advice.basedOn) }}</text>
         <text v-if="r14ApplyError" class="r7-error">{{ r14ApplyError }}</text>
         <text v-if="r14ApplyDone" class="apply-done" role="status" aria-live="polite">已替换为「{{ r14ApplyDone }}」，出战配置已更新。可点「完成」关闭。</text>
         <view class="r7-actions">
@@ -366,7 +366,7 @@ import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/
 import { ELEMENT_NAME } from '@/game/elements'
 import { TERRAIN_NAME } from '@/game/terrain'
 import { defeatReview, reactionLearningAdvice } from '@/game/feedback'
-import { REPLAY_HASH_NAME } from '@/utils/labels'
+import { REPLAY_HASH_NAME, basedOnNames, sourceName } from '@/utils/labels'
 import { fetchAdviceAction, applyAdviceAction, type R14AdviceAction } from '@/pages/_shared/r14AdviceAction'
 
 const store = useGameStore()

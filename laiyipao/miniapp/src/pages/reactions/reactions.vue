@@ -74,7 +74,7 @@
           <view v-for="(ev, i) in r6Rec.evidence" :key="'e' + i" class="r6-ev">
             <text class="r6-ev-metric">{{ ev.metric }}</text>
             <text class="r6-ev-val">{{ fmtEv(ev.value) }}{{ ev.unit }}</text>
-            <text class="r6-ev-src">{{ ev.source }} · {{ ev.window }}</text>
+            <text class="r6-ev-src">{{ sourceName(ev.source) }} · {{ windowName(ev.window) }}</text>
           </view>
         </view>
         <view class="r6-why">
@@ -235,7 +235,7 @@
             <text class="r14-advice-badge">{{ r14AdviceOf(r)?.badge }} · 可执行建议</text>
             <block v-if="r14AdviceOf(r)?.status === 'ready'">
               <text class="r14-advice-text">换上「{{ r14AdviceOf(r)?.candidateName }}」{{ r14AdviceOf(r)?.expectedReaction ? '可指向 ' + r14AdviceOf(r)?.expectedReaction : '可提升当前构筑（服务端未给出目标反应）' }}</text>
-              <text class="r14-advice-basis">依据：{{ r14AdviceOf(r)?.basedOn.join(' · ') }}
+              <text class="r14-advice-basis">依据：{{ basedOnNames(r14AdviceOf(r)?.basedOn) }}
  · 服务端五条件裁决（不伪造 id）</text>
               <text id="r14-advice-action-btn" class="r14-advice-cta" role="button" data-r14-source="reactions" @click="r14OpenCompare(r14AdviceOf(r))" tabindex="0" @keydown.enter="r14OpenCompare(r14AdviceOf(r))">一键替换为 {{ r14AdviceOf(r)?.candidateName }} →</text>
               <text v-if="r14ApplyDone" class="apply-done r14-advice-done" role="status" aria-live="polite">已替换为「{{ r14ApplyDone }}」，出战配置已更新。</text>
@@ -268,7 +268,7 @@
         <view v-if="r14Current?.impact" class="r7-vs-row">
           <text class="r7-vs-label">每波伤害 {{ fmtEv(r14Current.impact.baseline.estimatedDamagePerWave) }} → {{ fmtEv(r14Current.impact.candidate.estimatedDamagePerWave) }}</text>
         </view>
-        <text v-if="r14Current" class="r7-basis">依据：{{ r14Current.basedOn.join(' · ') }}</text>
+        <text v-if="r14Current" class="r7-basis">依据：{{ basedOnNames(r14Current.basedOn) }}</text>
         <text v-if="r14ApplyError" class="r7-error">{{ r14ApplyError }}</text>
         <text v-if="r14ApplyDone" class="apply-done" role="status" aria-live="polite">已替换为「{{ r14ApplyDone }}」，出战配置已更新。可点「完成」关闭。</text>
         <view class="r7-actions">
@@ -292,6 +292,7 @@ import DefIcon from '@/components/DefIcon.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchAdviceAction, applyAdviceAction, type R14AdviceAction } from '@/pages/_shared/r14AdviceAction'
 import { fetchMyReactionDamageImpact, type ReactionDamageImpact, type ReactionImpactItem } from '@/api/client'
+import { basedOnNames, sourceName, windowName } from '@/utils/labels'
 
 const store = useGameStore()
 
