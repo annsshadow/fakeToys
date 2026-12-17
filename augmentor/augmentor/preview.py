@@ -9,6 +9,7 @@
 import hashlib
 import json
 import logging
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import List, Dict, Any, Optional
 
@@ -30,6 +31,12 @@ REQUIRED_FIELDS: Dict[str, List[str]] = {
 
 # 预览时截断的文本长度
 PREVIEW_TEXT_LIMIT = 200
+
+#: 预览缓存上限（LRU）。每条是一份 ExportPreview（原始与转换后的样本都在里面），
+#: 键含「格式 + 条数 + 整份样本」⇒ 无界时长生命周期实例的内存与不同预览次数成正比。
+#: 同仓 MemoryCache / DiskCache 元数据 / FAISS 查询缓存 / 模型响应缓存都有上限，
+#: 32 足够覆盖一次会话里的对比（几种格式 × 几档条数），超出按最久未用淘汰。
+PREVIEW_CACHE_MAX = 32
 
 
 @dataclass
@@ -196,9 +203,14 @@ class PreviewGenerator:
         preview_key = hashlib.md5(
             f"{fmt}|{size}|{len(sample)}|{sample}".encode()
         ).hexdigest()[:8]
-        if hasattr(self, '_preview_cache') and preview_key in self._preview_cache:
+        cached_preview = (
+            self._preview_cache.get(preview_key)
+            if hasattr(self, '_preview_cache') else None
+        )
+        if cached_preview is not None:
+            self._preview_cache.move_to_end(preview_key)
             logger.debug(f"预览缓存命中（优化）: 格式 {fmt}")
-            cached = self._preview_cache[preview_key]
+            cached = cached_preview
             # L202：命中时返回**副本**。改前把缓存对象就地改完按引用返回，同实例的
             # 所有调用方共享同一个可变 ExportPreview——先来的调用方改一次，后来的
             # 看到的就被改了。键现在覆盖整份样本，命中即数据相同，fields 无需刷新
@@ -230,7 +242,9 @@ class PreviewGenerator:
         
         # 保存预览结果到缓存（优化：避免重复生成相同预览）
         if not hasattr(self, '_preview_cache'):
-            self._preview_cache = {}
+            self._preview_cache = OrderedDict()
         self._preview_cache[preview_key] = result
+        while len(self._preview_cache) > PREVIEW_CACHE_MAX:
+            self._preview_cache.popitem(last=False)
         
         return result

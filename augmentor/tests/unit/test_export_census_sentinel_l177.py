@@ -193,8 +193,12 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_disk_snapshot_registry_t241.py` 与 `tests/unit/test_tracker_snapshot_t241.py`
     # ⇒ 测试面 +2；产品面 135 一格未动 —— 本轮改的是 augmentor/tracker.py 的**内容**，
     # 没新增产品文件。两支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
-    assert (n_products, n_tests) == (135, 492), \
-        f"语料规模现量 (135, 492)，实得 {(n_products, n_tests)}（T241 快照守卫 +2）"
+    # **T268 预览缓存封顶**：492 → **493**（新增
+    # `tests/unit/test_preview_cache_bound_t268.py` ⇒ 测试面 +1；产品面 135 一格未动
+    # —— 本轮改的是 augmentor/preview.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    assert (n_products, n_tests) == (135, 493), \
+        f"语料规模现量 (135, 493)，实得 {(n_products, n_tests)}（T268 预览缓存封顶 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
