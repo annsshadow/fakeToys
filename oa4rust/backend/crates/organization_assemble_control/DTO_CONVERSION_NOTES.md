@@ -107,3 +107,29 @@ JSON 键名、键序、值与旧手写完全一致，形状不变。
 ## 指标
 
 响应 JSON 形状、键名、键序不变；字段清单 `--check` 零漂移（handlers 557 / selects 541 / serialized 81 / unbacked 103 / unused 273 / unparsed 7）。
+
+---
+
+# 导入结果行族收敛（t156）
+
+## 选择理由
+
+`x_org_import_result` 的 3 个读取端点（`inputperson_template`、`inputperson_wipe`、`inputperson_result_flag_flag`）用完全相同的手写 `Map::from_iter` 映射五键 `{id, personId, status, message, createTime}`；SELECT 恰好取 `id, person_id, status, message, create_time::text` 五列，投影已是最小集（无冗余列可收窄），3 处 NULL 语义逐列一致且无 `try_get` 降级变体。属性行族之后，这是本 crate 剩余族里复用数（3 处）与语义一致性都满足无损收敛条件的下一个，故统一到 `ImportResultRow::from_row`。
+
+## 已转换（1 DTO / 3 处）
+
+新建 `src/dto/import_result_row.rs` 定义 `ImportResultRow`（`#[serde(rename_all = "camelCase")]`），`dto/mod.rs` 注册模块。3 处 `Value::Object(Map::from_iter)` 统一替换为 `serde_json::to_value(ImportResultRow::from_row(row))`（三处均为迭代器里的 `&Row`）。
+
+NULL 语义严格复刻 legacy（不做归一）：`id` 裸 `row.get`（NULL → panic，与旧代码一致），其余四列 `Option<String> + unwrap_or_default`（NULL → `""`）。
+
+## 保留手写
+
+无。该五键形状只有这 3 处，全部收敛。
+
+## 契约测试
+
+`dto_contract_import_result_row_*` 四项：serde 键 == 主 SELECT 别名（3 函数）、`from_row` 列 == DTO 字段、NULL 语义逐字段（含默认值 `""`）、边界守卫（恰好 3 处转换）。注入 `status_x` 错误列后两项实测红，恢复后四项全绿。
+
+## 指标
+
+响应 JSON 形状、键名、键序不变；字段清单 `--check` 零漂移（handlers 557 / selects 541 / serialized 81 / unbacked 103 / unused 273 / unparsed 7）。

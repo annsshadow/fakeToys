@@ -3,6 +3,7 @@
 
 use crate::dto::group_row::GroupRow;
 use crate::dto::identity::IdentityRow;
+use crate::dto::import_result_row::ImportResultRow;
 use crate::dto::person_attribute_row::PersonAttributeRow;
 use crate::dto::person_card_row::PersonCardRow;
 use crate::dto::role::RoleRow;
@@ -1405,31 +1406,8 @@ pub async fn inputperson_template(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "message".to_string(),
-                    Value::String(row.get::<_, Option<String>>("message").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ImportResultRow::from_row(row))
+                .expect("ImportResultRow 必须可序列化")
         })
         .collect();
 
@@ -1454,31 +1432,8 @@ pub async fn inputperson_wipe(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "message".to_string(),
-                    Value::String(row.get::<_, Option<String>>("message").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ImportResultRow::from_row(row))
+                .expect("ImportResultRow 必须可序列化")
         })
         .collect();
 
@@ -3325,31 +3280,8 @@ pub async fn inputperson_result_flag_flag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "message".to_string(),
-                    Value::String(row.get::<_, Option<String>>("message").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(ImportResultRow::from_row(row))
+                .expect("ImportResultRow 必须可序列化")
         })
         .collect();
 
