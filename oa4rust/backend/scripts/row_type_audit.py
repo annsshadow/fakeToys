@@ -16,7 +16,12 @@
     NOT NULL / PRIMARY KEY / DEFAULT 信息，并按 ALTER 语句演进；
   * 从每个 `row.get::<_, T>("col")`（含 `Option<T>`）与带类型标注的
     `let x: T = row.get("col")` 提取读取目标类型与可空性；
+  * 上下文推断读法（窄口径）：`match row { Some(r) => (<tuple>), None => (<tuple>) }`
+    两臂同构时，若 Some 臂某下标是无 turbofish、无标注的 `r.get("col")`，
+    None 臂同下标是类型明确的字面量（true/false、500i64、\"x\"），则按该类型计；
   * 把每个读取关联到其最近的字面量 SELECT 的投影表达式与 FROM 表；
+    写语句的 `RETURNING` 返回行按同一口径关联（投影 = RETURNING 列，
+    表 = 最近的 INSERT INTO / UPDATE / DELETE FROM 目标）；
     * 派生两类候选（failing candidates）：
        [A] 可空列（无 NOT NULL / PK）读成非 Option<T>。DEFAULT 不豁免：
            DEFAULT 只作用于省略该列的 INSERT，显式写 NULL 仍可落库
@@ -257,6 +262,97 @@ def sql_literals(txt: str):
     return items
 
 
+class _Projection:
+    """SELECT/ RETURNING 投影的轻量包装，保持 `_alias_expr`/`_table_of` 的
+    `group(1)=投影`、`group(2)=表名` 契约，使 RETURNING 行与 SELECT 同法关联。"""
+
+    def __init__(self, projection: str, table: str):
+        self._projection = projection
+        self._table = table
+
+    def group(self, n: int) -> str:
+        if n == 1:
+            return self._projection
+        if n == 2:
+            return self._table
+        raise IndexError(n)
+
+
+def _matching(
+    txt: str, open_pos: int, open_ch: str = "(", close_ch: str = ")"
+) -> int:
+    """从开括号位置找配对的闭括号（跳过字符串与注释），找不到返回 -1。"""
+    depth = 0
+    i = open_pos
+    n = len(txt)
+    quote: str | None = None
+    while i < n:
+        c = txt[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+        else:
+            if c == '"':
+                quote = '"'
+            elif c == "/" and i + 1 < n and txt[i + 1] == "/":
+                j = txt.find("\n", i)
+                i = n if j < 0 else j
+            elif c == "/" and i + 1 < n and txt[i + 1] == "*":
+                j = txt.find("*/", i + 2)
+                i = n if j < 0 else j + 1
+            elif c == open_ch:
+                depth += 1
+            elif c == close_ch:
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
+    return -1
+
+
+def _mask_turbofish(s: str) -> str:
+    """把 `::<...>` 泛型参数等长替换为空格，避免其中的逗号被当成元组分隔符。"""
+    out = list(s)
+    for m in re.finditer(r'::<', s):
+        start = m.start()
+        if out[start] == " ":
+            continue  # 已被前一个 turbofish 覆盖
+        depth = 0
+        i = m.end() - 1
+        while i < len(s):
+            if s[i] == "<":
+                depth += 1
+            elif s[i] == ">":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        for j in range(start, min(i + 1, len(s))):
+            out[j] = " "
+    return "".join(out)
+
+
+def _split_with_pos(s: str, base: int) -> list[tuple[int, str]]:
+    """按顶层逗号切分并保留每段在原文中的绝对起始位置（turbofish 内的逗号不计）。"""
+    masked = _mask_turbofish(s)
+    parts: list[tuple[int, str]] = []
+    depth = 0
+    start = 0
+    for idx, ch in enumerate(masked):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append((base + start, s[start:idx]))
+            start = idx + 1
+    parts.append((base + start, s[start:]))
+    return parts
+
+
 # .get::<_, T>(...) / .get::<_, Option<T>>(...) 带 turbofish
 GET_TURBO_RE = re.compile(
     r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
@@ -270,6 +366,67 @@ AGG_RE = re.compile(r'\b(COUNT|SUM|MAX|MIN|AVG|COALESCE|NOW|CURRENT_)\s*\(', re.
 # 已转换，跳过 DDL 类型族比对（如 `maintenance_mode::bool` 读 Option<bool>）。
 CAST_TEXT_RE = re.compile(r'::\s*[A-Za-z]|\bCAST\s*\(|to_char\s*\(', re.I)
 SELECT_FROM_RE = re.compile(r'\bSELECT\s+(.*?)\bFROM\s+(?:ONLY\s+)?([A-Za-z0-9_."]+)', re.I | re.S)
+# UPDATE/INSERT/DELETE 的 RETURNING 返回行：投影与写入目标表。
+RETURNING_RE = re.compile(r'\bRETURNING\b(.*)$', re.I | re.S)
+WRITE_TABLE_RE = re.compile(
+    r'\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(?:ONLY\s+)?([A-Za-z0-9_."]+)', re.I
+)
+
+
+# ── 上下文推断读法（窄口径）──
+# 只认可确证的形态：match 的两个分支返回同构元组，Some 臂某下标是
+# `r.get("col")`（无 turbofish、无标注），None 臂同下标是类型明确的字面量。
+# 元组各元素类型必须统一，故该读的目标类型就是字面量的类型。
+MATCH_TUPLE_RE = re.compile(r'\bmatch\s+[A-Za-z0-9_.]+\s*\{', re.S)
+SOME_ARM_RE = re.compile(r'\bSome\s*\(\s*([A-Za-z0-9_]+)\s*\)\s*=>\s*\(', re.S)
+NONE_ARM_RE = re.compile(r'\bNone\s*=>\s*\(', re.S)
+LITERAL_TYPES = (
+    (re.compile(r'^(true|false)$', re.I), "bool"),
+    (re.compile(r'^-?\d+i64$'), "i64"),
+    (re.compile(r'^-?\d+i32$'), "i32"),
+    (re.compile(r'^-?\d+f64$'), "f64"),
+    (re.compile(r'^-?\d+f32$'), "f32"),
+    (re.compile(r'^".*"$', re.S), "String"),
+)
+
+
+def inferred_reads(txt: str) -> list[tuple[int, str, str, bool]]:
+    """上下文推断读法 → [(pos, rust_type, column, is_option)]。"""
+    out: list[tuple[int, str, str, bool]] = []
+    for m in MATCH_TUPLE_RE.finditer(txt):
+        open_pos = m.end() - 1
+        close_pos = _matching(txt, open_pos, "{", "}")
+        if close_pos < 0:
+            continue
+        block = txt[open_pos : close_pos + 1]
+        sm = SOME_ARM_RE.search(block)
+        nm = NONE_ARM_RE.search(block)
+        if not sm or not nm:
+            continue
+        some_open = open_pos + sm.end() - 1
+        none_open = open_pos + nm.end() - 1
+        some_close = _matching(txt, some_open)
+        none_close = _matching(txt, none_open)
+        if min(some_close, none_close) < 0:
+            continue
+        some_elems = _split_with_pos(txt[some_open + 1 : some_close], some_open + 1)
+        none_elems = _split_with_pos(txt[none_open + 1 : none_close], none_open + 1)
+        bind = sm.group(1)
+        for (spos, selem), (_, nelem) in zip(some_elems, none_elems):
+            # 元素里可能夹注释（如对可空性的说明），匹配前先剥掉行注释。
+            selem_clean = re.sub(r'//[^\n]*', '', selem)
+            em = re.fullmatch(
+                r'\s*' + re.escape(bind) + r'\.get\s*\(\s*"([A-Za-z0-9_]+)"\s*\)\s*',
+                selem_clean,
+            )
+            if not em:
+                continue
+            lit = nelem.strip()
+            ty = next((t for rx, t in LITERAL_TYPES if rx.match(lit)), None)
+            if ty is None:
+                continue
+            out.append((spos, ty, em.group(1), False))
+    return out
 
 
 def _split_projections(projection: str) -> list[str]:
@@ -402,11 +559,22 @@ def scan_source(source: Path, tables: dict) -> list[dict]:
             sf = SELECT_FROM_RE.search(s)
             if sf:
                 selects.append((pos, sf))
+                continue
+            # 写语句的 RETURNING 返回行同样参与关联；含 SELECT 的混合语句保留
+            # SELECT 口径，避免同一字面量两个表互相抢关联。
+            rm = RETURNING_RE.search(s)
+            if not rm:
+                continue
+            tm = WRITE_TABLE_RE.search(s[: rm.start()])
+            if tm:
+                selects.append((pos, _Projection(rm.group(1), tm.group(1))))
         reads: list[tuple[int, str, str, bool]] = []
         for m in GET_TURBO_RE.finditer(txt):
             reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
         for m in GET_LET_RE.finditer(txt):
             reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
+        # 盲区①：无 turbofish、无标注的 get，类型由上下文推断。
+        reads.extend(inferred_reads(txt))
         for pos, ty, col, is_opt in reads:
             if _in_test_code(path, pos, test_ranges):
                 continue
@@ -487,7 +655,8 @@ def _pretty(findings: list[dict]) -> str:
     )
 
 
-# 注入自检用的一处「可空列 + 非 Option 读」：minutes 在 x_general_assemble_worktime 可空。
+# 注入自检用的三处「可空列 + 非 Option 读」：普通 turbofish、上下文推断、
+# RETURNING 返回行各一，确保任何一条扫描面失效都会让注入自检变红。
 INJECT_FIXTURE = """\
 pub async fn injected_probe() {
     let rows = client.query(
@@ -497,8 +666,30 @@ pub async fn injected_probe() {
         let _ = row.get::<_, i64>("minutes");
     }
 }
+
+pub async fn injected_inferred() {
+    let row = client.query_opt(
+        "SELECT enabled, max_component_count FROM x_component_assemble_control_config WHERE id = 'default'",
+        &[]).await?;
+    let (enabled, max_component_count) = match row {
+        Some(r) => (r.get("enabled"), r.get::<_, Option<i64>>("max_component_count").unwrap_or(500)),
+        None => (true, 500i64),
+    };
+    let _ = (enabled, max_component_count);
+}
+
+pub async fn injected_returning() {
+    let row = client.query_one(
+        "UPDATE x_cms_file SET name = 'x' WHERE id = 'y' RETURNING id, size",
+        &[]).await?;
+    let _size: i64 = row.get("size");
+}
 """
-INJECT_EXPECT = "|minutes|x_general_assemble_worktime|BIGINT|i64"
+INJECT_EXPECTS = (
+    "|minutes|x_general_assemble_worktime|BIGINT|i64",
+    "|enabled|x_component_assemble_control_config|BOOLEAN|bool",
+    "|size|x_cms_file|BIGINT|i64",
+)
 
 
 def injection_check(source: Path, snapshot_path: Path, tables: dict) -> tuple[bool, str]:
@@ -538,11 +729,11 @@ def injection_check(source: Path, snapshot_path: Path, tables: dict) -> tuple[bo
         cur = {finding_key(f) for f in scan_source(tmp, tables)}
         added = sorted(cur - base_cur)
         removed = sorted(base_cur - cur)
-        named = [k for k in added if INJECT_EXPECT in k]
-        if added and not removed and named:
+        named = [exp for exp in INJECT_EXPECTS if any(exp in k for k in added)]
+        if added and not removed and len(named) == len(INJECT_EXPECTS):
             return True, label
         return False, (
-            f"{label}（added={added[:3]} removed={removed[:3]} named={named[:1]}）"
+            f"{label}（added={added[:3]} removed={removed[:3]} named={named}）"
         )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -610,6 +801,24 @@ pub async fn raw_string_sql() {
     for row in &rows {
         let _ = row.get::<_, String>("activity_token");
     }
+}
+// 上下文推断：无 turbofish、无标注，类型由 None 分支字面量统一推断
+pub async fn inferred_tuple_bool() {
+    let row = client.query_opt(
+        "SELECT enabled, max_component_count FROM x_component_assemble_control_config WHERE id = 'default'",
+        &[]).await?;
+    let (enabled, max_component_count) = match row {
+        Some(r) => (r.get("enabled"), r.get::<_, Option<i64>>("max_component_count").unwrap_or(500)),
+        None => (true, 500i64),
+    };
+    let _ = (enabled, max_component_count);
+}
+// RETURNING 返回行：写语句没有 SELECT，旧实现完全不关联
+pub async fn returning_nullable_column() {
+    let row = client.query_one(
+        "UPDATE x_cms_file SET name = 'x' WHERE id = 'y' RETURNING id, size",
+        &[]).await?;
+    let size: i64 = row.get("size");
 }
 """
     post_fix = pre_fix.replace(
@@ -731,6 +940,22 @@ pub async fn fixture() {
             (
                 any(k.startswith("A|") and "|activity_token|x_task|" in k for k in pre_keys),
                 "raw string SQL（x_task.activity_token）非 Option 读必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("A|")
+                    and "|enabled|x_component_assemble_control_config|BOOLEAN|bool" in k
+                    for k in pre_keys
+                ),
+                "上下文推断读法（r.get(\"enabled\") + None 臂 true）必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("A|") and "|size|x_cms_file|BIGINT|i64" in k for k in pre_keys),
+                "RETURNING 可空列（x_cms_file.size）非 Option 读必须命中 [A]",
             )
         )
         checks.append(
