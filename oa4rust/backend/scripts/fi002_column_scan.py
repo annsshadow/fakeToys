@@ -66,6 +66,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import time
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -334,7 +335,11 @@ def cfg_test_ranges(text: str) -> list[tuple[int, int]]:
     精确，避免误伤测试模块之后的产码。
     """
     ranges = []
-    for m in re.finditer(r"#\[cfg\(test\)\]\s*(?:\n\s*)*mod\s+[A-Za-z0-9_]+\s*\{", text):
+    # 旧式 r"#[cfg(test)]\s*(?:\n\s*)*mod\s+[A-Za-z0-9_]+\s*\{" 里 \s 已含换行，
+    # 与 (?:\n\s*)* 形成歧义嵌套量词：在「#[cfg(test)] + 大量空白 + 没有 mod」
+    # 的输入上指数回溯（CodeQL high）。单个 \s* 等价且无歧义：每个空白位置
+    # 只会被尝试一次，失败后线性回退。
+    for m in re.finditer(r"#\[cfg\(test\)\]\s*mod\s+[A-Za-z0-9_]+\s*\{", text):
         start = m.start()
         i = m.end() - 1  # 指向 '{'
         depth = 0
@@ -974,13 +979,48 @@ def run_self_test() -> int:
     want(pairs, ("x_task", "xmiss"), "SELECT 裸列不再被抓")
     want(pairs, ("x_task", "xmiss2"), "WHERE 裸列不再被抓")
 
+    # t227：cfg_test_ranges 的正则不能有歧义嵌套量词（CodeQL high，灾难性回溯）。
+    # 旧式 r"#[cfg\(test\)\]\s*(?:\n\s*)*mod\s+[A-Za-z0-9_]+\s*\{" 在同一输入上
+    # 指数回溯（实测 n=10/12/14/16/18 行空白：0.0001/0.0002/0.0008/0.0032/0.0128s，
+    # 每 +2 行 ×4，20000 行不可行），所以这里只断言新实现的耗时上界与语义。
+    adversarial = "#[cfg(test)]" + " \n" * 20000 + "nope"
+    t0 = time.perf_counter()
+    adversarial_ranges = cfg_test_ranges(adversarial)
+    elapsed = time.perf_counter() - t0
+    if adversarial_ranges:
+        failures.append(f"无 mod 的空白输入返回了区间 {adversarial_ranges[:1]}")
+    if elapsed >= 1.0:
+        failures.append(f"20000 行空白耗时 {elapsed:.3f}s，应 < 1s（可能又退化成回溯）")
+
+    # 语义守卫：空行 + 缩进 + mod，以及单行 mod，都要按花括号配平取对区间。
+    multi = (
+        "let a = 1;\n#[cfg(test)]\n\n    mod tests {\n"
+        "        fn x() { if true {} }\n    }\nlet b = 2;\n"
+    )
+    multi_ranges = cfg_test_ranges(multi)
+    if len(multi_ranges) != 1:
+        failures.append(f"多行 cfg(test) mod 区间错误：{multi_ranges}")
+    else:
+        start, end = multi_ranges[0]
+        block = multi[start:end]
+        if not block.startswith("#[cfg(test)]") or not block.rstrip().endswith("}"):
+            failures.append(f"多行 cfg(test) mod 区间未包住整个块：{block!r}")
+        if "let b" in block:
+            failures.append("多行 cfg(test) mod 区间越过了模块结束的 '}'")
+    one_line = "#[cfg(test)] mod x { fn y() {} }\nlet z = 0;\n"
+    one_ranges = cfg_test_ranges(one_line)
+    want_one = one_line.index("#[cfg(test)]"), one_line.index("let z") - 1
+    if one_ranges != [want_one]:
+        failures.append(f"单行 cfg(test) mod 区间错误：{one_ranges} != {[want_one]}")
+
     if failures:
         for f in failures:
             print(f"[fi002] self-test FAIL：{f}", file=sys.stderr)
         return 1
     print(
         "[fi002] self-test OK：派生表外层投影不误报、内层坏列仍被抓、"
-        "混合/无别名/普通单表边界不倒退"
+        "混合/无别名/普通单表边界不倒退；cfg(test) 正则在 20000 行空白上线性、"
+        "多行/单行区间语义不变"
     )
     return 0
 
