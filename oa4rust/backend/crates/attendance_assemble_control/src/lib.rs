@@ -21,7 +21,8 @@ mod dto;
 pub mod routes;
 
 use dto::{
-    AttendanceAdminRow, AttendanceDetailRow, StatisticDayRow, StatisticMonthRow, UnitDayRow,
+    AttendanceAdminRow, AttendanceDetailRow, SettingRow, StatisticDayRow, StatisticMonthRow,
+    UnitDayRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -2751,7 +2752,7 @@ pub async fn attendancesetting_code_code(
 
     let row = client
         .query_opt(
-            "SELECT id, code, name, value, creator, create_time FROM x_attendance_setting WHERE code = $1",
+            "SELECT id, code, name, value FROM x_attendance_setting WHERE code = $1",
             &[&code],
         )
         .await
@@ -2759,24 +2760,8 @@ pub async fn attendancesetting_code_code(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "code".to_string(),
-                    Value::String(row.get::<_, Option<String>>("code").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "value".to_string(),
-                    Value::String(row.get::<_, Option<String>>("value").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(SettingRow::from_row(&row)).expect("SettingRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("setting not found"))),
@@ -2837,7 +2822,7 @@ pub async fn attendancesetting_list_all(
 
     let rows = client
         .query(
-            "SELECT id, code, name, value, creator, create_time FROM x_attendance_setting ORDER BY create_time DESC",
+            "SELECT id, code, name, value FROM x_attendance_setting ORDER BY create_time DESC",
             &[],
         )
         .await
@@ -2846,24 +2831,7 @@ pub async fn attendancesetting_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "code".to_string(),
-                    Value::String(row.get::<_, Option<String>>("code").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "value".to_string(),
-                    Value::String(row.get::<_, Option<String>>("value").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(SettingRow::from_row(row)).expect("SettingRow 必须可序列化")
         })
         .collect();
 
@@ -2887,7 +2855,7 @@ pub async fn attendancesetting_id(
     let row = client
         .query_opt(
             &format!(
-                "SELECT id, code, name, value, creator, create_time FROM x_attendance_setting WHERE id = $1 AND {}",
+                "SELECT id, code, name, value FROM x_attendance_setting WHERE id = $1 AND {}",
                 owner_scope(&["creator", "creator_person"], "$2")
             ),
             &[&id, &actor],
@@ -2897,24 +2865,8 @@ pub async fn attendancesetting_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "code".to_string(),
-                    Value::String(row.get::<_, Option<String>>("code").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "value".to_string(),
-                    Value::String(row.get::<_, Option<String>>("value").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(SettingRow::from_row(&row)).expect("SettingRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
