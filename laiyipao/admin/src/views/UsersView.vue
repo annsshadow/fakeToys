@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {onMounted, ref, computed, onActivated} from 'vue'
@@ -34,6 +35,8 @@ function resetFilters() {
   load()
 }
 const loading = ref(false)
+// 列表拉取失败：持久错误态（toast 会消失，空表却会一直留着）
+const loadError = ref('')
 // 2026-10-21（P5-6）：readonly 账号看不到写按钮。
 const { isReadonly } = useAdminRole()
 const users = ref<AdminUserView[]>([])
@@ -238,6 +241,7 @@ let listReqSeq = 0
 async function load() {
   const seq = ++listReqSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchUsers({
       keyword: keyword.value || undefined,
@@ -259,6 +263,7 @@ async function load() {
     total.value = res.total
   } catch (e) {
     if (seq !== listReqSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`用户加载失败：${(e as Error).message}`)
   } finally {
     if (seq === listReqSeq) loading.value = false
@@ -558,6 +563,8 @@ const asRow = (r: unknown) => r as AdminUserView
       <div class="kpi-sub-card"><div class="kpi-label">当前页</div><div class="kpi-value">{{ page }} / {{ pageCount }}</div></div>
       <div class="kpi-sub-card"><div class="kpi-label">筛选条件</div><div class="kpi-value">{{ filterSummary }}</div></div>
     </div>
+
+    <LoadErrorAlert :error="loadError" what="用户列表" @retry="load" />
 
     <el-card shadow="never">
       <div class="filter-bar">

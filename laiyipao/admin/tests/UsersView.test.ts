@@ -1194,3 +1194,24 @@ describe('UsersView 筛选竞态（第 56 轮）', () => {
     wrapper.unmount()
   })
 })
+
+describe('UsersView 加载失败不得伪装成空态', () => {
+  it('列表拉取失败：展示持久错误提示条与重试入口，重试会再次请求', async () => {
+    fetchUsers.mockRejectedValueOnce(new Error('用户服务不可用'))
+    const wrapper = await mountUsersView()
+    await flushPromises()
+
+    expect(wrapper.text(), '失败时必须明确说「加载失败」，不能只剩「没有用户」').toContain(
+      '用户列表加载失败',
+    )
+    expect(wrapper.text()).toContain('用户服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    fetchUsers.mockResolvedValueOnce({ items: [], total: 0 })
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(fetchUsers).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})

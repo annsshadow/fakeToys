@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -53,6 +54,8 @@ async function copyChallengeId(id: number) {
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '还没有人设置防线'
 const loading = ref(false)
+// 列表拉取失败：持久错误态（toast 会消失，空表却会一直留着）
+const loadError = ref('')
 const rows = ref<AdminDefenseView[]>([])
 const total = ref(0)
 
@@ -198,6 +201,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     const res = await fetchDefenses(PAGE_SIZE, (page.value - 1) * PAGE_SIZE, {
       keyword: keyword.value || undefined,
@@ -213,6 +217,7 @@ async function load() {
     } catch { recInsight.value = null }
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`防线加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -332,6 +337,7 @@ load()
     </div>
     <div class="filter-bar">
     <el-card shadow="never">
+      <LoadErrorAlert :error="loadError" what="防线列表" @retry="load" />
       <div class="toolbar">
         <!-- 防线搜索（2026-10-31 新一轮第 19 轮） -->
         <el-input

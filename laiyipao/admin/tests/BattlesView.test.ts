@@ -929,3 +929,25 @@ describe('BattlesView 日期范围筛选（第 100 轮）', () => {
     wrapper.unmount()
   })
 })
+
+describe('BattlesView 加载失败不得伪装成空态', () => {
+  it('列表拉取失败：展示持久错误提示条与重试入口，重试会再次请求', async () => {
+    fetchBattles.mockRejectedValueOnce(new Error('战报服务不可用'))
+    const router = await makeRouter()
+    const wrapper = mount(BattlesView, { global: { plugins: [ElementPlus, router] } })
+    await flushPromises()
+
+    expect(wrapper.text(), '失败时必须明确说「加载失败」，不能只剩「没有匹配的战报」').toContain(
+      '战报列表加载失败',
+    )
+    expect(wrapper.text()).toContain('战报服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    fetchBattles.mockResolvedValueOnce({ items: [], total: 0 })
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(fetchBattles).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})

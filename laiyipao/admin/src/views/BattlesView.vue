@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,6 +26,8 @@ const { isReadonly } = useAdminRole()
 /** 空态文案（2026-10-21 P5-8）：空表要说清「为什么空」。 */
 const emptyText = '没有匹配的战报'
 const loading = ref(false)
+// 列表拉取失败：持久错误态（toast 会消失，空表却会一直留着）
+const loadError = ref('')
 const battles = ref<AdminBattleView[]>([])
 const total = ref(0)
 const userId = ref<number | undefined>(undefined)
@@ -188,6 +191,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  loadError.value = ''
   try {
     // 反应名与战报并发取。反应名失败**不**阻断战报列表 ——
     // 少了它只是战报详情里的反应 chip 显示原始 key，列表本身仍然可用。
@@ -203,6 +207,7 @@ async function load() {
     reactionLabel.value = labels ?? reactionLabel.value
   } catch (e) {
     if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
     ElMessage.error(`战报加载失败：${(e as Error).message}`)
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -456,6 +461,7 @@ const asRow = (r: unknown) => r as AdminBattleView
     </div>
 
     <el-card shadow="never" class="battle-table-card">
+      <LoadErrorAlert :error="loadError" what="战报列表" @retry="load" />
       <div class="filter-bar">
        <div class="filter-row">
         <el-pagination

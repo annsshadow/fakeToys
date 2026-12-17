@@ -515,3 +515,25 @@ describe('DefensesView 末页删除最后一条后的分页回落', () => {
     wrapper.unmount()
   })
 })
+
+describe('DefensesView 加载失败不得伪装成空态', () => {
+  it('列表拉取失败：展示持久错误提示条与重试入口，重试会再次请求', async () => {
+    fetchDefenses.mockRejectedValueOnce(new Error('防线服务不可用'))
+    const router = await makeRouter()
+    const wrapper = mount(DefensesView, { global: { plugins: [ElementPlus, router] } })
+    await flushPromises()
+
+    expect(wrapper.text(), '失败时必须明确说「加载失败」，不能只剩「没有防线」').toContain(
+      '防线列表加载失败',
+    )
+    expect(wrapper.text()).toContain('防线服务不可用')
+    const retry = wrapper.findAll('button').find((b) => b.text() === '重试')
+    expect(retry, '失败态必须提供重试入口').toBeTruthy()
+
+    fetchDefenses.mockResolvedValueOnce({ items: [], total: 0 })
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(fetchDefenses).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})
