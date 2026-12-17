@@ -104,6 +104,13 @@ export default function Versions() {
     loadFiles()
   }, [])
 
+  // 换比较对象就等于换了一对版本：上一对的计数与逐条摘要必须清掉，
+  // 否则新选择下还挂着旧结果（与 Quality / DataManagement / Security 同一口径）。
+  // 放在 effect 里而不是 select 的 onChange 上：R582 契约钉死了那两行内联写法。
+  useEffect(() => {
+    setDiffResult(null)
+  }, [diffVersion1, diffVersion2])
+
   const loadVersions = async () => {
     setTableLoading(true)
     try {

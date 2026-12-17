@@ -225,6 +225,31 @@ describe('Versions 对比', () => {
     expect(screen.getByText('对比结果')).toBeInTheDocument()
   })
 
+  it('改了下拉就清掉上一次的对比结果，不把旧计数挂在新选择下', async () => {
+    spies.diffVersions.mockResolvedValue({
+      version1: 'v-1',
+      version2: 'v-2',
+      added_count: 8,
+      removed_count: 2,
+      modified_count: 3,
+    })
+
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /版本对比/ }))
+
+    const selects = await screen.findAllByRole('combobox')
+    fireEvent.change(selects[0], { target: { value: 'v-1' } })
+    fireEvent.change(selects[1], { target: { value: 'v-2' } })
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+    expect(await screen.findByText('对比结果')).toBeInTheDocument()
+
+    // 换比较对象：结果属于上一对，必须消失
+    fireEvent.change(selects[1], { target: { value: 'v-1' } })
+    await waitFor(() => expect(screen.queryByText('对比结果')).not.toBeInTheDocument())
+  })
+
   it('渲染逐条差异摘要，被截断时提示仅显示前 N 条', async () => {
     spies.diffVersions.mockResolvedValue({
       version1: 'v-1',
