@@ -190,7 +190,11 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 		if completed && call.err == nil && c.gen == gen {
 			c.val, c.at, c.ok = call.val, time.Now(), true
 		}
-		c.inflight = nil
+		// 只清理自己那一轮：flush 会把 inflight 摘掉，之后新到的调用方
+		// 可能已经挂起了一轮新的加载；旧加载收尾时不能把它误清空。
+		if c.inflight == call {
+			c.inflight = nil
+		}
 		c.mu.Unlock()
 		// close 之前的写（val/err/inflight=nil）对 <-done 之后可见，
 		// 这是等待者能安全读 call.val/err 的 happens-before 保证。
@@ -204,11 +208,17 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 // flush 立刻失效。
 //
 // 用途：测试里「改完数据要读到新值」，以及将来运营点「刷新」。
+//
+// 除了清值与递增代次，还要摘掉 inflight：否则 flush 之后、旧加载完成之前
+// 到来的调用方会加入那一轮加载，拿到写前旧值（且因代次已变不会被缓存，
+// 下一个调用方又重新加载一次）。已经等在旧加载上的调用方仍拿旧结果，
+// 那是它们发起时合法的快照；flush 之后新到的调用方必须重新加载。
 func (c *ttlCache[T]) flush() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.ok = false
 	c.gen++
+	c.inflight = nil
 	var zero T
 	c.val = zero
 }

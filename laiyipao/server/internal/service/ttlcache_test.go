@@ -409,3 +409,82 @@ func TestTTLCacheGetOrLoadPanicDoesNotWedge(t *testing.T) {
 		t.Fatal("loader panic 之后 getOrLoad 被永久卡死（inflight 未清理、done 未关闭）")
 	}
 }
+
+// TestTTLCacheFlushDetachesInflight：flush 必须摘掉在途的旧加载。
+//
+// 场景：运营改完数据调用 flush，此时一轮加载（旧值，比如 1）仍在途。
+// flush 之后到来的玩家请求绝不能加入那一轮 —— 否则写后失效形同虚设，
+// 它在失效之后仍读到写前旧值，而且旧加载因代次不符不会写回缓存，
+// 下一个请求又得重新加载一次。
+//
+// 同时守住旧加载的收尾：它完成时既不得把旧值写回缓存，也不得清空
+// flush 之后新加载的 inflight（否则后到的请求会以为没有人在加载）。
+func TestTTLCacheFlushDetachesInflight(t *testing.T) {
+	var c ttlCache[int]
+	oldStarted := make(chan struct{})
+	releaseOld := make(chan struct{})
+	oldDone := make(chan int, 1)
+	go func() {
+		v, _ := c.getOrLoad(context.Background(), time.Now(), time.Minute,
+			func(context.Context) (int, error) {
+				close(oldStarted)
+				<-releaseOld
+				return 1, nil
+			})
+		oldDone <- v
+	}()
+	<-oldStarted // 旧加载（写前快照）确实在途
+
+	c.flush() // 写成功后失效
+
+	newStarted := make(chan struct{})
+	releaseNew := make(chan struct{})
+	fresh := make(chan int, 1)
+	go func() {
+		v, _ := c.getOrLoad(context.Background(), time.Now(), time.Minute,
+			func(context.Context) (int, error) {
+				close(newStarted)
+				<-releaseNew
+				return 2, nil
+			})
+		fresh <- v
+	}()
+	select {
+	case <-newStarted:
+	case <-time.After(time.Second):
+		close(releaseOld)
+		close(releaseNew)
+		t.Fatal("flush 之后的新调用方仍挂在失效前的在途加载上，没有重新加载，会读到写前旧值")
+	}
+
+	// 旧加载后完成：不能写回缓存，也不能误清新加载的 inflight。
+	close(releaseOld)
+	if v := <-oldDone; v != 1 {
+		close(releaseNew)
+		t.Fatalf("flush 之前已进入的调用方应拿到它那一轮的结果 1，实际 %d", v)
+	}
+	if v, ok := c.get(time.Now(), time.Minute); ok {
+		close(releaseNew)
+		t.Fatalf("flush 之前的在途加载把旧值 %d 写回了缓存", v)
+	}
+	c.mu.Lock()
+	inflight := c.inflight
+	c.mu.Unlock()
+	if inflight == nil {
+		close(releaseNew)
+		t.Fatal("旧加载收尾时清空了 flush 之后新加载的 inflight")
+	}
+
+	close(releaseNew)
+	if v := <-fresh; v != 2 {
+		t.Fatalf("flush 之后的新调用方应读到新值 2，实际 %d", v)
+	}
+	// 新加载已写回：后续调用直接命中新值，不再进 loader。
+	if v, err := c.getOrLoad(context.Background(), time.Now(), time.Minute,
+		func(context.Context) (int, error) {
+			t.Error("新值已缓存，不应再次调用 loader")
+			return 0, nil
+		}); err != nil || v != 2 {
+		t.Fatalf("收尾后应命中缓存的新值 2，实际 v=%d err=%v", v, err)
+	}
+}
