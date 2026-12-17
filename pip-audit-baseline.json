@@ -1,0 +1,61 @@
+{
+  "note": "这是上限基线，不是目标值：条目只代表已逐条复核、上游暂无补丁的已知 CVE，不代表可以接受新风险。上游发版或本仓用法改变后必须回来删条目（或改写 reason）；基线里存在而报告里已消失的条目，pip-audit-guard 会打 ::notice:: 要求更新。新增条目必须写可核验的事实与复核日期。",
+  "entries": [
+    {
+      "id": "PYSEC-2026-311",
+      "package": "chromadb",
+      "version": "1.5.9",
+      "reason": "上游最新版即当前锁版（PyPI 实测 chromadb 1.5.9 为最新；requirements.txt 只写 >=1.5.9、解析器无上限时也选它），pip-audit 报告里 fix_versions 为空。前置条件（advisory 原文）：未认证攻击者可达 Chroma 的 /api/v2/tenants/{tenant}/databases/{db}/collections HTTP 端点，并让它加载恶意模型仓库（trust_remote_code=true）。本仓不启用该形态：只用嵌入式客户端 PersistentClient/Client（augmentor/vector/chromadb.py:80/82），不跑 Chroma HTTP server、不加载远程模型仓库、不传 trust_remote_code。chromadb 本身是可选向量后端（augmentor/vector/__init__.py:19 SUPPORTED_BACKENDS；config.yaml 默认 vector.backend: faiss），且 vector/chromadb.py:70 才惰性 import、未安装时抛明确 ImportError。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-3813",
+      "package": "chromadb",
+      "version": "1.5.9",
+      "reason": "上游最新版即当前锁版（PyPI 实测 1.5.9 为最新），fix_versions 为空。前置条件（advisory 原文）：0.4.17+ 的 ChromaDB 服务在多租户 HTTP 形态下缺授权校验，已认证用户可读写其它租户的集合。本仓不启用该形态：只用嵌入式客户端 PersistentClient/Client（augmentor/vector/chromadb.py:80/82），没有多租户服务面、没有认证/租户边界；且 chromadb 是可选向量后端（默认 faiss，vector/chromadb.py:70 惰性 import）。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-3814",
+      "package": "chromadb",
+      "version": "1.5.9",
+      "reason": "上游最新版即当前锁版（PyPI 实测 1.5.9 为最新），fix_versions 为空。前置条件（advisory 原文）：已认证且具备 UPDATE_COLLECTION 权限的攻击者，经 /api/v2/.../collections/{collection_id} 端点提交恶意模型仓库并 trust_remote_code=true，从而在服务器上执行代码。本仓不启用该形态：嵌入式客户端、无 UPDATE_COLLECTION 权限模型、无 HTTP 端点、不加载远程模型仓库（augmentor/vector/chromadb.py:80/82）；chromadb 还是默认关闭的可选后端（vector/__init__.py:19，config.yaml vector.backend: faiss）。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-3815",
+      "package": "chromadb",
+      "version": "1.5.9",
+      "reason": "上游最新版即当前锁版（PyPI 实测 1.5.9 为最新），fix_versions 为空。前置条件（advisory 原文）：使用 SimpleRBACAuthorizationProvider 时，权限判断不看 tenant/database/collection，导致跨租户操作。本仓不配置任何 authorization provider（嵌入式单机客户端，augmentor/vector/chromadb.py:80/82），该 provider 形态不启用；chromadb 亦为默认 faiss 之外的可选后端（vector/__init__.py:19）。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-4403",
+      "package": "orjson",
+      "version": "3.13.0",
+      "reason": "上游最新版即当前锁版（PyPI 实测 orjson 3.13.0 为最新），fix_versions 为空。orjson 不是本仓直接依赖：全仓 grep 零处 import orjson；它由 chromadb 1.5.9 传递带入（pip 解析报告的 requires_dist 含 orjson），而 chromadb 是可选向量后端（默认 faiss，augmentor/vector/chromadb.py:70 惰性 import）。前置条件（advisory 原文）：orjson.loads 解析攻击者构造的哈希碰撞键，借键缓存把值写进错误字段。本仓解析一律用标准库 json，不调用 orjson.loads，也不把数据交给 orjson。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-4404",
+      "package": "orjson",
+      "version": "3.13.0",
+      "reason": "上游最新版即当前锁版（PyPI 实测 3.13.0 为最新），fix_versions 为空。orjson 仅由 chromadb 1.5.9 传递带入（requires_dist 实测；本仓零处 import orjson），chromadb 是默认关闭的可选向量后端（config.yaml vector.backend: faiss；augmentor/vector/chromadb.py:70 惰性 import）。前置条件（advisory 原文）：orjson.dumps 序列化攻击者控制的 list/tuple 内容时字符串挤占后续数字的空间，造成堆溢出。本仓不调用 orjson.dumps，序列化走标准库 json。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-4405",
+      "package": "orjson",
+      "version": "3.13.0",
+      "reason": "上游最新版即当前锁版（PyPI 实测 3.13.0 为最新），fix_versions 为空。orjson 仅由 chromadb 1.5.9 传递带入（requires_dist 实测；本仓零处 import orjson），chromadb 是默认关闭的可选向量后端（config.yaml vector.backend: faiss；augmentor/vector/chromadb.py:70 惰性 import）。前置条件（advisory 原文）：应用把已释放的 memoryview 传给 orjson.loads，解码器读已释放内存。本仓不调用 orjson.loads，也不持有/传递 memoryview 给 orjson。",
+      "reviewed": "2026-12-18"
+    },
+    {
+      "id": "PYSEC-2026-4406",
+      "package": "orjson",
+      "version": "3.13.0",
+      "reason": "上游最新版即当前锁版（PyPI 实测 3.13.0 为最新），fix_versions 为空。orjson 仅由 chromadb 1.5.9 传递带入（requires_dist 实测；本仓零处 import orjson），chromadb 是默认关闭的可选向量后端（config.yaml vector.backend: faiss；augmentor/vector/chromadb.py:70 惰性 import）。前置条件（advisory 原文）：orjson.dumps 序列化嵌套数组时收尾括号写越界，受影响版本 3.10.6–3.13.0。本仓不调用 orjson.dumps，序列化走标准库 json。",
+      "reviewed": "2026-12-18"
+    }
+  ]
+}

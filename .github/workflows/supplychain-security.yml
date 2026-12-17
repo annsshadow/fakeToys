@@ -63,6 +63,7 @@ jobs:
               - '**/pyproject.toml'
               - '**/poetry.lock'
               - 'augmentor/setup.py'
+              - 'pip-audit-baseline.json'
               - '.github/workflows/supplychain-security.yml'
 
   secrets-baseline:
@@ -176,9 +177,18 @@ jobs:
         run: python scripts/security-baseline-tools.py lock-check
       - name: Audit Python requirements with pip-audit
         run: |
-          set -euo pipefail
+          # pip-audit 在「有漏洞」和「有依赖装不上」两种情况下都非 0：前者由已复核的
+          # 基线判，后者不该被吞。所以先产出报告（吞退出码），报告缺失就当场红，
+          # 报告在则交给 pip-audit-guard 决定成败。刻意不加 `set -e`，否则 pip-audit
+          # 一失败整个 step 提前结束，guard 根本执行不到。
+          set -uo pipefail
           python -m pip_audit -r augmentor/requirements.txt \
-            --progress-spinner off --format json -o pip-audit-report.json
+            --progress-spinner off --format json -o pip-audit-report.json || true
+          if [ ! -s pip-audit-report.json ]; then
+            echo "::error::pip-audit 未产出报告（依赖安装失败等），不能按基线放行"
+            exit 1
+          fi
+          python scripts/security-baseline-tools.py pip-audit-guard pip-audit-report.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

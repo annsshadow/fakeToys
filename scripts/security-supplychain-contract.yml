@@ -49,4 +49,5 @@ supplychain-security.yml:
       - 'scripts/generate-python-lock.py'
       - 'scripts/security-baseline-tools.py'
       - 'scripts/tests/supplychain-contract.test.mjs'
+      - 'pip-audit-baseline.json'
       - '.github/workflows/supplychain-security.yml'

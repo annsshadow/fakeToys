@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""C25 supply-chain helper: lock consistency, gitleaks baseline guard, SBOM."""
+"""C25 supply-chain helper: lock consistency, gitleaks/pip-audit baseline guards, SBOM."""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / ".gitleaks.baseline.json"
 REPORT = ROOT / ".gitleaks-report.json"
+PIP_AUDIT_BASELINE = ROOT / "pip-audit-baseline.json"
 LOCK = ROOT / "augmentor" / "requirements.lock.json"
 REQ_INCLUDE = re.compile(r"^\s*-r\s+(.+?)\s*$")
 REQ_LINE = re.compile(
@@ -92,6 +93,120 @@ def baseline_guard() -> int:
         return 1
     print(
         f"gitleaks baseline OK: {len(report)} finding(s), "
+        f"{len(baseline_ids)} baseline entry/entries"
+    )
+    return 0
+
+
+def _display(path: Path) -> str:
+    """报错用的路径写法：仓内用相对路径，仓外用绝对路径（`--baseline` 可指临时副本）"""
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _load_pip_audit_json(path: Path) -> Any:
+    """读 pip-audit 的 JSON 文件
+
+    pip-audit 报告与基线文件的顶层都是**对象**（报告是
+    `{"dependencies": [...], "fixes": []}`），不是 `load_json` 只接受的数组，
+    所以这一族单独一只读法，形状由各自的消费者判。
+    """
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ValueError(f"文件不存在: {_display(path)}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"JSON 解析失败: {_display(path)}: {exc}") from exc
+
+
+def pip_audit_identities(report: Any) -> set[tuple[str, str, str]]:
+    """从 pip-audit 报告里取 `(package, version, id)` 身份集合
+
+    同一 id 在报告里可能出现多次（实测 chromadb 的 PYSEC-2026-311 出现 2 次），
+    身份是集合 ⇒ 重复不改变读数。
+    """
+    if not isinstance(report, dict) or not isinstance(report.get("dependencies"), list):
+        raise ValueError("pip-audit 报告格式不对：顶层须为含 dependencies 数组的对象")
+    identities: set[tuple[str, str, str]] = set()
+    for dep in report["dependencies"]:
+        if not isinstance(dep, dict):
+            continue
+        name, version = dep.get("name"), dep.get("version")
+        for vuln in dep.get("vulns") or []:
+            if isinstance(vuln, dict) and vuln.get("id"):
+                identities.add((str(name), str(version), str(vuln["id"])))
+    return identities
+
+
+def load_pip_audit_baseline(path: Path) -> list[dict[str, Any]]:
+    """读 pip-audit 基线（顶层对象里的 `entries` 数组）"""
+    payload = _load_pip_audit_json(path)
+    if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
+        raise ValueError(
+            f"pip-audit 基线格式不对：顶层须为含 entries 数组的对象: {_display(path)}"
+        )
+    return [entry for entry in payload["entries"] if isinstance(entry, dict)]
+
+
+def _baseline_identity(entry: dict[str, Any]) -> tuple[str, str, str]:
+    return (str(entry.get("package")), str(entry.get("version")), str(entry.get("id")))
+
+
+def pip_audit_guard(report_path: Path, baseline_path: Path = PIP_AUDIT_BASELINE) -> int:
+    """pip-audit 报告对已复核基线：基线外的新条目必红，消失的条目只提示"""
+    try:
+        findings = pip_audit_identities(_load_pip_audit_json(report_path))
+        baseline = load_pip_audit_baseline(baseline_path)
+    except (ValueError, OSError) as exc:
+        print(f"::error::{exc}", file=sys.stderr)
+        return 1
+
+    # 基线是「已复核」的登记簿：只贴 id 不写理由/日期的条目不算复核过。
+    incomplete = [
+        entry for entry in baseline
+        if not str(entry.get("reason") or "").strip()
+        or not str(entry.get("reviewed") or "").strip()
+    ]
+    if incomplete:
+        print(
+            f"::error::pip-audit 基线有 {len(incomplete)} 条缺 reason/reviewed，"
+            f"请补写可核验的事实与复核日期: {_display(baseline_path)}",
+            file=sys.stderr,
+        )
+        for entry in incomplete[:20]:
+            print(
+                f"  {entry.get('package')} {entry.get('version')} {entry.get('id')}",
+                file=sys.stderr,
+            )
+        return 1
+
+    baseline_ids = {_baseline_identity(entry) for entry in baseline}
+    new = sorted(findings - baseline_ids)
+    if new:
+        print(
+            f"::error::pip-audit found {len(new)} finding(s) not in the reviewed baseline",
+            file=sys.stderr,
+        )
+        for package, version, vuln_id in new[:20]:
+            print(f"  {package} {version} {vuln_id}", file=sys.stderr)
+        return 1
+
+    # 上限基线：修好或上游发版后必须回来删条目，所以「少了」只提示、不判红
+    # （与 laiyipao 的 check-counts 在 total < limit 时的口径一致）。
+    stale = sorted(baseline_ids - findings)
+    if stale:
+        print(
+            f"::notice::pip-audit 基线有 {len(stale)} 条已不再出现在报告里，"
+            f"请更新 {_display(baseline_path)}（修好或上游发版后删条目）",
+            file=sys.stderr,
+        )
+        for package, version, vuln_id in stale[:20]:
+            print(f"  {package} {version} {vuln_id}", file=sys.stderr)
+
+    print(
+        f"pip-audit baseline OK: {len(findings)} finding(s), "
         f"{len(baseline_ids)} baseline entry/entries"
     )
     return 0
@@ -201,8 +316,29 @@ def build_sbom() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("baseline-guard", "lock-check", "sbom"))
+    parser.add_argument(
+        "command",
+        choices=("baseline-guard", "lock-check", "sbom", "pip-audit-guard"),
+    )
+    parser.add_argument(
+        "report",
+        nargs="?",
+        help="pip-audit JSON 报告路径（仅 pip-audit-guard 使用）",
+    )
+    parser.add_argument(
+        "--baseline",
+        default=str(PIP_AUDIT_BASELINE),
+        help="pip-audit 基线路径（仅 pip-audit-guard 使用；默认仓库根 pip-audit-baseline.json）",
+    )
     args = parser.parse_args()
+    if args.command == "pip-audit-guard":
+        if args.report is None:
+            parser.error("pip-audit-guard 需要一个 pip-audit JSON 报告路径")
+        return pip_audit_guard(Path(args.report), Path(args.baseline))
+    if args.report is not None:
+        parser.error(f"{args.command} 不接受位置参数: {args.report}")
+    if args.baseline != str(PIP_AUDIT_BASELINE):
+        parser.error("--baseline 只用于 pip-audit-guard")
     if args.command == "baseline-guard":
         return baseline_guard()
     if args.command == "lock-check":
