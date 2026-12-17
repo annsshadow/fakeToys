@@ -49,3 +49,13 @@
 ## 7. 分工
 - t6（本轮）：本 SPEC + 契约测试 + RED 证据，不写实施、不改 WikiView.vue。
 - 后续实施任务：落地 laiyipao/admin/src/masteryMechanicsText.ts（复用 @/enemyMechanicsText 的 MECHANISM_EMPTY）、改 Wiki 专精树表与本地类型、三视口实测；不得触碰 engine/后端/replay/hash/score/settle/loot/tokens。
+
+## 8. 后续口径变更登记（2026-12-17，追加不覆盖）
+
+> 本节记录对上述 §2 中 `prereqText` 契约的**事后修订**。§2 原文保留为当时的决策记录，不改写；以下为推翻它的新事实与实现口径。
+
+- **被推翻的判定**：§2 写「否则必须族为非空字符串且层为有限正整数，返回『前置：{族} 第{N}层』；族合法但层非法、族非法层0以外、其它脏组合 → —」。当时据此把「空族 + 非 0 层」判为脏值（破折号）。
+- **新事实（亲读带行号）**：服务端 `laiyipao/server/internal/domain/power.go:83-105` 的 `AllMasteryFamilies` 只填 `PrereqLay: layer - 1`（:98），`PrereqFam` 字段（:23）全仓 grep `PrereqFam:` 无赋值点；`internal/service/service.go:1720` 把这份数据经公开 `/config` 下发。因此**真实数据就是「空族 + 层 1/2」**，不是脏值：96 个节点里 64 个走这条分支。引擎点亮错误文案 `power.go:441` 也写「需要先点亮第 N 层」，页面说明写「第 2、3 层必须先点亮前一层」——旧口径让前置列全部显示「—」、AI 概览却把这 64 个计入「含前置」，自相矛盾。
+- **新口径**：`prereqText` 空族 + 层 0 → 「无前置」；**空族 + 有限正整数层 → 「前置：第{N}层」**；有族 + 有限正整数层 → 「前置：{族} 第{N}层」（不变）；层为 0/负/小数/NaN/±Infinity/非数字等真脏值 → MECHANISM_EMPTY（破折号）。`buildMasteryMechanicsAi` 的 `gated` 改为只计 `prereqText` 真正以「前置：」开头的节点，与前置列同源同口径。
+- **证据**：实现见 commit `fef61cbf6`，契约测试 `laiyipao/admin/tests/WikiMasteryMechanics.test.ts` 在旧实现上 3 条 RED（前置列 `['无前置','—','—']`、`gated 4≠2`），修复后定向 13/13、admin 全量 978 通过（仅 2 条既有缺 bash 环境失败，与本次无关）；`type-check` / `type-check:test` 通过。
+- **不变面**：`kindText` / `valueText` 的八种映射、千分比口径、heat_cap 不二次乘 10、extra_slot +1 槽、三常量逐字、令牌三锚点（`lyp-tokens-v1` / `lyp-tokens-v3-r3` / `lyp-tokens-r6`）、禁止 `--r37-` 均保持原契约。
