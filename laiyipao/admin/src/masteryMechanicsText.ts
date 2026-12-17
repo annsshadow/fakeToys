@@ -51,12 +51,19 @@ export function valueText(kind: unknown, value: unknown): string {
   return `${value}（单位以游戏内结算为准）`
 }
 
-/** 空族 + 0 层 = 无前置；其余组合必须族非空且层为有限正整数。 */
+/**
+ * 前置列口径：
+ * - 空族 + 0 层 = 无前置；
+ * - 有族时层必须是有限正整数，显示「前置：{族} 第{N}层」；
+ * - 服务端 AllMasteryFamilies 只填 PrereqLay（power.go:98，PrereqFam 从未赋值），
+ *   所以「空族 + 正整数层」是常态而非脏值，显示「前置：第{N}层」；
+ * - 其余脏组合（层为 0/负数/小数/NaN/非数字）一律 MECHANISM_EMPTY。
+ */
 export function prereqText(prereq_family: unknown, prereq_layer: unknown): string {
   const family = typeof prereq_family === 'string' && prereq_family.length > 0 ? prereq_family : null
   if (family === null && prereq_layer === 0) return '无前置'
-  if (family !== null && isPositiveInteger(prereq_layer)) return `前置：${family} 第${prereq_layer}层`
-  return MECHANISM_EMPTY
+  if (!isPositiveInteger(prereq_layer)) return MECHANISM_EMPTY
+  return family === null ? `前置：第${prereq_layer}层` : `前置：${family} 第${prereq_layer}层`
 }
 
 export interface MasteryMechanicsFamily {
@@ -108,7 +115,9 @@ export function buildMasteryMechanicsAi(families: readonly MasteryMechanicsFamil
       const node = asNode(rawNode)
       if (!node) continue
       nodes += 1
-      if (!prereqText(node.prereq_family, node.prereq_layer).startsWith('无前置')) gated += 1
+      // 与前置列同源同口径：只有 prereqText 真正给出「前置：…」（含层门槛）才计入，
+      // 「无前置」与「—」（非法/脏值）都不计。
+      if (prereqText(node.prereq_family, node.prereq_layer).startsWith('前置：')) gated += 1
       if (node.kind === 'extra_slot') slots += 1
     }
   }

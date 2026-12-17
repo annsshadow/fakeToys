@@ -57,11 +57,15 @@ describe("R37 wiki mastery nodes mechanics contract", () => {
     expect(valueText("heat_cap", 300)).not.toContain("%")
   })
 
-  it("prereqText 无前置/有前置/非法边界逐字", () => {
+  it("prereqText 无前置/有族前置/层门槛/非法边界逐字", () => {
     expect(prereqText("", 0)).toBe("无前置")
     expect(prereqText(null, 0)).toBe("无前置")
     expect(prereqText("flame", 2)).toBe("前置：flame 第2层")
-    for (const [f, l] of [["flame", 0], ["", 2], ["flame", 1.5], ["flame", -1], [null, 2], ["flame", Number.NaN]]) {
+    // 服务端只填 prereq_layer（power.go:98）：空族 + 正整数层是常态，必须显示层门槛。
+    expect(prereqText("", 1)).toBe("前置：第1层")
+    expect(prereqText("", 2)).toBe("前置：第2层")
+    expect(prereqText(null, 2)).toBe("前置：第2层")
+    for (const [f, l] of [["flame", 0], ["flame", 1.5], ["flame", -1], ["flame", Number.NaN], ["", -1], ["", 1.5], [null, -1], [null, Number.NaN], ["", "2"]]) {
       expect(prereqText(f, l)).toBe(MECHANISM_EMPTY)
     }
   })
@@ -83,6 +87,39 @@ describe("R37 wiki mastery nodes mechanics contract", () => {
     expect(buildMasteryMechanicsAi(families)).toBe(buildMasteryMechanicsAi(families))
     expect(buildMasteryMechanicsAi([])).toBe("共 0 系：0 个节点，含前置 0 个，额外插槽 0 个")
     expect(spec).toContain("共 {families} 系：{nodes} 个节点，含前置 {gated} 个，额外插槽 {slots} 个")
+  })
+
+  it("buildMasteryMechanicsAi 与前置列同口径：只计表格真正显示的前置", () => {
+    const families = [
+      { family: "flame", name: "焰", nodes: [
+        { name: "A", kind: "heat_cap", value: 20, prereq_family: "flame", prereq_layer: 1 },      // 前置：flame 第1层
+        { name: "B", kind: "crit", value: 80, prereq_family: "flame", prereq_layer: 0 },          // 破折号
+        { name: "C", kind: "armor", value: 100, prereq_family: "", prereq_layer: 2 },              // 前置：第2层
+        { name: "D", kind: "mechanic", value: 200, prereq_family: "flame", prereq_layer: 1.5 },    // 破折号
+      ] },
+    ]
+    expect(prereqText("flame", 0)).toBe(MECHANISM_EMPTY)
+    expect(prereqText("flame", 1.5)).toBe(MECHANISM_EMPTY)
+    expect(prereqText("", 2)).toBe("前置：第2层")
+    // A 与 C 在前置列有文案；B/D 是破折号，不得计入 gated。
+    expect(buildMasteryMechanicsAi(families)).toBe("共 1 系：4 个节点，含前置 2 个，额外插槽 0 个")
+  })
+
+  it("真实服务端形态（PrereqFam 恒空、PrereqLay=layer-1）前置列不再是整列破折号", () => {
+    // power.go:81-105 的 AllMasteryFamilies 只设置 PrereqLay=layer-1；PrereqFam 在整个
+    // 服务端从未赋值（全仓 grep `PrereqFam:` 无命中），所以公开 /config 的真实数据是空族。
+    expect(power).toContain("PrereqLay: layer - 1")
+    // 页面自己也在说明层门槛：第 2、3 层必须先点亮前一层。
+    expect(wiki).toContain("第 2、3 层必须先点亮前一层")
+    const families = [
+      { family: "flame", name: "焰", nodes: [
+        { name: "一层", kind: "heat_cap", value: 10, prereq_family: "", prereq_layer: 0 },
+        { name: "二层", kind: "heat_cap", value: 20, prereq_family: "", prereq_layer: 1 },
+        { name: "三层", kind: "heat_cap", value: 30, prereq_family: "", prereq_layer: 2 },
+      ] },
+    ]
+    expect(families[0].nodes.map((n) => prereqText(n.prereq_family, n.prereq_layer))).toEqual(["无前置", "前置：第1层", "前置：第2层"])
+    expect(buildMasteryMechanicsAi(families)).toBe("共 1 系：3 个节点，含前置 2 个，额外插槽 0 个")
   })
 
   it("逐字常量：依据、红线、CTA 固定文案", () => {
