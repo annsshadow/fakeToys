@@ -9,6 +9,7 @@
 
 pub(crate) mod group_row;
 pub(crate) mod identity;
+pub(crate) mod person_attribute_row;
 pub(crate) mod person_card_row;
 pub(crate) mod role;
 
