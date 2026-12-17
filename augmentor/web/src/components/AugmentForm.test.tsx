@@ -14,7 +14,7 @@
  * 证伪方式：旧实现是空依赖的 `setInterval`，推进几拍之后调用次数持续增长（红）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -108,5 +108,34 @@ describe('AugmentForm 进度轮询收表', () => {
     await vi.advanceTimersByTimeAsync(5000 * 10)
     expect(spies.getProgress).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
+  })
+})
+
+describe('AugmentForm 终态进度不再冒充进行中（T144）', () => {
+  it('任务完成后显示「上次任务已完成」，不再写「当前进度」', async () => {
+    vi.useFakeTimers()
+    spies.getProgress.mockResolvedValue(DONE)
+    render(<AugmentForm />)
+
+    await vi.advanceTimersByTimeAsync(5100)
+    vi.useRealTimers()
+
+    // 旧实现只按 task_id 在不在判别，终态也照样写「当前进度 100%」⇒ 用户以为还在跑
+    await waitFor(() => expect(document.body.textContent).toContain('上次任务已完成'))
+    expect(document.body.textContent).not.toContain('当前进度')
+    // 读数仍保留（条数与失败数），只是换了状态语气
+    expect(document.body.textContent).toContain('已处理 2 / 2 条')
+  })
+
+  it('任务进行中仍是「当前进度」', async () => {
+    vi.useFakeTimers()
+    spies.getProgress.mockResolvedValue({ ...DONE, progress: 0.5, progress_percent: '50.0%' })
+    render(<AugmentForm />)
+
+    await vi.advanceTimersByTimeAsync(5100)
+    vi.useRealTimers()
+
+    await waitFor(() => expect(document.body.textContent).toContain('当前进度 50.0%'))
+    expect(document.body.textContent).not.toContain('上次任务已完成')
   })
 })

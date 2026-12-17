@@ -148,15 +148,31 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
       </Form>
 
       {/* 无进行中任务时后端只返回 `{ status: 'no_checkpoint' }`，靠 `task_id` 判别 */}
-      {progress && 'task_id' in progress && (
-        <Alert
-          style={{ marginTop: 16 }}
-          type="info"
-          showIcon
-          title={`当前进度 ${progress.progress_percent || '0%'}`}
-          description={`已处理 ${progress.processed_items ?? 0} / ${progress.total_items ?? 0} 条，预计剩余 ${progress.remaining_time || '未知'}`}
-        />
-      )}
+      {progress &&
+        'task_id' in progress &&
+        // 终态不再写「当前进度」：那句话在任务结束后会一直挂着，让人以为还在跑。
+        // 读数（条数、失败数）保留，只把语气换成明确的「上次任务已完成」。
+        (progress.progress >= 1 ? (
+          <Alert
+            style={{ marginTop: 16 }}
+            type={progress.failed_items > 0 ? 'warning' : 'success'}
+            showIcon
+            title={
+              progress.failed_items > 0
+                ? `上次任务已结束，其中 ${progress.failed_items} 条失败`
+                : '上次任务已完成'
+            }
+            description={`已处理 ${progress.processed_items ?? 0} / ${progress.total_items ?? 0} 条`}
+          />
+        ) : (
+          <Alert
+            style={{ marginTop: 16 }}
+            type="info"
+            showIcon
+            title={`当前进度 ${progress.progress_percent || '0%'}`}
+            description={`已处理 ${progress.processed_items ?? 0} / ${progress.total_items ?? 0} 条，预计剩余 ${progress.remaining_time || '未知'}`}
+          />
+        ))}
     </Card>
   )
 }
