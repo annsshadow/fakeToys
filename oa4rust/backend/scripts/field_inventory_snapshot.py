@@ -6,7 +6,8 @@
 （handler 或 helper）汇总三组字段：
 
   select_columns  静态 ``SELECT ... FROM`` 投影里的列（支持 ``AS alias``、
-                  隐式别名、``expr::type``、``COUNT(*)`` 等；``*`` 原样记录）
+                  隐式别名、``expr::type``、``COUNT(*)`` 等；``*`` 原样记录，
+                  ``SELECT 1`` / ``'字面量'`` / ``TRUE`` 这类常量不引用列，忽略）
   select_tables   FROM/JOIN 引用的表名（format! 动态表名记为 ``{dynamic}``）
   serialized_keys ``Map::from_iter([...])``、``serde_json::json!({...})``、
                   ``map.insert("key", ...)`` 里的序列化键，以及函数签名（``->``
@@ -594,6 +595,30 @@ def _projection_column(item: str) -> str:
     raise SqlParseError(f"无法从投影项推导列名：{item[:60]!r}")
 
 
+_SQL_LITERAL_CAST_RE = re.compile(
+    r"(?is)(?:::\s*[A-Za-z_][A-Za-z0-9_]*(\s*\[\s*\])?)+$"
+)
+
+
+def _is_literal_projection(item: str) -> bool:
+    """投影项是否为不引用任何列的 SQL 常量（``SELECT 1`` / ``'x'`` / ``TRUE``）。
+
+    这类投影在存在性检查里很常见（``SELECT 1 FROM t WHERE ...``）。它们不是
+    字段，不该进 ``select_columns``，更不该被当成「无法解析」进 ``unparsed``：
+    后一类误报会把同一条 SELECT 里的真实列一起丢掉，让派生指标失真。
+    含 ``{}`` 的项一律返回 False，仍由 ``_projection_column`` 按动态投影 fail-loud。
+    """
+    s = item.strip()
+    if "{" in s or "}" in s:
+        return False
+    s = _SQL_LITERAL_CAST_RE.sub("", s).strip()
+    if re.fullmatch(r"[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?", s):
+        return True
+    if re.fullmatch(r"'(?:[^']|'')*'", s):
+        return True
+    return s.upper() in ("TRUE", "FALSE", "NULL")
+
+
 @dataclass
 class ParsedSelect:
     columns: list[str]
@@ -684,6 +709,8 @@ def parse_select(sql: str) -> ParsedSelect:
             columns.append("*")
         elif item.endswith(".*"):
             columns.append("*")
+        elif _is_literal_projection(item):
+            continue  # 常量不引用列，只记表与 select_count
         else:
             columns.append(_projection_column(item))
     tables = _parse_tables(sql, from_kw[0]) if from_kw else []
@@ -2039,6 +2066,31 @@ def _inject_select_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
 
 
+_INJECT_LITERAL_PROJECTION = " '__self_test_literal',"
+
+
+def _inject_literal_projection(source: str) -> tuple[str, int]:
+    """给现有 SELECT 加一个 SQL 字面量投影项；正确实现下清单不应有任何漂移。"""
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        text = t.value.strip()
+        m = _SQL_WORD_RE.match(text)
+        if not m or m.group(0).upper() != "SELECT":
+            continue
+        try:
+            parse_select(text)
+        except SqlParseError:
+            continue
+        raw = source[t.start:t.end]
+        sel = re.search(r"(?i)\bSELECT\b", raw)
+        if not sel:
+            continue
+        injected = raw[:sel.end()] + _INJECT_LITERAL_PROJECTION + raw[sel.end():]
+        return source[:t.start] + injected + source[t.end:], t.line
+    raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
+
+
 def _inject_returning_column(source: str) -> tuple[str, int]:
     for t in tokenize(source):
         if t.kind != "str":
@@ -2325,6 +2377,31 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，动态键已计入 unparsed")
 
+        print("[self-test] 4c 注入：SELECT 里加 SQL 字面量投影：--check 必须仍为绿")
+        r = checked("literal_projection", source, snapshot, crate, tmpdir, source_label,
+                    _inject_literal_projection)
+        if r is not None:
+            code, problems = r
+            if code != 0:
+                print("[self-test] FAIL：合法字面量投影被当成列漂移/unparsed（--check 变红）")
+                for p in problems[:10]:
+                    print(f"  {p}")
+                return 1
+            print("[self-test]   GREEN as required：字面量投影不改变字段清单")
+        # 单元边界：字面量必须被忽略，同 SELECT 里的真列必须保留；动态投影仍 fail-loud。
+        lit = parse_select("SELECT '__self_test_literal', xid, 1::int, TRUE FROM x_task")
+        if lit.columns != ["xid"]:
+            print(f"[self-test] FAIL：字面量投影未被忽略（列={lit.columns!r}）")
+            return 1
+        try:
+            parse_select("SELECT {dynamic} FROM x_task")
+        except SqlParseError:
+            pass
+        else:
+            print("[self-test] FAIL：动态投影不再 fail-loud（字面量识别误伤）")
+            return 1
+        print("[self-test]   边界 OK：常量忽略、真列保留、动态投影仍 fail-loud")
+
         print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         r = checked("dto_serde", source, snapshot, crate, tmpdir, source_label,
                     _inject_dto_rename, injector_wants_path=True)
@@ -2556,9 +2633,10 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
 
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
           "非白名单 Map 动态 insert 键 / "
+          "SQL 字面量投影（须保持绿）/ "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）均让门禁变红；"
-          "summary 键集对称比对（删整个 key 也必须红）；"
+          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）"
+          "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0
 

@@ -1012,8 +1012,10 @@
     "comment_u2_create": {
       "row_columns": [],
       "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
       "serialized_keys": [
         "docId",
         "id"
@@ -2010,8 +2012,10 @@
     "document_u2_commend": {
       "row_columns": [],
       "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_data_document"
+      ],
       "serialized_keys": [
         "commended",
         "docId"
@@ -3059,8 +3063,10 @@
       "select_columns": [
         "*"
       ],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
@@ -3459,8 +3465,10 @@
         "name",
         "status"
       ],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": [
@@ -3684,8 +3692,10 @@
     "input_create_impl": {
       "row_columns": [],
       "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
       "serialized_keys": [
         "id"
       ],
@@ -3864,6 +3874,28 @@
       "unbacked_keys": [
         "deleted"
       ],
+      "unused_columns": []
+    },
+    "permission_u2_app_info": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "permission_u2_category_info": {
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_categoryinfo"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
       "unused_columns": []
     },
     "query_doc_fields_by_name": {
@@ -4406,8 +4438,10 @@
     "script_u2_create": {
       "row_columns": [],
       "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_appinfo"
+      ],
       "serialized_keys": [
         "appId",
         "id"
@@ -5235,14 +5269,14 @@
   "schema_version": 1,
   "source": "crates/cms_assemble_control/src",
   "summary": {
-    "handlers": 248,
+    "handlers": 250,
     "handlers_with_select": 151,
     "handlers_with_serialized_keys": 187,
     "handlers_with_unbacked_keys": 121,
-    "selects": 156,
+    "selects": 164,
     "serialized_keys": 131,
     "unbacked_keys": 240,
-    "unparsed": 26,
+    "unparsed": 18,
     "unused_columns": 183
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -5260,24 +5294,12 @@
       "scope": "assert_fields_match_aliases"
     },
     {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "comment_u2_create"
-    },
-    {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "document_u2_commend"
-    },
-    {
       "reason": "map.insert 的序列化键不是字面量",
       "scope": "document_u2_document_data"
     },
     {
       "reason": "Map::from_iter 里的序列化键不是字面量",
       "scope": "document_u2_status_response"
-    },
-    {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "fileinfo_update_id_content"
     },
     {
       "reason": "map.insert 的序列化键不是字面量",
@@ -5288,16 +5310,8 @@
       "scope": "form_submit"
     },
     {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "form_u2_create"
-    },
-    {
       "reason": "impl body 内的 SQL/序列化未纳入清单",
       "scope": "impl:ViewCountBuffer"
-    },
-    {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "input_create_impl"
     },
     {
       "reason": "SQL 字面量不以已知语句开头",
@@ -5316,20 +5330,8 @@
       "scope": "narrow_select_alias_sets"
     },
     {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "permission_u2_app_info"
-    },
-    {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "permission_u2_category_info"
-    },
-    {
       "reason": "SQL 字面量不以已知语句开头",
       "scope": "router"
-    },
-    {
-      "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
-      "scope": "script_u2_create"
     },
     {
       "reason": "SQL 字面量不以已知语句开头",
