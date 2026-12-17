@@ -28,6 +28,8 @@ function resetFilters() {
   keyword.value = ''
   isGuestFilter.value = undefined
   suspiciousFilter.value = undefined
+  dateRange.value = null
+  lastLoginRange.value = null
   offset.value = 0
   load()
 }
@@ -97,6 +99,14 @@ const dateRange = ref<[string, string] | null>(null)
  * 与注册日期同样：结束日期原样传，服务端含当天。
  */
 const lastLoginRange = ref<[string, string] | null>(null)
+
+/** 筛选条件摘要：两个日期范围也算筛选，否则只开日期时 KPI 会误报「全部」。 */
+const filterSummary = computed(() => {
+  if (keyword.value) return '搜索'
+  const hasDate =
+    Boolean(dateRange.value?.[0] || dateRange.value?.[1] || lastLoginRange.value?.[0] || lastLoginRange.value?.[1])
+  return isGuestFilter.value !== undefined || suspiciousFilter.value !== undefined || hasDate ? '筛选' : '全部'
+})
 
 const CURRENCY_LABEL: Record<string, string> = {
   coin: '金币',
@@ -546,7 +556,7 @@ const asRow = (r: unknown) => r as AdminUserView
       <div class="kpi-main"><div class="kpi-label">用户总数</div><div class="kpi-value">{{ total }}</div></div>
       <div class="kpi-main"><div class="kpi-label">本页记录</div><div class="kpi-value">{{ users.length }}</div></div>
       <div class="kpi-sub-card"><div class="kpi-label">当前页</div><div class="kpi-value">{{ page }} / {{ pageCount }}</div></div>
-      <div class="kpi-sub-card"><div class="kpi-label">筛选条件</div><div class="kpi-value">{{ keyword ? '搜索' : isGuestFilter !== undefined || suspiciousFilter !== undefined ? '筛选' : '全部' }}</div></div>
+      <div class="kpi-sub-card"><div class="kpi-label">筛选条件</div><div class="kpi-value">{{ filterSummary }}</div></div>
     </div>
 
     <el-card shadow="never">

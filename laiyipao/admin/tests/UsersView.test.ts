@@ -201,6 +201,10 @@ type Vm = {
   offset: number
   limit: number
   keyword: string
+  dateRange: [string, string] | null
+  lastLoginRange: [string, string] | null
+  isGuestFilter: boolean | undefined
+  suspiciousFilter: boolean | undefined
   detail: AdminUserDetailResp | null
   detailLoading: boolean
   load: () => Promise<void>
@@ -950,6 +954,62 @@ describe('UsersView 最后登录时间筛选（第 46 轮）', () => {
         last_login_to: undefined,
       }),
     )
+    wrapper.unmount()
+  })
+})
+
+describe('UsersView 清空筛选与筛选条件摘要覆盖日期范围', () => {
+  it('空态「清空筛选」会清空注册日期与最后登录范围，并按无筛选条件重载', async () => {
+    const wrapper = await mountUsers([], 0)
+    const vm = wrapper.vm as unknown as Vm
+    vm.keyword = '龙'
+    vm.isGuestFilter = true
+    vm.suspiciousFilter = true
+    vm.dateRange = ['2026-10-01', '2026-10-31']
+    vm.lastLoginRange = ['2026-11-01', '2026-11-30']
+    vm.offset = 50
+
+    const clear = wrapper.findAll('button').find((b) => b.text() === '清空筛选')
+    expect(clear, '空态应有「清空筛选」按钮').toBeTruthy()
+    await clear!.trigger('click')
+    await flushPromises()
+
+    // 旧实现只清 keyword / is_guest / suspicious，两个日期范围仍留在
+    // 请求里：点击「清空筛选」后列表依然被日期过滤，空态无法恢复。
+    expect(vm.dateRange).toBeNull()
+    expect(vm.lastLoginRange).toBeNull()
+    expect(vm.keyword).toBe('')
+    expect(vm.isGuestFilter).toBeUndefined()
+    expect(vm.suspiciousFilter).toBeUndefined()
+    expect(vm.offset).toBe(0)
+    expect(fetchUsers).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        keyword: undefined,
+        is_guest: undefined,
+        suspicious: undefined,
+        date_from: undefined,
+        date_to: undefined,
+        last_login_from: undefined,
+        last_login_to: undefined,
+      }),
+    )
+    wrapper.unmount()
+  })
+
+  it('只启用注册日期或最后登录范围时，KPI「筛选条件」不得显示「全部」', async () => {
+    const wrapper = await mountUsers([userFixture()], 1)
+    const vm = wrapper.vm as unknown as Vm
+    const filterValue = () =>
+      wrapper.findAll('.kpi-sub-card').find((c) => c.text().includes('筛选条件'))?.find('.kpi-value').text()
+
+    expect(filterValue()).toBe('全部')
+    vm.dateRange = ['2026-10-01', '2026-10-31']
+    await nextTick()
+    expect(filterValue(), '仅注册日期生效时筛选摘要应是「筛选」').toBe('筛选')
+    vm.dateRange = null
+    vm.lastLoginRange = ['2026-11-01', '2026-11-30']
+    await nextTick()
+    expect(filterValue(), '仅最后登录范围生效时筛选摘要应是「筛选」').toBe('筛选')
     wrapper.unmount()
   })
 })
