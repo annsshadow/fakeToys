@@ -227,6 +227,15 @@
           你的构筑会被固化成防线快照，其他玩家挑战它时会用<b>同一套引擎在他们的设备上本地模拟</b>，
           攻穿即可窃取你 10% 资源。服务端不跑战斗引擎 —— 所以不需要维护两套引擎保持同步。
         </text>
+        <!-- 拉不到 ≠ 没有防线：失败时如实说明并给重试，不渲染下面的「尚未设置 / 暂时没有」。 -->
+        <view v-if="defensesLoadError" class="def-box" role="alert" style="border-color: var(--bad)">
+          <text class="muted" style="color: var(--bad)">防线加载失败：{{ defensesLoadError }}</text>
+          <view
+            class="btn defenses-load-error-retry"
+            role="button" tabindex="0"
+            @click="loadDefenses()" @keydown.enter="loadDefenses()" @keydown.space.prevent="loadDefenses()"
+          >重试</view>
+        </view>
         <view v-if="myDefense" class="def-box">
           <view class="kv">
             <text class="muted">防线名</text>
@@ -249,7 +258,7 @@
             <text class="mono hash">{{ myDefense.snapshot_hash }}</text>
           </view>
         </view>
-        <text v-else class="dim">尚未设置防线</text>
+        <text v-else-if="!defensesLoadError" class="dim">尚未设置防线</text>
         <view class="btn btn-primary" style="margin-top: 16rpx" @click="saveDefense">
           保存当前构筑为防线
         </view>
@@ -311,7 +320,7 @@
       </view>
 
       <!-- R55 候选为空时给解释，而不是整块消失 -->
-      <view v-else v-show="meTab === 'main'" class="card empty-block">
+      <view v-else-if="!defensesLoadError" v-show="meTab === 'main'" class="card empty-block">
         <text class="empty-glyph">🛡️</text>
         <text class="muted">暂时没有其他玩家的防线</text>
         <text class="dim">先保存一套自己的防线，等别人设置后就能在这里挑战。</text>
@@ -1379,8 +1388,18 @@ function snapshotOk(c: DefenseView): boolean {
 // 就会把已经加载好的防线清空（用户明明有防线却看到空列表）。与 battleDetailReqSeq 同构。
 let defensesReqSeq = 0
 
+/**
+ * 防线加载失败原因；空串 = 最近一次加载成功。
+ *
+ * 此前失败时只把 myDefense/candidates 清空，模板便显示「尚未设置防线」与
+ * 「暂时没有其他玩家的防线」—— 玩家明明有防线、也有对手，却被告知什么都没有，
+ * 还可能因此重新保存一遍防线。与 battles.vue 的 loadError 同一判据。
+ */
+const defensesLoadError = ref('')
+
 async function loadDefenses() {
   const seq = ++defensesReqSeq
+  defensesLoadError.value = ''
   try {
     const res = await api.fetchDefenses()
     if (seq !== defensesReqSeq) return // 已有更新的加载请求，丢弃陈旧响应
@@ -1391,10 +1410,10 @@ async function loadDefenses() {
     // 旧写法 `!!shielded_until` 会把「已过期但字段仍在」的护盾当成开启。
     // 第 140 轮：「现在」用服务端时钟估算而不是裸 Date.now()。
     shielded.value = isShieldActive(myDefense.value?.shielded_until, store.estimateServerNowMs())
-  } catch {
+  } catch (e) {
     if (seq !== defensesReqSeq) return // 陈旧请求的失败也不得清空新数据
-    myDefense.value = null
-    candidates.value = []
+    // 保留已有数据（失败不该抹掉上一次成功的结果），只把失败原因上屏并可重试。
+    defensesLoadError.value = (e as Error)?.message || '请稍后重试'
   }
 }
 

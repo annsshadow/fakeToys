@@ -237,11 +237,14 @@ describe('me.vue 我的页', () => {
     expect(wrapper.text()).toContain('今日剩余 0 次') // max(0, 2-5)
   })
 
-  it('防线接口整体失败 → 静默清空（不白屏）；候选里不可挑战者显示回退文案', async () => {
+  it('防线接口整体失败 → 如实显示原因并可重试（不白屏、不伪装成空）；候选里不可挑战者显示回退文案', async () => {
     mockApi.fetchDefenses.mockRejectedValueOnce(new Error('防线接口挂了'))
     const { wrapper } = mountPage(Me)
     await flushPromises()
-    expect(wrapper.text()).toContain('尚未设置防线')
+    // t252：失败不再静默清空成「没有防线」，而是把原因上屏（battles.vue 同判据）。
+    expect(wrapper.text()).toContain('防线加载失败')
+    expect(wrapper.text()).toContain('防线接口挂了')
+    expect(wrapper.text()).not.toContain('尚未设置防线')
     expect(wrapper.text()).not.toContain('可挑战的防线')
 
     // 恢复后返回带不可挑战候选的数据：blocked 缺省 → "暂时无法挑战"
