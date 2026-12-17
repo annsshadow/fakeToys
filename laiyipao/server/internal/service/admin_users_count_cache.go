@@ -50,11 +50,14 @@ func (c *adminUsersCountCache) getOrLoad(
 	if c.entries == nil {
 		c.entries = make(map[string]*ttlCache[int64], adminUsersCountCacheMaxKeys)
 	}
-	if len(c.entries) >= adminUsersCountCacheMaxKeys {
-		c.entries = make(map[string]*ttlCache[int64], adminUsersCountCacheMaxKeys)
-	}
 	e := c.entries[key]
 	if e == nil {
+		// 容量清理只在「确实要插入新 key」时做。不能在查找之前无条件清空：
+		// 那样一旦 64 个筛选组合被填满，之后请求任意一个已缓存的组合都会
+		// 先把整表清掉，命中被算成未命中，每次都多跑一遍 COUNT(*) 全表查询。
+		if len(c.entries) >= adminUsersCountCacheMaxKeys {
+			c.entries = make(map[string]*ttlCache[int64], adminUsersCountCacheMaxKeys)
+		}
 		e = &ttlCache[int64]{}
 		c.entries[key] = e
 	}
