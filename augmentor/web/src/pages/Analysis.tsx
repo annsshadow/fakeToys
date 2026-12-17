@@ -298,6 +298,32 @@ export default function Analysis() {
     }
   }, [selectedFile])
 
+  /**
+   * 换数据集时清掉上一份的结论
+   *
+   * 分析本身会随文件重跑并覆盖，但清洗、基准、画像、评估、检索、语义、影响、字段统计、
+   * 特征、对比、图表这些动作的结果都是「对某一份文件」的读数：不清就会挂在新文件名下，
+   * 读起来像是新文件的结果（其余页面已按同一口径修过）。
+   */
+  const handleFileChange = (next: string) => {
+    if (next === selectedFile) return
+    setSelectedFile(next)
+    setAnalysis(null)
+    setCleaning(null)
+    setBenchmark(null)
+    setProfile(null)
+    setEvaluation(null)
+    setSearchResult(null)
+    setSemanticResult(null)
+    setImpact(null)
+    setStats(null)
+    setStatFieldUniverse([])
+    setFeatures(null)
+    setComparison(null)
+    setCharts(null)
+    setLoadError('')
+  }
+
   // effect 放在被调用函数的声明之后（理由同 DataManagement.tsx）
   useEffect(() => {
     loadFiles()
@@ -615,7 +641,7 @@ export default function Analysis() {
           style={{ width: 300 }}
           loading={filesLoading}
           value={selectedFile}
-          onChange={setSelectedFile}
+          onChange={handleFileChange}
           placeholder="选择要分析的文件"
         >
           {files.map((file) => (
