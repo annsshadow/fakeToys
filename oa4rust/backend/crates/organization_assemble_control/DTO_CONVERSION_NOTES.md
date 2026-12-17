@@ -80,3 +80,30 @@ JSON 键名、键序、值与旧手写完全一致，形状不变。
 ## 指标
 
 本轮只替换 JSON 构造方式，不改变响应 JSON 形状、键名、键序或字段清单统计口径。字段清单 `--check` 前后应保持一致（无新增序列化键、无 SELECT 列变化）。
+
+---
+
+# 组行族收敛（t141）
+
+## 选择理由
+
+`x_org_group` 的 18 个端点里有 12 个用完全相同的手写 `Map::from_iter` 映射六键 `{id, name, unitId, type, creator, createTime}`；SELECT 恰好取 `id, name, unit_id, type, creator, create_time::text` 六列，投影已是最小集（无冗余列可收窄）。身份族（t89）、人员卡族（t135）之后，这是本 crate 最后一个高复用（12 处）、形状稳定、NULL 语义一致的裸 SQL 行映射族，故统一到 `GroupRow::from_row`。
+
+## 已转换（1 DTO / 12 处）
+
+新建 `src/dto/group_row.rs` 定义 `GroupRow`（`#[serde(rename_all = "camelCase")]`，`type` 因 Rust 关键字字段名用 `group_type`、`#[serde(rename = "type")]` 保留 serde 键），`dto/mod.rs` 注册模块。12 处 `Value::Object(Map::from_iter)` 统一替换为 `serde_json::to_value(GroupRow::from_row(...))`。
+
+两处 `query_opt` 取出的 owned `Row`（group_flag 类）写作 `from_row(&row)`，其余十处迭代器里的 `&Row` 直接传 `row`。NULL 语义严格复刻 legacy（不做归一）：`id`/`name` 裸 `row.get`（NULL → panic，与旧代码一致），其余四列 `Option<String> + unwrap_or_default`（NULL → `""`）。
+
+## 保留手写（6 处，逐类理由）
+
+- 5 处（`group_list_flag_sub_nested`、`group_list_flag_sup_nested`、`group_list_role_roleFlag`、`group_list_person_personFlag_sup_nested`、`group_list_person_personFlag_sup_direct`）全 OPT：`id`/`name` 也用 `Option + unwrap_or_default`（NULL → `""`），与本 DTO 的裸 get 语义不同，硬转会改变行为。
+- 1 处 `group_flag_mockdeletetoget` 的 `unit_id`/`type`/`creator` 用裸 `get`（NULL → panic），与本 DTO 的 NULL → `""` 相反，保留手写。
+
+## 契约测试
+
+`dto_contract_group_row_*` 四项：serde 键 == 主 SELECT 别名（12 函数）、`from_row` 列 == DTO 字段、NULL 语义逐字段（含默认值 `""`）、边界守卫（12 处标准函数已转换，6 个异常函数必须仍含 `Map::from_iter` 且不含 `GroupRow`）。
+
+## 指标
+
+响应 JSON 形状、键名、键序不变；字段清单 `--check` 零漂移（handlers 557 / selects 541 / serialized 81 / unbacked 103 / unused 273 / unparsed 7）。

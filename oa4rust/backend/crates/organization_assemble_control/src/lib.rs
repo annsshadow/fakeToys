@@ -1,6 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::dto::group_row::GroupRow;
 use crate::dto::identity::IdentityRow;
 use crate::dto::person_card_row::PersonCardRow;
 use crate::dto::role::RoleRow;
@@ -620,31 +621,7 @@ pub async fn group_list_like_mockputtopost(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -667,31 +644,7 @@ pub async fn group_list_like_pinyin(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -714,31 +667,7 @@ pub async fn group_list_like_pinyin_mockputtopost(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -762,31 +691,7 @@ pub async fn group_list_pinyininitial(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -809,31 +714,7 @@ pub async fn group_list_pinyininitial_mockputtopost(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -861,31 +742,7 @@ pub async fn group_list_flag_sub_direct(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -977,31 +834,7 @@ pub async fn group_list_flag_sup_direct(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -1095,29 +928,8 @@ pub async fn group_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(GroupRow::from_row(&row)).expect("GroupRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("group not found"))),
@@ -1285,29 +1097,8 @@ pub async fn group_flag_mockputtopost(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(GroupRow::from_row(&row)).expect("GroupRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("group not found"))),
@@ -4158,31 +3949,7 @@ pub async fn group_list_flag_prev_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -4222,31 +3989,7 @@ pub async fn group_list_flag_next_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -4441,31 +4184,7 @@ pub async fn group_list_like(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "type".to_string(),
-                    Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(GroupRow::from_row(row)).expect("GroupRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
