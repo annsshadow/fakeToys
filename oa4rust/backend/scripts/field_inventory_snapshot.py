@@ -1375,8 +1375,49 @@ def _scan_json_macro(tokens: list[Token], idx: int, inv: HandlerInventory,
     return inner_end
 
 
+_MAP_CONSTRUCTORS = ("new", "from_iter")
+
+
+def _json_map_receivers(tokens: list[Token]) -> set[str]:
+    """收集当前 scope 里用 ``[serde_json::]Map::new/from_iter`` 初始化的变量名。
+
+    原实现只按硬编码变量名（m/map/item/...）猜哪些 insert 是序列化键，
+    于是 ``let mut fields = serde_json::Map::new(); fields.insert(name, ..)``
+    这类动态键被静默丢弃：键漂移后门禁仍是绿的。这里按*声明*识别 JSON Map，
+    不把 ``HashMap``/``HashSet`` 收进来，保留原「避免 HashSet::insert 噪声」的意图。
+    """
+    names: set[str] = set()
+    for i, t in enumerate(tokens):
+        if t.kind != "ident" or t.value != "let":
+            continue
+        j = i + 1
+        if j < len(tokens) and tokens[j].kind == "ident" and tokens[j].value == "mut":
+            j += 1
+        if j >= len(tokens) or tokens[j].kind != "ident":
+            continue
+        name = tokens[j].value
+        k = j + 1
+        while k < len(tokens) and tokens[k].value not in ("=", ";", "{", "}"):
+            k += 1
+        if k >= len(tokens) or tokens[k].value != "=":
+            continue
+        end = k + 1
+        while end < len(tokens) and tokens[end].value != ";":
+            end += 1
+        for m in range(k + 1, end - 2):
+            if tokens[m].kind != "ident" or tokens[m].value != "Map":
+                continue
+            if tokens[m + 1].value != ":" or tokens[m + 2].value != ":":
+                continue
+            if m + 3 < end and tokens[m + 3].kind == "ident" \
+                    and tokens[m + 3].value in _MAP_CONSTRUCTORS:
+                names.add(name)
+                break
+    return names
+
+
 def _scan_inserts(tokens: list[Token], idx: int, inv: HandlerInventory,
-                  problems: set[str]) -> None:
+                  problems: set[str], map_receivers: set[str]) -> None:
     if idx + 1 >= len(tokens) or tokens[idx + 1].value != "(":
         return
     close = _match_group(tokens, idx + 1)
@@ -1385,9 +1426,11 @@ def _scan_inserts(tokens: list[Token], idx: int, inv: HandlerInventory,
         return
     key = _literal_key(args[0])
     if key is None:
-        # 只对“看起来是 map 的接收者”报 unparsed，避免 HashSet::insert 噪声
+        # 只报“看起来是 map 的接收者”：历史白名单 + 当前 scope 内声明为
+        # [serde_json::]Map 的变量。HashSet/HashMap::insert 不收，避免噪声。
         receiver = tokens[idx - 2].value if idx >= 2 and tokens[idx - 1].value == "." else ""
-        if receiver in ("m", "map", "item", "path_items", "obj", "out", "wo", "result"):
+        if receiver in ("m", "map", "item", "path_items", "obj", "out", "wo", "result") \
+                or receiver in map_receivers:
             problems.add("map.insert 的序列化键不是字面量")
         return
     inv.serialized_keys.add(key)
@@ -1540,6 +1583,7 @@ def inventory_scope(scope: Scope,
     inv = HandlerInventory()
     problems: set[str] = set()
     tokens = scope.body
+    map_receivers = _json_map_receivers(tokens)
     for idx, t in enumerate(tokens):
         if t.kind == "str":
             text = t.value.strip()
@@ -1598,7 +1642,7 @@ def inventory_scope(scope: Scope,
                     and tokens[idx + 1].value == "!":
                 _scan_json_macro(tokens, idx, inv, problems)
             if t.kind == "ident" and t.value == "insert":
-                _scan_inserts(tokens, idx, inv, problems)
+                _scan_inserts(tokens, idx, inv, problems, map_receivers)
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
     if serialized_structs and (inv.select_count or inv.returning_count):
@@ -1963,6 +2007,15 @@ pub async fn __self_test_unparsable_handler() {
     let _sql = format!("SELECT {col} FROM x_task");
 }
 """
+# 接收者变量名刻意不在历史白名单里：只有按「let ... = Map::new()」声明识别
+# 才会记 unparsed。若识别缺失，注入后 --check 仍为绿，本步 FAIL。
+_APPENDED_DYNAMIC_MAP = """
+pub async fn __self_test_dynamic_map_handler() {
+    let mut __self_test_dyn_map = serde_json::Map::new();
+    let __self_test_dyn_key = "xid";
+    __self_test_dyn_map.insert(__self_test_dyn_key, serde_json::Value::Null);
+}
+"""
 
 
 def _inject_select_column(source: str) -> tuple[str, int]:
@@ -2256,6 +2309,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，unparsed 清单已包含注入的 handler")
 
+        print("[self-test] 4b 注入：非白名单变量名的 JSON Map + 动态 insert 键：必须进 unparsed")
+        r = checked("dynamic_map_key", source, snapshot, crate, tmpdir, source_label,
+                    lambda text: (text + _APPENDED_DYNAMIC_MAP, 0))
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：动态序列化键被静默丢弃（--check 仍为绿）")
+                return 1
+            if not any(p.startswith("unparsed 新增: __self_test_dynamic_map_handler:")
+                       and "map.insert 的序列化键不是字面量" in p for p in problems):
+                print("[self-test] FAIL：动态 Map insert 没有以 unparsed 形式进清单")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，动态键已计入 unparsed")
+
         print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         r = checked("dto_serde", source, snapshot, crate, tmpdir, source_label,
                     _inject_dto_rename, injector_wants_path=True)
@@ -2486,6 +2555,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print("[self-test] SKIP：删除 summary key —— 快照无可删的指标 key")
 
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
+          "非白名单 Map 动态 insert 键 / "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
           "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）均让门禁变红；"
           "summary 键集对称比对（删整个 key 也必须红）；"

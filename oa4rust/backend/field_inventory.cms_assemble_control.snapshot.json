@@ -5242,7 +5242,7 @@
     "selects": 156,
     "serialized_keys": 131,
     "unbacked_keys": 240,
-    "unparsed": 23,
+    "unparsed": 26,
     "unused_columns": 183
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -5268,12 +5268,24 @@
       "scope": "document_u2_commend"
     },
     {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "document_u2_document_data"
+    },
+    {
       "reason": "Map::from_iter 里的序列化键不是字面量",
       "scope": "document_u2_status_response"
     },
     {
       "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
       "scope": "fileinfo_update_id_content"
+    },
+    {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "form_row_to_json"
+    },
+    {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "form_submit"
     },
     {
       "reason": "无法解析的 SELECT：无法从投影项推导列名：'1'",
