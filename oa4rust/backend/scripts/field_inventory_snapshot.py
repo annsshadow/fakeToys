@@ -739,6 +739,14 @@ def _literal_key(tokens: list[Token]) -> str | None:
     values = [t for t in tokens if t.kind != "punct" or t.value not in (" ",)]
     if not values:
         return None
+    # String::from("k") 的首 token 是 ident String、不是 str：必须排在下面
+    # 「首 token 必须是 str」的提前守卫之前，否则该分支永远不可达（死代码）。
+    # t155：原实现把这段放在守卫之后，docstring 声明支持但实际恒返回 None，
+    # 一旦真实 handler 用这种键，就会被误判成「非字面量」进 unparsed。
+    if len(values) >= 6 and values[0].value == "String" and values[1].value == ":" \
+            and values[2].value == ":" and values[3].value == "from" \
+            and values[4].value == "(" and values[5].kind == "str":
+        return values[5].value
     if values[0].kind != "str":
         return None
     if len(values) == 1:
@@ -751,10 +759,6 @@ def _literal_key(tokens: list[Token]) -> str | None:
             and values[2].value in ("to_string", "to_owned", "into") \
             and values[3].value == "(" and values[4].value == ")":
         return values[0].value
-    if len(values) >= 6 and values[0].value == "String" and values[1].value == ":" \
-            and values[2].value == ":" and values[3].value == "from" \
-            and values[4].value == "(" and values[5].kind == "str":
-        return values[5].value
     return None
 
 
@@ -2401,6 +2405,29 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print("[self-test] FAIL：动态投影不再 fail-loud（字面量识别误伤）")
             return 1
         print("[self-test]   边界 OK：常量忽略、真列保留、动态投影仍 fail-loud")
+
+        # t155：_literal_key 的 String::from("k") 分支曾被「首 token 必须是 str」
+        # 的提前守卫挡成死代码，docstring 声明支持却恒返回 None。这里直接对该
+        # 函数的 4 种字面量键形态做单元断言：分支若再退化，此步必 FAIL；同时
+        # 断言动态键仍返回 None（才会进 unparsed），防止放宽守卫误把动态键洗白。
+        print("[self-test] 4d 单元边界：_literal_key 的 4 种字面量键形态必须全识别")
+        for expr, want in (
+            ('"k"', "k"),
+            ('"k".to_string()', "k"),
+            ('"k".into()', "k"),
+            ('String::from("k")', "k"),
+        ):
+            got = _literal_key(tokenize(expr))
+            if got != want:
+                print(f"[self-test] FAIL：_literal_key({expr}) = {got!r}，期望 {want!r}"
+                      "（docstring 声明的形态未被识别）")
+                return 1
+        for expr in ('String::from(key)', 'name.to_string()', 'format!("k{}", n)'):
+            got = _literal_key(tokenize(expr))
+            if got is not None:
+                print(f"[self-test] FAIL：动态键 {expr} 被误识别成字面量 {got!r}")
+                return 1
+        print("[self-test]   边界 OK：4 种字面量键全识别，动态键仍 fail-loud")
 
         print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         r = checked("dto_serde", source, snapshot, crate, tmpdir, source_label,
