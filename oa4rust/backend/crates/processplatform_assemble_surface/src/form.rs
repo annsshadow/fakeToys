@@ -76,8 +76,13 @@ pub async fn form_v2_lookup_workorworkcompleted_workOrWorkCompleted(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         if let Some(definition_row) = definition_row {
-            let raw: String = definition_row.get("definition");
-            let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+            // process_definition 是可空 TEXT（020_create_processplatform_tables.sql:126），
+            // `::text` 不改变 NULL：非 Option 解码遇 NULL 会 panic。
+            // NULL 与「没有可用定义」同义，按 Value::Null 继续走回退路径。
+            let raw: Option<String> = definition_row.get("definition");
+            let parsed: Value = raw
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or(Value::Null);
             let form_flag = parsed
                 .get("begin")
                 .and_then(|begin| begin.get("form"))

@@ -2,9 +2,5 @@
   "schema": 1,
   "tool": "scripts/row_type_audit.py",
   "source": "crates",
-  "findings": [
-    "A|crates/cms_assemble_control/src/lib.rs|max_category_count|x_cms_assemble_control_config|BIGINT|i64",
-    "A|crates/cms_control/src/lib.rs|max_category_count|x_cms_control_config|BIGINT|i64",
-    "A|crates/processplatform_assemble_surface/src/form.rs|definition|x_process_definition|TEXT|String"
-  ]
+  "findings": []
 }

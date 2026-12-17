@@ -35,8 +35,11 @@ pub async fn get_control_config(
         ),
         (
             "maxCategoryCount".to_string(),
+            // max_category_count 可空 BIGINT：非 Option 解码遇 NULL 会 panic。
+            // NULL 与缺行同义（未配置），按 100 兜底，与 cms_assemble_control 一致。
             Value::Number(serde_json::Number::from(
-                row.get::<_, i64>("max_category_count"),
+                row.get::<_, Option<i64>>("max_category_count")
+                    .unwrap_or(100),
             )),
         ),
         (
