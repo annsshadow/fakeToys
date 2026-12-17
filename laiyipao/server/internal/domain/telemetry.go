@@ -6,6 +6,7 @@ package domain
 import (
 	"sort"
 	"time"
+	"unicode/utf8"
 )
 
 // telemetryLocation 是 C13 埋点的业务日界时区，固定 +08:00。
@@ -71,7 +72,8 @@ var telemetryDeniedFragments = []string{
 	"imei", "latitude", "longitude", "location", "nickname", "replay_hash",
 }
 
-// SanitizeTelemetryProps 按事件白名单裁剪属性：只保留字符串标量、去掉禁用词键、截断到 64 字符。
+// SanitizeTelemetryProps 按事件白名单裁剪属性：只保留字符串标量、去掉禁用词键、
+// 截到 64 **字节**（不切断 UTF-8 码点，见下）。
 // 服务端绝不信任客户端的键集合——这是隐私防线的第二道闸。
 func SanitizeTelemetryProps(event string, input map[string]string) map[string]string {
 	out := make(map[string]string, len(input))
@@ -87,7 +89,20 @@ func SanitizeTelemetryProps(event string, input map[string]string) map[string]st
 			}
 		}
 		if len(v) > 64 {
-			v = v[:64]
+			// 64 是**字节**预算（存储/传输口径），但截断必须落在码点边界上。
+			//
+			// 直接 `v[:64]` 会把一个多字节字符切成两半：长度为 64 的字符串
+			// 从此不再是合法 UTF-8。后果不是「少一个字」而是**值被改写**：
+			// json.Marshal 写 client_events.props 时把坏字节换成 U+FFFD，
+			// page/level_id 这些维度键还会被聚合进 client_events_daily；
+			// 若走 text 列则 PG 直接 22021 拒收整条上报。
+			//
+			// 回退到最近的码点起点：结果仍是原值的前缀、≤64 字节、合法 UTF-8。
+			cut := 64
+			for cut > 0 && !utf8.RuneStart(v[cut]) {
+				cut--
+			}
+			v = v[:cut]
 		}
 		out[k] = v
 	next:

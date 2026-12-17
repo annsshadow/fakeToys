@@ -4,8 +4,10 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 // TestTelemetryAllowlist 锁定 C13 的 10 事件契约与隐私白名单。
@@ -60,5 +62,48 @@ func TestTelemetryDayIsShanghaiNotProcessTZ(t *testing.T) {
 	// UTC 视角下这是 12-13 16:30——若用了 UTC 日界会错一天。
 	if ts.UTC().Day() != 13 {
 		t.Fatalf("测试前置：UTC 应为 13 日，实际 %v", ts.UTC())
+	}
+}
+
+// TestSanitizeTelemetryPropsTruncatesOnRuneBoundary 钉住「长度上限不得切断
+// UTF-8 码点」。
+//
+// # 为什么这是缺陷而不是口味
+//
+// 上限按字节判（64），而截断直接 `v[:64]`：一个中文字 3 字节，21 个字加
+// 1 个残字节就是 64，最后一字节落在第 22 个字的**中间**。得到的字符串
+// 不是合法 UTF-8：
+//
+//   - 它随后被 json.Marshal 写进 client_events.props（JSONB）时，
+//     encoding/json 会把坏字节换成 U+FFFD —— 客户端发的值与库里存的值
+//     悄悄不是同一个；page/level_id 还是 client_events_daily 的**维度键**，
+//     两个不同的原值可能塌成同一个坏键；
+//   - 任何把它当 text 直接落库的路径（VARCHAR/TEXT 列）会被 PG 以
+//     22021 invalid byte sequence 拒绝，整条埋点上报失败。
+//
+// 判据用 utf8.ValidString 而不是「长度等于 64」：长度对坏串同样成立，
+// 那正是旧实现能一直绿着的原因。
+func TestSanitizeTelemetryPropsTruncatesOnRuneBoundary(t *testing.T) {
+	cases := []struct {
+		name string
+		v    string
+	}{
+		{"3字节汉字", strings.Repeat("战", 30)},          // 90 字节，第 64 字节在字中
+		{"4字节emoji", "a" + strings.Repeat("🎮", 20)}, // 1+80 字节，64 落在 emoji 中
+		{"混合宽度", strings.Repeat("ab战", 30)},         // 2+1+3 交替
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := SanitizeTelemetryProps("page_view", map[string]string{"page": c.v})["page"]
+			if !utf8.ValidString(got) {
+				t.Fatalf("截断后的值不是合法 UTF-8（%d 字节）：%q", len(got), got)
+			}
+			if len(got) > 64 {
+				t.Fatalf("截断后 %d 字节，超过上限 64", len(got))
+			}
+			if !strings.HasPrefix(c.v, got) {
+				t.Fatalf("截断必须是原值的前缀：%q 不是 %q 的前缀", got, c.v)
+			}
+		})
 	}
 }
