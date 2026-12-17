@@ -125,6 +125,9 @@ function openEdit(row: AdminSkillView) {
 }
 
 async function submitEdit() {
+  // t261：写操作必须在函数级 fail-closed（与 t53/t246/t250 同口径）——
+  // 模板 v-if 只是隐藏按钮，不能作为唯一守卫。
+  if (isReadonly.value) return
   if (editSaving.value || !editRow.value) return
   const f = editForm.value
   if (!f.name.trim()) {
@@ -145,6 +148,7 @@ async function submitEdit() {
 }
 
 async function onEditDescr(row: AdminSkillView) {
+  if (isReadonly.value) return
   try {
     const { value } = await ElMessageBox.prompt('修改技能描述', '编辑技能', {
       inputValue: row.descr,

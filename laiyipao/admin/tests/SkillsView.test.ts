@@ -10,9 +10,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { ElSelect } from 'element-plus'
 import ElementPlus from 'element-plus'
-import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
+import { computed, defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSkillView } from '@/api'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchSkills = vi.hoisted(() => vi.fn())
 const updateSkill = vi.hoisted(() => vi.fn())
@@ -481,6 +482,42 @@ describe('SkillsView 加载失败不得伪装成空态（t242）', () => {
     await retry!.trigger('click')
     await flushPromises()
     expect(fetchSkills).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})
+
+describe('SkillsView 只读账号的函数级写守卫（t261）', () => {
+  it('模板隐藏之外：直接调用编辑保存/描述保存都不发请求', async () => {
+    fetchSkills.mockResolvedValue({ items: [], recipes: [] })
+    updateSkill.mockResolvedValue({ skill: skillFixture() })
+    box.prompt.mockResolvedValueOnce({ value: '抽屉里改的描述' })
+    const wrapper = mount(SkillsView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as unknown as {
+      editRow: AdminSkillView | null
+      editForm: { name: string; descr: string }
+      submitEdit: () => Promise<void>
+      onEditDescr: (r: AdminSkillView) => Promise<void>
+    }
+    vm.editRow = skillFixture()
+    vm.editForm = { name: '新技能名', descr: '新技能描述' }
+
+    await vm.submitEdit()
+    await vm.onEditDescr(skillFixture())
+    await flushPromises()
+
+    expect(updateSkill, '只读账号不得改技能').not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })
