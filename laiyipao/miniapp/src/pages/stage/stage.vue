@@ -32,7 +32,7 @@
             </view>
           </view>
         </view>
-        <view class="stage-hero-cta" @click="enter(activeLevelId)">继续挑战 · 第 {{ activeLevelId }} 关 →</view>
+        <view class="stage-hero-cta" role="button" tabindex="0" @click="enter(activeLevelId)" @keydown.enter="enter(activeLevelId)">继续挑战 · 第 {{ activeLevelId }} 关 →</view>
       </view>
 
       <!-- R5：作战推进眉题 + 当前存档指标 + 规则引擎推进建议 -->
@@ -383,7 +383,7 @@
           <text class="r21-ai-title">AI · 卡点教练</text>
           <text class="r21-ai-conclusion">{{ coachConclusion }}</text>
           <text class="r21-ai-basis">依据：近 30 天 battle_records 的 level_id/result/wave_reached 聚合；连续失利沿用 StuckThreshold=2</text>
-          <text class="r21-coach-cta" @click="goCoachLevel">去补强 →</text>
+          <text class="r21-coach-cta" role="button" tabindex="0" @click="goCoachLevel" @keydown.enter="goCoachLevel">去补强 →</text>
         </view>
         <text class="r21-honesty-note">本卡为辅助诊断，不参与结算、score、星级、loot；权威结果以 replay_hash 为准。</text>
       </view>

@@ -55,7 +55,7 @@
           <text class="r19-ai-title">AI · 我的反应伤害洞察</text>
           <text class="r19-ai-conclusion">{{ rdiAiConclusion }}</text>
           <text class="r19-ai-basis">依据：近 30 天 reaction_timeline.events 的 damage 聚合；触发次数以 reactions_used 为准</text>
-          <text class="r19-ai-cta" @click="rdiGoAuthority">查看权威结算 →</text>
+          <text class="r19-ai-cta" role="button" tabindex="0" @click="rdiGoAuthority" @keydown.enter="rdiGoAuthority">查看权威结算 →</text>
         </view>
         <view class="r19-rdi-honesty">辅助分析非权威结算依据，权威请看 replay_hash</view>
       </view>

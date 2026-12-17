@@ -24,12 +24,17 @@ import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 const fetchDefenses = vi.hoisted(() => vi.fn())
 const fetchAdminDefenseChallenges = vi.hoisted(() => vi.fn())
 const deleteDefense = vi.hoisted(() => vi.fn())
+const box = vi.hoisted(() => ({ confirm: vi.fn(), alert: vi.fn(), prompt: vi.fn() }))
 
 vi.mock('@/api', () => ({
   fetchDefenses,
   fetchAdminDefenseChallenges,
   deleteDefense,
 }))
+vi.mock('element-plus', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('element-plus')>()
+  return { ...mod, ElMessageBox: box }
+})
 
 import DefensesView from '@/views/DefensesView.vue'
 
@@ -452,6 +457,61 @@ describe('DefensesView 只读账号写守卫（t32）', () => {
     await vm.onDeleteDefense(defenseFixture())
     await flushPromises()
     expect(deleteDefense).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
+describe('DefensesView 末页删除最后一条后的分页回落', () => {
+  it('在第 2 页删除该页唯一防线后：应回到第 1 页重拉，而不是停在没有分页入口的空页', async () => {
+    const firstPageRow = defenseFixture({ id: 1, name: '第一页防线' })
+    const lastPageRow = defenseFixture({ id: 51, name: '末页唯一防线' })
+    const wrapper = await mountDefenses([firstPageRow], 51)
+
+    // 模拟服务端：第 2 页只有一条；删除后总数 51 → 50
+    let serverTotal = 51
+    fetchDefenses.mockImplementation(async (_limit: number, offset: number) => {
+      if (offset === 50) {
+        return { items: serverTotal > 50 ? [lastPageRow] : [], total: serverTotal }
+      }
+      return { items: [firstPageRow], total: serverTotal }
+    })
+    deleteDefense.mockImplementation(async () => {
+      serverTotal = 50
+    })
+    box.confirm.mockResolvedValueOnce(undefined)
+
+    const next = wrapper.find('.el-pagination .btn-next')
+    expect(next.exists(), '总数 51 / 每页 50 时应显示可翻到第 2 页的分页器').toBe(true)
+    await next.trigger('click')
+    await flushPromises()
+    expect(fetchDefenses).toHaveBeenNthCalledWith(2, 50, 50, {
+      keyword: undefined,
+      owner_id: undefined,
+      shielded: undefined,
+    })
+    expect(wrapper.text()).toContain('末页唯一防线')
+
+    const deleteBtn = wrapper.findAll('button').find((b) => b.text() === '删除')
+    expect(deleteBtn, '第 2 页应渲染该防线的删除入口').toBeTruthy()
+    await deleteBtn!.trigger('click')
+    await flushPromises()
+
+    expect(box.confirm).toHaveBeenCalledTimes(1)
+    expect(deleteDefense).toHaveBeenCalledWith(51)
+    expect(fetchDefenses).toHaveBeenCalledTimes(3)
+    expect(
+      fetchDefenses.mock.calls.at(-1)?.slice(1, 2),
+      '删除末页最后一条后应改拉第 1 页（offset=0），不得继续请求已不存在的第 2 页',
+    ).toEqual([0])
+    expect(fetchDefenses).toHaveBeenLastCalledWith(50, 0, {
+      keyword: undefined,
+      owner_id: undefined,
+      shielded: undefined,
+    })
+    expect(wrapper.text(), '回到第 1 页后应展示仍有数据的防线列表').toContain('第一页防线')
+    expect(wrapper.text(), '不应停在无数据空态').not.toContain('当前筛选条件下没有防线')
+    const vm = wrapper.vm as unknown as { page: number }
+    expect(vm.page).toBe(1)
     wrapper.unmount()
   })
 })

@@ -247,6 +247,8 @@ async function onDeleteDefense(r: AdminDefenseView) {
   try {
     await deleteDefense(r.id)
     ElMessage.success('防线已删除')
+    // 删除的是当前页最后一条且不在第一页：先回退一页，避免重拉后停在已不存在的空页
+    if (rows.value.length === 1 && page.value > 1) page.value -= 1
     await load()
   } catch (e) {
     ElMessage.error(`删除失败：${(e as Error).message}`)

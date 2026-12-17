@@ -30,7 +30,7 @@
           <text class="r23-ai-badge">AI · 构筑反应诊断</text>
           <text class="r23-ai-conclusion">{{ r23Coverage.aiConclusion }}</text>
           <text class="r23-ai-basis">依据：构筑槽元素 × REACTION_PAIRS(源自引擎 lookupReaction)派生</text>
-          <text class="r23-ai-cta" @click="r23GoLoadout">去调整出战配置 →</text>
+          <text class="r23-ai-cta" role="button" tabindex="0" @click="r23GoLoadout" @keydown.enter="r23GoLoadout">去调整出战配置 →</text>
           <text class="r23-ai-honesty">辅助诊断非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
         </view>
       </view>
