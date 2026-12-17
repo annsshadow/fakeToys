@@ -530,3 +530,30 @@ class QualityScorer:
             "threshold": self.threshold,
             "weights": self.weights
         }
+
+    @property
+    def semantic_fallback(self) -> bool:
+        """语义相似度维度当前是否退化为 n-gram 近似
+
+        结论只对**已加载**的槽位成立：`_model is None`（还没跑过
+        `_load_models`）时按「未退化」返回，不猜。
+        """
+        return self._model == "fallback"
+
+    @property
+    def relevance_fallback(self) -> bool:
+        """回答相关性维度当前是否退化为 n-gram 近似（未加载时同上，不猜）"""
+        return self._cross_encoder == "fallback"
+
+    def degradation(self) -> Dict[str, bool]:
+        """各评分维度是否退化为 n-gram 近似
+
+        Returns:
+            `{维度名: 是否退化}`。维度名与 `generate_report` 的指标键
+            （`semantic_similarity` / `relevance`）一致，报告可直接引用，
+            不必再维护第二套名字。
+        """
+        return {
+            "semantic_similarity": self.semantic_fallback,
+            "relevance": self.relevance_fallback,
+        }

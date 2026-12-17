@@ -275,6 +275,9 @@ class AugmentorPipeline:
     def _filter_by_score(self, item: Dict, variants: List[Dict]) -> List[Dict]:
         """逐条打分，只留 `passed` 的变体（同步/异步两支共用）。
 
+        返回值是 `_QualityFilteredVariants`：列表之外还带 `filtered_count`
+        （被质量闸挡下的条数），供报告统计用；调用方按普通列表用即可。
+
         ⚠️ 这里刻意**逐条** `score` 而不是走 `filter_by_quality`：后者会拿
         `existing_generated` 当参照集，而并行档下多个工作线程共用同一个
         scorer 时那会变成锁竞争 —— 流水线的并行路径一直用「不使用已有生成
@@ -293,7 +296,9 @@ class AugmentorPipeline:
                     "input": "",
                     "output": v.get("output", "")
                 })
-        return filtered
+        return _QualityFilteredVariants(
+            filtered, filtered_count=len(variants) - len(filtered)
+        )
 
     def _process_single_item(self, 
                             idx: int, 
@@ -435,15 +440,19 @@ class AugmentorPipeline:
                         ckpt,
                         processed: int,
                         total: int):
-        """把一笔结果并入累计。返回 `(existing_generated, processed)`。
+        """把一笔结果并入累计。返回 `(existing_generated, processed, filtered_count)`。
 
         ⚠️ 必须返回 `existing_generated`：滑动窗口那一步是**重新绑定**（切片），
         不是原地改。不返回就会让窗口失效 —— 症状是内存随批数无界增长，而
         任何功能测试都不会红。
 
+        `filtered_count` 是这一笔被质量闸挡下的条数（T199）：由
+        `_filter_by_score` 挂在返回列表上，这里只负责把它带到调用方的本批累计里。
+
         抽出来是因为同步（线程池 + 信箱）与异步（gather）两支都要做这件事，
         而这里恰恰是最容易分叉的地方（断点推进的成功/失败两支必须对称）。
         """
+        filtered_count = getattr(variants, "filtered_count", 0) if success else 0
         if success:
             all_results.extend(variants)
             existing_generated.extend([v.get("instruction", "") for v in variants])
@@ -460,7 +469,47 @@ class AugmentorPipeline:
         else:
             if use_checkpoint:
                 self.checkpoint_manager.update_progress(idx, False, checkpoint=ckpt)
-        return existing_generated, processed
+        return existing_generated, processed, filtered_count
+
+    def _quality_report_fields(self, use_quality_check: bool,
+                               filtered_count: int) -> Dict:
+        """质量闸的可观测出口（T199）。
+
+        `quality_check` 只说「开没开」，不说「开着的时候丢了多少、这次的分数
+        是不是 n-gram 近似」：两维同时 fallback 时它仍是 `true`，用户看到的只是
+        「成功但产物变少」。这几个键把那一面补出来，且**不改**既有的
+        `quality_check` 语义（新增键，不改旧键）。
+
+        退化结论读的是 scorer 当前**已加载**的槽位（见
+        `QualityScorer.degradation`）；质量检查关掉时不做任何推断，
+        直接报 `disabled` / 零。
+
+        Args:
+            use_quality_check: 本次运行是否开启了质量检查
+            filtered_count: 本运行被质量闸挡下的变体条数
+
+        Returns:
+            四个新增报告键
+        """
+        degradation = self.quality_scorer.degradation() if use_quality_check else {}
+        degraded_dimensions = sorted(
+            name for name, degraded in degradation.items() if degraded
+        )
+        if not use_quality_check:
+            mode = "disabled"
+        elif all(degradation.values()):
+            # 两维都退化 ⇒ 总分完全由 n-gram 近似构成，必须点名
+            mode = "ngram_approximation"
+        elif degraded_dimensions:
+            mode = "partial_ngram"
+        else:
+            mode = "model"
+        return {
+            "quality_filtered_count": filtered_count,
+            "quality_degraded": bool(degraded_dimensions),
+            "quality_degraded_dimensions": degraded_dimensions,
+            "quality_scoring_mode": mode,
+        }
 
     def augment_dataset(self,
                        input_file: str,
@@ -557,6 +606,8 @@ class AugmentorPipeline:
         all_results = []
         existing_generated = []
         max_existing_window = 500  # 滑动窗口大小，限制内存使用
+        # T199：本运行被质量闸挡下的条数（只在本方法的局部累计，不落共享实例态）
+        quality_filtered = 0
         
         # 续传时载入上一轮已生成的输出，否则会把已完成的结果覆盖为空
         if use_checkpoint and skipped > 0:
@@ -610,7 +661,7 @@ class AugmentorPipeline:
             ))
             processed = 0
             for idx, success, variants in outcomes:
-                existing_generated, processed = self._absorb_outcome(
+                existing_generated, processed, dropped = self._absorb_outcome(
                     idx, success, variants,
                     all_results=all_results,
                     existing_generated=existing_generated,
@@ -620,6 +671,7 @@ class AugmentorPipeline:
                     processed=processed,
                     total=len(remaining_indices),
                 )
+                quality_filtered += dropped
 
         elif use_parallel and len(remaining_indices) > 1:
             # 优化线程池：根据任务规模动态调整线程数，避免过度并发
@@ -679,7 +731,7 @@ class AugmentorPipeline:
                         })
                         success, variants = False, []
                     
-                    existing_generated, processed = self._absorb_outcome(
+                    existing_generated, processed, dropped = self._absorb_outcome(
                         idx, success, variants,
                         all_results=all_results,
                         existing_generated=existing_generated,
@@ -689,6 +741,7 @@ class AugmentorPipeline:
                         processed=processed,
                         total=len(remaining_indices),
                     )
+                    quality_filtered += dropped
         else:
             # 串行处理
             for idx in remaining_indices:
@@ -702,6 +755,9 @@ class AugmentorPipeline:
                         use_quality_check=use_quality_check,
                         existing_generated=existing_generated
                     )
+                    # T199：串行支路的质量闸在 augment_seed 内（filter_by_quality），
+                    # 被挡下的条数挂在返回列表上。
+                    quality_filtered += getattr(variants, "filtered_count", 0)
                     
                     all_results.extend(variants)
                     existing_generated.extend([v.get("instruction", "") for v in variants])
@@ -781,6 +837,8 @@ class AugmentorPipeline:
             "input_count": len(items),
             "output_count": len(all_results),
             "quality_check": use_quality_check,
+            # T199：质量闸这一面（丢了多少 / 是否退化）就在下面四个键里
+            **self._quality_report_fields(use_quality_check, quality_filtered),
             "dedup": use_dedup,
             "parallel": use_parallel,
             # L216：语义索引的落点与规模；`None` 是「配置没让建」，不是「建了但空」。
@@ -835,7 +893,8 @@ class AugmentorPipeline:
             existing_generated: 已生成的文本列表
         
         Returns:
-            增强后的数据列表
+            增强后的数据列表。质量检查开启时返回的是带 `filtered_count`
+            （被质量闸挡下的条数）的列表子类，形状与普通列表一致。
         """
         variants = self._generate_variants(seed_item)
         
@@ -863,7 +922,10 @@ class AugmentorPipeline:
                     "input": "",
                     "output": item["output"]
                 })
-            return result
+            # T199：条数挂在返回值上，串行支路据此累计（不落共享实例态）
+            return _QualityFilteredVariants(
+                result, filtered_count=len(items_to_score) - len(filtered)
+            )
         
         return variants
     
@@ -1033,11 +1095,14 @@ class AugmentorPipeline:
 
         # `gather` 的返回顺序与提交顺序一致 ⇒ 结果与**它自己的**下标配对，
         # 失败的那一笔记进断点而不是只留一行日志
+        # T199：本运行被质量闸挡下的条数，只在本方法的局部累计
+        quality_filtered = 0
         for idx, ok, variants in outcomes:
             if not ok:
                 if use_checkpoint:
                     self.checkpoint_manager.update_progress(idx, False, checkpoint=ckpt)
                 continue
+            quality_filtered += getattr(variants, "filtered_count", 0)
             all_results.extend(variants)
             if use_checkpoint:
                 self.checkpoint_manager.update_progress(idx, True, checkpoint=ckpt)
@@ -1072,6 +1137,25 @@ class AugmentorPipeline:
             "output_count": len(all_results),
             "async_mode": True,
             "quality_check": use_quality_check,
+            # T199：与同步入口同一组键（退化标记对两条入口必须一致）
+            **self._quality_report_fields(use_quality_check, quality_filtered),
             "dedup": use_dedup,
             "vector_index": vector_index
         }
+
+
+class _QualityFilteredVariants(list):
+    """质量闸的输出：过滤后的变体列表，附带被丢弃的条数。
+
+    为什么把条数挂在返回值上而不是管道实例上：`augment_dataset` /
+    `augment_async` 可被并发调用，实例级计数器会让两次运行互相污染
+    （与 L275 的 `errors` 同一族）。列表子类的形状对既有调用方透明
+    ——`len` / 相等比较 / `json.dumps` 看到的都仍是列表，只有需要条数的
+    读者去读 `filtered_count`。
+    """
+
+    __slots__ = ("filtered_count",)
+
+    def __init__(self, iterable=(), filtered_count: int = 0):
+        super().__init__(iterable)
+        self.filtered_count = filtered_count

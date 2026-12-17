@@ -136,6 +136,12 @@ class TestExistingKeysAreUnchanged:
             # 这一格是「键集只认逐条签字的新增」，不是「永远不许变」——
             # 新增没在这里签过字的键照样红。
             "vector_index",
+            # T199 新增：质量闸的可观测面（被挡下的条数 / 退化标记）。
+            # 与 vector_index 同一规矩：新键要在这里逐条签字，否则照样红。
+            "quality_filtered_count",
+            "quality_degraded",
+            "quality_degraded_dimensions",
+            "quality_scoring_mode",
         }
         assert set(report) == expected, (
             f"报告键集变了：少 {expected - set(report)}、"

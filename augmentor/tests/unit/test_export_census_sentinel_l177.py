@@ -173,8 +173,12 @@ def test_scanned_corpus_scale():
     # list_versions / get_current_version 三处读侧入口重读磁盘索引，同 t181 backup.py
     # 那一族），没新增产品文件。这支新文件零 parametrize，
     # 不改下面按 parametrize 展开的量面）。
-    assert (n_products, n_tests) == (135, 486), \
-        f"语料规模现量 (135, 486)，实得 {(n_products, n_tests)}（T190 读侧快照过期族 +1）"
+    # **T199 质量闸可观测出口**：486 → **487**（新增
+    # `tests/unit/test_quality_observability_t199.py` ⇒ 测试面 +1；产品面 135 一格未动
+    # —— 本轮改的是 augmentor/quality.py 与 augmentor/pipeline.py 的**内容**，
+    # 没新增产品文件。这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    assert (n_products, n_tests) == (135, 487), \
+        f"语料规模现量 (135, 487)，实得 {(n_products, n_tests)}（T199 质量闸可观测出口 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
