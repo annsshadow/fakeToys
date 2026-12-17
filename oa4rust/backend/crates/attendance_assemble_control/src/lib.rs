@@ -21,8 +21,8 @@ mod dto;
 pub mod routes;
 
 use dto::{
-    AttendanceAdminRow, AttendanceDetailRow, ScheduleSettingRow, SettingRow, StatisticDayRow,
-    StatisticMonthRow, StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
+    AttendanceAdminRow, AttendanceDetailRow, ScheduleSettingRow, SelfHolidayRow, SettingRow,
+    StatisticDayRow, StatisticMonthRow, StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -2589,7 +2589,7 @@ pub async fn attendanceselfholiday_list_all(
 
     let rows = client
         .query(
-            "SELECT id, person_id, holiday_date, reason, creator, create_time FROM x_attendance_selfholiday WHERE person_id = $1 ORDER BY holiday_date DESC",
+            "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE person_id = $1 ORDER BY holiday_date DESC",
             &[&actor],
         )
         .await
@@ -2598,30 +2598,8 @@ pub async fn attendanceselfholiday_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "holidayDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("holiday_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "reason".to_string(),
-                    Value::String(row.get::<_, Option<String>>("reason").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(SelfHolidayRow::from_row(row))
+                .expect("SelfHolidayRow 必须可序列化")
         })
         .collect();
 
@@ -2653,7 +2631,7 @@ pub async fn attendanceselfholiday_id(
     let row = client
         .query_opt(
             &format!(
-                "SELECT id, person_id, holiday_date, reason, creator, create_time FROM x_attendance_selfholiday WHERE id = $1 AND {}",
+                "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE id = $1 AND {}",
                 owner_scope(&["person_id"], "$2")
             ),
             &[&id, &actor],
@@ -2663,30 +2641,8 @@ pub async fn attendanceselfholiday_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "holidayDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("holiday_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "reason".to_string(),
-                    Value::String(row.get::<_, Option<String>>("reason").unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(SelfHolidayRow::from_row(&row))
+                .expect("SelfHolidayRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -3161,30 +3117,8 @@ pub async fn selfholidaysimple_docId_docId(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "holidayDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("holiday_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "reason".to_string(),
-                    Value::String(row.get::<_, Option<String>>("reason").unwrap_or_default()),
-                ),
-            ]));
+            let result = serde_json::to_value(SelfHolidayRow::from_row(&row))
+                .expect("SelfHolidayRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("self holiday not found"))),

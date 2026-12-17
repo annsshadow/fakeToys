@@ -1489,10 +1489,17 @@
       "select_columns": [
         "id",
         "kind",
-        "label"
+        "label",
+        "name"
       ],
       "select_count": 1,
-      "select_tables": [],
+      "select_tables": [
+        "x_cms_appinfo",
+        "x_cms_categoryinfo",
+        "x_cms_form",
+        "x_cms_script",
+        "x_cms_view"
+      ],
       "serialized_keys": [
         "count",
         "data",
@@ -1506,7 +1513,9 @@
         "data",
         "keyword"
       ],
-      "unused_columns": []
+      "unused_columns": [
+        "name"
+      ]
     },
     "dict_create": {
       "row_columns": [],
@@ -2183,12 +2192,14 @@
         "hit",
         "id",
         "n",
+        "name",
         "operator",
         "operator_name",
         "opinion"
       ],
       "select_count": 3,
       "select_tables": [
+        "auth_person",
         "x_cms_data_document",
         "x_cms_review_audit"
       ],
@@ -2203,7 +2214,8 @@
       "unbacked_keys": [],
       "unused_columns": [
         "hit",
-        "n"
+        "n",
+        "name"
       ]
     },
     "document_u2_set_top": {
@@ -3354,11 +3366,13 @@
       "select_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
       "select_count": 1,
       "select_tables": [
+        "x_cms_data_document",
         "x_cms_form"
       ],
       "serialized_keys": [],
@@ -3366,6 +3380,7 @@
       "unused_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ]
@@ -4770,6 +4785,7 @@
     "u3_can_manage_scope": {
       "row_columns": [],
       "select_columns": [
+        "manager",
         "owner"
       ],
       "select_count": 2,
@@ -4780,6 +4796,7 @@
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": [
+        "manager",
         "owner"
       ]
     },
@@ -5158,11 +5175,13 @@
         "id"
       ],
       "select_columns": [
+        "doc_id",
         "id"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_cms_data_document"
+        "x_cms_data_document",
+        "x_cms_viewrecord"
       ],
       "serialized_keys": [
         "count",
@@ -5174,7 +5193,9 @@
         "docIds",
         "person"
       ],
-      "unused_columns": []
+      "unused_columns": [
+        "doc_id"
+      ]
     },
     "write_doc_field_path": {
       "row_columns": [],
@@ -5284,7 +5305,7 @@
     "serialized_keys": 131,
     "unbacked_keys": 240,
     "unparsed": 17,
-    "unused_columns": 185
+    "unused_columns": 190
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

@@ -8,7 +8,9 @@
   select_columns  静态 ``SELECT ... FROM`` 投影里的列（支持 ``AS alias``、
                   隐式别名、``expr::type``、``COUNT(*)`` 等；``*`` 原样记录，
                   ``SELECT 1`` / ``'字面量'`` / ``TRUE`` 这类常量不引用列，忽略；
-                  ``FROM (SELECT ...)`` / ``JOIN (SELECT ...)`` 派生表内的投影同样计入）
+                  ``FROM (SELECT ...)`` / ``JOIN (SELECT ...)`` 派生表内的投影同样计入；
+                  投影/条件里的子查询（``IN (SELECT ...)`` / ``EXISTS (...)`` / 标量）
+                  递归计入，内层列不会被记到外层表头上）
   select_tables   FROM/JOIN 引用的表名（format! 动态表名记为 ``{dynamic}``）
   serialized_keys ``Map::from_iter([...])``、``serde_json::json!({...})``、
                   ``map.insert("key", ...)`` 里的序列化键，以及函数签名（``->``
@@ -764,8 +766,80 @@ def _derived_select_bodies(sql: str) -> list[str]:
     return bodies
 
 
+def matching_paren(text: str, open_index: int) -> int | None:
+    """返回与 ``open_index`` 处 '(' 配对的 ')' 下标（跳过单引号字符串）。"""
+    depth = 0
+    i = open_index
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "'":
+            i += 1
+            while i < n:
+                if text[i] == "'":
+                    if i + 1 < n and text[i + 1] == "'":
+                        i += 2
+                        continue
+                    break
+                i += 1
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
+# 括号前的这些词说明它是 CTE 体或 FROM/JOIN 派生表，不是普通子查询：
+# 前者由既有 CTE 口径（不并入外层）处理，后者由 _derived_select_bodies 处理。
+_CTE_OR_DERIVED_PREFIX_RE = re.compile(r"(?is)(?:\bas|\bfrom|\bjoin|\blateral)\s*$")
+
+
+def split_subqueries(sql: str) -> tuple[str, list[str]]:
+    """拆出投影/条件里的括号子查询（``IN (SELECT ...)`` / ``EXISTS (...)`` / 标量）。
+
+    返回 ``(外层 SQL, [内层 SQL])``：内层递归 ``parse_select``（它有自己的表与
+    别名），外层把子查询替换成参数占位 ``$1``，避免内层投影被静默丢弃或记到
+    外层表头上。CTE 体与 FROM/JOIN 派生表原样保留（各自有既有口径）。
+    """
+    out: list[str] = []
+    subqueries: list[str] = []
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            j = i + 1
+            while j < n:
+                if sql[j] == "'":
+                    if j + 1 < n and sql[j + 1] == "'":
+                        j += 2
+                        continue
+                    break
+                j += 1
+            out.append(sql[i:j + 1])
+            i = j + 1
+            continue
+        if ch == "(":
+            close = matching_paren(sql, i)
+            if close is not None and not _CTE_OR_DERIVED_PREFIX_RE.search(
+                    sql[max(0, i - 24):i]):
+                inner = sql[i + 1:close]
+                if re.match(r"\s*(select|with)\b", inner, re.I):
+                    subqueries.append(inner)
+                    out.append("$1")
+                    i = close + 1
+                    continue
+        out.append(ch)
+        i += 1
+    return "".join(out), subqueries
+
+
 def _parse_select_branch(sql: str) -> ParsedSelect:
     """解析一条 SELECT 分支（不含 UNION 拆分）。"""
+    sql, subqueries = split_subqueries(sql)
     select = _find_sql_keyword(sql, "SELECT")
     if select is None:
         raise SqlParseError("找不到顶层 SELECT")
@@ -791,6 +865,11 @@ def _parse_select_branch(sql: str) -> ParsedSelect:
     for body in _derived_select_bodies(sql):
         # 派生体解析失败就跟外层 SELECT 解析失败一样往上抛，由调用方 fail-loud，
         # 不在这里静默吞掉内层列。
+        inner = parse_select(body)
+        columns.extend(inner.columns)
+        tables.extend(inner.tables)
+    for body in subqueries:
+        # 子查询同样是真表真列：投影列与表并入本 handler，绝不静默跳过。
         inner = parse_select(body)
         columns.extend(inner.columns)
         tables.extend(inner.tables)
@@ -2346,6 +2425,35 @@ def _inject_derived_table_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到 FROM (SELECT ...) 派生表")
 
 
+_SUBQUERY_SELECT_ONE_RE = re.compile(r"(?is)\(\s*select\s+1\s+from\b")
+
+
+def _inject_subquery_column(source: str) -> tuple[str, int]:
+    """给非派生表子查询（IN / EXISTS / 标量）的投影加一个别名列。
+
+    不递归子查询的实现看不到它，--check 仍绿。
+    """
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        raw = source[t.start:t.end]
+        content = raw.lstrip()
+        if content.startswith('"'):
+            content = content[1:]
+        head = _SQL_WORD_RE.match(content.lstrip())
+        if not head or head.group(0).upper() not in ("SELECT", "WITH"):
+            continue  # INSERT/UPDATE 的 RETURNING 分支不看子查询，注入也没意义
+        for m in _SUBQUERY_SELECT_ONE_RE.finditer(raw):
+            # 派生表 / CTE 体由既有注入步骤覆盖，这里只打普通子查询。
+            if _CTE_OR_DERIVED_PREFIX_RE.search(raw[max(0, m.start() - 24):m.start()]):
+                continue
+            from_at = m.end() - len("from")
+            injected = raw[:from_at] + "AS __self_test_sub_col " + raw[from_at:]
+            return (source[:t.start] + injected + source[t.end:],
+                    t.line + raw[:from_at].count("\n"))
+    raise ScanError("自检注入失败：找不到可注入的普通子查询")
+
+
 def _inject_returning_column(source: str) -> tuple[str, int]:
     for t in tokenize(source):
         if t.kind != "str":
@@ -2839,6 +2947,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                     print(f"  {p}")
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，分支列已 fail-loud")
+        # t243：IN/EXISTS/标量子查询的投影此前整块不可见（旧实现只在 WHERE 段剥离
+        # 子查询，SELECT/ON/HAVING 里的子查询列既不检查也不记录）。
+        print("[self-test] 9g 注入：子查询投影多一列：--check 必须变红")
+        r = checked("subquery_column", source, snapshot, crate, tmpdir, source_label,
+                    _inject_subquery_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：子查询投影加列后 --check 仍然为绿")
+                return 1
+            if not any("__self_test_sub_col" in p for p in problems):
+                print("[self-test] FAIL：子查询里注入的列没有出现在漂移清单里")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，子查询投影列已计入")
         # 单元边界：顶层 UNION/EXCEPT/INTERSECT 各分支都要计入；CTE 括号内不得误拆。
         union_parsed = parse_select("SELECT a FROM t UNION ALL SELECT b, c FROM u")
         if union_parsed.columns != ["a", "b", "c"] or union_parsed.tables != ["t", "u"]:
@@ -2879,6 +3003,13 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print(f"[self-test] FAIL：派生表内层投影解析错误：{derived_parsed}")
             return 1
         print("[self-test]   边界 OK：嵌套派生表内层投影全计入，CTE 体仍不误拆")
+        # 子查询投影并入本 handler，内层表按内层归属（不被记到外层表头上）。
+        sub_parsed = parse_select("SELECT (SELECT xid FROM x_task) AS m FROM x_work")
+        if sorted(sub_parsed.columns) != ["m", "xid"] \
+                or sorted(sub_parsed.tables) != ["x_task", "x_work"]:
+            print(f"[self-test] FAIL：子查询投影解析错误：{sub_parsed}")
+            return 1
+        print("[self-test]   边界 OK：子查询投影并入，内层表独立归属")
 
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
@@ -3090,7 +3221,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
            "SQL 字面量投影（须保持绿）/ "
            "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
             "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 集合运算分支 fail-loud / "
-            "派生表内层投影列 / "
+            "派生表内层投影列 / 子查询投影列 / "
            "format! 别名投影边界 / 元数据短路 / --write 参数错配 / summary 指标篡改 / "
            "失效豁免）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"

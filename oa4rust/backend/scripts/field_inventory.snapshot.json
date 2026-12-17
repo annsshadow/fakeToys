@@ -5384,6 +5384,7 @@
         "xworkCompleted"
       ],
       "select_columns": [
+        "name",
         "xapplication",
         "xapplicationAlias",
         "xapplicationName",
@@ -5404,6 +5405,7 @@
       ],
       "select_count": 1,
       "select_tables": [
+        "x_process_definition",
         "x_read",
         "x_work"
       ],
@@ -5427,7 +5429,9 @@
         "workCompleted"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "name"
+      ]
     },
     "read_list_my_paging_page_size_size_core": {
       "row_columns": [
@@ -5450,6 +5454,7 @@
         "xworkCompleted"
       ],
       "select_columns": [
+        "name",
         "xapplication",
         "xapplicationAlias",
         "xapplicationName",
@@ -5470,6 +5475,7 @@
       ],
       "select_count": 1,
       "select_tables": [
+        "x_process_definition",
         "x_read",
         "x_work"
       ],
@@ -5493,7 +5499,9 @@
         "workCompleted"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "name"
+      ]
     },
     "read_list_person_person_manage": {
       "row_columns": [
@@ -6272,6 +6280,7 @@
         "xworkCompleted"
       ],
       "select_columns": [
+        "name",
         "xapplication",
         "xapplicationAlias",
         "xapplicationName",
@@ -6292,6 +6301,7 @@
       ],
       "select_count": 1,
       "select_tables": [
+        "x_process_definition",
         "x_readcompleted",
         "x_work"
       ],
@@ -6315,7 +6325,9 @@
         "workCompleted"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "name"
+      ]
     },
     "readcompleted_list_my_paging_page_size_size_core": {
       "row_columns": [
@@ -6338,6 +6350,7 @@
         "xworkCompleted"
       ],
       "select_columns": [
+        "name",
         "xapplication",
         "xapplicationAlias",
         "xapplicationName",
@@ -6358,6 +6371,7 @@
       ],
       "select_count": 1,
       "select_tables": [
+        "x_process_definition",
         "x_readcompleted",
         "x_work"
       ],
@@ -6381,7 +6395,9 @@
         "workCompleted"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "name"
+      ]
     },
     "readcompleted_list_work_work": {
       "row_columns": [
@@ -9224,10 +9240,14 @@
         "process",
         "task_status",
         "title",
-        "work"
+        "work",
+        "xactivityArrivedTime",
+        "xactivityName",
+        "xapplicationName"
       ],
       "select_count": 2,
       "select_tables": [
+        "pp_c_work",
         "x_task"
       ],
       "serialized_keys": [
@@ -9243,7 +9263,8 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "count"
+        "count",
+        "xactivityArrivedTime"
       ]
     },
     "task_list_person_exclude_draft_manage": {
@@ -11565,7 +11586,10 @@
         "allowed"
       ],
       "select_count": 1,
-      "select_tables": [],
+      "select_tables": [
+        "x_task",
+        "x_work"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": [
@@ -12409,6 +12433,7 @@
         "work_status"
       ],
       "select_columns": [
+        "activity",
         "activity_name",
         "application",
         "count",
@@ -12421,6 +12446,7 @@
       ],
       "select_count": 2,
       "select_tables": [
+        "x_task",
         "x_work"
       ],
       "serialized_keys": [
@@ -12434,6 +12460,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
+        "activity",
         "count"
       ]
     },
@@ -13718,7 +13745,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 3,
-    "unused_columns": 276
+    "unused_columns": 282
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
