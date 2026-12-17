@@ -70,6 +70,12 @@ vi.mock('../services/api', async (importOriginal) => {
     errors: [{ index: 3, error: 'ValueError' }],
     progress: null,
     memory_monitor: { rss_mb: 12 },
+    // T199：质量闸可观测出口。这里刻意填非默认值，好让「渲染了真实值」与
+    // 「渲染了默认值」在断言上分得开。
+    quality_filtered_count: 4,
+    quality_degraded: true,
+    quality_degraded_dimensions: ['relevance'],
+    quality_scoring_mode: 'partial_ngram',
   })
   spies.getDataFiles = vi.fn().mockResolvedValue({ files: [{ name: 'seed.json' }] })
   return {
@@ -409,6 +415,58 @@ describe('Augmentation 增强报告（L322）', () => {
     expect(document.body.textContent).toContain('seed.json')
     expect(document.body.textContent).toContain('10 → 9')
     expect(document.body.textContent).toContain('失败明细: 1 条')
+  })
+
+  it('报告带质量闸四键 → 模式翻中文、挡下条数与退化维度都上屏', async () => {
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('增强任务的任务 ID'), {
+      target: { value: 't-report' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /查看报告/ }))
+    await screen.findByTestId('augment-report')
+
+    const text = document.body.textContent ?? ''
+    // 英文枚举不上屏：玩家看到的是「部分 n-gram 近似」而不是 partial_ngram
+    expect(text).toContain('部分 n-gram 近似')
+    expect(text).not.toContain('partial_ngram')
+    expect(text).toContain('挡下 4 条')
+    expect(text).toContain('relevance')
+  })
+
+  it('未退化时不画「退化维度」那一截，避免空括弧', async () => {
+    spies.getAugmentReport.mockResolvedValue({
+      task_id: 't-report',
+      input_file: 'seed.json',
+      output_file: 'augmented_output.json',
+      input_count: 10,
+      output_count: 10,
+      quality_check: true,
+      dedup: true,
+      parallel: false,
+      vector_index: null,
+      errors: [],
+      progress: null,
+      memory_monitor: { rss_mb: 12 },
+      quality_filtered_count: 0,
+      quality_degraded: false,
+      quality_degraded_dimensions: [],
+      quality_scoring_mode: 'model',
+    })
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('增强任务的任务 ID'), {
+      target: { value: 't-report' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /查看报告/ }))
+    await screen.findByTestId('augment-report')
+
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('模型打分')
+    expect(text).toContain('挡下 0 条')
+    expect(text).not.toContain('退化维度')
   })
 
   it('没填任务 ID 就点按钮 → 只给一句 warning，不调服务层', async () => {

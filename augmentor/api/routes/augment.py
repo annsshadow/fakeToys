@@ -9,7 +9,7 @@ from collections import OrderedDict
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..deps import raise_internal_error, raise_boundary_error, get_pipeline, resolve_data_path, verify_api_key
 from ..schemas import MessageResponse
@@ -85,6 +85,15 @@ class AugmentReportResponse(BaseModel):
     errors: List[Dict]
     progress: Optional[Dict[str, Any]] = None
     memory_monitor: Dict[str, Any]
+    # T199：质量闸的可观测出口。pipeline 的报告里已经有这四个键，但
+    # `response_model` 只下发**这里声明过**的字段 —— 不声明就等于被静默滤掉，
+    # HTTP 回执里看不到「挡下了多少条、这次的分数是不是 n-gram 近似」。
+    # 四格都给默认值：报告缓存里可能还躺着 T199 之前写进去的老报告（无这些键），
+    # 缺省不该让整个端点 500。
+    quality_filtered_count: int = 0
+    quality_degraded: bool = False
+    quality_degraded_dimensions: List[str] = Field(default_factory=list)
+    quality_scoring_mode: str = "disabled"
 
 
 class AugmentStartResponse(MessageResponse):

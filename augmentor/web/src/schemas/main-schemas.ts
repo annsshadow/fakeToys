@@ -150,6 +150,11 @@ export const augmentReportResponseSchema = z.object({
   errors: z.array(z.record(z.string(), z.unknown())),
   progress: z.record(z.string(), z.unknown()).optional(),
   memory_monitor: z.record(z.string(), z.unknown()),
+  // T199 质量闸可观测出口：服务端 `AugmentReportResponse` 必给这四格
+  quality_filtered_count: z.number(),
+  quality_degraded: z.boolean(),
+  quality_degraded_dimensions: z.array(z.string()),
+  quality_scoring_mode: z.string(),
 })
 
 // ============ 数据分析 ============

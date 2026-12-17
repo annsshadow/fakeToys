@@ -13,6 +13,7 @@ import {
   getDataFiles,
 } from '../services/api'
 import type { AugmentProgressDetail, AugmentReport } from '../types/api'
+import { qualityModeText } from '../lib/qualityMode'
 
 export default function Augmentation() {
   const [files, setFiles] = useState<string[]>([])
@@ -379,6 +380,13 @@ export default function Augmentation() {
                 <div>
                   开关: 质量检查 {report.quality_check ? '开' : '关'} / 去重{' '}
                   {report.dedup ? '开' : '关'} / 并行 {report.parallel ? '开' : '关'}
+                </div>
+                <div>
+                  质量闸: {qualityModeText(report.quality_scoring_mode)}，挡下{' '}
+                  {report.quality_filtered_count} 条
+                  {report.quality_degraded
+                    ? `（退化维度: ${report.quality_degraded_dimensions.join('、') || '未点名'}）`
+                    : ''}
                 </div>
                 <div>失败明细: {report.errors.length} 条</div>
                 {report.errors.map((item, index) => (

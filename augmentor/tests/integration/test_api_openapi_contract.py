@@ -133,8 +133,84 @@ def _fresh_augment_report(client):
                 "final_usage_mb": 5.0,
                 "monitor_available": True,
             },
+            # T199：质量闸的可观测出口。这里刻意填**非默认**值 —— 若只填默认值，
+            # 「键被 response_model 滤掉、又用默认值补回来」也会绿，测不出透传。
+            "quality_filtered_count": 7,
+            "quality_degraded": True,
+            "quality_degraded_dimensions": ["relevance"],
+            "quality_scoring_mode": "partial_ngram",
         }
     return client.get("/api/augment/report/contract-report")
+
+
+def test_augment_report_passes_quality_observability_through(api_env):
+    """T199 四键必须**原样透传**，不能被 response_model 换成默认值
+
+    `test_response_matches_domain_contract` 只比键集合，比不出「值被默认值顶掉」；
+    这一支专门钉值。缺了它，把四个字段的默认值留下、把真实报告里的值丢掉，仍然绿。
+    """
+    client, _ = api_env
+    from api.routes.augment import _REPORTS, _REPORTS_LOCK
+
+    with _REPORTS_LOCK:
+        _REPORTS["t199-values"] = {
+            "task_id": "t199-values",
+            "input_file": "data.json",
+            "output_file": "augmented.json",
+            "input_count": 2,
+            "output_count": 4,
+            "quality_check": True,
+            "dedup": False,
+            "parallel": True,
+            "vector_index": None,
+            "errors": [],
+            "progress": None,
+            "memory_monitor": {},
+            "quality_filtered_count": 7,
+            "quality_degraded": True,
+            "quality_degraded_dimensions": ["relevance"],
+            "quality_scoring_mode": "partial_ngram",
+        }
+    body = client.get("/api/augment/report/t199-values").json()
+
+    assert body["quality_filtered_count"] == 7
+    assert body["quality_degraded"] is True
+    assert body["quality_degraded_dimensions"] == ["relevance"]
+    assert body["quality_scoring_mode"] == "partial_ngram"
+
+
+def test_augment_report_defaults_for_pre_t199_report(api_env):
+    """T199 之前写进缓存的老报告没有这四个键 ⇒ 端点必须补默认值而不是 500
+
+    报告缓存的存活期跨版本升级（进程内 OrderedDict，最多 200 条），升级前
+    写进去的报告会在升级后被读到。缺省兜底是真实路径，不是假想。
+    """
+    client, _ = api_env
+    from api.routes.augment import _REPORTS, _REPORTS_LOCK
+
+    with _REPORTS_LOCK:
+        _REPORTS["legacy-report"] = {
+            "task_id": "legacy-report",
+            "input_file": "data.json",
+            "output_file": "augmented.json",
+            "input_count": 1,
+            "output_count": 2,
+            "quality_check": True,
+            "dedup": False,
+            "parallel": False,
+            "vector_index": None,
+            "errors": [],
+            "progress": None,
+            "memory_monitor": {},
+        }
+    response = client.get("/api/augment/report/legacy-report")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["quality_filtered_count"] == 0
+    assert body["quality_degraded"] is False
+    assert body["quality_degraded_dimensions"] == []
+    assert body["quality_scoring_mode"] == "disabled"
 
 
 def _stale_version(client) -> str:
@@ -520,6 +596,11 @@ CALLS = {
             "task_id", "input_file", "output_file", "input_count", "output_count",
             "quality_check", "dedup", "parallel", "vector_index", "errors",
             "progress", "memory_monitor",
+            # T199：质量闸的可观测出口。pipeline 的报告里早就有这四个键，
+            # 但 `AugmentReportResponse` 没声明 ⇒ `response_model` 把它们滤掉，
+            # HTTP 回执里看不到。登记在这里，谁再删声明就会红。
+            "quality_filtered_count", "quality_degraded",
+            "quality_degraded_dimensions", "quality_scoring_mode",
         ),
     ),
     ("DELETE", "/api/augment/checkpoints/{task_id}"): _Case(

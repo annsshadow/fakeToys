@@ -168,6 +168,17 @@ export interface AugmentReport {
   errors: Record<string, unknown>[]
   progress?: Record<string, unknown>
   memory_monitor: Record<string, unknown>
+  /**
+   * 质量闸的可观测出口（T199）
+   *
+   * `quality_check` 只说「开没开」，不说「开着的时候丢了多少、这次的分数是不是
+   * n-gram 近似」。四格由服务端补齐；`quality_scoring_mode` 是
+   * `disabled` / `ngram_approximation` / `partial_ngram` / `model` 之一。
+   */
+  quality_filtered_count: number
+  quality_degraded: boolean
+  quality_degraded_dimensions: string[]
+  quality_scoring_mode: string
 }
 
 /**
