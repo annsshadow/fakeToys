@@ -732,4 +732,49 @@ mod row_to_map_tests {
         assert_eq!(json_key("unit_id"), "unit_id");
         assert_eq!(json_key("level"), "level");
     }
+
+    /// 真实 Row 回归（需要 DATABASE_URL，CI 的 unit-tests job 带 postgres）：
+    /// 旧实现「非 bool 一律 Option<String>」在下列任一非文本列上都会运行期
+    /// panic（Row::get 是强类型的）。现在支持的类型按真实值输出、NULL 与
+    /// 不支持的列（float8 / numeric / timestamp / date）都不进 JSON，且不 panic。
+    #[tokio::test]
+    async fn real_row_reads_typed_columns_and_skips_unsupported() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("row_to_map real-row test skipped: no database available");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT 1::int2 AS small, 2::int4 AS medium, 3::int8 AS big, \
+                        true AS flag, false AS off, 'txt'::text AS label, \
+                        'v'::varchar AS vlabel, NULL::text AS missing, \
+                        7::int8 AS member_count, 4.5::float8 AS ratio, \
+                        now() AS ts, now()::date AS day, 5::numeric AS amount",
+                &[],
+            )
+            .await
+            .unwrap();
+        let map = super::row_to_map(&row);
+        let obj = map.as_object().expect("row_to_map must return an object");
+        assert_eq!(obj.get("small"), Some(&serde_json::json!(1)));
+        assert_eq!(obj.get("medium"), Some(&serde_json::json!(2)));
+        assert_eq!(obj.get("big"), Some(&serde_json::json!(3)));
+        assert_eq!(obj.get("flag"), Some(&serde_json::json!(true)));
+        assert_eq!(obj.get("off"), Some(&serde_json::json!(false)));
+        assert_eq!(obj.get("label"), Some(&serde_json::json!("txt")));
+        assert_eq!(obj.get("vlabel"), Some(&serde_json::json!("v")));
+        // member_count 是唯一的历史重命名，其它列名原样。
+        assert_eq!(obj.get("memberCount"), Some(&serde_json::json!(7)));
+        assert!(!obj.contains_key("member_count"));
+        // NULL 文本列、不支持的类型列都跳过，而不是写成 null 或 panic。
+        for skipped in ["missing", "ratio", "ts", "day", "amount"] {
+            assert!(
+                !obj.contains_key(skipped),
+                "column {skipped} must be skipped, got {map}"
+            );
+        }
+        assert_eq!(obj.len(), 8, "unexpected keys in {map}");
+    }
 }
