@@ -9,11 +9,8 @@ use serde_json::Value;
 
 use crate::dto::attachment_row::AttachmentRow;
 use crate::dto::file_row::FileRow;
-use shared::{
-    db::dialect,
-    error::AppError,
-    response::{ActionResult, row_opt_json},
-};
+use crate::dto::folder_row::FolderRow;
+use shared::{db::dialect, error::AppError, response::ActionResult};
 use std::sync::Arc;
 
 pub use shared::{ControlClient, ControlPool, DynControlPool, RowGet};
@@ -2171,23 +2168,9 @@ pub async fn complex_folder_id(
         .query_opt("SELECT id, name, person, superior FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(Value::Object({
-            let mut map = serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-            ]);
-            if let Some(superior) = row_opt_json::<String>(&row, "superior") {
-                map.insert("superior".to_string(), superior);
-            }
-            map
-        })))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(FolderRow::from_row(&row)).expect("FolderRow 必须可序列化"),
+        ))),
         None => Ok(Json(ActionResult::error("folder not found"))),
     }
 }
@@ -2201,25 +2184,7 @@ pub async fn complex_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
         .await?;
     let folder_list: Vec<Value> = folder_rows
         .iter()
-        .map(|row| {
-            Value::Object({
-                let mut map = serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                ]);
-                if let Some(superior) = row_opt_json::<String>(row, "superior") {
-                    map.insert("superior".to_string(), superior);
-                }
-                map
-            })
-        })
+        .map(|row| serde_json::to_value(FolderRow::from_row(row)).expect("FolderRow 必须可序列化"))
         .collect();
     let attachment_rows = client
         .query("SELECT id, name, person, reference_type, extension, length FROM FILE_FILE WHERE deleted_at IS NULL ORDER BY name LIMIT 10", &[])
@@ -3014,25 +2979,7 @@ pub async fn folder_list_top(
         .await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object({
-                let mut map = serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                ]);
-                if let Some(superior) = row_opt_json::<String>(row, "superior") {
-                    map.insert("superior".to_string(), superior);
-                }
-                map
-            })
-        })
+        .map(|row| serde_json::to_value(FolderRow::from_row(row)).expect("FolderRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -3063,25 +3010,7 @@ pub async fn folder_list_id(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object({
-                let mut map = serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                ]);
-                if let Some(superior) = row_opt_json::<String>(row, "superior") {
-                    map.insert("superior".to_string(), superior);
-                }
-                map
-            })
-        })
+        .map(|row| serde_json::to_value(FolderRow::from_row(row)).expect("FolderRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -3102,23 +3031,9 @@ pub async fn folder_id(
         .query_opt("SELECT id, name, person, superior FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(Value::Object({
-            let mut map = serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-            ]);
-            if let Some(superior) = row_opt_json::<String>(&row, "superior") {
-                map.insert("superior".to_string(), superior);
-            }
-            map
-        })))),
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(FolderRow::from_row(&row)).expect("FolderRow 必须可序列化"),
+        ))),
         None => Ok(Json(ActionResult::error("folder not found"))),
     }
 }
@@ -3174,25 +3089,7 @@ pub async fn folder2_list_top(
         .await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object({
-                let mut map = serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "name".to_string(),
-                        Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                    ),
-                    (
-                        "person".to_string(),
-                        Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                    ),
-                ]);
-                if let Some(superior) = row_opt_json::<String>(row, "superior") {
-                    map.insert("superior".to_string(), superior);
-                }
-                map
-            })
-        })
+        .map(|row| serde_json::to_value(FolderRow::from_row(row)).expect("FolderRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
