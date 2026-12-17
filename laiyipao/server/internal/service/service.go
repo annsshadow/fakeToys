@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"slices"
 	"sort"
@@ -1049,11 +1050,17 @@ func (s *Service) grantWallet(ctx context.Context, tx pgx.Tx, userID int64, delt
 		if delta < 0 {
 			// 扣减必须显式校验余额，靠 CHECK 约束兜底会整批失败且无法给出可读错误
 			args = append(args, -delta)
-			extra = fmt.Sprintf(" AND %s >= $6", col)
+			extra = fmt.Sprintf(" AND %s >= $%d", col, len(args))
+		} else if walletInt4Columns[col] {
+			// 正方向也要守：int4 列在「余额 + 本次」超过 2147483647 时溢出。
+			// 只检查 amount 的上限不够（余额已经很高时，一次合法小额就溢出），
+			// 判据必须落在**运算结果**上 —— 与扣减的 `col >= need` 同构。
+			args = append(args, int64(math.MaxInt32)-delta)
+			extra = fmt.Sprintf(" AND %s::bigint <= $%d", col, len(args))
 		}
 		q := fmt.Sprintf(
 			`WITH upd AS (
-				UPDATE user_wallets SET %[1]s = %[1]s + $2, updated_at = now()
+				UPDATE user_wallets SET %[1]s = %[1]s + $2::bigint, updated_at = now()
 				 WHERE user_id = $1%[2]s
 				 RETURNING %[1]s
 			)
@@ -1064,6 +1071,19 @@ func (s *Service) grantWallet(ctx context.Context, tx pgx.Tx, userID int64, delt
 		var balance int64
 		if err := tx.QueryRow(ctx, q, args...).Scan(&balance); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
+				if delta > 0 && walletInt4Columns[col] {
+					// 0 行的原因只可能是「行不存在」或「范围条件不满足」。
+					// 错误路径上多读一次把话说准；正常路径零成本。
+					var current int64
+					if rerr := tx.QueryRow(ctx,
+						fmt.Sprintf(`SELECT %s FROM user_wallets WHERE user_id = $1`, col),
+						userID).Scan(&current); rerr == nil {
+						return fmt.Errorf("%w: %s 发放后超过上限 %d（当前 %d + 本次 %d）",
+							ErrBadInput, currency, int64(math.MaxInt32), current, delta)
+					}
+					return fmt.Errorf("%w: %s 发放失败：钱包行不存在或超过上限 %d（本次 %d）",
+						ErrBadInput, currency, int64(math.MaxInt32), delta)
+				}
 				return fmt.Errorf("%w: %s 不足（需要 %d）", ErrBadInput, currency, -delta)
 			}
 			return fmt.Errorf("grant %s: %w", currency, err)
@@ -1268,6 +1288,18 @@ func (s *Service) TokenBalance(ctx context.Context, userID int64, tokens []strin
 var walletColumns = map[string]string{
 	"coin": "coin", "gem": "gem", "energy": "energy", "keys": "keys",
 }
+
+// walletInt4Columns 标出 user_wallets 里类型是 INTEGER（int4）的列。
+//
+// coin 是 BIGINT，gem / energy / keys 是 INTEGER。写入路径必须自己守住 int4
+// 上界：溢出会在两个地方发生，两处都不属于任何业务哨兵，最终都是 500：
+//
+//	PG 赋值时         ERROR: integer out of range (SQLSTATE 22003)
+//	客户端参数编码时  unable to encode 3000000000 into binary format for int4
+//
+// 后者是因为 `gem + $2` 让 PG 把 $2 的类型推成 int4 —— 所以 grantWallet 的
+// UPDATE 显式写 `$2::bigint`，把范围判断留给条件与赋值检查。
+var walletInt4Columns = map[string]bool{"gem": true, "energy": true, "keys": true}
 
 // walletTokens 是「道具类」货币的白名单（第 74 轮）。
 //
