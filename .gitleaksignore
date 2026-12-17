@@ -2,7 +2,6 @@
 # 下面每条都人工看过：测试夹具的假密钥、文档里的占位串、协议常量或普通标识符，
 # 不是真凭据。行号变动会让条目重新报出来，这是有意的保守行为：
 # 重新核对一遍再改行号，不要把新文件/新规则加进来。
-.github/workflows/oa4rust-ci.yml:generic-api-key:626
 augmentor/docker/.env.example:generic-api-key:7
 augmentor/docs/ops/augmentor-r579-datamanagement-textarea-audit.md:generic-api-key:51
 augmentor/tests/integration/test_rmw_serialization_l273.py:generic-api-key:267

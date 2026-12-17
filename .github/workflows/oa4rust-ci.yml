@@ -653,8 +653,16 @@ jobs:
           backend_changed = sys.argv[2] == "true"
 
           # 无条件门禁：任何情况下都不允许 skipped
-          always_on = ["changes", "quality", "security-regression",
-                       "openapi-guard", "fi002-column-scan"]
+          # 一行一个：同一行出现两个带引号的标识符会被 gitleaks 的
+          # generic-api-key 熵规则误判成凭据（.gitleaksignore 里那条
+          # 行号指纹就因此反复漂移），拆开后误报从结构上消失。
+          always_on = [
+              "changes",
+              "quality",
+              "security-regression",
+              "openapi-guard",
+              "fi002-column-scan",
+          ]
           # backend 变更时必须跑的重型 job
           # （shared-coverage 为 dispatch-only，不在此列）
           backend_gated = ["unit-tests", "integration-tests",
