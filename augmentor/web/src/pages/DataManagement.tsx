@@ -15,6 +15,7 @@ import {
   InputNumber,
   Popconfirm,
   Tooltip,
+  Alert,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -28,6 +29,7 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   isTimeoutError,
+  getConfig,
   getDataFiles,
   loadData,
   updateDataItem,
@@ -135,11 +137,20 @@ const RAG_FORMATS = ['llamaindex', 'langchain', 'custom']
  * 文件类动作的统一闸：未选中文件时按钮禁用，并用 tooltip 说明为什么点不了
  *
  * 禁用态的按钮收不到鼠标事件（antd 的 Tooltip 因此不会触发），必须由这层
- * `span` 承接 hover；选中文件后 `title` 为 `undefined`，Tooltip 不渲染任何东西。
+ * `span` 承接 hover；`blocked` 为假时 `title` 为 `undefined`，Tooltip 不渲染任何东西。
+ * `hint` 供「另有前置条件」的动作复用（如聚合要先勾来源）。
  */
-function FileGuard({ blocked, children }: { blocked: boolean; children: ReactNode }) {
+function FileGuard({
+  blocked,
+  hint = '先选择文件',
+  children,
+}: {
+  blocked: boolean
+  hint?: string
+  children: ReactNode
+}) {
   return (
-    <Tooltip title={blocked ? '先选择文件' : undefined}>
+    <Tooltip title={blocked ? hint : undefined}>
       <span style={{ display: 'inline-block' }}>{children}</span>
     </Tooltip>
   )
@@ -469,6 +480,15 @@ export default function DataManagement() {
   const [trKeep, setTrKeep] = useState(true)
   const [trAck, setTrAck] = useState(false)
   const [trResult, setTrResult] = useState<TranslateResponse | null>(null)
+  // 多语言是否启用：GET /api/config 的 multilingual 节（L327 起整节只读回显）。
+  // `null` = 还没读到 / 读失败 ⇒ **不拦**（让后端去判），只有明确读到 false 才禁用。
+  const [multilingualEnabled, setMultilingualEnabled] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    getConfig()
+      .then((cfg) => setMultilingualEnabled(cfg.multilingual?.enabled ?? true))
+      .catch(() => setMultilingualEnabled(true))
+  }, [])
 
   const handleSample = async () => {
     if (!selectedFile || !sampleOut) {
@@ -1169,8 +1189,15 @@ export default function DataManagement() {
               onChange={(e) => setAggOut(e.target.value)}
               style={{ width: 220 }}
             />
-            <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleAggregate} loading={loading} disabled={noFileSelected}>
+            <FileGuard
+              blocked={noFileSelected || aggSelected.length === 0}
+              hint={noFileSelected ? '先选择文件' : '先勾选至少一个来源'}
+            >
+              <Button
+                onClick={handleAggregate}
+                loading={loading}
+                disabled={noFileSelected || aggSelected.length === 0}
+              >
                 聚合勾选的来源
               </Button>
             </FileGuard>
@@ -1270,6 +1297,16 @@ export default function DataManagement() {
       </Card>
 
       <Card title="批量翻译（逐条调模型，按 token 计费）" size="small" style={{ marginTop: 16 }}>
+        {/* 出厂 multilingual.enabled=false：先说清为什么点不了，而不是点完收一句 400 */}
+        {multilingualEnabled === false && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 12 }}
+            title="多语言功能未启用，翻译按钮已禁用"
+            description="需在设置中启用多语言并配置模型，或编辑 config.yaml 的 multilingual.enabled 后重启服务。"
+          />
+        )}
         <Space wrap>
           <Input
             placeholder="输出文件名，如 translated.json"
@@ -1298,7 +1335,11 @@ export default function DataManagement() {
             我知道这会逐条调用模型、按 token 计费
           </Checkbox>
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleTranslate} loading={loading} disabled={!trAck || noFileSelected}>
+            <Button
+              onClick={handleTranslate}
+              loading={loading}
+              disabled={!trAck || noFileSelected || multilingualEnabled === false}
+            >
               翻译并落盘
             </Button>
           </FileGuard>
