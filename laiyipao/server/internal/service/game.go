@@ -83,9 +83,12 @@ func (s *Service) StartBattle(ctx context.Context, userID int64, levelID int) (B
 		return BattleTokenResp{}, fmt.Errorf("%w: 关卡 %d 不存在", ErrBadInput, levelID)
 	}
 	// R660：开战侧改用 levels 表权威关卡，与结算侧同源。
-	// PlayerLevel 在读库故障时降级到生成器（不 500），仅 ErrNotFound 返回错误；
-	// levelID 已在上方可达范围校验，ErrNotFound 属数据不一致，fail loud 上报。
-	gl, glErr := s.PlayerLevel(ctx, levelID)
+	//
+	// 用 PlayerLevelPlayable 而不是 PlayerLevel：开战是「进入」入口，
+	// 运营停用的关卡必须被拒（后台确认框的原话是「所有玩家都将无法进入这一关」）。
+	// 结算/放弃仍用 PlayerLevel —— 在途的局不因中途停用而卡死。
+	// 读库故障时两者都降级到生成器（不 500），仅 ErrNotFound 返回错误。
+	gl, glErr := s.PlayerLevelPlayable(ctx, levelID)
 	if glErr != nil {
 		return BattleTokenResp{}, fmt.Errorf("load level %d: %w", levelID, glErr)
 	}

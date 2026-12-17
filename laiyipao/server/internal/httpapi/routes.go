@@ -813,7 +813,10 @@ func (s *Server) getLevel(c fiber.Ctx) error {
 	}
 	// D1（2026-12-15 产品拍板 (a) 表权威）：玩家侧关卡详情读 levels/level_waves；
 	// 数据源带进程内缓存与读库失败降级，失败时由 service 返回生成器快照。
-	gl, err := s.Svc.PlayerLevel(c.RequestCtx(), id)
+	//
+	// 用 PlayerLevelPlayable：这是「进入」入口，运营停用的关卡返回 404
+	// （与开战同一个判据）；结算/放弃读在途的局仍走 PlayerLevel。
+	gl, err := s.Svc.PlayerLevelPlayable(c.RequestCtx(), id)
 	if err != nil {
 		return err
 	}

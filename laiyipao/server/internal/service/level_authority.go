@@ -33,6 +33,9 @@ const tableAuthorityAppliedToPlayers = true
 
 type generatedLevelRow struct {
 	domain.GeneratedLevel
+	// Enabled 是 levels.enabled：运营在后台「停用」一关时置 false。
+	// 它不是展示字段 —— 选关列表与开战入口都要据此关闭（见 levelLookup）。
+	Enabled   bool
 	UpdatedAt time.Time
 }
 
@@ -54,7 +57,7 @@ type dbLevelTableSource struct {
 func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, chapter, name, seed, base_hp, wave_count, difficulty, energy_cost,
-		       star_targets, terrain_config, is_boss, updated_at
+		       star_targets, terrain_config, is_boss, enabled, updated_at
 		  FROM levels ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("load levels: %w", err)
@@ -66,11 +69,12 @@ func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, err
 			gl      domain.GeneratedLevel
 			starRaw []byte
 			terrain []byte
+			enabled bool
 			updated time.Time
 		)
 		if err := rows.Scan(&gl.ID, &gl.Chapter, &gl.Name, &gl.Seed, &gl.BaseHP,
 			&gl.WaveCount, &gl.Difficulty, &gl.EnergyCost, &starRaw, &terrain,
-			&gl.IsBoss, &updated); err != nil {
+			&gl.IsBoss, &enabled, &updated); err != nil {
 			return nil, fmt.Errorf("scan level: %w", err)
 		}
 		if err := json.Unmarshal(starRaw, &gl.StarTargets); err != nil {
@@ -79,7 +83,7 @@ func (s *dbLevelTableSource) load(ctx context.Context) ([]generatedLevelRow, err
 		if err := json.Unmarshal(terrain, &gl.Terrain); err != nil {
 			return nil, fmt.Errorf("level %d terrain_config: %w", gl.ID, err)
 		}
-		out = append(out, generatedLevelRow{GeneratedLevel: gl, UpdatedAt: updated})
+		out = append(out, generatedLevelRow{GeneratedLevel: gl, Enabled: enabled, UpdatedAt: updated})
 	}
 	return out, rows.Err()
 }
@@ -108,6 +112,12 @@ func (*dbLevelTableSource) invalidate() {}
 type playerLevelSnapshot struct {
 	levels []domain.GeneratedLevel
 	waves  map[int][]domain.Wave
+	// disabled 是「运营已停用」的关卡集合（levels.enabled = false）。
+	//
+	// 用「停用集合」而不是「启用集合」：缺数据时必须按**可用**处理。
+	// 启用集合的零值 false 会把任何没有显式填 enabled 的数据源整片隐藏
+	// （实测：表权威的固定夹具摘要直接变空），而 enabled 列的默认值本来就是 true。
+	disabled map[int]bool
 	// gen 是这份快照的代次：快照被替换或被失效时都会变。
 	// /config 的内容版本按它记忆化，避免每请求重算 167KB 配置的哈希。
 	gen uint64
@@ -222,9 +232,16 @@ func (c *levelAuthorityCache) load(ctx context.Context) (playerLevelSnapshot, er
 	if err != nil {
 		return playerLevelSnapshot{}, err
 	}
-	snap := playerLevelSnapshot{levels: make([]domain.GeneratedLevel, 0, len(rows)), waves: make(map[int][]domain.Wave)}
+	snap := playerLevelSnapshot{
+		levels:   make([]domain.GeneratedLevel, 0, len(rows)),
+		waves:    make(map[int][]domain.Wave),
+		disabled: make(map[int]bool),
+	}
 	for _, row := range rows {
 		gl := row.GeneratedLevel
+		if !row.Enabled {
+			snap.disabled[gl.ID] = true
+		}
 		// 派生字段不进表：沿用生成器的确定性值（每关一次纯函数）。
 		g := domain.GenerateLevel(gl.ID)
 		gl.ElementCap, gl.ArmorPermille, gl.MaxReactionTier, gl.MaxScore =
@@ -283,18 +300,40 @@ func (c *levelAuthorityCache) summaryLevelsWithGen(ctx context.Context) ([]domai
 	}
 	out := make([]domain.LevelSummary, 0, len(snap.levels))
 	for _, gl := range snap.levels {
+		// 停用的关卡不进选关列表（与开战入口同一个判据，见 levelLookup）。
+		if snap.disabled[gl.ID] {
+			continue
+		}
 		out = append(out, domain.Summarize(gl))
 	}
 	return out, snap.gen, nil
 }
 
 func (c *levelAuthorityCache) level(ctx context.Context, id int) (domain.GeneratedLevel, error) {
+	return c.levelLookup(ctx, id, false)
+}
+
+// levelPlayable 是「玩家要进入这一关」的入口（/levels/:id 与开战）：
+// 与 level 相同，但表里 enabled=false 的关卡一律 ErrNotFound。
+//
+// 与 level 分开而不是直接改 level：结算/放弃读的是**已经开出去的局**，
+// 运营在局中途停用关卡不该让在途玩家既拿不到结果也退不了体力。
+func (c *levelAuthorityCache) levelPlayable(ctx context.Context, id int) (domain.GeneratedLevel, error) {
+	return c.levelLookup(ctx, id, true)
+}
+
+// levelLookup 是 level / levelPlayable 的共用实现；forPlay 为真时额外要求
+// 关卡未被停用。
+func (c *levelAuthorityCache) levelLookup(ctx context.Context, id int, forPlay bool) (domain.GeneratedLevel, error) {
 	snap, err := c.get(ctx)
 	if err != nil {
 		return domain.GeneratedLevel{}, err
 	}
 	for _, gl := range snap.levels {
 		if gl.ID == id {
+			if forPlay && snap.disabled[id] {
+				return domain.GeneratedLevel{}, fmt.Errorf("%w: 关卡 %d 已停用", ErrNotFound, id)
+			}
 			gl.Waves = snap.waves[id]
 			return gl, nil
 		}
@@ -316,6 +355,25 @@ func (s *Service) PlayerLevel(ctx context.Context, id int) (domain.GeneratedLeve
 		}
 		if !errors.Is(err, ErrNotFound) {
 			// 读库失败且无缓存：降级到生成器，保持 /levels/:id 不 500。
+			return domain.CachedLevel(id), nil
+		}
+		return domain.GeneratedLevel{}, err
+	}
+	return domain.CachedLevel(id), nil
+}
+
+// PlayerLevelPlayable 是「玩家要进入某一关」的关卡入口（/levels/:id 与开战）：
+// 与 PlayerLevel 同源，但运营停用的关卡返回 ErrNotFound。
+//
+// 读库失败时与 PlayerLevel 一样降级到生成器（绝不 500）：可用性优先，
+// 只有「表里明确停用」才是确定性的拒绝。
+func (s *Service) PlayerLevelPlayable(ctx context.Context, id int) (domain.GeneratedLevel, error) {
+	if s.levelAuthority != nil {
+		gl, err := s.levelAuthority.levelPlayable(ctx, id)
+		if err == nil {
+			return gl, nil
+		}
+		if !errors.Is(err, ErrNotFound) {
 			return domain.CachedLevel(id), nil
 		}
 		return domain.GeneratedLevel{}, err

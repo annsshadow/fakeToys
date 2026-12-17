@@ -25,7 +25,9 @@ func fakeRow(id int, name string, hp int64) generatedLevelRow {
 	g := domain.GenerateLevel(id)
 	g.Name = name
 	g.BaseHP = hp
-	return generatedLevelRow{GeneratedLevel: g, UpdatedAt: time.Unix(0, 0)}
+	// Enabled 对应 levels.enabled（NOT NULL DEFAULT TRUE）：替身必须像真实行一样
+	// 显式给出，否则「零值 false」会被当成运营停用（见 playerLevelSnapshot.disabled）。
+	return generatedLevelRow{GeneratedLevel: g, Enabled: true, UpdatedAt: time.Unix(0, 0)}
 }
 
 func (f *tableAuthorityFake) load(ctx context.Context) ([]generatedLevelRow, error) {
