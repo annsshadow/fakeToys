@@ -41,4 +41,22 @@ describe('顶栏 API 地址脱敏', () => {
   it('显式调试开关开启时非回环地址完整显示', () => {
     expect(maskApiBase('https://ops.example.com/api/v1', true)).toBe('API https://ops.example.com/api/v1')
   })
+
+  it('以 127. 开头的公网域名不是回环，不得泄露到顶栏（t33 合规红线）', () => {
+    // /^127\./ 会把这类域名误判为 127/8 回环，从而把真实地址完整显示出来。
+    for (const raw of [
+      '127.0.0.1.evil.com',
+      'https://127.0.0.1.attacker.tld/api',
+      '127.evil.com:8080',
+      '127.0.0.1.example.org',
+    ]) {
+      expect(isLoopbackApiBase(raw), raw).toBe(false)
+      expect(maskApiBase(raw), raw).toBe('API')
+    }
+  })
+
+  it('严格的 127.0.0.0/8 IPv4 仍判定为回环（收紧正则不得误伤合法回环）', () => {
+    expect(isLoopbackApiBase('127.255.255.255:80')).toBe(true)
+    expect(isLoopbackApiBase('http://127.1.2.3')).toBe(true)
+  })
 })

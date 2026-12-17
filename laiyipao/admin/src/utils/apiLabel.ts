@@ -17,7 +17,13 @@ export function isLoopbackApiBase(raw: string | undefined): boolean {
   if (!value) return false
   const hostMatch = value.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(\[[^\]]+\]|[^/:?#]+)/i)
   const host = (hostMatch?.[1] ?? value).replace(/^\[|\]$/g, '').toLowerCase()
-  return host === 'localhost' || host === '::1' || host === '0.0.0.0' || /^127\./.test(host)
+  if (host === 'localhost' || host === '::1' || host === '0.0.0.0') return true
+  // 127/8 回环必须是严格的四段 IPv4（每段 0–255）。不能用宽松的 /^127\./：
+  // 那会把 `127.0.0.1.evil.com`、`127.evil.com` 这类以 127. 开头的**公网域名**
+  // 误判成回环，进而把真实服务器地址完整显示到顶栏 DOM（t33 合规红线）。
+  const octets = host.split('.')
+  if (octets.length !== 4 || octets[0] !== '127') return false
+  return octets.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255)
 }
 
 export function maskApiBase(raw: string | undefined, debugShow = false): string {
