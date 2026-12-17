@@ -800,6 +800,8 @@ def parse_select(sql: str) -> ParsedSelect:
     旧实现只看第一个顶层 SELECT 到第一个 FROM 之间的投影，UNION 后续分支的
     投影与表全部丢失；EXCEPT / INTERSECT 同理（t182 实测改名第二分支仍绿）。
     CTE / 子查询里的集合运算位于括号内，_find_sql_keyword 按深度跳过，不会误拆。
+    分支含 SELECT 却解析失败时 fail-loud：静默跳过会让该分支的列整块消失，
+    门禁仍绿（只有 VALUES 这类无投影列的分支允许跳过）。
     """
     set_ops: list[tuple[int, int]] = []
     for word in ("UNION", "EXCEPT", "INTERSECT"):
@@ -826,11 +828,19 @@ def parse_select(sql: str) -> ParsedSelect:
             continue
         try:
             parsed = _parse_select_branch(branch)
-        except SqlParseError:
-            continue  # 非 SELECT 分支（如 VALUES）不产生列，交由其余分支度量
+        except SqlParseError as exc:
+            # VALUES 分支没有投影列，可以跳过；其余分支（含 SELECT、被括号
+            # 包住的分支）解析失败必须往上抛，不能静默丢列。
+            if not _VALUES_BRANCH_RE.match(branch):
+                raise SqlParseError(
+                    f"集合运算分支无法解析：{branch[:80]!r}：{exc}") from exc
+            continue
         columns.extend(parsed.columns)
         tables.extend(parsed.tables)
     return ParsedSelect(columns=sorted(set(columns)), tables=sorted(set(tables)))
+
+
+_VALUES_BRANCH_RE = re.compile(r"(?is)^\(*\s*VALUES\b")
 
 
 _RETURNING_RE = re.compile(r"\bRETURNING\b", re.I)
@@ -2269,6 +2279,20 @@ def _inject_union_branch_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到集合运算后续分支的 SELECT 投影")
 
 
+def _inject_set_op_branch_dynamic_column(source: str) -> tuple[str, int]:
+    """给集合运算后续分支塞一个动态投影：该分支不能被静默跳过。"""
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        raw = source[t.start:t.end]
+        m = _SET_OP_BRANCH_RE.search(raw)
+        if not m:
+            continue
+        injected = raw[:m.end()] + "{__self_test_branch_col}, " + raw[m.end():]
+        return source[:t.start] + injected + source[t.end:], t.line + raw[:m.end()].count("\n")
+    raise ScanError("自检注入失败：找不到集合运算后续分支的 SELECT 投影")
+
+
 _DERIVED_TABLE_SELECT_RE = re.compile(r"(?i)\b(?:FROM|JOIN)\s*\(\s*SELECT\b")
 
 
@@ -2761,6 +2785,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                     print(f"  {p}")
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，派生表内层列已计入")
+        # 集合运算分支解析失败曾被 `except SqlParseError: continue` 静默跳过：
+        # 该分支的列整块消失，门禁仍绿。含 SELECT 的分支必须 fail-loud。
+        print("[self-test] 9f 注入：集合运算分支的投影无法静态解析：必须 fail-loud")
+        r = checked("set_op_branch_dynamic", source, snapshot, crate, tmpdir, source_label,
+                    _inject_set_op_branch_dynamic_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：无法解析的集合运算分支被静默跳过（--check 仍为绿）")
+                return 1
+            if not any("__self_test_branch_col" in p for p in problems):
+                print("[self-test] FAIL：漂移清单没有点名注入的分支列")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，分支列已 fail-loud")
         # 单元边界：顶层 UNION/EXCEPT/INTERSECT 各分支都要计入；CTE 括号内不得误拆。
         union_parsed = parse_select("SELECT a FROM t UNION ALL SELECT b, c FROM u")
         if union_parsed.columns != ["a", "b", "c"] or union_parsed.tables != ["t", "u"]:
@@ -2778,6 +2818,21 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print(f"[self-test] FAIL：CTE 内 UNION 被误拆成外层分支：{cte_parsed}")
             return 1
         print("[self-test]   边界 OK：顶层集合运算分支全计入，CTE 内集合运算不误拆")
+        # 分支解析失败：VALUES 分支（无投影列）允许跳过；含 SELECT 的分支必须抛错。
+        values_parsed = parse_select("SELECT a FROM t UNION VALUES (1)")
+        if values_parsed.columns != ["a"] or values_parsed.tables != ["t"]:
+            print(f"[self-test] FAIL：VALUES 分支被误当成可解析投影：{values_parsed}")
+            return 1
+        try:
+            parse_select("SELECT a FROM t UNION SELECT {cols} FROM u")
+        except SqlParseError as exc:
+            if "{cols}" not in str(exc):
+                print(f"[self-test] FAIL：分支错误信息没有点名出错的投影：{exc}")
+                return 1
+        else:
+            print("[self-test] FAIL：集合运算分支的动态投影被静默跳过（应 fail-loud）")
+            return 1
+        print("[self-test]   边界 OK：VALUES 分支跳过，含 SELECT 的坏分支 fail-loud")
         derived_parsed = parse_select(
             "SELECT x FROM (SELECT a FROM t JOIN (SELECT b FROM u) v ON true) s"
         )
@@ -2933,7 +2988,8 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
            "非白名单 Map 动态 insert 键 / json! 动态键 / "
            "SQL 字面量投影（须保持绿）/ "
            "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-            "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 派生表内层投影列 / "
+            "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 集合运算分支 fail-loud / "
+            "派生表内层投影列 / "
             "元数据短路 / --write 参数错配 / summary 指标篡改）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
