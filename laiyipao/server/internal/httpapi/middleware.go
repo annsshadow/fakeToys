@@ -179,7 +179,11 @@ func (a *accessAgg) recordAccess(identity string, status int, uid int64) {
 	}
 	m[class]++
 	if uid > 0 && status >= 400 {
-		if len(a.errByUID) >= accessErrTopCap {
+		// 容量清理只在「确实要插入新键」时做。不能在查找之前无条件清空：
+		// 那样键数一到上限，之后每个错误请求都会把整表清掉，top-N 永远
+		// 只剩 1 条（注释里说的「重新积累一个窗口」根本不会发生）。
+		// 与 AdminUsersCountCache 的容量清理同一形状。
+		if _, ok := a.errByUID[uid]; !ok && len(a.errByUID) >= accessErrTopCap {
 			a.errByUID = map[int64]int64{}
 		}
 		a.errByUID[uid]++
