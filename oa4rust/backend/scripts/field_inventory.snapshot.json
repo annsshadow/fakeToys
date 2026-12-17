@@ -10672,9 +10672,22 @@
     },
     "u2_att_copy": {
       "row_columns": [],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_columns": [
+        "xapplication",
+        "xcompleted",
+        "xextension",
+        "xjob",
+        "xlength",
+        "xname",
+        "xprocess",
+        "xstorage",
+        "xtext",
+        "xtype"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "pp_c_attachment"
+      ],
       "serialized_keys": [
         "copiedIds",
         "mode",
@@ -13739,10 +13752,10 @@
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
     "handlers": 557,
-    "handlers_with_select": 523,
+    "handlers_with_select": 524,
     "handlers_with_serialized_keys": 529,
     "handlers_with_unbacked_keys": 43,
-    "selects": 545,
+    "selects": 546,
     "serialized_keys": 81,
     "unbacked_keys": 103,
     "unparsed": 4,

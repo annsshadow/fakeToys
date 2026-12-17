@@ -837,6 +837,32 @@ def split_subqueries(sql: str) -> tuple[str, list[str]]:
     return "".join(out), subqueries
 
 
+_BIND_PARAM_RE = re.compile(r"\$\d+(?:::[A-Za-z_][A-Za-z0-9_]*(?:\[\])?)*")
+
+
+def _neutralize_bind_params(sql: str) -> str:
+    """把 SELECT 投影里纯绑定参数的项（``$1`` / ``$1::varchar``）换成字面量 1。
+
+    只给 ``INSERT ... SELECT`` 分支用：插入源里的 ``$N`` 是绑定值、不是列名，
+    但普通 SELECT 分支的口径不能跟着变（``SELECT {} FROM ...`` 这种格式占位
+    在投影里仍必须 fail-loud，不能被当成无害参数）。
+    """
+    select = _find_sql_keyword(sql, "SELECT")
+    if select is None:
+        return sql
+    from_kw = _find_sql_keyword(sql, "FROM", select[1])
+    end = from_kw[0] if from_kw else len(sql)
+    items = _split_projection(sql[select[1]:end])
+    changed = False
+    for index, item in enumerate(items):
+        if _BIND_PARAM_RE.fullmatch(item.strip()):
+            items[index] = " 1 "
+            changed = True
+    if not changed:
+        return sql
+    return sql[:select[1]] + ",".join(items) + sql[end:]
+
+
 def _parse_select_branch(sql: str) -> ParsedSelect:
     """解析一条 SELECT 分支（不含 UNION 拆分）。"""
     sql, subqueries = split_subqueries(sql)
@@ -1527,6 +1553,9 @@ class HandlerInventory:
     # `row.get(0)` 这类位置索引：等本 handler 的 SELECT 投影收齐后再按顺序映射，
     # 映射不唯一时 fail-loud（不再静默跳过）。
     row_positions: set[int] = field(default_factory=set)
+    # INSERT ... SELECT 的投影列由 INSERT 自身消费（写入目标列），不是响应字段：
+    # 参与 select_columns 的登记，但不该被算成 unused。
+    consumed_keys: set[str] = field(default_factory=set)
 
 
 def _row_arg_kind(arg: list[Token]) -> tuple[str, object] | None:
@@ -1931,18 +1960,45 @@ def inventory_scope(scope: Scope,
                 else:
                     projections.append(parsed.columns)
             elif head_word in ("INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE"):
-                returning = _returning_projection(text)
-                if returning is None:
-                    continue
+                sql_text = text
+                if consts is not None:
+                    resolved = _resolve_format_sql(tokens, idx, consts)
+                    if resolved is not None:
+                        sql_text = resolved
+                returning = _returning_projection(sql_text)
+                if returning is not None:
+                    try:
+                        parsed = parse_select("SELECT " + returning)
+                    except SqlParseError as exc:
+                        problems.add(f"无法解析的 RETURNING：{exc}")
+                    else:
+                        inv.returning_count += 1
+                        inv.select_columns.update(parsed.columns)
+                        inv.select_tables.update(parsed.tables)
+                        projections.append(parsed.columns)
+                # INSERT ... SELECT / UPDATE ... FROM (SELECT ...) 的 SELECT 投影
+                # 同样是行来源：旧实现只看 RETURNING，整块 SELECT 被静默丢掉。
                 try:
-                    parsed = parse_select("SELECT " + returning)
-                except SqlParseError as exc:
-                    problems.add(f"无法解析的 RETURNING：{exc}")
-                    continue
-                inv.returning_count += 1
-                inv.select_columns.update(parsed.columns)
-                inv.select_tables.update(parsed.tables)
-                projections.append(parsed.columns)
+                    parsed = parse_select(sql_text)
+                except SqlParseError:
+                    # 投影里的 $N 是绑定值：中性化后再解析一次（只限本分支）。
+                    neutral = _neutralize_bind_params(sql_text)
+                    try:
+                        parsed = parse_select(neutral) if neutral != sql_text else None
+                    except SqlParseError:
+                        parsed = None
+                if parsed is not None:
+                    inv.select_count += 1
+                    inv.select_columns.update(parsed.columns)
+                    inv.select_tables.update(parsed.tables)
+                    # 插入源的投影列由 INSERT 消费，不进入 unused 度量。
+                    inv.consumed_keys.update(
+                        _canonical_field(c) for c in parsed.columns)
+                    if any(_find_sql_keyword(sql_text, word)
+                           for word in ("UNION", "EXCEPT", "INTERSECT")):
+                        unordered_projection = True
+                    else:
+                        projections.append(parsed.columns)
             elif re.search(r"\bSELECT\b", text, re.I):
                 problems.add("SQL 字面量不以已知语句开头")
         else:
@@ -2115,6 +2171,7 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
             slot.serialized_keys |= inv.serialized_keys
             slot.row_columns |= inv.row_columns
             slot.backed_keys |= inv.backed_keys
+            slot.consumed_keys |= inv.consumed_keys
             origins.setdefault(scope.name, set()).add(path.name)
     for name, files in sorted(origins.items()):
         if len(files) > 1:
@@ -2136,7 +2193,8 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
                                     if _canonical_field(k) not in selected | row_fields
                                     and k not in inv.backed_keys),
             "unused_columns": sorted(c for c in named
-                                     if _canonical_field(c) not in serialized | row_fields),
+                                     if _canonical_field(c)
+                                     not in serialized | row_fields | inv.consumed_keys),
         }
 
     dedup = {(u["scope"], u["reason"]) for u in unparsed}
@@ -2549,6 +2607,77 @@ def _inject_from_row_column_variable(path: Path, source: str) -> tuple[str, int]
         + source[at:]
     )
     return injected, source.count("\n", 0, at) + 1
+
+
+_INSERT_SELECT_RE = re.compile(r"(?i)\bSELECT\b\s+")
+
+
+def _top_level_select(text: str) -> int | None:
+    """括号深度 0 处第一个 SELECT 的起始下标（跳过单引号字符串）。"""
+    depth = 0
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "'":
+            i += 1
+            while i < n:
+                if text[i] == "'":
+                    if i + 1 < n and text[i + 1] == "'":
+                        i += 2
+                        continue
+                    break
+                i += 1
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif depth == 0 and text[i:i + 6].upper() == "SELECT" \
+                and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            return i
+        i += 1
+    return None
+
+
+def _inject_insert_select_column(source: str) -> tuple[str, int]:
+    """给 INSERT ... SELECT 的 SELECT 投影加一列；只看 RETURNING 的实现会骗绿。
+
+    只挑「注入后确实能被解析」的候选（投影里可能有动态占位或缺少顶层 FROM），
+    否则注入不可观测，自检会形同虚设。
+    """
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        raw = source[t.start:t.end]
+        content = raw.lstrip()
+        if content.startswith('"'):
+            content = content[1:]
+        head = _SQL_WORD_RE.match(content.lstrip())
+        if not head or head.group(0).upper() != "INSERT":
+            continue
+        # 先用去转义的 SQL 文本验证注入可被解析，再对 raw 做同样注入。
+        select_at = _top_level_select(t.value)
+        if select_at is None:
+            continue
+        mm = _INSERT_SELECT_RE.match(t.value, select_at)
+        if not mm:
+            continue
+        injected_value = (t.value[:mm.end()] + "__self_test_insert_col, "
+                          + t.value[mm.end():])
+        try:
+            parse_select(_neutralize_bind_params(injected_value))
+        except SqlParseError:
+            continue
+        raw_at = _top_level_select(raw)
+        if raw_at is None:
+            continue
+        rm = _INSERT_SELECT_RE.match(raw, raw_at)
+        if not rm:
+            continue
+        injected = raw[:rm.end()] + "__self_test_insert_col, " + raw[rm.end():]
+        return (source[:t.start] + injected + source[t.end:],
+                t.line + raw[:rm.end()].count("\n"))
+    raise ScanError("自检注入失败：找不到可观测的 INSERT ... SELECT")
 
 
 def _inject_returning_column(source: str) -> tuple[str, int]:
@@ -3076,6 +3205,21 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                     print(f"  {p}")
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，from_row 列名变量已 fail-loud")
+        # t267：INSERT ... SELECT 的 SELECT 投影此前整块不可见（只看 RETURNING）。
+        print("[self-test] 9i 注入：INSERT ... SELECT 投影多一列：--check 必须变红")
+        r = checked("insert_select_column", source, snapshot, crate, tmpdir, source_label,
+                    _inject_insert_select_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：INSERT ... SELECT 投影加列后 --check 仍然为绿")
+                return 1
+            if not any("__self_test_insert_col" in p for p in problems):
+                print("[self-test] FAIL：插入源注入的列没有出现在漂移清单里")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，插入源投影列已计入")
         # 单元边界：顶层 UNION/EXCEPT/INTERSECT 各分支都要计入；CTE 括号内不得误拆。
         union_parsed = parse_select("SELECT a FROM t UNION ALL SELECT b, c FROM u")
         if union_parsed.columns != ["a", "b", "c"] or union_parsed.tables != ["t", "u"]:
@@ -3145,6 +3289,25 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print(f"[self-test] FAIL：多条不同投影下 row.get(0) 未 fail-loud：{sorted(amb_problems)}")
             return 1
         print("[self-test]   边界 OK：位置索引按唯一投影映射，多投影时 fail-loud")
+        # INSERT ... SELECT：投影列进 select_columns（行来源），同时记 consumed
+        # （由 INSERT 消费，不算 unused）；$N 绑定值不当作列名。
+        ins_inv, ins_problems = inventory_scope(
+            Scope(
+                name="__self_test_insert_select",
+                body=tokenize(
+                    'client.execute("INSERT INTO x_task (id) SELECT xid, $1 FROM '
+                    'x_work WHERE person = $2", &[]).await?;')),
+            {},
+            {},
+        )
+        if ins_problems or ins_inv.select_columns != {"xid"} \
+                or ins_inv.select_tables != {"x_work"} \
+                or ins_inv.consumed_keys != {"id"}:
+            print(f"[self-test] FAIL：INSERT ... SELECT 解析错误："
+                  f"problems={sorted(ins_problems)} cols={sorted(ins_inv.select_columns)} "
+                  f"tables={sorted(ins_inv.select_tables)} consumed={sorted(ins_inv.consumed_keys)}")
+            return 1
+        print("[self-test]   边界 OK：INSERT ... SELECT 投影计入且标记为 consumed")
 
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
@@ -3357,6 +3520,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
            "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
             "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 集合运算分支 fail-loud / "
             "派生表内层投影列 / 子查询投影列 / from_row 列名变量 / 位置索引映射 / "
+            "INSERT ... SELECT 投影 / "
            "format! 别名投影边界 / 元数据短路 / --write 参数错配 / summary 指标篡改 / "
            "失效豁免）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"

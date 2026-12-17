@@ -2981,9 +2981,17 @@
     },
     "fileinfo_u2_copy_to_doc": {
       "row_columns": [],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_columns": [
+        "content_type",
+        "file_id",
+        "gen_random_uuid",
+        "original_name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_fileinfo"
+      ],
       "serialized_keys": [
         "copied",
         "docId"
@@ -5300,10 +5308,10 @@
   "source": "crates/cms_assemble_control/src",
   "summary": {
     "handlers": 251,
-    "handlers_with_select": 152,
+    "handlers_with_select": 153,
     "handlers_with_serialized_keys": 187,
     "handlers_with_unbacked_keys": 121,
-    "selects": 165,
+    "selects": 166,
     "serialized_keys": 131,
     "unbacked_keys": 240,
     "unparsed": 18,
