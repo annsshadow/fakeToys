@@ -57,6 +57,20 @@ export default function Security() {
   // 三只动作按钮各用各的令牌：一个在跑时其余按钮不跟着转圈
   const [busy, setBusy] = useState('')
 
+  /**
+   * 换数据集时清掉上一份的结论
+   *
+   * 脱敏统计与就绪审计都是「对某一份数据集」的结论：不清的话，切换文件后屏幕上仍
+   * 挂着上一份的命中数与就绪判断，读起来像是新文件的结果（Quality / DataManagement
+   * 已按同一口径修过）。
+   */
+  const handleFileChange = (next: string) => {
+    if (next === file) return
+    setFile(next)
+    setSanitized(null)
+    setAudit(null)
+  }
+
   useEffect(() => {
     getPiiPatterns()
       .then(setPatterns)
@@ -102,7 +116,7 @@ export default function Security() {
 
   return (
     <div>
-      <DataList value={file} onChange={setFile} previewSize={3} />
+      <DataList value={file} onChange={handleFileChange} previewSize={3} />
 
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
