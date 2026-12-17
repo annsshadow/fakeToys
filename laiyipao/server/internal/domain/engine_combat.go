@@ -518,6 +518,30 @@ func (e *BattleEngine) nearestUnhit(p *Projectile) *Enemy {
 	return best
 }
 
+// effectiveArmor 返回削甲（armor_break）生效期内敌人的有效护甲。
+//
+// 语义是「削到 0 为止，不为负」：护甲 50、削甲 150 时有效护甲是 0，
+// 而不是 50。旧实现写成
+//
+//	if en.ArmorShredMs > 0 && en.ArmorPermille > en.ArmorShredPermille { 减 }
+//
+// 于是在「削甲量 ≥ 护甲」时**原样返回护甲**，削甲完全失效；
+// 而 200 护甲却能削到 50。削甲反而只对高护甲有效，与代码里原有的注释
+// 「削到 0 为止，不为负」相反，也与客户端（`miniapp/src/game/engine.ts` 三处
+// `armorPermille > armorShredPermille ? 差 : 0n`）不一致。
+// 两端不一致的后果不是数值偏差，而是**整局重算哈希不符** →
+// 合法战报被判不可信。三处调用点（普通命中 / 反应溅射 / 燃烧云）共用本函数。
+func effectiveArmor(en *Enemy) int64 {
+	armor := en.ArmorPermille
+	if en.ArmorShredMs <= 0 {
+		return armor
+	}
+	if armor -= en.ArmorShredPermille; armor < 0 {
+		return 0
+	}
+	return armor
+}
+
 // hitEnemy 对单个敌人结算一次命中。
 //
 // skipRadius 用于**已经确定要命中**的路径：溅射（applyAoe 已按 AoeRadius
@@ -537,11 +561,7 @@ func (e *BattleEngine) hitEnemy(p *Projectile, en *Enemy, skipRadius bool) bool 
 
 	// 把敌人的运行时状态包成 Defender，复用与 Go 完全一致的结算。
 	// 削甲生效期（armor_break）内折进有效护甲：削到 0 为止，不为负。
-	effArmor := en.ArmorPermille
-	if en.ArmorShredMs > 0 && en.ArmorPermille > en.ArmorShredPermille {
-		effArmor = en.ArmorPermille - en.ArmorShredPermille
-	}
-	def := NewDefender(en.HP, en.Shield, effArmor)
+	def := NewDefender(en.HP, en.Shield, effectiveArmor(en))
 	for _, el := range AllElements() {
 		def.ResistPermille[el] = en.Resist[el]
 		def.ElementStacks[el] = en.Stacks[el]
@@ -749,11 +769,7 @@ func (e *BattleEngine) triggerReactionAoe(origin *Enemy, key ReactionKey, reacti
 			continue
 		}
 
-		effArmor := en.ArmorPermille
-		if en.ArmorShredMs > 0 && en.ArmorPermille > en.ArmorShredPermille {
-			effArmor = en.ArmorPermille - en.ArmorShredPermille
-		}
-		def := NewDefender(en.HP, en.Shield, effArmor)
+		def := NewDefender(en.HP, en.Shield, effectiveArmor(en))
 
 		// t41：25% 是最终基准，不再过 ResolveHit 的 0.4 权重与暴击。
 		splashRes := ApplyReactionSplash(&def, splash)
@@ -872,11 +888,7 @@ func (e *BattleEngine) updateBurnClouds() {
 				if en.Dead || dist2(cloud.X, cloud.Y, en.X, en.Y) > rr*rr {
 					continue
 				}
-				effArmor := en.ArmorPermille
-				if en.ArmorShredMs > 0 && en.ArmorPermille > en.ArmorShredPermille {
-					effArmor = en.ArmorPermille - en.ArmorShredPermille
-				}
-				def := NewDefender(en.HP, en.Shield, effArmor)
+				def := NewDefender(en.HP, en.Shield, effectiveArmor(en))
 				res := ApplyReactionSplash(&def, tickDamage)
 				en.HP = def.HP
 				en.Shield = def.Shield
