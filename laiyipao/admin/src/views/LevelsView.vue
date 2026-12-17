@@ -75,6 +75,10 @@ const waveLoading = ref(false)
 const enemyOptions = ref<Array<{ id: number; name: string }>>([])
 // 快速连开不同关卡的波次抽屉时，旧关的慢响应不得覆盖新关的波次列表
 let waveReqSeq = 0
+// 编辑区锁定：只读、加载中、保存中。加载/保存的响应都会整段回填 waveRows，
+// 此间新增/删除的波次与刷怪组会被静默吞掉（t143）—— 必须函数级 fail-closed，
+// 不能只靠模板 disabled。
+const waveEditingLocked = computed(() => isReadonly.value || waveLoading.value || waveSaving.value)
 
 /** 关卡难度是否在合理区间。低于 1000‰ 表示比基准还简单，高于 4200‰ 已超设计上限。 */
 function difficultyTone(d: number): 'success' | 'info' | 'warning' | 'danger' {
@@ -364,6 +368,7 @@ async function openWaves(row: AdminLevelView) {
 }
 
 function addWave() {
+  if (waveEditingLocked.value) return
   if (waveRows.value.length >= 50) {
     ElMessage.warning('最多 50 波')
     return
@@ -376,15 +381,18 @@ function addWave() {
 }
 
 function removeWave(index: number) {
+  if (waveEditingLocked.value) return
   waveRows.value.splice(index, 1)
   reindexWaves()
 }
 
 function addSpawn(wave: AdminLevelWaveView) {
+  if (waveEditingLocked.value) return
   wave.spawns.push({ enemy_id: enemyOptions.value[0]?.id ?? 0, count: 1, interval: 800, delay: 0 })
 }
 
 function removeSpawn(wave: AdminLevelWaveView, index: number) {
+  if (waveEditingLocked.value) return
   wave.spawns.splice(index, 1)
 }
 
@@ -647,7 +655,7 @@ const asRow = (r: unknown) => r as AdminLevelView
 
     <el-drawer v-model="waveDrawer" :title="`${waveTarget?.name ?? ''} · 波次编排`" size="46%">
       <div class="wave-toolbar">
-        <el-button size="small" type="primary" plain :disabled="isReadonly || waveLoading || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
+        <el-button size="small" type="primary" plain :disabled="waveEditingLocked || waveRows.length >= 50" @click="addWave">+ 新增波次</el-button>
         <el-popconfirm
           v-if="!isReadonly"
           title="会用生成器覆盖当前波次，当前编辑内容将丢失。确认？"
@@ -664,12 +672,12 @@ const asRow = (r: unknown) => r as AdminLevelView
       </div>
       <div v-if="waveRows.length === 0" class="wave-empty">
         <el-empty :description="waveLoading ? '加载中…' : emptyText" :image-size="60" />
-        <el-button size="small" type="primary" plain :disabled="isReadonly" @click="addWave">添加第一波</el-button>
+        <el-button size="small" type="primary" plain :disabled="waveEditingLocked" @click="addWave">添加第一波</el-button>
       </div>
       <div v-for="(wave, wi) in waveRows" :key="wi" class="wave-card">
         <div class="wave-card-head">
           <strong>第 {{ wave.wave_index }} 波</strong>
-          <el-button size="small" type="danger" plain :disabled="isReadonly" @click="removeWave(wi)">删除本波</el-button>
+          <el-button size="small" type="danger" plain :disabled="waveEditingLocked" @click="removeWave(wi)">删除本波</el-button>
         </div>
         <div v-for="(spawn, si) in wave.spawns" :key="si" class="wave-spawn-row">
           <el-select
@@ -679,22 +687,22 @@ const asRow = (r: unknown) => r as AdminLevelView
             filterable
             placeholder="选择敌人"
             class="wave-enemy-select"
-            :disabled="isReadonly"
+            :disabled="waveEditingLocked"
           >
             <el-option v-for="e in enemyOptions" :key="e.id" :label="`#${e.id} ${e.name}`" :value="e.id" />
           </el-select>
-          <el-input-number v-else v-model="spawn.enemy_id" size="small" :min="1" controls-position="right" :disabled="isReadonly" />
+          <el-input-number v-else v-model="spawn.enemy_id" size="small" :min="1" controls-position="right" :disabled="waveEditingLocked" />
           <span v-if="!enemyOptions.length" class="wave-hint">敌人目录暂不可用，请输入 enemy_id</span>
-          <el-input-number v-model="spawn.count" size="small" :min="1" :max="1000" controls-position="right" :disabled="isReadonly" />
+          <el-input-number v-model="spawn.count" size="small" :min="1" :max="1000" controls-position="right" :disabled="waveEditingLocked" />
           <span class="wave-hint">×数量</span>
-          <el-input-number v-model="spawn.interval" size="small" :min="0" :max="60000" controls-position="right" :disabled="isReadonly" />
+          <el-input-number v-model="spawn.interval" size="small" :min="0" :max="60000" controls-position="right" :disabled="waveEditingLocked" />
           <span class="wave-hint">间隔ms</span>
-          <el-input-number v-model="spawn.delay" size="small" :min="0" :max="600000" controls-position="right" :disabled="isReadonly" />
+          <el-input-number v-model="spawn.delay" size="small" :min="0" :max="600000" controls-position="right" :disabled="waveEditingLocked" />
           <span class="wave-hint">延迟ms</span>
-          <el-button size="small" text type="danger" :disabled="isReadonly || wave.spawns.length <= 1" @click="removeSpawn(wave, si)">删除组</el-button>
+          <el-button size="small" text type="danger" :disabled="waveEditingLocked || wave.spawns.length <= 1" @click="removeSpawn(wave, si)">删除组</el-button>
         </div>
         <div class="wave-card-foot">
-          <el-button size="small" text type="primary" :disabled="isReadonly" @click="addSpawn(wave)">+ 添加刷怪组</el-button>
+          <el-button size="small" text type="primary" :disabled="waveEditingLocked" @click="addSpawn(wave)">+ 添加刷怪组</el-button>
           <span class="wave-hint">{{ spawnText(wave.spawns) }}</span>
         </div>
       </div>

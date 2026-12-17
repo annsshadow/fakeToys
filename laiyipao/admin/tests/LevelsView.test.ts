@@ -819,4 +819,66 @@ describe('LevelsView 波次抽屉', () => {
     wrapper.unmount()
   })
 
+  // t143：加载 / 保存未决时编辑区必须锁住。
+  // 两种响应都会整段回填 waveRows：此间新增/删除的波次与刷怪组会被静默吞掉，
+  // 运营看到的编辑结果与实际落库内容不一致。
+  it('波次加载中：新增入口禁用且函数级拒绝，不产生会被回填吞掉的幻影波', async () => {
+    fetchLevelWaves.mockReset()
+    let resolveLoad!: (v: unknown) => void
+    fetchLevelWaves.mockImplementationOnce(() => new Promise((r) => { resolveLoad = r }))
+    const wrapper = await mountLevels([levelFixture({ id: 12 })])
+    const vm = wrapper.vm as unknown as WaveVM & { waveLoading: boolean }
+    const pending = vm.openWaves(levelFixture({ id: 12 }))
+    await flushPromises()
+    expect(vm.waveLoading).toBe(true)
+
+    // 空态「添加第一波」在加载中必须禁用（描述已经写着「加载中…」）。
+    const first = wrapper.findAllComponents({ name: 'ElButton' }).filter((b) => b.text().includes('添加第一波'))
+    expect(first.length).toBeGreaterThan(0)
+    expect(first[0].props('disabled'), '加载中不得允许新增波次').toBe(true)
+    // 模板 disabled 不是 fail-closed：程序化调用同样必须 no-op。
+    vm.addWave()
+    expect(vm.waveRows).toHaveLength(0)
+
+    resolveLoad({ waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] }] })
+    await pending
+    await flushPromises()
+    expect(vm.waveRows, '加载结果原样落地，未被幻影波干扰').toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('保存未决时：新增/删除波次与刷怪组被拒绝，不会被响应回填吞掉', async () => {
+    fetchLevelWaves.mockReset()
+    fetchLevelWaves.mockResolvedValue({
+      waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 1, interval: 800, delay: 0 }] }],
+    })
+    updateLevelWaves.mockReset()
+    let resolveSave!: (v: unknown) => void
+    updateLevelWaves.mockImplementationOnce(() => new Promise((r) => { resolveSave = r }))
+    const wrapper = await mountLevels([levelFixture({ id: 13, wave_count: 1 })])
+    const vm = wrapper.vm as unknown as WaveVM & { waveSaving: boolean }
+    await vm.openWaves(levelFixture({ id: 13 }))
+    await flushPromises()
+
+    const p = vm.saveWaves()
+    await flushPromises()
+    expect(vm.waveSaving).toBe(true)
+
+    const add = wrapper.findAllComponents({ name: 'ElButton' }).filter((b) => b.text().includes('新增波次'))
+    expect(add[0].props('disabled'), '保存中不得继续改编辑区').toBe(true)
+
+    vm.addWave()
+    vm.addSpawn(vm.waveRows[0])
+    vm.removeWave(0)
+    expect(vm.waveRows, '保存中的编辑必须 no-op').toHaveLength(1)
+    expect(vm.waveRows[0].spawns).toHaveLength(1)
+
+    resolveSave({ waves: [{ wave_index: 0, spawns: [{ enemy_id: 1, count: 9, interval: 800, delay: 0 }] }] })
+    await p
+    await flushPromises()
+    expect(vm.waveSaving).toBe(false)
+    expect(vm.waveRows[0].spawns[0].count).toBe(9)
+    wrapper.unmount()
+  })
+
 })
