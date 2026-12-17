@@ -13,7 +13,7 @@
  *    而空白看起来像「数量是 0」——比显示英文 key 更误导。
  */
 import { describe, expect, it } from 'vitest'
-import { affixName, currencyName, qualityName } from '@/utils/labels'
+import { affixName, currencyName, qualityName, rewardLabel } from '@/utils/labels'
 
 describe('currencyName', () => {
   it('translates every known currency to a distinct Chinese label', () => {
@@ -123,5 +123,22 @@ describe('跨表一致性', () => {
         else seen.set(key, `${name}:${label}`)
       }
     }
+  })
+})
+
+describe('rewardLabel 邮件/奖励上屏', () => {
+  // 服务端 mail.go 下发的 reward_json 就是英文 key（DAILY_SUPPLY={"coin":100}、
+  // WEEKLY_CHEST={"gem":20}）。mail.vue 曾直接上屏，玩家看到 "coin ×100"；
+  // 这条测试钉住「已知货币 key 必须翻中文」这一条真实用户可见的行为。
+  it('translates server-issued currency keys instead of showing raw English', () => {
+    expect(rewardLabel('{"coin":100}')).toBe('金币 ×100')
+    expect(rewardLabel('{"gem":20}')).toBe('钻石 ×20')
+    expect(rewardLabel('{"coin":100,"gem":20}')).toBe('金币 ×100，钻石 ×20')
+  })
+
+  it('keeps unknown reward keys visible and stays silent on malformed JSON', () => {
+    // 服务端新增道具时不能吞掉（显示空白会被读成「数量为 0」）
+    expect(rewardLabel('{"season_token":3}')).toBe('season_token ×3')
+    expect(rewardLabel('not json')).toBe('')
   })
 })

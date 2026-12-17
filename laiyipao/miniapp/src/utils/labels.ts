@@ -41,6 +41,20 @@ export function currencyName(k: string): string {
   return CURRENCY_NAME[k] ?? k
 }
 
+/**
+ * 奖励 JSON → 上屏文本。服务端下发的是英文 key（coin / gem / ...），
+ * 直接上屏会显示 "coin ×100"，玩家看不懂；统一走 currencyName 翻成中文。
+ * 未知 key 原样返回（不吞掉后端新增道具），非法 JSON 静默为空。
+ */
+export function rewardLabel(json: string): string {
+  try {
+    const raw = JSON.parse(json) as Record<string, number>
+    return Object.entries(raw).map(([k, v]) => `${currencyName(k)} ×${v}`).join('，')
+  } catch {
+    return ''
+  }
+}
+
 /** 宝石品质的中文名（key 与服务端 `domain.GemQualities` 一致）。 */
 const QUALITY_NAME: Record<string, string> = {
   gray: '灰',

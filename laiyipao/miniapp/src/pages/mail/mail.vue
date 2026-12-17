@@ -20,21 +20,13 @@
 import { onMounted, ref } from 'vue'
 import * as api from '@/api/client'
 import type { MailItem } from '@/api/client'
+import { rewardLabel } from '@/utils/labels'
 import { track } from '@/utils/telemetry'
 
 const items = ref<MailItem[]>([])
 const loading = ref(false)
 const loadFailed = ref(false)
 const claiming = ref<number | null>(null)
-
-function rewardLabel(json: string): string {
-  try {
-    const raw = JSON.parse(json) as Record<string, number>
-    return Object.entries(raw).map(([k, v]) => `${k} ×${v}`).join('，')
-  } catch {
-    return ''
-  }
-}
 
 async function claim(id: number): Promise<void> {
   claiming.value = id
