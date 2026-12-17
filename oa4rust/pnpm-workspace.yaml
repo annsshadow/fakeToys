@@ -16,7 +16,18 @@ overrides:
   # mp-weixin 构建直接失败（2026-12-14 实测）。
   '@intlify/core-base@>=11.4.0 <11.4.22': '11.4.24'
   '@intlify/message-compiler@>=11.4.0 <11.4.22': '11.4.24'
-  '@intlify/message-resolver@9.1.9': '9.1.11'
+  # 2026-12-17（t211）：uni-app 工具链的 @intlify/core-base 9.1.9 命中
+  # GHSA-p2ph-7g93-hw3m（high，handleFlatJson 原型污染，vuln >=9.1.0 <9.1.11）。
+  # 只顶补丁级 9.1.11（同 minor），不跨 minor：实测 9.14.5 虽然两端构建都能过，
+  # 但 pnpm audit 反而从 4 条涨到 8 条（5 high）—— 9.14.5 自身又命中
+  # escapeParameter XSS（@intlify/shared）与 sanitizeTranslatedHtml 绕过，
+  # 所以最终停在 9.1.11。
+  '@intlify/core-base@9.1.9': '9.1.11'
+  # 同一条 GHSA 也报在 @intlify/message-resolver 上。core-base 9.1.11 依赖的是
+  # message-resolver 9.1.10（仍在 >=9.1.0 <9.1.11 区间），只顶 core-base 的话
+  # high 只是从 core-base 转移到 message-resolver（实测）。因此把原来的精确
+  # 9.1.9 覆盖扩成区间，让 9.1.9 / 9.1.10 都落在补丁版 9.1.11。
+  '@intlify/message-resolver@>=9.1.0 <9.1.11': '9.1.11'
   '@intlify/shared@>=11.4.0 <11.4.22': '11.4.24'
   'adm-zip@0.5.16': '0.6.1'
   # body-parser <1.20.9：压缩请求体后残留字节触发 DoS（GHSA-27r3-jxmh-p828）。
