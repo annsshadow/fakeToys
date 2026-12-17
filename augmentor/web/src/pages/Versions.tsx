@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Card,
   Button,
@@ -98,6 +98,8 @@ export default function Versions() {
   const [creating, setCreating] = useState(false)
   const [diffing, setDiffing] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
+  // 对比请求序号：换选择 / 关弹窗 / 重新发起都会推进它，迟到的旧响应不得把结果挂回来
+  const diffSeq = useRef(0)
 
   useEffect(() => {
     loadVersions()
@@ -105,10 +107,13 @@ export default function Versions() {
   }, [])
 
   // 换比较对象就等于换了一对版本：上一对的计数与逐条摘要必须清掉，
-  // 否则新选择下还挂着旧结果（与 Quality / DataManagement / Security 同一口径）。
+  // 否则新选择下还挂着旧结果（与 Quality / DataManagement / Security 同一口径）；
+  // 同时在途的那次对比也作废（停掉 loading），迟到的响应不得挂回新选择下。
   // 放在 effect 里而不是 select 的 onChange 上：R582 契约钉死了那两行内联写法。
   useEffect(() => {
+    diffSeq.current += 1
     setDiffResult(null)
+    setDiffing(false)
   }, [diffVersion1, diffVersion2])
 
   const loadVersions = async () => {
@@ -204,14 +209,15 @@ export default function Versions() {
       return
     }
 
+    const seq = ++diffSeq.current
     setDiffing(true)
     try {
       const result = await diffVersions(diffVersion1, diffVersion2)
-      setDiffResult(result)
+      if (seq === diffSeq.current) setDiffResult(result)
     } catch (err) {
-      message.error(apiErrorDetail(err, '对比失败'))
+      if (seq === diffSeq.current) message.error(apiErrorDetail(err, '对比失败'))
     } finally {
-      setDiffing(false)
+      if (seq === diffSeq.current) setDiffing(false)
     }
   }
 
@@ -412,7 +418,8 @@ export default function Versions() {
         title="创建版本"
         open={createModalVisible}
         onOk={handleCreate}
-        confirmLoading={creating}
+        // 同对比弹窗：confirmLoading 会让取消按钮与关闭图标在请求期间失灵。
+        okButtonProps={{ loading: creating }}
         onCancel={() => setCreateModalVisible(false)}
       >
         <Space orientation="vertical" style={{ width: '100%' }}>
@@ -456,8 +463,15 @@ export default function Versions() {
         title="版本对比"
         open={diffModalVisible}
         onOk={handleDiff}
-        confirmLoading={diffing}
+        // 不能用 confirmLoading：antd 的 Modal.handleCancel 在 confirmLoading 为真时直接
+        // return，取消按钮和右上角关闭图标都会失灵，对比慢时用户被关在弹窗里出不去。
+        // 改成只让「确定」按钮转圈，取消始终可用。
+        okButtonProps={{ loading: diffing }}
         onCancel={() => {
+          // 关弹窗也等于放弃这一次对比：推进序号作废在途请求，
+          // 否则迟到的响应会把结果留在状态里，下次打开弹窗就顶着上一次的结果。
+          diffSeq.current += 1
+          setDiffing(false)
           setDiffModalVisible(false)
           setDiffResult(null)
         }}

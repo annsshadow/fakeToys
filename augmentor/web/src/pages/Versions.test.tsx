@@ -11,7 +11,7 @@
  * 服务层 `importOriginal` 部分替身（`apiErrorDetail` 留真身）；清场口径承前。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -248,6 +248,96 @@ describe('Versions 对比', () => {
     // 换比较对象：结果属于上一对，必须消失
     fireEvent.change(selects[1], { target: { value: 'v-1' } })
     await waitFor(() => expect(screen.queryByText('对比结果')).not.toBeInTheDocument())
+  })
+
+  it('对比请求在途时换了选择：停掉 loading，迟到的旧响应也不得把结果卡挂回来', async () => {
+    type DiffResult = {
+      version1: string
+      version2: string
+      added_count: number
+      removed_count: number
+      modified_count: number
+    }
+    let resolveDiff!: (value: DiffResult) => void
+    spies.diffVersions.mockImplementation(
+      () =>
+        new Promise<DiffResult>((resolve) => {
+          resolveDiff = resolve
+        }),
+    )
+
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /版本对比/ }))
+    const selects = await screen.findAllByRole('combobox')
+    fireEvent.change(selects[0], { target: { value: 'v-1' } })
+    fireEvent.change(selects[1], { target: { value: 'v-2' } })
+    const okButton = screen.getByRole('button', { name: /OK|确定/ })
+    fireEvent.click(okButton)
+    await waitFor(() => expect(spies.diffVersions).toHaveBeenCalledWith('v-1', 'v-2'))
+    expect(okButton).toHaveClass('ant-btn-loading')
+
+    // 请求还没回来就换了比较对象：这一对已经作废，转圈也得停
+    fireEvent.change(selects[1], { target: { value: 'v-1' } })
+    expect(okButton).not.toHaveClass('ant-btn-loading')
+    await act(async () => {
+      resolveDiff({
+        version1: 'v-1',
+        version2: 'v-2',
+        added_count: 8,
+        removed_count: 2,
+        modified_count: 3,
+      })
+    })
+
+    expect(screen.queryByText('对比结果')).not.toBeInTheDocument()
+    expect(screen.queryByText('8')).not.toBeInTheDocument()
+  })
+
+  it('对比请求在途时关掉弹窗：迟到的响应不得留在状态里，重新打开仍是干净的空态', async () => {
+    type DiffResult = {
+      version1: string
+      version2: string
+      added_count: number
+      removed_count: number
+      modified_count: number
+    }
+    let resolveDiff!: (value: DiffResult) => void
+    spies.diffVersions.mockImplementation(
+      () =>
+        new Promise<DiffResult>((resolve) => {
+          resolveDiff = resolve
+        }),
+    )
+
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /版本对比/ }))
+    const selects = await screen.findAllByRole('combobox')
+    fireEvent.change(selects[0], { target: { value: 'v-1' } })
+    fireEvent.change(selects[1], { target: { value: 'v-2' } })
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+    await waitFor(() => expect(spies.diffVersions).toHaveBeenCalledWith('v-1', 'v-2'))
+
+    // 请求还在途就关掉弹窗：这次对比已经被放弃
+    fireEvent.click(screen.getByRole('button', { name: /Cancel|取消/ }))
+    await act(async () => {
+      resolveDiff({
+        version1: 'v-1',
+        version2: 'v-2',
+        added_count: 8,
+        removed_count: 2,
+        modified_count: 3,
+      })
+    })
+
+    // 重新打开：不得顶着上一次的结果卡
+    fireEvent.click(screen.getByRole('button', { name: /版本对比/ }))
+    await screen.findAllByRole('combobox')
+    expect(screen.queryByText('对比结果')).not.toBeInTheDocument()
+    expect(screen.queryByText('8')).not.toBeInTheDocument()
   })
 
   it('渲染逐条差异摘要，被截断时提示仅显示前 N 条', async () => {

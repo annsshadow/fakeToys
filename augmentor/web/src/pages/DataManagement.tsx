@@ -801,7 +801,10 @@ export default function DataManagement() {
         title="编辑数据"
         open={editModalVisible}
         onOk={handleSaveEdit}
-        confirmLoading={savingEdit}
+        // 不能用 confirmLoading：antd 的 Modal.handleCancel 在 confirmLoading 为真时直接
+        // return，取消按钮与右上角关闭图标都会失灵，保存慢时用户被关在弹窗里出不去。
+        // 改成只让「确定」按钮转圈，取消始终可用。
+        okButtonProps={{ loading: savingEdit }}
         onCancel={() => setEditModalVisible(false)}
         width={600}
       >
