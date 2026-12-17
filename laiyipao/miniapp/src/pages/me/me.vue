@@ -458,8 +458,8 @@
             <!-- 展开的单局完整详情 -->
             <view v-if="battleDetail && battleDetail.id === b.id" style="margin-top: 8rpx">
               <view class="kv"><text class="muted">掉落</text><text class="mono">{{ lootText(battleDetail.loot) || '无' }}</text></view>
-              <view class="kv"><text class="muted">元素使用</text><text class="mono">{{ mapText(battleDetail.elements_used) || '无' }}</text></view>
-              <view class="kv"><text class="muted">反应</text><text class="mono">{{ mapText(battleDetail.reactions_used) || '无' }}</text></view>
+              <view class="kv"><text class="muted">元素使用</text><text class="mono">{{ elementUseText(battleDetail.elements_used) || '无' }}</text></view>
+              <view class="kv"><text class="muted">反应</text><text class="mono">{{ reactionUseText(battleDetail.reactions_used) || '无' }}</text></view>
               <view class="kv"><text class="muted">地形</text><text class="mono">{{ (battleDetail.terrain_used || []).join('、') || '无' }}</text></view>
               <view class="kv"><text class="muted">命中</text><text class="mono">{{ battleDetail.hits }}/{{ battleDetail.shots }}</text></view>
               <view class="kv"><text class="muted">峰值热量</text><text class="mono">{{ battleDetail.heat_max }}</text></view>
@@ -695,7 +695,7 @@ import {
 import { scoreRulesFromServer } from '@/game/score'
 import { skillBaseDamageAtLevel, DEFAULT_SKILL_RULES, skillRulesFromServer } from '@/game/skill'
 import type { EquippedSkill } from '@/game/heatmap'
-import type { Element } from '@/game/elements'
+import { ELEMENT_NAME, type Element } from '@/game/elements'
 import type { GeneratedLevel } from '@/game/types'
 
 const store = useGameStore()
@@ -1018,12 +1018,23 @@ function goVerify(b: api.BattleHistoryItem) {
 // 列表只有摘要，点「详情」展开单局的掉落/元素/反应/地形/命中。
 const battleDetail = ref<api.BattleDetail | null>(null)
 
-/** 把 `{fire:12, ice:3}` 转成 `fire 12、ice 3`。 */
-function mapText(m: Record<string, number> | undefined): string {
+/** 把 `{fire:12, ice:3}` 转成 `焰 12、冰 3`；未知 key 经 label 原样返回，不吞掉服务端新增种类。 */
+function mapText(m: Record<string, number> | undefined, label: (k: string) => string = (k) => k): string {
   if (!m) return ''
   return Object.entries(m)
-    .map(([k, v]) => `${k} ${v}`)
+    .map(([k, v]) => `${label(k)} ${v}`)
     .join('、')
+}
+
+/** 元素 key → 中文名（焰/冰/电/毒/动能），口径与 battles.vue 一致。 */
+function elementUseText(m: Record<string, number> | undefined): string {
+  return mapText(m, (k) => ELEMENT_NAME[k as Element] ?? k)
+}
+
+/** 反应 key → /config.reactions 里的中文名（如 steam_burst → 蒸汽爆发），未知 key 原样返回。 */
+function reactionUseText(m: Record<string, number> | undefined): string {
+  const names = new Map((store.config?.reactions ?? []).map((r) => [r.key, r.name]))
+  return mapText(m, (k) => names.get(k) ?? k)
 }
 
 // 第 88 轮：切战报详情的请求序号守卫。与 stage/rank/signin 同构 ——
