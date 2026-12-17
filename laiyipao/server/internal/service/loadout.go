@@ -62,6 +62,12 @@ func (s *Service) SaveLoadout(ctx context.Context, userID int64, in SaveLoadoutI
 	}
 
 	err := s.DB.Tx(ctx, func(tx txType) error {
+		// 整组替换必须先拿玩家行锁：否则两条并发保存的 DELETE 都只看见旧行，
+		// 后提交者的 DELETE 看不见先提交者新插入的槽位，两次提交会被合并成
+		// 一个谁都没要求过的构筑（见 lockUserForBuildWrite）。
+		if err := lockUserForBuildWrite(ctx, tx, userID); err != nil {
+			return err
+		}
 		// 2) 技能必须已解锁且为主动技能 —— 一条 `= ANY` 取回 kind
 		// （第 17 轮）。之前逐技能 SELECT：5 个槽最坏 5 次往返。
 		// 校验顺序保持入参槽位序：先查「未解锁」，再查「被动」，

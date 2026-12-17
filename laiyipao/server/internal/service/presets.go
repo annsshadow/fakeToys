@@ -25,7 +25,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// lockUserForPreset 在同一事务里锁住玩家行，把该用户的预设写操作串行化。
+// lockUserForBuildWrite 在同一事务里锁住玩家行，把改变该用户构筑
+// （阵型预设、出战技能槽位）的写操作串行化。
 //
 // 与宝石佩戴（gems.go 的 R102）同款：`user_presets` 上有唯一部分索引
 // `(user_id) WHERE is_current`，它只保证**最终**只有一个 current，
@@ -36,14 +37,20 @@ import (
 //
 // 锁在写入之前拿，后到者在新语句快照上看到先到者已提交的 current 并把它清掉。
 // 顺带把 SaveCurrentPreset 的「预设数上限」先查后插也变成真正互斥。
-func lockUserForPreset(ctx context.Context, tx pgx.Tx, userID int64) error {
+//
+// 技能槽位同理：SaveLoadout 是整组替换（先 DELETE 全部槽位，再 INSERT 本次的）。
+// 不拿这把锁时两条并发保存的 DELETE 都只看见旧行并停在旧行锁上；先提交者新插入的
+// 槽位不在后提交者那条 DELETE 的语句快照里，不会被它删掉，于是 [a] 与 [0,b]
+// 两次提交会落成 [a,b]——两边都没提交过这个混合态。先拿玩家行锁后，后到者在新语句
+// 快照上做整组替换，落库结果必是最后提交的那一份。
+func lockUserForBuildWrite(ctx context.Context, tx pgx.Tx, userID int64) error {
 	var id int64
 	if err := tx.QueryRow(ctx,
 		`SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("%w: 玩家 %d 不存在", ErrNotFound, userID)
 		}
-		return fmt.Errorf("lock user for preset: %w", err)
+		return fmt.Errorf("lock user for build write: %w", err)
 	}
 	return nil
 }
@@ -177,7 +184,7 @@ func (s *Service) SaveCurrentPreset(ctx context.Context, userID int64, name stri
 	var v PresetView
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		// 同一用户的预设写操作串行（锁用户行），下面的上限检查才是真正互斥的。
-		if err := lockUserForPreset(ctx, tx, userID); err != nil {
+		if err := lockUserForBuildWrite(ctx, tx, userID); err != nil {
 			return err
 		}
 		// 预设数上限。
@@ -232,8 +239,8 @@ func (s *Service) SetCurrentPreset(ctx context.Context, userID int64, presetID i
 	var raw []byte
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		// 与 SaveCurrentPreset 同一个串行化点：否则并发的「设为当前」会撞
-		// 唯一索引或死锁（见 lockUserForPreset）。
-		if err := lockUserForPreset(ctx, tx, userID); err != nil {
+		// 唯一索引或死锁（见 lockUserForBuildWrite）。
+		if err := lockUserForBuildWrite(ctx, tx, userID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx,
