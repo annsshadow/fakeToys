@@ -340,7 +340,7 @@
           <text class="mono">{{ (lastChallenge.stats.durationMs / 1000).toFixed(1) }}s</text>
         </view>
         <view class="kv">
-          <text class="muted">重放哈希</text>
+          <text class="muted">{{ REPLAY_HASH_NAME }}</text>
           <text class="mono hash">{{ lastChallenge.report.replay_hash }}</text>
         </view>
         <text
@@ -677,7 +677,7 @@
 </template>
 
 <script setup lang="ts">
-import { currencyName } from '@/utils/labels'
+import { currencyName, REPLAY_HASH_NAME } from '@/utils/labels'
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
 import { useStatusBarPad } from '@/utils/statusBar'
 import { isMuted, setMuted } from '@/audio/sfx'

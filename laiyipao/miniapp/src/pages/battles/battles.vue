@@ -311,7 +311,7 @@
                       <text class="r10-growth-delta" :class="{ negative: row.delta < 0 }">{{ fmtSigned(row.delta) }}</text>
                     </view>
                   </view>
-                  <text class="r10-hashes">hash：{{ growthHashes }}</text>
+                  <text class="r10-hashes">{{ REPLAY_HASH_NAME }}：{{ growthHashes }}</text>
                   <text class="r10-growth-basis">依据：{{ growthCompare.basis }}</text>
                 </template>
                 <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
@@ -366,6 +366,7 @@ import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/
 import { ELEMENT_NAME } from '@/game/elements'
 import { TERRAIN_NAME } from '@/game/terrain'
 import { defeatReview, reactionLearningAdvice } from '@/game/feedback'
+import { REPLAY_HASH_NAME } from '@/utils/labels'
 import { fetchAdviceAction, applyAdviceAction, type R14AdviceAction } from '@/pages/_shared/r14AdviceAction'
 
 const store = useGameStore()

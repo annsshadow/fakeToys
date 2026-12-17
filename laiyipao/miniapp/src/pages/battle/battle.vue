@@ -423,7 +423,7 @@
               <text class="r10-growth-delta" :class="{ negative: row.delta < 0 }">{{ fmtSigned(row.delta) }}</text>
             </view>
           </view>
-          <text class="r10-hashes">hash：{{ growthHashes }}</text>
+          <text class="r10-hashes">{{ REPLAY_HASH_NAME }}：{{ growthHashes }}</text>
           <text class="r10-growth-basis">依据：{{ growthCompare.basis }}</text>
         </template>
         <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
@@ -479,7 +479,7 @@
 </template>
 
 <script setup lang="ts">
-import { currencyName } from '@/utils/labels'
+import { currencyName, REPLAY_HASH_NAME } from '@/utils/labels'
 import Icon from '@/components/Icon.vue'
 import { useStatusBarPad } from '@/utils/statusBar'
 import { ref, computed, getCurrentInstance, triggerRef, nextTick } from 'vue'
