@@ -190,7 +190,19 @@ class DatasetVersionManager:
         坏索引 = 构造崩，错误答案档；版本快照 data/version 两边不收：读侧
         get_version_data 响亮抛异常，按 l99 判据属可恢复代价）"""
         atomic_write_json(self._index_file, self._index)
-    
+
+    def _reload_index(self) -> None:
+        """读侧把内存账刷成磁盘最新索引（T190）
+
+        写侧（create_version / set_current_version / delete_version）都在 path_lock 里
+        重读再改，但它们更新的是**自己那一只实例**的 self._index。一只长 lived 的
+        管理器在别人（另一只实例 / 模块级函数）建、删、切版本之后，读侧若还拿构造
+        那一刻的快照，就会报幽灵版本、看不到新版本、交出过期的 current 指针。
+        与 backup.py 的 `_reload_index` 同一族：读侧在锁内重读磁盘最新账。
+        """
+        with path_lock(self._index_file):
+            self._index = self._load_index()
+
     def _calculate_checksum(self, file_path: str) -> str:
         """计算文件校验和
         
@@ -305,6 +317,7 @@ class DatasetVersionManager:
         Returns:
             版本信息
         """
+        self._reload_index()  # T190:读侧重读磁盘最新索引
         for version_data in self._index["versions"]:
             if version_data["version_id"] == version_id:
                 return DatasetVersion(**version_data)
@@ -334,6 +347,7 @@ class DatasetVersionManager:
         Returns:
             版本列表
         """
+        self._reload_index()  # T190:读侧重读磁盘最新索引
         return self._index["versions"]
     
     def get_current_version(self) -> Optional[str]:
@@ -342,6 +356,7 @@ class DatasetVersionManager:
         Returns:
             当前版本ID
         """
+        self._reload_index()  # T190:读侧重读磁盘最新索引
         return self._index.get("current_version")
     
     def set_current_version(self, version_id: str) -> bool:
