@@ -431,7 +431,12 @@
           <text role="button" v-else class="link" @click="doSavePreset" tabindex="0" @keydown.enter="doSavePreset">保存当前构筑</text>
         </view>
         <!-- R52 空态可直接聚焦输入框，少一次手动寻找 -->
-        <view v-if="presets.length === 0" class="dim" style="margin-top: 8rpx">
+        <!-- 拉不到 ≠ 没有预设：失败时如实说明并可重试，不渲染下面的「保存一套」引导。 -->
+        <view v-if="presetsLoadError" class="row" style="gap: 8rpx; margin-top: 8rpx" role="alert">
+          <text class="dim" style="color: var(--bad)">预设加载失败：{{ presetsLoadError }}</text>
+          <text role="button" class="link presets-load-error-retry" @click="loadPresets()" tabindex="0" @keydown.enter="loadPresets()">重试 →</text>
+        </view>
+        <view v-if="presets.length === 0 && !presetsLoadError" class="dim" style="margin-top: 8rpx">
           还没有预设，<text role="button" class="link" @click="focusPreset" tabindex="0" @keydown.enter="focusPreset">点这里填名字保存一套</text>。
           <text v-if="presetFocus" class="link">已定位到上方输入框</text>
         </view>
@@ -1241,6 +1246,15 @@ async function clearSlot(idx: number) {
 
 // ---- 阵型预设（第 49 轮） ----
 const presets = ref<api.PresetView[]>([])
+/**
+ * 预设列表加载失败原因；空串 = 最近一次加载成功。
+ *
+ * 此前失败时直接清空 presets，模板便显示「还没有预设，点这里填名字保存一套」。
+ * 而保存/应用/删除成功后都会 `await loadPresets()` 整表刷新 —— 那一次失败
+ * 会把刚保存成功的列表抹掉（页面还挂着「✓ 已保存」），玩家只会再存一遍。
+ * 与 battles.vue / me.vue / 宝石列表的 loadError 同一判据。
+ */
+const presetsLoadError = ref('')
 
 /** G136 预设元素指纹：每套预设的元素覆盖 chip，帮玩家区分各套构筑方向。 */
 function presetElements(p: api.PresetView): string[] {
@@ -1287,11 +1301,13 @@ const presetWriteBusy = ref(false)
 const SAVING_PRESET_TEXT = '保存中…'
 
 async function loadPresets() {
+  presetsLoadError.value = ''
   try {
     const r = await api.fetchPresets()
     presets.value = r.presets ?? []
-  } catch {
-    presets.value = []
+  } catch (e) {
+    // 拉不到 ≠ 没有：保留上次成功的列表，把原因上屏并可重试。
+    presetsLoadError.value = (e as Error)?.message || '请稍后重试'
   }
 }
 
