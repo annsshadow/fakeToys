@@ -23,6 +23,7 @@
     "draft.rs",
     "dto/application.rs",
     "dto/attachment.rs",
+    "dto/count_row.rs",
     "dto/designer.rs",
     "dto/idtime.rs",
     "dto/mod.rs",
@@ -70,7 +71,9 @@
   ],
   "handlers": {
     "anonymous_read_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -85,7 +88,9 @@
       "unused_columns": []
     },
     "anonymous_task_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -4668,7 +4673,9 @@
       "unused_columns": []
     },
     "read_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -4683,7 +4690,9 @@
       "unused_columns": []
     },
     "read_count_filter": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -5563,7 +5572,9 @@
       ]
     },
     "read_v2_count": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -5785,7 +5796,9 @@
       "unused_columns": []
     },
     "readcompleted_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -6874,7 +6887,9 @@
       ]
     },
     "review_count_application": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -6889,7 +6904,9 @@
       "unused_columns": []
     },
     "review_count_person_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -7175,7 +7192,9 @@
       ]
     },
     "review_v2_count": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -8206,7 +8225,9 @@
       "unused_columns": []
     },
     "task_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -8221,7 +8242,9 @@
       "unused_columns": []
     },
     "task_count_filter": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -8698,7 +8721,9 @@
       ]
     },
     "task_list_count_application_applicationFlag_process_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -9283,7 +9308,9 @@
       "unused_columns": []
     },
     "task_v2_count": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -9620,7 +9647,9 @@
       "unused_columns": []
     },
     "taskcompleted_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -10375,7 +10404,9 @@
       "unused_columns": []
     },
     "taskcompleted_v2_count": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -11553,7 +11584,9 @@
       "unused_columns": []
     },
     "work_count_credential_application_appId": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -11568,7 +11601,9 @@
       "unused_columns": []
     },
     "work_count_credential_application_appId_u2": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -11583,7 +11618,9 @@
       "unused_columns": []
     },
     "work_count_credential_core": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::count_row::CountRow;
 use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
@@ -31,30 +32,24 @@ pub async fn work_application_applicationFlag_process_processFlag(
 pub(crate) async fn work_count_credential_core(
     pool: Extension<Pool>,
     credential: String,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM pp_c_work WHERE \"xcreatorPerson\" = $1",
             &[&credential],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn work_count_credential(
     pool: Extension<Pool>,
     axum::extract::Path(credential): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     work_count_credential_core(pool, credential).await
 }
 
@@ -62,7 +57,7 @@ pub async fn work_count_credential(
 pub async fn work_count_credential_p2(
     pool: Extension<Pool>,
     axum::extract::Path((_s0, credential)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     work_count_credential_core(pool, credential).await
 }
 
@@ -70,46 +65,34 @@ pub async fn work_count_credential_p2(
 pub async fn work_count_credential_application_appId(
     pool: Extension<Pool>,
     axum::extract::Path((_s0, credential, _s2)): axum::extract::Path<(String, String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM pp_c_work WHERE \"xcreatorPerson\" = $1",
             &[&credential],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn work_count_credential_application_appId_u2(
     pool: Extension<Pool>,
     axum::extract::Path((credential, app_id)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM PP_C_WORK WHERE \"xcreatorPerson\" = $1 AND xapplication = $2",
             &[&credential, &app_id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]

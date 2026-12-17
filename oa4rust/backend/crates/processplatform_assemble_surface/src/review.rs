@@ -2,56 +2,45 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::count_row::CountRow;
 use crate::dto::idtime::IdTimeRow;
 use crate::dto::review::{FilterValueRow, ReviewFilterData, ReviewPage, ReviewRow};
 
 #[allow(non_snake_case)]
 pub async fn review_count_application(
     pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one("SELECT COUNT(*) FROM PP_C_REVIEW WHERE 1=1", &[])
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub(crate) async fn review_count_person_credential_core(
     pool: Extension<Pool>,
     credential: String,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM PP_C_REVIEW WHERE xperson = $1",
             &[&credential],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn review_count_person_credential(
     pool: Extension<Pool>,
     axum::extract::Path(credential): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     review_count_person_credential_core(pool, credential).await
 }
 
@@ -59,7 +48,7 @@ pub async fn review_count_person_credential(
 pub async fn review_count_person_credential_p2(
     pool: Extension<Pool>,
     axum::extract::Path((_s0, credential)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     review_count_person_credential_core(pool, credential).await
 }
 
@@ -209,20 +198,16 @@ pub async fn review_list_job_job(
 }
 
 #[allow(non_snake_case)]
-pub async fn review_v2_count(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn review_v2_count(
+    pool: Extension<Pool>,
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one("SELECT COUNT(*) FROM PP_C_REVIEW WHERE 1=1", &[])
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]

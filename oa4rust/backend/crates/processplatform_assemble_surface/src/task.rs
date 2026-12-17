@@ -2,56 +2,45 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::count_row::CountRow;
 use crate::dto::idtime::IdTimeRow;
 use crate::dto::task::{TaskBriefRow, TaskListRow, TaskPagingRow};
 
 #[allow(non_snake_case)]
 pub async fn task_count_filter(
     pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one("SELECT COUNT(*) FROM PP_C_TASK WHERE 1=1", &[])
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub(crate) async fn task_count_credential_core(
     pool: Extension<Pool>,
     credential: String,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM PP_C_TASK WHERE xperson = $1",
             &[&credential],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn task_count_credential(
     pool: Extension<Pool>,
     axum::extract::Path(credential): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     task_count_credential_core(pool, credential).await
 }
 
@@ -59,7 +48,7 @@ pub async fn task_count_credential(
 pub async fn task_count_credential_p2(
     pool: Extension<Pool>,
     axum::extract::Path((_s0, credential)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     task_count_credential_core(pool, credential).await
 }
 
@@ -141,23 +130,18 @@ pub async fn task_list_count_application(
 pub(crate) async fn task_list_count_application_applicationFlag_process_core(
     pool: Extension<Pool>,
     person: String,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     // F5/F6：原实现名为 count 却对只读快照表 PP_C_TASK 执行 UPDATE "xupdateTime"。
     // 改为读真源 x_task 的真实 COUNT 并按当前人过滤，不写任何快照表；端点 URL 与 type=success 不变。
-    let count: i64 = client
+    let row = client
         .query_one(
             "SELECT COUNT(*) FROM x_task WHERE person = $1 AND deleted_at IS NULL AND task_status IN ('active','pending','processing')",
             &[&person],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
-    let data = Value::Object(serde_json::Map::from_iter([(
-        "count".to_string(),
-        Value::Number(serde_json::Number::from(count)),
-    )]));
-    Ok(Json(ActionResult::success(data)))
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]
@@ -165,7 +149,7 @@ pub async fn task_list_count_application_applicationFlag_process(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(applicationFlag): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let person = u4_require_session(session.clone())?.person_unique;
     u4_require_ppc_person(&pool.0, session, "PP_C_TASK", &applicationFlag).await?;
     task_list_count_application_applicationFlag_process_core(pool, person).await
@@ -176,7 +160,7 @@ pub async fn task_list_count_application_applicationFlag_process_p2(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, applicationFlag)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let person = u4_require_session(session.clone())?.person_unique;
     u4_require_ppc_person(&pool.0, session, "PP_C_TASK", &applicationFlag).await?;
     task_list_count_application_applicationFlag_process_core(pool, person).await
@@ -690,20 +674,16 @@ pub async fn task_list_id_prev_count_process_processFlag(
 }
 
 #[allow(non_snake_case)]
-pub async fn task_v2_count(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn task_v2_count(
+    pool: Extension<Pool>,
+) -> Result<Json<ActionResult<CountRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let count: i64 = client
+    let row = client
         .query_one("SELECT COUNT(*) FROM PP_C_TASK WHERE 1=1", &[])
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get(0);
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        )]),
-    ))))
+    Ok(Json(ActionResult::success(CountRow::from_row(&row))))
 }
 
 #[allow(non_snake_case)]

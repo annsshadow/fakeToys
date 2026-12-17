@@ -3,6 +3,8 @@
 
 use super::*;
 
+// 这三处没有 Row：count 是 UPDATE 的受影响行数，响应用字面量 Map 构造，
+// 字段清单靠该字面量维持 count 键可见（改成 DTO 后它整块从快照里消失）。
 #[allow(non_snake_case)]
 pub async fn touch_expire(
     pool: Extension<Pool>,

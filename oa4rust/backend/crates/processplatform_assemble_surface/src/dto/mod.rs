@@ -10,6 +10,7 @@
 
 pub(crate) mod application;
 pub(crate) mod attachment;
+pub(crate) mod count_row;
 pub(crate) mod designer;
 pub(crate) mod idtime;
 pub(crate) mod process_manager;
