@@ -215,6 +215,13 @@ export default function DataManagement() {
     }
   }, [selectedFile, loadDataList])
 
+  // 页码越界（删掉最后一页最后一条 / 每页条数改大 / 总量缩水）时回到有效页：
+  // 否则请求打到一个不存在的页，表格变空而用户不知道要手动点回去（T119）。
+  const maxPage = Math.max(1, Math.ceil(total / pageSize))
+  useEffect(() => {
+    if (page > maxPage) setPage(maxPage)
+  }, [page, maxPage])
+
   const [exportingFormat, setExportingFormat] = useState('')
 
   const handleExport = async (format: string) => {
