@@ -84,6 +84,9 @@ class DatasetVersionManager:
         self._history_file = self._versions_dir / "history.jsonl"
         with path_lock(self._index_file):
             self._index = self._load_index()
+        # T224：版本比较缓存。它的失效面挂在 `_reload_index` 上（账本一变就清），
+        # 这里先建好，免得「有没有这个属性」既是懒建的判据又是缓存命中的判据。
+        self._compare_cache: Dict[str, Dict] = {}
     
     def _record(self, action: str, **details):
         """追加一条操作日志
@@ -199,9 +202,17 @@ class DatasetVersionManager:
         管理器在别人（另一只实例 / 模块级函数）建、删、切版本之后，读侧若还拿构造
         那一刻的快照，就会报幽灵版本、看不到新版本、交出过期的 current 指针。
         与 backup.py 的 `_reload_index` 同一族：读侧在锁内重读磁盘最新账。
+
+        T224：索引一变，`compare_versions` 的缓存同时作废。版本 id 会被复用
+        （删掉最后一版再建，编号从剩下的最后一版加一），旧缓存会把「新一版
+        的数据」按旧一版回答；另一只实例删掉版本之后，本实例也会从缓存交出
+        结论，而不是像未命中时那样抛 FileNotFoundError。
         """
         with path_lock(self._index_file):
-            self._index = self._load_index()
+            latest = self._load_index()
+            if latest != self._index:
+                self._compare_cache.clear()
+            self._index = latest
 
     def _calculate_checksum(self, file_path: str) -> str:
         """计算文件校验和
@@ -274,6 +285,9 @@ class DatasetVersionManager:
             self._index["versions"].append(version.to_dict())
             self._index["current_version"] = version_id
             self._save_index()
+            # T224：本实例的比较缓存也要作废（同实例的建/删不经过 _reload_index
+            # 的差异判据，见那里的说明）。
+            self._compare_cache.clear()
 
         self._record("create", version_id=version_id,
                      version_number=version_number, item_count=len(items))
@@ -422,6 +436,7 @@ class DatasetVersionManager:
             self._save_index()
 
             self._record("delete", version_id=version_id)
+            self._compare_cache.clear()  # T224：同上
 
             logger.info(f"版本删除成功: {version_id}")
             return True
@@ -436,9 +451,11 @@ class DatasetVersionManager:
         Returns:
             比较结果
         """
+        # T224：先对齐磁盘账，缓存才不会跨「版本被删/重建」那一步继续命中。
+        self._reload_index()
         # 版本比较优化：缓存比较结果（避免重复比较相同版本对）
         compare_key = f"{version_id_a}:{version_id_b}"
-        if hasattr(self, '_compare_cache') and compare_key in self._compare_cache:
+        if compare_key in self._compare_cache:
             logger.debug(f"版本比较缓存命中: {compare_key}")
             cached = self._compare_cache[compare_key]
             return cached.copy() if isinstance(cached, dict) else cached
@@ -466,8 +483,6 @@ class DatasetVersionManager:
         }
         
         # 保存比较结果到缓存
-        if not hasattr(self, '_compare_cache'):
-            self._compare_cache = {}
         self._compare_cache[compare_key] = result
         
         return result
