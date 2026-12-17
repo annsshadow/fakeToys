@@ -21,8 +21,9 @@ mod dto;
 pub mod routes;
 
 use dto::{
-    AttendanceAdminRow, AttendanceDetailRow, ScheduleSettingRow, SelfHolidayRow, SettingRow,
-    StatisticDayRow, StatisticMonthRow, StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
+    AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow, SelfHolidayRow,
+    SettingRow, StatisticDayRow, StatisticMonthRow, StatisticalCycleRow, UnitDayRow,
+    WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -5134,8 +5135,7 @@ pub async fn v2_group_get(
 
     let row = client
         .query_opt(
-            "SELECT id, group_name, check_type, top_unit, unit_list, shift_id, status, assist_admin_list, participate_list, work_place_id_list, work_date_list, start_date, end_date, operator, creator_person, create_time, update_time \
-             FROM x_attendance_v2_group WHERE id = $1",
+            "SELECT id, group_name, check_type, unit_list, shift_id, status, participate_list, start_date, end_date FROM x_attendance_v2_group WHERE id = $1",
             &[&id],
         )
         .await
@@ -5143,58 +5143,8 @@ pub async fn v2_group_get(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "groupName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("group_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "checkType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("check_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "unitList".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("unit_list")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "shiftId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("shift_id").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("status").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "participateList".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("participate_list")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "startDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("start_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "endDate".to_string(),
-                    Value::String(row.get::<_, Option<String>>("end_date").unwrap_or_default()),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(GroupRow::from_row(&row)).expect("GroupRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("attendance group not found"))),

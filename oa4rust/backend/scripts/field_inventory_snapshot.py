@@ -1405,12 +1405,19 @@ def _collect_from_row(body: list[Token], st: SerializedStruct) -> None:
                     if len(item) < 2 or item[1].value != ":":
                         continue
                     probe = HandlerInventory()
+                    field_problems: set[str] = set()
                     for idx in range(2, len(item)):
-                        _scan_row_access(item, idx, probe)
+                        _scan_row_access(item, idx, probe, field_problems, strict_named=True)
                         _scan_local_helper_call(item, idx, helpers, probe)
                     if probe.row_columns:
                         st.field_rows.setdefault(field_name, set()).update(
                             probe.row_columns)
+                    if probe.row_positions:
+                        st.reasons.append(
+                            f"字段 {field_name} 的 row.get 是位置索引 "
+                            f"{sorted(probe.row_positions)}，无法对应投影列")
+                    for reason in sorted(field_problems):
+                        st.reasons.append(f"字段 {field_name}：{reason}")
             k = close
             continue
         k += 1
@@ -1517,13 +1524,31 @@ class HandlerInventory:
     # （如 `INSERT ... RETURNING "xid"` 后 row.get("xid")），单独计数，
     # 不混进 selects（summary 里的 selects 只数真正的 SELECT）。
     returning_count: int = 0
+    # `row.get(0)` 这类位置索引：等本 handler 的 SELECT 投影收齐后再按顺序映射，
+    # 映射不唯一时 fail-loud（不再静默跳过）。
+    row_positions: set[int] = field(default_factory=set)
 
 
-def _row_columns_in(tokens: list[Token]) -> set[str]:
+def _row_arg_kind(arg: list[Token]) -> tuple[str, object] | None:
+    """row.get 的第一个实参：("col", 列名) / ("pos", 下标) / ("expr", 原文)。"""
+    if not arg:
+        return None
+    if len(arg) == 1 and arg[0].kind == "str":
+        return ("col", arg[0].value)
+    if arg[0].kind == "punct" and arg[0].value.isdigit() \
+            and all(t.kind == "punct" and t.value.isdigit() for t in arg):
+        return ("pos", int("".join(t.value for t in arg)))
+    return ("expr", _join_tokens(arg))
+
+
+def _row_columns_in(tokens: list[Token], inv: HandlerInventory) -> set[str]:
     """表达式里直接从 row 读出的列名：``row.get("c")`` / ``row.try_get::<_, T>("c")``。
 
     ``u2_s(row.get("c"))`` 这类包裹不用特判——内层的 ``row.get`` 照样会被看到。
     只认接收者是 ``row`` 的调用：别的行变量的列不属于本 handler 的 SELECT。
+    列名不是字面量（变量 / 位置索引）时不再静默跳过：位置索引记进
+    ``inv.row_positions`` 等投影收齐后映射；变量列名在 handler 作用域内
+    无法静态判定（helper 的参数化读取），保持不记。
     """
     cols: set[str] = set()
     for i, t in enumerate(tokens):
@@ -1540,9 +1565,14 @@ def _row_columns_in(tokens: list[Token]) -> set[str]:
             continue
         close = _match_group(tokens, k)
         for arg in _split_group_items(tokens, k + 1, close):
-            if arg and arg[0].kind == "str":
-                cols.add(arg[0].value)
-                break
+            kind = _row_arg_kind(arg)
+            if kind is None:
+                continue
+            if kind[0] == "col":
+                cols.add(str(kind[1]))
+            elif kind[0] == "pos":
+                inv.row_positions.add(int(kind[1]))
+            break
     return cols
 
 
@@ -1593,7 +1623,7 @@ def _scan_map_from_iter(tokens: list[Token], idx: int, inv: HandlerInventory,
         else:
             inv.serialized_keys.add(key)
             value_tokens = [t for part in tuple_parts[1:] for t in part]
-            cols = _row_columns_in(value_tokens)
+            cols = _row_columns_in(value_tokens, inv)
             if cols:
                 inv.inline_key_columns.setdefault(key, set()).update(cols)
     return close_paren
@@ -1687,7 +1717,7 @@ def _scan_inserts(tokens: list[Token], idx: int, inv: HandlerInventory,
             problems.add("map.insert 的序列化键不是字面量")
         return
     inv.serialized_keys.add(key)
-    cols = _row_columns_in([t for arg in args[1:] for t in arg])
+    cols = _row_columns_in([t for arg in args[1:] for t in arg], inv)
     if cols:
         inv.inline_key_columns.setdefault(key, set()).update(cols)
 
@@ -1699,7 +1729,11 @@ def _is_row_receiver(name: str) -> bool:
     return name in _ROW_RECEIVERS or name.endswith("_row") or re.fullmatch(r"r\d+", name) is not None
 
 
-def _scan_row_access(tokens: list[Token], idx: int, inv: HandlerInventory) -> None:
+def _scan_row_access(tokens: list[Token], idx: int, inv: HandlerInventory,
+                     problems: set[str], strict_named: bool = False) -> None:
+    """收集 row 列来源。strict_named=True（DTO 的 from_row）时，列名不是字面量
+    就 fail-loud；handler 作用域里变量列名多为 helper 的参数化读取，保持不记
+    （位置索引两种情况都记进 inv.row_positions 等投影收齐后映射）。"""
     t = tokens[idx]
     if t.kind != "ident":
         return
@@ -1709,14 +1743,29 @@ def _scan_row_access(tokens: list[Token], idx: int, inv: HandlerInventory) -> No
         if j + 1 < len(tokens) and tokens[j].value == ":" and tokens[j + 1].value == ":":
             j += 2
         j = _skip_angles(tokens, j)
-        if j + 1 < len(tokens) and tokens[j].value == "(" and tokens[j + 1].kind == "str":
-            inv.row_columns.add(tokens[j + 1].value)
+        if j < len(tokens) and tokens[j].value == "(":
+            close = _match_group(tokens, j)
+            args = _split_group_items(tokens, j + 1, close)
+            kind = _row_arg_kind(args[0]) if args else None
+            if kind is not None:
+                if kind[0] == "col":
+                    inv.row_columns.add(str(kind[1]))
+                elif kind[0] == "pos":
+                    inv.row_positions.add(int(kind[1]))
+                elif strict_named:
+                    problems.add(f"row.get 的列名不是字面量：{kind[1]}")
         return
     if t.value in ("u2_s", "u2_num_opt") and idx + 1 < len(tokens) and tokens[idx + 1].value == "(":
         close = _match_group(tokens, idx + 1)
         args = _split_group_items(tokens, idx + 2, close)
-        if len(args) >= 2 and len(args[1]) == 1 and args[1][0].kind == "str":
-            inv.row_columns.add(args[1][0].value)
+        if len(args) >= 2:
+            kind = _row_arg_kind(args[1])
+            if kind is not None and kind[0] == "col":
+                inv.row_columns.add(str(kind[1]))
+            elif kind is not None and kind[0] == "pos":
+                inv.row_positions.add(int(kind[1]))
+            elif kind is not None and strict_named:
+                problems.add(f"{t.value} 的列名不是字面量：{kind[1]}")
 
 
 def _enclosing_format_args(tokens: list[Token], idx: int) -> list[list[Token]] | None:
@@ -1836,6 +1885,9 @@ def inventory_scope(scope: Scope,
                     ) -> tuple[HandlerInventory, set[str]]:
     inv = HandlerInventory()
     problems: set[str] = set()
+    # 本 handler 里各条 SELECT/RETURNING 的投影顺序（row.get(idx) 靠它映射）。
+    projections: list[list[str]] = []
+    unordered_projection = False
     tokens = scope.body
     map_receivers = _json_map_receivers(tokens)
     for idx, t in enumerate(tokens):
@@ -1872,6 +1924,12 @@ def inventory_scope(scope: Scope,
                 inv.select_count += 1
                 inv.select_columns.update(parsed.columns)
                 inv.select_tables.update(parsed.tables)
+                if any(_find_sql_keyword(sql_text, word)
+                       for word in ("UNION", "EXCEPT", "INTERSECT")):
+                    # 集合运算的投影被归一成排序集合，位置索引没有确定顺序。
+                    unordered_projection = True
+                else:
+                    projections.append(parsed.columns)
             elif head_word in ("INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE"):
                 returning = _returning_projection(text)
                 if returning is None:
@@ -1884,10 +1942,11 @@ def inventory_scope(scope: Scope,
                 inv.returning_count += 1
                 inv.select_columns.update(parsed.columns)
                 inv.select_tables.update(parsed.tables)
+                projections.append(parsed.columns)
             elif re.search(r"\bSELECT\b", text, re.I):
                 problems.add("SQL 字面量不以已知语句开头")
         else:
-            _scan_row_access(tokens, idx, inv)
+            _scan_row_access(tokens, idx, inv, problems)
             if t.kind == "ident" and t.value == "Map":
                 end = _scan_map_from_iter(tokens, idx, inv, problems)
                 if end is not None:
@@ -1897,6 +1956,21 @@ def inventory_scope(scope: Scope,
                 _scan_json_macro(tokens, idx, inv, problems)
             if t.kind == "ident" and t.value == "insert":
                 _scan_inserts(tokens, idx, inv, problems, map_receivers)
+    # row.get(idx)：投影顺序唯一时才映射成列名，否则 fail-loud（旧实现直接跳过）。
+    for pos in sorted(inv.row_positions):
+        if unordered_projection:
+            problems.add(f"row.get({pos}) 在集合运算投影上无法确定列顺序")
+            continue
+        candidates = {proj[pos] for proj in projections if pos < len(proj)}
+        if len(candidates) == 1:
+            inv.row_columns.add(candidates.pop())
+        elif candidates:
+            problems.add(
+                f"row.get({pos}) 位置索引无法对应唯一投影列（候选 {sorted(candidates)}）")
+        else:
+            problems.add(
+                f"row.get({pos}) 位置索引没有对应投影列（本函数解析到 "
+                f"{len(projections)} 条 SELECT）")
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
     if serialized_structs and (inv.select_count or inv.returning_count):
@@ -2454,6 +2528,29 @@ def _inject_subquery_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到可注入的普通子查询")
 
 
+def _inject_from_row_column_variable(path: Path, source: str) -> tuple[str, int]:
+    """在 DTO 的 from_row 的 Self 字面量里**新增**一个列名来自变量的字段。
+
+    旧实现只认字面量，遇到变量就静默跳过（纯新增 ⇒ 指标不变 ⇒ 门禁仍绿）；
+    新实现在 from_row 里对非字面量列名 fail-loud。
+    """
+    if path.parent.name != "dto":
+        raise ScanError("非 dto 目录")
+    fn = re.search(r"fn from_row\s*\([^)]*\)[^{]*\{", source)
+    if not fn:
+        raise ScanError("找不到 from_row")
+    lit = re.search(r"Self\s*\{", source[fn.end():])
+    if not lit:
+        raise ScanError("from_row 里没有 Self 字面量")
+    at = fn.end() + lit.end()
+    injected = (
+        source[:at]
+        + "\n            __self_test_field: row.get(__self_test_col),"
+        + source[at:]
+    )
+    return injected, source.count("\n", 0, at) + 1
+
+
 def _inject_returning_column(source: str) -> tuple[str, int]:
     for t in tokenize(source):
         if t.kind != "str":
@@ -2963,6 +3060,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                     print(f"  {p}")
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，子查询投影列已计入")
+        # t253：from_row 里 row.get 的列名来自变量时曾被静默跳过（字段列来源
+        # 消失但门禁仍绿）。
+        print("[self-test] 9h 注入：from_row 列名改成变量：--check 必须变红")
+        r = checked("from_row_column_variable", source, snapshot, crate, tmpdir, source_label,
+                    _inject_from_row_column_variable, injector_wants_path=True)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：from_row 列名变量被静默跳过（--check 仍为绿）")
+                return 1
+            if not any("__self_test_col" in p for p in problems):
+                print("[self-test] FAIL：漂移清单没有点名注入的列名变量")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，from_row 列名变量已 fail-loud")
         # 单元边界：顶层 UNION/EXCEPT/INTERSECT 各分支都要计入；CTE 括号内不得误拆。
         union_parsed = parse_select("SELECT a FROM t UNION ALL SELECT b, c FROM u")
         if union_parsed.columns != ["a", "b", "c"] or union_parsed.tables != ["t", "u"]:
@@ -3010,6 +3123,28 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print(f"[self-test] FAIL：子查询投影解析错误：{sub_parsed}")
             return 1
         print("[self-test]   边界 OK：子查询投影并入，内层表独立归属")
+        # row.get(idx)：唯一投影时按顺序映射，多条不同投影时 fail-loud。
+        positional_scope = Scope(
+            name="__self_test_positional",
+            body=tokenize(
+                'let row = client.query_one("SELECT COUNT(*)::bigint FROM x_task", &[]).await?;'
+                " let n: i64 = row.get(0);"))
+        pos_inv, pos_problems = inventory_scope(positional_scope, {}, {})
+        if pos_problems or pos_inv.row_columns != {"count"}:
+            print(f"[self-test] FAIL：row.get(0) 未按唯一投影映射："
+                  f"problems={sorted(pos_problems)} cols={sorted(pos_inv.row_columns)}")
+            return 1
+        ambiguous_scope = Scope(
+            name="__self_test_positional_ambiguous",
+            body=tokenize(
+                'let row = client.query_one("SELECT COUNT(*) FROM x_task", &[]).await?;'
+                ' let other = client.query_one("SELECT xid FROM x_work", &[]).await?;'
+                " let n = r2.get(0);"))
+        _, amb_problems = inventory_scope(ambiguous_scope, {}, {})
+        if not any("无法对应唯一投影列" in p for p in amb_problems):
+            print(f"[self-test] FAIL：多条不同投影下 row.get(0) 未 fail-loud：{sorted(amb_problems)}")
+            return 1
+        print("[self-test]   边界 OK：位置索引按唯一投影映射，多投影时 fail-loud")
 
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
@@ -3221,7 +3356,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
            "SQL 字面量投影（须保持绿）/ "
            "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
             "format! 常量列 / RETURNING 列 / 集合运算后续分支列 / 集合运算分支 fail-loud / "
-            "派生表内层投影列 / 子查询投影列 / "
+            "派生表内层投影列 / 子查询投影列 / from_row 列名变量 / 位置索引映射 / "
            "format! 别名投影边界 / 元数据短路 / --write 参数错配 / summary 指标篡改 / "
            "失效豁免）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"

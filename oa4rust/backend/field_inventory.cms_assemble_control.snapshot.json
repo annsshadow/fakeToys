@@ -14,7 +14,9 @@
     "tests_u3.rs",
     "tests_view_count.rs"
   ],
-  "exemptions": {},
+  "exemptions": {
+    "document_persons_u3": "位置索引读的是集合运算投影（分支顺序被归一），无法确定列名；列名是运行时值"
+  },
   "files": [
     "dto/application_info_row.rs",
     "dto/category_info_row.rs",
@@ -1849,7 +1851,9 @@
       ]
     },
     "document_id_view_count": {
-      "row_columns": [],
+      "row_columns": [
+        "coalesce"
+      ],
       "select_columns": [
         "coalesce"
       ],
@@ -1865,9 +1869,7 @@
         "id",
         "viewCount"
       ],
-      "unused_columns": [
-        "coalesce"
-      ]
+      "unused_columns": []
     },
     "document_list_document_data_u3": {
       "row_columns": [],
@@ -5304,8 +5306,8 @@
     "selects": 165,
     "serialized_keys": 131,
     "unbacked_keys": 240,
-    "unparsed": 17,
-    "unused_columns": 190
+    "unparsed": 18,
+    "unused_columns": 189
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
@@ -5320,6 +5322,10 @@
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "assert_fields_match_aliases"
+    },
+    {
+      "reason": "row.get(0) 在集合运算投影上无法确定列顺序",
+      "scope": "document_persons_u3"
     },
     {
       "reason": "map.insert 的序列化键不是字面量",

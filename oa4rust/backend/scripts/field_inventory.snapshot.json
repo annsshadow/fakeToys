@@ -11,7 +11,8 @@
   "exemptions": {
     "openapi_get": "响应 paths 的键来自 u2_collect_routes 运行时解析 routes.rs 的路由路径与 HTTP 方法，词法无法枚举；顶层 openapi/info/paths 字面量键已计入",
     "u2_build_attribute_wo": "响应键来自 groups/months 参数切片里的 label（调用点决定），运行时才确定；表名/列名同样来自参数",
-    "u2_check_owner": "SQL 投影与表名都是函数参数（owner_col/table），单函数词法无法展开；调用点才是 &'static str 常量"
+    "u2_check_owner": "SQL 投影与表名都是函数参数（owner_col/table），单函数词法无法展开；调用点才是 &'static str 常量",
+    "u2_gate_by_sql": "SQL 由调用方传入（sql: &str），r.try_get(0) 的位置索引无法对应任何投影列；列名是运行时值"
   },
   "files": [
     "anonymous.rs",
@@ -5573,7 +5574,9 @@
       "unused_columns": []
     },
     "read_my_total": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -5583,9 +5586,7 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "count"
-      ]
+      "unused_columns": []
     },
     "read_v2_count": {
       "row_columns": [
@@ -6446,7 +6447,9 @@
       "unused_columns": []
     },
     "readcompleted_my_total": {
-      "row_columns": [],
+      "row_columns": [
+        "count"
+      ],
       "select_columns": [
         "count"
       ],
@@ -6456,9 +6459,7 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "count"
-      ]
+      "unused_columns": []
     },
     "readcompleted_v2_count": {
       "row_columns": [],
@@ -13744,8 +13745,8 @@
     "selects": 545,
     "serialized_keys": 81,
     "unbacked_keys": 103,
-    "unparsed": 3,
-    "unused_columns": 282
+    "unparsed": 4,
+    "unused_columns": 280
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
@@ -13760,6 +13761,10 @@
     {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "u2_check_owner"
+    },
+    {
+      "reason": "row.get(0) 位置索引没有对应投影列（本函数解析到 0 条 SELECT）",
+      "scope": "u2_gate_by_sql"
     }
   ]
 }
