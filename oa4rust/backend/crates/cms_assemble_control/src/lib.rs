@@ -10,6 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::dto::application_info_row::AppInfoRow;
+use crate::dto::category_info_row::CategoryInfoRow;
 use crate::dto::commend_row::CommendRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
@@ -1583,38 +1584,8 @@ pub async fn categoryinfo_alias_alias(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "appId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("app_id").unwrap_or_default()),
-                ),
-                (
-                    "sortOrder".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("sort_order").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "extContent".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("ext_content")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(CategoryInfoRow::from_row(&row))
+                .expect("CategoryInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("category not found"))),
@@ -1691,38 +1662,8 @@ pub async fn categoryinfo_bind_categoryId_view_mockputtopost(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "appId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("app_id").unwrap_or_default()),
-                ),
-                (
-                    "sortOrder".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("sort_order").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "extContent".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("ext_content")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(CategoryInfoRow::from_row(&row))
+                .expect("CategoryInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("category not found"))),
@@ -1929,38 +1870,8 @@ pub async fn categoryinfo_id(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "parentId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("parent_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "appId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("app_id").unwrap_or_default()),
-                ),
-                (
-                    "sortOrder".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("sort_order").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                (
-                    "extContent".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("ext_content")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(CategoryInfoRow::from_row(&row))
+                .expect("CategoryInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("category not found"))),
@@ -12369,7 +12280,8 @@ pub async fn file_copy_u3(
                 &new_id,
                 &app_flag,
                 &source.get::<_, Option<String>>("name"),
-                &source.get::<_, i64>("size"),
+                // size 可空 BIGINT：非 Option 解码遇 NULL 会 panic，NULL 按 0。
+                &source.get::<_, Option<i64>>("size").unwrap_or(0),
                 &source.get::<_, Option<String>>("content_type"),
                 &source.get::<_, Option<String>>("content_base64"),
                 &source.get::<_, Option<String>>("creator"),
