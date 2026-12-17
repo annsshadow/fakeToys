@@ -19,7 +19,7 @@
           <text class="r3-kpi-label">出战槽 {{ r4AiBag.slotCount }}/4 · 构筑侦察</text>
           <text class="r3-kpi-sub">技能表 {{ allSkills.length }} 项 · 当前存档</text>
         </view>
-        <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ ownedGems.length }}</text><text class="r3-kpi-label">已拥有宝石</text></view>
+        <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ gemsLoadError ? '—' : ownedGems.length }}</text><text class="r3-kpi-label">已拥有宝石</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ heatBudget.pct }}%</text><text class="r3-kpi-label">出战热量</text></view>
       </view>
       <view v-if="!loading && r4AiBag" class="r3-ai r4-ai r4-enter" aria-label="AI 构筑诊断">
@@ -355,7 +355,12 @@
             <text v-for="a in equippedAffixTotal" :key="a.key" class="gat-chip">{{ a.name }} +{{ a.value }}</text>
           </view>
           <!-- R51 空态给可点入口：此前只说「去商城买一颗」却不能点 -->
-          <view v-if="ownedGems.length === 0" class="row" style="gap: 8rpx">
+          <!-- 拉不到 ≠ 没有宝石：失败时如实说明并可重试，不渲染下面的购买引导。 -->
+          <view v-if="gemsLoadError" class="row" style="gap: 8rpx" role="alert">
+            <text class="dim" style="color: var(--bad)">宝石加载失败：{{ gemsLoadError }}</text>
+            <text role="button" class="link gems-load-error-retry" @click="loadGems()" tabindex="0" @keydown.enter="loadGems()">重试 →</text>
+          </view>
+          <view v-if="ownedGems.length === 0 && !gemsLoadError" class="row" style="gap: 8rpx">
             <text class="dim">还没有宝石。</text>
             <text role="button" class="link" @click="goShop" tabindex="0" @keydown.enter="goShop">去商城买一颗 →</text>
           </view>
@@ -817,16 +822,26 @@ function affixText(affixes: { affix: string; value: number }[]): string {
 
 /** 我持有的宝石实例（第 150 轮新增读取面）。 */
 const ownedGems = ref<OwnedGem[]>([])
+/**
+ * 宝石列表加载失败原因；空串 = 最近一次加载成功。
+ *
+ * 此前失败时直接把 ownedGems 置空，模板便显示「还没有宝石。去商城买一颗 →」——
+ * 玩家明明有宝石（甚至已佩戴），却被告知没有并被引导再买一颗。
+ * 与 battles.vue / me.vue 的 loadError 同一判据。
+ */
+const gemsLoadError = ref('')
 /** 正在洗练的宝石 id；非 0 时该行禁用，防连点连扣券。 */
 const washingId = ref(0)
 
 async function loadGems() {
+  gemsLoadError.value = ''
   try {
     const r = await api.fetchGems()
     ownedGems.value = r.gems ?? []
-  } catch {
-    // 拉不到就当没有：这一段是附加信息，不该让整页白屏。
-    ownedGems.value = []
+  } catch (e) {
+    // 拉不到 ≠ 没有：保留已有列表（失败不该抹掉上次成功的结果），
+    // 把真实原因上屏并可重试；不清空成「没有宝石」。
+    gemsLoadError.value = (e as Error)?.message || '请稍后重试'
   }
 }
 
