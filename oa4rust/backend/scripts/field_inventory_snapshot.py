@@ -1401,8 +1401,19 @@ def _scan_json_macro(tokens: list[Token], idx: int, inv: HandlerInventory,
         return inner_end
     close_brace = _match_group(tokens, inner_start)
     for k in range(inner_start + 1, close_brace):
-        if tokens[k].kind == "str" and k + 1 < close_brace and tokens[k + 1].value == ":":
-            inv.serialized_keys.add(tokens[k].value)
+        # 字符串字面量 ":"（如 concat!(file!(), ":", ...)）不是键分隔符；
+        # '::' 路径分隔也不是。其它 ':' 都是 json! 对象里的键值分隔符。
+        if tokens[k].kind == "str" or tokens[k].value != ":":
+            continue
+        if tokens[k - 1].value == ":" or k + 1 >= close_brace or tokens[k + 1].value == ":":
+            continue
+        prev = tokens[k - 1]
+        if prev.kind == "str":
+            inv.serialized_keys.add(prev.value)
+        else:
+            # 动态键（如 [name]: value）会改变响应键集合，旧实现静默跳过，
+            # 清单不记、门禁仍绿；这里按 fail-loud 口径记入 unparsed。
+            problems.add("json! 序列化键不是字面量")
     return inner_end
 
 
@@ -2047,6 +2058,34 @@ pub async fn __self_test_dynamic_map_handler() {
     __self_test_dyn_map.insert(__self_test_dyn_key, serde_json::Value::Null);
 }
 """
+# 只在真正会被当作 handler 扫描的源码文件里找 json!({...}) 注入点，
+# 避免命中 #[cfg(test)] 内联模块里的 json! 而让注入步骤形同虚设。
+_JSON_KEY_INJECT_FILES = {
+    "openapi.rs", "work.rs", "workcompleted.rs", "u2_support.rs",
+    "lib.rs", "main.rs", "tool_bridge.rs",
+}
+
+
+def _inject_json_dynamic_key(path: Path, source: str) -> tuple[str, int]:
+    """在 json!({...}) 的对象开头插入一个动态键；旧实现会静默忽略它。"""
+    if path.name not in _JSON_KEY_INJECT_FILES:
+        raise ScanError("不是可注入 json! 动态键的 handler 源文件")
+    toks = tokenize(source)
+    for i, t in enumerate(toks):
+        if t.kind != "ident" or t.value != "json":
+            continue
+        j = i + 1
+        if j >= len(toks) or toks[j].value != "!":
+            continue
+        j += 1
+        if j < len(toks) and toks[j].value == "(":
+            j += 1
+        if j >= len(toks) or toks[j].value != "{":
+            continue
+        pos = toks[j].end
+        line = source.count("\n", 0, pos) + 1
+        return source[:pos] + "[__self_test_dyn_key]: 1, " + source[pos:], line
+    raise ScanError("没有找到 json!({...}) 注入点")
 
 
 def _inject_select_column(source: str) -> tuple[str, int]:
@@ -2429,6 +2468,24 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                 return 1
         print("[self-test]   边界 OK：4 种字面量键全识别，动态键仍 fail-loud")
 
+        # 4e：json!({...}) 里的动态键（[expr]: value）会改变响应键集合，
+        # 旧实现只收「str token 后跟 ':'」，动态键既不入 serialized_keys
+        # 也不进 unparsed，注入后 --check 仍绿，属于骗绿。
+        print("[self-test] 4e 注入：json! 动态键：必须进 unparsed 且 --check 变红")
+        r = checked("dynamic_json_key", source, snapshot, crate, tmpdir, source_label,
+                    _inject_json_dynamic_key, injector_wants_path=True)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：json! 动态键被静默丢弃（--check 仍为绿）")
+                return 1
+            if not any("json! 序列化键不是字面量" in p for p in problems):
+                print("[self-test] FAIL：json! 动态键没有以 unparsed 形式进清单")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，json! 动态键已计入 unparsed")
+
         print("[self-test] 5/9 注入 serde DTO 的 rename_all 改动：--check 必须变红")
         r = checked("dto_serde", source, snapshot, crate, tmpdir, source_label,
                     _inject_dto_rename, injector_wants_path=True)
@@ -2659,7 +2716,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print("[self-test] SKIP：删除 summary key —— 快照无可删的指标 key")
 
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
-          "非白名单 Map 动态 insert 键 / "
+          "非白名单 Map 动态 insert 键 / json! 动态键 / "
           "SQL 字面量投影（须保持绿）/ "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
           "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）"
