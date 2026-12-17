@@ -54,6 +54,14 @@
 // client_events 是只增不减的埋点明细，但日汇总 client_events_daily 在
 // 写入时已同事务累加，明细本身只用于排查与回溯。保留期与战报不同，
 // 用独立的 `--client-events-days`（0 = 不清理，显式给值才删）。
+// 它有独立下限：不得短于 domain.TelemetryDetailRetentionDays（90 天，
+// 与 00032 迁移的表注释和接收侧的迟到判定同源）。
+//
+// # --table 的作用范围
+//
+// `--table` 只处理它选中的那一张表，对上面每一个块都生效
+// （主白名单、过期令牌、埋点明细）。wallet_flows 仍然不可选：
+// 它只能通过 `--archive-wallet-flows` 归档。
 package main
 
 import (
@@ -65,6 +73,7 @@ import (
 	"time"
 
 	"github.com/laiyipao/server/internal/config"
+	"github.com/laiyipao/server/internal/domain"
 	"github.com/laiyipao/server/internal/store"
 )
 
@@ -151,7 +160,7 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	expiredTokens := fs.Bool("expired-tokens", false,
 		"清理已过期的登录令牌（refresh_tokens / admin_tokens，按 expires_at，与 --days 无关）")
 	clientEvents := fs.Int("client-events-days", 0,
-		"埋点明细 client_events 的保留天数（0 = 不清理；>= 7 才允许）")
+		"埋点明细 client_events 的保留天数（0 = 不清理；不得短于 90 天）")
 	if err := fs.Parse(args); err != nil {
 		return opts{}, err
 	}
@@ -165,12 +174,35 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	if *batch <= 0 || *batch > maxBatch {
 		return opts{}, fmt.Errorf("--batch 必须在 1..%d 之间，实际 %d", maxBatch, *batch)
 	}
-	if *target != "" && !isKnownTable(*target) {
-		return opts{}, fmt.Errorf("未知表 %q（白名单：%v）", *target, knownTables())
+	if *target != "" && !isSelectableTable(*target) {
+		if *target == "wallet_flows" {
+			return opts{}, fmt.Errorf("--table=wallet_flows 不被接受：经济流水是原始凭证，" +
+				"只能用 --archive-wallet-flows 归档，永不删除")
+		}
+		return opts{}, fmt.Errorf("未知表 %q（--table 可选：%v）", *target, selectableTables())
 	}
-	if *clientEvents != 0 && *clientEvents < minRetentionDays {
-		return opts{}, fmt.Errorf("--client-events-days 必须为 0（不清理）或不小于 %d，实际 %d",
-			minRetentionDays, *clientEvents)
+	// --table 只处理这一张：对应的操作开关必须同时给，否则什么都不会发生。
+	if *target == clientEventsTable && *clientEvents == 0 {
+		return opts{}, fmt.Errorf("--table=%s 需要同时给 --client-events-days", clientEventsTable)
+	}
+	if isTokenTable(*target) && !*expiredTokens {
+		return opts{}, fmt.Errorf("--table=%s 需要同时给 --expired-tokens", *target)
+	}
+	// 反过来：--table 选了别的表时，这些开关会被静默跳过，直接拒绝更诚实。
+	if *target != "" && *expiredTokens && !isTokenTable(*target) {
+		return opts{}, fmt.Errorf("--expired-tokens 与 --table=%s 冲突：--table 只处理这一张表", *target)
+	}
+	if *target != "" && *clientEvents > 0 && *target != clientEventsTable {
+		return opts{}, fmt.Errorf("--client-events-days 与 --table=%s 冲突：--table 只处理这一张表", *target)
+	}
+	if *target != "" && *archiveWallet {
+		return opts{}, fmt.Errorf("--archive-wallet-flows 不能与 --table 同用：" +
+			"wallet_flows 不在 --table 的可选表里")
+	}
+	if *clientEvents != 0 && *clientEvents < domain.TelemetryDetailRetentionDays {
+		return opts{}, fmt.Errorf("--client-events-days 必须为 0（不清理）或不小于 %d，实际 %d"+
+			"（埋点明细的设计保留期；短于此迟到事件的 DAU 去重会失效）",
+			domain.TelemetryDetailRetentionDays, *clientEvents)
 	}
 	return opts{
 		Days: *days, Apply: *apply, Batch: *batch, Target: *target,
@@ -178,7 +210,23 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	}, nil
 }
 
-func isKnownTable(t string) bool {
+// clientEventsTable 是埋点明细表名（独立保留期，见包注释）。
+const clientEventsTable = "client_events"
+
+func isTokenTable(t string) bool {
+	for _, tt := range tokenTargets {
+		if tt.table == t {
+			return true
+		}
+	}
+	return false
+}
+
+// isSelectableTable 报告 --table 能否选这张表。
+func isSelectableTable(t string) bool {
+	if t == "" || t == clientEventsTable || isTokenTable(t) {
+		return true
+	}
 	for _, p := range pruneTargets {
 		if p.table == t {
 			return true
@@ -187,11 +235,15 @@ func isKnownTable(t string) bool {
 	return false
 }
 
-func knownTables() []string {
+func selectableTables() []string {
 	out := make([]string, 0, len(pruneTargets))
 	for _, p := range pruneTargets {
 		out = append(out, p.table)
 	}
+	for _, p := range tokenTargets {
+		out = append(out, p.table)
+	}
+	out = append(out, clientEventsTable)
 	return out
 }
 
@@ -247,8 +299,11 @@ func run(ctx context.Context, db *store.DB, o opts, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "保留期：%d 天，截止 %s\n模式：%s\n\n", o.Days, cutoff.Format(time.RFC3339), mode)
 
+	// want 表达 --table 的语义：只处理选中的那一张表（空 = 全部）。
+	want := func(table string) bool { return o.Target == "" || o.Target == table }
+
 	for _, t := range pruneTargets {
-		if o.Target != "" && t.table != o.Target {
+		if !want(t.table) {
 			continue
 		}
 		// 表名来自白名单常量，不来自用户输入 —— 这里的拼接是安全的。
@@ -290,6 +345,9 @@ func run(ctx context.Context, db *store.DB, o opts, out io.Writer) error {
 	// 过期令牌：与 --days 无关（过期即无用），显式 --expired-tokens 才处理。
 	if o.ExpiredTokens {
 		for _, t := range tokenTargets {
+			if !want(t.table) {
+				continue
+			}
 			var n int64
 			if err := db.Pool.QueryRow(ctx,
 				`SELECT COUNT(*) FROM `+t.table+` WHERE expires_at < now()`).Scan(&n); err != nil {
@@ -308,7 +366,7 @@ func run(ctx context.Context, db *store.DB, o opts, out io.Writer) error {
 	}
 
 	// 埋点明细：保留期与 --days 无关（日汇总已落库，明细只用于回溯）。
-	if o.ClientEvents > 0 {
+	if o.ClientEvents > 0 && want(clientEventsTable) {
 		cutoff := time.Now().AddDate(0, 0, -o.ClientEvents)
 		var n int64
 		if err := db.Pool.QueryRow(ctx,

@@ -21,6 +21,22 @@ const (
 	TelemetryFunnelWinResult  = "win"
 )
 
+// TelemetryDetailRetentionDays 是埋点明细 client_events 的保留期（天）。
+//
+// 它是两个地方的**同一来源**，两边必须一起改：
+//   - cmd/prune 的 --client-events-days 下限（保留期不能短于它）；
+//   - 接收侧（service.IngestEvents）对「迟到事件」的判定：日汇总的 DAU 去重
+//     靠明细里 EXISTS 查同一天的同用户事件，明细被清掉之后再来一条当天的事件
+//     就会被当成当天首次出现而重复 +1。事件迟到超过保留期就只落明细、
+//     不再动日汇总。
+//
+// 90 天来自 00032 迁移的表注释（“保留期 90 天”）与运营回溯需求。
+const TelemetryDetailRetentionDays = 90
+
+// TelemetryMaxClockAhead 是接收侧容忍的客户端时钟超前量：
+// 事件不可能发生在未来，超过这个量一律按服务端当前时间记。
+const TelemetryMaxClockAhead = 5 * time.Minute
+
 // TelemetryDay 把时间戳归一到 Asia/Shanghai 业务日零点。
 // DAU 的「当日」、留存的「首访日 / D1 / D7 / D30」都基于它，
 // 绝不用 time.Local（那会随部署环境的 TZ 漂移）。

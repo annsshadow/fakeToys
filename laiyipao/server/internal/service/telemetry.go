@@ -43,6 +43,8 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 		props []byte
 		page  string
 		level string
+		// aggregate 为 false 表示这条事件迟到太久，只落明细、不参与日汇总。
+		aggregate bool
 	}
 	rows := make([]row, 0, len(in))
 	seen := make(map[string]bool, len(in))
@@ -60,9 +62,20 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 		if e.OccurredAt <= 0 {
 			occurred = now
 		}
+		// 客户端时钟不可信：
+		//   - 未来时间会造出永不清理的「未来」日桶，并让 DAU 落到还没发生的那天，
+		//     所以超过容忍量的直接按服务端当前时间记；
+		//   - 迟到超过明细保留期的事件，它当天的明细可能已被 prune 清掉。
+		//     日汇总的 DAU 去重靠明细里 EXISTS 同一天的同用户事件，明细没了就会
+		//     被当成当天首次出现而重复 +1。这类事件保留真实时间写明细（证据不篡改），
+		//     但不再动日汇总。
+		if occurred.After(now.Add(domain.TelemetryMaxClockAhead)) {
+			occurred = now
+		}
+		aggregate := !occurred.Before(now.AddDate(0, 0, -domain.TelemetryDetailRetentionDays))
 		rows = append(rows, row{
 			id: e.EventID, ev: e.Event, ts: occurred, props: pb,
-			page: props["page"], level: props["level_id"],
+			page: props["page"], level: props["level_id"], aggregate: aggregate,
 		})
 	}
 	if len(rows) == 0 {
@@ -79,7 +92,18 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 	// 服务端仍逐条执行，日汇总里的 DAU EXISTS 看到的恰好是「此前已执行」
 	// 的那些行，语义与逐条执行完全一致，而往返次数从 2N 降到 N。
 	batch := &pgx.Batch{}
+	queued := 0
 	for _, r := range rows {
+		if !r.aggregate {
+			// 迟到超过保留期：只留明细，日汇总不动（理由见上的 aggregate）。
+			batch.Queue(`
+				INSERT INTO client_events (event_id, user_id, event, props, occurred_at)
+				VALUES ($1, $2, $3, $4::jsonb, $5)
+				ON CONFLICT (event_id) DO NOTHING`,
+				r.id, userID, r.ev, string(r.props), r.ts)
+			queued++
+			continue
+		}
 		// day/event/page/level 维度汇总；user_bucket 留空（后续留存分析再分桶）。
 		// day 用 domain.TelemetryDay 归一到 Asia/Shanghai，与 SQL 侧
 		// (occurred_at AT TIME ZONE 'Asia/Shanghai')::date 同一日界口径。
@@ -112,10 +136,11 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 			        AND ($8 = '' OR ce.props->>'level_id' = $8)
 			    ) THEN 0 ELSE 1 END)`,
 			r.id, userID, r.ev, string(r.props), r.ts, day, r.page, r.level)
+		queued++
 	}
 	br := tx.SendBatch(ctx, batch)
 	inserted := 0
-	for range rows {
+	for i := 0; i < queued; i++ {
 		tag, err := br.Exec()
 		if err != nil {
 			br.Close()
