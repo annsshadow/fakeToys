@@ -177,6 +177,7 @@ import { onMounted, ref, computed, nextTick } from 'vue'
 import * as api from '@/api/client'
 import { useGameStore } from '@/store/game'
 import Icon from '@/components/Icon.vue'
+import { currencyName, payloadName } from '@/utils/labels'
 
 const store = useGameStore()
 const items = ref<ShopItem[]>([])
@@ -221,7 +222,7 @@ const valueTable = computed(() => {
     })
   }
   return Object.entries(groups).map(([cur, list]) => ({
-    currency: CURRENCY_CN[cur] ?? cur,
+    currency: currencyName(cur),
     rows: list.sort((a, b) => b.per - a.per).slice(0, 3),
   }))
 })
@@ -238,7 +239,7 @@ const clearCost = computed(() => {
   }
   return Object.entries(need).map(([k, cost]) => ({
     key: k,
-    label: CURRENCY_CN[k] ?? k,
+    label: currencyName(k),
     cost,
     have: wallet.value[k as keyof typeof wallet.value] ?? 0,
     gap: Math.max(0, cost - (wallet.value[k as keyof typeof wallet.value] ?? 0)),
@@ -251,7 +252,7 @@ const todaySupply = computed(() => {
     const left = it.limit_per_day > 0 ? it.limit_per_day - it.bought_today : 1
     if (left <= 0) continue
     for (const k of Object.keys(it.payload)) {
-      const cur = m.get(k) ?? { key: k, label: PAYLOAD_CN[k] ?? CURRENCY_CN[k] ?? k, count: 0 }
+      const cur = m.get(k) ?? { key: k, label: payloadName(k), count: 0 }
       cur.count += left
       m.set(k, cur)
     }
@@ -289,26 +290,12 @@ const KNOWN_CATEGORY_KEYS = new Set<string>(CATEGORY_ORDER.map((c) => c.key))
 
 const groups = ref<{ key: string; label: string; items: ShopItem[] }[]>([])
 
-const CURRENCY_CN: Record<string, string> = {
-  coin: '金币',
-  gem: '钻石',
-  energy: '体力',
-  keys: '钥匙',
-}
-
-const PAYLOAD_CN: Record<string, string> = {
-  gem_instance: '随机宝石 1 颗',
-  revive_token: '续战令',
-  mastery_reset: '专精点重置',
-  gem_wash_token: '洗练石',
-}
-
 /** 第六批 R58：确认弹窗里预判余额是否足够，不必点了才报错。 */
 function affordHint(it: ShopItem): string {
   for (const [k, v] of Object.entries(it.price)) {
     if (v <= 0) continue
     const have = (wallet.value as unknown as Record<string, number>)[k] ?? 0
-    if (have < v) return `余额不足：还差 ${v - have} ${CURRENCY_CN[k] ?? k}`
+    if (have < v) return `余额不足：还差 ${v - have} ${currencyName(k)}`
   }
   return '余额充足'
 }
@@ -316,10 +303,10 @@ function affordHint(it: ShopItem): string {
 function priceText(it: ShopItem): string {
   const parts = Object.entries(it.price)
     .filter(([, v]) => v > 0)
-    .map(([k, v]) => `${v} ${CURRENCY_CN[k] ?? k}`)
+    .map(([k, v]) => `${v} ${currencyName(k)}`)
   const pay = parts.length ? parts.join(' + ') : '免费'
   const gain = Object.entries(it.payload)
-    .map(([k, v]) => (k === 'gem_instance' ? PAYLOAD_CN[k] : `${v} ${PAYLOAD_CN[k] ?? CURRENCY_CN[k] ?? k}`))
+    .map(([k, v]) => (k === 'gem_instance' ? payloadName(k) : `${v} ${payloadName(k)}`))
     .join(' + ')
   return gain ? `${pay} → ${gain}` : pay
 }

@@ -13,7 +13,7 @@
  *    而空白看起来像「数量是 0」——比显示英文 key 更误导。
  */
 import { describe, expect, it } from 'vitest'
-import { affixName, currencyName, qualityName, rewardLabel } from '@/utils/labels'
+import { affixName, currencyName, payloadName, periodName, qualityName, rewardLabel } from '@/utils/labels'
 
 describe('currencyName', () => {
   it('translates every known currency to a distinct Chinese label', () => {
@@ -140,5 +140,39 @@ describe('rewardLabel 邮件/奖励上屏', () => {
     // 服务端新增道具时不能吞掉（显示空白会被读成「数量为 0」）
     expect(rewardLabel('{"season_token":3}')).toBe('season_token ×3')
     expect(rewardLabel('not json')).toBe('')
+  })
+})
+
+describe('periodName 邮件周期上屏', () => {
+  // 服务端 mail.go:32 的 mailPeriods 只认 daily/weekly/onetime 三个英文 key，
+  // mail.vue 曾直接上屏 —— 玩家看到 "daily" 而不是「每日」。收敛到这里统一翻译。
+  it('translates every server-issued period key into a distinct Chinese label', () => {
+    expect(periodName('daily')).toBe('每日')
+    expect(periodName('weekly')).toBe('每周')
+    expect(periodName('onetime')).toBe('一次性')
+  })
+
+  it('keeps unknown periods visible verbatim', () => {
+    expect(periodName('biweekly')).toBe('biweekly')
+    expect(periodName('')).toBe('')
+  })
+})
+
+describe('payloadName 商城产出上屏（单一来源）', () => {
+  // 商城曾自己写一份 PAYLOAD_CN（续战令/专精点重置/洗练石），与背包的
+  // currencyName（复活币/专精重铸券/宝石洗练券）冲突——同一道具两个名字。
+  // 这里钉住：道具名必须与 currencyName 完全一致，不再有第二份定义。
+  it('uses the same item names as currencyName — no private shop vocabulary', () => {
+    for (const key of ['revive_token', 'mastery_reset', 'gem_wash_token', 'coin', 'gem']) {
+      expect(payloadName(key), `产出道具 ${key} 必须与背包道具名一致`).toBe(currencyName(key))
+    }
+    expect(payloadName('revive_token')).toBe('复活币')
+    expect(payloadName('mastery_reset')).toBe('专精重铸券')
+    expect(payloadName('gem_wash_token')).toBe('宝石洗练券')
+  })
+
+  it('keeps gem_instance as a one-gem phrase and unknown keys verbatim', () => {
+    expect(payloadName('gem_instance')).toBe('随机宝石 1 颗')
+    expect(payloadName('season_token')).toBe('season_token')
   })
 })

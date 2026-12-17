@@ -6,7 +6,7 @@
     <text v-else-if="items.length === 0" class="muted">暂无邮件。</text>
     <view v-for="m in items" :key="m.id" class="card mail-card">
       <text class="mail-title">{{ m.title }}</text>
-      <text class="mail-period">{{ m.period }}</text>
+      <text class="mail-period">{{ periodName(m.period) }}</text>
       <text class="mail-body">{{ m.body }}</text>
       <text class="mail-reward">{{ rewardLabel(m.reward_json) }}</text>
       <text v-if="claimErrors[m.id]" class="mail-error" role="alert">{{ claimErrors[m.id] }}</text>
@@ -21,7 +21,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import * as api from '@/api/client'
 import type { MailItem } from '@/api/client'
-import { rewardLabel } from '@/utils/labels'
+import { rewardLabel, periodName } from '@/utils/labels'
 import { track } from '@/utils/telemetry'
 
 const items = ref<MailItem[]>([])

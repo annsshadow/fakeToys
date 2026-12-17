@@ -42,6 +42,40 @@ export function currencyName(k: string): string {
 }
 
 /**
+ * 商城产出 key 的中文名（单一来源）。
+ *
+ * 商城页此前自己写了一份 `PAYLOAD_CN`（续战令 / 专精点重置 / 洗练石），
+ * 与背包道具清单和本文件的 `currencyName`（复活币 / 专精重铸券 / 宝石洗练券）
+ * 冲突 —— 同一个道具在两个页面叫两个名字，玩家会以为买到的不是同一样东西。
+ *
+ * 这里除 `gem_instance`（产出的是「一颗实体宝石」而非可计数货币，文案自带数量）
+ * 之外一律委托 `currencyName`，确保道具名只有一份定义。未知 key 原样返回。
+ */
+const PAYLOAD_EXTRA_NAME: Record<string, string> = {
+  gem_instance: '随机宝石 1 颗',
+}
+
+export function payloadName(k: string): string {
+  return PAYLOAD_EXTRA_NAME[k] ?? currencyName(k)
+}
+
+/**
+ * 邮件周期的中文名（key 与服务端 `mail.go` 的 `mailPeriods` 一致：
+ * daily / weekly / onetime）。服务端下发的是英文 key，直接上屏会让
+ * 玩家看到 "daily" 而不是「每日」。统一收敛到这里，避免每个页面各写一份。
+ * 未知值原样返回（不吞掉服务端新增的周期）。
+ */
+const PERIOD_NAME: Record<string, string> = {
+  daily: '每日',
+  weekly: '每周',
+  onetime: '一次性',
+}
+
+export function periodName(p: string): string {
+  return PERIOD_NAME[p] ?? p
+}
+
+/**
  * 奖励 JSON → 上屏文本。服务端下发的是英文 key（coin / gem / ...），
  * 直接上屏会显示 "coin ×100"，玩家看不懂；统一走 currencyName 翻成中文。
  * 未知 key 原样返回（不吞掉后端新增道具），非法 JSON 静默为空。
