@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::dto::identity::IdentityRow;
+use crate::dto::person_card_row::PersonCardRow;
 use crate::dto::role::RoleRow;
 #[allow(dead_code)]
 use axum::{
@@ -447,33 +448,7 @@ pub async fn organization_assemble_control_person_list_like(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -2065,25 +2040,7 @@ pub async fn personcard_listgrouptypes(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            let mobile: Option<String> = row.get("mobile");
-            let email: Option<String> = row.get("email");
-            let unit_id: Option<String> = row.get("unit_id");
-            let creator: Option<String> = row.get("creator");
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                ("mobile".to_string(), mobile.unwrap_or_default().into()),
-                ("email".to_string(), email.unwrap_or_default().into()),
-                ("unitId".to_string(), unit_id.unwrap_or_default().into()),
-                ("creator".to_string(), creator.unwrap_or_default().into()),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -2118,33 +2075,7 @@ pub async fn personcard_listpaging_page_page_size_size_mockputtopost(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -2179,33 +2110,7 @@ pub async fn personcard_listpagingwithgroup_page_page_size_size_mockputtopost(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -2237,25 +2142,7 @@ pub async fn personcard_mylist(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            let mobile: Option<String> = row.get("mobile");
-            let email: Option<String> = row.get("email");
-            let unit_id: Option<String> = row.get("unit_id");
-            let creator: Option<String> = row.get("creator");
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                ("mobile".to_string(), mobile.unwrap_or_default().into()),
-                ("email".to_string(), email.unwrap_or_default().into()),
-                ("unitId".to_string(), unit_id.unwrap_or_default().into()),
-                ("creator".to_string(), creator.unwrap_or_default().into()),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -2288,33 +2175,8 @@ pub async fn personcard_flag(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(PersonCardRow::from_row(&row))
+                .expect("PersonCardRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
@@ -3424,33 +3286,7 @@ pub async fn personcard_listpagingwithgroup_page_page_size_size(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -3485,33 +3321,7 @@ pub async fn personcard_listpaging_page_page_size_size(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")
         })
         .collect();
 
@@ -3652,33 +3462,8 @@ pub async fn personcard_createQR_cardId(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(PersonCardRow::from_row(&row))
+                .expect("PersonCardRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("person not found"))),
@@ -3714,33 +3499,8 @@ pub async fn personcard_createCode_cardId(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "creator".to_string(),
-                    Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(PersonCardRow::from_row(&row))
+                .expect("PersonCardRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("person not found"))),

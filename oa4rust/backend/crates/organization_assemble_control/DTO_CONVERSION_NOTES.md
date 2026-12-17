@@ -38,3 +38,45 @@ JSON 键名、键序、值与旧手写完全一致，形状不变。
 ## 指标
 
 本轮只替换 JSON 构造方式（`Value::Object(Map::from_iter)` → `serde_json::to_value(DTO)`），不改变响应 JSON 形状、键名、键序或字段清单统计口径。字段清单 `--check` 前后应保持一致（无新增序列化键、无 SELECT 列变化）；若快照有变，须 `--write` 并在此说明。
+
+---
+
+# 人员卡行族收敛（t135）
+
+## 选择理由
+
+backlog（2026-12-16-002）与 t89 的说明虽把 organization 标为「已处理」，但 t89 只覆盖了身份行族（`x_org_identity` / `x_org_duty`），人员卡行族（来自 `x_org_person` 的七键映射）从未审计，也无放弃记录——与 t89 发现身份族的情形同构。优先队列里的 control / hotpic / correlation / jpush 各族此前均已收敛（见各自 DTO_CONVERSION_NOTES.md），故本轮选它。
+
+括号平衡解析全 crate `Map::from_iter` 块，人员卡键集（7 键）：`{id, name, mobile, email, unitId, creator, createTime}`，共 11 处，全部在 `src/lib.rs`。逐处核对 SELECT 投影与 NULL 语义：10 处 SELECT 均为 `SELECT id, name, mobile, email, unit_id, creator, create_time::text FROM x_org_person ...`（7 列 = 7 键，投影精确、无冗余列可收窄），NULL 语义逐字一致；1 处 NULL 语义不同（见保留项）。复用高（11 处）、投影精确、语义一致，满足无损收敛三条件。
+
+## 已转换（1 DTO / 10 处）
+
+新建 `src/dto/person_card_row.rs` 定义 `PersonCardRow`（`#[serde(rename_all = "camelCase")]`），`dto/mod.rs` 注册 `pub(crate) mod person_card_row;`，`lib.rs` 增 `use crate::dto::person_card_row::PersonCardRow;`。10 处 `Value::Object(Map::from_iter([...]))` 统一替换为 `serde_json::to_value(PersonCardRow::from_row(row)).expect("PersonCardRow 必须可序列化")`；其中 3 处 handler 的 `row` 是 `query_opt` 取出的 owned `Row`（另 7 处是 `rows.iter()` 的 `&Row`），对应写作 `PersonCardRow::from_row(&row)`。
+
+SELECT 投影已是最小七列（动态 `WHERE`/`ORDER BY`/分页用 `format!`，但投影列固定），无需收窄。`from_row` 逐列严格复刻 legacy NULL 语义：
+
+- `id` / `name`：裸 `row.get`（NULL → panic，与旧代码一致）；
+- `mobile` / `email` / `unit_id` / `creator` / `create_time`：`row.get::<_, Option<String>>(...).unwrap_or_default()`（NULL → `""`）。
+
+JSON 键名、键序、值与旧手写完全一致，形状不变。
+
+已转换的 10 个 handler：`organization_assemble_control_person_list_like`、`personcard_listgrouptypes`、`personcard_listpaging_page_page_size_size_mockputtopost`、`personcard_listpagingwithgroup_page_page_size_size_mockputtopost`、`personcard_mylist`、`personcard_flag`、`personcard_listpagingwithgroup_page_page_size_size`、`personcard_listpaging_page_page_size_size`、`personcard_createQR_cardId`、`personcard_createCode_cardId`。
+
+## 保留手写（逐条理由）
+
+### `personcard_flag_mockdeletetoget`（1 处，lib.rs 原 L2357 附近）
+
+该函数对 `mobile` / `email` / `unitId` / `creator` 也用裸 `row.get`（NULL → panic），而其余 10 处对这四列用 `Option<String> + unwrap_or_default`（NULL → `""`）。NULL 语义不同，若强行套 `PersonCardRow` 会把「NULL 崩溃」悄悄改成「NULL→空串」，属行为变化。故保留原手写映射，与 `identity_flag_mockdeletetoget` / `role_flag_mockdeletetoget` 的既有处理一致。契约测试不覆盖此函数，并另有一项断言锁定它必须保持手写。
+
+## 契约测试
+
+`src/dto/person_card_row.rs` 内 4 项 `dto_contract` 测试：
+
+1. serde 键 == 主 SELECT 投影别名：逐个比对 10 个 handler 的函数体（含 `\` 续行的 SQL 先去续行符）；
+2. `from_row` 读的列 == DTO 字段：`row.get` 列名集合锁定为 `create_time/creator/email/id/mobile/name/unit_id`；
+3. NULL 语义逐字段：锁定 `id`/`name` 保持裸 get（禁止被误改为 Option），其余五列保持 `Option<String> + unwrap_or_default`，并断言默认序列化所有字段输出 `""`；
+4. 边界守卫：`lib.rs` 中 `PersonCardRow::from_row(row)` 恰好出现 10 次，且 `personcard_flag_mockdeletetoget` 仍含 `Map::from_iter`、不含 `PersonCardRow`，防止异常函数被误转而改变行为。
+
+## 指标
+
+本轮只替换 JSON 构造方式，不改变响应 JSON 形状、键名、键序或字段清单统计口径。字段清单 `--check` 前后应保持一致（无新增序列化键、无 SELECT 列变化）。
