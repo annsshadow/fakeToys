@@ -181,8 +181,12 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_quality_trend_reload_t190.py` ⇒ 测试面 +1；产品面 135 一格未动
     # —— 本轮改的是 augmentor/quality_trend.py 的**内容**，没新增产品文件。
     # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
-    assert (n_products, n_tests) == (135, 488), \
-        f"语料规模现量 (135, 488)，实得 {(n_products, n_tests)}（T190 趋势历史读侧刷新 +1）"
+    # **T204 依赖读侧刷新**：488 → **489**（新增
+    # `tests/unit/test_dependency_read_refresh_t204.py` ⇒ 测试面 +1；产品面 135 一格未动
+    # —— 本轮改的是 augmentor/dependency.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    assert (n_products, n_tests) == (135, 489), \
+        f"语料规模现量 (135, 489)，实得 {(n_products, n_tests)}（T204 依赖读侧刷新 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
