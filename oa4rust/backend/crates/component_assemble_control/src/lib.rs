@@ -61,7 +61,10 @@ pub async fn get_control_config(
     let (enabled, max_component_count, allow_custom_components) = match row {
         Some(r) => (
             r.get("enabled"),
-            r.get::<_, i64>("max_component_count"),
+            // max_component_count 可空 BIGINT：非 Option 解码遇 NULL 会 panic，
+            // NULL 与缺行同义，按 500 兜底。
+            r.get::<_, Option<i64>>("max_component_count")
+                .unwrap_or(500),
             r.get("allow_custom_components"),
         ),
         None => (true, 500i64, true),

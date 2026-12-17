@@ -341,7 +341,9 @@ impl SessionManager {
                 .await
                 .map(|row| {
                     row.map(|r| {
-                        r.get::<_, bool>("locked")
+                        // locked 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；
+                        // NULL 无显式禁用信号，按未禁用（与列 DEFAULT false 同义）。
+                        r.get::<_, Option<bool>>("locked").unwrap_or(false)
                             || r.get::<_, Option<NaiveDateTime>>("deleted_at").is_some()
                     })
                     .unwrap_or(false)
@@ -409,7 +411,12 @@ impl SessionManager {
                                     self.verify_and_extract(&row.get::<_, String>("token"))?;
                                 // created_at/expires_at 列是 TIMESTAMP：按 NaiveDateTime 读。
                                 // 此前按 String 读会在有行时 panic（同 threshold_time 问题）。
-                                let created_at: NaiveDateTime = row.get("created_at");
+                                // created_at 可空（DEFAULT CURRENT_TIMESTAMP 不挡显式 NULL）：
+                                // 非 Option 解码遇 NULL 会 panic；未知创建时间按最早时间
+                                // 降级（fail-closed：仍会被阈值失效逻辑清掉）。
+                                let created_at: NaiveDateTime = row
+                                    .get::<_, Option<NaiveDateTime>>("created_at")
+                                    .unwrap_or_default();
                                 let expires_at: NaiveDateTime = row.get("expires_at");
                                 let session = Session {
                                     token: raw_token,
@@ -575,6 +582,110 @@ impl SessionManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // t210：auth_person.locked 与 auth_session.created_at 在 migrations 中可空，
+    // validate_session 的 PG 分支用非 Option 解码，NULL 行会 panic。
+    // 每个测试独立 scratch 库（可并行），避免依赖 DATABASE_URL 指向的库已迁移。
+    fn t210_pool_to(dbname: &str) -> Pool {
+        let url = std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://oa4rust:scratch@localhost:55571/oa4rust_test".into());
+        let mut cfg = url
+            .parse::<deadpool_postgres::tokio_postgres::Config>()
+            .expect("DATABASE_URL 解析失败");
+        cfg.dbname(dbname);
+        let mgr = deadpool_postgres::Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
+        Pool::builder(mgr).max_size(4).build().unwrap()
+    }
+
+    async fn t210_fresh_scratch(dbname: &str) -> Pool {
+        let admin = t210_pool_to("postgres");
+        let c = admin.get().await.expect("admin 连接");
+        c.execute(
+            &format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"),
+            &[],
+        )
+        .await
+        .expect("drop scratch");
+        c.execute(&format!("CREATE DATABASE {dbname}"), &[])
+            .await
+            .expect("create scratch");
+        drop(c);
+        let pool = t210_pool_to(dbname);
+        shared_db::migrate::run_migrations(&pool)
+            .await
+            .expect("scratch 库迁移");
+        pool
+    }
+
+    async fn t210_drop_scratch(dbname: &str) {
+        if let Ok(c) = t210_pool_to("postgres").get().await {
+            let _ = c
+                .execute(
+                    &format!("DROP DATABASE IF EXISTS {dbname} WITH (FORCE)"),
+                    &[],
+                )
+                .await;
+        }
+    }
+
+    #[tokio::test]
+    async fn t210_null_created_at_does_not_panic_validate_session() {
+        let db = "oa_t210_sh_session_created_at";
+        let pool = t210_fresh_scratch(db).await;
+        {
+            let c = pool.get().await.expect("scratch 连接");
+            c.execute(
+                "INSERT INTO auth_session (token, person_id, created_at, expires_at) \
+                 VALUES ('t210-token', 't210-person', NULL, NOW() + interval '1 hour')",
+                &[],
+            )
+            .await
+            .expect("seed created_at IS NULL");
+        }
+        let manager = SessionManager::with_pool(pool);
+        // 旧实现 panic at session.rs:412。
+        let sess = manager
+            .validate_session("t210-token")
+            .await
+            .expect("created_at 为 NULL 时不得 panic");
+        assert_eq!(
+            sess.created_at,
+            NaiveDateTime::default(),
+            "NULL created_at 必须按最早时间降级（fail-closed）"
+        );
+        t210_drop_scratch(db).await;
+    }
+
+    #[tokio::test]
+    async fn t210_null_locked_does_not_panic_validate_session() {
+        let db = "oa_t210_sh_session_locked";
+        let pool = t210_fresh_scratch(db).await;
+        {
+            let c = pool.get().await.expect("scratch 连接");
+            c.execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) \
+                 VALUES ('t210-person', 't210-person', 'p', 'x', NULL)",
+                &[],
+            )
+            .await
+            .expect("seed locked IS NULL");
+            c.execute(
+                "INSERT INTO auth_session (token, person_id, created_at, expires_at) \
+                 VALUES ('t210-token', 't210-person', NOW(), NOW() + interval '1 hour')",
+                &[],
+            )
+            .await
+            .expect("seed auth_session");
+        }
+        let manager = SessionManager::with_pool(pool);
+        // 旧实现 panic at session.rs:344。
+        let sess = manager
+            .validate_session("t210-token")
+            .await
+            .expect("locked 为 NULL 时不得 panic");
+        assert_eq!(sess.person_unique, "t210-person");
+        t210_drop_scratch(db).await;
+    }
 
     // ──────────────────────────────────────────────────────────────────────
     // 为什么这一组只测「无 pool（纯内存）」路径

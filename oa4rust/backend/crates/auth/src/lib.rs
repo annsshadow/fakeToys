@@ -247,7 +247,9 @@ pub async fn login(
     let person_unit: Option<String> = row.get("unit");
     let person_position: Option<String> = row.get("position");
     let password_hash: String = row.get("password_hash");
-    let locked: bool = row.get("locked");
+    // locked 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；NULL 按未锁定
+    // （与列 DEFAULT false 同义）。
+    let locked: bool = row.get::<_, Option<bool>>("locked").unwrap_or(false);
     let change_password_time: Option<String> = row.get("change_password_time");
     let _password_expired_time: Option<String> = row.get("password_expired_time");
 

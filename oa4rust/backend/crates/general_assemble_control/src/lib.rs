@@ -2713,7 +2713,8 @@ pub async fn worktime_indefinedholiday_date(
 
     match row {
         Some(row) => {
-            let is_holiday: bool = row.get("is_holiday");
+            // is_holiday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
+            let is_holiday: bool = row.get::<_, Option<bool>>("is_holiday").unwrap_or(false);
             Ok(Json(Value::Object(serde_json::Map::from_iter([
                 (
                     "date".to_string(),
@@ -2754,7 +2755,8 @@ pub async fn worktime_indefinedworkday_date(
 
     match row {
         Some(row) => {
-            let is_workday: bool = row.get("is_workday");
+            // is_workday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
+            let is_workday: bool = row.get::<_, Option<bool>>("is_workday").unwrap_or(false);
             Ok(Json(Value::Object(serde_json::Map::from_iter([
                 (
                     "date".to_string(),
@@ -2795,7 +2797,8 @@ pub async fn worktime_isholiday_date(
 
     match row {
         Some(row) => {
-            let is_holiday: bool = row.get("is_holiday");
+            // is_holiday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
+            let is_holiday: bool = row.get::<_, Option<bool>>("is_holiday").unwrap_or(false);
             Ok(Json(Value::Object(serde_json::Map::from_iter([
                 (
                     "date".to_string(),
@@ -2835,7 +2838,8 @@ pub async fn worktime_isworkday_date(
 
     match row {
         Some(row) => {
-            let is_workday: bool = row.get("is_workday");
+            // is_workday 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
+            let is_workday: bool = row.get::<_, Option<bool>>("is_workday").unwrap_or(false);
             Ok(Json(Value::Object(serde_json::Map::from_iter([
                 (
                     "date".to_string(),
@@ -2875,7 +2879,8 @@ pub async fn worktime_isworktime_date(
 
     match row {
         Some(row) => {
-            let is_worktime: bool = row.get("is_worktime");
+            // is_worktime 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic，NULL 按 false。
+            let is_worktime: bool = row.get::<_, Option<bool>>("is_worktime").unwrap_or(false);
             Ok(Json(ActionResult::success(Value::Object(
                 serde_json::Map::from_iter([
                     (

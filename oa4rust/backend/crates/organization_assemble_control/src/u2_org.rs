@@ -1626,7 +1626,10 @@ pub async fn departments_tree(pool: Extension<Pool>) -> HandlerResult {
                 ),
                 (
                     "level".to_string(),
-                    Value::Number(serde_json::Number::from(row.get::<_, i32>("level"))),
+                    // level 可空 INTEGER：非 Option 解码遇 NULL 会 panic，NULL 按根层 0。
+                    Value::Number(serde_json::Number::from(
+                        row.get::<_, Option<i32>>("level").unwrap_or(0),
+                    )),
                 ),
                 ("children".to_string(), Value::Array(Vec::new())),
             ]))
@@ -1674,4 +1677,84 @@ pub async fn departments_tree(pool: Extension<Pool>) -> HandlerResult {
         count,
         0,
     )))
+}
+
+#[cfg(test)]
+mod t210_null_level_tests {
+    use super::*;
+
+    // t210：`x_org_unit.level` 是可空 INTEGER（022:17 `level INTEGER DEFAULT 0`，
+    // DEFAULT 只覆盖省略列的 INSERT），`departments_tree` 用非 Option 解码：
+    // 一行显式 NULL 就 panic。校验降级为 0 且不影响挂接。
+    const SCRATCH_DB: &str = "oa_t210_org_unit_level";
+
+    fn pool_to(dbname: &str) -> Pool {
+        let url = std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://oa4rust:scratch@localhost:55571/oa4rust_test".into());
+        let mut cfg: deadpool_postgres::tokio_postgres::Config =
+            url.parse().expect("DATABASE_URL 解析失败");
+        cfg.dbname(dbname);
+        let mgr = deadpool_postgres::Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
+        deadpool_postgres::Pool::builder(mgr)
+            .max_size(4)
+            .build()
+            .unwrap()
+    }
+
+    async fn fresh_scratch() -> Pool {
+        let admin = pool_to("postgres");
+        let c = admin.get().await.expect("admin 连接");
+        c.execute(
+            &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+            &[],
+        )
+        .await
+        .expect("drop scratch");
+        c.execute(&format!("CREATE DATABASE {SCRATCH_DB}"), &[])
+            .await
+            .expect("create scratch");
+        drop(c);
+        let pool = pool_to(SCRATCH_DB);
+        shared::migrate::run_migrations(&pool)
+            .await
+            .expect("scratch 库迁移");
+        let c = pool.get().await.expect("scratch 连接");
+        c.execute(
+            "INSERT INTO x_org_unit (id, name, parent_id, level, sort) \
+             VALUES ('t210-unit', 'probe', NULL, NULL, 0)",
+            &[],
+        )
+        .await
+        .expect("seed level IS NULL");
+        pool
+    }
+
+    async fn drop_scratch() {
+        if let Ok(c) = pool_to("postgres").get().await {
+            let _ = c
+                .execute(
+                    &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+                    &[],
+                )
+                .await;
+        }
+    }
+
+    #[tokio::test]
+    async fn null_level_does_not_panic_departments_tree() {
+        let pool = fresh_scratch().await;
+        // 旧实现 panic at u2_org.rs:1629。
+        let res = departments_tree(Extension(pool))
+            .await
+            .expect("departments_tree 不得 panic");
+        let data = res.0.data.expect("缺 data");
+        let arr = data.as_array().expect("data 应为数组");
+        assert_eq!(arr.len(), 1, "应命中唯一一行");
+        assert_eq!(
+            arr[0].get("level"),
+            Some(&Value::Number(serde_json::Number::from(0i32))),
+            "NULL level 必须按 0 兜底"
+        );
+        drop_scratch().await;
+    }
 }

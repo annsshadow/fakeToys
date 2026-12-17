@@ -527,10 +527,17 @@ pub async fn event_update(
     let location = req.location.or_else(|| existing.get("location"));
     let start_time = req
         .start_time
-        .unwrap_or_else(|| existing.get::<_, String>("start_time").clone());
-    let end_time = req
-        .end_time
-        .unwrap_or_else(|| existing.get::<_, String>("end_time").clone());
+        // start_time/end_time 可空 TEXT：非 Option 解码遇 NULL 会 panic，NULL 按空串。
+        .unwrap_or_else(|| {
+            existing
+                .get::<_, Option<String>>("start_time")
+                .unwrap_or_default()
+        });
+    let end_time = req.end_time.unwrap_or_else(|| {
+        existing
+            .get::<_, Option<String>>("end_time")
+            .unwrap_or_default()
+    });
     let all_day = req.all_day.unwrap_or_else(|| existing.get("all_day"));
     let visibility = req.visibility.unwrap_or_else(|| existing.get("visibility"));
     let status = req.status.unwrap_or_else(|| existing.get("status"));

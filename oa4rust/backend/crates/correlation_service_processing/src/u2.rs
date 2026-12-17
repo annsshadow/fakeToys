@@ -144,8 +144,14 @@ async fn upsert_targets(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         for row in rows {
             let id: String = row.get("id");
-            let ty: String = row.get("target_type");
-            let bundle: String = row.get("target_bundle");
+            // target_type/target_bundle 可空 TEXT：非 Option 解码遇 NULL 会 panic，
+            // NULL 按空串（与 normalized 的空值语义一致，不参与键匹配）。
+            let ty: String = row
+                .get::<_, Option<String>>("target_type")
+                .unwrap_or_default();
+            let bundle: String = row
+                .get::<_, Option<String>>("target_bundle")
+                .unwrap_or_default();
             let site: String = row.get("site");
             existing_keys.insert((ty, bundle, site), id);
         }
@@ -639,4 +645,88 @@ pub async fn list_cms_site(
     Path((document, site)): Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     list_impl(&pool, TYPE_CMS, &document, Some(site)).await
+}
+
+#[cfg(test)]
+mod t210_null_target_tests {
+    use super::*;
+
+    // t210：x_correlation.target_type / target_bundle 是可空 TEXT
+    // （077_u2_residual_modules.sql:67-68），upsert_targets 用非 Option 解码：
+    // 一行显式 NULL 就 panic。校验降级为空串且后续 upsert 正常。
+    const SCRATCH_DB: &str = "oa_t210_correlation";
+
+    fn pool_to(dbname: &str) -> Pool {
+        let url = std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://oa4rust:scratch@localhost:55571/oa4rust_test".into());
+        let mut cfg: deadpool_postgres::tokio_postgres::Config =
+            url.parse().expect("DATABASE_URL 解析失败");
+        cfg.dbname(dbname);
+        let mgr = deadpool_postgres::Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
+        deadpool_postgres::Pool::builder(mgr)
+            .max_size(4)
+            .build()
+            .unwrap()
+    }
+
+    async fn fresh_scratch() -> Pool {
+        let admin = pool_to("postgres");
+        let c = admin.get().await.expect("admin 连接");
+        c.execute(
+            &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+            &[],
+        )
+        .await
+        .expect("drop scratch");
+        c.execute(&format!("CREATE DATABASE {SCRATCH_DB}"), &[])
+            .await
+            .expect("create scratch");
+        drop(c);
+        let pool = pool_to(SCRATCH_DB);
+        shared::migrate::run_migrations(&pool)
+            .await
+            .expect("scratch 库迁移");
+        let c = pool.get().await.expect("scratch 连接");
+        c.execute(
+            "INSERT INTO x_correlation (id, from_type, from_bundle, target_type, target_bundle) \
+             VALUES ('t210-corr', 'processplatform', 'b1', NULL, NULL)",
+            &[],
+        )
+        .await
+        .expect("seed target_type/target_bundle IS NULL");
+        pool
+    }
+
+    async fn drop_scratch() {
+        if let Ok(c) = pool_to("postgres").get().await {
+            let _ = c
+                .execute(
+                    &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+                    &[],
+                )
+                .await;
+        }
+    }
+
+    #[tokio::test]
+    async fn null_target_type_bundle_do_not_panic_upsert_targets() {
+        let pool = fresh_scratch().await;
+        let mut client = pool.get().await.expect("scratch 连接");
+        let tx = client.transaction().await.expect("tx");
+        let targets = vec![TargetWi {
+            r#type: Some("processplatform".to_string()),
+            bundle: Some("b2".to_string()),
+            site: Some("s".to_string()),
+            view: None,
+        }];
+        // 旧实现 panic at u2.rs:147。
+        let (success, failure) =
+            upsert_targets(&tx, "processplatform", "b1", "t210-person", &targets)
+                .await
+                .expect("upsert_targets 不得 panic");
+        assert_eq!(failure.len(), 0, "合法目标不应失败");
+        assert_eq!(success.len(), 1, "合法目标应成功写入");
+        tx.commit().await.expect("commit");
+        drop_scratch().await;
+    }
 }

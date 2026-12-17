@@ -6,6 +6,7 @@
 //! 却用非 Option 的 `row.get::<_, i64>("minutes")` 解码：
 //!   - worktime_forwarddays_start_start_days_days (lib.rs:2590)
 //!   - worktime_forwardminutes_start_start_minutes_minutes (lib.rs:2634)
+//!
 //! 只要命中一行 minutes IS NULL（仓库现有 r594 测试就是这么造数的），
 //! tokio-postgres 的 `Row::get` 会在 NULL 上 panic → 500。
 //!

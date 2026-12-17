@@ -722,7 +722,9 @@ pub async fn empower_list_with_person(
                 "fromPerson": r.get::<_, String>("from_person"),
                 "toPerson": r.get::<_, String>("to_person"),
                 "roleId": r.get::<_, Option<String>>("role_id"),
-                "enabled": r.get::<_, bool>("enabled"),
+                // enabled 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；NULL 非 true，
+                // 按未启用（fail-closed）降级。
+                "enabled": r.get::<_, Option<bool>>("enabled").unwrap_or(false),
             })
         })
         .collect();

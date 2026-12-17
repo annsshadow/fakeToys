@@ -1037,9 +1037,11 @@ async fn work_v2_id_rollback_core(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     if let Some(snap) = snap_row {
         let tx = client.transaction().await?;
-        let snap_data_raw: String = snap.get("snap_data");
-        let snap_data: Value =
-            serde_json::from_str(&snap_data_raw).unwrap_or(serde_json::json!({}));
+        // snap_data 可空 JSONB（::text 不改变 NULL）：非 Option 解码遇 NULL 会 panic。
+        let snap_data_raw: Option<String> = snap.get("snap_data");
+        let snap_data: Value = snap_data_raw
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or(serde_json::json!({}));
         let id2 = Uuid::new_v4().to_string();
         tx.execute(
                 "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
@@ -1097,7 +1099,7 @@ async fn work_v2_id_add_split_core(
     let new_id = Uuid::new_v4().to_string();
     tx.execute(
             "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time) VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())",
-            &[&new_id, &title, &row.get::<_, String>("process"), &row.get::<_, Option<String>>("application").unwrap_or_default(), &"pending", &row.get::<_, String>("creator")],
+            &[&new_id, &title, &row.get::<_, String>("process"), &row.get::<_, Option<String>>("application").unwrap_or_default(), &"pending", &row.get::<_, Option<String>>("creator").unwrap_or_default()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2152,8 +2154,11 @@ pub async fn snap_id_restore(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = snap_row.get("work_id");
-    let snap_data_raw: String = snap_row.get("snap_data");
-    let snap_data: Value = serde_json::from_str(&snap_data_raw).unwrap_or(serde_json::json!({}));
+    // snap_data 可空 JSONB（::text 不改变 NULL）：NULL 按空对象降级。
+    let snap_data_raw: Option<String> = snap_row.get("snap_data");
+    let snap_data: Value = snap_data_raw
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or(serde_json::json!({}));
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"restored", &work_id],
@@ -3870,8 +3875,11 @@ pub async fn workcompleted_flag_rollback(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match snap_row {
         Some(s) => {
-            let raw: String = s.get("snap_data");
-            let v: Value = serde_json::from_str(&raw).unwrap_or(serde_json::json!({}));
+            // snap_data 可空 JSONB（::text 不改变 NULL）：NULL 按空对象降级。
+            let raw: Option<String> = s.get("snap_data");
+            let v: Value = raw
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or(serde_json::json!({}));
             Ok(Json(ActionResult::success(v)))
         }
         None => Ok(Json(ActionResult::success(Value::Object(
@@ -4202,7 +4210,10 @@ pub async fn task_complete(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let work_id: String = row.get("work");
-    let activity_token: String = row.get("activity_token");
+    // activity_token 可空 VARCHAR：非 Option 解码遇 NULL 会 panic，NULL 按空串。
+    let activity_token: String = row
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
     // 处理意见与操作人：此前本 handler 完全忽略请求体，导致桌面端/移动端填写的
     // 处理意见从未落库、creator 恒为 "system"（见 docs/plans/2026-09-20-001 §6.3 A 类）。
     // 现按 body 可选读取：无 body 时保持原有默认文案，不破坏既有调用方。
@@ -4325,7 +4336,10 @@ pub async fn task_reject(
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let work_id: String = row.get("work");
-    let activity_token: String = row.get("activity_token");
+    // activity_token 可空 VARCHAR：非 Option 解码遇 NULL 会 panic，NULL 按空串。
+    let activity_token: String = row
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
     // 同 task_complete：接收处理意见并记录真实操作人（此前恒为 "system"）。
     let task_person = row.get::<_, Option<String>>("person").unwrap_or_default();
     let fallback_reason = format!("task rejected from {}", activity_token);
@@ -4507,8 +4521,11 @@ pub async fn gateway_fork(
 
     let mut created_tasks = Vec::new();
     for row in &transitions {
-        let work_id: String = row.get("work_id");
-        let to_activity: String = row.get("to_activity");
+        // work_id/to_activity 可空 TEXT：非 Option 解码遇 NULL 会 panic，NULL 按空串。
+        let work_id: String = row.get::<_, Option<String>>("work_id").unwrap_or_default();
+        let to_activity: String = row
+            .get::<_, Option<String>>("to_activity")
+            .unwrap_or_default();
         let task_id = Uuid::new_v4().to_string();
         let token_id = Uuid::new_v4().to_string();
         let title = format!("Fork Task: {}", to_activity);
@@ -4871,3 +4888,6 @@ mod tests_manual;
 mod tests_projection_backfill;
 #[cfg(test)]
 mod tests_u2;
+
+#[cfg(test)]
+mod t210_null_row_tests;

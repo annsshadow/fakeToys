@@ -65,7 +65,8 @@ pub async fn two_factor_login(
         .map_err(|_| AppError::Unauthorized)?;
 
     let person_unique: String = row.get("unique_id");
-    let locked: bool = row.get("locked");
+    // locked 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；NULL 按未锁定。
+    let locked: bool = row.get::<_, Option<bool>>("locked").unwrap_or(false);
     let password_hash: String = row.get("password_hash");
     let change_password_time: Option<String> = row.get("change_password_time");
 
