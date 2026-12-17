@@ -81,6 +81,16 @@ overrides:
   # '@vue/runtime-dom@3.4.21': '3.5.42'
   # '@vue/server-renderer@3.4.21': '3.5.42'
   # '@vue/shared@3.4.21': '3.5.42'
+  # 2026-12-18：GHSA-g2v6-rqmx-r4w6（high，@vue/server-renderer <3.5.42 属性名
+  # 黑名单漏掉 CR，XSS）。修法是抬到 3.5.42，但整条 vue 家族不能动（见下方
+  # 「不要把 vue 3.4.21 家族覆盖到 3.5.42」）。这两件事其实不冲突：
+  # server-renderer 只在 SSR 里 renderToString，本仓 mobile 是纯客户端渲染
+  # （H5 静态托管、mp-weixin 原生），产物里没有 renderToString/ssrRenderComponent
+  # （构建后 dist 全量 grep 为 0）；desktop 本来就是 vue 3.5.42，它的
+  # server-renderer 一直是 3.5.42。所以只顶这一个包，把 3.4.21 那份从树里去掉。
+  # 实测：h5 / mp-weixin / desktop 三端构建通过，mobile 930 测试、根 337 文件
+  # 2856 测试通过，pnpm audit high 归零（剩 1 low + 1 moderate）。
+  '@vue/server-renderer@<3.5.42': '3.5.42'
   'postcss@8.5.6': '8.5.26'
   # semver <6.3.2 / <7.8.6：区间解析 ReDoS（GHSA-rfgr-cjwv-66j6）。按主版本分别顶。
   'semver@6': '6.3.2'
