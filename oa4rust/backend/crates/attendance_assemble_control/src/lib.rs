@@ -22,7 +22,7 @@ pub mod routes;
 
 use dto::{
     AttendanceAdminRow, AttendanceDetailRow, SettingRow, StatisticDayRow, StatisticMonthRow,
-    UnitDayRow,
+    StatisticalCycleRow, UnitDayRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -2888,7 +2888,7 @@ pub async fn attendancestatisticalcycle_cycleDetail_year_month(
     let row = client
         .query_opt(
             "SELECT id, COALESCE(year, cycle_year) AS year, COALESCE(month, cycle_month) AS month, \
-             cycle_status, creator, create_time FROM x_attendance_statistical_cycle \
+             cycle_status FROM x_attendance_statistical_cycle \
              WHERE COALESCE(year, cycle_year) = $1 AND COALESCE(month, cycle_month) = $2 LIMIT 1",
             &[&year, &month],
         )
@@ -2897,27 +2897,8 @@ pub async fn attendancestatisticalcycle_cycleDetail_year_month(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "cycleStatus".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cycle_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(StatisticalCycleRow::from_row(&row))
+                .expect("StatisticalCycleRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("statistical cycle not found"))),
@@ -2932,7 +2913,7 @@ pub async fn attendancestatisticalcycle_list_all(
 
     let list_sql = format!(
         "SELECT id, COALESCE(year, cycle_year) AS year, COALESCE(month, cycle_month) AS month, \
-         cycle_status, creator, create_time FROM x_attendance_statistical_cycle \
+         cycle_status FROM x_attendance_statistical_cycle \
          ORDER BY {} DESC NULLS LAST, {} DESC NULLS LAST, id DESC",
         shared::db::numeric_text_i32_sort_expr("COALESCE(year, cycle_year)"),
         shared::db::numeric_text_i32_sort_expr("COALESCE(month, cycle_month)"),
@@ -2945,27 +2926,8 @@ pub async fn attendancestatisticalcycle_list_all(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "cycleStatus".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cycle_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(StatisticalCycleRow::from_row(row))
+                .expect("StatisticalCycleRow 必须可序列化")
         })
         .collect();
 
@@ -2990,7 +2952,7 @@ pub async fn attendancestatisticalcycle_id(
         .query_opt(
             &format!(
                 "SELECT id, COALESCE(year, cycle_year) AS year, COALESCE(month, cycle_month) AS month, \
-                 cycle_status, creator, create_time FROM x_attendance_statistical_cycle WHERE id = $1 AND {}",
+                 cycle_status, creator FROM x_attendance_statistical_cycle WHERE id = $1 AND {}",
                 owner_scope(&["creator", "creator_person"], "$2")
             ),
             &[&id, &actor],
@@ -3000,27 +2962,8 @@ pub async fn attendancestatisticalcycle_id(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "cycleStatus".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cycle_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(StatisticalCycleRow::from_row(&row))
+                .expect("StatisticalCycleRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => {
