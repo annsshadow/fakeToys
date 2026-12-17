@@ -20,7 +20,9 @@ pub const API_BASE: &str = "/attendance_assemble_control";
 mod dto;
 pub mod routes;
 
-use dto::{AttendanceAdminRow, AttendanceDetailRow, StatisticDayRow, StatisticMonthRow};
+use dto::{
+    AttendanceAdminRow, AttendanceDetailRow, StatisticDayRow, StatisticMonthRow, UnitDayRow,
+};
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
 // 游标仍是上一页末行的 id（旧契约不变）；分页条件改为按 (排序键..., id) 的
@@ -3855,27 +3857,7 @@ pub async fn statisticshow_filter_unitDay_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(UnitDayRow::from_row(row)).expect("UnitDayRow 必须可序列化")
         })
         .collect();
 
@@ -3912,27 +3894,7 @@ pub async fn statisticshow_filter_unitDay_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(UnitDayRow::from_row(row)).expect("UnitDayRow 必须可序列化")
         })
         .collect();
 
@@ -4325,27 +4287,7 @@ pub async fn statisticshow_unit_day_name_date(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-                (
-                    "workDate".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("work_date")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(UnitDayRow::from_row(row)).expect("UnitDayRow 必须可序列化")
         })
         .collect();
 
