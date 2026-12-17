@@ -317,6 +317,8 @@ describe('System 恢复与删除', () => {
 
     // 同 id 有两条记录 ⇒ 每行一个按钮，取第一只
     fireEvent.click(screen.getAllByRole('button', { name: '恢复备份 mybak' })[0])
+    // 破坏性覆盖必须先过二次确认；必填闸挂在确认回调里，所以这里先点确认
+    fireEvent.click(await screen.findByRole('button', { name: /^恢\s*复$/ }))
 
     await waitFor(() => expect(document.body.textContent).toContain('先填恢复目标文件名'))
     expect(spies.restoreBackup).not.toHaveBeenCalled()
@@ -330,11 +332,31 @@ describe('System 恢复与删除', () => {
       target: { value: 'r.json' },
     })
     fireEvent.click(screen.getAllByRole('button', { name: '恢复备份 mybak' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /^恢\s*复$/ }))
 
     await waitFor(() => expect(spies.restoreBackup).toHaveBeenCalledWith('mybak', 'r.json'))
     await waitFor(() =>
       expect(document.body.textContent).toContain('已恢复 5 条 ⇒ D:\\data\\r.json'),
     )
+  })
+
+  it('恢复是破坏性覆盖：单击只弹确认不发请求，确认后才真发', async () => {
+    render(<System />)
+    await waitBackups()
+
+    fireEvent.change(screen.getByLabelText('恢复目标文件名'), {
+      target: { value: 'r.json' },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: '恢复备份 mybak' })[0])
+
+    // 修前：这一刻已经把备份写到了目标文件上（backup.py:211 原子覆盖），没有任何拦。
+    // 修后：确认框先出来，请求一次都不许发。
+    expect(spies.restoreBackup).not.toHaveBeenCalled()
+    expect(await screen.findByText('恢复备份 mybak？')).toBeInTheDocument()
+    expect(screen.getByText('会用该备份覆盖上面填的目标文件，原内容不可撤销。')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /^恢\s*复$/ }))
+    await waitFor(() => expect(spies.restoreBackup).toHaveBeenCalledWith('mybak', 'r.json'))
   })
 
   it('删除要先在 Popconfirm 上确认，确认之后才真发并重取列表', async () => {

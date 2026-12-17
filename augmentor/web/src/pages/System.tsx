@@ -834,14 +834,21 @@ export default function System() {
                 width: 150,
                 render: (_: unknown, row: BackupInfo) => (
                   <Space>
-                    <Button
-                      size="small"
-                      aria-label={`恢复备份 ${row.backup_id}`}
-                      loading={busy === row.backup_id}
-                      onClick={() => handleRestore(row)}
+                    <Popconfirm
+                      title={`恢复备份 ${row.backup_id}？`}
+                      description="会用该备份覆盖上面填的目标文件，原内容不可撤销。"
+                      okText="恢复"
+                      cancelText="取消"
+                      onConfirm={() => handleRestore(row)}
                     >
-                      恢复
-                    </Button>
+                      <Button
+                        size="small"
+                        aria-label={`恢复备份 ${row.backup_id}`}
+                        loading={busy === row.backup_id}
+                      >
+                        恢复
+                      </Button>
+                    </Popconfirm>
                     <Popconfirm
                       title={`删除备份 ${row.backup_id}？`}
                       description="同 id 的索引记录会一起消失，且那份文件从磁盘删掉"
