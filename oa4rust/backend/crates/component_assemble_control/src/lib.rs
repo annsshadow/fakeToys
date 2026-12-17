@@ -60,12 +60,15 @@ pub async fn get_control_config(
 
     let (enabled, max_component_count, allow_custom_components) = match row {
         Some(r) => (
-            r.get("enabled"),
+            // enabled/allow_custom_components 可空 BOOLEAN，且此处无 turbofish/标注，
+            // bool 是靠 None 分支与 Value::Bool 推断的：NULL 会 panic，按缺行默认 true。
+            r.get::<_, Option<bool>>("enabled").unwrap_or(true),
             // max_component_count 可空 BIGINT：非 Option 解码遇 NULL 会 panic，
             // NULL 与缺行同义，按 500 兜底。
             r.get::<_, Option<i64>>("max_component_count")
                 .unwrap_or(500),
-            r.get("allow_custom_components"),
+            r.get::<_, Option<bool>>("allow_custom_components")
+                .unwrap_or(true),
         ),
         None => (true, 500i64, true),
     };
