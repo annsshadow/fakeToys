@@ -687,7 +687,10 @@ func (s *smoke) battleToken() error {
 }
 
 func (s *smoke) settle() error {
-	level := domain.GenerateLevel(1)
+	level, err := s.levelFor(1)
+	if err != nil {
+		return err
+	}
 	// 每日击杀任务是 30，但关卡总怪数可能更少 —— 取两者较小值，
 	// 保证结算一定合法；每日反应任务（20 次）单独保证至少有一个可领任务。
 	kills := 30
@@ -753,6 +756,20 @@ func (s *smoke) settle() error {
 	return nil
 }
 
+// levelFor 返回玩家**实际打的**那一关。
+//
+// /levels/:id、开战与结算都读 levels / level_waves（D1 表权威），
+// 演练必须与它们同源：运营在后台改过关卡（血量、波次、刷怪数）之后，
+// 纯生成器的内容与线上不同，按生成器重放算出的哈希会被结算拒绝，
+// 健康的恢复库反而被判失败；总怪数上界同理。
+func (s *smoke) levelFor(levelID int) (domain.GeneratedLevel, error) {
+	gl, err := s.svc.PlayerLevel(s.ctx, levelID)
+	if err != nil {
+		return domain.GeneratedLevel{}, fmt.Errorf("读关卡 %d（表权威）：%w", levelID, err)
+	}
+	return gl, nil
+}
+
 // replayHash 按「关卡 + 种子 + 构筑 + 选牌」跑一遍引擎，拿真哈希。
 // 直接复用 service 的构筑快照与 domain 的引擎 —— 与 e2e 用的是同一条路径。
 func (s *smoke) replayHash(tokenID int64, picks []int) (string, error) {
@@ -778,8 +795,13 @@ func (s *smoke) replayHash(tokenID int64, picks []int) (string, error) {
 	if err := json.Unmarshal(raw, &bs); err != nil {
 		return "", fmt.Errorf("构筑快照解码：%w", err)
 	}
+	// 关卡必须与结算面同源（表权威），理由见 levelFor。
+	level, err := s.levelFor(levelID)
+	if err != nil {
+		return "", err
+	}
 	out := domain.Replay(
-		domain.GenerateLevel(levelID), bs, seed, picks, "",
+		level, bs, seed, picks, "",
 		domain.EnemiesByID(), domain.SkillsByID(), domain.DefaultScoreRules(),
 	)
 	if out.Err != nil {
