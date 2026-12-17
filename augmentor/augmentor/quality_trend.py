@@ -18,7 +18,7 @@ from typing import List, Dict, Optional
 from datetime import datetime
 from pathlib import Path
 
-from .atomic_write import atomic_write_json
+from .atomic_write import atomic_write_json, path_lock
 import json
 
 from augmentor.exceptions import DataFormatError
@@ -111,11 +111,18 @@ class QualityTrendTracker:
             "metrics": metrics,
             "sample_count": sample_count
         }
-        self._trend_history.append(entry)
-        self._save_history()
+        if self.storage_path:
+            # T190：与 backup / version_control 同一族 —— 写前在锁内重读，
+            # 否则「构造时的旧账 + 新条目」整份写回会把别人刚记的条目抹掉。
+            with path_lock(self.storage_path):
+                self._refresh_history()
+                self._trend_history.append(entry)
+                self._save_history()
+        else:
+            self._trend_history.append(entry)
         logger.info(f"记录质量趋势: {dataset_name} (样本: {sample_count})")
         return entry
-    
+
     def get_trend_for_metric(self, metric_name: str, dataset_name: Optional[str] = None) -> List[Dict]:
         """获取指定指标的趋势数据
         
@@ -126,6 +133,11 @@ class QualityTrendTracker:
         Returns:
             趋势数据列表
         """
+        self._refresh_history()
+        return self._trend_for_metric(metric_name, dataset_name)
+
+    def _trend_for_metric(self, metric_name: str, dataset_name: Optional[str] = None) -> List[Dict]:
+        """`get_trend_for_metric` 的纯内存版（报告在刷新一次之后复用）"""
         trend = []
         for entry in self._trend_history:
             if dataset_name is not None and entry.get("dataset_name") != dataset_name:
@@ -149,7 +161,12 @@ class QualityTrendTracker:
         Returns:
             趋势方向（"improving", "declining", "stable", "insufficient_data"）
         """
-        values = [t["value"] for t in self.get_trend_for_metric(metric_name, dataset_name)]
+        self._refresh_history()
+        return self._direction_for(metric_name, dataset_name)
+
+    def _direction_for(self, metric_name: str, dataset_name: Optional[str] = None) -> str:
+        """`calculate_trend_direction` 的纯内存版"""
+        values = [t["value"] for t in self._trend_for_metric(metric_name, dataset_name)]
         if len(values) < 2:
             return "insufficient_data"
 
@@ -175,6 +192,7 @@ class QualityTrendTracker:
         Returns:
             趋势报告字典
         """
+        self._refresh_history()
         if dataset_name:
             entries = [e for e in self._trend_history if e.get("dataset_name") == dataset_name]
         else:
@@ -190,8 +208,9 @@ class QualityTrendTracker:
         
         trends = {}
         for metric in all_metrics:
-            direction = self.calculate_trend_direction(metric, dataset_name)
-            values = [t["value"] for t in self.get_trend_for_metric(metric, dataset_name)]
+            # 刷新已在入口做过一次：这里必须走纯内存版，否则每个指标都重读一遍文件
+            direction = self._direction_for(metric, dataset_name)
+            values = [t["value"] for t in self._trend_for_metric(metric, dataset_name)]
             trends[metric] = {
                 "direction": direction,
                 "latest_value": values[-1] if values else None,
@@ -219,8 +238,9 @@ class QualityTrendTracker:
         Returns:
             比较结果
         """
-        trend_a = self.get_trend_for_metric(metric_name, dataset_a)
-        trend_b = self.get_trend_for_metric(metric_name, dataset_b)
+        self._refresh_history()
+        trend_a = self._trend_for_metric(metric_name, dataset_a)
+        trend_b = self._trend_for_metric(metric_name, dataset_b)
         
         return {
             "dataset_a": dataset_a,
@@ -236,3 +256,24 @@ class QualityTrendTracker:
                       else "tie")
             ),
         }
+
+    def _refresh_history(self) -> None:
+        """把内存历史刷成磁盘最新内容（读侧与写前重读共用，T190）
+
+        与 backup.py / version_control.py 的 `_reload_index` 同一族：本类在构造
+        时缓存历史，之后不再刷新 ⇒ 同一份存储上的第二只 tracker 读到旧账，而它
+        下一次 `record_quality_metrics` 会把旧账 + 新条目整份写回，把别人刚记的
+        条目抹掉（实测两只 tracker 各记一条，盘上只剩后一条）。
+
+        检疫都失败（禁写标记）时直接返回：`_save_history` 本就会跳过，再试一次
+        只会重复一份告警。
+
+        边界与 L273 / L290 同口径：`path_lock` 是**进程内**的线程锁，跨进程的
+        并发写仍靠原子替换保证「读者看不见半份」，不保证「写者不互相覆盖」。
+        """
+        if not self.storage_path or self._corrupt_unquarantined:
+            return
+        with path_lock(self.storage_path):
+            if not self.storage_path.exists():
+                return
+            self._load_history()

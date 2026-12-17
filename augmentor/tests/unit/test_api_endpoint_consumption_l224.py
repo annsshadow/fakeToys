@@ -534,8 +534,10 @@ class TestRulerSeesTheRealSurface:
         """
         # 24 → 25：新增 lib/rowKey.ts（版本操作历史的稳定 rowKey），是产品代码
         # 不是测试替身，按现量续钉。
-        assert len(front_source_files()) == 25, \
-            f"前端产品语料现量 25 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 25 → 26：新增 lib/qualityMode.ts（质量闸四键的档位标签与英文 key 映射），
+        # 同样是产品代码不是测试替身，按现量续钉。
+        assert len(front_source_files()) == 26, \
+            f"前端产品语料现量 26 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
