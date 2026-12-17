@@ -114,7 +114,7 @@ describe('verify.vue 验真页', () => {
     await fetchInfo(wrapper)
     expect(mockApi.getReplay).toHaveBeenCalledWith(9)
     expect(wrapper.text()).toContain('复现信息')
-    expect(wrapper.text()).toContain('#0 燃烧弹(fire) · #1 冰霜弹(ice)') // slot 排序
+    expect(wrapper.text()).toContain('#0 燃烧弹(焰) · #1 冰霜弹(冰)') // slot 排序 + 元素中文名
     expect(wrapper.text()).not.toContain('备用') // slot -1 被过滤
     expect(wrapper.text()).toContain('攻击 100‰ · 暴击 50‰ · 元素系数 400‰')
     expect(wrapper.text()).toContain('pretty(abcdef01') // prettyHash 包装

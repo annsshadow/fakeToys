@@ -234,7 +234,7 @@ import {
   type ReplayInfo,
 } from '@/game/replay'
 import { scoreRulesFromServer } from '@/game/score'
-import { REACTIONS } from '@/game/elements'
+import { REACTIONS, ELEMENT_NAME } from '@/game/elements'
 
 const store = useGameStore()
 /**
@@ -310,6 +310,11 @@ function refillBattleId(id: number) {
 const errMsg = ref('')
 const replaying = ref(false)
 
+/** 元素 key → 中文名；未知 key（服务端新增元素）原样返回，不吞掉。 */
+function elementLabel(key: string): string {
+  return (ELEMENT_NAME as Record<string, string>)[key] ?? key
+}
+
 const buildText = computed(() => {
   const skills = Object.values((replayInfo.value?.build?.skills ?? {}) as Record<string, any>)
   const on = skills.filter((s) => s && s.slot >= 0)
@@ -317,7 +322,7 @@ const buildText = computed(() => {
   return on
     .slice()
     .sort((a, b) => a.slot - b.slot)
-    .map((s) => `#${s.slot} ${s.name}(${s.element})`)
+    .map((s) => `#${s.slot} ${s.name}(${elementLabel(s.element)})`)
     .join(' · ')
 })
 
