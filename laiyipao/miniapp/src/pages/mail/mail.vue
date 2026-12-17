@@ -9,15 +9,16 @@
       <text class="mail-period">{{ m.period }}</text>
       <text class="mail-body">{{ m.body }}</text>
       <text class="mail-reward">{{ rewardLabel(m.reward_json) }}</text>
-      <button class="btn-primary" :disabled="m.claimed || claiming === m.id" @click="claim(m.id)">
-        {{ m.claimed ? '已领取' : claiming === m.id ? '领取中…' : '领取' }}
+      <text v-if="claimErrors[m.id]" class="mail-error" role="alert">{{ claimErrors[m.id] }}</text>
+      <button class="btn-primary" :disabled="m.claimed || claimingIds.has(m.id)" @click="claim(m.id)">
+        {{ m.claimed ? '已领取' : claimingIds.has(m.id) ? '领取中…' : '领取' }}
       </button>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import * as api from '@/api/client'
 import type { MailItem } from '@/api/client'
 import { rewardLabel } from '@/utils/labels'
@@ -26,22 +27,28 @@ import { track } from '@/utils/telemetry'
 const items = ref<MailItem[]>([])
 const loading = ref(false)
 const loadFailed = ref(false)
-const claiming = ref<number | null>(null)
+// 在途领取按邮件 id 独立记录：只用一个「当前 id」时，先点 A 再点 B 会把 A
+// 的按钮重新解锁（可重复发请求），B 先回来还会把仍在途的 A 的状态清掉。
+const claimingIds = reactive(new Set<number>())
+// 领取失败原因按邮件 id 上屏；重试时清除，成功后不残留。
+const claimErrors = reactive<Record<number, string>>({})
 
 async function claim(id: number): Promise<void> {
-  claiming.value = id
+  const item = items.value.find((m) => m.id === id)
+  if (!item || item.claimed || claimingIds.has(id)) return
+  claimingIds.add(id)
+  delete claimErrors[id]
   try {
     const res = await api.claimMail(id)
+    item.claimed = true
     const reward = res.reward ?? {}
-    const item = items.value.find((m) => m.id === id)
-    if (item) item.claimed = true
     // C15 参与率观测复用白名单 signin 事件；不修改 C13 事件表或属性白名单。
     track('signin', { day_index: Number(Object.values(reward)[0] ?? 0) || 1 })
-    void reward
-  } catch {
-    // 领取失败保持按钮可用；不发奖、不阻断其他操作。
+  } catch (e) {
+    // 领取失败保持按钮可用以便重试；原因必须如实告诉玩家，不能静默吞掉。
+    claimErrors[id] = `领取失败：${(e as Error)?.message || '请稍后重试'}`
   } finally {
-    claiming.value = null
+    claimingIds.delete(id)
   }
 }
 
@@ -67,4 +74,5 @@ onMounted(async () => {
 .mail-period { font-size: 22rpx; color: var(--muted); }
 .mail-body { font-size: 26rpx; }
 .mail-reward { font-size: 24rpx; color: var(--accent); }
+.mail-error { font-size: 24rpx; color: var(--bad); }
 </style>
