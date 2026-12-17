@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -1823,11 +1824,11 @@ func (s *Service) ConfigJSON(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal server time: %w", err)
 	}
-	out := make([]byte, 0, len(prefix)+len(stamp)-2+len(suffix))
-	out = append(out, prefix...)
-	out = append(out, stamp[1:len(stamp)-1]...)
-	out = append(out, suffix...)
-	return out, nil
+	// 手写的容量提示 `len(prefix)+len(stamp)-2+len(suffix)` 在极端长度下会
+	// 回绕成负数（CodeQL: Size computation for allocation may overflow），
+	// 而 `-2` 本身也让它看起来可能为负。slices.Concat 按各段实际长度分配，
+	// 输出字节与原来的 prefix + stamp[1:len-1] + suffix 完全相同。
+	return slices.Concat(prefix, stamp[1:len(stamp)-1], suffix), nil
 }
 
 // configVersionHash 对配置内容取内容哈希。

@@ -167,7 +167,11 @@ func TestTerrainRollIsUniformWithinChapter(t *testing.T) {
 		span := ch.EndLevel - ch.StartLevel + 1
 		var b [8]int
 		for id := ch.StartLevel; id <= ch.EndLevel; id++ {
-			b[terrainRoll(id)%8]++
+			roll, ok := terrainRoll(id)
+			if !ok {
+				t.Fatalf("第 %d 章：terrainRoll(%d) 被拒绝，但它是合法关号", ch.ID, id)
+			}
+			b[roll%8]++
 		}
 		want := float64(span) / 8
 		// ⚠️ 容差必须是**统计量**而不是随手拍的常数。
@@ -207,7 +211,9 @@ func TestTerrainRollIsUniformWithinChapter(t *testing.T) {
 func TestTerrainRollIsStable(t *testing.T) {
 	// 1) 纯函数性：同一关卡号必须给出同一散列（否则地形分布不可复现）
 	for i := 0; i < 3; i++ {
-		if terrainRoll(42) != terrainRoll(42) {
+		a, okA := terrainRoll(42)
+		b, okB := terrainRoll(42)
+		if !okA || !okB || a != b {
 			t.Fatal("terrainRoll 非纯函数")
 		}
 	}
@@ -216,7 +222,10 @@ func TestTerrainRollIsStable(t *testing.T) {
 	//    而 20 关的章里一次碰撞就足以让分布明显偏斜。
 	seen := map[uint32]int{}
 	for id := 1; id <= TotalLevels; id++ {
-		r := terrainRoll(id)
+		r, ok := terrainRoll(id)
+		if !ok {
+			t.Fatalf("terrainRoll(%d) 被拒绝，但它是合法关号", id)
+		}
 		if prev, dup := seen[r]; dup {
 			t.Errorf("关卡 %d 与 %d 的散列相同（0x%08x）", id, prev, r)
 		}
@@ -225,9 +234,14 @@ func TestTerrainRollIsStable(t *testing.T) {
 	// 3) 相邻关卡不能同步：整段相邻关卡都取同一个 %4 值，
 	//    就是"章内不变化"那个缺陷的轻量版早期信号。
 	run, maxRun := 0, 0
-	prevBucket := terrainRoll(1) % 4
+	prevRoll, _ := terrainRoll(1)
+	prevBucket := prevRoll % 4
 	for id := 2; id <= TotalLevels; id++ {
-		b := terrainRoll(id) % 4
+		roll, ok := terrainRoll(id)
+		if !ok {
+			t.Fatalf("terrainRoll(%d) 被拒绝，但它是合法关号", id)
+		}
+		b := roll % 4
 		if b == prevBucket {
 			run++
 			if run > maxRun {

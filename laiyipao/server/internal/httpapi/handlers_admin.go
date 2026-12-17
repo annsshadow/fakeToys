@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"bytes"
+	"math"
 	"net"
 	"strconv"
 	"strings"
@@ -15,6 +16,28 @@ import (
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
 )
+
+// parseAdminPathID 解析管理端路径里的正整数 id，并在收窄成 int 之前做范围校验。
+//
+// # 为什么只判 id < 1 不够（CodeQL: Incorrect conversion between integer types）
+//
+// service 层收的是 `int`：32 位平台上它只有 32 位，`int(id)` 对 2^31 会截断成
+// 负数或另一个数，可能命中别的记录。即便在 64 位平台上，越界 id 也会以
+// 「pgx 无法把 2147483648 编码成 int4」的形式变成 500（兑换码主键是 int4），
+// 而它本质上是**输入非法**，应当是 400：
+//
+//	PUT /api/v1/admin/redeem-codes/2147483648/enabled
+//	→ 500 unable to encode 2147483648 into binary format for int4
+//
+// 上界取 math.MaxInt32 而不是 math.MaxInt：这个上界在 32/64 位平台上都一样，
+// 同一份请求因此在任何架构上得到同一个回答（400）。
+func parseAdminPathID(raw, what string) (int, error) {
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id < 1 || id > math.MaxInt32 {
+		return 0, httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, what+" ID 非法")
+	}
+	return int(id), nil
+}
 
 // --- 防线（I-5） ---
 
@@ -1172,9 +1195,9 @@ func (s *Server) adminCreateAnnouncement(c fiber.Ctx) error {
 
 // adminUpdateAnnouncement 更新公告（2026-10-31 实质优化第 23 轮）。
 func (s *Server) adminUpdateAnnouncement(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || id < 1 {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "公告 ID 非法")
+	id, err := parseAdminPathID(c.Params("id"), "公告")
+	if err != nil {
+		return err
 	}
 	var body struct {
 		Title     string `json:"title"`
@@ -1184,7 +1207,7 @@ func (s *Server) adminUpdateAnnouncement(c fiber.Ctx) error {
 	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminUpdateAnnouncement(c.RequestCtx(), int(id), body.Title, body.Body, body.Published,
+	item, err := s.Svc.AdminUpdateAnnouncement(c.RequestCtx(), id, body.Title, body.Body, body.Published,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1194,11 +1217,11 @@ func (s *Server) adminUpdateAnnouncement(c fiber.Ctx) error {
 
 // adminDeleteAnnouncement 删除公告（2026-10-31 实质优化第 23 轮）。
 func (s *Server) adminDeleteAnnouncement(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || id < 1 {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "公告 ID 非法")
+	id, err := parseAdminPathID(c.Params("id"), "公告")
+	if err != nil {
+		return err
 	}
-	if err := s.Svc.AdminDeleteAnnouncement(c.RequestCtx(), int(id),
+	if err := s.Svc.AdminDeleteAnnouncement(c.RequestCtx(), id,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()}); err != nil {
 		return err
 	}
@@ -1404,9 +1427,9 @@ func (s *Server) adminCreateRedeemCodesBatch(c fiber.Ctx) error {
 
 // adminSetRedeemCodeEnabled 启用/禁用兑换码（2026-10-31 实质优化第 24 轮）。
 func (s *Server) adminSetRedeemCodeEnabled(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || id < 1 {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "兑换码 ID 非法")
+	id, err := parseAdminPathID(c.Params("id"), "兑换码")
+	if err != nil {
+		return err
 	}
 	var body struct {
 		Enabled bool `json:"enabled"`
@@ -1414,7 +1437,7 @@ func (s *Server) adminSetRedeemCodeEnabled(c fiber.Ctx) error {
 	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminSetRedeemCodeEnabled(c.RequestCtx(), int(id), body.Enabled,
+	item, err := s.Svc.AdminSetRedeemCodeEnabled(c.RequestCtx(), id, body.Enabled,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
@@ -1424,9 +1447,9 @@ func (s *Server) adminSetRedeemCodeEnabled(c fiber.Ctx) error {
 
 // adminUpdateRedeemCode 更新兑换码（2026-10-31 实质优化第 25 轮）。
 func (s *Server) adminUpdateRedeemCode(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || id < 1 {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "兑换码 ID 非法")
+	id, err := parseAdminPathID(c.Params("id"), "兑换码")
+	if err != nil {
+		return err
 	}
 	var body struct {
 		Reward    map[string]int `json:"reward"`
@@ -1446,7 +1469,7 @@ func (s *Server) adminUpdateRedeemCode(c fiber.Ctx) error {
 		}
 		expiresAt = &parsed
 	}
-	item, err := s.Svc.AdminUpdateRedeemCode(c.RequestCtx(), int(id), body.Reward, body.MaxUses, expiresAt,
+	item, err := s.Svc.AdminUpdateRedeemCode(c.RequestCtx(), id, body.Reward, body.MaxUses, expiresAt,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err

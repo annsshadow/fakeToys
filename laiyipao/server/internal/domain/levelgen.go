@@ -14,6 +14,7 @@ package domain
 // 否则关卡数据无法在客户端/服务端/后台之间保持一致。
 
 import (
+	"math"
 	"sort"
 	"sync"
 )
@@ -331,7 +332,8 @@ func chapterTerrainFor(ch Chapter, levelID int, levelSeed int64) (string, bool) 
 		return "", false
 	}
 	// 2) 概率：其余关卡里约 1/8
-	if uint32(terrainRoll(levelID))%8 != 0 {
+	roll, ok := terrainRoll(levelID)
+	if !ok || roll%8 != 0 {
 		return "", false
 	}
 	return ch.TerrainKind, true
@@ -376,14 +378,27 @@ func chapterTerrainFor(ch Chapter, levelID int, levelSeed int64) (string, bool) 
 //     只有完整雪崩能保证打散
 //
 // 保留它的成本是 4 行，收益是"换参数时不会静默退化"。
-func terrainRoll(levelID int) uint32 {
-	h := uint32(uint64(uint32(levelID)) * 0x9E3779B1)
+//
+// # 入参边界（CodeQL: Incorrect conversion between integer types）
+//
+// 旧实现是 `uint32(uint64(uint32(levelID)) * 0x9E3779B1)`：负数与 >2^32 的值
+// 被**静默回绕**成另一个关号的散列（-1 与 4294967295 同值）。这不是有意的
+// 模运算，而是没有定义 —— 回绕后的关号在业务上不存在，调用方拿到也无法解释。
+//
+// 现在只接受 [0, math.MaxInt32]：这正是 32 位平台上 int 的全部非负值域，
+// 于是同一份代码在 32/64 位平台上对同一输入给出同一个答案（或同样拒绝），
+// 不再依赖部署架构。有效范围内逐值不变（旧公式在 [0,2^32) 上本就精确）。
+func terrainRoll(levelID int) (uint32, bool) {
+	if levelID < 0 || levelID > math.MaxInt32 {
+		return 0, false
+	}
+	h := uint32(levelID) * 0x9E3779B1
 	h ^= h >> 16
 	h *= 0x85EBCA6B
 	h ^= h >> 13
 	h *= 0xC2B2AE35
 	h ^= h >> 16
-	return h
+	return h, true
 }
 
 // chapterOffset 返回关卡在本章内的偏移，值域 [0, span)。
