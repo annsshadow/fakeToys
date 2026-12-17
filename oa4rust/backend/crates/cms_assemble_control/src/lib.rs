@@ -10,6 +10,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::dto::application_info_row::AppInfoRow;
+use crate::dto::file_info_basic_row::FileInfoBasicRow;
+use crate::dto::file_info_row::FileInfoRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -4269,51 +4271,7 @@ pub async fn anonymous_fileinfo_download_document_id(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "uploadPerson".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("upload_person")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoRow::from_row(row)).expect("FileInfoRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -4341,51 +4299,7 @@ pub async fn anonymous_fileinfo_download_document_id_stream(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "uploadPerson".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("upload_person")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoRow::from_row(row)).expect("FileInfoRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -4413,37 +4327,8 @@ pub async fn fileinfo_batch_download_doc_docId_site_site(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoBasicRow::from_row(row))
+                .expect("FileInfoBasicRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -4507,51 +4392,7 @@ pub async fn fileinfo_download_document_id(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "uploadPerson".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("upload_person")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoRow::from_row(row)).expect("FileInfoRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -4579,37 +4420,8 @@ pub async fn fileinfo_download_document_id_stream(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoBasicRow::from_row(row))
+                .expect("FileInfoBasicRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -4637,37 +4449,8 @@ pub async fn fileinfo_download_transfer_flag_flag(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(FileInfoBasicRow::from_row(row))
+                .expect("FileInfoBasicRow 必须可序列化")
         })
         .collect();
     let count = data.len() as i64;
@@ -5149,51 +4932,8 @@ pub async fn fileinfo_id(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "uploadPerson".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("upload_person")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(FileInfoRow::from_row(&row))
+                .expect("FileInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("fileinfo not found"))),
@@ -5296,37 +5036,8 @@ pub async fn fileinfo_id_document_documentId(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(FileInfoBasicRow::from_row(&row))
+                .expect("FileInfoBasicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("fileinfo not found"))),
@@ -5383,51 +5094,8 @@ pub async fn fileinfo_id_online_info(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "uploadPerson".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("upload_person")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(FileInfoRow::from_row(&row))
+                .expect("FileInfoRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("fileinfo not found"))),
@@ -5465,37 +5133,8 @@ pub async fn fileinfo_id_preview_pdf(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "docId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("doc_id").unwrap_or_default()),
-                ),
-                (
-                    "fileId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("file_id").unwrap_or_default()),
-                ),
-                (
-                    "originalName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("original_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "size".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("size").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "contentType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("content_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(FileInfoBasicRow::from_row(&row))
+                .expect("FileInfoBasicRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("fileinfo not found"))),

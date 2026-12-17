@@ -5,3 +5,5 @@
 
 pub mod application_info_row;
 pub mod contract;
+pub mod file_info_basic_row;
+pub mod file_info_row;

@@ -17,6 +17,8 @@
   "files": [
     "dto/application_info_row.rs",
     "dto/contract.rs",
+    "dto/file_info_basic_row.rs",
+    "dto/file_info_row.rs",
     "dto/mod.rs",
     "lib.rs",
     "queryview_u4.rs",
