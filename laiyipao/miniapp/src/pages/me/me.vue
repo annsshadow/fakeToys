@@ -460,7 +460,7 @@
               <view class="kv"><text class="muted">掉落</text><text class="mono">{{ lootText(battleDetail.loot) || '无' }}</text></view>
               <view class="kv"><text class="muted">元素使用</text><text class="mono">{{ elementUseText(battleDetail.elements_used) || '无' }}</text></view>
               <view class="kv"><text class="muted">反应</text><text class="mono">{{ reactionUseText(battleDetail.reactions_used) || '无' }}</text></view>
-              <view class="kv"><text class="muted">地形</text><text class="mono">{{ (battleDetail.terrain_used || []).join('、') || '无' }}</text></view>
+              <view class="kv"><text class="muted">地形</text><text class="mono">{{ terrainUseText(battleDetail.terrain_used) || '无' }}</text></view>
               <view class="kv"><text class="muted">命中</text><text class="mono">{{ battleDetail.hits }}/{{ battleDetail.shots }}</text></view>
               <view class="kv"><text class="muted">峰值热量</text><text class="mono">{{ battleDetail.heat_max }}</text></view>
               <view class="kv"><text class="muted">剩余血量</text><text class="mono">{{ battleDetail.hp_left }}</text></view>
@@ -696,6 +696,7 @@ import { scoreRulesFromServer } from '@/game/score'
 import { skillBaseDamageAtLevel, DEFAULT_SKILL_RULES, skillRulesFromServer } from '@/game/skill'
 import type { EquippedSkill } from '@/game/heatmap'
 import { ELEMENT_NAME, type Element } from '@/game/elements'
+import { TERRAIN_NAME } from '@/game/terrain'
 import type { GeneratedLevel } from '@/game/types'
 
 const store = useGameStore()
@@ -1035,6 +1036,11 @@ function elementUseText(m: Record<string, number> | undefined): string {
 function reactionUseText(m: Record<string, number> | undefined): string {
   const names = new Map((store.config?.reactions ?? []).map((r) => [r.key, r.name]))
   return mapText(m, (k) => names.get(k) ?? k)
+}
+
+/** 地形 key → 中文名（油桶/潮汐闸…），口径与 battles.vue/stage.vue 一致；未知 key 原样返回。 */
+function terrainUseText(keys: string[] | undefined): string {
+  return (keys ?? []).map((k) => TERRAIN_NAME[k as keyof typeof TERRAIN_NAME] ?? k).join('、')
 }
 
 // 第 88 轮：切战报详情的请求序号守卫。与 stage/rank/signin 同构 ——

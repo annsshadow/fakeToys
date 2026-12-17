@@ -114,7 +114,9 @@ beforeEach(() => {
     duration_ms: 15000, shots: 100, hits: 90, reactions: 7, heat_max: 85,
     elements_used: { fire: 3, ice: 2, lightning: 1, brand_new_element: 4 },
     reactions_used: { steam_burst: 1, brand_new_reaction: 2 },
-    terrain_used: [], loot: { coin: 10 }, replay_hash: 'abc',
+    // 地形 key：oil_drum/tidal_gate → 油桶/潮汐闸（TERRAIN_NAME）。
+    // 另带一个未知 key，验证「未知原样返回、不吞掉服务端新增地形」。
+    terrain_used: ['oil_drum', 'tidal_gate', 'brand_new_terrain'], loot: { coin: 10 }, replay_hash: 'abc',
     created_at: '2026-11-01T10:00:00Z',
   } as any)
 })
@@ -173,5 +175,21 @@ describe('me.vue 战报详情元素/反应中文名', () => {
     expect(t).toContain('蒸汽爆发 1')
     expect(t).not.toContain('steam_burst')
     expect(t).toContain('brand_new_reaction 2')
+  })
+
+  it('地形：英文 key 翻成中文名，未知 key 原样返回', async () => {
+    const wrapper = await openDetail()
+    const card = wrapper.findAll('.card').find((c: any) => c.text().includes('最近战报'))
+    const kv = card!.findAll('.kv').find((k: any) => k.text().includes('地形'))
+    expect(kv, '应渲染「地形」字段').toBeTruthy()
+    const t = kv!.text()
+    // 已知地形：必须显示中文（TERRAIN_NAME，口径与 battles.vue/stage.vue 一致）
+    expect(t).toContain('油桶')
+    expect(t).toContain('潮汐闸')
+    // 英文 key 不得上屏
+    expect(t).not.toContain('oil_drum')
+    expect(t).not.toContain('tidal_gate')
+    // 未知地形：原样返回，不吞掉服务端新增种类
+    expect(t).toContain('brand_new_terrain')
   })
 })
