@@ -1465,9 +1465,13 @@ func (s *Service) LoadWallet(ctx context.Context, userID int64) (Wallet, error) 
 				// 并发的另一笔已经恢复过：返回它提交后的值，不再写。
 				return nil
 			}
+			// GREATEST(energy, LEAST(cap, energy+n))：上限只约束**回复量**。
+			// 直接 LEAST(cap, energy+n) 是整体夹取，会把上限之上的体力
+			// （商城/签到/任务/邮件/后台发的）回收掉 —— 玩家买了体力，
+			// 下一次被动回复反而变少。
 			return tx.QueryRow(ctx, `
 				UPDATE user_wallets
-				   SET energy = LEAST($3::int, energy + $2),
+				   SET energy = GREATEST(energy, LEAST($3::int, energy + $2)),
 				       energy_updated_at = energy_updated_at
 				                         + make_interval(secs => ($2 * $4)::double precision),
 				       updated_at = now()
@@ -1519,7 +1523,8 @@ func (s *Service) LoadWalletReadOnly(ctx context.Context, userID int64) (Wallet,
 	var w Wallet
 	err := s.pool.QueryRow(ctx, `
 		SELECT coin, gem,
-		       LEAST($2::int, energy + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - energy_updated_at)) / $3))::int) AS energy,
+		       GREATEST(energy,
+		                LEAST($2::int, energy + GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (now() - energy_updated_at)) / $3))::int)) AS energy,
 		       keys, energy_updated_at
 		  FROM user_wallets WHERE user_id = $1`,
 		userID, walletEnergyMax, intervalSecs).
