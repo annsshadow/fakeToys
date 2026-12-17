@@ -1,0 +1,695 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""行读取类型审计：migrations 列类型/可空性 × `row.get::<_, T>` 目标类型。
+
+背景：tokio-postgres 的 `Row::get::<_, T>` 在两类情况下 panic → 请求 500：
+  1. 列为 NULL 而 T 非 `Option<_>`：在 NULL 上解码直接 panic
+     （已修历史缺陷：general_assemble_control worktime `minutes`(t168)、
+     message `xconsumer`(t174)）。
+  2. 列的物理类型与 T 的 FromSql 不兼容（如 TIMESTAMP/INTEGER/NUMERIC 列按
+     `String`/`Option<String>` 读，且 SELECT 未 `::text` 转换）。
+
+本脚本对 Rust 源码与 SQL migrations 做**词法级**交叉扫描（不依赖 cargo/宏展开）：
+
+  * 从正向 migrations（跳过 `_rollback.sql` 与 `archive/`，与运行时
+    `shared::migrate::run_migrations` 口径一致）提取每个表每列的类型与
+    NOT NULL / PRIMARY KEY / DEFAULT 信息，并按 ALTER 语句演进；
+  * 从每个 `row.get::<_, T>("col")`（含 `Option<T>`）与带类型标注的
+    `let x: T = row.get("col")` 提取读取目标类型与可空性；
+  * 把每个读取关联到其最近的字面量 SELECT 的投影表达式与 FROM 表；
+   * 派生两类候选（failing candidates）：
+       [A] 可空列（无 NOT NULL / PK / DEFAULT）读成非 Option<T>
+       [T] DDL 类型族与 Rust 目标类型族不兼容，且投影未做 `::text` 转换
+           （聚合 COALESCE/COUNT 等隐式非空，`::text`/CAST/to_char 视为已转换）
+   * 测试代码排除（成体系假阳性）：测试夹具里的 `row.get` 是「刚写入已知
+     非 NULL 值后读回断言」，非 Option 读不构成生产 500 风险。以下视为测试
+     代码并跳过：路径含 `tests/` 目录、文件名 `tests*.rs` / `*_tests*.rs`、
+     以及内联 `#[cfg(test)] mod name { ... }` 块范围内的读取。
+
+fail-loud：DDL 无法解析直接报错；读取无法关联到 SELECT/表时静默跳过
+（动态 SQL 很多，属正常），但候选清单按规范化 key 写入快照，任何新增/消失
+都算漂移、`--check` 退出 1。
+
+用法（在 oa4rust/backend 下）：
+  python scripts/row_type_audit.py                    # 打印当前候选
+  python scripts/row_type_audit.py --write            # 写基线快照
+  python scripts/row_type_audit.py --check            # CI 门禁：漂移即 exit 1
+  python scripts/row_type_audit.py --self-test        # 自检：注入两处历史缺陷必须被点名
+  python scripts/row_type_audit.py --check --snapshot PATH --source DIR --migrations DIR
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+BACKEND_ROOT = SCRIPT_DIR.parent
+DEFAULT_SOURCE = BACKEND_ROOT / "crates"
+DEFAULT_MIGRATIONS = BACKEND_ROOT / "migrations"
+DEFAULT_SNAPSHOT = SCRIPT_DIR / "row_type_audit.snapshot.json"
+
+SCHEMA_VERSION = 1
+TOOL_NAME = "scripts/row_type_audit.py"
+
+
+# ─────────────────────────── DDL 解析 ───────────────────────────
+
+TYPE_TOK = r'([A-Za-z][A-Za-z0-9_]*(?:\([^)]*\))?(?:\[\])?)'
+CREATE_RE = re.compile(
+    r'CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s*\((.*?)\)\s*;',
+    re.I | re.S,
+)
+ALTER_ADD_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+ADD\s+COLUMN\s+'
+    r'(IF\s+NOT\s+EXISTS\s+)?(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+'
+    + TYPE_TOK + r'([^,;]*)',
+    re.I,
+)
+ALTER_TYPE_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+ALTER\s+COLUMN\s+'
+    r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+TYPE\s+' + TYPE_TOK,
+    re.I,
+)
+ALTER_SETNN_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+ALTER\s+COLUMN\s+'
+    r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+SET\s+NOT\s+NULL',
+    re.I,
+)
+ALTER_DROP_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+DROP\s+COLUMN\s+'
+    r'(?:IF\s+EXISTS\s+)?(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?',
+    re.I,
+)
+ALTER_RENAME_RE = re.compile(
+    r'ALTER\s+TABLE\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+RENAME\s+COLUMN\s+'
+    r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+TO\s+'
+    r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?',
+    re.I,
+)
+COLTYPE_RE = re.compile(r'^\s*"?([A-Za-z0-9_]+)"?\s+' + TYPE_TOK + r'(.*)$', re.I)
+CONSTRAINT_KW = re.compile(r'^(CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|INDEX|EXCLUDE|LIKE)', re.I)
+KNOWN_TYPE = re.compile(
+    r'^(TEXT|VARCHAR|CHARACTER|CHAR|INTEGER|INT|BIGINT|SMALLINT|SERIAL|BIGSERIAL|'
+    r'TIMESTAMP|TIMESTAMPTZ|DATE|TIME|NUMERIC|DECIMAL|REAL|DOUBLE|BOOLEAN|BOOL|'
+    r'FLOAT|JSON|JSONB|UUID|BYTEA)',
+    re.I,
+)
+
+
+def _norm_type(t: str) -> str:
+    return " ".join(t.upper().replace('"', "").split())
+
+
+def parse_migrations(mig_dir: Path) -> dict[str, dict[str, tuple[str, bool, bool]]]:
+    """返回 {table_lower: {col_lower: (type, not_null, has_default)}}。
+
+    按 PG 语义演进 DDL：`CREATE TABLE IF NOT EXISTS` 在表已存在时整条跳过
+    （不覆盖已有列类型）；`ADD COLUMN IF NOT EXISTS` 在列已存在时跳过。
+    否则会出现「后建的同名表覆盖先建表列类型」的假阳性（如 029/034 的
+    x_msg_message：真实 xcreateTime 由 035 定为 TEXT，而非 034 的 TIMESTAMPTZ）。
+    """
+    tables: dict[str, dict[str, tuple[str, bool, bool]]] = {}
+
+    def setcol(tbl: str, col: str, ty: str, nn: bool, default: bool) -> None:
+        d = tables.setdefault(tbl.lower(), {})
+        prev = d.get(col.lower())
+        d[col.lower()] = (
+            _norm_type(ty),
+            nn or (prev[1] if prev else False),
+            default or (prev[2] if prev else False),
+        )
+
+    files = sorted(p for p in mig_dir.glob("*.sql") if not p.name.endswith("_rollback.sql"))
+    if not files:
+        raise RuntimeError(f"migrations 目录无正向 SQL: {mig_dir}")
+    for path in files:
+        txt = path.read_text(encoding="utf-8", errors="ignore")
+        for m in CREATE_RE.finditer(txt):
+            ine_create = bool(m.group(1))
+            table = m.group(2)
+            if ine_create and table.lower() in tables:
+                continue  # 表已存在：CREATE TABLE IF NOT EXISTS 整条跳过
+            for line in m.group(3).split(","):
+                mm = COLTYPE_RE.match(line)
+                if not mm or CONSTRAINT_KW.match(line.strip()):
+                    continue
+                if not KNOWN_TYPE.match(mm.group(2).strip()):
+                    continue
+                tail = mm.group(3).upper()
+                setcol(
+                    table,
+                    mm.group(1),
+                    mm.group(2),
+                    "NOT NULL" in tail or "PRIMARY KEY" in tail,
+                    "DEFAULT" in tail,
+                )
+        for m in ALTER_ADD_RE.finditer(txt):
+            tbl_add, ine_add = m.group(1).lower(), bool(m.group(2))
+            col_add, ty_add = m.group(3), m.group(4)
+            if ine_add and col_add.lower() in tables.get(tbl_add, {}):
+                continue  # 列已存在：ADD COLUMN IF NOT EXISTS 不覆盖
+            tail = m.group(5).upper()
+            setcol(
+                tbl_add,
+                col_add,
+                ty_add,
+                "NOT NULL" in tail or "PRIMARY KEY" in tail,
+                "DEFAULT" in tail,
+            )
+        for m in ALTER_TYPE_RE.finditer(txt):
+            tbl, col, ty = m.group(1).lower(), m.group(2).lower(), _norm_type(m.group(3))
+            if tbl in tables and col in tables[tbl]:
+                _, _, default = tables[tbl][col]
+                tables[tbl][col] = (ty, tables[tbl][col][1], default)
+        for m in ALTER_SETNN_RE.finditer(txt):
+            tbl, col = m.group(1).lower(), m.group(2).lower()
+            if tbl in tables and col in tables[tbl]:
+                ty, _, default = tables[tbl][col]
+                tables[tbl][col] = (ty, True, default)
+        for m in ALTER_DROP_RE.finditer(txt):
+            tbl, col = m.group(1).lower(), m.group(2).lower()
+            if tbl in tables:
+                tables[tbl].pop(col, None)
+        for m in ALTER_RENAME_RE.finditer(txt):
+            tbl, old, new = m.group(1).lower(), m.group(2).lower(), m.group(3).lower()
+            d = tables.get(tbl, {})
+            # 列重命名继承原列的类型/NOT NULL/DEFAULT（如 043 person_unique→person_id）
+            if old in d and new not in d:
+                d[new] = d.pop(old)
+    return tables
+
+
+DDL_FAMILY = (
+    (re.compile(r'^(TEXT|VARCHAR|CHARACTER|CHAR|JSON|JSONB|UUID|BYTEA)'), "text"),
+    (re.compile(r'^(INTEGER|INT2|INT4|INT8|BIGINT|SMALLINT|SERIAL|BIGSERIAL)'), "int"),
+    (re.compile(r'^(REAL|DOUBLE|FLOAT|NUMERIC|DECIMAL)'), "float"),
+    (re.compile(r'^(BOOL)'), "bool"),
+    (re.compile(r'^(TIMESTAMP|TIMESTAMPTZ|DATE|TIME)'), "time"),
+)
+
+
+def ddl_family(ty: str):
+    for rx, fam in DDL_FAMILY:
+        if rx.match(ty):
+            return fam
+    return None
+
+
+RUST_FAMILY = {
+    "string": "text",
+    "str": "text",
+    "char": "text",
+    "i16": "int",
+    "i32": "int",
+    "i64": "int",
+    "u32": "int",
+    "u64": "int",
+    "usize": "int",
+    "f32": "float",
+    "f64": "float",
+    "bool": "bool",
+    "systemtime": "time",
+    "naivedatetime": "time",
+    "naivedate": "time",
+    "primitivedatetime": "time",
+}
+
+
+# ─────────────────────────── Rust 词法 ───────────────────────────
+
+STR_LIT_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# .get::<_, T>(...) / .get::<_, Option<T>>(...) 带 turbofish
+GET_TURBO_RE = re.compile(
+    r'\.get\s*::<\s*_\s*,\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*>\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
+)
+# let x: T = row.get("col") / let x: Option<T> = row.get("col")
+GET_LET_RE = re.compile(
+    r'let\s+[A-Za-z0-9_]+\s*:\s*(Option\s*<)?\s*([A-Za-z0-9_]+)\s*>?\s*=\s*[^;]{0,160}?\.get\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
+)
+AGG_RE = re.compile(r'\b(COUNT|SUM|MAX|MIN|AVG|COALESCE|NOW|CURRENT_)\s*\(', re.I)
+# 投影对源列做了任意显式 `::type` / CAST(... AS ...) / to_char 转换，即视为
+# 已转换，跳过 DDL 类型族比对（如 `maintenance_mode::bool` 读 Option<bool>）。
+CAST_TEXT_RE = re.compile(r'::\s*[A-Za-z]|\bCAST\s*\(|to_char\s*\(', re.I)
+SELECT_FROM_RE = re.compile(r'\bSELECT\s+(.*?)\bFROM\s+(?:ONLY\s+)?([A-Za-z0-9_."]+)', re.I | re.S)
+
+
+def _split_projections(projection: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    cur: list[str] = []
+    for ch in projection:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    parts.append("".join(cur))
+    return parts
+
+
+def _alias_expr(projection: str, col: str) -> str | None:
+    for p in _split_projections(projection):
+        p = p.strip()
+        m = re.search(r'\bAS\s+"?([A-Za-z0-9_]+)"?\s*$', p, re.I)
+        if m and m.group(1).lower() == col.lower():
+            return p
+        base = p.split(".")[-1].strip('"').split("::")[0].strip().lower()
+        if re.fullmatch(r'[A-Za-z0-9_." :]+', p) and base == col.lower():
+            return p
+    return None
+
+
+def _source_column(expr: str, alias: str) -> str:
+    """从投影表达式解析出底层 DDL 列名：`minutes AS mins` → minutes。
+
+    仅接受简单列引用（可带 `::type` 转换、表限定、引号）；表达式列
+    （COALESCE/运算/函数）返回原 alias，让调用方跳过 DDL 查表。
+    """
+    core = re.sub(r'\bAS\s+"?[A-Za-z0-9_]+"?\s*$', "", expr.strip(), flags=re.I).strip()
+    core = core.split("::")[0].strip()
+    m = re.fullmatch(r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?', core)
+    return m.group(1) if m else alias
+
+
+def _table_of(full_match: re.Match) -> str:
+    return full_match.group(2).strip('"').split(".")[-1]
+
+
+# ─────────────────── 测试代码识别（成体系假阳性排除） ───────────────────
+
+# 独立测试文件名：tests.rs / tests_u2.rs / tests_generated.rs / tests_manual.rs
+# / security_gate_tests_r6.rs 等；以及 tests/ 集成测试目录下的任意 .rs。
+TEST_FILENAME_RE = re.compile(r'^(tests?|.*_tests?)(\.rs)?$', re.I)
+# 内联 `#[cfg(test)] mod name {`：允许 cfg 与 mod 之间夹其它属性
+# （如 `#[allow(clippy::module_inception)]`），捕获到 mod 的 `{` 用于括号配对。
+CFG_TEST_MOD_RE = re.compile(
+    r'#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*'
+    r'(?:#\s*\[[^\]]*\]\s*)*'
+    r'mod\s+[A-Za-z0-9_]+\s*\{',
+    re.I,
+)
+
+
+def is_test_file(path: Path) -> bool:
+    """路径含 `tests/` 目录或文件名匹配 tests*.rs / *_tests.rs。"""
+    parts = [p.lower() for p in path.parts]
+    if "tests" in parts:
+        return True
+    return bool(TEST_FILENAME_RE.match(path.stem))
+
+
+def inline_test_ranges(txt: str) -> list[tuple[int, int]]:
+    """返回内联 `#[cfg(test)] mod name { ... }` 的字节区间 [(start, end)]。
+
+    用大括号配对找块尾；跳过字符串与行/块注释里的括号，避免误配。
+    """
+    ranges: list[tuple[int, int]] = []
+    for m in CFG_TEST_MOD_RE.finditer(txt):
+        open_pos = txt.find("{", m.start(), m.end())
+        if open_pos < 0:
+            continue
+        depth = 0
+        i = open_pos
+        n = len(txt)
+        quote: str | None = None
+        while i < n:
+            c = txt[i]
+            if quote:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == quote:
+                    quote = None
+            else:
+                if c == '"':
+                    quote = '"'
+                elif c == "/" and i + 1 < n and txt[i + 1] == "/":
+                    j = txt.find("\n", i)
+                    i = n if j < 0 else j
+                elif c == "/" and i + 1 < n and txt[i + 1] == "*":
+                    j = txt.find("*/", i + 2)
+                    i = n if j < 0 else j + 1
+                elif c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth -= 1
+                    if depth == 0:
+                        ranges.append((m.start(), i))
+                        break
+            i += 1
+    return ranges
+
+
+def _in_test_code(path: Path, pos: int, test_ranges: list[tuple[int, int]]) -> bool:
+    return is_test_file(path) or any(a <= pos <= b for a, b in test_ranges)
+
+
+def scan_source(source: Path, tables: dict) -> list[dict]:
+    findings: list[dict] = []
+    files = sorted(source.rglob("*.rs")) if source.is_dir() else [source]
+    for path in files:
+        # 成体系假阳性：独立测试文件的 row.get 是写入后读回断言，跳过整文件。
+        if is_test_file(path):
+            continue
+        txt = path.read_text(encoding="utf-8", errors="ignore")
+        # 内联 `#[cfg(test)] mod {}` 块内的读取同样跳过。
+        test_ranges = inline_test_ranges(txt)
+        selects: list[tuple[int, re.Match]] = []
+        for m in STR_LIT_RE.finditer(txt):
+            s = m.group(1).replace('\\"', '"')
+            sf = SELECT_FROM_RE.search(s)
+            if sf:
+                selects.append((m.start(), sf))
+        reads: list[tuple[int, str, str, bool]] = []
+        for m in GET_TURBO_RE.finditer(txt):
+            reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
+        for m in GET_LET_RE.finditer(txt):
+            reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
+        for pos, ty, col, is_opt in reads:
+            if _in_test_code(path, pos, test_ranges):
+                continue
+            nearest = [sf for sp, sf in selects if 0 <= pos - sp < 4000]
+            if not nearest:
+                continue
+            sf = nearest[-1]
+            expr = _alias_expr(sf.group(1), col)
+            if expr is None:
+                continue
+            if AGG_RE.search(expr):
+                continue
+            tbl = _table_of(sf)
+            source_col = _source_column(expr, col)
+            ci = tables.get(tbl.lower(), {}).get(source_col.lower())
+            if not ci:
+                continue
+            ddl_ty, not_null, has_default = ci
+            df = ddl_family(ddl_ty)
+            rf = RUST_FAMILY.get(ty.lower())
+            line = txt.count("\n", 0, pos) + 1
+            rel = str(path)
+            cls = None
+            if not is_opt and not not_null and not has_default:
+                cls = "A"
+            elif df and rf and df != rf and not CAST_TEXT_RE.search(expr):
+                cls = "T"
+            if cls:
+                findings.append(
+                    {
+                        "class": cls,
+                        "file": rel,
+                        "line": line,
+                        "column": col,
+                        "table": tbl,
+                        "ddl_type": ddl_ty,
+                        "rust_type": ("Option<" + ty + ">" if is_opt else ty),
+                        "expr": expr.strip()[:120],
+                    }
+                )
+    findings.sort(key=lambda f: (f["class"], f["file"], f["line"], f["column"]))
+    return findings
+
+
+def _norm_file(file_str: str) -> str:
+    """把文件路径归一化为相对 backend 根的 POSIX 路径，消除 checkout 位置差异。
+
+    快照是入库基线，若写入绝对路径则换机/CI checkout 到不同根目录时全部 key
+    都会漂移，门禁形同虚设；同时仓库规则禁止提交机器特定绝对路径。
+    """
+    p = Path(file_str)
+    try:
+        return p.resolve().relative_to(BACKEND_ROOT).as_posix()
+    except (ValueError, OSError):
+        # 临时目录里的 fixture（self_test）不在 backend 根下，保留其 POSIX 形式。
+        return p.as_posix()
+
+
+def finding_key(f: dict) -> str:
+    # 行号不进 key：加注释/改格式不视为漂移；文件+列+类+类型足以点名。
+    # 文件用相对 backend 的 POSIX 路径：换机/CI checkout 到不同根目录不漂移。
+    return "|".join(
+        [f["class"], _norm_file(f["file"]), f["column"], f["table"], f["ddl_type"], f["rust_type"]]
+    )
+
+
+# ─────────────────────────── CLI ───────────────────────────
+
+def _pretty(findings: list[dict]) -> str:
+    if not findings:
+        return "  (无候选)"
+    return "\n".join(
+        f"  [{f['class']}] {f['file']}:{f['line']} "
+        f"col={f['column']} table={f['table']} ddl={f['ddl_type']} "
+        f"rust={f['rust_type']} expr={f['expr']!r}"
+        for f in findings
+    )
+
+
+def self_test(mig_dir: Path) -> int:
+    """注入两处已修历史缺陷 + 一个 TIMESTAMP-as-String 案例，验证扫描判据。"""
+    pre_fix = """
+pub async fn worktime_forwarddays() {
+    let rows = client.query(
+        "SELECT id, minutes, creator FROM x_general_assemble_worktime",
+        &[]).await?;
+    for row in &rows {
+        let _ = Value::String(row.get::<_, i64>("minutes").to_string());
+    }
+}
+pub async fn worktime_forwardminutes() {
+    let rows = client.query(
+        "SELECT id, minutes FROM x_general_assemble_worktime",
+        &[]).await?;
+    for row in &rows {
+        let record_minutes: i64 = row.get("minutes");
+    }
+}
+pub async fn update_single() {
+    let rows = client.query(
+        "SELECT id, title, xconsumer FROM x_msg_message WHERE id = $1",
+        &[]).await?;
+    let owner = rows[0].get::<_, String>("xconsumer");
+    let _ = owner;
+}
+// 类型族错配：INTEGER 列按 Option<String> 读且无 ::text
+pub async fn timestamp_as_string() {
+    let rows = client.query(
+        "SELECT id, minutes AS mins FROM x_general_assemble_worktime",
+        &[]).await?;
+    for row in &rows {
+        let _: Option<String> = row.get::<_, Option<String>>("mins");
+    }
+}
+"""
+    post_fix = pre_fix.replace(
+        'row.get::<_, i64>("minutes").to_string()',
+        'row.get::<_, Option<i64>>("minutes").unwrap_or(0).to_string()',
+    ).replace(
+        'let record_minutes: i64 = row.get("minutes");',
+        'let record_minutes: i64 = row.get::<_, Option<i64>>("minutes").unwrap_or(0);',
+    ).replace(
+        'rows[0].get::<_, String>("xconsumer")',
+        'rows[0].get::<_, Option<String>>("xconsumer").unwrap_or_default()',
+    ).replace(
+        'minutes AS mins FROM',
+        'minutes::text AS mins FROM',
+    )
+
+    # 成体系假阳性：测试代码里的非 Option 读不应命中。
+    # 独立测试文件 + 内联 #[cfg(test)] mod 块，各放一处可空列非 Option 读。
+    test_code_fixture = """\
+#[cfg(test)]
+#[allow(clippy::module_inception)]
+mod tests {
+    #[tokio::test]
+    async fn fixture() {
+        let rows = client.query(
+            "SELECT id, minutes FROM x_general_assemble_worktime",
+            &[]).await?;
+        for row in &rows {
+            let record_minutes: i64 = row.get("minutes");
+            let _ = record_minutes;
+        }
+    }
+}
+"""
+    # 同一段放进非测试文件应命中（证明排除规则不误伤生产代码）。
+    prod_fixture = """\
+pub async fn fixture() {
+    let rows = client.query(
+        "SELECT id, minutes FROM x_general_assemble_worktime",
+        &[]).await?;
+    for row in &rows {
+        let record_minutes: i64 = row.get("minutes");
+        let _ = record_minutes;
+    }
+}
+"""
+
+    tables = parse_migrations(mig_dir)
+    tmp = Path(tempfile.mkdtemp(prefix="row_type_audit_selftest_"))
+    try:
+        pre_file = tmp / "pre_fix.rs"
+        post_file = tmp / "post_fix.rs"
+        # 测试代码假阳性夹具：独立测试文件名 + 内联 cfg(test) mod 两种。
+        test_file = tmp / "tests_generated.rs"
+        inline_file = tmp / "inline_mod.rs"
+        prod_file = tmp / "production.rs"
+        pre_file.write_text(pre_fix, encoding="utf-8")
+        post_file.write_text(post_fix, encoding="utf-8")
+        test_file.write_text(test_code_fixture, encoding="utf-8")
+        inline_file.write_text(test_code_fixture, encoding="utf-8")
+        prod_file.write_text(prod_fixture, encoding="utf-8")
+
+        pre_keys = {finding_key(f) for f in scan_source(pre_file, tables)}
+        post_keys = {finding_key(f) for f in scan_source(post_file, tables)}
+        test_keys = {finding_key(f) for f in scan_source(test_file, tables)}
+        inline_keys = {finding_key(f) for f in scan_source(inline_file, tables)}
+        prod_keys = {finding_key(f) for f in scan_source(prod_file, tables)}
+
+        checks: list[tuple[bool, str]] = []
+        checks.append(
+            (
+                any(k.startswith("A|") and "|minutes|" in k and "|i64" in k for k in pre_keys),
+                "t168: 修复前 minutes 非空 Option<i64> 读应命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("A|") and "|xconsumer|" in k and "|String" in k for k in pre_keys),
+                "t174: 修复前 xconsumer 非空 Option<String> 读应命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("T|") and "|mins|" in k for k in pre_keys),
+                "类型错配: INTEGER 列按 Option<String> 读应命中 [T]",
+            )
+        )
+        checks.append(
+            (
+                not any("|minutes|" in k and ("|i64|" in k or "|Option<i64>|" in k) for k in post_keys),
+                "t168 修复后 minutes 读不应命中",
+            )
+        )
+        checks.append(
+            (
+                not any("|xconsumer|" in k for k in post_keys),
+                "t174 修复后 xconsumer 读不应命中",
+            )
+        )
+        checks.append(
+            (
+                not any(k.startswith("T|") and "|mins|" in k for k in post_keys),
+                "带 ::text 语义修复后 mins 不应命中 [T]",
+            )
+        )
+        checks.append(
+            (
+                not any("|minutes|" in k for k in test_keys),
+                "假阳性排除: 独立测试文件 tests_generated.rs 非 Option 读不命中",
+            )
+        )
+        checks.append(
+            (
+                not any("|minutes|" in k for k in inline_keys),
+                "假阳性排除: 内联 #[cfg(test)] mod 非 Option 读不命中",
+            )
+        )
+        checks.append(
+            (
+                any(k.startswith("A|") and "|minutes|" in k for k in prod_keys),
+                "排除规则不误伤: 生产文件同类非 Option 读仍命中 [A]",
+            )
+        )
+        # 路径归一化：key 文件段应是相对 backend 的 POSIX 路径。相对路径与
+        # checkout 根无关，换机/CI 到任何根目录都不会漂移，也不含机器特定路径。
+        sample_f = {
+            "class": "A", "file": str(BACKEND_ROOT / "crates" / "cms_control" / "src" / "lib.rs"),
+            "column": "x", "table": "t", "ddl_type": "BIGINT", "rust_type": "i64",
+        }
+        file_seg = finding_key(sample_f).split("|")[1]
+        checks.append(
+            (
+                file_seg == "crates/cms_control/src/lib.rs" and "\\" not in file_seg,
+                "路径归一化: finding_key 文件段是相对 backend 的 POSIX 路径，跨 checkout 根稳定且无绝对路径",
+            )
+        )
+
+        ok = True
+        for passed, label in checks:
+            print(("  PASS " if passed else "  FAIL ") + label)
+            ok = ok and passed
+        if not ok:
+            print("\n修复前命中:\n" + _pretty([{"class": k.split("|")[0], "file": "<fixture>", "line": 0,
+                                             "column": k.split("|")[2], "table": k.split("|")[3],
+                                             "ddl_type": k.split("|")[4], "rust_type": k.split("|")[5],
+                                             "expr": ""} for k in sorted(pre_keys)]))
+        return 0 if ok else 1
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    ap.add_argument("--migrations", type=Path, default=DEFAULT_MIGRATIONS)
+    ap.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
+    ap.add_argument("--write", action="store_true", help="写基线快照")
+    ap.add_argument("--check", action="store_true", help="与基线比对，漂移 exit 1")
+    ap.add_argument("--self-test", action="store_true", help="注入历史缺陷验证判据")
+    args = ap.parse_args()
+
+    if args.self_test:
+        return self_test(args.migrations)
+
+    tables = parse_migrations(args.migrations)
+    findings = scan_source(args.source, tables)
+    print(f"扫描: source={args.source}  migrations={args.migrations}  候选={len(findings)}")
+    print(_pretty(findings))
+
+    if args.write:
+        payload = {
+            "schema": SCHEMA_VERSION,
+            "tool": TOOL_NAME,
+            "source": str(args.source.relative_to(BACKEND_ROOT)) if args.source.is_relative_to(BACKEND_ROOT) else str(args.source),
+            # 与 --check 的 set 比对口径一致：finding_key 不含行号，同一读取
+            # 在不同行（如 r642 的 content_base64）会落进同一 key，去重后再写。
+            "findings": sorted({finding_key(f) for f in findings}),
+        }
+        args.snapshot.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"已写快照: {args.snapshot}  ({len(payload['findings'])} 条)")
+        return 0
+
+    if args.check:
+        if not args.snapshot.exists():
+            print(f"ERR 快照不存在: {args.snapshot}（先 --write）", file=sys.stderr)
+            return 1
+        baseline = json.loads(args.snapshot.read_text(encoding="utf-8"))
+        cur = set(finding_key(f) for f in findings)
+        old = set(baseline.get("findings", []))
+        added = sorted(cur - old)
+        removed = sorted(old - cur)
+        if added or removed:
+            print("ERR 行读取类型审计漂移:", file=sys.stderr)
+            for k in added:
+                print("  + 新增 " + k, file=sys.stderr)
+            for k in removed:
+                print("  - 消失 " + k, file=sys.stderr)
+            return 1
+        print(f"OK 行读取类型审计无漂移 ({len(cur)} 条基线候选)")
+        return 0
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

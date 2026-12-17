@@ -79,7 +79,9 @@ pub async fn list_control_calendars(
     let mut calendars = Vec::new();
     for row in rows.iter() {
         let cal_type: String = row.get::<_, Option<String>>("type").unwrap_or_default();
-        let is_public: bool = row.get("is_public");
+        // cal_calendar.is_public 可空（029 NOT NULL → 032 重建为 TEXT → 044 转 BOOLEAN
+        // 但未恢复 NOT NULL/DEFAULT）；非 Option 的 row.get::<bool> 遇到 NULL 行会 panic。
+        let is_public: bool = row.get::<_, Option<bool>>("is_public").unwrap_or(false);
         calendars.push(Value::Object(serde_json::Map::from_iter([
             (
                 "id".to_string(),

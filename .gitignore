@@ -116,6 +116,10 @@ oa4rust/backend/scripts/**
 !oa4rust/backend/scripts/field_inventory.snapshot.json
 !oa4rust/backend/scripts/check_migration_order.py
 !oa4rust/backend/scripts/migration_allowlist.json
+# t179/t185 行读取类型交叉扫描门禁：migrations 列类型 × row.get::<_,T> 的
+# panic 候选基线，必须入库否则换 checkout 根就无基线可比。
+!oa4rust/backend/scripts/row_type_audit.py
+!oa4rust/backend/scripts/row_type_audit.snapshot.json
 
 # log
 *.log
