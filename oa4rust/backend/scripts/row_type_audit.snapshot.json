@@ -5,7 +5,6 @@
   "findings": [
     "A|crates/cms_assemble_control/src/lib.rs|max_category_count|x_cms_assemble_control_config|BIGINT|i64",
     "A|crates/cms_control/src/lib.rs|max_category_count|x_cms_control_config|BIGINT|i64",
-    "A|crates/organization_core_express/src/lib.rs|config_value|x_org_config|TEXT|String",
     "A|crates/processplatform_assemble_surface/src/form.rs|definition|x_process_definition|TEXT|String"
   ]
 }
