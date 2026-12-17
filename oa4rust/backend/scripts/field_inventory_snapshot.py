@@ -691,7 +691,8 @@ def _parse_tables(sql: str, from_start: int) -> list[str]:
     return tables
 
 
-def parse_select(sql: str) -> ParsedSelect:
+def _parse_select_branch(sql: str) -> ParsedSelect:
+    """解析一条 SELECT 分支（不含 UNION 拆分）。"""
     select = _find_sql_keyword(sql, "SELECT")
     if select is None:
         raise SqlParseError("找不到顶层 SELECT")
@@ -715,6 +716,43 @@ def parse_select(sql: str) -> ParsedSelect:
             columns.append(_projection_column(item))
     tables = _parse_tables(sql, from_kw[0]) if from_kw else []
     return ParsedSelect(columns=columns, tables=tables)
+
+
+def parse_select(sql: str) -> ParsedSelect:
+    """解析 SELECT；顶层 UNION / UNION ALL 的每个分支都计入列与表。
+
+    旧实现只看第一个顶层 SELECT 到第一个 FROM 之间的投影，UNION 后续分支的
+    投影与表全部丢失：改掉第二分支的列，字段清单仍不变、--check 仍绿。
+    CTE / 子查询里的 UNION 位于括号内，_find_sql_keyword 按深度跳过，不会被误拆。
+    """
+    unions: list[tuple[int, int]] = []
+    pos = 0
+    while True:
+        found = _find_sql_keyword(sql, "UNION", pos)
+        if found is None:
+            break
+        unions.append(found)
+        pos = found[1]
+    if not unions:
+        return _parse_select_branch(sql)
+    bounds = [(0, unions[0][0])]
+    bounds += [
+        (end, unions[i + 1][0] if i + 1 < len(unions) else len(sql))
+        for i, (_, end) in enumerate(unions)
+    ]
+    columns: list[str] = []
+    tables: list[str] = []
+    for start, end in bounds:
+        branch = sql[start:end].strip()
+        if not branch:
+            continue
+        try:
+            parsed = _parse_select_branch(branch)
+        except SqlParseError:
+            continue  # 非 SELECT 分支（如 VALUES）不产生列，交由其余分支度量
+        columns.extend(parsed.columns)
+        tables.extend(parsed.tables)
+    return ParsedSelect(columns=sorted(set(columns)), tables=sorted(set(tables)))
 
 
 _RETURNING_RE = re.compile(r"\bRETURNING\b", re.I)
@@ -2134,6 +2172,25 @@ def _inject_literal_projection(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到可解析的 SELECT 字面量")
 
 
+_UNION_BRANCH_RE = re.compile(
+    r"(?i)\bUNION\b(?:\s+(?:ALL|DISTINCT))?[\s\\]*\bSELECT\b\s+"
+)
+
+
+def _inject_union_branch_column(source: str) -> tuple[str, int]:
+    """给顶层 UNION 的后续分支投影加一列；只看第一分支的实现会骗绿。"""
+    for t in tokenize(source):
+        if t.kind != "str":
+            continue
+        raw = source[t.start:t.end]
+        m = _UNION_BRANCH_RE.search(raw)
+        if not m:
+            continue
+        injected = raw[:m.end()] + "__self_test_union_col, " + raw[m.end():]
+        return source[:t.start] + injected + source[t.end:], t.line + raw[:m.end()].count("\n")
+    raise ScanError("自检注入失败：找不到 UNION 后续分支的 SELECT 投影")
+
+
 def _inject_returning_column(source: str) -> tuple[str, int]:
     for t in tokenize(source):
         if t.kind != "str":
@@ -2573,6 +2630,34 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
                 return 1
             print(f"[self-test]   RED as required: --check exit={code}，RETURNING 列已计入")
 
+        # t170：UNION 第二分支的投影曾被完全忽略（改列后 --check 仍绿）。
+        print("[self-test] 9d 注入：UNION 后续分支投影多一列：--check 必须变红")
+        r = checked("union_branch_column", source, snapshot, crate, tmpdir, source_label,
+                    _inject_union_branch_column)
+        if r is not None:
+            code, problems = r
+            if code == 0:
+                print("[self-test] FAIL：改掉 UNION 后续分支投影后 --check 仍然为绿")
+                return 1
+            if not any("__self_test_union_col" in p for p in problems):
+                print("[self-test] FAIL：UNION 后续分支注入的列没有出现在漂移清单里")
+                for p in problems[:20]:
+                    print(f"  {p}")
+                return 1
+            print(f"[self-test]   RED as required: --check exit={code}，UNION 后续分支列已计入")
+        # 单元边界：顶层 UNION 各分支都要计入；CTE 括号内的 UNION 不得被误拆。
+        union_parsed = parse_select("SELECT a FROM t UNION ALL SELECT b, c FROM u")
+        if union_parsed.columns != ["a", "b", "c"] or union_parsed.tables != ["t", "u"]:
+            print(f"[self-test] FAIL：UNION 分支解析错误：{union_parsed}")
+            return 1
+        cte_parsed = parse_select(
+            "WITH x AS (SELECT a FROM t UNION ALL SELECT b FROM u) SELECT a FROM x"
+        )
+        if cte_parsed.columns != ["a"] or cte_parsed.tables != ["x"]:
+            print(f"[self-test] FAIL：CTE 内 UNION 被误拆成外层分支：{cte_parsed}")
+            return 1
+        print("[self-test]   边界 OK：顶层 UNION 分支全计入，CTE 内 UNION 不误拆")
+
         print("[self-test] 9b 边界：投影占位不可静态确定时 fail-loud，FROM 之后才允许中性替换")
         toks = tokenize('let sql = format!("SELECT {} FROM t WHERE id = {}", COLS, w);')
         str_idx = next(i for i, t in enumerate(toks) if t.kind == "str")
@@ -2719,7 +2804,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
           "非白名单 Map 动态 insert 键 / json! 动态键 / "
           "SQL 字面量投影（须保持绿）/ "
           "DTO rename_all / rename_all(serialize=...) / turbofish 条目 / 丢 row 列来源 / "
-          "format! 常量列 / RETURNING 列 / 元数据短路 / --write 参数错配 / summary 指标篡改）"
+           "format! 常量列 / RETURNING 列 / UNION 后续分支列 / 元数据短路 / --write 参数错配 / summary 指标篡改）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0

@@ -1931,6 +1931,7 @@
       "select_columns": [
         "app_id",
         "category_id",
+        "creator",
         "person_id"
       ],
       "select_count": 2,
@@ -1951,6 +1952,7 @@
       "unused_columns": [
         "app_id",
         "category_id",
+        "creator",
         "person_id"
       ]
     },
@@ -5279,7 +5281,7 @@
     "serialized_keys": 131,
     "unbacked_keys": 240,
     "unparsed": 18,
-    "unused_columns": 183
+    "unused_columns": 184
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
