@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""C25 supply-chain helper: lock consistency, gitleaks/pip-audit baseline guards, SBOM."""
+"""C25 supply-chain helper: lock consistency, gitleaks/pip-audit baseline guards and liveness, SBOM."""
 from __future__ import annotations
 
 import argparse
@@ -212,6 +212,71 @@ def pip_audit_guard(report_path: Path, baseline_path: Path = PIP_AUDIT_BASELINE)
     return 0
 
 
+def pip_audit_liveness(report_path: Path,
+                       baseline_path: Path = PIP_AUDIT_BASELINE) -> int:
+    """核对基线条目还活着：仍在报告里，且上游仍无修复版本。
+
+    基线是**上限**而不是永久豁免。没有这一道，上游发了修复版、或条目从依赖树
+    里消失之后，基线只会越来越长，而 `pip-audit-guard` 依然放行。
+
+    报告缺失按 **SKIP** 处理（exit 0 + `::notice::`）：本机常常没有 pip-audit
+    产物（它要联网装依赖），那是「没跑」而不是「跑挂了」。报告在场但不是
+    合法 JSON 则照常判红——那是产物坏了，不该被当成离线。
+    """
+    if not report_path.exists():
+        print(
+            f"::notice::没有 pip-audit 报告（{_display(report_path)}），"
+            "跳过基线存活性核对（离线时不误红）",
+            file=sys.stderr,
+        )
+        return 0
+    try:
+        report = _load_pip_audit_json(report_path)
+        baseline = load_pip_audit_baseline(baseline_path)
+    except (ValueError, OSError) as exc:
+        print(f"::error::{exc}", file=sys.stderr)
+        return 1
+    if not isinstance(report, dict) or not isinstance(report.get("dependencies"), list):
+        print("::error::pip-audit 报告格式不对：顶层须为含 dependencies 数组的对象", file=sys.stderr)
+        return 1
+
+    # 身份 → 那条 vuln（同一 id 重复出现时以后者为准，fix_versions 相同）
+    found: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for dep in report["dependencies"]:
+        if not isinstance(dep, dict):
+            continue
+        for vuln in dep.get("vulns") or []:
+            if isinstance(vuln, dict) and vuln.get("id"):
+                found[(str(dep.get("name")), str(dep.get("version")), str(vuln["id"]))] = vuln
+
+    failures: list[tuple[tuple[str, str, str], str]] = []
+    for entry in baseline:
+        identity = _baseline_identity(entry)
+        vuln = found.get(identity)
+        if vuln is None:
+            failures.append((identity, "条目已不在当前报告里（依赖树或上游变了）"))
+            continue
+        fixes = vuln.get("fix_versions") or []
+        if fixes:
+            failures.append((identity, "上游已发布修复版本 " + ", ".join(map(str, fixes))))
+
+    if failures:
+        print(
+            f"::error::pip-audit 基线有 {len(failures)} 条已失效，"
+            f"请升级依赖并更新 {_display(baseline_path)}",
+            file=sys.stderr,
+        )
+        for (package, version, vuln_id), why in failures[:20]:
+            print(f"  {package} {version} {vuln_id}: {why}", file=sys.stderr)
+        return 1
+
+    print(
+        f"pip-audit baseline liveness OK: {len(baseline)} entry/entries "
+        "still present and unpatchable"
+    )
+    return 0
+
+
 def lock_check() -> int:
     """Direct requirements names must match the committed generated lock file."""
     requirements = sorted((ROOT / "augmentor").glob("requirements*.txt"))
@@ -318,12 +383,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices=("baseline-guard", "lock-check", "sbom", "pip-audit-guard"),
+        choices=(
+            "baseline-guard", "lock-check", "sbom",
+            "pip-audit-guard", "pip-audit-liveness",
+        ),
     )
     parser.add_argument(
         "report",
         nargs="?",
-        help="pip-audit JSON 报告路径（仅 pip-audit-guard 使用）",
+        help=(
+            "pip-audit JSON 报告路径（pip-audit-guard 必填；"
+            "pip-audit-liveness 省略时用仓库根的 pip-audit-report.json）"
+        ),
     )
     parser.add_argument(
         "--baseline",
@@ -331,7 +402,10 @@ def main() -> int:
         help="pip-audit 基线路径（仅 pip-audit-guard 使用；默认仓库根 pip-audit-baseline.json）",
     )
     args = parser.parse_args()
-    if args.command == "pip-audit-guard":
+    if args.command in ("pip-audit-guard", "pip-audit-liveness"):
+        if args.command == "pip-audit-liveness":
+            report = Path(args.report) if args.report else ROOT / "pip-audit-report.json"
+            return pip_audit_liveness(report, Path(args.baseline))
         if args.report is None:
             parser.error("pip-audit-guard 需要一个 pip-audit JSON 报告路径")
         return pip_audit_guard(Path(args.report), Path(args.baseline))

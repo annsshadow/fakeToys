@@ -163,3 +163,51 @@ test("pip-audit 报告缺失 ⇒ 红且带中文错误", () => {
   assert.match(r.stderr, /::error::/);
   assert.match(r.stderr, /no-such-pip-audit-report\.json/);
 });
+
+// ── pip-audit 基线存活性（T230）────────────────────────────────────────
+// 基线是上限而不是永久豁免：上游发了修复版、或条目从依赖树里消失，
+// 都要有东西把它逼回台面，否则它只是一份越来越长的免死金牌。
+
+test("pip-audit 基线存活性：条目仍在报告里且仍无修复版本 ⇒ 绿", () => withTempDir((dir) => {
+  const report = join(dir, "report.json");
+  writeFileSync(report, JSON.stringify(pipAuditReport()));
+  const r = python(TOOLS, "pip-audit-liveness", report);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /pip-audit baseline liveness OK: 8 entry\/entries still present and unpatchable/);
+}));
+
+test("pip-audit 基线存活性：条目从报告里消失 ⇒ 红并点名", () => withTempDir((dir) => {
+  const report = join(dir, "report.json");
+  const withoutOne = CURRENT_VULNS.filter(([, , id]) => id !== "PYSEC-2026-4406");
+  writeFileSync(report, JSON.stringify(pipAuditReport(withoutOne)));
+  const r = python(TOOLS, "pip-audit-liveness", report);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /::error::/);
+  assert.match(r.stderr, /PYSEC-2026-4406/);
+}));
+
+test("pip-audit 基线存活性：上游已有修复版本 ⇒ 红并点名版本", () => withTempDir((dir) => {
+  const report = join(dir, "report.json");
+  const payload = pipAuditReport();
+  const orjson = payload.dependencies.find((dep) => dep.name === "orjson");
+  orjson.vulns.find((vuln) => vuln.id === "PYSEC-2026-4406").fix_versions = ["3.14.0"];
+  writeFileSync(report, JSON.stringify(payload));
+  const r = python(TOOLS, "pip-audit-liveness", report);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /PYSEC-2026-4406/);
+  assert.match(r.stderr, /3\.14\.0/);
+}));
+
+test("pip-audit 基线存活性：没有报告（离线）⇒ SKIP 而不是误红", () => withTempDir((dir) => {
+  const r = python(TOOLS, "pip-audit-liveness", join(dir, "absent-report.json"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /::notice::/);
+}));
+
+test("pip-audit 基线存活性：报告不是 JSON ⇒ 红", () => withTempDir((dir) => {
+  const report = join(dir, "report.json");
+  writeFileSync(report, "{not-json");
+  const r = python(TOOLS, "pip-audit-liveness", report);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /::error::/);
+}));
