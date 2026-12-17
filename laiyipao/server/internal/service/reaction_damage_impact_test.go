@@ -75,6 +75,35 @@ func TestR18AggregateReactionDamageZeroAndEmpty(t *testing.T) {
 	}
 }
 
+// 权威次数有值、但窗口内没有任何 timeline 伤害事件时（R15 之前的旧战报），
+// 该反应仍须占一行、count 原样保留 —— 与 me 版 TestR19OldBattleCountStillCounted
+// 同语义。count 是来自 dashboard_reaction_counts 的权威累计次数，damage/events
+// 才是窗口内的补充；只按 events 建行会让看板 count 之和小于权威总数，
+// 运营看到的「近 30 天用了多少次」凭空少了一块，且无任何报错（无声不一致）。
+func TestR18AuthCountWithoutTimelineStillCounted(t *testing.T) {
+	now := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
+	// 窗口内无任何伤害事件；权威次数 overheat=5、steam_burst=1（来自旧战报）。
+	res := AggregateReactionDamageImpact(nil, map[string]int64{"overheat": 5, "steam_burst": 1}, 2, now)
+	if len(res.Items) != 2 {
+		t.Fatalf("有权威次数但无 timeline 事件的反应也应占行，期望 2 行，实际 %d：%+v", len(res.Items), res.Items)
+	}
+	byKey := map[string]ReactionDamageImpactItem{}
+	for _, it := range res.Items {
+		byKey[it.Reaction] = it
+	}
+	ov := byKey["overheat"]
+	if ov.Count != 5 || ov.TotalDamage != 0 || ov.Events != 0 || ov.DamageSharePct != 0 || math.IsNaN(ov.DamageSharePct) {
+		t.Fatalf("overheat 权威次数应保留、伤害/占比归零：%+v", ov)
+	}
+	st := byKey["steam_burst"]
+	if st.Count != 1 || st.TotalDamage != 0 || st.Events != 0 {
+		t.Fatalf("steam_burst 权威次数应保留：%+v", st)
+	}
+	if res.ExcludedOldBattles != 2 {
+		t.Fatalf("excluded_old_battles 应透传，实际 %d", res.ExcludedOldBattles)
+	}
+}
+
 // 窗口标签按业务日界（Asia/Shanghai）：UTC 17:00 已是北京次日 01:00。
 func TestR18AggregateReactionDamageWindowUsesBusinessDay(t *testing.T) {
 	now := time.Date(2026, 11, 24, 17, 0, 0, 0, time.UTC) // 北京 2026-11-25 01:00

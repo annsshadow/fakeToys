@@ -40,15 +40,28 @@ func AggregateReactionDamageImpact(events []domain.ReactionTimelineEvent, authCo
 	valid := validReactionKeys()
 	type acc struct{ damage, events int64 }
 	agg := map[string]*acc{}
+	ensure := func(k string) *acc {
+		if a := agg[k]; a != nil {
+			return a
+		}
+		a := &acc{}
+		agg[k] = a
+		return a
+	}
+	// 先以权威次数建行：R15 之前旧战报无 timeline 伤害事件，但 dashboard_reaction_counts
+	// 仍有该 reaction 的权威次数。只按 events 建行会丢掉这些行，让看板 count 之和
+	// 小于权威总数（无声数据不一致）。与 me 版 AggregateMeReactionDamageImpact 同口径。
+	for k, c := range authCounts {
+		if !valid[k] || c <= 0 {
+			continue
+		}
+		ensure(k)
+	}
 	for _, ev := range events {
 		if !valid[ev.Reaction] {
 			continue
 		}
-		a := agg[ev.Reaction]
-		if a == nil {
-			a = &acc{}
-			agg[ev.Reaction] = a
-		}
+		a := ensure(ev.Reaction)
 		a.damage += int64(ev.Damage)
 		a.events++
 	}
