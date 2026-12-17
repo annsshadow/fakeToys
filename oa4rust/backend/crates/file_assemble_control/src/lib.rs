@@ -8,6 +8,7 @@ use deadpool_postgres::Pool;
 use serde_json::Value;
 
 use crate::dto::attachment_row::AttachmentRow;
+use crate::dto::file_row::FileRow;
 use shared::{
     db::dialect,
     error::AppError,
@@ -2225,39 +2226,7 @@ pub async fn complex_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Valu
         .await?;
     let attachment_list: Vec<Value> = attachment_rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -2536,39 +2505,7 @@ pub async fn file_list_unused_referencetype_cmsdocument_manage(
         .await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -2598,39 +2535,7 @@ pub async fn file_list_id_next_count(
     let rows = client.query(&sql, &params).await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -2675,39 +2580,7 @@ pub async fn file_list_id_next_count_referencetype_referenceType(
     let rows = client.query(&sql, &params).await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -2737,39 +2610,7 @@ pub async fn file_list_id_prev_count(
     let rows = client.query(&sql, &params).await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -2814,39 +2655,7 @@ pub async fn file_list_id_prev_count_referencetype_referenceType(
     let rows = client.query(&sql, &params).await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -3992,39 +3801,7 @@ pub async fn share_list_att_share_shareId_folder_folderId(
         .await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -4125,39 +3902,7 @@ pub async fn share_list_my2_shareType_fileType(
         .await?;
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "person".to_string(),
-                    Value::String(row.get::<_, Option<String>>("person").unwrap_or_default()),
-                ),
-                (
-                    "referenceType".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("reference_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "extension".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("extension")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("length").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(FileRow::from_row(row)).expect("FileRow 必须可序列化"))
         .collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(

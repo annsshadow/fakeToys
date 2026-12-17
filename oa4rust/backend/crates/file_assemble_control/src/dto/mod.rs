@@ -5,3 +5,4 @@
 
 pub mod attachment_row;
 pub mod contract;
+pub mod file_row;
