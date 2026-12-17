@@ -35,3 +35,26 @@ export function knockbackText(v: number | null | undefined): string {
   const px = Math.round((n / 1000) * 1000) / 1000
   return `${px}px`
 }
+
+/**
+ * aoe_radius：非零半径的**实际消费者不是同一种东西**。
+ *
+ * `/config` 的 `aoe_radius` 是公开契约字段，但同一列被三类机制共用：
+ *  - steam_burst / overheat：即时范围伤害半径（`triggerReactionAoe`）；
+ *  - corrosion_spread：层数传播半径（`triggerCorrosionSpread`，只写层数、不造成伤害）；
+ *  - burn_cloud：持续火区半径（`triggerBurnCloud`，4 秒、每秒该次反应伤害的 50%）。
+ *
+ * 只显示裸数字会把后两者读成「有溅射伤害」—— 数字相同也不代表机制相同。
+ * 零/缺失一律「单体」（与修前的 `row.aoe_radius || '单体'` 同口径）；负数/非数也按
+ * 「单体」处理（服务端下发不会出现，但绝不让 NaN/undefined 上屏）。
+ *
+ * 命名：`@/skillMechanicsText` 已导出单参的 `aoeRadiusText(v)`（技能表「范围 N」），
+ * 两处同名会撞车，所以反应侧用 `reactionAoeRadiusText(key, v)`。
+ */
+export function reactionAoeRadiusText(key: string, v: number | null | undefined): string {
+  const n = positive(v)
+  if (n === null) return "单体"
+  if (key === "burn_cloud") return `${n}（火区）`
+  if (key === "corrosion_spread") return `${n}（传播）`
+  return String(n)
+}

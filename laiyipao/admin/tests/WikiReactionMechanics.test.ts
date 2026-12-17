@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 const Q = String.fromCharCode(34)
 // 真实导入实施模块：模块尚不存在时整个 suite RED（禁止内嵌参考实现）
-import { spreadStacksText, armorShredText, knockbackText, MECHANISM_EMPTY } from "../src/reactionMechanicsText"
+import { spreadStacksText, armorShredText, knockbackText, reactionAoeRadiusText, MECHANISM_EMPTY } from "../src/reactionMechanicsText"
 
 const REPO = resolve(__dirname, "../../..")
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf-8")
@@ -76,6 +76,30 @@ describe("R31 显示辅助纯函数（真实导入，单位换算正确）", () 
     expect(knockbackText(2500)).toBe("2.5px")
     for (const v of [0, null, undefined, -1, Number.NaN]) expect(knockbackText(v)).toBe(MECHANISM_EMPTY)
   })
+  it("reactionAoeRadiusText：区分溅射/层数传播/火区三种半径消费者，零值显示单体", () => {
+    expect(reactionAoeRadiusText("steam_burst", 120)).toBe("120")
+    expect(reactionAoeRadiusText("overheat", 90)).toBe("90")
+    expect(reactionAoeRadiusText("corrosion_spread", 120)).toBe("120（传播）")
+    expect(reactionAoeRadiusText("burn_cloud", 100)).toBe("100（火区）")
+    for (const v of [0, null, undefined, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(reactionAoeRadiusText("steam_burst", v)).toBe("单体")
+      expect(reactionAoeRadiusText("burn_cloud", v)).toBe("单体")
+    }
+  })
+  it("反应侧半径 helper 不与技能表单参 aoeRadiusText 重名（WikiView 同时导入两者）", () => {
+    // 上一版叫 aoeRadiusText，与 skillMechanicsText 的单参版同名，WikiView 重复导入
+    // 直接 TS2300、技能表两处单参调用也报 TS2554。两处导入行各自钉死。
+    const reactionSrc = read("laiyipao/admin/src/reactionMechanicsText.ts")
+    const reactionImport = wiki.split("\n").find(l => l.includes("from '@/reactionMechanicsText'")) ?? ""
+    const skillImport = wiki.split("\n").find(l => l.includes("from '@/skillMechanicsText'")) ?? ""
+    expect(reactionImport).toContain("reactionAoeRadiusText")
+    expect(reactionImport).not.toMatch(/\baoeRadiusText\b/)
+    expect(skillImport).toMatch(/\baoeRadiusText\b/)
+    expect(reactionSrc).toMatch(/export function reactionAoeRadiusText\(/)
+    expect(reactionSrc).not.toMatch(/export function aoeRadiusText\(/)
+    // 技能表的单参调用原样保留，不受反应侧改名影响。
+    expect(wiki).toContain("aoeRadiusText(row.aoe_radius)")
+  })
 })
 
 describe("R31 WikiView.vue 源码契约：类型/列/文案/不回退", () => {
@@ -95,6 +119,17 @@ describe("R31 WikiView.vue 源码契约：类型/列/文案/不回退", () => {
     expect(wiki).not.toContain("腐蚀扩散的层数传播）—— 具体缺什么见")
     expect(wiki).toContain("层数传播已实现")
     expect(wiki).toContain("burn_cloud")
+  })
+  it("溅射半径列区分半径消费者，且不再声称燃烧云火区未实现", () => {
+    // aoe_radius 是公开契约字段，但同一列被三类机制共用：
+    // 即时溅射（steam_burst/overheat）、层数传播（corrosion_spread）、
+    // 持续火区（burn_cloud）。只显示裸数字会把后两者读成「有溅射」。
+    const table = reactionTable()
+    expect(table).toContain("reactionAoeRadiusText(row.key, row.aoe_radius)")
+    // 火区已于 2026-12-15 落地（server/internal/domain/elements.go 的 burn_cloud
+    // Descr 与 engine_combat.go triggerBurnCloud）。Wiki 不得继续宣称未实现。
+    expect(wiki).not.toContain("火区仍未实现")
+    expect(wiki).toContain("火区已实现")
   })
   it("既有 8 列、说明列、文案函数与空态原样保留", () => {
     const table = reactionTable()

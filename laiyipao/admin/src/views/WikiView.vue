@@ -25,7 +25,7 @@ import { fetchDashboardSoft } from '@/api'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
 import type { AiInsight } from '@/utils/aiInsight'
-import { spreadStacksText, armorShredText, knockbackText } from '@/reactionMechanicsText'
+import { spreadStacksText, armorShredText, knockbackText, reactionAoeRadiusText } from '@/reactionMechanicsText'
 import { kindText, cooldownText, pierceText, aoeRadiusText, chainText, buildSkillMechanicsAi, SKILL_AI_CTA } from '@/skillMechanicsText'
 import { speedText, armorText, shieldHpText, attackText, attackRangeText, attackIntervalText, flyHeightText, boolText, MECHANISM_EMPTY, buildEnemyMechanicsAi, ENEMY_AI_CTA } from '@/enemyMechanicsText'
 // R34 关卡机制导入锚点：bossText, terrainText, armorPermilleText, maxScoreText, MECHANISM_EMPTY, buildLevelMechanicsAi, LEVEL_AI_CTA
@@ -959,15 +959,18 @@ onUnmounted(() => {
               因为那是在视觉上谎称发生了爆炸）。
 
               此后 `steam_burst`（2026-10-10，120）与 `overheat`（第 160 轮，90）
-              相继恢复历史半径并接上真实范围伤害（引擎 `triggerReactionAoe`），
-              这一列不再恒 0 —— 它显示的就是实际生效的溅射半径。
+              相继恢复历史半径并接上真实范围伤害（引擎 `triggerReactionAoe`）。
+              再往后 `corrosion_spread`（层数传播）与 `burn_cloud`（持续火区）
+              也让 `aoe_radius` 非 0，但消费者不是溅射伤害 ——
+              所以这一列不直接显示裸数字，由 `reactionAoeRadiusText` 按 key 标注
+              「传播」/「火区」，与模板下方的 note 同口径。
 
               保留这一列而不是删掉：它是 `/config` 公开契约字段，
               「单体」与具体半径的对比正是玩家关心的信息。
               宽度之外的说明文字放在下面的 note 里。
             -->
-            <el-table-column label="溅射半径" width="90">
-              <template #default="{ row }">{{ row.aoe_radius || '单体' }}</template>
+            <el-table-column label="溅射半径" width="110">
+              <template #default="{ row }">{{ reactionAoeRadiusText(row.key, row.aoe_radius) }}</template>
             </el-table-column>
             <!-- R31：服务端 /config 已下发、引擎已消费的三个机制字段，
                  此处只做真实展示；单位口径见 @/reactionMechanicsText，零值显示破折号。 -->
@@ -991,12 +994,13 @@ onUnmounted(() => {
             </template>
           </el-table>
           <p class="note">
-            「溅射半径」一栏显示各反应**实际生效**的溅射半径
-            （蒸汽爆发 120 / 过热 90 已接上真实范围伤害）；显示「单体」
-            表示该反应没有溅射。腐蚀扩散的**层数传播已实现**（传播 1 层、
-            半径 120px、不造成伤害、不触发新反应）；「层数传播 / 削甲 / 击退」
-            三列显示的是已实现机制的真实参数。**燃烧云 burn_cloud 的火区仍未实现**
-            （C1 产品阻塞，本轮不实现），Wiki 不暗示其已生效。
+            「溅射半径」一栏显示该反应非零半径的**实际消费者** —— 三类机制共用
+            `aoe_radius` 这一个字段，数字相同不代表机制相同：蒸汽爆发 120 / 过热 90
+            是即时范围伤害半径；腐蚀扩散 120 标「传播」是层数传播半径（不造成伤害）；
+            燃烧云 100 标「火区」是持续火区半径。显示「单体」表示该反应没有范围效果。
+            腐蚀扩散的**层数传播已实现**（传播 1 层、不造成伤害、不触发新反应）；
+            **燃烧云 burn_cloud 的火区已实现**（半径 100px、持续 4 秒、每秒造成该次
+            反应伤害的 50%）；「层数传播 / 削甲 / 击退」三列显示的是已实现机制的真实参数。
             <br />
             「攻击力权重」就是这一条反应里由面板攻击力贡献的比例上限。全部 ≤30% ——
             这是保证低养成玩家能靠技巧翻盘的结构性约束，不是可以随数值膨胀绕过的软性限制。
