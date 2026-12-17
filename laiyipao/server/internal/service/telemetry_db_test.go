@@ -53,7 +53,8 @@ func TestIngestEventsBatchesWithoutChangingDau(t *testing.T) {
 	assertDaily(t, ts, "page_view", "/home", "", 2, 1)
 	assertDaily(t, ts, "app_open", "", "", 1, 1)
 
-	// 重复 event_id 幂等（明细不重复），日汇总仍是「每上报一条 +1 次」的旧口径。
+	// 重复 event_id 幂等：明细与日汇总都不重复计。
+	// （此前汇总无条件 +1，客户端超时重发同一批会把 event_count 抬高。）
 	n, err = ts.IngestEvents(ctx, uid, []IncomingTelemetryEvent{
 		telemetryEvent("ev-a", "page_view", map[string]string{"page": "/home"}),
 		telemetryEvent("ev-d", "battle_end", map[string]string{"level_id": "3"}),
@@ -61,7 +62,7 @@ func TestIngestEventsBatchesWithoutChangingDau(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("重复 event_id 只应新增 1 条，实际 (%d, %v)", n, err)
 	}
-	assertDaily(t, ts, "page_view", "/home", "", 3, 1)
+	assertDaily(t, ts, "page_view", "/home", "", 2, 1)
 	assertDaily(t, ts, "battle_end", "", "3", 1, 1)
 
 	// 顺序敏感：已有日汇总行时，新用户同一批的两条事件只允许把 DAU 加 1。

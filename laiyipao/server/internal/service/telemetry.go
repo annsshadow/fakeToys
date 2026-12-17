@@ -75,38 +75,43 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 	}
 	defer tx.Rollback(ctx)
 
-	// 每条事件两条语句（明细 + 日汇总）。用 pgx.Batch 按原顺序一次发出：
+	// 每条事件一条语句（明细 CTE + 日汇总），用 pgx.Batch 按原顺序一次发出：
 	// 服务端仍逐条执行，日汇总里的 DAU EXISTS 看到的恰好是「此前已执行」
-	// 的那些行，语义与逐条执行完全一致，而往返次数从 2N 降到 1。
+	// 的那些行，语义与逐条执行完全一致，而往返次数从 2N 降到 N。
 	batch := &pgx.Batch{}
 	for _, r := range rows {
-		batch.Queue(`
-			INSERT INTO client_events (event_id, user_id, event, props, occurred_at)
-			VALUES ($1, $2, $3, $4::jsonb, $5)
-			ON CONFLICT (event_id) DO NOTHING`, r.id, userID, r.ev, string(r.props), r.ts)
-
 		// day/event/page/level 维度汇总；user_bucket 留空（后续留存分析再分桶）。
 		// day 用 domain.TelemetryDay 归一到 Asia/Shanghai，与 SQL 侧
 		// (occurred_at AT TIME ZONE 'Asia/Shanghai')::date 同一日界口径。
 		day := domain.TelemetryDay(r.ts).Format("2006-01-02")
+		// 明细与日汇总合成一条语句：日汇总只在 event_id **真正插入**时更新。
+		// 拆成两条时明细有 ON CONFLICT DO NOTHING、汇总却无条件 +1，客户端
+		// 超时重发同一批（event_id 不变）会把 event_count 反复抬高。
 		// dau_count 只在该用户当天、同维度下**首次**出现时 +1。
 		// 排除刚插入的这条 event_id（否则永远命中自己），并按 page/level
 		// 维度对齐——每行的 DAU 是该维度下的去重人数。
 		batch.Queue(`
+			WITH ins AS (
+			  INSERT INTO client_events (event_id, user_id, event, props, occurred_at)
+			  VALUES ($1, $2, $3, $4::jsonb, $5)
+			  ON CONFLICT (event_id) DO NOTHING
+			  RETURNING event_id
+			)
 			INSERT INTO client_events_daily (day, event, page, level_id, user_bucket, event_count, dau_count)
-			VALUES ($1::date, $2, $3, $4, '', 1, 1)
+			SELECT $6::date, $3, $7, $8, '', 1, 1 FROM ins
 			ON CONFLICT (day, event, page, level_id, user_bucket) DO UPDATE SET
 			  event_count = client_events_daily.event_count + 1,
 			  dau_count = client_events_daily.dau_count + (
 			    SELECT CASE WHEN EXISTS (
 			      SELECT 1 FROM client_events ce
-			      WHERE ce.event = $2
-			        AND (ce.occurred_at AT TIME ZONE 'Asia/Shanghai')::date = $1::date
-			        AND ce.user_id = $5
-			        AND ce.event_id <> $6
-			        AND ($3 = '' OR ce.props->>'page' = $3)
-			        AND ($4 = '' OR ce.props->>'level_id' = $4)
-			    ) THEN 0 ELSE 1 END)`, day, r.ev, r.page, r.level, userID, r.id)
+			      WHERE ce.event = $3
+			        AND (ce.occurred_at AT TIME ZONE 'Asia/Shanghai')::date = $6::date
+			        AND ce.user_id = $2
+			        AND ce.event_id <> $1
+			        AND ($7 = '' OR ce.props->>'page' = $7)
+			        AND ($8 = '' OR ce.props->>'level_id' = $8)
+			    ) THEN 0 ELSE 1 END)`,
+			r.id, userID, r.ev, string(r.props), r.ts, day, r.page, r.level)
 	}
 	br := tx.SendBatch(ctx, batch)
 	inserted := 0
@@ -117,10 +122,6 @@ func (s *Service) IngestEvents(ctx context.Context, userID int64, in []IncomingT
 			return 0, err
 		}
 		inserted += int(tag.RowsAffected())
-		if _, err := br.Exec(); err != nil {
-			br.Close()
-			return 0, err
-		}
 	}
 	if err := br.Close(); err != nil {
 		return 0, err
