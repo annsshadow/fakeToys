@@ -48,6 +48,12 @@
 // 再也验证不通过，却没有任何代码删除它们 —— 表只增不减。它们不是业务
 // 数据，过期即无用，所以按 `expires_at < now()` 清理、与 --days 无关；
 // 同样默认 dry-run，`--expired-tokens` 显式开启。
+//
+// # 埋点明细
+//
+// client_events 是只增不减的埋点明细，但日汇总 client_events_daily 在
+// 写入时已同事务累加，明细本身只用于排查与回溯。保留期与战报不同，
+// 用独立的 `--client-events-days`（0 = 不清理，显式给值才删）。
 package main
 
 import (
@@ -115,6 +121,7 @@ type opts struct {
 	Target        string // 空 = 全部；否则只清理这一张
 	ArchiveWallet bool   // 开启后把老 wallet_flows 搬到冷表（不是删除）
 	ExpiredTokens bool   // 开启后清理已过期的登录令牌（与 Days 无关）
+	ClientEvents  int    // >0 时按 occurred_at 清理埋点明细（天）
 }
 
 // minRetentionDays 是 --days 的硬下限（见包注释）。
@@ -143,6 +150,8 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 		"把超过保留期的 wallet_flows 归档到冷表 wallet_flows_archive（与 --days 共用截止时间）")
 	expiredTokens := fs.Bool("expired-tokens", false,
 		"清理已过期的登录令牌（refresh_tokens / admin_tokens，按 expires_at，与 --days 无关）")
+	clientEvents := fs.Int("client-events-days", 0,
+		"埋点明细 client_events 的保留天数（0 = 不清理；>= 7 才允许）")
 	if err := fs.Parse(args); err != nil {
 		return opts{}, err
 	}
@@ -159,9 +168,13 @@ func parseOptsTo(args []string, out io.Writer) (opts, error) {
 	if *target != "" && !isKnownTable(*target) {
 		return opts{}, fmt.Errorf("未知表 %q（白名单：%v）", *target, knownTables())
 	}
+	if *clientEvents != 0 && *clientEvents < minRetentionDays {
+		return opts{}, fmt.Errorf("--client-events-days 必须为 0（不清理）或不小于 %d，实际 %d",
+			minRetentionDays, *clientEvents)
+	}
 	return opts{
 		Days: *days, Apply: *apply, Batch: *batch, Target: *target,
-		ArchiveWallet: *archiveWallet, ExpiredTokens: *expiredTokens,
+		ArchiveWallet: *archiveWallet, ExpiredTokens: *expiredTokens, ClientEvents: *clientEvents,
 	}, nil
 }
 
@@ -294,6 +307,25 @@ func run(ctx context.Context, db *store.DB, o opts, out io.Writer) error {
 		}
 	}
 
+	// 埋点明细：保留期与 --days 无关（日汇总已落库，明细只用于回溯）。
+	if o.ClientEvents > 0 {
+		cutoff := time.Now().AddDate(0, 0, -o.ClientEvents)
+		var n int64
+		if err := db.Pool.QueryRow(ctx,
+			`SELECT COUNT(*) FROM client_events WHERE occurred_at < $1`, cutoff).Scan(&n); err != nil {
+			return fmt.Errorf("统计 client_events 失败: %w", err)
+		}
+		fmt.Fprintf(out, "\n%-22s 待删 %8d 行（保留 %d 天）\n    %s\n", "client_events", n, o.ClientEvents,
+			"埋点明细。日汇总 client_events_daily 在写入时已累加，明细只用于排查与回溯")
+		if o.Apply && n > 0 {
+			deleted, err := deleteClientEventsInBatches(ctx, db, cutoff, o.Batch)
+			if err != nil {
+				return fmt.Errorf("清理 client_events 失败（已删 %d 行）: %w", deleted, err)
+			}
+			fmt.Fprintf(out, "%-22s 已删 %8d 行\n", "client_events", deleted)
+		}
+	}
+
 	if !o.Apply {
 		fmt.Fprintln(out, "\n以上为统计结果。确认无误后加 --apply 执行。")
 		fmt.Fprintln(out, "⚠️ 删除不可逆：battle_records 一旦删除，对应战报的回放与验真将永久失效。")
@@ -381,6 +413,34 @@ func deleteExpiredInBatches(ctx context.Context, db *store.DB, table string, bat
 			`DELETE FROM `+table+` WHERE id IN (
 			   SELECT id FROM `+table+` WHERE expires_at < now() ORDER BY expires_at LIMIT $1
 			 )`, batch)
+		if err != nil {
+			return total, err
+		}
+		n := tag.RowsAffected()
+		total += n
+		if n == 0 {
+			return total, nil
+		}
+		// 每批之间让出一次，避免长时间占住连接池里的同一条连接
+		select {
+		case <-ctx.Done():
+			return total, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// deleteClientEventsInBatches 分批删除超过保留期的埋点明细。
+//
+// 按 occurred_at 排序而不是 id：迁移 00039 的 (occurred_at) 索引让每批
+// 沿索引前缀推进；按 id 排序会退化成主键扫描。
+func deleteClientEventsInBatches(ctx context.Context, db *store.DB, cutoff time.Time, batch int) (int64, error) {
+	var total int64
+	for {
+		tag, err := db.Pool.Exec(ctx,
+			`DELETE FROM client_events WHERE event_id IN (
+			   SELECT event_id FROM client_events WHERE occurred_at < $1 ORDER BY occurred_at LIMIT $2
+			 )`, cutoff, batch)
 		if err != nil {
 			return total, err
 		}
