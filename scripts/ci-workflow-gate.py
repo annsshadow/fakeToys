@@ -889,6 +889,54 @@ STRUCTURAL_FIXTURES = (
 )
 
 
+def roster_failures(declared, executed) -> list[str]:
+    """名册与实跑的对账：少了（夹具被删）或多了（名册腐尸）都返回失败。
+
+    抽成纯函数是为了让它自己被自测：判据写在 structural_self_check() 里时，
+    把 `if missing:` 改成恒假就能让整条元覆盖失效而 --self-test 仍绿
+    （t311 的 finding）。纯函数配合成输入的自测后，判据被禁用会立刻变红。
+    """
+    failures: list[str] = []
+    missing = set(declared) - set(executed)
+    extra = set(executed) - set(declared)
+    if missing:
+        failures.append(
+            f"structural_self_check 少跑了夹具 {sorted(missing)}："
+            "STRUCTURAL_FIXTURES 登记了它们，但没有任何 expect(...) 执行——"
+            "夹具被删掉时 --self-test 会静默变绿"
+        )
+    if extra:
+        failures.append(
+            f"structural_self_check 跑了未登记的夹具 {sorted(extra)}："
+            "请登记进 STRUCTURAL_FIXTURES，否则删掉它不会被发现"
+        )
+    return failures
+
+
+def roster_self_check() -> list[str]:
+    """用合成输入验证 roster_failures() 本身有牙（判据被禁用时这里红）。"""
+    failures: list[str] = []
+    cases = (
+        ({"a", "b"}, {"a", "b"}, None, "完全一致时不应报错"),
+        ({"a", "b"}, {"a"}, "少跑了夹具", "夹具被删必须报「少跑了夹具」"),
+        ({"a"}, {"a", "b"}, "跑了未登记的夹具", "名册腐尸必须报「跑了未登记的夹具」"),
+        (set(), {"a"}, "跑了未登记的夹具", "空名册 + 有实跑必须报"),
+        ({"a"}, set(), "少跑了夹具", "有名册 + 零实跑必须报"),
+    )
+    for declared, executed, needle, why in cases:
+        found = roster_failures(declared, executed)
+        if needle is None:
+            if found:
+                failures.append(f"roster_self_check：{why}，实得 {found}")
+            continue
+        if not any(needle in item for item in found):
+            failures.append(
+                f"roster_self_check：{why}（期望含 {needle!r}，实得 {found}）"
+                "——roster_failures 的判据是否被改成了恒假？"
+            )
+    return failures
+
+
 def structural_self_check() -> list[str]:
     """注入式自检：分类表漂移与 job if 矛盾必须被抓到（拆掉断言则本步变红）。"""
     failures: list[str] = []
@@ -983,19 +1031,9 @@ def structural_self_check() -> list[str]:
            ["always_on", "被跳过时 gate 仍通过"], inject=True)
 
     # 元覆盖：名册与实跑必须一一对应。少了（夹具被删）或多了（名册腐尸）都红。
-    missing = set(STRUCTURAL_FIXTURES) - executed
-    extra = executed - set(STRUCTURAL_FIXTURES)
-    if missing:
-        failures.append(
-            f"structural_self_check 少跑了夹具 {sorted(missing)}："
-            "STRUCTURAL_FIXTURES 登记了它们，但没有任何 expect(...) 执行——"
-            "夹具被删掉时 --self-test 会静默变绿"
-        )
-    if extra:
-        failures.append(
-            f"structural_self_check 跑了未登记的夹具 {sorted(extra)}："
-            "请登记进 STRUCTURAL_FIXTURES，否则删掉它不会被发现"
-        )
+    # 判据本身由 roster_self_check() 用合成输入守住。
+    failures.extend(roster_failures(STRUCTURAL_FIXTURES, executed))
+    failures.extend(roster_self_check())
 
     return failures
 
