@@ -58,13 +58,13 @@
 
 <img src="docs/site/assets/dashboard.svg" alt="质量仪表盘" width="100%">
 
-> 以上均为**实测值**，非宣称值。口径逐项标注：oa4rust 为 shared crate 行覆盖率（`cargo llvm-cov`），augmentor 为核心包行覆盖率（`coverage.xml`），laiyipao 为全包合并 profile 语句覆盖率（`go tool cover -func`）。
+> 以上均为**实测值**，非宣称值。口径逐项标注：oa4rust 为 shared crate 行覆盖率（`cargo llvm-cov`，现行数字以 oa4rust-ci 的 shared-coverage job 产物为准），augmentor 为核心包行覆盖率（`coverage.xml`），laiyipao 为全包合并 profile 语句覆盖率（`go tool cover -func`）。
 
 <div align="center">
 
 | 指标 | 数值 | 证据来源 |
 | :-- | :--: | :-- |
-| Rust · oa4rust 行覆盖 | **95.01%** | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（容器内实测） |
+| Rust · oa4rust 行覆盖 | **95.01%**（历史值） | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（2026-10-30 容器内实测，C7 拆分前）。现行数字由 oa4rust-ci 的 shared-coverage job 产出（artifact `shared-coverage` + job summary）；2026-12-18 复核实测 91.86%（`-p shared --lib`）/ 93.07%（shared 家族四 crate），旧值不可直接比较，棘轮地板待重钉，见 `docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md` |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
 | Go · laiyipao 语句覆盖 | **85.1%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-15 全量 profile 实测 9974/11721，阈值 85%） |
 | augmentor 单测 | **约 1.08 万**（`pytest --collect-only` 实测 10870，2026-12-18） | `cd augmentor && python -m pytest tests --collect-only -q`；精确通过数随每次提交变化，故只记量级（历史全量复跑见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三） |
@@ -179,7 +179,7 @@ oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内�
 
 **工程成果**
 - 前端 main bundle 优化：1124KB → 96KB（-91%）；当前实测 main chunk 41KB，vendor 独立分包
-- 覆盖率突破：shared crate 行覆盖 **95.01%**
+- 覆盖率突破：shared crate 行覆盖 **95.01%**（历史值，C7 拆分前口径；现行数字见上表与 oa4rust-ci 的 shared-coverage job 产物）
 - 契约守卫：三端 API 契约测试 + OpenAPI 生成物与路由源码一致（regen diff 为空）
 - 安全门禁：HttpOnly Cookie + CSRF/CORS、RustSec 供应链审计、口令不入 URL
 

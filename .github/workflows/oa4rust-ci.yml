@@ -9,9 +9,12 @@ on:
   # 否则只改文档的 PR 会被「永远不出现」的必需检查永久卡死（见 docs/plans/f2e-endpoint-tracker.md 门禁纪律）。
   pull_request:
     branches: [main, master]
-  # shared 行覆盖棘轮 job（shared-coverage）只在 workflow_dispatch 手动触发：
-  # coverage 插桩构建吃不到 sccache 红利，挂到全量 push 会给每个推送加 10+ 分钟
-  # （2026-10-29 评估，见 docs/plans/2026-10-27-comprehensive-test-coverage.md）。
+  # shared 覆盖率 job（shared-coverage）：PR（仅在触及 oa4rust/backend 时）、push 到
+  # main/master、workflow_dispatch 都跑并发布数字；**棘轮地板只在 dispatch 判定**。
+  # 2026-12-18（t286）容器实测：`cargo llvm-cov -p shared --lib` 57 s，可接受；
+  # 但当前值 91.86% 已低于地板 92.5%，所以不能把地板挂到 PR/push（会立刻红）。
+  # 数字以 artifact `shared-coverage` 与 job summary 发布，README 只引用它。
+  # 详见 docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md。
   workflow_dispatch:
 
 permissions:
@@ -574,12 +577,16 @@ jobs:
       - name: L-REST unbounded / parent_key SELECT scan (ratchet against baseline)
         run: python scripts/limit_scan.py
 
-  # shared 行覆盖棘轮（2026-10-29 落地，workflow_dispatch 手动触发，见文件头说明）。
+  # shared 行覆盖棘轮（2026-10-29 落地；push(main/master) 与 workflow_dispatch 触发，
+  # PR 不跑，见文件头说明）。数字发布为 artifact `shared-coverage` + job summary。
   # 台账：docs/plans/2026-10-27-comprehensive-test-coverage.md 的 shared 行
   # （2026-10-29 实测 93.28%（容器）/93.1% 上下（本 job，工具链插桩差 ~0.1pt），地板 93/92.5；本地复跑方式：oa4rust-cov 容器内
   # cargo llvm-cov -p shared --lib --summary-only）。
   shared-coverage:
-    if: github.event_name == 'workflow_dispatch'
+    # PR 的 workflow 触发器没有 paths 过滤，用 changes 的 backend 输出限制成本；
+    # push（main/master）与 dispatch 全跑。
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
@@ -611,11 +618,18 @@ jobs:
         env:
           DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
           DATABASE_DIALECT: postgres
-      - name: Shared line coverage ratchet (>= 92.5, 容器口径 93.28)
+      - name: Shared line coverage (cargo llvm-cov -p shared --lib)
         run: |
           set -euo pipefail
           DATABASE_URL=postgres://oa4rust:password@localhost:5432/oa4rust \
             cargo llvm-cov -p shared --lib --summary-only | tee /tmp/cov.txt
+      # 棘轮只在 dispatch 手动门禁上判定：2026-12-18 实测 91.86% 已低于地板
+      # 92.5%（C7 拆分后的口径问题，见 docs/work/oa4rust/notes/2026-12-18-001-
+      # rust-coverage-traceability.md），挂到 PR/push 会立刻红。重钉基线后再扩。
+      - name: Shared line coverage ratchet (>= 92.5, 容器口径 93.28)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
           LINE_PCT=$(awk '/^TOTAL/ {gsub(/%/,"",$10); print $10}' /tmp/cov.txt)
           echo "shared 行覆盖：${LINE_PCT}%"
           # 台账地板 92 以 oa4rust-cov 容器（cargo 1.99.1）实测为准；本 job 用 1.100.1，
@@ -624,12 +638,37 @@ jobs:
           # 与台账地板对撞；抬高地板前先看台账的「下一轮」约定（92 → 94 → 上限 95.6）。
           awk -v pct="${LINE_PCT}" 'BEGIN { if (pct+0 < 92.5) { print "::error::shared 行覆盖 " pct "% 低于地板 92.5%（容器口径 93.28）"; exit 1 } }'
 
+      # 数字出处：job summary + artifact，README 只引用它们（不再人工转述）。
+      - name: Publish coverage summary
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f /tmp/cov.txt ]; then
+            {
+              echo '### shared 行覆盖率（cargo llvm-cov -p shared --lib）'
+              echo ''
+              echo '```'
+              cat /tmp/cov.txt
+              echo '```'
+              echo ''
+              echo '棘轮地板 92.5% 只在 dispatch 判定（台账容器口径 93.28；2026-12-18 实测 91.86%，待重钉）。'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shared-coverage
+          path: /tmp/cov.txt
+          if-no-files-found: warn
+
   # 聚合 gate：永远存在（if: always），把「因 paths 未命中而 skipped」折算成通过；
   # 只有真 failure/cancelled、或 backend 变更却漏跑重型 job 才让门禁红。
   # required check 指向本 job（name: oa4rust CI gate），不指向单个重型 job。
   #
-  # 注：shared-coverage 是 workflow_dispatch-only（见上方自身 if:），在所有 PR 上
-  # 必然 skipped，故不放进 backend_gated —— 否则每个 backend PR 都会被 gate 判漏跑。
+  # 注：shared-coverage 在 PR 上只在 backend 变更时跑（见其 if:），未变更时必然
+  # skipped，故不放进 backend_gated —— 否则纯前端 PR 会被 gate 判漏跑。它的
+  # failure/cancelled 仍会被下面的通用判定抓住。
   gate:
     name: oa4rust CI gate
     if: always()
@@ -671,7 +710,7 @@ jobs:
               "fi002-column-scan",
           ]
           # backend 变更时必须跑的重型 job
-          # （shared-coverage 为 dispatch-only，不在此列）
+          # （shared-coverage 按 changes.backend 自行判定，不在此列）
           backend_gated = ["unit-tests", "integration-tests",
                            "seeded-route-scan", "startup-smoke"]
 
