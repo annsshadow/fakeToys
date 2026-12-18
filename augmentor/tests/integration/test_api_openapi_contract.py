@@ -280,7 +280,7 @@ CALLS = {
         request=lambda c: c.get("/api/status"),
         keys=_keys("status", "version", "model_default", "model_available",
                    "model_retry_count", "model_retry_wait_seconds",
-                   "model_generate_seconds", "dependencies"),
+                   "model_generate_seconds", "response_cache", "dependencies"),
     ),
     # ---------- privacy ----------
     ("GET", "/api/privacy/patterns"): _Case(

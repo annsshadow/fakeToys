@@ -161,3 +161,79 @@ class TestStatusRetryStats:
         payload = TestClient(app).get("/api/status").json()
         assert payload["model_retry_count"] is None
         assert payload["model_retry_wait_seconds"] is None
+
+
+class TestStatusResponseCacheStats:
+    """t339：DiskCache 的命中/未命中读数接到只读状态 API
+
+    t290 把读数补进了 `DiskCache.stats`，但没有任何 API 出口。
+    这里钉三件事：读数真的透出、读这个端点不改变计数（无副作用）、
+    没有实例时是 `None` 而不是编一个 0。
+    """
+
+    class _Backend:
+        retry_count = 0
+        retry_wait_seconds = 0.0
+        total_generate_seconds = 0.0
+
+        def __init__(self, response_cache):
+            self.response_cache = response_cache
+
+    def _client(self, monkeypatch, backend):
+        import api.deps as deps
+        import api.routes.status as status_module
+
+        from fastapi.testclient import TestClient
+        from api.main import app
+
+        class _Cfg:
+            default_model = "gpt-test"
+
+        class _Pipe:
+            config = _Cfg()
+            model_backend = backend
+
+        monkeypatch.setattr(deps, "_pipeline", None)
+        monkeypatch.setattr(status_module, "get_pipeline", lambda: _Pipe())
+        return TestClient(app)
+
+    def test_disk_cache_stats_are_reported(self, monkeypatch, tmp_path):
+        from augmentor.cache import DiskCache
+
+        cache = DiskCache(str(tmp_path / "cache"))
+        cache.set("k", {"v": 1})
+        cache.get("k")       # 命中
+        cache.get("absent")  # 未命中
+
+        payload = self._client(monkeypatch, self._Backend(cache)).get("/api/status").json()
+        stats = payload["response_cache"]
+        assert stats["entries"] == 1
+        assert stats["hits"] == 1
+        assert stats["misses"] == 1
+        assert stats["hit_rate"] == 0.5
+        assert stats["max_bytes"] is None
+        # 只读面不许回显服务端部署路径（A155① 同口径）
+        assert "cache_dir" not in stats
+
+    def test_reading_status_does_not_change_the_counters(self, monkeypatch, tmp_path):
+        from augmentor.cache import DiskCache
+
+        cache = DiskCache(str(tmp_path / "cache"))
+        cache.set("k", {"v": 1})
+        cache.get("k")
+        client = self._client(monkeypatch, self._Backend(cache))
+        before = cache.stats
+
+        client.get("/api/status")
+        client.get("/api/status")
+
+        after = cache.stats
+        assert (after["hits"], after["misses"]) == (before["hits"], before["misses"])
+
+    def test_no_backend_reports_none(self, monkeypatch):
+        payload = self._client(monkeypatch, None).get("/api/status").json()
+        assert payload["response_cache"] is None
+
+    def test_backend_without_a_cache_reports_none(self, monkeypatch):
+        payload = self._client(monkeypatch, self._Backend(None)).get("/api/status").json()
+        assert payload["response_cache"] is None
