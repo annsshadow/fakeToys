@@ -80,6 +80,41 @@ impl SurfaceDetail {
     }
 }
 
+/// `/surface/preview/:id` 的响应行（计算字段 DTO）。
+///
+/// 两个字段的来源不同，与 legacy 手写 map 严格一致：
+/// - `id` 取自**行**的 `id` 列；
+/// - `preview_url` 用的是**路径参数** id（`format!("/preview/{}", id)`）。
+/// 在 `WHERE id = $1` 下二者相等，但契约按来源分别断言，不合并成一个来源。
+/// 键名是 legacy 的 snake_case（`preview_url`），不是 camelCase。
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct SurfacePreviewRow {
+    pub id: String,
+    pub preview_url: String,
+    pub html: Value,
+}
+
+impl SurfacePreviewRow {
+    /// 对应 `SELECT id, name, category, content, creator FROM x_process_surface
+    /// WHERE id = $1`：只消费 `id` 与 `content`，其余列不对外。
+    pub(crate) fn from_row(row: &Row, path_id: &str) -> Self {
+        Self {
+            // id 是 PRIMARY KEY，非空；与 legacy `row.get("id")` 推断为 String 一致。
+            id: row.get("id"),
+            preview_url: format!("/preview/{}", path_id),
+            html: surface_preview_html(row.get::<_, Option<String>>("content")),
+        }
+    }
+}
+
+/// `content` 是 JSON 文本：取 `html` 字段；解析失败/无该字段时用 legacy 的固定占位。
+fn surface_preview_html(raw: Option<String>) -> Value {
+    let placeholder = || Value::String("<div>Process Platform Preview</div>".to_string());
+    raw.and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .map(|v| v.get("html").cloned().unwrap_or_else(placeholder))
+        .unwrap_or_else(placeholder)
+}
+
 #[cfg(test)]
 mod dto_contract_tests {
     use crate::dto::contract::{
@@ -87,7 +122,9 @@ mod dto_contract_tests {
         serialized_keys,
     };
 
-    use super::{SurfaceDetail, SurfaceListRow, surface_content};
+    use super::{
+        SurfaceDetail, SurfaceListRow, SurfacePreviewRow, surface_content, surface_preview_html,
+    };
 
     #[test]
     fn dto_contract_surface_list_row_fields_match_select() {
@@ -144,6 +181,32 @@ mod dto_contract_tests {
         assert_eq!(
             surface_content(Some(r#"{"html":"<b>x</b>"}"#.to_string())),
             serde_json::json!({"html": "<b>x</b>"})
+        );
+    }
+
+    #[test]
+    fn dto_contract_surface_preview_shape() {
+        let fields = serialized_keys(&SurfacePreviewRow::default());
+        assert_eq!(
+            fields,
+            vec!["html", "id", "preview_url"],
+            "键集必须与 legacy 完全一致"
+        );
+        assert_eq!(
+            surface_preview_html(None),
+            serde_json::json!("<div>Process Platform Preview</div>")
+        );
+        assert_eq!(
+            surface_preview_html(Some("not json".to_string())),
+            serde_json::json!("<div>Process Platform Preview</div>")
+        );
+        assert_eq!(
+            surface_preview_html(Some(r#"{"html":{"a":1}}"#.to_string())),
+            serde_json::json!({"a": 1})
+        );
+        assert_eq!(
+            surface_preview_html(Some(r#"{"other":1}"#.to_string())),
+            serde_json::json!("<div>Process Platform Preview</div>")
         );
     }
 }

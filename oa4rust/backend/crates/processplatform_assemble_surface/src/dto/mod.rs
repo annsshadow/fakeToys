@@ -11,6 +11,7 @@
 pub(crate) mod application;
 pub(crate) mod attachment;
 pub(crate) mod count_row;
+pub(crate) mod data;
 pub(crate) mod designer;
 pub(crate) mod draft;
 pub(crate) mod idtime;

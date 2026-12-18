@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::data::DataWorkRow;
 use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
@@ -624,7 +625,7 @@ pub async fn data_work_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<DataWorkRow>>, AppError> {
     // t99：本族是只读兼容壳 —— routes.rs 把 GET/PUT/POST/DELETE 映射到同一把读 handler，
     // 写动词映射保持一致只为兼容，**不做任何写入**；授权口径 = xcreatorPerson（本人或 admin）。
     u4_require_work_actor(&pool.0, session, &id).await?;
@@ -649,21 +650,11 @@ pub async fn data_work_id(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let bundle: Value = match row {
-        Some(row) => row
-            .get::<_, Option<String>>("data")
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or(Value::Null),
-        None => Value::Null,
+    let data = match row {
+        Some(row) => DataWorkRow::from_row(&row),
+        None => DataWorkRow::default(),
     };
-    let data = if bundle.is_object() {
-        bundle
-    } else {
-        Value::Object(serde_json::Map::new())
-    };
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("data".to_string(), data)]),
-    ))))
+    Ok(Json(ActionResult::success(data)))
 }
 
 #[allow(non_snake_case)]

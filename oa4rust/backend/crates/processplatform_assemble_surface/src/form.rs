@@ -127,29 +127,10 @@ pub async fn form_v2_lookup_workorworkcompleted_workOrWorkCompleted(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
+        // 复用 idtime 的 IdTimeRow：与 :158 的 mobile 版同形同列，避免第二份手写映射。
+        Some(row) => Ok(Json(ActionResult::success(
+            serde_json::to_value(IdTimeRow::from_row(&row)).expect("IdTimeRow 必须可序列化"),
+        ))),
         None => Ok(Json(ActionResult::error("form not found"))),
     }
 }

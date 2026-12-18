@@ -30,6 +30,7 @@
     "dto/application.rs",
     "dto/attachment.rs",
     "dto/count_row.rs",
+    "dto/data.rs",
     "dto/designer.rs",
     "dto/draft.rs",
     "dto/idtime.rs",
@@ -2308,9 +2309,7 @@
     },
     "data_work_id": {
       "route_handler": true,
-      "row_columns": [
-        "data"
-      ],
+      "row_columns": [],
       "select_columns": [
         "data",
         "one"
@@ -5003,7 +5002,6 @@
         "preview_url"
       ],
       "unbacked_keys": [
-        "html",
         "preview_url"
       ],
       "unused_columns": [
@@ -16771,8 +16769,8 @@
     "routes_unresolved": 57,
     "selects": 546,
     "serialized_keys": 81,
-    "unbacked_keys": 102,
-    "unparsed": 154,
+    "unbacked_keys": 101,
+    "unparsed": 155,
     "unused_columns": 65
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -17240,6 +17238,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "surface_content"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "surface_preview_html"
     },
     {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use crate::dto::surface::{SurfaceDetail, SurfaceListRow};
+use crate::dto::surface::{SurfaceDetail, SurfaceListRow, SurfacePreviewRow};
 
 #[allow(non_snake_case)]
 pub async fn get_surface(
@@ -113,7 +113,7 @@ pub async fn preview_surface(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<SurfacePreviewRow>>, AppError> {
     let sess = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
@@ -135,30 +135,9 @@ pub async fn preview_surface(
     }
 
     match row {
-        Some(row) => {
-            let content_str: Option<String> = row.get("content");
-            let html = content_str
-                .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                .map(|v| {
-                    v.get("html").cloned().unwrap_or(Value::String(
-                        "<div>Process Platform Preview</div>".to_string(),
-                    ))
-                })
-                .unwrap_or(Value::String(
-                    "<div>Process Platform Preview</div>".to_string(),
-                ));
-
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(row.get("id"))),
-                    (
-                        "preview_url".to_string(),
-                        Value::String(format!("/preview/{}", id)),
-                    ),
-                    ("html".to_string(), html),
-                ]),
-            ))))
-        }
+        Some(row) => Ok(Json(ActionResult::success(SurfacePreviewRow::from_row(
+            &row, &id,
+        )))),
         None => Ok(Json(ActionResult::error("surface not found"))),
     }
 }
