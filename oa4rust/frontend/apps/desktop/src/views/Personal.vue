@@ -125,7 +125,8 @@
 
 <script setup lang="ts">
 import { LocalPromptHost } from '../utils/localPrompt'
-import { api, useSession } from '@oa4rust/sdk'
+import { api } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from '../utils/toast'

@@ -152,7 +152,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { resolveLandingPath, resolveSafeRedirect, useSession } from '@oa4rust/sdk'
+import { resolveLandingPath, resolveSafeRedirect } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()

@@ -38,6 +38,10 @@ vi.mock('@oa4rust/sdk', () => ({
   isRequestCancelled: () => false,
 }))
 
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
+}))
+
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: any) => {
     const data = ref(null as unknown)

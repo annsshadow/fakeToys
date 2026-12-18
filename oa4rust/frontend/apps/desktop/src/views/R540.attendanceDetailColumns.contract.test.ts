@@ -26,6 +26,10 @@ vi.mock('@oa4rust/sdk', () => ({
   useSession: () => ({ state: { user: { unique: 'admin', roles: ['admin'] } }, hasRole: () => true }),
 }))
 
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'admin', roles: ['admin'] } }, hasRole: () => true }),
+}))
+
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: any) => {
     const data = ref(null)

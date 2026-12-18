@@ -1,7 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { api, createThemeProvider, setWebSocketBase, useSession } from '@oa4rust/sdk'
+import { api, setWebSocketBase } from '@oa4rust/sdk'
+import { createThemeProvider, useSession } from '@oa4rust/sdk/vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'

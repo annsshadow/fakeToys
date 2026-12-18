@@ -220,7 +220,7 @@
 </template>
 
 <script setup lang="ts">
-import { useSession, useTheme } from '@oa4rust/sdk'
+import { useSession, useTheme } from '@oa4rust/sdk/vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { type FocusTrapHandle, installFocusTrap } from './focusTrap'

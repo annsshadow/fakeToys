@@ -47,6 +47,16 @@ vi.mock('@oa4rust/sdk', () => ({
 vi.mock('../utils/toast', () => ({ toast: { success: () => {}, error: () => {} } }))
 vi.mock('../utils/localPrompt', () => ({ LocalPromptHost: { name: 'LocalPromptHost', template: '<div />' } }))
 
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({
+    state: { user: { name: 'admin', unique: 'admin', mobile: '', email: '' } },
+    init: (force?: boolean) => {
+      H.initCalls.push(Boolean(force))
+      return Promise.resolve()
+    },
+  }),
+}))
+
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: any) => {
     const data = ref<any>(null)

@@ -463,7 +463,8 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
   return resp
 }
 
-import { api, useSession } from '@oa4rust/sdk'
+import { api } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'

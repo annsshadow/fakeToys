@@ -117,7 +117,7 @@ describe('main.ts executable verification', () => {
 
   describe('Theme provider setup', () => {
     test('Imports theme provider', () => {
-      expect(mainSource).toContain('createThemeProvider, setWebSocketBase, useSession')
+      expect(mainSource).toContain("import { createThemeProvider, useSession } from '@oa4rust/sdk/vue'")
     })
 
     test('Creates and initializes theme provider', () => {
@@ -217,8 +217,9 @@ describe('main.ts executable verification', () => {
     })
 
     test('Imports OA4Rust SDK', () => {
+      expect(mainSource).toContain("import { api, setWebSocketBase } from '@oa4rust/sdk'")
       expect(mainSource).toContain(
-        "import { api, createThemeProvider, setWebSocketBase, useSession } from '@oa4rust/sdk'",
+        "import { createThemeProvider, useSession } from '@oa4rust/sdk/vue'",
       )
     })
 
