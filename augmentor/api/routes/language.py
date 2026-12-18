@@ -23,6 +23,7 @@
 的 `require_count` 判，`augmentor/language.py` 和这里都不重复校验。
 """
 
+import json
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,11 +31,13 @@ from pydantic import BaseModel
 
 from ..deps import (
     get_pipeline,
+    mutate_json_file,
     read_json_file,
     resolve_data_path,
     run_in_thread,
     to_http_error,
     verify_api_key,
+    write_json_file_locked,
 )
 
 router = APIRouter(tags=["dataset"])
@@ -80,6 +83,34 @@ class TranslateRequest(BaseModel):
     text_key: str = "instruction"
     keep_original: bool = True
     output_file: Optional[str] = None
+
+
+def _merge_inplace_translation(
+    current: List[Dict[str, Any]],
+    snapshot: List[Dict[str, Any]],
+    translated: List[Dict[str, Any]],
+) -> None:
+    """`mutate_json_file` 的 transform：锁内重读后就地合并译文（t419）
+
+    翻译在锁外进行，期间别的请求可能已经持锁改过同一份文件。若拿旧快照整份覆盖，
+    那些改动就丢了（两边还都回 200）。这里按**原始条目内容**对齐：只有当前条目与
+    快照里的原条目逐字段相同（期间没人动它）才换成对应译文；被并发改过的保留当前
+    值，被删的不复活，并发新增的条目原样不动。
+
+    `mutate_json_file` 的 transform 约定是**就地修改**（返回值被忽略），所以结果写回
+    同一个列表对象。
+
+    Args:
+        current: `path_lock` 内重读的盘上内容
+        snapshot: 发起翻译时读到的旧快照
+        translated: 翻译结果（与快照同序、同长）
+    """
+
+    def key(item: Dict[str, Any]) -> str:
+        return json.dumps(item, sort_keys=True, ensure_ascii=False)
+
+    by_source = {key(item): out for item, out in zip(snapshot, translated)}
+    current[:] = [by_source.get(key(item), item) for item in current]
 
 
 class TokenUsage(BaseModel):
@@ -173,7 +204,6 @@ async def translate_endpoint(request: TranslateRequest,
     403 出声时一条模型调用都还没发出，花钱路径上的参数错误不该先花一笔才知道。
     """
     try:
-        from augmentor.atomic_write import atomic_write_json
         from augmentor.language import translate_dataset
         from api.token_ledger import delta, get_ledger, metered_backend, snapshot
 
@@ -208,12 +238,23 @@ async def translate_endpoint(request: TranslateRequest,
                 keep_original=request.keep_original,
             )
             result["token_usage"] = delta(before, snapshot())
-            if output_path is not None:
-                atomic_write_json(output_path, result["items"])
-                result["output_file"] = str(output_path)
             return result
 
-        return await run_in_thread(run)
+        result = await run_in_thread(run)
+        if output_path is not None:
+            if output_path == path:
+                # 就地（output_file == input_file）：读在锁外、写也必须在锁内，
+                # 且不能拿旧快照整份覆盖并发写（t419，t390 round6 审计 §3）。
+                await mutate_json_file(
+                    path,
+                    lambda current: _merge_inplace_translation(
+                        current, items, result["items"]),
+                )
+            else:
+                # 非就地：落点同样可能是别人正在改的文件，写必须持锁。
+                await write_json_file_locked(output_path, result["items"])
+            result["output_file"] = str(output_path)
+        return result
     except HTTPException:
         raise
     except Exception as e:

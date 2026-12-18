@@ -228,9 +228,13 @@ def test_scanned_corpus_scale():
     # **t416 输入血缘**：501 → **502**（新增
     # `tests/unit/test_pipeline_input_lineage_l215.py` ⇒ 测试面 +1；产品面 137 一格未动
     # —— 本轮只改 augmentor/pipeline.py 的**内容**，没新增产品文件）。
+    # **t419 translate 就地 RMW**：502 → **503**（新增
+    # `tests/integration/test_translate_inplace_rmw_t419.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/api/routes/language.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
     # 本条由 t409 收口时按实测最终值重钉（只改数不改判据）。
-    assert (n_products, n_tests) == (137, 502), \
-        f"语料规模现量 (137, 502)，实得 {(n_products, n_tests)}（t416 输入血缘 +1）"
+    assert (n_products, n_tests) == (137, 503), \
+        f"语料规模现量 (137, 503)，实得 {(n_products, n_tests)}（t419 translate 就地 RMW +1）"
 
 
 def test_every_all_symbol_has_a_consumer():

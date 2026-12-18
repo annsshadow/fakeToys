@@ -298,7 +298,7 @@ export const impactResponseSchema = z.object({
   beneficial: z.boolean(),
 })
 
-/** `api/routes/language.py:52` → LanguageProfileResponse */
+/** `api/routes/language.py:55` → LanguageProfileResponse */
 export const languageProfileResponseSchema = z.object({
   total_items: z.number(),
   distribution: z.record(z.string(), z.number()),
@@ -598,7 +598,7 @@ export const testSuiteResponseSchema = z.object({
   results: z.array(testResultResponseSchema),
 })
 
-/** `api/routes/language.py:99` → TranslateResponse */
+/** `api/routes/language.py:130` → TranslateResponse */
 export const translateResponseSchema = z.object({
   total: z.number(),
   batches: z.number(),
