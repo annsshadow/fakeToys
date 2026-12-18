@@ -1,4 +1,4 @@
-﻿# 端到端验收脚本：启动真实服务端 + 真实 PostgreSQL，跑通完整玩家链路。
+# 端到端验收脚本：启动真实服务端 + 真实 PostgreSQL，跑通完整玩家链路。
 # 前置：本地 PostgreSQL 15 可连，用户 postgres。
 # 用法：pwsh -File scripts/e2e.ps1
 #
@@ -45,6 +45,12 @@ $env:GOFLAGS = '-mod=mod'
 $pgPort = if ($env:PGPORT) { $env:PGPORT } else { '5432' }
 $pgUser = if ($env:PGUSER) { $env:PGUSER } else { 'postgres' }
 if (-not $env:PGPASSWORD) { $env:PGPASSWORD = '' }
+# DATABASE_URL 必须在这里就设好：Step 1 的 cmd/seed 也连库。
+# 若等到 Step 2 才设（旧行为），seed 会吃 config 默认的 127.0.0.1:5432，
+# 在 PG 映射到非默认端口时（CI/容器）种子阶段就失败 —— 与文件头「端口可用
+# 环境变量覆盖」的承诺矛盾。服务端在 Step 2 直接继承同一个值。
+$pgAuth = if ($env:PGPASSWORD) { "${pgUser}:$($env:PGPASSWORD)" } else { $pgUser }
+$env:DATABASE_URL = "postgres://$pgAuth@127.0.0.1:$pgPort/laiyipao?sslmode=disable"
 
 Step "0. 重建数据库（保证从干净状态验收）"
 # ⚠️ -d postgres 是必需的：psql 不指定库时默认连「与用户名同名」的库，
@@ -77,9 +83,7 @@ $env:ADDR = ':8080'
 # shadow：让结算链路能走通（理由见文件头）。不设的话服务端吃默认值 enforce，
 # 手搓 replay_hash 首次结算即被判不符 → 422 → 本脚本从第 8 步起连锁失败。
 $env:SETTLE_RECOMPUTE_MODE = 'shadow'
-# 显式给服务端连接串（含端口）。口令非空时才拼 user:pass@，避免留下 "@" 让 PG 解析错。
-$pgAuth = if ($env:PGPASSWORD) { "${pgUser}:$($env:PGPASSWORD)" } else { $pgUser }
-$env:DATABASE_URL = "postgres://$pgAuth@127.0.0.1:$pgPort/laiyipao?sslmode=disable"
+# DATABASE_URL 已在开头设好（Step 1 的 seed 也要用），服务端直接继承，无需重设。
 $proc = Start-Process -FilePath "$env:TEMP\lyp-server.exe" -PassThru `
   -RedirectStandardOutput "$env:TEMP\lyp-api.out" -RedirectStandardError "$env:TEMP\lyp-api.err"
 Start-Sleep -Seconds 4
