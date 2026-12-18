@@ -2116,10 +2116,16 @@ def _is_test_module_file(path: Path, root: Path, test_modules: set[str]) -> bool
 
 
 def _callee_names(tokens: list[Token], known: set[str]) -> set[str]:
-    """函数体里调用的本仓函数名：ident 后紧跟 ``(`` 且在 known 里。"""
+    """函数体里引用的本仓函数名：直接调用 ``f(``，或作为 ``.map(f)`` 等高阶参数。"""
+    higher_order = {"map", "filter_map", "and_then", "for_each", "unwrap_or_else", "or_else"}
     out: set[str] = set()
     for i, t in enumerate(tokens[:-1]):
-        if t.kind == "ident" and tokens[i + 1].value == "(" and t.value in known:
+        if t.kind != "ident" or t.value not in known:
+            continue
+        if tokens[i + 1].value == "(":
+            out.add(t.value)
+        elif (i >= 2 and tokens[i - 1].value == "("
+              and tokens[i - 2].value in higher_order):
             out.add(t.value)
     return out
 
@@ -2136,11 +2142,87 @@ def _from_row_types(tokens: list[Token]) -> set[str]:
     return out
 
 
+def _param_names(signature: list[Token]) -> list[str | None]:
+    """fn 签名的参数名（按位置；解构/self 等取第一个 ident 或 None）。"""
+    open_idx = next((i for i, t in enumerate(signature) if t.value == "("), None)
+    if open_idx is None:
+        return []
+    close = _match_group(signature, open_idx)
+    names: list[str | None] = []
+    for group in _split_group_items(signature, open_idx + 1, close):
+        names.append(next((t.value for t in group if t.kind == "ident"), None))
+    return names
+
+
+def _row_param_positions(signature: list[Token], body: list[Token]) -> set[int]:
+    """哪些参数位置最终传给了 ``row.get(...)``（跨函数 helper 的列参数）。"""
+    params = _param_names(signature)
+    positions: set[int] = set()
+    for i, t in enumerate(body):
+        if t.kind != "ident" or t.value not in ("get", "try_get"):
+            continue
+        if i < 2 or body[i - 1].value != "." or body[i - 2].value != "row":
+            continue
+        k = i + 1
+        while k < len(body) and body[k].value != "(":
+            k += 1
+        if k >= len(body):
+            continue
+        close = _match_group(body, k)
+        args = _split_group_items(body, k + 1, close)
+        if len(args) == 1 and len(args[0]) == 1 and args[0][0].kind == "ident":
+            name = args[0][0].value
+            if name in params:
+                positions.add(params.index(name))
+    return positions
+
+
+def _helper_call_columns(body: list[Token],
+                         row_params: dict[str, set[int]]) -> set[str]:
+    """``u2_s(row, "xdata")`` 这类 helper 调用里，落在 row 参数位置的列名。"""
+    cols: set[str] = set()
+    for i, t in enumerate(body[:-1]):
+        if t.kind != "ident" or t.value not in row_params or body[i + 1].value != "(":
+            continue
+        close = _match_group(body, i + 1)
+        args = _split_group_items(body, i + 2, close)
+        for pos in row_params[t.value]:
+            if pos < len(args) and len(args[pos]) == 1 and args[pos][0].kind == "str":
+                cols.add(args[pos][0].value)
+    return cols
+
+
+def _route_handler_names(tokens: list[Token]) -> set[str]:
+    """``.route("path", get(h).post(h2))`` 里注册的 handler 名（取路径最后一段）。"""
+    methods = {"get", "post", "put", "delete", "patch", "head", "options", "trace"}
+    out: set[str] = set()
+    for i, t in enumerate(tokens[:-1]):
+        if not (t.kind == "ident" and t.value == "route"
+                and i >= 1 and tokens[i - 1].value == "."
+                and tokens[i + 1].value == "("):
+            continue
+        close = _match_group(tokens, i + 1)
+        args = _split_group_items(tokens, i + 2, close)
+        for arg in args[1:]:
+            k = 0
+            while k < len(arg):
+                if (arg[k].kind == "ident" and arg[k].value in methods
+                        and k + 1 < len(arg) and arg[k + 1].value == "("):
+                    group_close = _match_group(arg, k + 1)
+                    idents = [x.value for x in arg[k + 2:group_close] if x.kind == "ident"]
+                    if idents:
+                        out.add(idents[-1])
+                    k = group_close
+                k += 1
+    return out
+
+
 def _propagate_cross_function(
     merged: dict[str, HandlerInventory],
     fn_calls: dict[str, set[str]],
     fn_from_row: dict[str, set[str]],
     structs: dict[str, SerializedStruct],
+    helper_cols: dict[str, set[str]] | None = None,
 ) -> None:
     """把「行生产者 → 调用方 DTO 序列化」的列记为已消费。
 
@@ -2149,6 +2231,21 @@ def _propagate_cross_function(
     只有同一函数内既有调用又有序列化才归因；DTO 字段对应的列与 P 的 SELECT 列求交，
     避免把别的查询的列算到 P 头上。CALL 图只走本仓函数名，不猜方法调用。
     """
+    # 传递闭包：函数自身读到的列 + 它调用的 helper 读到的列（multi-hop）。
+    effective = {name: set(inv.row_columns) for name, inv in merged.items()}
+    for name, cols in (helper_cols or {}).items():
+        effective.setdefault(name, set()).update(cols)
+    changed = True
+    while changed:
+        changed = False
+        for f, calls in fn_calls.items():
+            target = effective.setdefault(f, set())
+            for callee in calls:
+                extra = effective.get(callee, set()) - target
+                if extra:
+                    target |= extra
+                    changed = True
+
     serializers = {f for f, dtos in fn_from_row.items() if dtos}
     changed = True
     while changed:
@@ -2186,6 +2283,38 @@ def _propagate_cross_function(
                         continue
                     inv.row_columns.update(consumed)
                     inv.backed_keys.add(st.field_keys[dto_field])
+    # 行消费者（读 row 列的 callee，如 u2_snap_json）→ 调用者的 SELECT 列：
+    # helper 里对这些列的读取算作调用者已消费，否则 helper 的读永远记在
+    # 自己的条目上、生产者的列被误算 unused。只取交集，不跨查询归因。
+    for f, calls in fn_calls.items():
+        inv_f = merged.get(f)
+        if inv_f is None or not inv_f.select_columns:
+            continue
+        for callee in calls:
+            consumed = effective.get(callee, set()) & inv_f.select_columns
+            if consumed:
+                inv_f.row_columns.update(consumed)
+        # 本函数经 helper 读到的列同样算已消费。
+        consumed = effective.get(f, set()) & inv_f.select_columns
+        if consumed:
+            inv_f.row_columns.update(consumed)
+    # 无 SELECT 的转发函数：同时调用唯一行生产者与行消费者时，消费者的读归因给生产者。
+    for f, calls in fn_calls.items():
+        producers = [c for c in calls if c in merged and merged[c].select_columns]
+        if len(producers) != 1:
+            continue
+        consumer_cols: set[str] = set()
+        for callee in calls:
+            consumer_cols |= effective.get(callee, set())
+        consumer_cols |= effective.get(f, set())
+        producer = merged[producers[0]]
+        consumed = consumer_cols & producer.select_columns
+        if consumed:
+            producer.row_columns.update(consumed)
+            inv_f = merged.get(f)
+            if inv_f is not None:
+                # 转发者自身也带上归因，避免它作为 helper 被丢进 unparsed / 榜单。
+                inv_f.row_columns.update(consumed)
 
 
 def inventory_tree(source: Path, crate: str, source_label: str | None = None) -> dict:
@@ -2227,6 +2356,13 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
     fn_calls: dict[str, set[str]] = {}
     fn_from_row: dict[str, set[str]] = {}
     known_names = {scope.name for _, _, scan in scans for scope in scan.functions}
+    # 跨函数 helper 的列参数位置（如 u2_s(row, "xdata") 的第 1 个参数是列名）。
+    row_params = {
+        scope.name: _row_param_positions(scope.signature, scope.body)
+        for _, _, scan in scans
+        for scope in scan.functions
+    }
+    helper_cols: dict[str, set[str]] = {}
     unparsed: list[dict[str, str]] = [
         {"scope": "serde", "reason": r} for r in struct_problems]
     for path, _, scan in scans:
@@ -2241,6 +2377,8 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
                 _callee_names(scope.body, known_names))
             fn_from_row.setdefault(scope.name, set()).update(
                 _from_row_types(scope.body))
+            helper_cols.setdefault(scope.name, set()).update(
+                _helper_call_columns(scope.body, row_params))
             slot = merged.setdefault(scope.name, HandlerInventory())
             slot.select_columns |= inv.select_columns
             slot.select_tables |= inv.select_tables
@@ -2255,7 +2393,8 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
         if len(files) > 1:
             unparsed.append({"scope": name, "reason": "handler 重名，跨文件合并"})
     # 行生产者被调用方（直接或经 shaper）用 DTO from_row 序列化时，归因其 SELECT 列。
-    _propagate_cross_function(merged, fn_calls, fn_from_row, serialized_structs)
+    _propagate_cross_function(
+        merged, fn_calls, fn_from_row, serialized_structs, helper_cols)
     # 不再静默丢弃：仍无任何归因的 scope 必须留下带 reason 的 unparsed 记录。
     for name in sorted(merged):
         inv = merged[name]
@@ -2269,6 +2408,20 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
         unparsed.append({"scope": name, "reason": reason})
         del merged[name]
 
+    # 路由注册面：routes.rs 里注册的处理器逐个对账，未落入 handlers 的写明理由
+    # （re-export/跨 crate 委托，或本 crate 有定义但无数据面可归因）。
+    route_names: set[str] = set()
+    for path, tokens, _ in scans:
+        if path in scanned:
+            route_names |= _route_handler_names(tokens)
+    for name in sorted(route_names - set(merged)):
+        reason = (
+            "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）"
+            if name in known_names
+            else "路由处理器在本 crate 无 fn 定义（re-export / 跨 crate 委托）"
+        )
+        unparsed.append({"scope": name, "reason": reason})
+
     handlers: dict[str, dict] = {}
     for name, inv in sorted(merged.items()):
         selected = {_canonical_field(c) for c in inv.select_columns if c != "*"}
@@ -2276,6 +2429,7 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
         serialized = {_canonical_field(k) for k in inv.serialized_keys}
         named = {c for c in inv.select_columns if c != "*"}
         handlers[name] = {
+            "route_handler": name in route_names,
             "select_columns": sorted(inv.select_columns),
             "select_tables": sorted(inv.select_tables),
             "select_count": inv.select_count,
@@ -2301,6 +2455,9 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
         "unparsed": len(unparsed),
         "unbacked_keys": sum(len(h["unbacked_keys"]) for h in handlers.values()),
         "unused_columns": sum(len(h["unused_columns"]) for h in handlers.values()),
+        "routes_registered": len(route_names),
+        "routes_resolved": len(route_names & set(handlers)),
+        "routes_unresolved": len(route_names - set(handlers)),
     }
     return {
         "schema_version": SCHEMA_VERSION,
@@ -3627,18 +3784,33 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true", help="与快照比对，漂移则 exit 1")
     mode.add_argument("--write", action="store_true", help="更新快照")
     mode.add_argument("--self-test", action="store_true", help="自检：注入改动后 --check 必须失败")
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE,
+    parser.add_argument("--source", type=Path, default=None,
                         help="Rust 源文件或源码目录（默认 crate 的 src 目录）")
-    parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT, help="快照 JSON")
+    parser.add_argument("--snapshot", type=Path, default=None, help="快照 JSON")
     parser.add_argument("--crate", default=DEFAULT_CRATE, help="crate 名（写入快照元数据）")
     args = parser.parse_args(argv)
 
+    # --crate 同时决定默认的 source/snapshot（多快照场景：cms / mcp 各有独立快照）；
+    # 显式传 --source/--snapshot 时以显式值为准（CI 就是这种用法）。
+    source = args.source
+    if source is None:
+        source = (DEFAULT_SOURCE if args.crate == DEFAULT_CRATE
+                  else BACKEND_ROOT / "crates" / args.crate / "src")
+    snapshot = args.snapshot
+    if snapshot is None:
+        if args.crate == DEFAULT_CRATE:
+            snapshot = DEFAULT_SNAPSHOT
+        else:
+            candidate = SCRIPT_DIR / f"field_inventory.{args.crate}.snapshot.json"
+            snapshot = (candidate if candidate.exists()
+                        else BACKEND_ROOT / f"field_inventory.{args.crate}.snapshot.json")
+
     try:
         if args.write:
-            return run_write(args.source, args.snapshot, args.crate)
+            return run_write(source, snapshot, args.crate)
         if args.self_test:
-            return run_self_test(args.source, args.snapshot, args.crate)
-        code, _, _ = run_check(args.source, args.snapshot, args.crate)
+            return run_self_test(source, snapshot, args.crate)
+        code, _, _ = run_check(source, snapshot, args.crate)
         return code
     except (OSError, ScanError, SqlParseError) as exc:
         print(f"field-inventory: ERROR {exc}", file=sys.stderr)

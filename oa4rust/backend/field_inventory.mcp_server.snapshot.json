@@ -14,6 +14,7 @@
   ],
   "handlers": {
     "handle_json_rpc": {
+      "route_handler": false,
       "row_columns": [],
       "select_columns": [],
       "select_count": 0,
@@ -39,6 +40,7 @@
       "unused_columns": []
     },
     "main": {
+      "route_handler": false,
       "row_columns": [],
       "select_columns": [],
       "select_count": 0,
@@ -54,6 +56,7 @@
       "unused_columns": []
     },
     "mcp_http_handler": {
+      "route_handler": true,
       "row_columns": [],
       "select_columns": [],
       "select_count": 0,
@@ -79,6 +82,7 @@
       "unused_columns": []
     },
     "run_stdio": {
+      "route_handler": false,
       "row_columns": [],
       "select_columns": [],
       "select_count": 0,
@@ -117,10 +121,13 @@
     "handlers_with_select": 0,
     "handlers_with_serialized_keys": 4,
     "handlers_with_unbacked_keys": 4,
+    "routes_registered": 2,
+    "routes_resolved": 1,
+    "routes_unresolved": 1,
     "selects": 0,
     "serialized_keys": 12,
     "unbacked_keys": 26,
-    "unparsed": 15,
+    "unparsed": 16,
     "unused_columns": 0
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -180,6 +187,10 @@
     {
       "reason": "函数体外的 SQL/序列化未纳入清单",
       "scope": "top-level"
+    },
+    {
+      "reason": "路由处理器在本 crate 无 fn 定义（re-export / 跨 crate 委托）",
+      "scope": "true"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
