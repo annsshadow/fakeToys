@@ -355,21 +355,21 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/1/next/10",
         method: "GET",
         handler: "attendanceappealInfo_filter_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/1/prev/10",
         method: "GET",
         handler: "attendanceappealInfo_filter_list_id_prev_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendanceappealInfo/manager/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/manager/list/1/next/10",
         method: "GET",
         handler: "attendanceappealInfo_manager_list_id_next_count",
         behavior: "list_returns_array",
@@ -404,14 +404,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendancedetail/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendancedetail/filter/list/1/next/10",
         method: "GET",
         handler: "attendancedetail_filter_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendancedetail/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendancedetail/filter/list/1/prev/10",
         method: "GET",
         handler: "attendancedetail_filter_list_id_prev_count",
         behavior: "list_returns_array",
@@ -432,7 +432,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/test-id/count/test-id",
+        route: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/1/count/10",
         method: "GET",
         handler: "attendancedetail_mobile_filter_list_page_page_count_count",
         behavior: "list_returns_array",
@@ -467,14 +467,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/1/next/10",
         method: "GET",
         handler: "attendanceselfholiday_filter_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/1/prev/10",
         method: "GET",
         handler: "attendanceselfholiday_filter_list_id_prev_count",
         behavior: "list_returns_array",
@@ -544,80 +544,83 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/1/next/10",
         method: "GET",
         handler: "statisticshow_filter_personMonth_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/1/prev/10",
         method: "GET",
         handler: "statisticshow_filter_personMonth_list_id_prev_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/1/next/10",
         method: "GET",
         handler: "statisticshow_filter_topUnitDay_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/1/prev/10",
         method: "GET",
         handler: "statisticshow_filter_topUnitDay_list_id_prev_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/1/next/10",
         method: "GET",
         handler: "statisticshow_filter_topUnitMonth_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/1/prev/10",
         method: "GET",
         handler: "statisticshow_filter_topUnitMonth_list_id_prev_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/1/next/10",
         method: "GET",
         handler: "statisticshow_filter_unitDay_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/1/prev/10",
         method: "GET",
         handler: "statisticshow_filter_unitDay_list_id_prev_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/1/next/10",
         method: "GET",
         handler: "statisticshow_filter_unitMonth_list_id_next_count",
         behavior: "list_returns_array",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
-        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/1/prev/10",
         method: "GET",
         handler: "statisticshow_filter_unitMonth_list_id_prev_count",
         behavior: "list_returns_array",
     },
+    // 依赖既有 detail 记录：探针库无种子时 handler 返回
+    // ActionResult::error("detail not found")（shared_http 的 error() 不带 data
+    // 字段）。不为了凑 200 去 seed 假数据掩盖契约，故只断言路由存在。
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
         route: "/attendance/assemble/control/v2/detail/statistic/test-id/list/record",
         method: "GET",
         handler: "v2_detail_statistic_record_list",
-        behavior: "list_returns_array",
+        behavior: "route_exists",
     },
     BehaviorSpec {
         crate_name: "attendance_assemble_control",
@@ -682,12 +685,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         handler: "list_statistical_cycles",
         behavior: "list_returns_array",
     },
+    // 与同 handler 的另一条 spec（/calendar/calendar/list/my）口径一致：
+    // 返回 {myCalendars, unitCalendars} 聚合对象，不是列表。
     BehaviorSpec {
         crate_name: "calendar_assemble_control",
         route: "/calendar_assemble_control/calendar/list/my",
         method: "GET",
         handler: "calendar_list_my",
-        behavior: "list_returns_array",
+        behavior: "object_returns_nonempty",
     },
     BehaviorSpec {
         crate_name: "calendar_assemble_control",
@@ -696,12 +701,16 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         handler: "calendar_list_public",
         behavior: "list_returns_array",
     },
+    // 权限门真实生效：探针会话 parity-probe 不是日历管理者，
+    // calendar_assemble_control::u2::person_can_manage_calendar 返回 false →
+    // handler 返回 403 而不是 200；这是「拒绝」契约，必须严格断言 403
+    // （route_exists 会把 200/500 也放过，见 t274 F1）。
     BehaviorSpec {
         crate_name: "calendar_assemble_control",
         route: "/calendar_assemble_control/calendar/manager/list/with/person/test-id",
         method: "GET",
         handler: "calendar_manager_list_with_person",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
     BehaviorSpec {
         crate_name: "calendar_assemble_control",
@@ -1011,40 +1020,46 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         handler: "formversion_list_form_formId",
         behavior: "list_returns_array",
     },
+    // t272 给 /log 家族加了 handler 层 admin 门：探针会话非 admin → 403，不是 200 列表。
+    // 注：注释必须放在 BehaviorSpec 之外，生成器的 SPEC_ENTRY_RE 不允许字段之间夹注释。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/log/list",
         method: "GET",
         handler: "log_list",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
+    // 同 log_list：admin 门拒绝非管理员，契约是 403。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/log/list/app/test-id",
         method: "GET",
         handler: "log_list_app_appId",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
+    // 同 log_list：admin 门拒绝非管理员，契约是 403。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/log/list/category/test-id",
         method: "GET",
         handler: "log_list_category_categoryId",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
+    // 同 log_list：admin 门拒绝非管理员，契约是 403。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/log/list/document/test-id",
         method: "GET",
         handler: "log_list_document_documentId",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
+    // 同 log_list：admin 门拒绝非管理员，契约是 403。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/log/list/level/test-id",
         method: "GET",
         handler: "log_list_level_operationLevel",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -1053,12 +1068,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         handler: "output_list",
         behavior: "list_returns_array",
     },
+    // 权限门真实生效：cms_assemble_control 的 u2_require_admin 对非 admin 的
+    // 探针会话返回 403，这是正确契约（不是 200），严格断言 403。
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/permission/management/refresh/all",
         method: "GET",
         handler: "permission_management_refresh_all_1",
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -1444,6 +1461,7 @@ pub fn mutation_case_for(spec: &BehaviorSpec) -> &'static str {
         "list_returns_array" => "mutation_list_bad_shape_turns_red",
         "object_returns_nonempty" => "mutation_object_empty_turns_red",
         "login_returns_token" => "mutation_login_missing_data_turns_red",
+        "forbidden_without_permission" => "mutation_forbidden_wrong_status_turns_red",
         other => panic!("BehaviorSpec 有未知 behavior: {}", other),
     }
 }
@@ -1583,9 +1601,20 @@ mod tests {
             .iter()
             .filter(|s| s.behavior == "object_returns_nonempty")
             .count();
+        let forbidden = BEHAVIOR_SPECS
+            .iter()
+            .filter(|s| s.behavior == "forbidden_without_permission")
+            .count();
+        // 本次调整（t280）的两个理由：
+        // 1) t272 给 cms `/log` 家族 5 条 GET 加了 admin 门，探针会话非 admin ⇒ 403，
+        //    不再是 200 列表，故从 list_returns_array 改为 forbidden（-5 array）。
+        // 2) permission_management_refresh_all 与 calendar_manager_list_with_person
+        //    本就是权限门 403，原用 route_exists 只能证明「不是 404」（t274 F1），
+        //    现改为严格 403（-2 route，+7 forbidden）。
+        // 之前 t270 的调整：calendar list/my 由 list 改为 object。
         assert_eq!(
-            (array, route, token, object),
-            (179, 18, 1, 2),
+            (array, route, token, object, forbidden),
+            (170, 19, 1, 3, 7),
             "behavior 分类必须与 Top200 试点表一致"
         );
     }

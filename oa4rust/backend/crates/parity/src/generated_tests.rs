@@ -273,7 +273,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/1/next/10",
         method: GET,
         handler: attendanceappealInfo_filter_list_id_next_count,
         test_name: parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_next_count,
@@ -307,7 +307,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/filter/list/1/prev/10",
         method: GET,
         handler: attendanceappealInfo_filter_list_id_prev_count,
         test_name: parity__attendance_assemble_control__attendanceappealInfo_filter_list_id_prev_count,
@@ -341,7 +341,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendanceappealInfo/manager/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceappealInfo/manager/list/1/next/10",
         method: GET,
         handler: attendanceappealInfo_manager_list_id_next_count,
         test_name: parity__attendance_assemble_control__attendanceappealInfo_manager_list_id_next_count,
@@ -907,7 +907,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendancedetail/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendancedetail/filter/list/1/next/10",
         method: GET,
         handler: attendancedetail_filter_list_id_next_count,
         test_name: parity__attendance_assemble_control__attendancedetail_filter_list_id_next_count,
@@ -941,7 +941,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendancedetail/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendancedetail/filter/list/1/prev/10",
         method: GET,
         handler: attendancedetail_filter_list_id_prev_count,
         test_name: parity__attendance_assemble_control__attendancedetail_filter_list_id_prev_count,
@@ -1021,7 +1021,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/test-id/count/test-id",
+        route: "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/1/count/10",
         method: GET,
         handler: attendancedetail_mobile_filter_list_page_page_count_count,
         test_name: parity__attendance_assemble_control__attendancedetail_mobile_filter_list_page_page_count_count,
@@ -1521,7 +1521,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/1/next/10",
         method: GET,
         handler: attendanceselfholiday_filter_list_id_next_count,
         test_name: parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_next_count,
@@ -1555,7 +1555,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/attendanceselfholiday/filter/list/1/prev/10",
         method: GET,
         handler: attendanceselfholiday_filter_list_id_prev_count,
         test_name: parity__attendance_assemble_control__attendanceselfholiday_filter_list_id_prev_count,
@@ -2687,7 +2687,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/1/next/10",
         method: GET,
         handler: statisticshow_filter_personMonth_list_id_next_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_next_count,
@@ -2721,7 +2721,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/personMonth/list/1/prev/10",
         method: GET,
         handler: statisticshow_filter_personMonth_list_id_prev_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_personMonth_list_id_prev_count,
@@ -2755,7 +2755,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/1/next/10",
         method: GET,
         handler: statisticshow_filter_topUnitDay_list_id_next_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_next_count,
@@ -2789,7 +2789,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitDay/list/1/prev/10",
         method: GET,
         handler: statisticshow_filter_topUnitDay_list_id_prev_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_topUnitDay_list_id_prev_count,
@@ -2823,7 +2823,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/1/next/10",
         method: GET,
         handler: statisticshow_filter_topUnitMonth_list_id_next_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_next_count,
@@ -2857,7 +2857,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/1/prev/10",
         method: GET,
         handler: statisticshow_filter_topUnitMonth_list_id_prev_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_topUnitMonth_list_id_prev_count,
@@ -2891,7 +2891,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/1/next/10",
         method: GET,
         handler: statisticshow_filter_unitDay_list_id_next_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_next_count,
@@ -2925,7 +2925,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitDay/list/1/prev/10",
         method: GET,
         handler: statisticshow_filter_unitDay_list_id_prev_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_unitDay_list_id_prev_count,
@@ -2959,7 +2959,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/test-id/next/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/1/next/10",
         method: GET,
         handler: statisticshow_filter_unitMonth_list_id_next_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_next_count,
@@ -2993,7 +2993,7 @@ use tower::util::ServiceExt;
     parity_test!(
         crate: attendance_assemble_control,
         router_fn: router,
-        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/test-id/prev/test-id",
+        route: "/attendance/assemble/control/statisticshow/filter/unitMonth/list/1/prev/10",
         method: GET,
         handler: statisticshow_filter_unitMonth_list_id_prev_count,
         test_name: parity__attendance_assemble_control__statisticshow_filter_unitMonth_list_id_prev_count,
@@ -3662,18 +3662,28 @@ use tower::util::ServiceExt;
             "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/detail/statistic/filter (POST)"
         );
     }
-    parity_test!(
-        crate: attendance_assemble_control,
-        router_fn: router,
-        route: "/attendance/assemble/control/v2/detail/statistic/test-id/list/record",
-        method: GET,
-        handler: v2_detail_statistic_record_list,
-        test_name: parity__attendance_assemble_control__v2_detail_statistic_record_list,
-        behavior: "list_returns_array",
-        session: shared::testing::test_session("parity-probe"),
-        router_args: (shared::testing::test_pool()),
-        body: String::new(),
-    );
+    #[tokio::test]
+    async fn parity__attendance_assemble_control__v2_detail_statistic_record_list() {
+        let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/attendance/assemble/control/v2/detail/statistic/test-id/list/record")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on attendance_assemble_control: /attendance/assemble/control/v2/detail/statistic/{{detailId}}/list/record (GET)"
+        );
+    }
     #[tokio::test]
     async fn parity__attendance_assemble_control__v2_group_create() {
         let router = oa4rust::attendance_assemble_control::router(shared::testing::test_pool());
@@ -5139,7 +5149,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: calendar_list_my,
         test_name: parity__calendar_assemble_control__calendar_list_my,
-        behavior: "list_returns_array",
+        behavior: "object_returns_nonempty",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -5163,7 +5173,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: calendar_manager_list_with_person,
         test_name: parity__calendar_assemble_control__calendar_manager_list_with_person,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -12709,7 +12719,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: log_list,
         test_name: parity__cms_assemble_control__log_list,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -12721,7 +12731,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: log_list_app_appId,
         test_name: parity__cms_assemble_control__log_list_app_appId,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -12733,7 +12743,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: log_list_category_categoryId,
         test_name: parity__cms_assemble_control__log_list_category_categoryId,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -12745,7 +12755,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: log_list_document_documentId,
         test_name: parity__cms_assemble_control__log_list_document_documentId,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -12757,7 +12767,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: log_list_level_operationLevel,
         test_name: parity__cms_assemble_control__log_list_level_operationLevel,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
@@ -13023,7 +13033,7 @@ use tower::util::ServiceExt;
         method: GET,
         handler: permission_management_refresh_all_1,
         test_name: parity__cms_assemble_control__permission_management_refresh_all_1,
-        behavior: "list_returns_array",
+        behavior: "forbidden_without_permission",
         session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),

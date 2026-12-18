@@ -49,8 +49,12 @@ from generate_handler_tests import _fallback_path_from_expr
 BASE = Path(__file__).resolve().parent.parent.parent.parent
 REPORT_PATH = BASE / "docs" / "audits" / "interface-alignment-report.json"
 # 仓库去历史化后 docs/audits/interface-alignment-report.json 已被移走（当前工作树
-# 不存在）；优先用仓库内历史路径，回退到根目录 .tmp-interface-alignment-report.json
-# （仅本地验证用，不入仓）。
+# 不存在）；回退到归档快照 docs/work/cross/audits/2026-08-12-001-interface-alignment-report.json
+# （t273 把根目录 .tmp-interface-alignment-report.json 转正归档到此，根目录 .tmp-*
+# 不再入库）。两处都不存在时 FATAL，不静默用空报告生成。
+ARCHIVE_REPORT_PATH = (
+    BASE / "docs" / "work" / "cross" / "audits" / "2026-08-12-001-interface-alignment-report.json"
+)
 CRATES_DIR = BASE / "oa4rust" / "backend" / "crates"
 OUTPUT_PATH = CRATES_DIR / "parity" / "src" / "generated_tests.rs"
 SPEC_PATH = Path(__file__).resolve().parent.parent / "crates" / "parity" / "src" / "behavior_specs.rs"
@@ -102,14 +106,20 @@ def load_behavior_spec() -> dict:
 def load_report() -> dict:
     report_path = REPORT_PATH
     if not report_path.exists():
-        fallback = BASE / ".tmp-interface-alignment-report.json"
-        if fallback.exists():
-            report_path = fallback
+        if ARCHIVE_REPORT_PATH.exists():
+            report_path = ARCHIVE_REPORT_PATH
     if not report_path.exists():
-        print(f"FATAL: parity report not found at {REPORT_PATH}", file=sys.stderr)
+        print(
+            f"FATAL: parity report not found at {REPORT_PATH} nor {ARCHIVE_REPORT_PATH}",
+            file=sys.stderr,
+        )
         sys.exit(1)
     with open(report_path, encoding="utf-8") as f:
-        return json.load(f)
+        report = json.load(f)
+    # 归档件首行带 _note 说明来源；它是元数据，不是接口映射，读后剔除，
+    # 避免下游把 "_note" 当成一个接口路径去解析。
+    report.pop("_note", None)
+    return report
 
 
 def find_rs_files(crate_dir: Path) -> List[Path]:

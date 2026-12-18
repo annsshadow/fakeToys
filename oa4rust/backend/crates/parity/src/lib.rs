@@ -125,6 +125,13 @@ macro_rules! parity_test {
                         .expect("read response body");
                     $crate::assert_object_returns_nonempty(status, &body);
                 }
+                "forbidden_without_permission" => {
+                    $crate::assert_forbidden_without_permission(
+                        response.status(),
+                        concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route,
+                            " (", stringify!($method), ") handler=", stringify!($handler)),
+                    );
+                }
                 "route_exists" => {}
                 _ => {}
             }
@@ -290,7 +297,8 @@ pub fn assert_login_returns_token(status: axum::http::StatusCode, body: &[u8]) {
 }
 
 /// `list_returns_array` 行为断言（C1 加严）：状态码 200 且 `data` 是
-/// 「裸数组」或「`{ total, list: [...] }`」；任意其它 object 一律 panic。
+/// 「裸数组」「`{ total, list: [...] }`」或仓库既有的「`{ count, data: [...] }`」
+/// 信封；任意其它 object 一律 panic。
 ///
 /// 旧实现 `array 或 object 都放行`，改坏 handler 返回体也不会变红；
 /// 现在任意非列表 object 都会被拒，断言具备可失败性。
@@ -308,10 +316,15 @@ pub fn assert_list_returns_array(status: axum::http::StatusCode, body: &[u8]) {
     let is_list = data.is_array()
         || (data.is_object()
             && data.get("total").is_some()
-            && data.get("list").is_some_and(|v| v.is_array()));
+            && data.get("list").is_some_and(|v| v.is_array()))
+        // 仓库既有列表信封 {count, data:[...]}（分页列表大面积使用）：
+        // 只多认这一种 data 为数组的对象，其它 object 仍然拒绝。
+        || (data.is_object()
+            && data.get("count").is_some()
+            && data.get("data").is_some_and(|v| v.is_array()));
     assert!(
         is_list,
-        "list data must be an array or {{ total, list: [...] }}, got: {}",
+        "list data must be an array or {{ total, list: [...] }} / {{ count, data: [...] }}, got: {}",
         data
     );
 }
@@ -338,6 +351,23 @@ pub fn assert_object_returns_nonempty(status: axum::http::StatusCode, body: &[u8
         data.as_object().is_some_and(|m| !m.is_empty()),
         "object data must be a non-empty JSON object, got: {}",
         data
+    );
+}
+
+/// `forbidden_without_permission` 行为断言：状态码必须**恰好是 403**。
+///
+/// 用于「已认证但无权限」的管理面读端点（探针会话是非 admin）：
+/// - 200 表示权限门被删（越权读），必须变红；
+/// - 500 表示门插在读库之后或 handler 出错，同样不是「拒绝」；
+/// - 404 表示路由丢失。
+///
+/// 只断言 `!= 404` 无法区分这些情况（t274 F1），故这里做严格相等。
+pub fn assert_forbidden_without_permission(status: axum::http::StatusCode, context: &str) {
+    assert_eq!(
+        status,
+        axum::http::StatusCode::FORBIDDEN,
+        "parity: expected 403 Forbidden without permission on {}",
+        context
     );
 }
 
@@ -513,6 +543,36 @@ mod behavior_assertion_tests {
         );
     }
 
+    // 变异 L4：{count, data} 信封但 data 非数组 → 必须变红（新分支不放水）。
+    #[test]
+    #[should_panic(expected = "list data must be an array")]
+    fn mutation_list_count_envelope_bad_data_turns_red() {
+        assert_list_returns_array(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"count":3,"data":"not-an-array"}}"#,
+        );
+    }
+
+    // 变异 F1：权限门被删（非 admin 拿到 200）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "parity: expected 403 Forbidden without permission")]
+    fn mutation_forbidden_wrong_status_turns_red() {
+        assert_forbidden_without_permission(
+            axum::http::StatusCode::OK,
+            "crate::router → /x (GET) handler=h",
+        );
+    }
+
+    // 变异 F2：门插在读库之后（500）→ 同样必须变红，不得把 500 当「拒绝」。
+    #[test]
+    #[should_panic(expected = "parity: expected 403 Forbidden without permission")]
+    fn mutation_forbidden_server_error_turns_red() {
+        assert_forbidden_without_permission(
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            "crate::router → /x (GET) handler=h",
+        );
+    }
+
     // 变异 O1：聚合对象 handler 返回空对象（字段被删光）→ 必须变红。
     #[test]
     #[should_panic(expected = "object data must be a non-empty JSON object")]
@@ -545,6 +605,14 @@ mod behavior_assertion_tests {
         assert_list_returns_array(
             axum::http::StatusCode::OK,
             br#"{"data":{"total":2,"list":[1,2]}}"#,
+        );
+        assert_list_returns_array(
+            axum::http::StatusCode::OK,
+            br#"{"data":{"count":0,"data":[]}}"#,
+        );
+        assert_forbidden_without_permission(
+            axum::http::StatusCode::FORBIDDEN,
+            "crate::router → /x (GET) handler=h",
         );
         assert_login_returns_token(axum::http::StatusCode::OK, br#"{"data":{"token":"ok"}}"#);
         assert_object_returns_nonempty(
