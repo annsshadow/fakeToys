@@ -39,6 +39,15 @@ ON CONFLICT (id) DO NOTHING;
 - 剩下最可能是 Origin/CSRF 那道门（CORS 白名单来自 `APP_PUBLIC_ORIGIN`，`security.rs:30-66`）；`e2e/LIVE_E2E_ENVIRONMENT.md:113` 记录过同一现象（403 `ExceptionAccessDenied`，当时靠代理层规范化 Origin 解决）。
 - **未定案**：没有再起一轮实例抓响应体确认是哪道中间件返回的 403。
 
+### 2.1 本轮追加的代码证据（attempt 3）
+
+- `shared_db/src/error.rs:200`：`AppError::Forbidden => (StatusCode::FORBIDDEN, "ExceptionAccessDenied")`。
+  也就是说观测到的 `403 ExceptionAccessDenied` 是**任何** `AppError::Forbidden` 的通用映射，
+  它本身**不能**区分是 RBAC（`rbac.rs` 的 `PermissionLevel::Forbidden`）还是别的中间件。
+  要定案必须抓响应体/日志的调用点，或逐道中间件注入。
+- 仍待定：`is_admin`（`rbac.rs:76-96`）对播种的 `e2e-role`（name=admin、未删、未停用）本应返回 true，
+  所以「RBAC 拒绝」与现有代码推理矛盾；这个矛盾没有在实例上验证，不作结论。
+
 ## 3. 未完成
 
 - **待审批任务 / 待审文档种子**：未做。需要先读任务与文档两张业务表的真实 schema 与「待办 / 待审」状态的判定条件，本轮没有完成。

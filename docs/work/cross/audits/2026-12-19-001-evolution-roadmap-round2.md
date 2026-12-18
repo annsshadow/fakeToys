@@ -364,7 +364,7 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P1-4 前端可访问性门禁（axe-core） | 已落地 | `2de61b0d1` |
 | P1-5 e2e-live 实跑验证与种子补齐 | 在途 | 前置 `14578cfd4`（`/oa4rust-api` 代理 + skip 文案）、`fd83c8d18`（`docs/work/oa4rust/notes/2026-12-19-002-e2e-live-skip-inventory.md`）；t345 补最小业务种子在跑 |
 | P1-6 OpenAPI operation 级 conformance | 已落地 | `5c5643f66`；`docs/work/oa4rust/audits/2026-12-18-001-openapi-operation-conformance.md` |
-| P2-1 OpenSSF Scorecard 定时轨 | 未开始 | — |
+| P2-1 OpenSSF Scorecard 定时轨 | 已落地 | `3cf8c7d96`（t315：`.github/workflows/scorecard.yml`，weekly + dispatch，无 PR 触发） |
 | P2-2 SLSA provenance（镜像/发布物） | 未开始 | — |
 | P2-3 嵌套泛型内层类型 | 已落地 | `2e8aa95e9` |
 | P2-4 指标基数门禁 | 已落地 | `06d3140cd`（roadmap 标注 ✅） |
