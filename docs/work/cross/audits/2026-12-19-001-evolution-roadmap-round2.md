@@ -406,3 +406,16 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
   - mobile 对 SDK 的真实依赖仅 3 处 import，全部来自 `@oa4rust/sdk/core`：`mobile/src/store/session.ts:10`（`import type { OAUser }`）、`mobile/src/services/http.ts:13`（`extractErrorMessage` + `type ApiResponse`）、`mobile/src/services/index.ts:14`（`type ApiResponse, OAUser`）。运行时代码只用到 `extractErrorMessage` 一个函数，其余是编译期擦除的类型。
   - `sdk/package.json:12-19` 的 `./core` 子路径映射到 `dist/core.js`，`.` 与 `./vue` 才牵框架；mobile `package.json:30` 钉 `vue 3.4.21` + `pinia ^2.3.1`，sdk/desktop 用 vue 3.5 / pinia 4.1——双版本矩阵是拆分的真实动机。
   - 结论：拆分的「运行时依赖面」比旧审计估计的小得多，但跨 workspace 包边界与构建链解耦仍属结构性工作；按用户选择直接启动，不做前置只读核实。
+
+### §7.5 追加（2026-12-19 00:35 本机时钟）— 下一波方向拍板
+
+- **口径修正（t406/t407 实证）**：oa4rust 候选 1「审批动作面」此前被判为「后端就绪、只缺前端闭环」。逐行读实现后推翻：surface 的 `retract/rollback/terminate/assignment` 是未鉴权只读重复端点（`crates/processplatform_assemble_surface/src/work.rs:1096/1156/1216/1400`，只 SELECT 即返回成功），真实实现在 `processplatform_service_processing`（`lib.rs:881 terminate / :925 retract / :968 goback_core`）。所以它是**后端实现项**，前端缺入口只是后果。
+- **本轮已收**：`bd4abe799` 审批动作显式状态机判据（`work_actions.rs`，终态拒绝重复 retract/terminate，接入两 handler + 接线守卫）；`df94454cc` DTO 第 10 批（班次行族 ShiftRow，unused_columns 113→109）。
+- **在途（本轮派单）**：
+  - t411 oa4rust-oc：分享卡两哨兵（`domain.ErrInvalidShareCode` / `ErrShareSignKeyMissing`）登记 + HTTP 归类（400/503，绝不落 500）——干净重跑抓到的真实回归。
+  - t413 oa4rust-dto-oc：surface 重复端点收口（优先委托真实实现；不可行则归属门 + 明确未实现错误，绝不假成功；删除选项只评估不执行）。
+  - t414 oa4rust-oc3：`goback_core` 补归属门 + urge 三处（权限/幂等/事务）核对。
+  - t415（共享池）：桌面端「终止」动作接线（apis 封装 + StartedWorkView 按钮 + 确认/loading/错误回显 + 注入反证）。
+  - t404 aug-oc2：augmentor 任务状态机与数据血缘审计 + S 级修复；t409 aug-oc：augmentor 服务端下一项可证伪缺陷（含无上限清单）；t410 srv-oc2：laiyipao 服务端下一项（先证后改）。
+- **下一批优先序**：① oa4rust 审批动作面全部真实化（terminate 前端 → rollback/转办 → automation 规则管理 UI，候选 2 的后端切片 t388 已有：规则表 + 恰好一次 + 超时提醒）；② laiyipao 留存/赛季已闭环，转「玩家每日循环」的可验证缺口；③ augmentor 继续「可证伪缺陷 → 修复」循环，导出上限族收口后回状态机/血缘。
+- **未决**：surface 重复路由最终删留（待 t413 的成本评估）；D5 波次轮换地形、override 后台交互、上游无修复版依赖（旧 tree 的 remaining-decisions）。
