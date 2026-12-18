@@ -167,13 +167,18 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 
 ### P1（本季度）
 
-#### P1-1 C3 字段吞噬 · Top-N 第一批（需拍板）
+#### P1-1 C3 字段吞噬 · Top-N 第一批（**前置已改：先修尺子**）
 1. **现状**：550 处 `Json<Value>` / 52 文件；触发条件已达到（`2026-12-15-001-later-feasibility.md:17`）。
-2. **目标**：按 Top-N 分批把高频端点的 `Json<Value>` 收敛为 typed DTO，并有字段清单收益。
-3. **验收**：`cd oa4rust/backend && python scripts/field_inventory_snapshot.py --check` → 期望 exit 0 且 unused_columns 下降；受影响 crate `cargo test --lib` exit 0。
-4. **工作量**：大（分批）。
-5. **依赖**：captain 拍板每批 N。
-6. **风险/不做**：一次性全量高风险（文档已写），不做则字段吞噬持续。
+2. **⚠️ 2026-12-19 复核结论（captain 亲查）**：**Top-N 排序当前不可信，P1-1 必须先修工具**（已派 t325）。
+   - 基线读数：`field-inventory: OK (handlers=557, selects=546, serialized_keys=81, unbacked_keys=103, unused_columns=280, unparsed=4)`。
+   - **缺陷 A（静默丢弃 188/647）**：`crates/processplatform_assemble_surface/src/routes.rs` 注册 647 个路由处理器，快照只收 459 个。丢弃点是 `scripts/field_inventory_snapshot.py` 的 `if not (inv.select_columns or inv.select_tables or inv.serialized_keys or inv.row_columns): continue` —— 不留 `unparsed`、不进 `handlers`。188 个里 179 个在本 crate 有 fn 定义、131 个可达 SQL 或序列化。
+   - **缺陷 B（from_row 跨函数不追踪）**：`u2_snap_list_offset`（18 列全记 unused）实际被 `snap_list_my_paging_page_size_size` 经 `u2_snap_page_json` → `SnapRow::from_row` 消费，而 `u2_snap_page_json` 本身就在被丢弃的 188 个里；`u2_att_get_with_check`（16 列）被 `attachment_u2_get_by_work` 等 9 个调用方经 `AttachmentRow::from_row` 消费。对照样本 `snap_u2_get`（`crates/processplatform_assemble_surface/src/snap.rs:8-24`）直接 `SELECT {U2_SNAP_COLS}` + `from_row`，追踪正确、unused=0。
+   - **为什么必须先修**：280 个 unused 里已定位 34 列属误报（18+16），而 Top-N 榜首 11 个「浪费最多」的函数**全是 helper**（`u2_snap_manage_paging` 20、`u2_snap_manage_cursor` 20、`u2_att_list_work_with_files` 20、`u2_snap_page_all` 19、`snap_u2_download` 19 …）。按现排名派活 = 给 helper 减列 = 直接丢字段。
+3. **目标**：先修 `field_inventory_snapshot.py`（t325），再按修好后的 Top-N 分批把高频端点的 `Json<Value>` 收敛为 typed DTO。
+4. **验收**：`cd oa4rust/backend && python scripts/field_inventory_snapshot.py --check` → 期望 exit 0 且 `unused_columns` 下降；受影响 crate `cargo test --lib` exit 0。**修工具阶段另需注入自证**（人为破坏一处追踪后工具必须变红）。
+5. **工作量**：大（分批）。
+6. **依赖**：t325（工具修复）必须先完成；之后 captain 拍板每批 N。
+7. **风险/不做**：一次性全量高风险（文档已写），不做则字段吞噬持续；**在工具修好前派活风险更高——会把误报当浪费改坏功能**。
 
 #### P1-2 C10 mobile/SDK 运行时拆分（需拍板）
 1. **现状**：结论已定「不升 Vue、拆 core」（`later-feasibility.md:81` 引用 `pnpm-workspace.yaml:53-70`）。
@@ -241,21 +246,31 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 5. **依赖**：无。
 6. **风险/不做**：内层类型错配（如 `Option<Vec<String>>` 读 BYTEA）不可见。
 
-#### P2-4 指标基数门禁（laiyipao）
+#### P2-4 指标基数门禁（laiyipao）——✅ 已落地
 1. **现状**：`/metrics` 为 Prometheus 文本（`laiyipao/server/internal/config/config.go:422`、`internal/httpapi/middleware.go:193`），无基数守卫；OTel 默认每 metric stream 上限 2000（§2.B）。
 2. **目标**：静态禁止无上界 label（user_id/session_id/trace_id 等），并在测试内抓一次 `/metrics` 断言序列数上限。
-3. **验收**：`cd laiyipao/server && go test ./internal/httpapi/ -run TestMetricsCardinalityGuard` → 期望 exit 0；注入一个 `prometheus.Labels{"user_id": ...}` 必须红。
-4. **工作量**：中。
-5. **依赖**：无。
+3. **落地（commit `06d3140cd`，`laiyipao/server/internal/httpapi/metrics_cardinality_test.go`，525 行）**：
+   - 静态臂用 go/ast 扫三种 label 构造形（格式化串、`prometheus.Labels` 字面量、`WithLabelValues` 实参），拒绝 `Params`/`Path`/`Header`/`Get` 选择器与 `uid`/`user_id`/`session_id`/`trace_id`/`request_id` 一族；白名单仅 `metrics.go` 的 `e.UserID`（snapshot 只留前 10 + `accessErrTopCap=256` ⇒ 序列上限 10）。
+   - 动态臂 `metricsSeriesLimit = 2000`（出处：OTel 每 metric stream 默认上限，t322 取证）。实测「序列数 62（上限 2000）」；注入 2001 条 user 序列后「序列数 2053（上限 2000）」击穿。
+   - 反空扫自证：断言扫到 label 构造数 > 0，实测「扫到 3 处 label 构造」。
+   - 注入反证原文：静态 `metrics.go:85 label "user_id" 来源 "strconv.Itoa(uid)"：无界身份字段 uid`；动态 `序列数 2063 超过上限 2000`。
+4. **验收**：`cd laiyipao/server && go test ./internal/httpapi/ -run 'Metrics' -count=1 -v` → 5 个用例全 PASS（ok 0.084s）；`go build ./...` exit 0。
+5. **工作量**：中（已完成）。
 6. **风险/不做**：一次热点请求可能把时序基数打爆，拖垮监控与进程内存。
 
-#### P2-5 迁移逃生通道判据 + lock_timeout
+#### P2-5 迁移逃生通道判据 + lock_timeout ——✅ 已落地
 1. **现状**：迁移单事务（`laiyipao/server/internal/store/store.go:264`），全部建索引迁移都用普通 `CREATE INDEX`；`00040_admin_idempotency_created_index.sql:23` 没写理由注释（§2.D）。
-2. **目标**：文档化「何时用 `-- +goose NO TRANSACTION` + `CREATE INDEX CONCURRENTLY`」，迁移统一 `SET lock_timeout`，并补齐 00040 注释。
-3. **验收**：`grep -rn "NO TRANSACTION\|lock_timeout" laiyipao/server/migrations/ | wc -l` → 期望 ≥ 2；`cd laiyipao/server && go test ./internal/store/...` → 期望 exit 0。
-4. **工作量**：小。
-5. **依赖**：无。
-6. **风险/不做**：大表建索引时长时间持锁阻塞写入，部署窗口变长；逃生通道没有判据时会临场发明。
+2. **落地（commit `55bc38bad`）**：
+   - `00040_admin_idempotency_created_index.sql` 在 `-- +goose Up` 前补「# 为什么不用 CONCURRENTLY」一节（+12 行，SQL 未动），指向判据文档。
+   - 新增 `docs/work/laiyipao/notes/2026-12-19-002-migration-concurrently-criteria.md`。
+   - **判据（可判定）**：表 ≥ **1,000,000 行** 且处写主路径才退出事务。依据：btree 线性构建每行 1–3µs ⇒ 100 万行 1–3s，已逼近 `DB_ACQUIRE_TIMEOUT` 默认 5s（`laiyipao/server/internal/config/config.go:570`）。
+   - **关键事实**：迁移池显式 `statement_timeout=0`、`lock_timeout=0`（`store.go:315-316`）⇒ 等锁**无上限**，逃生通道必须自己 `SET lock_timeout`。
+   - **诚实标注（文档 :54）**：00040 注释里的「5 万行」实测是**扫描**耗时（Seq Scan 3.66ms → Index Scan 0.29ms），不是建索引耗时，不能当门槛依据。
+   - **反例**：全仓加 `NO TRANSACTION` 会失去整篇迁移原子回滚、goose 版本表与实际状态可能不一致、CONCURRENTLY 失败留 INVALID 索引需人工 DROP 重试（goose #292 / #765 / #794、PG 文档）。
+   - 本轮普查**没有**发现任何表接近门槛，因此未给任何迁移加 `NO TRANSACTION`。
+3. **验收**：`cd laiyipao/server && go build ./...` 0；`go test ./internal/store/... -count=1` 0（ok 122.638s）；`node scripts/check-docs-integrity.mjs` 0（63 份 solutions、失效 0）。
+4. **工作量**：小（已完成）。
+5. **风险/不做**：大表建索引时长时间持锁阻塞写入，部署窗口变长；逃生通道没有判据时会临场发明。
 
 ---
 
