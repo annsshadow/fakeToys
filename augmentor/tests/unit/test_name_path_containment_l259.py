@@ -129,9 +129,12 @@ MEASURED_CALL_SITES = {
 #: `_get_cache_path` **之前**：`_load_metadata` 把 `exists()` 后 `open()` 换成直接开文件 +
 #: `except FileNotFoundError`，docstring 两行；拼接与处置理由一格未动，本行读数由守卫自己
 #: 现量得到（红读数逐字是 `At index 1 diff: 'augmentor/cache.py:268' != 'augmentor/cache.py:262'`）。
+#: **T290 重量**：截断拼接那一行由 268 平移到 273（DiskCache 的命中/未命中计数器落在
+#: __init__ 与 _get_cache_path 之前，净 +5 行；md5 拼接与处置理由一格未动，判据未松，
+#: 只是落点续钉）。
 MEASURED_RESIDUAL_JOINS = {
     "augmentor/backup.py:129": "L231 给备份名落下的手判（`.parents` 那一档），与权威同口径 —— **L329 重量**：本轮给 `BackupInfo` 加了 `name` 那一格（docstring + 字段 + 序列化共 12 行，落在本文件上部）⇒ 本行随之内移 117 → **129**（拼接与处置理由一格未动 ⇒ 判据未松，只是落点续钉）",
-    "augmentor/cache.py:268": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性",
+    "augmentor/cache.py:273": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性",
     "augmentor/validation.py:1053": "权威自己那一行 `root / candidate`（判完才拼）—— **L326 重量**：那一档改成按 **Windows 形状**取 drive（`PureWindowsPath`）⇒ 本行随注释块一起平移 1037 → **1053**（同一句 `root / candidate`，内容一格未动 ⇒ 判据未松，只是落点续钉）",
     "augmentor/visualizer.py:93": "返回的那句拼接：上一行刚刚用权威判过同一个 `output_file`",
 }
@@ -664,4 +667,3 @@ class TestTheRulerHasTeeth:
         monkeypatch.setattr(pipeline_mod, "require_within_dir", self._raw)
         pl.export_dataset(str(items), str(out), ["../../evilfmt"])
         assert seen and ".." in Path(seen[0]).parts, seen
-

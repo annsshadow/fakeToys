@@ -76,6 +76,10 @@ class PreviewGenerator:
         require_count("preview_size", preview_size)
 
         self.preview_size = preview_size
+        # T290：缓存封顶（PREVIEW_CACHE_MAX）之后仍没有出口能回答「有没有命中」。
+        # 计数器是标量，不随请求累积对象；出口 `cache_stats` 只读它们与 len。
+        self._preview_hits = 0
+        self._preview_misses = 0
 
     def _truncate(self, value: Any) -> Any:
         """截断过长的文本字段
@@ -209,6 +213,7 @@ class PreviewGenerator:
         )
         if cached_preview is not None:
             self._preview_cache.move_to_end(preview_key)
+            self._preview_hits += 1
             logger.debug(f"预览缓存命中（优化）: 格式 {fmt}")
             cached = cached_preview
             # L202：命中时返回**副本**。改前把缓存对象就地改完按引用返回，同实例的
@@ -224,6 +229,7 @@ class PreviewGenerator:
                 },
             )
         
+        self._preview_misses += 1
         converted = [self._truncate_record(record) for record in converted]
         
         result = ExportPreview(
@@ -248,3 +254,21 @@ class PreviewGenerator:
             self._preview_cache.popitem(last=False)
         
         return result
+
+    @property
+    def cache_stats(self) -> Dict[str, Any]:
+        """预览缓存的命中读数（不建缓存、不做 IO）
+
+        返回的键与 `MemoryCache` / `DiskCache` 的 stats 同口径
+        （`hits` / `misses` / `hit_rate`），另加这一处特有的 `entries` /
+        `max_entries`。只是读标量与 `len`，所以没有副作用、也不会长出缓存。
+        """
+        cache = getattr(self, '_preview_cache', {})
+        total = self._preview_hits + self._preview_misses
+        return {
+            "entries": len(cache),
+            "max_entries": PREVIEW_CACHE_MAX,
+            "hits": self._preview_hits,
+            "misses": self._preview_misses,
+            "hit_rate": self._preview_hits / total if total else 0,
+        }

@@ -232,6 +232,11 @@ class DiskCache:
         self._default_ttl = default_ttl
         self._max_bytes = max_bytes
         self._metadata_file = self._cache_dir / "_metadata.json"
+        # T290：命中/未命中读数。此前 `stats` 只有容量与条数，没有任何出口能回答
+        # 「响应缓存到底有没有在起作用」。计数器是标量，不随请求累积对象；由下面的
+        # 实例锁保护（所有公开入口都串在它上面），出口 `stats` 只读它们。
+        self._hits = 0
+        self._misses = 0
         # 实例级可重入锁：`set` 会经 `_enforce_size_limit` 淘汰并 `del` 同一本
         # 元数据账，两个工作线程同时挤掉同一个旧键时，后到的那一次
         # `del` 当场 `KeyError`——它不是 `OSError`，穿透 `models/base.py` 的
@@ -280,6 +285,7 @@ class DiskCache:
         cache_path = self._get_cache_path(key)
         
         if not cache_path.exists():
+            self._misses += 1
             return None
         
         # 检查元数据
@@ -292,14 +298,18 @@ class DiskCache:
             if ttl is not None and time.time() - created_at > ttl:
                 # 过期，删除
                 self.delete(key)
+                self._misses += 1
                 return None
         
         try:
             with open(cache_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                value = json.load(f)
         except (json.JSONDecodeError, IOError):
             logger.debug("缓存读取失败，按未命中处理: %s", cache_path, exc_info=True)
+            self._misses += 1
             return None
+        self._hits += 1
+        return value
     
     @_synchronized
     def set(self, key: str, value: Any, ttl: Optional[float] = None):
@@ -417,6 +427,8 @@ class DiskCache:
                 file.unlink(missing_ok=True)
         self._metadata.clear()
         self._save_metadata()
+        self._hits = 0
+        self._misses = 0
     
     @property
     @_synchronized
@@ -440,7 +452,14 @@ class DiskCache:
             "entries": len(self._metadata),
             "total_size_bytes": total_size,
             "max_bytes": self._max_bytes,
-            "cache_dir": str(self._cache_dir)
+            "cache_dir": str(self._cache_dir),
+            # T290：命中读数与 MemoryCache 的 stats 同键名，调用方不必记两套口径。
+            "hits": self._hits,
+            "misses": self._misses,
+            "hit_rate": (
+                self._hits / (self._hits + self._misses)
+                if self._hits + self._misses else 0
+            ),
         }
 
 
