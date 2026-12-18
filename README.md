@@ -237,7 +237,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
 - 健壮性：**约 1.08 万单测全绿 / 2 skipped**（`coverage.xml` 行覆盖 **99.51%**、门禁汇总 **99.37%**），错误分类、自动重试、配置写入闭环
-- API：**81 个 REST 端点**全部声明 `response_model`
+- API：**82 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
 ```bash

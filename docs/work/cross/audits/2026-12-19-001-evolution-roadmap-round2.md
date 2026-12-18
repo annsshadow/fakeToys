@@ -359,7 +359,7 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P0-3 SLO / 多实例检查的 dispatch 入口 | 已落地 | `.github/workflows/warnings-gate.yml:235-281`（`ops-checks`，`workflow_dispatch`） |
 | P0-4 覆盖率地板与实测对齐 | 已落地 | `b59a9e881`（理由）、`107f06d97`（依据） |
 | P1-1 C3 字段吞噬 | 在途（分批） | 第一批 `89077e614`（t338）；第二批 `c3ba554f0`（t346：`preview_surface`/`data_work_id`/`form_v2` 回退分支）；第三批 `de641c0a4`（t350：`filter_attr_options` 元素 + `attachment_u2_id_available`，unbacked 101→97）；surface crate 已收敛完，下一批需换 crate 并为该 crate 建独立字段清单快照 |
-| P1-2 C10 mobile/SDK 运行时拆分 | 未开始 | 仍需拍板（大） |
+| P1-2 C10 mobile/SDK 运行时拆分 | 已拍板 B = 启动拆分 | 2026-12-18 18:50 用户拍板 B（季度级投入立即开工）；底线固定：不升 mobile Vue。详见 §7.4 |
 | P1-3 SBOM base/head 差异门禁 | 已落地 | `cd1c10f79`（t341：base 侧用 head 生成器重放）、`8d635d8dc`（t343：name 级判据 + `scripts/sbom-accepted-additions.json` 5 条已复核精确清单）；PR 跑 `50253269679` success |
 | P1-4 前端可访问性门禁（axe-core） | 已落地 | `2de61b0d1` |
 | P1-5 e2e-live 实跑验证与种子补齐 | 已落地（首次全绿） | 前置 `14578cfd4`、`fd83c8d18`；`24d874c80`（t347 定案 403=CSRF Origin 不匹配，`APP_PUBLIC_ORIGIN`；t348 待办/待审文档幂等种子）；`e94644797`（修 postgres 镜像 digest 拼写 f1f3→f1c3）。首跑 50258064958 = 44 passed / 2 failed / 17 skipped → 修两处过时断言：`250d09984`（t354 app-coverage：`NConfigProvider` 已在 283bc16d4 有意移除，改断言设计系统挂载）、`6d3c6cb80`（t355 密码不一致用例改 `#newPwd`/`#confirmPwd`）。**复跑 run 50260983637（head 250d09984）= 46 passed / 17 skipped / 0 failed，gate success** |
@@ -395,3 +395,14 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - t360 `85a1462b6`：laiyipao admin `/admin/retention` 留存 cohort 页（默认 14 业务日、D1/D7 未就绪态、空态、可重试错误；删 `KNOWN_UNSERVED` 豁免）；httpapi 全包带库 465s 绿。
 - 在途：t363 C3 第五批（`attendance_assemble_control` + 建该 crate 快照）、t364 augmentor 普查守卫重钉、t365 laiyipao 赛季框架设计 note、t366 augmentor 候选4 版本内容寻址、t367 oa4rust 后端只读缺陷审计 round3。
 - 成员：srv-oc 已移除（执行预算耗尽）；6 名成员全部在跑（oa4rust-oc、oa4rust-oc3、oa4rust-dto-oc、srv-oc2、aug-oc、aug-oc2）。
+
+### §7.4 追加（2026-12-18 18:50 本机时钟）— C10 拍板
+
+- 用户问「P1-2 C10 mobile/SDK 运行时拆分需要我怎么拍板？」，captain 取证后给三选项（A 只读核实 / B 直接启动 / C 关闭），用户明确选 **B：直接批准启动拆分**（季度级投入立即开工）。
+- 拍板边界（不可动）：**不升 mobile Vue**。依据 `oa4rust/pnpm-workspace.yaml:64-74`：Vue 3.5 把 slots 的 `_` 稳定标记改只读，uni-app `updateSlots` 阶段 `Object.assign` 覆盖抛 `TypeError: Cannot assign to read only property '_' of object`，致 H5 首屏白屏、登录后进不了工作台；2026-11-20 实测恢复 Vue 3.4.21 家族后端到端登录通过。
+- 验收（`docs/work/cross/audits/2026-12-19-001-evolution-roadmap-round2.md:186`）：`cd oa4rust && pnpm typecheck` exit 0；`pnpm --filter @oa4rust/mobile build:h5` exit 0。
+- 工程取证（captain 本轮实查，用于收缩旧「季度级」定性）：
+  - `oa4rust/frontend/packages/sdk/src/core.ts:4-28` 已是框架无关入口（只 re-export api/safeRedirect/types/websocket，不 import vue/pinia/vue-router/vue-i18n）。
+  - mobile 对 SDK 的真实依赖仅 3 处 import，全部来自 `@oa4rust/sdk/core`：`mobile/src/store/session.ts:10`（`import type { OAUser }`）、`mobile/src/services/http.ts:13`（`extractErrorMessage` + `type ApiResponse`）、`mobile/src/services/index.ts:14`（`type ApiResponse, OAUser`）。运行时代码只用到 `extractErrorMessage` 一个函数，其余是编译期擦除的类型。
+  - `sdk/package.json:12-19` 的 `./core` 子路径映射到 `dist/core.js`，`.` 与 `./vue` 才牵框架；mobile `package.json:30` 钉 `vue 3.4.21` + `pinia ^2.3.1`，sdk/desktop 用 vue 3.5 / pinia 4.1——双版本矩阵是拆分的真实动机。
+  - 结论：拆分的「运行时依赖面」比旧审计估计的小得多，但跨 workspace 包边界与构建链解耦仍属结构性工作；按用户选择直接启动，不做前置只读核实。
