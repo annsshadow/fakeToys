@@ -2392,38 +2392,6 @@ pub async fn touch_touchdelay(
 }
 
 #[allow(non_snake_case)]
-pub async fn touch_urge(
-    pool: Extension<Pool>,
-    axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let mut client = shared::db::acquire(&pool).await?;
-    let tx = client.transaction().await?;
-    tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE id = $2",
-        &[&"urged", &id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let id2 = Uuid::new_v4().to_string();
-    tx.execute(
-            "INSERT INTO x_record (id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-            &[&id2, &id, &"urge", &"task urged via touch", &"system"],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let row = tx
-        .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE id = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or(AppError::NotFound)?;
-    tx.commit().await?;
-    Ok(Json(ActionResult::success(row_to_json(&row))))
-}
-
-#[allow(non_snake_case)]
 pub async fn review_create_work(
     pool: Extension<Pool>,
     axum::extract::Json(req): Json<serde_json::Value>,
