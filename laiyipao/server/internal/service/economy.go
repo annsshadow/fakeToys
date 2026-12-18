@@ -1335,12 +1335,16 @@ func (s *Service) MyBattleHistory(ctx context.Context, userID int64, limit, offs
 
 // MyBattleHistoryPage 与 MyBattleHistory 同一查询，额外返回 HasMore。
 //
-// cursor（R131 审计 G3）：可选 keyset 游标 = 上一页末行的 id。battle_records
-// 只追加、id 由 BIGSERIAL 在插入时分配、created_at 由 DB now() 在**同一插入**
-// 填充，因此 id 与 created_at 同序（真实写路径不会回填历史时间）；单字段 id
-// 游标与 `ORDER BY created_at DESC, id DESC` 等价。传 cursor 时忽略 offset：
-// 翻页期间新插入的战报 id 更大、被游标排除，不会把旧行挤到下一页造成
-// 「同一行跨页重复」或漏行。offset 保留兼容（旧前端不改）。
+// cursor（R131 审计 G3）：可选 keyset 游标 = 上一页末行的 id。传 cursor 时
+// 忽略 offset：翻页期间新插入的战报 id 更大、被游标排除，不会把旧行挤到
+// 下一页造成「同一行跨页重复」或漏行。offset 保留兼容（旧前端不改）。
+//
+// ⚠️ C3（t304 第四轮审计）：**不能假设 id 与 created_at 同序**。created_at
+// 由 DB now() 填充，而 PostgreSQL 的 now() 是**事务开始**时间，不是语句时间；
+// 一个先开始、后插入的长事务会拿到更大的 id 却配更早的 created_at。
+// 本方法的游标是 id，所以排序键也必须用 id（ORDER BY id DESC）：
+// 排序与 WHERE 同源，边界处才不会出现「第一页已排除、第二页又被游标排除」的漏行。
+// 不用复合游标 (created_at, id)：那要求客户端多带一个字段，破坏既有契约。
 func (s *Service) MyBattleHistoryPage(ctx context.Context, userID int64, limit, offset int, result string, cursorArg ...int64) (MyBattleHistoryPage, error) {
 	limit = clampLimit(limit, 20, 50)
 	// 分页（2026-11-01 新一轮第 55 轮）：负 offset 夹到 0。
@@ -1370,7 +1374,7 @@ func (s *Service) MyBattleHistoryPage(ctx context.Context, userID int64, limit, 
 		`SELECT id, level_id, result, stars, score, kills, leaked, replay_hash, created_at
 		 FROM battle_records
 		 WHERE `+where+`
-		 ORDER BY created_at DESC, id DESC
+		 ORDER BY id DESC
 		 LIMIT $2 OFFSET $3`, args...)
 	if err != nil {
 		return MyBattleHistoryPage{}, fmt.Errorf("my battle history: %w", err)

@@ -36,9 +36,10 @@ func TestMyBattleHistorySucceeds(t *testing.T) {
 	ctx := context.Background()
 
 	id, _ := newGuestUser(t, ts, "bhist")
-	// 两条：一条赢（较新）、一条输（较旧）
-	winID := seedBattleFor(t, ts, id, 3, "win", 3, time.Now().Add(-1*time.Hour))
+	// 两条：先插较旧的输，再插较新的赢 —— 与真实写路径一致（id 随插入递增）。
+	// C3 之后排序键是 id，不再假设 created_at 与 id 同序。
 	loseID := seedBattleFor(t, ts, id, 2, "lose", 1, time.Now().Add(-2*time.Hour))
+	winID := seedBattleFor(t, ts, id, 3, "win", 3, time.Now().Add(-1*time.Hour))
 
 	items, err := ts.MyBattleHistory(ctx, id, 20, 0, "")
 	if err != nil {
@@ -184,13 +185,15 @@ func TestMyBattleHistoryPagination(t *testing.T) {
 	ctx := context.Background()
 
 	id, _ := newGuestUser(t, ts, "bhist_page")
-	// 造 5 条战报：i=0 是 now（最新），i=4 是最旧
+	// 造 5 条战报：i=0 最旧（id 最小），i=4 最新（id 最大）—— 与真实写路径一致。
+	// C3 之后排序键就是 id（游标同源），不再假设 created_at 与 id 同序；
+	// 旧版本这里按「i=0 最新」造数，恰好依赖了那个不成立的假设。
 	ids := make([]int64, 0, 5)
 	for i := 0; i < 5; i++ {
-		ids = append(ids, seedBattleFor(t, ts, id, i+1, "win", 3, time.Now().Add(-time.Duration(i)*time.Minute)))
+		ids = append(ids, seedBattleFor(t, ts, id, i+1, "win", 3, time.Now().Add(-time.Duration(5-i)*time.Minute)))
 	}
 
-	// 第一页 2 条：最新的两条（i=0 / i=1）
+	// 第一页 2 条：最新的两条（i=4 / i=3，id 倒序）
 	page1, err := ts.MyBattleHistory(ctx, id, 2, 0, "")
 	if err != nil {
 		t.Fatalf("第一页查询失败：%v", err)
@@ -198,8 +201,8 @@ func TestMyBattleHistoryPagination(t *testing.T) {
 	if len(page1) != 2 {
 		t.Fatalf("第一页应有 2 条，实际 %d", len(page1))
 	}
-	if page1[0].ID != ids[0] || page1[1].ID != ids[1] {
-		t.Errorf("第一页应按时间倒序取最新两条，实际 %d/%d", page1[0].ID, page1[1].ID)
+	if page1[0].ID != ids[4] || page1[1].ID != ids[3] {
+		t.Errorf("第一页应按 id 倒序取最新两条，实际 %d/%d", page1[0].ID, page1[1].ID)
 	}
 
 	// 第二页 2 条：offset=2
@@ -210,7 +213,7 @@ func TestMyBattleHistoryPagination(t *testing.T) {
 	if len(page2) != 2 {
 		t.Fatalf("第二页应有 2 条，实际 %d", len(page2))
 	}
-	if page2[0].ID != ids[2] || page2[1].ID != ids[3] {
+	if page2[0].ID != ids[2] || page2[1].ID != ids[1] {
 		t.Errorf("第二页应取第 3/4 新，实际 %d/%d", page2[0].ID, page2[1].ID)
 	}
 
@@ -219,7 +222,7 @@ func TestMyBattleHistoryPagination(t *testing.T) {
 	if err != nil {
 		t.Fatalf("第三页查询失败：%v", err)
 	}
-	if len(page3) != 1 || page3[0].ID != ids[4] {
+	if len(page3) != 1 || page3[0].ID != ids[0] {
 		t.Errorf("第三页应只剩最旧的 1 条，实际 %d", len(page3))
 	}
 
@@ -267,5 +270,55 @@ func TestMyBattleHistoryResultFilter(t *testing.T) {
 	}
 	if len(items) != 2 {
 		t.Errorf("result 空串应返回全部战报，实际 %d", len(items))
+	}
+}
+
+// TestMyBattleHistoryCursorBoundaryDoesNotSkip 守住 C3（t304 第四轮审计）：
+// keyset 游标用的是 id，而**修复前**的排序是 created_at DESC, id DESC ⇒ 两者不同源。
+// 现在排序键已改成 id DESC（与游标同源），本用例防的是它被改回时间序。
+//
+// 注释声称「id 与 created_at 同序」，但长事务里「事务先开始拿 id、后插入」
+// 会让更大的 id 配更早的 created_at（created_at 由插入时的 now() 填）。
+// 那时 `WHERE id < cursor` 会排除掉 created_at 更晚、id 更小的行，
+// 而它又已经不在第一页 ⇒ 两页都拿不到 = 漏行。
+func TestMyBattleHistoryCursorBoundaryDoesNotSkip(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	uid, _ := newGuestUser(t, ts, "bhist_boundary")
+
+	// 手工造出「id 更大、created_at 更早」的错序（长事务的真实形状）：
+	//   id=199 → T2（较晚）；id=200 → T1（较早）
+	newer := time.Now().Add(-time.Minute)
+	older := newer.Add(-time.Minute)
+	insert := func(id int64, at time.Time) {
+		t.Helper()
+		if _, err := ts.db.Pool.Exec(ctx,
+			`INSERT INTO battle_records
+			   (id, user_id, level_id, result, stars, score, kills, leaked, replay_hash, created_at)
+			 VALUES ($1,$2,1,'win',3,500,10,2,$3,$4)`,
+			id, uid, fmt.Sprintf("boundary_%d", id), at); err != nil {
+			t.Fatalf("插入战报 id=%d 失败：%v", id, err)
+		}
+	}
+	insert(200, older)
+	insert(199, newer)
+
+	first, err := ts.MyBattleHistoryPage(ctx, uid, 1, 0, "")
+	if err != nil {
+		t.Fatalf("第一页失败：%v", err)
+	}
+	if len(first.Items) != 1 {
+		t.Fatalf("第一页应有 1 条，实际 %+v", first.Items)
+	}
+	second, err := ts.MyBattleHistoryPage(ctx, uid, 1, 0, "", first.Items[0].ID)
+	if err != nil {
+		t.Fatalf("第二页失败：%v", err)
+	}
+	if len(second.Items) != 1 {
+		t.Fatalf("第二页漏行：游标 id=%d 之后应还有一条（id 与 created_at 错序），实际 %+v",
+			first.Items[0].ID, second.Items)
+	}
+	if second.Items[0].ID == first.Items[0].ID {
+		t.Fatalf("同一行跨页重复：%d", second.Items[0].ID)
 	}
 }

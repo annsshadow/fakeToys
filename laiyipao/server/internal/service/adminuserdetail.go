@@ -156,7 +156,6 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		}
 		return AdminUserDetailResp{}, fmt.Errorf("load user detail: %w", err)
 	}
-
 	// 1b) 验真计数：只聚合这一个用户的战报（与 AdminListUsers 第二阶段同形，
 	// 关联路径 replay_verifications → battle_records 的 owner 才是被验人）。
 	// 聚合在零行时返回 0/0，不需要 COALESCE。
@@ -175,6 +174,12 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 
 	// 2)~10) 并发段（9 段）。段序 = 曾经的串行执行顺序；errs[i] 非 nil 即该段失败，
 	// wg.Wait() 后按序优先返回——与串行版的「第一个错误」一致。
+	//
+	// 并发上限（t333 / t304 C2）：9 段同时开跑最坏会占 9 条池连接，而默认池只有
+	// DB_MAX_CONNS=10 条；两个后台详情并发就把池占满，在 DB_ACQUIRE_TIMEOUT 后
+	// 返回 503，并把玩家请求挤到排队。这里用带缓冲 channel 当信号量，
+	// 上限见 adminUserDetailSegLimit（与池大小相关，不写死 9）。
+	sem := make(chan struct{}, adminUserDetailSegLimit(s.Cfg().DBMaxConns))
 	var (
 		wg            sync.WaitGroup
 		wallet        Wallet
@@ -193,6 +198,8 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
 			fn()
 		}()
 	}
@@ -441,6 +448,27 @@ func (s *Service) AdminUserDetail(ctx context.Context, userID int64) (AdminUserD
 	out.RecentFlows = recentFlows
 
 	return out, nil
+}
+
+// adminUserDetailSegLimit 是详情请求 9 段并发的连接上限。
+//
+// 背景（t304 第四轮审计 C2）：单请求最坏同时占 9 条连接，默认池只有
+// DB_MAX_CONNS=10；两个后台详情并发就把池占满，在 DB_ACQUIRE_TIMEOUT 后 503，
+// 同时把玩家请求挤到排队。
+//
+// 口径：最多用池的一半再减一（至少 1 条）：
+//   - 一半：留一半给玩家请求与其它后台页；
+//   - 再减一：详情前段还有一条快照事务连接，同一管理员可能同时开着别的标签页。
+//
+// DB_MAX_CONNS=10 → 4；=4 → 1。不写死段数，池调大时并发自动变大。
+func adminUserDetailSegLimit(dbMaxConns int32) int {
+	if dbMaxConns <= 0 {
+		return 1
+	}
+	if limit := int(dbMaxConns)/2 - 1; limit > 1 {
+		return limit
+	}
+	return 1
 }
 
 // AdminExportUserFlows 导出单个用户的全部钱包流水 CSV（UTF-8 BOM）。
