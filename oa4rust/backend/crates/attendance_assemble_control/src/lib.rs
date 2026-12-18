@@ -21,9 +21,9 @@ mod dto;
 pub mod routes;
 
 use dto::{
-    AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow, SelfHolidayRow,
-    SettingRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow, StatisticalCycleRow,
-    UnitDayRow, WorkdayConfigRow,
+    AppealRow, AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow,
+    SelfHolidayRow, SettingRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow,
+    StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -890,7 +890,7 @@ pub async fn attendanceappealInfo_filter_list_id_next_count(
     let d = dialect();
     let ks = date_keyset("x_attendance_appeal_info", CREATED_AT_COL);
     let sql = format!(
-        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
+        "SELECT id, person_id, appeal_status, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
         keyset_next_where(&ks),
         ks.order_by(false),
         d.cast_bigint_param(2),
@@ -902,28 +902,7 @@ pub async fn attendanceappealInfo_filter_list_id_next_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("appeal_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AppealRow::from_row(row)).expect("AppealRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -948,7 +927,7 @@ pub async fn attendanceappealInfo_filter_list_id_prev_count(
     let d = dialect();
     let ks = date_keyset("x_attendance_appeal_info", CREATED_AT_COL);
     let sql = format!(
-        "SELECT id, person_id, appeal_status, creator, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
+        "SELECT id, person_id, appeal_status, create_time FROM x_attendance_appeal_info WHERE {} AND ($3::text IS NULL OR person_id = $3::text) ORDER BY {} LIMIT {}",
         ks.predicate(false),
         ks.order_by(true),
         d.cast_bigint_param(2),
@@ -960,28 +939,7 @@ pub async fn attendanceappealInfo_filter_list_id_prev_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("appeal_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AppealRow::from_row(row)).expect("AppealRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;
@@ -1019,28 +977,7 @@ pub async fn attendanceappealInfo_manager_list_id_next_count(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("appeal_status")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(AppealRow::from_row(row)).expect("AppealRow 必须可序列化"))
         .collect();
 
     let count = data.len() as i64;

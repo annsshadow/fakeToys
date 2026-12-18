@@ -8,6 +8,7 @@
 //! 契约测试（测试名含 `dto_contract`）逐字段断言 serde 键 == SELECT 别名、
 //! from_row 列 == DTO 字段、NULL → ""。
 
+pub(crate) mod appeal_row;
 pub(crate) mod attendance_admin_row;
 pub(crate) mod attendance_detail_row;
 pub(crate) mod group_row;
@@ -21,6 +22,7 @@ pub(crate) mod statistical_cycle_row;
 pub(crate) mod unit_day_row;
 pub(crate) mod workday_config_row;
 
+pub(crate) use appeal_row::AppealRow;
 pub(crate) use attendance_admin_row::AttendanceAdminRow;
 pub(crate) use attendance_detail_row::AttendanceDetailRow;
 pub(crate) use group_row::GroupRow;
