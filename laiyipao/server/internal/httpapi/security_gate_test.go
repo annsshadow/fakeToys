@@ -1100,10 +1100,12 @@ func (g *gateCtx) caseBattlesList() gateOutcome {
 
 // caseBattlesPage2：翻页绕过。
 //
-// 造 25+25 条交替时间的战报，使第一页与第二页各含双方各 10 条。
+// 造 25+25 条交替插入的战报（own[i] 后紧跟 victim[i]，created_at 仍按时间交错）。
+// 历史按 id DESC 排序（与 keyset 游标同源，见 economy.go MyBattleHistoryPage）：
+// 自有行的 id 升序是 own[0]..own[24]，倒序后 offset=20 只剩 own[4]..own[0]（前 5 条）。
 // 只有「归属过滤作用在全部页」才能同时满足：
 //
-//	第二页能看到自己的第 11..25 条，且不含对方的任何一条。
+//	第二页能看到自己的这 5 条，且不含对方的任何一条。
 //
 // 归属过滤只作用于 offset=0 的写法会让第二页暴露对方行 → 本用例 LEAK。
 func (g *gateCtx) caseBattlesPage2() gateOutcome {
@@ -1134,13 +1136,13 @@ func (g *gateCtx) caseBattlesPage2() gateOutcome {
 	return g.tri("go|idor|battles-page2", func(side string) gateOutcome {
 		tok := g.tokP1
 		// 归属过滤正确时，query 先 WHERE user_id 再 OFFSET：
-		// 25 条自有行里 offset=20 只剩 5 条。若第二页丢了归属过滤，
+		// 25 条自有行按 id DESC 排，offset=20 只剩 own[4]..own[0] 这 5 条。若第二页丢了归属过滤，
 		// 50 条全表会被 offset=20 切出 20 条，其中夹着对方 10 条 → 红。
-		wantOwn := ownHashes[20:]
+		wantOwn := ownHashes[:5]
 		wantedVictim := victimSet
 		if side == "rev" {
 			tok = g.tokP2
-			wantOwn = victimHashes[20:]
+			wantOwn = victimHashes[:5]
 			wantedVictim = ownSet
 		}
 		if side == "adm" {
@@ -1186,7 +1188,8 @@ func (g *gateCtx) caseBattlesPage2() gateOutcome {
 //
 // battles-page2 只到 offset=20，而 P1/P2 各 25 行 —— offset=40 必然是空页，
 // 空页只能证伪（没出现对方行），不能证实「深页确实还翻得到自己」。
-// 这里单独备 P3/P4 各 55 行、按时间交错，于是 offset=40 恰剩 15 行自有行：
+// 这里单独备 P3/P4 各 55 行、交替插入（own[i] 后紧跟 victim[i]），按 id DESC 排时
+// offset=40 恰剩 15 行自有行（own[14]..own[0]）：
 //
 //	归属过滤作用于全部页 → 15 行全是自己、对方 0 行 → PASS；
 //	过滤只活在前几页 / 丢了 → 交错序列的 offset=40 起会夹进对方行 → LEAK。
@@ -1212,11 +1215,11 @@ func (g *gateCtx) caseBattlesDeepPage() gateOutcome {
 
 	return g.tri("go|idor|battles-deep-page", func(side string) gateOutcome {
 		tok := g.tokP3
-		wantOwn := ownHashes[40:]
+		wantOwn := ownHashes[:15]
 		forbid := victimSet
 		if side == "rev" {
 			tok = g.tokP4
-			wantOwn = victimHashes[40:]
+			wantOwn = victimHashes[:15]
 			forbid = ownSet
 		}
 		if side == "adm" {
