@@ -204,7 +204,11 @@ $liar = @{
 $r3 = Invoke-RestMethod "$base/api/v1/battle/settle" -Method Post -Headers $hdr `
   -ContentType 'application/json' -Body ($liar | ConvertTo-Json -Depth 5) -TimeoutSec 15
 Ok "客户端报 3 星 → 服务端判定 $($r3.stars) 星（已修正=$($r3.clamped)）"
-if ($r3.stars -ne 1) { Bad "星级未被正确重算" }
+# 判据是「谎报被修正」，不是具体星数：seed 随机 → shadow 重算的真实得分可能低于一星
+# 门槛而得 0 星（domain/battle.go computeStars 按分档累加；battle_service_test.go:120
+# 明确低分胜利 0 星合法）。钉死 1 星既过拟合又会 flaky。
+if (-not $r3.clamped) { Bad "客户端谎报 3 星未被服务端修正（clamped=$($r3.clamped)）" }
+if ($r3.stars -lt 0 -or $r3.stars -gt 3) { Bad "重算星级越界：$($r3.stars)" }
 
 Step "10b. 未解锁关卡必须被拒（关卡门禁）"
 try {
@@ -259,9 +263,15 @@ $lb = Invoke-RestMethod "$base/api/v1/leaderboard?type=power" -TimeoutSec 10
 Ok "战力榜 $($lb.items.Count) 人，榜首 = $($lb.items[0].nickname) ($($lb.items[0].score))"
 $def = Invoke-RestMethod "$base/api/v1/defenses" -Headers $hdr -TimeoutSec 10
 Ok "防线候选 $($def.candidates.Count) 条（挑战次数上限 $($def.attempt_limit)）"
-$save = Invoke-RestMethod "$base/api/v1/defenses/save" -Method Post -Headers $hdr `
-  -ContentType 'application/json' -Body '{"name":"验收防线","skills":[1,2,3,4],"equipment":[1,10],"works":["slow_belt","block_wall","tesla_grid"],"shield_hours":24}' -TimeoutSec 15
-Ok "防线已保存：id=$($save.defense.id) 战力=$($save.defense.power) 快照哈希=$($save.defense.snapshot_hash)"
+# 技能必须是新号**已拥有**的 1/4/7（service.go:919 赠送三元素包）。
+# 旧值 [1,2,3,4] 里 2/3 未解锁，服务端正确拒 400；且 $ErrorActionPreference='Stop'
+# 下这 400 会中断整轮，或（Continue 时）空 $save 仍打 OK —— 两种都是假象。
+try {
+  $save = Invoke-RestMethod "$base/api/v1/defenses/save" -Method Post -Headers $hdr `
+    -ContentType 'application/json' -Body '{"name":"验收防线","skills":[1,4,7],"equipment":[1,10],"works":["slow_belt","block_wall","tesla_grid"],"shield_hours":24}' -TimeoutSec 15
+  if ($null -eq $save.defense.id) { throw "防线保存返回空 id" }
+  Ok "防线已保存：id=$($save.defense.id) 战力=$($save.defense.power) 快照哈希=$($save.defense.snapshot_hash)"
+} catch { Bad "防线保存失败：$($_.ErrorDetails.Message)$($_.Exception.Message)" }
 $diag = Invoke-RestMethod "$base/api/v1/diagnose?level_id=5&failed_times=3" -Headers $hdr -TimeoutSec 10
 Ok "诊断[$($diag.stage)]：$($diag.title)"
 
