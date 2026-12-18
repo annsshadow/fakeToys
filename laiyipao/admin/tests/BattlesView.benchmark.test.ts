@@ -38,7 +38,7 @@ async function mountBattles(items: AdminBattleView[] = []) {
   fetchBattles.mockResolvedValue({ items, total: items.length })
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/battles', component: { template: '<div />' } },
-    { path: '/users', component: { template: '<div />' } },
+    { path: '/admin/users', component: { template: '<div />' } },
   ] })
   await router.push('/battles')
   await router.isReady()

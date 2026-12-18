@@ -5,6 +5,7 @@ import {
   Aim,
   Bell,
   Briefcase,
+  Calendar,
   Coin,
   DataLine,
   Grid,
@@ -109,6 +110,8 @@ const groups: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { path: '/admin/economy', title: '经济与商城', icon: Coin },
       { path: '/admin/content', title: '公告与兑换码', icon: Bell },
+      // 赛季是限时运营节奏的骨架（启停 + 窗口），跟在商业化运营组末尾。
+      { path: '/admin/seasons', title: '赛季管理', icon: Calendar },
     ],
   },
 ]

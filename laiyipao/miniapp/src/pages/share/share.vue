@@ -1,0 +1,71 @@
+<template>
+  <view class="page-root share-landing">
+    <text class="muted">{{ tip }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+/**
+ * 分享码落地页（接 t386 的 POST /share/resolve）。
+ *
+ * 为什么不放在 App.vue onLaunch：正常冷启动不带分享码，若在那里做解析
+ * 就会对每次启动都弹「无分享码」，明显错误。分享链接指向本页并带
+ * `?share_code=...`，只有真正从分享码进入才会走到解析分支。
+ *
+ * 合规：本页只做「解析已生成的分享码 → 跳到目标关卡」，
+ * 不接微信 SDK / 不读卡片参数 / 无诱导文案 / 无分享奖励。
+ */
+import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import * as api from '@/api/client'
+import { useGameStore } from '@/store/game'
+import { parseShareLanding } from './shareLanding'
+
+const store = useGameStore()
+const tip = ref('分享解析中…')
+
+function toast(title: string): void {
+  uni.showToast({ title, icon: 'none' })
+}
+
+onLoad(async (query?: Record<string, string>) => {
+  const parsed = parseShareLanding(query)
+  if (!parsed.ok) {
+    tip.value = parsed.message
+    toast(parsed.message)
+    return
+  }
+
+  // POST /share/resolve 挂 requireUser：解析者身份必须来自令牌。
+  // 落地页可能是一次全新打开，先确保登录态（已有令牌则复用，不新建游客号）。
+  if (!store.loggedIn) {
+    const ok = await store.login()
+    if (!ok) {
+      tip.value = '请先登录后再打开分享'
+      toast(tip.value)
+      return
+    }
+  }
+
+  try {
+    const card = await api.resolveShareCard(parsed.code)
+    // 只信服务端返回的 level_id，绝不从前端 payload 猜关卡 —— 防止跳错关。
+    tip.value = `已定位关卡：${card.title || card.level_id}`
+    uni.redirectTo({ url: `/pages/stage/stage?level=${card.level_id}` })
+  } catch (e) {
+    const status = (e as { status?: number })?.status
+    if (status === 400) {
+      // 无效 / 篡改码：service 统一 ErrBadInput，不泄漏内部信息。
+      tip.value = '无效分享码'
+    } else {
+      // 网络失败 / 服务端其它错误：可读提示，不静默、不跳错关。
+      tip.value = '网络异常，请稍后重试'
+    }
+    toast(tip.value)
+  }
+})
+</script>
+
+<style scoped>
+.share-landing { padding: 24rpx; }
+</style>

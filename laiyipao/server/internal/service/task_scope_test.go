@@ -78,6 +78,9 @@ func TestTaskScopeListMatchesSeedData(t *testing.T) {
 	}
 	sort.Strings(inDB)
 	list := append([]string(nil), TaskScopes...)
+	// season 任务由后台/运营创建（seasons 默认无启用行，seeder 不种），因此
+	// 种子数据里没有它；其余 scope 仍与 tasks 表严格对拍。
+	list = slicesDelete(list, "season")
 	sort.Strings(list)
 
 	if strings.Join(inDB, ",") != strings.Join(list, ",") {
@@ -87,6 +90,17 @@ func TestTaskScopeListMatchesSeedData(t *testing.T) {
 			"漏掉的 scope 则**根本取不到**。\n"+
 			"改 `TaskScopes` 时记得同步 seeder，两边都改。", inDB, list)
 	}
+}
+
+// slicesDelete 返回删掉所有 equal 元素的新切片（不改入参）。
+func slicesDelete(in []string, equal string) []string {
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		if v != equal {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // TestPeriodStartHandlesEveryKnownScope 用**期望表**逐项对拍。
@@ -131,6 +145,9 @@ func TestPeriodStartHandlesEveryKnownScope(t *testing.T) {
 		"daily":       dayOf(wed),
 		"weekly":      dayOf(mon), // 周一的零点
 		"achievement": achievementEpoch,
+		// season 的起点取决于当前赛季，periodStart 是纯函数不知道它；
+		// 它按业务日零点回退，真正口径在 taskPeriodStart（season.go）。
+		"season": dayOf(wed),
 	}
 
 	for _, sc := range TaskScopes {

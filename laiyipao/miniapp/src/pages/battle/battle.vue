@@ -460,12 +460,27 @@
       <!-- 再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
            重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
       <view v-if="!settleFailed" class="btn" style="margin-top: 20rpx" @click="retryLevel">再来一局</view>
+      <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
+           永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
+           组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
+      <ShareChallengeCard v-if="!settleFailed" :level-id="levelId" />
       <view
         v-if="canGoNextLevel"
         class="btn btn-primary next-level-btn"
         style="margin-top: 20rpx"
         @click="goNextLevel"
       >前往第 {{ nextLevelId }} 关 →</view>
+      <!-- t396：结算 → 终局与日常 → 邮件领取 的可达入口。mail 页有服务端
+           按自然日/周幂等发放的补给奖励，但客户端唯一能进 mail 的是
+           endgame 页，而它此前在业务代码 0 引用、玩家无从到达。这里在成功
+           结算面板补上入口，对齐 e2e critical-flow 的「结算→终局→邮件」流程；
+           不碰首页菜单（C15 契约守卫），只挂成功结算（失败局无奖励可领）。 -->
+      <view
+        v-if="!settleFailed"
+        class="btn"
+        style="margin-top: 20rpx"
+        @click="goEndgame()"
+      >终局与日常 →</view>
       <view class="btn btn-primary" style="margin-top: 20rpx" @click="backToStage">返回关卡</view>
     </view>
 
@@ -490,6 +505,7 @@ import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/
 import { BattleEngine, type ElementLayerHudRow } from '@/game/engine'
 import { equippedFromSnapshot } from '@/game/replay'
 import { buildNextWaveBrief } from './nextWaveBrief'
+import ShareChallengeCard from '@/pages/share/ShareChallengeCard.vue'
 import { buildWaveProgress } from './waveProgressHud'
 import { attributeLiveReactions, attributionText, buildLiveFeedAi } from './liveReactionFeed'
 import { buildReactionTimelineView } from './reactionTimelineView'
@@ -1659,6 +1675,18 @@ function skipCards() {
 
 function backToStage() {
   uni.navigateBack()
+}
+
+/**
+ * 进入「终局与日常」页（2026-12-19 t396）。
+ *
+ * mail 页有服务端按 Asia/Shanghai 自然日/周幂等发放的补给奖励，领取走
+ * ClaimMail 原子入账；但客户端唯一能进 mail 的是 endgame 页，而 endgame
+ * 此前在业务代码 0 引用、只能靠 e2e 直接 goto，玩家实际领不到奖励。
+ * 这里用 navigateTo 保留战斗页栈，「返回关卡」仍可回到选关流程。
+ */
+function goEndgame() {
+  uni.navigateTo({ url: '/pages/endgame/endgame' })
 }
 
 /**

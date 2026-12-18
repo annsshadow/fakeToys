@@ -202,7 +202,7 @@ const router = useRouter()
  * 跳到用户管理页并携带 user_id，UsersView 挂载时会自动打开详情抽屉。
  */
 function openUserDetail(userId: number) {
-  router.push({ path: '/users', query: { user_id: String(userId) } })
+  router.push({ path: '/admin/users', query: { user_id: String(userId) } })
 }
 
 /** 打开使用记录对话框并加载第一页（2026-10-31 新一轮第 17 轮）。 */

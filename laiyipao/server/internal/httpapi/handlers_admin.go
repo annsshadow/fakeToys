@@ -1043,6 +1043,59 @@ func (s *Server) adminEconomy(c fiber.Ctx) error {
 	return c.JSON(service.NormalizeNilSlices(data))
 }
 
+// adminSeasons 返回全部赛季（含未启用），供后台启停/改期。
+func (s *Server) adminSeasons(c fiber.Ctx) error {
+	items, err := s.Svc.AdminSeasons(c.RequestCtx())
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"items": service.NormalizeNilSlices(items)})
+}
+
+// adminUpdateSeason 启停/改期。body: {"enabled": bool, "starts_on": "YYYY-MM-DD", "ends_on": "YYYY-MM-DD"}
+//
+// 省略的字段不改；DATE 语义由 service 按业务时区解释。启用第二个赛季会被
+// 唯一部分索引拒绝，service 翻成 400（不静默停用另一个）。
+func (s *Server) adminUpdateSeason(c fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "season id 非法")
+	}
+	var patch struct {
+		Enabled  *bool   `json:"enabled"`
+		StartsOn *string `json:"starts_on"`
+		EndsOn   *string `json:"ends_on"`
+	}
+	if err := c.Bind().Body(&patch); err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
+	}
+	parseDay := func(raw *string) (*time.Time, error) {
+		if raw == nil || *raw == "" {
+			return nil, nil
+		}
+		d, err := time.ParseInLocation("2006-01-02", *raw, time.UTC)
+		if err != nil {
+			return nil, httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
+				"日期必须是 YYYY-MM-DD")
+		}
+		return &d, nil
+	}
+	startsOn, err := parseDay(patch.StartsOn)
+	if err != nil {
+		return err
+	}
+	endsOn, err := parseDay(patch.EndsOn)
+	if err != nil {
+		return err
+	}
+	item, err := s.Svc.AdminUpdateSeason(c.RequestCtx(), id, patch.Enabled, startsOn, endsOn,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"item": item})
+}
+
 // adminOrders 返回支付订单列表（2026-10-31 实质优化第 33 轮）。
 func (s *Server) adminOrders(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)

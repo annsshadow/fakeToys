@@ -63,7 +63,7 @@ async function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/content', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/content')
@@ -436,7 +436,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     }
   }
 
-  it('点击使用记录玩家昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击使用记录玩家昵称：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountContent()
     // ⚠️ mountContent 内部会重置 mock，必须先挂载再设置使用记录数据
     fetchAdminRedeemUsages.mockResolvedValue({ items: [usageFixture()], total: 1 })
@@ -453,7 +453,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })
@@ -595,7 +595,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     return wrapper
   }
 
-  it('用户操作（ban_user）的 target 可点击：跳转 /users 并携带 user_id', async () => {
+  it('用户操作（ban_user）的 target 可点击：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountWithLogs([
       { id: 1, username: 'admin', action: 'ban_user', target: '9', detail: { reason: '刷分' }, created_at: '2026-01-01T00:00:00Z' },
     ])
@@ -606,7 +606,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })

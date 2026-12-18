@@ -965,3 +965,50 @@ export interface ReconcileReport {
 export function fetchReconcile() {
   return api.get<ReconcileReport>('/admin/reconcile')
 }
+
+/**
+ * 赛季管理（t376）。
+ *
+ * ⚠️ 类型在这里手写，是一次**有记录的偏离**：
+ * 本文件顶部约定「响应类型全部来自 ./types.gen.ts」，但 `Season` 尚未注册进
+ * server 侧 `apitypes.AdminRegistry`，而本任务 in-scope 只含 `laiyipao/admin/`，
+ * 不含 `server/`。手改这份生成物会让 server 的
+ * `TestGeneratedTypesAreUpToDate` 逐字节比对变红。故沿用本文件已有的
+ * `ReconcileReport` 先例在此手写；待 server 注册 Season 后由 `cmd/tygen` 接管。
+ *
+ * 字段与 server `service.Season` 对齐：`starts_on`/`ends_on` 是 `time.Time`
+ * 序列化出的 RFC3339 串，页面按业务日截到 `YYYY-MM-DD` 显示。
+ */
+export interface SeasonView {
+  id: number
+  code: string
+  name: string
+  starts_on: string
+  ends_on: string
+  enabled: boolean
+}
+
+export interface AdminSeasonsResp {
+  items: SeasonView[]
+}
+
+export interface AdminSeasonUpdateResp {
+  item: SeasonView
+}
+
+/** `PUT /admin/seasons/:id` 的可写字段；省略/null/"" 表示不修改该字段。 */
+export interface SeasonPatch {
+  enabled?: boolean
+  starts_on?: string | null
+  ends_on?: string | null
+}
+
+/** 赛季列表（只读，readonly 账号也可调用）。 */
+export function fetchSeasons() {
+  return api.get<AdminSeasonsResp>('/admin/seasons')
+}
+
+/** 启停 / 改期；server 对 readonly 返回 403，对非法日期返回 400。 */
+export function updateSeason(id: number, patch: SeasonPatch) {
+  return api.put<AdminSeasonUpdateResp>(`/admin/seasons/${id}`, patch)
+}

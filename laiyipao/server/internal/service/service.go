@@ -182,6 +182,9 @@ type Service struct {
 	// tasks 是 seeder 纯静态配置（无后台修改入口），TTL 见 config.TasksCacheTTL；
 	// 玩家当日进度是 per-user 数据，不缓存。
 	tasksCache ttlCache[[]taskConfig]
+	// seasonCache 是启用赛季的缓存（t369）。赛季表极小、变更由后台触发，
+	// TTL 复用 TasksCacheTTL；后台改赛季时 flush。切片是只读共享值（无 map）。
+	seasonCache ttlCache[[]Season]
 	// economyCache 是后台经济流水页的缓存（2026-10-31 新一轮第 28 轮）。
 	// wallet_flows 是增长最快的表，TTL 见 config.EconomyCacheTTL。
 	economyCache ttlCache[AdminEconomyResp]
@@ -197,6 +200,14 @@ type Service struct {
 	// levelAuthority 是 D1（2026-12-15 产品拍板 (a) 表权威）的玩家关卡缓存：
 	// 关卡内容来自 levels / level_waves 表，派生字段沿用生成器。
 	levelAuthority *levelAuthorityCache
+
+	// shareEvents 是 t386 分享码生成/解析的确定性埋点（进程内计数）。
+	//
+	// 既有 C13 埋点白名单（domain.TelemetryEvents）被 TestTelemetryAllowlist
+	// 逐名锁定 10 项，加 share_ 事件会破坏 C13 契约，故不写 client_events，
+	// 只在进程内记事件（不引入新表）。生产要持久化时另开任务扩展埋点白名单。
+	shareEventsMu sync.Mutex
+	shareEvents   []ShareEvent
 }
 
 // leaderboardCacheKinds 是与 `leaderboardKinds` 同步的三个榜。
@@ -1617,7 +1628,20 @@ type GameConfig struct {
 	// 照 ScoreRules 的先例：Go 侧是唯一定义点，客户端 `DEFAULT_SKILL_RULES`
 	// 只是离线兜底，由 TestSkillRulesMatchServerContract 守卫两者不漂移。
 	SkillRules domain.SkillRules `json:"skill_rules"`
-	ServerTime time.Time         `json:"server_time"`
+	// Season 是当前启用赛季的静态信息（t369）：没有启用赛季时省略。
+	// 剩余时间**不**下发（会每秒变版本），客户端用 ServerTime 自己算。
+	Season     *SeasonInfo `json:"season,omitempty"`
+	ServerTime time.Time   `json:"server_time"`
+}
+
+// SeasonInfo 是 /config 里的赛季静态信息。StartsOn/EndsOn 是业务日（Asia/Shanghai）的
+// YYYY-MM-DD；窗口是 [starts_on 00:00, ends_on+1 00:00)。
+type SeasonInfo struct {
+	Code     string `json:"code"`
+	Name     string `json:"name"`
+	StartsOn string `json:"starts_on"`
+	EndsOn   string `json:"ends_on"`
+	Enabled  bool   `json:"enabled"`
 }
 
 // QualityInfo 是宝石品质信息。
@@ -1697,9 +1721,27 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 			base.Levels = levels
 		}
 	}
+	// 赛季是动态数据：读失败时按「无赛季」降级（客户端看不到赛季区），
+	// 与其它可选配置一致，不让 /config 整体 500。
+	season, seasonErr := s.CurrentSeason(ctx)
+	if seasonErr != nil {
+		season = nil
+	}
+	seasonKey := ""
+	if season != nil {
+		base.Season = &SeasonInfo{
+			Code:     season.Code,
+			Name:     season.Name,
+			StartsOn: season.StartsOn.Format("2006-01-02"),
+			EndsOn:   season.EndsOn.Format("2006-01-02"),
+			Enabled:  season.Enabled,
+		}
+		seasonKey = fmt.Sprintf("%d|%s|%s|%s|%s", season.ID, season.Code, season.Name,
+			season.StartsOn.Format("2006-01-02"), season.EndsOn.Format("2006-01-02"))
+	}
 	// 关卡快照代次不变 ⇒ 摘要与内容版本都不变，直接复用上次结果。
 	s.configMemo.mu.Lock()
-	if s.configMemo.valid && s.configMemo.gen == gen {
+	if s.configMemo.valid && s.configMemo.gen == gen && s.configMemo.seasonKey == seasonKey {
 		base.Levels = s.configMemo.levels
 		base.Version = s.configMemo.version
 		s.configMemo.mu.Unlock()
@@ -1718,6 +1760,7 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 	s.configMemo.mu.Lock()
 	s.configMemo.valid = true
 	s.configMemo.gen = gen
+	s.configMemo.seasonKey = seasonKey
 	s.configMemo.levels = base.Levels
 	s.configMemo.version = version
 	s.configMemo.mu.Unlock()
@@ -1729,11 +1772,13 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 // gameConfigMemo 是 gameConfig 的记忆化槽位（零值可用）。
 // gen 来自关卡快照代次；不匹配就重算并覆盖。
 type gameConfigMemo struct {
-	mu      sync.Mutex
-	valid   bool
-	gen     uint64
-	levels  []domain.LevelSummary
-	version string
+	mu    sync.Mutex
+	valid bool
+	gen   uint64
+	// seasonKey 是赛季静态信息的指纹：赛季改了也要重算版本（gen 只看关卡）。
+	seasonKey string
+	levels    []domain.LevelSummary
+	version   string
 }
 
 // staticConfig 是 /config 的静态部分，进程内只组装一次。

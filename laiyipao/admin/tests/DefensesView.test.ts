@@ -65,7 +65,7 @@ async function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/defenses', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/defenses')
@@ -206,7 +206,7 @@ describe('DefensesView 渲染细节', () => {
 })
 
 describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
-  it('点击属主昵称：跳转 /users 并携带 owner_id', async () => {
+  it('点击属主昵称：跳转 /admin/users 并携带 owner_id', async () => {
     const wrapper = await mountDefenses([defenseFixture({ owner_id: 9, owner_name: '铁壁玩家' })])
     const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到属主列链接').toBe(true)
@@ -215,7 +215,7 @@ describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })
@@ -252,7 +252,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     return wrapper
   }
 
-  it('点击挑战者昵称：跳转 /users 并携带 challenger_id', async () => {
+  it('点击挑战者昵称：跳转 /admin/users 并携带 challenger_id', async () => {
     fetchAdminDefenseChallenges.mockResolvedValue({ items: [challengeFixture()], total: 1 })
     const wrapper = await mountDefenses([defenseFixture()])
     await openChallenges(wrapper)
@@ -264,7 +264,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })

@@ -32,6 +32,13 @@
         <text class="r3-ai-basis">依据：签到记录 · 本周期 · 更新于本次进入</text>
         <text class="r3-ai-cta" role="button" @click="r5GoTask()" tabindex="0" @keydown.enter="r5GoTask()">{{ r5AiSignin.ctaText }}</text>
       </view>
+      <!-- 当前赛季（t389）：数据全部来自 /config 的 season 字段，前端零硬编码日期。
+           双闸关/无启用赛季时服务端省略该字段 → season 为 null → 整块不渲染，老用户无感。 -->
+      <view v-if="season" class="card season-banner" data-testid="season-banner">
+        <text class="card-title season-name">{{ season.name }}</text>
+        <text class="dim season-window">{{ season.starts_on }} 至 {{ season.ends_on }}</text>
+        <text class="dim season-state">{{ season.enabled ? '进行中' : '未启用' }}</text>
+      </view>
       <!-- 加载中 / 空态（2026-10-21 P6-1）-->
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
@@ -169,6 +176,26 @@
             {{ s.label }}
             <!-- 第六批 R65：当前周期有几项可领，一眼可见，不必逐行找「领取」 -->
             <text v-if="scope === s.key && claimableCount > 0" class="task-claimable">{{ claimableCount }}</text>
+          </text>
+          <!-- 赛季任务入口（t389）：只在有启用赛季时出现。
+               刻意不放进 SCOPES —— 那三项与服务端 seed 的 scope 集合被测试钉死，
+               而 season 任务由后台创建、seeder 不种，加进去会破坏集合一致性守卫。 -->
+          <text
+            v-if="season"
+            key="season"
+            data-testid="season-tab"
+            class="dim"
+            :style="scope === 'season' ? 'color: #58a6ff' : ''"
+            @click="switchScope('season')"
+            role="button"
+            tabindex="0"
+            aria-label="赛季任务"
+            :aria-pressed="scope === 'season'"
+            @keydown.enter="switchScope('season')"
+            @keydown.space.prevent="switchScope('season')"
+          >
+            赛季
+            <text v-if="scope === 'season' && claimableCount > 0" class="task-claimable">{{ claimableCount }}</text>
           </text>
         </view>
         <view
@@ -400,9 +427,21 @@ const SCOPES = [
   { key: 'achievement', label: '成就' },
 ] as const
 
-type ScopeKey = (typeof SCOPES)[number]['key']
+/**
+ * ScopeKey 比 SCOPES 的键多一个 'season'：赛季任务入口是条件渲染的独立 tab，
+ * 刻意不进 SCOPES（那三项的键集合被 task_scope_entry 测试与服务端 seed 钉死），
+ * 但 load() 仍共用同一个 scope ref 与同一套任务行/领取交互。
+ */
+type ScopeKey = (typeof SCOPES)[number]['key'] | 'season'
 
 const scope = ref<ScopeKey>('daily')
+
+/**
+ * 当前启用赛季（t389）。数据唯一来源是 store.config.season（即 /config 下发）；
+ * 双闸关/无启用赛季时该字段被服务端省略 → null → 赛季横幅与赛季任务入口整块不渲染，
+ * 玩家端表现与改动前完全一致。
+ */
+const season = computed<api.SeasonInfo | null>(() => store.config?.season ?? null)
 
 // 任务列表按周期切换存在「陈旧响应覆盖」竞态：快速 daily→weekly 时两个
 // fetchTasks 并发，先发慢到的旧响应会用旧周期数据覆盖当前选中 tab 的列表。

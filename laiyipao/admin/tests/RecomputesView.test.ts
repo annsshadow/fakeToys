@@ -409,12 +409,12 @@ describe('RecomputesView 复制 battle_id（第 88 轮）', () => {
 })
 
 describe('RecomputesView 用户跳转用户详情（第 96 轮）', () => {
-  it('点击用户昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击用户昵称：跳转 /admin/users 并携带 user_id', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
         { path: '/recomputes', component: { template: '<div />' } },
-        { path: '/users', component: { template: '<div />' } },
+        { path: '/admin/users', component: { template: '<div />' } },
       ],
     })
     await router.push('/recomputes')
@@ -430,7 +430,7 @@ describe('RecomputesView 用户跳转用户详情（第 96 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/users')
+    expect(router.currentRoute.value.path).toBe('/admin/users')
     expect(router.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })

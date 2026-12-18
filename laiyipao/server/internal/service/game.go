@@ -1059,6 +1059,8 @@ type taskConfig struct {
 	Target int            `json:"target"`
 	Metric string         `json:"metric"`
 	Reward map[string]int `json:"reward"`
+	// SeasonID 只对 scope=season 有意义：该任务属于哪个赛季（其它 scope 为 NULL）。
+	SeasonID *int64 `json:"season_id,omitempty"`
 }
 
 // scanTaskConfigs 是任务配置行扫描的共用段（loadTaskConfigs 与
@@ -1069,7 +1071,7 @@ func scanTaskConfigs(rows pgx.Rows) ([]taskConfig, error) {
 	for rows.Next() {
 		var v taskConfig
 		var rewardRaw []byte
-		if err := rows.Scan(&v.ID, &v.Code, &v.Name, &v.Scope, &v.Target, &v.Metric, &rewardRaw); err != nil {
+		if err := rows.Scan(&v.ID, &v.Code, &v.Name, &v.Scope, &v.Target, &v.Metric, &rewardRaw, &v.SeasonID); err != nil {
 			return nil, err
 		}
 		// 第 148 轮：fail-loud（AGENTS #11）。reward 是发给玩家的奖励，
@@ -1087,7 +1089,7 @@ func scanTaskConfigs(rows pgx.Rows) ([]taskConfig, error) {
 // LoadTasks 与 bumpTasks 同源 —— 第 9 轮）。
 func (s *Service) loadTaskConfigs(ctx context.Context) ([]taskConfig, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, code, name, scope, target, metric, reward
+		SELECT id, code, name, scope, target, metric, reward, season_id
 		FROM tasks WHERE enabled ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("load tasks: %w", err)
@@ -1121,7 +1123,7 @@ func (s *Service) taskConfigsForTx(ctx context.Context, tx pgx.Tx, now time.Time
 		return v, nil
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT id, code, name, scope, target, metric, reward
+		SELECT id, code, name, scope, target, metric, reward, season_id
 		FROM tasks WHERE enabled ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("load tasks: %w", err)
@@ -1141,7 +1143,15 @@ func (s *Service) taskConfigsForTx(ctx context.Context, tx pgx.Tx, now time.Time
 // 与事务持有的连接互等死锁（R82/R83；静态守卫 tx_pool_guard_test 会拦）。
 // 事务内要读任务配置走 taskConfigsForTx（命中走内存、未命中用 tx 加载）。
 func (s *Service) LoadTasks(ctx context.Context, userID int64, scope string) ([]TaskView, error) {
-	day := periodStart(nowFunc(), scope)
+	season, err := s.CurrentSeason(ctx)
+	if err != nil {
+		return nil, err
+	}
+	day, ok := taskPeriodStart(nowFunc(), scope, season)
+	if !ok {
+		// 无启用赛季：赛季任务返回空列表（不是 404/500）。其它 scope 的 ok 恒为 true。
+		return []TaskView{}, nil
+	}
 
 	// 2026-10-31（新一轮第 8 轮）：任务配置**静态部分**走 TTL 缓存。
 	//
@@ -1191,6 +1201,10 @@ func (s *Service) LoadTasks(ctx context.Context, userID int64, scope string) ([]
 	var out []TaskView
 	for _, t := range configs {
 		if t.Scope != scope {
+			continue
+		}
+		// 赛季任务只算当前赛季的：旧赛季任务既不展示、也不拿本赛季进度。
+		if scope == "season" && (season == nil || t.SeasonID == nil || *t.SeasonID != season.ID) {
 			continue
 		}
 		up := progressByTask[t.ID]
@@ -1292,12 +1306,14 @@ func (s *Service) bumpTasks(ctx context.Context, tx pgx.Tx, userID int64, deltas
 		id, target int
 		scope      string
 		metric     string
+		seasonID   *int64
 	}
 	// 缓存里全是 enabled 任务，按指标筛出命中的并升序排列。
 	hits := make([]taskRow, 0, len(deltas))
 	for _, c := range configs {
 		if _, ok := deltas[c.Metric]; ok {
-			hits = append(hits, taskRow{id: c.ID, target: c.Target, scope: c.Scope, metric: c.Metric})
+			hits = append(hits, taskRow{
+				id: c.ID, target: c.Target, scope: c.Scope, metric: c.Metric, seasonID: c.SeasonID})
 		}
 	}
 	sort.Slice(hits, func(i, j int) bool { return hits[i].id < hits[j].id })
@@ -1313,10 +1329,29 @@ func (s *Service) bumpTasks(ctx context.Context, tx pgx.Tx, userID int64, deltas
 	values := make([]int64, 0, len(hits))
 	caps := make([]*int64, 0, len(hits))
 	allAchievement := true
+	var season *Season
 	for _, t := range hits {
+		if t.scope == "season" {
+			seasons, err := s.seasonsForTx(ctx, tx, now)
+			if err != nil {
+				return err
+			}
+			season, _ = seasonWindow(now, seasons)
+			break
+		}
+	}
+	for _, t := range hits {
+		date, ok := taskPeriodStart(now, t.scope, season)
+		if !ok {
+			continue // 无启用赛季：不记赛季进度（其它 scope 的 ok 恒为 true）
+		}
+		// 旧赛季任务不拿本赛季进度。
+		if t.scope == "season" && (season == nil || t.seasonID == nil || *t.seasonID != season.ID) {
+			continue
+		}
 		// 累计型指标取"当前值"，单局型取"本局增量"
 		ids = append(ids, int32(t.id))
-		dates = append(dates, periodStart(now, t.scope))
+		dates = append(dates, date)
 		values = append(values, deltas[t.metric])
 		if t.scope == "achievement" {
 			caps = append(caps, nil) // NULL = 成就：GREATEST
@@ -1325,6 +1360,9 @@ func (s *Service) bumpTasks(ctx context.Context, tx pgx.Tx, userID int64, deltas
 			caps = append(caps, &c) // 日/周：LEAST(cap, …)
 			allAchievement = false
 		}
+	}
+	if len(ids) == 0 {
+		return nil
 	}
 
 	if _, err := tx.Exec(ctx, `
@@ -1391,16 +1429,29 @@ func (s *Service) ClaimTask(ctx context.Context, userID int64, taskID int) (map[
 		var scope string
 		var target int
 		var rewardRaw []byte
+		var seasonID *int64
 		err := tx.QueryRow(ctx,
-			`SELECT scope, target, reward FROM tasks WHERE id = $1 AND enabled`, taskID).
-			Scan(&scope, &target, &rewardRaw)
+			`SELECT scope, target, reward, season_id FROM tasks WHERE id = $1 AND enabled`, taskID).
+			Scan(&scope, &target, &rewardRaw, &seasonID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("%w: task %d", ErrNotFound, taskID)
 		}
 		if err != nil {
 			return err
 		}
-		day := periodStart(nowFunc(), scope)
+		// 事务内读赛季（命中内存；未命中用事务自己的连接，不抢池）。
+		seasons, err := s.seasonsForTx(ctx, tx, nowFunc())
+		if err != nil {
+			return err
+		}
+		season, _ := seasonWindow(nowFunc(), seasons)
+		day, ok := taskPeriodStart(nowFunc(), scope, season)
+		if !ok {
+			return fmt.Errorf("%w: task %d", ErrNotFound, taskID)
+		}
+		if scope == "season" && (season == nil || seasonID == nil || *seasonID != season.ID) {
+			return fmt.Errorf("%w: task %d", ErrNotFound, taskID)
+		}
 
 		// 第二步：玩家在本周期的进度。
 		// 没有行 = 还没开始做（progress 0，未领取）——
@@ -1507,7 +1558,9 @@ var achievementEpoch = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
 //
 // ⚠️ 它与 `tasks.scope` 列的取值必须一致。
 // `TestTaskScopeListMatchesSeedData` 会把两边的差集直接打出来。
-var TaskScopes = []string{"daily", "weekly", "achievement"}
+// "season"（t369）是赛季任务：周期起点是该赛季首日，由 taskPeriodStart 解析
+// （见 season.go）而不是 periodStart 的纯函数分支。
+var TaskScopes = []string{"daily", "weekly", "achievement", "season"}
 
 // ValidTaskScope 判断 scope 是否是合法的任务周期。
 func ValidTaskScope(scope string) bool {
@@ -1556,6 +1609,11 @@ func periodStart(t time.Time, scope string) time.Time {
 			weekday = 7 // Go 的周日是 0，转成 1..7
 		}
 		return d.AddDate(0, 0, -(weekday - 1))
+	case "season":
+		// ⚠️ periodStart 是纯函数，不知道当前赛季；赛季任务的调用方必须用
+		// taskPeriodStart(now, scope, season)（season.go）。这里按业务日零点
+		// 回退，只为保持「任何 scope 都返回非零、不 panic」的既有契约。
+		return d
 	default:
 		return d
 	}

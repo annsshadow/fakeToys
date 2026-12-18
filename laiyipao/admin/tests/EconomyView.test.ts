@@ -67,7 +67,7 @@ async function mountEconomy(flows: Row[] = [], shop: Row[] = [], orders: Row[] =
     history: createMemoryHistory(),
     routes: [
       { path: '/economy', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/economy')
@@ -423,7 +423,7 @@ describe('EconomyView 订单玩家跳转用户详情（第 48 轮）', () => {
     }
   }
 
-  it('点击玩家昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击玩家昵称：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountEconomy([], [], [orderFixture(9, '订单玩家')])
     const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到玩家列链接').toBe(true)
@@ -432,7 +432,7 @@ describe('EconomyView 订单玩家跳转用户详情（第 48 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })

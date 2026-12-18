@@ -126,6 +126,12 @@ func (s *Server) Register(app *fiber.App) {
 	events := v1.Group("/events", requireUser(s.Svc))
 	events.Post("/batch", authRateLimit("telemetry_batch", economyWriteLimit), s.telemetryEventsPost)
 
+	// t386 分享码最小闭环：服务端确定性分享码（生成 + 解析），挂 requireUser。
+	// 不承诺微信侧能力、不含任何分享奖励；签名密钥从 env 注入，缺失时 fail-loud。
+	share := v1.Group("/share", requireUser(s.Svc))
+	share.Get("/card/:levelID", s.shareCardGet)
+	share.Post("/resolve", s.shareResolvePost)
+
 	// C15 邮件闭环：全部挂 requireUser，领取按 economyWriteLimit 限流。
 	mailAPI := v1.Group("/mail", requireUser(s.Svc))
 	mailAPI.Get("/", s.listMails)
@@ -417,6 +423,9 @@ func (s *Server) Register(app *fiber.App) {
 	// 订单 CSV 导出（2026-11-01 新一轮第 40 轮）：读操作，readonly 可访问。
 	adm.Get("/orders/export", s.withExportSlot(s.adminExportOrders))
 	adm.Put("/shop/:id", requireWritable(), s.adminUpdateShop)
+	// 赛季框架（t369）：列表只读，启停/改期是写操作（readonly 账号 403）。
+	adm.Get("/seasons", s.adminSeasons)
+	adm.Put("/seasons/:id", requireWritable(), s.adminUpdateSeason)
 	adm.Get("/announcements", s.adminAnnouncements)
 	// 公告 CSV 导出（2026-10-31 实质优化第 38 轮）：读操作，readonly 可访问。
 	adm.Get("/announcements/export", s.withExportSlot(s.adminExportAnnouncements))
@@ -1341,7 +1350,7 @@ func (s *Server) tasks(c fiber.Ctx) error {
 	}
 	if !service.ValidTaskScope(scope) {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
-			"scope 只能是 daily / weekly / achievement")
+			"scope 只能是 daily / weekly / achievement / season")
 	}
 	items, err := s.Svc.LoadTasks(c.RequestCtx(), userIDFrom(c), scope)
 	if err != nil {

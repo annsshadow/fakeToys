@@ -62,6 +62,25 @@ function resolveBaseURL(): string {
 
 const BASE_URL = resolveBaseURL()
 
+/**
+ * 当前启用赛季的静态信息（t369），来自 `/config` 的 `season` 字段。
+ *
+ * ⚠️ 字段名与服务端 `service.SeasonInfo` 的 json tag 逐字一致（snake_case）。
+ * `StartsOn`/`EndsOn` 是 Asia/Shanghai 业务日的 `YYYY-MM-DD`，
+ * 窗口是 `[starts_on 00:00, ends_on+1 00:00)`。**剩余时间不下发**——
+ * 服务端把它排除在版本哈希之外，客户端用 ServerTime 自己算。
+ *
+ * `/config` 里该字段是 `omitempty`：双闸（应用开关 + 该行 enabled）任一关
+ * 或没有启用赛季行时，字段**整个省略**，`season` 取值为 `undefined`。
+ */
+export interface SeasonInfo {
+  code: string
+  name: string
+  starts_on: string
+  ends_on: string
+  enabled: boolean
+}
+
 /** GameConfig 与服务端 /api/v1/config 的响应结构对应。 */
 export interface GameConfig {
   /**
@@ -178,6 +197,11 @@ export interface GameConfig {
     coef_permille: number
     base_cost: number
   }
+  /**
+   * 当前启用赛季（t369）。双闸关/无启用赛季时服务端省略此字段，
+   * 玩家端据此整块不渲染赛季 UI —— 老用户无感。
+   */
+  season?: SeasonInfo
   server_time: string
 }
 
@@ -1187,6 +1211,35 @@ export function buyItem(itemId: number) {
 
 export function redeem(code: string) {
   return request<any>('/redeem', { method: 'POST', body: { code } })
+}
+
+/**
+ * 解析分享码，取回目标关卡摘要（t386 服务端 POST /share/resolve）。
+ * 请求体 `{ code }` 与响应字段（level_id/title/difficulty/cover/code）
+ * 对齐 server/internal/service/share.go 的 ShareCard（service/share.go:25-31）。
+ * 无效/篡改码由服务端统一回 400，调用方据 ApiError.status 给可读提示。
+ */
+export interface ShareCard {
+  code: string
+  level_id: number
+  title: string
+  difficulty: number
+  cover: string
+}
+
+export function resolveShareCard(code: string): Promise<ShareCard> {
+  return request<ShareCard>('/share/resolve', { method: 'POST', body: { code } })
+}
+
+/**
+ * 生成分享卡片与签名码（t386 服务端 GET /share/card/:levelID）。
+ *
+ * 玩家端「分享挑战」入口调它拿到 code，再拼落地页链接发给好友。
+ * 挂 requireUser：分享者身份只从令牌取，前端不传 user_id。
+ * 关卡 ID 超范围 / 服务端缺签名密钥时由服务端回 400/500，调用方据 ApiError 给提示。
+ */
+export function fetchShareCard(levelID: number): Promise<ShareCard> {
+  return request<ShareCard>(`/share/card/${levelID}`)
 }
 
 export function fetchLeaderboard(type = 'power') {

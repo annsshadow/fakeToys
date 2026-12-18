@@ -28,6 +28,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'defenses', name: 'defenses', component: () => import('@/views/DefensesView.vue'), meta: { title: '防线值守' } },
       { path: 'economy', name: 'economy', component: () => import('@/views/EconomyView.vue'), meta: { title: '经济与商城' } },
       { path: 'content', name: 'content', component: () => import('@/views/ContentView.vue'), meta: { title: '公告与兑换码' } },
+      { path: 'seasons', name: 'seasons', component: () => import('@/views/SeasonsView.vue'), meta: { title: '赛季管理' } },
     ],
   },
   // 玩法文档站在后台壳外，全宽展示。/config 是公开端点，
@@ -57,7 +58,7 @@ export const router = createRouter({
  * ⚠️ 第 154 轮补上第二半：**「令牌存在」不等于「令牌有效」**。
  *
  * 原守卫只看 `getToken()` 真值，于是浏览器控制台执行
- * `localStorage.setItem('lyp_admin_token','x')` 即可进入全部 11 个后台
+  * `localStorage.setItem('lyp_admin_token','x')` 即可进入全部 12 个后台
  * 视图（组件照样加载、路由照样导航），只是每个数据请求返回 401。
  * 这不是服务端越权（`requireAdmin` 每次都查库），但它的后果是真实的：
  * 运营看到的是「一整页 401 报错」，而不是被送回登录页 ——
