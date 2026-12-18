@@ -387,3 +387,11 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - 在途（自动调度）：t356 oa4rust C3 第四批（`cms_assemble_control` + 建该 crate 字段清单快照；srv-oc 预算不足失败无改动 → oa4rust-oc3 接）、t357 augmentor `/metrics` Prometheus 出口（oa4rust-oc）、t358 laiyipao 体力数值对照表（aug-oc）、t360 laiyipao admin retention 页（oa4rust-dto-oc）、t361 laiyipao 第五轮只读审计（srv-oc2）。
 - 免费配额 17:06 恢复：srv-oc2（workbuddy/hy4flash-free）已 running。
 - e2e-live 轨在 t355 修复后转绿（workflow_dispatch 跑通，不再红）。
+
+### §7.3 追加（2026-12-18 17:32 本机时钟）
+
+- t356 `97775b3ba`：C3 第四批换 crate `cms_assemble_control`（`queryview_search` 4 处手写行映射 → `QueryviewSearchRow`；cms 快照 unbacked 238 不变，键集/顺序/NULL 不变）。
+- t357 + t362 `174f53b48`：augmentor `GET /metrics`（Prometheus 文本，7 个无 label 指标族，`METRICS_ENABLED` 关闭时 404，`MAX_SERIES=64`）；导出数据集卡 `README.md` + `manifest.json`（`dataset_card.py` 的 `export_dataset_bundle` 新入口，旧 Exporter 三入口不变）。两者新增 4 个文件使语料普查守卫 41 条红，t364 在重钉。
+- t360 `85a1462b6`：laiyipao admin `/admin/retention` 留存 cohort 页（默认 14 业务日、D1/D7 未就绪态、空态、可重试错误；删 `KNOWN_UNSERVED` 豁免）；httpapi 全包带库 465s 绿。
+- 在途：t363 C3 第五批（`attendance_assemble_control` + 建该 crate 快照）、t364 augmentor 普查守卫重钉、t365 laiyipao 赛季框架设计 note、t366 augmentor 候选4 版本内容寻址、t367 oa4rust 后端只读缺陷审计 round3。
+- 成员：srv-oc 已移除（执行预算耗尽）；6 名成员全部在跑（oa4rust-oc、oa4rust-oc3、oa4rust-dto-oc、srv-oc2、aug-oc、aug-oc2）。
