@@ -346,6 +346,8 @@ func (s *Server) Register(app *fiber.App) {
 	adm.Post("/logout", s.adminLogout)
 	adm.Get("/me", s.adminMe)
 	adm.Get("/dashboard", s.adminDashboard)
+	// C13 留存 cohort：首访日 D1/D7（只读聚合，readonly 角色也可看）。
+	adm.Get("/retention", s.adminRetention)
 	// R18：反应伤害贡献聚合（辅助分析，管理员鉴权；次数权威仍看 dashboard）。
 	adm.Get("/reaction-damage-impact", s.adminReactionDamageImpact)
 	// R20 全平台战斗效率趋势（与 me 端点同口径）。

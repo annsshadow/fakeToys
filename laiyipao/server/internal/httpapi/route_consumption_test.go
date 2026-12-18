@@ -47,6 +47,7 @@ var KNOWN_UNSERVED = map[string]string{
 	"GET /api/v1/me/reaction-damage-impact":    "R19 玩家反应伤害贡献聚合端点。按 SPEC §6 backend/H5 分工，消费方由后续 miniapp 实施任务在成长页反应伤害卡接入；后端先行落地时前端尚未调用，待前端接上后必须删除本豁免。锚点：docs/laiyipao/specs/round19-player-reaction-impact/SPEC.md §6。",
 	"GET /api/v1/me/battle-efficiency":         "R20 玩家战斗效率趋势端点。按 SPEC §6 backend/H5 分工，消费方由后续 miniapp 实施任务在 battles.vue 新增效率趋势卡 .r20-efficiency-trend 接入；后端先行落地时前端尚未调用，待前端接上后必须删除本豁免。锚点：docs/laiyipao/specs/round20-combat-efficiency-trends/SPEC.md §6。",
 	"GET /api/v1/admin/battle-efficiency":      "R20 全平台战斗效率趋势端点。按 SPEC §6 backend/admin 分工，消费方由后续 admin 实施任务在 DashboardView.vue 新增效率卡接入；后端先行落地时前端尚未调用，待前端接上后必须删除本豁免。锚点：docs/laiyipao/specs/round20-combat-efficiency-trends/SPEC.md §6。",
+	"GET /api/v1/admin/retention":              "C13 留存 cohort 聚合端点。admin 前端页面尚未实现（本轮 t352 只交付后端接口与口径测试），运维先用 curl 直连；前端接上后必须删除本豁免。锚点：docs/work/laiyipao/notes/2026-12-19-004-retention-cohort-impl.md。",
 }
 
 var routeRe = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)\.(Get|Post|Put|Patch|Delete)\("([^"]*)"`)
