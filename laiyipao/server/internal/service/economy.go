@@ -720,7 +720,8 @@ func (s *Service) OfflineRewardStatus(ctx context.Context, userID int64) (Offlin
 	} else if err != nil {
 		return OfflineRewardStatus{}, fmt.Errorf("load offline reward: %w", err)
 	}
-	coin, elapsed := s.offlineRewardFor(lastClaimAt, time.Now())
+	// 与领取路径同一时钟（nowFunc）：结算与落库不能一个用 Go 时钟、一个用 DB 时钟。
+	coin, elapsed := s.offlineRewardFor(lastClaimAt, nowFunc())
 	return OfflineRewardStatus{
 		Coin:         coin,
 		ElapsedHours: elapsed.Hours(),
@@ -757,7 +758,11 @@ func (s *Service) ClaimOfflineReward(ctx context.Context, userID int64) (map[str
 			return fmt.Errorf("lock offline reward: %w", err)
 		}
 
-		coin, _ := s.offlineRewardFor(lastClaimAt, time.Now())
+		// 结算与下面的落库用**同一个时刻**：旧实现这里用 time.Now()、
+		// 落库用 DB 的 now()，两钟有偏差时 last_claim_at 会被推到未来，
+		// 下一次 elapsed<0 夹成 0，那段时间的挂机收益被吞。
+		now := nowFunc()
+		coin, _ := s.offlineRewardFor(lastClaimAt, now)
 		if coin <= 0 {
 			reward = map[string]int64{"coin": 0}
 			return nil
@@ -767,7 +772,7 @@ func (s *Service) ClaimOfflineReward(ctx context.Context, userID int64) (map[str
 			return err
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE offline_rewards SET last_claim_at = now() WHERE user_id = $1`, userID); err != nil {
+			`UPDATE offline_rewards SET last_claim_at = $2 WHERE user_id = $1`, userID, now); err != nil {
 			return fmt.Errorf("update offline reward: %w", err)
 		}
 		reward = map[string]int64{"coin": coin}

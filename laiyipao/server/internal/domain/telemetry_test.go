@@ -107,3 +107,31 @@ func TestSanitizeTelemetryPropsTruncatesOnRuneBoundary(t *testing.T) {
 		})
 	}
 }
+
+// TestSanitizeTelemetryPropsTokenIDKeptOtherSecretsDropped 钉住 C6：
+// 白名单里策展过的 token_id 不该被 "token" 子串规则永远剥掉；凭证类键仍然不得保留。
+//
+// token_id 是 battle_tokens.id（自增整数），不是 bearer 凭证；而
+// TelemetryAllowedProps 明确把它列进 battle_start/end/abandon。旧实现先按白名单
+// 放行、再按子串否决，于是白名单里的这一项是死条目。
+func TestSanitizeTelemetryPropsTokenIDKeptOtherSecretsDropped(t *testing.T) {
+	got := SanitizeTelemetryProps("battle_end", map[string]string{
+		"token_id":      "42",
+		"access_token":  "a",
+		"refresh_token": "r",
+		"authorization": "Bearer x",
+		"guest_token":   "g",
+		"level_id":      "7",
+	})
+	if got["token_id"] != "42" {
+		t.Errorf("token_id 是白名单里的非凭证字段，不应被剥掉：%v", got)
+	}
+	if got["level_id"] != "7" {
+		t.Errorf("普通白名单字段不应受影响：%v", got)
+	}
+	for _, k := range []string{"access_token", "refresh_token", "authorization", "guest_token"} {
+		if _, ok := got[k]; ok {
+			t.Errorf("凭证类键 %q 不得保留：%v", k, got)
+		}
+	}
+}

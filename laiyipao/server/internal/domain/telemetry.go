@@ -9,10 +9,26 @@ import (
 	"unicode/utf8"
 )
 
-// telemetryLocation 是 C13 埋点的业务日界时区，固定 +08:00。
-// Asia/Shanghai 自 1991 年起无夏令时，固定偏移与真实规则一致，
-// 且不依赖镜像里是否装了 tzdata。DAU / 留存 / 漏斗一律用它归一。
-var telemetryLocation = time.FixedZone("Asia/Shanghai", 8*60*60)
+// BusinessTimeZone 是业务日界的时区名（唯一来源）。
+//
+// config.BusinessTimeZone 直接引用它，不许再写第二份字面量：
+// 签到/任务/商城/看板与埋点的「今天」必须是同一天。
+const BusinessTimeZone = "Asia/Shanghai"
+
+// telemetryLocation 是 C13 埋点的业务日界时区。
+//
+// Asia/Shanghai 自 1991 年起无夏令时，固定偏移与真实规则一致；
+// 优先按名字解析（与 config/service 同源），镜像缺 tzdata 时退回固定 +08:00。
+// DAU / 留存 / 漏斗一律用它归一。
+var telemetryLocation = loadTelemetryLocation()
+
+func loadTelemetryLocation() *time.Location {
+	loc, err := time.LoadLocation(BusinessTimeZone)
+	if err != nil {
+		return time.FixedZone(BusinessTimeZone, 8*60*60)
+	}
+	return loc
+}
 
 // 漏斗口径常量：app_open → page_view(stage) → battle_start(level=1)
 // → battle_end(win, level=1) → 次日 app_open。集中定义避免各端各写一份。
@@ -72,6 +88,30 @@ var telemetryDeniedFragments = []string{
 	"imei", "latitude", "longitude", "location", "nickname", "replay_hash",
 }
 
+// telemetryDeniedExempt 是「名字含禁用片段、但确定不是凭证」的白名单键。
+//
+// 目前只有 token_id：它是 battle_tokens.id（自增整数），不是 bearer 凭证，
+// 而 TelemetryAllowedProps 明确把它列进 battle_start / battle_end / battle_abandon。
+// 禁用片段是子串匹配，"token" 会把这条策展过的白名单项永远剥掉（死条目）。
+//
+// ⚠️ 只按**精确键**豁免，不做「白名单整体豁免」：后者会让禁用片段表变成死代码
+// （非白名单键本来就被白名单丢掉），将来有人把 access_token 加进白名单时，
+// 第二道闸就没了。凭证类的键不在这里。
+var telemetryDeniedExempt = map[string]bool{"token_id": true}
+
+// telemetryKeyDenied 报告一个键是否被禁用片段否决（精确豁免键除外）。
+func telemetryKeyDenied(key string) bool {
+	if telemetryDeniedExempt[key] {
+		return false
+	}
+	for _, frag := range telemetryDeniedFragments {
+		if containsFold(key, frag) {
+			return true
+		}
+	}
+	return false
+}
+
 // SanitizeTelemetryProps 按事件白名单裁剪属性：只保留字符串标量、去掉禁用词键、
 // 截到 64 **字节**（不切断 UTF-8 码点，见下）。
 // 服务端绝不信任客户端的键集合——这是隐私防线的第二道闸。
@@ -82,11 +122,8 @@ func SanitizeTelemetryProps(event string, input map[string]string) map[string]st
 		if !allowed[k] {
 			continue
 		}
-		lower := k
-		for _, frag := range telemetryDeniedFragments {
-			if containsFold(lower, frag) {
-				goto next
-			}
+		if telemetryKeyDenied(k) {
+			continue
 		}
 		if len(v) > 64 {
 			// 64 是**字节**预算（存储/传输口径），但截断必须落在码点边界上。
@@ -105,7 +142,6 @@ func SanitizeTelemetryProps(event string, input map[string]string) map[string]st
 			v = v[:cut]
 		}
 		out[k] = v
-	next:
 	}
 	return out
 }

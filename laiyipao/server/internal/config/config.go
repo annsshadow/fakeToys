@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/laiyipao/server/internal/domain"
 )
 
 // overlay 是**配置文件覆盖层**（nil = 只读环境变量）。
@@ -120,13 +122,16 @@ func LoadFile(path string) (map[string]string, error) {
 // 运营看板的「今日」全部必须指向同一个自然日，否则玩家会在
 // 「任务已刷新、商城还没刷新」这类半翻页状态里被算错。
 //
-// 之所以放在 config 而不是散在各处：此前 Go 用 `time.Local`
+// 之所以收敛到一处而不是散在各处：此前 Go 用 `time.Local`
 // （容器里常为 UTC）、PG 用会话时区（默认 Asia/Shanghai），
 // 两者在北京时间 00:00–08:00 差一天 —— 同一个自然日可以签到两次。
 //
-// 改这个常量等于改「业务日界」，必须同步改动它引用的所有地方
-// （service 的 periodStart、store 的会话时区默认值、stats SQL 的显式时区）。
-const BusinessTimeZone = "Asia/Shanghai"
+// ⚠️ 唯一来源是 domain.BusinessTimeZone（埋点的日界归一也在 domain 里，
+// 两处各写一份字面量时改一处另一处不跟着变、也不报错）。
+// 这里只转发；改业务时区 = 改 domain 的那个常量。
+// 它引用的地方：service 的 periodStart、store 的会话时区默认值、
+// stats SQL 的显式时区、domain.TelemetryDay。
+const BusinessTimeZone = domain.BusinessTimeZone
 
 // Config 是后端全部运行时配置。所有敏感项（数据库口令、JWT 密钥、微信 AppSecret）
 // 只从环境变量读取，仓库内不保存任何真实值。
