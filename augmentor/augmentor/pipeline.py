@@ -196,7 +196,7 @@ class AugmentorPipeline:
         seed_json = json.dumps([{"instruction": instruction}], ensure_ascii=False)
         return f"""作为AI领域数据增强专家，你的任务是把原JSON对象中的instruction字段内容在保持相同含义的情况下，扩充为{self.config.augmentation.variants_per_seed}种不同的提问方式，新JSON对象只需包含instruction字段，并将新JSON对象追加到JSON数组里面，注意最终结果只需要JSON数组，不需要任何说明文字，原JSON对象如下：{seed_json}"""
 
-    def _parse_variants(self, response: str, output: str) -> List[Dict]:
+    def _parse_variants(self, response: str, output: str, seed_input: str = "") -> List[Dict]:
         """把模型响应解析成变体列表（同步/异步共用）。
 
         # 为什么复用 `extract_json_array`
@@ -212,7 +212,7 @@ class AugmentorPipeline:
             if isinstance(v, dict) and "instruction" in v:
                 result.append({
                     "instruction": v["instruction"],
-                    "input": "",
+                    "input": seed_input,
                     "output": output
                 })
         return result
@@ -232,7 +232,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = self.model_backend.generate(self._variants_prompt(item))
-            return self._parse_variants(response, output)
+            return self._parse_variants(response, output, item.get("input", ""))
         except Exception as e:
             logger.warning(f"生成变体失败: {e}")
 
@@ -266,7 +266,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = await self.model_backend.agenerate(self._variants_prompt(item))
-            return self._parse_variants(response, output)
+            return self._parse_variants(response, output, item.get("input", ""))
         except Exception as e:
             logger.warning(f"生成变体失败（异步）: {e}")
 
@@ -293,7 +293,7 @@ class AugmentorPipeline:
             if score.passed:
                 filtered.append({
                     "instruction": v.get("instruction", ""),
-                    "input": "",
+                    "input": item.get("input", ""),  # 血缘：seed input（无则空串）
                     "output": v.get("output", "")
                 })
         return _QualityFilteredVariants(
@@ -626,7 +626,7 @@ class AugmentorPipeline:
                 ]
                 logger.info(f"载入上一轮已生成的 {len(all_results)} 条数据")
             else:
-                logger.warning(f"断点显示已处理 {skipped} 条，但输出文件不存在，仅能保留本轮结果")
+                ckpt, remaining_indices, skipped = self._recover_missing_output(task_id, ckpt, items, remaining_indices, skipped)
         
         # 异步档的准入判定放在分支之前：`use_async=True` 但后端没有原生异步时，
         # 下面会落回线程池那条分支（而不是让 to_thread 把线程池换个壳）。
@@ -919,7 +919,7 @@ class AugmentorPipeline:
             for item in filtered:
                 result.append({
                     "instruction": item["generated"],
-                    "input": "",
+                    "input": seed_item.get("input", ""),  # 血缘：seed input
                     "output": item["output"]
                 })
             # T199：条数挂在返回值上，串行支路据此累计（不落共享实例态）
@@ -1142,6 +1142,29 @@ class AugmentorPipeline:
             "dedup": use_dedup,
             "vector_index": vector_index
         }
+
+    def _recover_missing_output(self, task_id, ckpt, items, remaining_indices, skipped):
+        """断点声称全部完成、产物却不存在时，丢弃陈旧断点并从头重跑。
+
+        产物文件才是真相，断点只是加速缓存。同一输入换输出路径重跑时
+        task_id 仍由输入路径派生（见 build_task_id），命中的旧断点声称
+        "已完成"，remaining 为空，三个处理分支都不进循环，末尾会把空
+        all_results 写成"成功产物"——静默空成功。这里作废旧断点、新建
+        一份，让本轮重新处理全部条目，进度也以新断点为准。
+
+        只在 remaining 为空（断点声称无待处理项）时才兜底：部分进度续传
+        （remaining 非空、上一轮产物尚未写出）必须保持原语义，只跑剩余
+        条目，否则会把已完成条目的产物重复生成、破坏 R4 断点续传契约。
+        """
+        if remaining_indices:
+            return ckpt, remaining_indices, skipped
+        logger.warning(
+            f"断点显示已处理 {skipped} 条，但输出文件不存在；"
+            "判定断点与产物脱节，丢弃该断点并从头重跑全部条目"
+        )
+        self.checkpoint_manager.delete_checkpoint(task_id)
+        fresh = self.checkpoint_manager.create_checkpoint(task_id, len(items))
+        return fresh, list(range(len(items))), 0
 
 
 class _QualityFilteredVariants(list):
