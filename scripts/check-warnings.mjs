@@ -306,7 +306,10 @@ const CHECKS = [
     id: 'r7-readonly-cross-check',
     label: 'oa4rust R7 只读挂写交叉验证（0 疑似含写）',
     cwd: 'oa4rust/backend',
-    cmd: 'python scripts/cross_check_r7_readonly.py',
+    // T275：先跑 --self-test（临时副本注入 UPDATE，必须点名 cache_receive），
+    // 再跑真实扫描。只跑裸扫描时，门禁自身退化（基线/粒度/提取器被改坏）
+    // 没人知道；自测是这条检查唯一能证明自己仍然有牙的入口。
+    cmd: 'python scripts/cross_check_r7_readonly.py --self-test && python scripts/cross_check_r7_readonly.py',
     // 周期回归检查（2026-10-30）：对尺子判为「R7 只读挂写方法」的全部路由用独立
     // 判据（注释剥离 + 写 SQL 关键字 + ORM 写扫描）复核，出现疑似含写候选即失败。
     // 与 audit_write_gating.mjs 的 writeEvidence 是不同实现，互为印证。

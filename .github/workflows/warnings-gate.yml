@@ -113,10 +113,13 @@ jobs:
       # ⚠️ 新增检查项必须**同时**加进 scripts/check-warnings.mjs 的 CHECKS 和这里的
       # --only 列表；只加 CHECKS 不改这里 = CI 静默不跑（本地能跑，CI 永远绿）。
       # T237：script-paths 守卫「CHECKS 引用的本地脚本必须存在且被 git 跟踪」，
-      # 它此前从未进 CI（有脚本、无调用点）；admin-config-drift 仍不接线，见
-      # docs/work/cross 的门禁矩阵（当前本地即红，修复属 laiyipao/admin）。
+      # 它此前从未进 CI（有脚本、无调用点）。
+      # T275：admin-config-drift（laiyipao admin 枚举映射 vs 服务端白名单）接线。
+      # 它此前本地红且 CI 从不跑；现在实测 PASS
+      # （`node scripts/check-warnings.mjs --only admin-config-drift` exit 0），
+      # 不再留成「本地能跑、CI 永远绿」的孤儿。
       - name: Cross-subproject warning gates
-        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity,script-paths
+        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity,script-paths,admin-config-drift
 
       # T236：oa4rust 生成物/交叉验证四项（此前只在 CHECKS 里、CI 从未跑过）单独
       # 成 step 并设 timeout：与上面的 clippy/Vite 长尾混在一个 step 时，step 级

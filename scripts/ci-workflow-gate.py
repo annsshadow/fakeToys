@@ -48,6 +48,25 @@ console.log('parsed all workflow YAML');
 ROOT = Path(__file__).resolve().parents[1]
 CHANGE_FILTER = "dorny/paths-filter"
 CONTRACT_PATH = ROOT / "scripts" / "workflow-gate-contract.yml"
+WORKFLOWS = ROOT / ".github" / "workflows"
+CHECK_WARNINGS = ROOT / "scripts" / "check-warnings.mjs"
+
+# check-warnings 的 CHECKS id 若不在任何 workflow 的 `--only` 白名单里，必须登记在此
+# 并写明理由（空理由即红）。id 从 CHECKS 里消失后条目也必须删除，防登记表腐烂。
+# 理由以“当前代码”为准，不照抄文档。
+UNWIRED_CHECKS: dict[str, str] = {
+    "rust": "由 oa4rust-ci.yml 的 `cargo clippy --workspace --all-targets -- -D warnings` 等价覆盖（比 check 更严）",
+    "desktop": "由 oa4rust-web.yml 的 desktop `pnpm build` 覆盖",
+    "mobile": "由 oa4rust-web.yml 的 mobile H5 / 微信小程序构建覆盖",
+    "go": "由 laiyipao-ci.yml 的 `go vet`、`gofmt`、`go test` 覆盖",
+    "admin": "由 laiyipao-ci.yml 的 admin `pnpm build` 覆盖",
+    "miniapp": "由 laiyipao-ci.yml 的 miniapp `pnpm build:h5` 覆盖",
+    "auto-checkin": "由 auto-checkin-ci.yml 的 `tsc --noEmit` + `npm test` 覆盖",
+    "augmentor": "由 ai-platform-ci.yml 的 `python -W error::SyntaxWarning -m compileall` 覆盖",
+}
+
+ONLY_RE = re.compile(r'--only\s+([A-Za-z0-9_,\- ]+)')
+CHECK_ID_RE = re.compile(r"\bid:\s*'([^']+)'")
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -225,6 +244,103 @@ def registry_self_check() -> list[str]:
             return []
         return [f"未登记 argv 的报错没有点名变量：{exc}"]
     return ["未登记的 argv 变量被静默接受了"]
+
+
+# ─────────────────── 孤儿门禁：CHECKS id 必须被 CI 覆盖或登记不接线 ───────────────────
+
+
+def check_warnings_ids() -> list[str]:
+    """从 check-warnings.mjs 的 CHECKS 数组里取 id（按数组边界切，避免误抓）。"""
+    lines = CHECK_WARNINGS.read_text(encoding="utf-8").splitlines()
+    try:
+        start = next(i for i, line in enumerate(lines) if line.startswith("const CHECKS = ["))
+        end = next(
+            i for i in range(start + 1, len(lines)) if lines[i].rstrip() in ("];", "]")
+        )
+    except StopIteration as exc:
+        raise ValueError("check-warnings.mjs: 找不到 CHECKS 数组边界") from exc
+    return CHECK_ID_RE.findall("\n".join(lines[start : end + 1]))
+
+
+def _strings(obj: Any):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for value in obj.values():
+            yield from _strings(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from _strings(value)
+
+
+def workflow_only_ids() -> set[str]:
+    """全部 workflow 里 `--only a,b,c` 白名单的 id 集合（复用同一 YAML 解析）。"""
+    ids: set[str] = set()
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        doc = load(path)
+        for text in _strings(doc):
+            for match in ONLY_RE.finditer(text):
+                for token in match.group(1).split(","):
+                    token = token.strip()
+                    if re.fullmatch(r"[a-z0-9][a-z0-9-]*", token):
+                        ids.add(token)
+    return ids
+
+
+def orphan_check(
+    checks: list[str] | None = None,
+    only: set[str] | None = None,
+    registry: dict[str, str] | None = None,
+) -> list[str]:
+    """CHECKS 的每个 id：被 --only 覆盖，或在登记表里带非空理由；登记表不得有腐尸。"""
+    checks = check_warnings_ids() if checks is None else checks
+    only = workflow_only_ids() if only is None else only
+    registry = UNWIRED_CHECKS if registry is None else registry
+    failures: list[str] = []
+    for check_id in checks:
+        if check_id in only:
+            continue
+        if check_id not in registry:
+            failures.append(
+                f"CHECKS id `{check_id}` 未接线：不在任何 workflow 的 --only，也未登记不接线理由"
+            )
+        elif not registry[check_id].strip():
+            failures.append(f"CHECKS id `{check_id}` 的不接线登记理由为空")
+    for check_id in registry:
+        if check_id not in checks:
+            failures.append(
+                f"不接线登记表里的 `{check_id}` 已不在 CHECKS（请删除，防登记表腐烂）"
+            )
+    return failures
+
+
+def orphan_self_check() -> list[str]:
+    """注入自检：三条不满足的形态必须红并点名，正向形态不得误报。"""
+    problems: list[str] = []
+
+    def expect_fail(label: str, checks: list[str], only: set[str], registry: dict[str, str], needle: str) -> None:
+        fails = orphan_check(checks, only, registry)
+        if not any(needle in failure for failure in fails):
+            problems.append(f"注入自检未红/未点名：{label}（实际 {fails}）")
+
+    expect_fail("未登记的不接线 id", ["__SELF_TEST_UNWIRED__"], set(), {}, "__SELF_TEST_UNWIRED__")
+    expect_fail(
+        "登记但理由为空",
+        ["__SELF_TEST_EMPTY_REASON__"],
+        set(),
+        {"__SELF_TEST_EMPTY_REASON__": "   "},
+        "__SELF_TEST_EMPTY_REASON__",
+    )
+    expect_fail(
+        "登记表有、CHECKS 没有",
+        [],
+        set(),
+        {"__SELF_TEST_STALE__": "过期理由"},
+        "__SELF_TEST_STALE__",
+    )
+    if orphan_check(["__SELF_TEST_OK__"], {"__SELF_TEST_OK__"}, {}):
+        problems.append("注入自检误报：已接线的 id 被判定为孤儿")
+    return problems
 
 
 def run_injected(code: str, args: list[str]) -> int:
@@ -464,8 +580,24 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  gate: always_on={config['always_on']} gated={config['gated']}")
     if args.stats:
         print(f"TOTAL: jobs={total_jobs} pg_services={total_pg}")
+    # 孤儿门禁：CHECKS 的每个 id 必须被 CI 覆盖或在登记表里带理由。
+    try:
+        orphan_failures = orphan_check()
+        covered = len(workflow_only_ids())
+        registered = len(UNWIRED_CHECKS)
+        total_ids = len(check_warnings_ids())
+    except ValueError as exc:
+        orphan_failures = [str(exc)]
+        covered = registered = total_ids = 0
+    failures.extend(orphan_failures)
+    if not orphan_failures and not args.stats:
+        print(
+            f"orphan gate OK: {total_ids} CHECKS ids "
+            f"({covered} 由 --only 覆盖，{registered} 登记为不在 check-warnings 接线)"
+        )
     if args.self_test:
         failures.extend(registry_self_check())
+        failures.extend(orphan_self_check())
     if failures:
         for failure in failures:
             print(f"::error::{failure}", file=sys.stderr)
