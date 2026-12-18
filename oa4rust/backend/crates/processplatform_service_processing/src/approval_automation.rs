@@ -1,0 +1,422 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! 审批事件自动化的最小后端切片（t388）。
+//!
+//! 只做四件事，不做外部 webhook（避开 SSRF / 凭据外泄）：
+//! 1. **规则表**：事件类型 → 动作。首个事件 `task_completed`，首个动作「站内信」。
+//!    选型：静态配置表（[`AUTOMATION_RULES`]），不建数据库表——本任务 In scope 只有
+//!    本 crate 的 `src/`，没有 migrations；规则要持久化时再单独做迁移。
+//! 2. **恰好一次**：动作 id 由幂等键确定性派生，投递用 `INSERT ... ON CONFLICT (id)
+//!    DO NOTHING`；事件重放两次只落一条。
+//! 3. **可注入时钟**：超时提醒的判定函数只接受 `now` 参数，内部不取时钟；
+//!    「恰好到点」的语义显式钉死并测试。
+//! 4. **管理出口**：只读规则列表 + 进程内开关，挂 admin 门。
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use chrono::{DateTime, Duration, Utc};
+
+use super::*;
+
+/// 事件类型：任务完成（任务完成 hub 在 lib.rs 的 `task_completed` 投影入口附近）。
+pub const EVENT_TASK_COMPLETED: &str = "task_completed";
+
+/// 动作类型。首个切片只有站内信。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum AutomationActionKind {
+    InAppMessage,
+}
+
+/// 一条规则：事件类型 → 动作。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AutomationRule {
+    pub id: &'static str,
+    pub event: &'static str,
+    pub action: AutomationActionKind,
+}
+
+/// 规则表（配置型，见模块文档的选型说明）。
+pub const AUTOMATION_RULES: &[AutomationRule] = &[AutomationRule {
+    id: "task-completed-inapp",
+    event: EVENT_TASK_COMPLETED,
+    action: AutomationActionKind::InAppMessage,
+}];
+
+/// 进程内开关：管理 API 可关；不持久化（重启回默认开），见 note。
+static AUTOMATION_ENABLED: AtomicBool = AtomicBool::new(true);
+
+pub fn automation_enabled() -> bool {
+    AUTOMATION_ENABLED.load(Ordering::Relaxed)
+}
+
+pub fn set_automation_enabled(enabled: bool) {
+    AUTOMATION_ENABLED.store(enabled, Ordering::Relaxed);
+}
+
+/// 一个待处理事件。`occurred_at` **不**进幂等键：重放时间不同也算同一事件。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AutomationEvent {
+    pub event_type: String,
+    pub task_id: String,
+    /// 动作目标：任务负责人（person unique id）。
+    pub person: String,
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// 规划出的一条动作。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlannedAction {
+    pub rule_id: String,
+    pub kind: AutomationActionKind,
+    pub target: String,
+    /// 站内信行 id（= 幂等键的确定性派生），投递时用它做 ON CONFLICT。
+    pub message_id: String,
+    pub idempotency_key: String,
+    pub title: String,
+    pub body: String,
+}
+
+/// 拒绝原因：目标越界/越权或动作不支持时**明确报错**，不静默成功。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AutomationError {
+    EmptyTarget,
+    InvalidTarget(String),
+    PrivilegedTarget(String),
+    UnsupportedAction(String),
+}
+
+impl std::fmt::Display for AutomationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyTarget => write!(f, "动作目标为空"),
+            Self::InvalidTarget(t) => write!(f, "动作目标越界（非法 person 标识）：{t}"),
+            Self::PrivilegedTarget(t) => write!(f, "规则越权：不允许向特权目标 {t} 发消息"),
+            Self::UnsupportedAction(a) => write!(f, "不支持的动作：{a}"),
+        }
+    }
+}
+
+impl std::error::Error for AutomationError {}
+
+/// 目标校验：非空、只允许 person 标识字符集、不能是通配或系统保留目标。
+///
+/// 「越界/越权要拒绝并留痕」：本 crate 没有审计设施，故按任务允许的兜底
+/// **返回明确错误**（`AutomationError`），由调用方记 tracing 日志，绝不静默成功。
+pub fn validate_target(target: &str) -> Result<(), AutomationError> {
+    let t = target.trim();
+    if t.is_empty() {
+        return Err(AutomationError::EmptyTarget);
+    }
+    if matches!(t, "*" | "all" | "everyone")
+        || t.starts_with("role:")
+        || t.starts_with("system:")
+        || t.starts_with("admin:")
+    {
+        return Err(AutomationError::PrivilegedTarget(t.to_string()));
+    }
+    let ok = t.len() <= 64
+        && t.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '@'));
+    if !ok {
+        return Err(AutomationError::InvalidTarget(t.to_string()));
+    }
+    Ok(())
+}
+
+/// 幂等键：`automation:<rule_id>:<event_type>:<task_id>`。
+///
+/// 与 t383 的 `approval-overdue:<task_id>:<deadline>` 同一模式：由稳定的业务身份
+/// 拼成，**不含时间戳**；同一事件重放多少次都是同一个键。
+pub fn automation_key(rule_id: &str, event: &AutomationEvent) -> String {
+    format!(
+        "automation:{}:{}:{}",
+        rule_id, event.event_type, event.task_id
+    )
+}
+
+/// 由幂等键确定性派生站内信 id（不用随机 UUID，否则重放会插第二行）。
+pub fn message_id_for(key: &str) -> String {
+    format!("auto-{key}")
+}
+
+/// 规划动作（纯函数）：规则表里匹配事件类型的规则各生成一条动作。
+pub fn plan_actions(
+    event: &AutomationEvent,
+    rules: &[AutomationRule],
+) -> Result<Vec<PlannedAction>, AutomationError> {
+    let mut out = Vec::new();
+    for rule in rules {
+        if rule.event != event.event_type {
+            continue;
+        }
+        match rule.action {
+            AutomationActionKind::InAppMessage => {
+                validate_target(&event.person)?;
+                let key = automation_key(rule.id, event);
+                out.push(PlannedAction {
+                    rule_id: rule.id.to_string(),
+                    kind: rule.action,
+                    target: event.person.trim().to_string(),
+                    message_id: message_id_for(&key),
+                    idempotency_key: key,
+                    title: "审批任务已完成".to_string(),
+                    body: format!("任务 {} 已完成", event.task_id),
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// 内存投递口（测试用）：按 message_id 去重，返回**新投递**条数。
+#[derive(Debug, Default)]
+pub struct MemorySink {
+    delivered: std::collections::HashSet<String>,
+}
+
+impl MemorySink {
+    pub fn deliver(&mut self, actions: &[PlannedAction]) -> usize {
+        let mut newly = 0;
+        for action in actions {
+            if self.delivered.insert(action.message_id.clone()) {
+                newly += 1;
+            }
+        }
+        newly
+    }
+
+    pub fn len(&self) -> usize {
+        self.delivered.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.delivered.is_empty()
+    }
+}
+
+/// 待审批任务（超时提醒的输入）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingApproval {
+    pub task_id: String,
+    pub person: String,
+    /// 进入当前节点的时间（x_task.start_time，缺失回退 create_time）。
+    pub arrived_at: DateTime<Utc>,
+}
+
+/// 超时提醒：`now > deadline` 才提醒；**恰好到点（now == deadline）不提醒**。
+///
+/// 每个任务每个 SLA 窗口**只提醒一次**：键 = `(task_id, deadline)`（与 t383 同模式）。
+/// 因此时钟从 deadline+1s 推进到 deadline+1h、再推进到 +25h，都不会重复提醒；
+/// 任务被重新指派（arrived_at 变）才会换新键。
+pub fn plan_timeout_reminders(
+    now: DateTime<Utc>,
+    sla: Duration,
+    tasks: &[PendingApproval],
+) -> Result<Vec<PlannedAction>, AutomationError> {
+    let mut out = Vec::new();
+    for task in tasks {
+        let deadline = task.arrived_at + sla;
+        if now <= deadline {
+            continue; // 含「恰好到点」
+        }
+        validate_target(&task.person)?;
+        let key = format!("approval-timeout:{}:{}", task.task_id, deadline.timestamp());
+        out.push(PlannedAction {
+            rule_id: "approval-timeout-inapp".to_string(),
+            kind: AutomationActionKind::InAppMessage,
+            target: task.person.trim().to_string(),
+            message_id: message_id_for(&key),
+            idempotency_key: key,
+            title: "审批任务已超时".to_string(),
+            body: format!("任务 {} 已超过 SLA", task.task_id),
+        });
+    }
+    out.sort_by(|a, b| a.idempotency_key.cmp(&b.idempotency_key));
+    Ok(out)
+}
+
+/// 把规划出的动作写进站内信表（`x_message_instant`，与 message_assemble_communicate
+/// 的既有原语同一张表）。`ON CONFLICT (id) DO NOTHING` 是「恰好一次」的落点：
+/// 返回真正新插入的条数，重放时为 0。
+pub async fn deliver_in_app_messages(
+    client: &impl deadpool_postgres::GenericClient,
+    actions: &[PlannedAction],
+) -> Result<usize, AppError> {
+    let mut delivered = 0usize;
+    for action in actions {
+        if action.kind != AutomationActionKind::InAppMessage {
+            return Err(AppError::Forbidden);
+        }
+        let inserted = client
+            .execute(
+                "INSERT INTO x_message_instant (id, body, type, person, title, consumed, create_time) \
+                 VALUES ($1, $2, 'automation', $3, $4, false, NOW()) \
+                 ON CONFLICT (id) DO NOTHING",
+                &[
+                    &action.message_id,
+                    &action.body,
+                    &action.target,
+                    &action.title,
+                ],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        delivered += inserted as usize;
+    }
+    Ok(delivered)
+}
+
+/// 管理出口：规则表 + 进程内开关（只读）。
+#[allow(non_snake_case)]
+pub async fn automation_rules_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    if !shared::middleware::is_admin(&pool, &session.person_unique).await {
+        return Err(AppError::Forbidden);
+    }
+    let rules: Vec<Value> = AUTOMATION_RULES
+        .iter()
+        .map(|rule| {
+            Value::Object(serde_json::Map::from_iter([
+                ("id".to_string(), Value::String(rule.id.to_string())),
+                ("event".to_string(), Value::String(rule.event.to_string())),
+                (
+                    "action".to_string(),
+                    Value::String(format!("{:?}", rule.action)),
+                ),
+            ]))
+        })
+        .collect();
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            ("enabled".to_string(), Value::Bool(automation_enabled())),
+            ("rules".to_string(), Value::Array(rules)),
+        ]),
+    ))))
+}
+
+/// 管理出口：开关（进程内，不持久化）。
+#[allow(non_snake_case)]
+pub async fn automation_enabled_set(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(body): Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    if !shared::middleware::is_admin(&pool, &session.person_unique).await {
+        return Err(AppError::Forbidden);
+    }
+    let enabled = body
+        .get("enabled")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| AppError::BadRequest("enabled 必须是布尔值".to_string()))?;
+    set_automation_enabled(enabled);
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([("enabled".to_string(), Value::Bool(enabled))]),
+    ))))
+}
+
+#[cfg(test)]
+mod automation_tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    fn at(minute: i64) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap() + Duration::minutes(minute)
+    }
+
+    fn event(task: &str, person: &str) -> AutomationEvent {
+        AutomationEvent {
+            event_type: EVENT_TASK_COMPLETED.to_string(),
+            task_id: task.to_string(),
+            person: person.to_string(),
+            occurred_at: at(0),
+        }
+    }
+
+    /// 规则表把 task_completed → 站内信串起来，且事件重放两次只投递一条。
+    #[test]
+    fn automation_task_completed_replay_delivers_once() {
+        let ev = event("task-1", "person-a");
+        let first = plan_actions(&ev, AUTOMATION_RULES).expect("规划");
+        let replay = plan_actions(&ev, AUTOMATION_RULES).expect("重放规划");
+        assert_eq!(first.len(), 1);
+        assert_eq!(first, replay, "重放必须产出同一动作（同 id/同键）");
+        let mut sink = MemorySink::default();
+        assert_eq!(sink.deliver(&first), 1);
+        assert_eq!(sink.deliver(&replay), 0, "重放不得再投递");
+        assert_eq!(sink.len(), 1);
+    }
+
+    /// 幂等键与 occurred_at 无关：重放时间不同仍是同一键。
+    #[test]
+    fn automation_key_ignores_replay_time() {
+        let a = event("task-2", "person-a");
+        let mut b = a.clone();
+        b.occurred_at = at(90);
+        assert_eq!(automation_key("r", &a), automation_key("r", &b));
+    }
+
+    /// 超时提醒：恰好到点不提醒；+1 秒提醒一次；推进 1 小时/25 小时不重复。
+    #[test]
+    fn automation_timeout_clock_boundaries() {
+        let sla = Duration::hours(24);
+        let task = PendingApproval {
+            task_id: "task-3".to_string(),
+            person: "person-a".to_string(),
+            arrived_at: at(0),
+        };
+        let tasks = [task];
+        assert!(
+            plan_timeout_reminders(at(24 * 60 - 1), sla, &tasks)
+                .unwrap()
+                .is_empty(),
+            "未到 SLA 不应提醒"
+        );
+        assert!(
+            plan_timeout_reminders(at(24 * 60), sla, &tasks)
+                .unwrap()
+                .is_empty(),
+            "恰好到点（now == deadline）不算超时"
+        );
+        let first = plan_timeout_reminders(at(24 * 60 + 1), sla, &tasks).unwrap();
+        assert_eq!(first.len(), 1);
+        let one_hour_later = plan_timeout_reminders(at(24 * 60 + 61), sla, &tasks).unwrap();
+        assert_eq!(first, one_hour_later, "推进 1 小时不得重复提醒");
+        let much_later = plan_timeout_reminders(at(48 * 60), sla, &tasks).unwrap();
+        assert_eq!(first, much_later, "同一 SLA 窗口只提醒一次");
+    }
+
+    /// 目标越界/越权必须明确拒绝（不静默成功）。
+    #[test]
+    fn automation_rejects_out_of_bounds_and_privileged_targets() {
+        for target in [
+            "",
+            "*",
+            "role:admin",
+            "system:engine",
+            "admin:root",
+            "bad target!",
+        ] {
+            assert!(
+                validate_target(target).is_err(),
+                "目标 {target:?} 必须被拒绝"
+            );
+        }
+        // 越权与越界必须是两种可区分的原因：`all`/`everyone` 字符集合法，
+        // 只能由特权目标判据拒掉（否则删掉该判据测试仍绿）。
+        for target in ["all", "everyone"] {
+            assert_eq!(
+                validate_target(target).unwrap_err(),
+                AutomationError::PrivilegedTarget(target.to_string()),
+                "通配目标必须按越权拒绝"
+            );
+        }
+        assert!(validate_target("person-a@P").is_ok());
+        assert!(plan_actions(&event("task-4", "*"), AUTOMATION_RULES).is_err());
+    }
+}

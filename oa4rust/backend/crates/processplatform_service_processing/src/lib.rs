@@ -11,6 +11,7 @@ use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+pub mod approval_automation;
 pub mod maintenance;
 pub mod routes;
 pub mod u2;

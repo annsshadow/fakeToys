@@ -1628,6 +1628,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/processplatform/assemble/surface/applicationdict/{}/application/{}/{}/{}/{}/{}/{}/{}/{}/{}/data/mockputtopost': [
     'POST',
   ],
+  '/processplatform/assemble/surface/approval/overdue/list': ['GET'],
   '/processplatform/assemble/surface/attachment/batch/delete/manage': ['POST'],
   '/processplatform/assemble/surface/attachment/batch/download/job/{}/site/{}': ['GET'],
   '/processplatform/assemble/surface/attachment/batch/download/work/{}/site/{}': ['GET'],
@@ -2452,6 +2453,8 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/processplatform/service/processing/attachment/{}/work/{}': ['DELETE'],
   '/processplatform/service/processing/attachment/{}/workcompleted/{}': ['DELETE'],
   '/processplatform/service/processing/attachment/{}/{}/{}': ['GET'],
+  '/processplatform/service/processing/automation/enabled': ['POST'],
+  '/processplatform/service/processing/automation/rules': ['GET'],
   '/processplatform/service/processing/cancel/{}': ['POST'],
   '/processplatform/service/processing/create': ['POST'],
   '/processplatform/service/processing/data/delete/{}/{}': ['POST'],

@@ -17134,6 +17134,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_approval_overdue_list",
+        method: HttpMethod::Get,
+        path: "/processplatform/assemble/surface/approval/overdue/list",
+        description: "approval_overdue_list handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_batch_download_job_job_site_site",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/attachment/batch/download/job/{job}/site/{site}",
@@ -24406,6 +24414,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_automation_rules",
+        method: HttpMethod::Get,
+        path: "/processplatform/service/processing/automation/rules",
+        description: "automation_rules_list handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_path_job_job",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/data/path/{job}/{job}",
@@ -25035,6 +25051,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         path: "/processplatform/service/processing/attachment/edit/text/{id}",
         description: "crate::attachment_edit_id_text handler",
         path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_automation_enabled",
+        method: HttpMethod::Post,
+        path: "/processplatform/service/processing/automation/enabled",
+        description: "automation_enabled_set handler",
+        path_params: &[],
         body_params: &[],
     },
     RouteDef {
@@ -26368,4 +26392,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3295;
+pub const GENERATED_TOOL_COUNT: usize = 3298;

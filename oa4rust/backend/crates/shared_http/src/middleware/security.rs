@@ -174,10 +174,12 @@ pub(crate) fn path_starts_with_segment(path: &str, prefix: &str) -> bool {
     path == prefix || path.starts_with(&format!("{}/", prefix))
 }
 
-/// 角色授权判定：person/unit/role/group 及扩展模块的写操作（POST/PUT/DELETE）
+/// 角色授权判定：person/unit/role/group 及扩展模块的写操作（POST/PUT/PATCH/DELETE）
 /// 需要 admin 角色。自服务端点（改密、头像）豁免。
 pub(crate) fn requires_admin(method: &axum::http::Method, path: &str) -> bool {
-    if matches!(method.as_str(), "POST" | "PUT" | "DELETE") {
+    // PATCH 与其它写方法同权：CORS（:67-74）与 CSRF（token.rs:70-73）都已把
+    // PATCH 当写方法，唯独这里漏了会让将来的管理端 PATCH 路由静默绕过 admin。
+    if matches!(method.as_str(), "POST" | "PUT" | "PATCH" | "DELETE") {
         // 自服务写豁免：旧路径两支 + 契约别名同权形态（2026-10-24 R1）。
         // 别名漏豁免的后果：契约客户端改自己的密码/传头像要被 admin 权——
         // 与旧路径行为不一致（旧径这两支登录即可）。
@@ -1215,5 +1217,88 @@ mod cov_middleware_tests {
             resp.headers().contains_key(header::CONTENT_SECURITY_POLICY),
             "应带 CSP"
         );
+    }
+}
+
+// ── 全方法矩阵：requires_admin 的写方法集合必须完整且豁免不回归 ──────────────
+// 背景：PATCH 曾被漏在写方法之外，而 CORS（本文件 :67-74）与 CSRF
+// （token.rs:70-73）都已把 PATCH 当写方法。当前路由表 0 条 PATCH（全量扫
+// `.patch(`/`Method::PATCH` 只有这两处方法列表），所以不是可利用缺陷，但将来
+// 一条管理端 PATCH 路由会静默绕过 admin 授权。这些断言就是那道防线。
+#[cfg(test)]
+mod requires_admin_method_matrix_tests {
+    use super::requires_admin;
+    use axum::http::Method;
+
+    /// ADMIN_WRITE_PREFIXES 内的普通写路径。
+    const ADMIN_WRITE: &str = "/person/create";
+    /// 同一个 admin 前缀的契约别名（/organization/assemble/personal）。
+    const ADMIN_WRITE_ALIAS: &str = "/organization/assemble/personal/person/save";
+    /// 自服务豁免的旧路径。
+    const SELF_SERVICE: &str = "/person/password";
+    /// 自服务豁免的契约别名。
+    const SELF_SERVICE_ALIAS: &str = "/organization/assemble/personal/person/icon";
+
+    #[test]
+    fn patch_is_a_write_method_for_admin_paths() {
+        assert!(
+            requires_admin(&Method::PATCH, ADMIN_WRITE),
+            "PATCH 管理写路径必须要求 admin（否则将来的 PATCH 路由静默绕过授权）"
+        );
+        assert!(
+            requires_admin(&Method::PATCH, ADMIN_WRITE_ALIAS),
+            "PATCH 契约别名的管理写路径同样必须要求 admin"
+        );
+    }
+
+    #[test]
+    fn patch_keeps_self_service_exemptions() {
+        for path in [
+            "/person/password",
+            "/person/icon",
+            "/organization/assemble/personal/password",
+            "/organization/assemble/personal/person/password",
+            "/organization/assemble/personal/person/icon",
+            "/organization/assemble/personal/icon",
+        ] {
+            assert!(
+                !requires_admin(&Method::PATCH, path),
+                "PATCH 自服务端点 {path} 必须豁免 admin（与 POST/PUT 同权）"
+            );
+        }
+        assert!(!requires_admin(&Method::PATCH, SELF_SERVICE));
+        assert!(!requires_admin(&Method::PATCH, SELF_SERVICE_ALIAS));
+    }
+
+    #[test]
+    fn read_methods_never_require_admin() {
+        for method in [Method::GET, Method::HEAD, Method::OPTIONS] {
+            assert!(
+                !requires_admin(&method, ADMIN_WRITE),
+                "{method} 是读方法，不应要求 admin"
+            );
+        }
+    }
+
+    #[test]
+    fn existing_write_methods_unchanged() {
+        for method in [Method::POST, Method::PUT, Method::DELETE] {
+            assert!(
+                requires_admin(&method, ADMIN_WRITE),
+                "{method} 管理写路径必须要求 admin（既有语义不得回归）"
+            );
+            assert!(
+                !requires_admin(&method, SELF_SERVICE),
+                "{method} 自服务端点必须豁免（既有语义不得回归）"
+            );
+        }
+    }
+
+    #[test]
+    fn patch_outside_admin_prefixes_does_not_require_admin() {
+        assert!(!requires_admin(
+            &Method::PATCH,
+            "/processplatform/assemble/surface/work/1"
+        ));
     }
 }

@@ -18,6 +18,7 @@
     "anonymous.rs",
     "application.rs",
     "applicationdict.rs",
+    "approval_sla.rs",
     "attachment.rs",
     "control.rs",
     "correlation.rs",
@@ -1059,6 +1060,24 @@
         "id",
         "updateTime"
       ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "approval_overdue_list": {
+      "route_handler": true,
+      "row_columns": [
+        "arrived_at",
+        "id"
+      ],
+      "select_columns": [
+        "arrived_at",
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_task"
+      ],
+      "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
     },
@@ -16757,21 +16776,29 @@
   "schema_version": 1,
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
-    "handlers": 692,
-    "handlers_with_select": 524,
+    "handlers": 693,
+    "handlers_with_select": 525,
     "handlers_with_serialized_keys": 529,
     "handlers_with_unbacked_keys": 41,
-    "routes_registered": 648,
-    "routes_resolved": 591,
+    "routes_registered": 649,
+    "routes_resolved": 592,
     "routes_unresolved": 57,
-    "selects": 546,
+    "selects": 547,
     "serialized_keys": 81,
     "unbacked_keys": 97,
-    "unparsed": 155,
+    "unparsed": 157,
     "unused_columns": 65
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "approval_overdue"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "approval_overdue_key"
+    },
     {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
       "scope": "attachment_id_workorworkcompleted_workOrWorkCompleted"

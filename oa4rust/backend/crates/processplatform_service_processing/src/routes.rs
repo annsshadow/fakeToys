@@ -8,6 +8,7 @@ use axum::{
 };
 use deadpool_postgres::Pool;
 
+use crate::approval_automation::{automation_enabled_set, automation_rules_list};
 use crate::u2;
 use crate::{
     cancel_process_instance, cancel_timer, create_process, execute_process, gateway_fork,
@@ -60,6 +61,8 @@ pub fn router(pool: Pool) -> Router {
         .route("/task/{id}/transfer/{person}", post(task_transfer))
         .route("/gateway/{work_id}/{activity_token}/join", post(gateway_join))
         .route("/processplatform/service/processing/gateway/fork/{gateway_instance_id}", post(gateway_fork))
+.route("/processplatform/service/processing/automation/rules", get(automation_rules_list))
+.route("/processplatform/service/processing/automation/enabled", post(automation_enabled_set))
         .route("/processplatform/service/processing/timer/start", post(start_timer))
         .route("/processplatform/service/processing/timer/{job_id}/cancel", post(cancel_timer))
         .route("/processplatform/service/processing/applicationdict/{id}", get(crate::applicationdict_id))
