@@ -162,7 +162,59 @@ class SbomDiscoveryTest(unittest.TestCase):
             self.assertIn("npm:@dcloudio/uni-app@3.0.0", refs)
 
 
+class SbomDiffGateTest(unittest.TestCase):
+    """sbom-diff-gate：只对**新增**开红；删除不阻塞；参数错误仍是 2。"""
+
+    def _sbom(self, tmp: str, name: str, refs: list[str]) -> Path:
+        return write_sbom(
+            tmp,
+            name,
+            [{"bom-ref": r, "type": "library", "name": r.split(":")[-1], "version": "1.0.0"} for r in refs],
+        )
+
+    def test_added_component_fails_and_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._sbom(tmp, "base.json", ["cargo:a@1.0.0"])
+            head = self._sbom(tmp, "head.json", ["cargo:a@1.0.0", "npm:new@2.0.0"])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("+ npm:new@2.0.0", result.stdout)
+        self.assertIn("新增依赖：1", result.stdout)
+
+    def test_removed_component_does_not_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._sbom(tmp, "base.json", ["cargo:a@1.0.0", "npm:old@1.0.0"])
+            head = self._sbom(tmp, "head.json", ["cargo:a@1.0.0"])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("- npm:old@1.0.0", result.stdout)
+        self.assertIn("仅删除依赖", result.stdout)
+
+    def test_identical_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._sbom(tmp, "base.json", ["cargo:a@1.0.0"])
+            head = self._sbom(tmp, "head.json", ["cargo:a@1.0.0"])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("无变化", result.stdout)
+
+    def test_missing_file_is_two(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            head = self._sbom(tmp, "head.json", [])
+            result = run("sbom-diff-gate", str(Path(tmp) / "absent.json"), str(head))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("SBOM 文件不存在", result.stderr)
+
+    def test_sbom_diff_semantics_unchanged(self) -> None:
+        """sbom-diff 对「只删除」仍是 exit 1（它是 diff 工具，不是门禁）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._sbom(tmp, "base.json", ["cargo:a@1.0.0", "npm:old@1.0.0"])
+            head = self._sbom(tmp, "head.json", ["cargo:a@1.0.0"])
+            result = run("sbom-diff", str(base), str(head))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("- npm:old@1.0.0", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
-
 

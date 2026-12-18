@@ -252,31 +252,39 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom.cdx.json
-      - name: Report dependency changes vs base (PR only)
-        # 上一步已经保证「入库件 == 由 lock 生成的件」，所以这里对比 base 分支的
-        # 入库件等价于「本 PR 的依赖集合变化」。变化本身不是失败（依赖升级是正常的），
-        # 但必须出现在日志里，否则「这次 PR 新增了哪些依赖」只能靠人工翻 lock diff。
-        # 只有 sbom-diff 的参数/文件错误（exit 2）才让 job 红。
+      - name: SBOM base/head diff gate (PR only)
+        # 上一步已经保证「入库件 == 由 lock 生成的件」，所以 base 的入库件与 head
+        # 的差集就是「本 PR 的依赖集合变化」。
+        #
+        # 判据（P1-3）：**新增**依赖即红（新攻击面）；删除/降级只记录不阻塞。
+        # 用 github.event.pull_request.base.sha 而不是 origin/<base_ref> 的当前值：
+        # 长 PR 期间 base 前进过时，拿「现在的 base」比会把别人的新增混进来。
+        # push/dispatch 没有 base 语义，整步跳过。
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
-          if ! git cat-file -e "origin/${{ github.base_ref }}:sbom.cdx.json" 2>/dev/null; then
-            echo "::notice::base 分支还没有 sbom.cdx.json（本 PR 首次引入），跳过依赖差"
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          if ! git cat-file -e "${{ github.event.pull_request.base.sha }}:sbom.cdx.json" 2>/dev/null; then
+            echo "::notice::base commit 还没有 sbom.cdx.json（本 PR 首次引入），跳过 base/head 比对"
+            echo "- 跳过：base commit 无 sbom.cdx.json" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git show "origin/${{ github.base_ref }}:sbom.cdx.json" > /tmp/sbom-base.json
+          git show "${{ github.event.pull_request.base.sha }}:sbom.cdx.json" > /tmp/sbom-base.json
           set +e
-          python scripts/security-baseline-tools.py sbom-diff /tmp/sbom-base.json sbom.cdx.json
-          rc=$?
+          python scripts/security-baseline-tools.py sbom-diff-gate /tmp/sbom-base.json sbom.cdx.json | tee /tmp/sbom-gate.txt
+          rc=${PIPESTATUS[0]}
           set -e
+          {
+            echo "### SBOM base/head 差异门禁（base=${{ github.event.pull_request.base.sha }}）"
+            echo '```'
+            cat /tmp/sbom-gate.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -eq 2 ]; then
-            echo "::error::sbom-diff 无法比较 base 与 head 的 SBOM（见上方错误）"
+            echo "::error::sbom-diff-gate 无法比较 base 与 head 的 SBOM（见上方错误）"
             exit 2
           fi
-          if [ "$rc" -eq 1 ]; then
-            echo "::notice::本 PR 改变了依赖集合，清单见上方 sbom-diff 输出"
-          fi
+          exit "$rc"
 
   gate:
     name: Supply-chain security gate

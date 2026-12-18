@@ -648,6 +648,38 @@ def sbom_diff(base_path: Path, head_path: Path) -> int:
     return 1
 
 
+def sbom_diff_gate(base_path: Path, head_path: Path) -> int:
+    """base/head SBOM 的**新增依赖门禁**（P1-3，给 PR 轨用）。
+
+    与 sbom_diff 的区别只在「怎么判红」：
+
+    - sbom_diff 是给人看的 diff：任何变化都 exit 1；
+    - 本判据只把**新增**当风险：依赖被删/降级不阻塞（exit 0），但删除行仍打印
+      出来供 job summary 记录。参数/文件错误仍是 exit 2。
+
+    为什么要分开而不是在 workflow 里 grep `+`：退出码是判据，文本格式不是；
+    在 shell 里解析 diff 输出会让「格式一变门禁静默变绿」。
+    """
+    base = load_sbom_components(base_path)
+    head = load_sbom_components(head_path)
+    added = sorted(set(head) - set(base))
+    removed = sorted(set(base) - set(head))
+    for ref in added:
+        component = head[ref]
+        print(f"+ {ref} (type={component.get('type')}, version={component.get('version', '-')})")
+    for ref in removed:
+        component = base[ref]
+        print(f"- {ref} (type={component.get('type')}, version={component.get('version', '-')})")
+    if added:
+        print(f"SBOM 新增依赖：{len(added)} 个（必须复核来源），删除 {len(removed)} 个")
+        return 1
+    if removed:
+        print(f"SBOM 仅删除依赖：{len(removed)} 个（降级不是新增风险，不阻塞）")
+        return 0
+    print("SBOM 组件无变化（base 与 head 的 bom-ref 集合相同）")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -655,7 +687,7 @@ def main() -> int:
         choices=(
             "baseline-guard", "lock-check", "sbom",
             "pip-audit-guard", "pip-audit-liveness",
-            "sbom-diff",
+            "sbom-diff", "sbom-diff-gate",
         ),
     )
     parser.add_argument(
@@ -678,13 +710,15 @@ def main() -> int:
         help="pip-audit 基线路径（仅 pip-audit-guard 使用；默认仓库根 pip-audit-baseline.json）",
     )
     args = parser.parse_args()
-    if args.command == "sbom-diff":
+    if args.command in ("sbom-diff", "sbom-diff-gate"):
         if not args.report or not args.head:
-            parser.error("sbom-diff 需要两份 SBOM：sbom-diff <base.json> <head.json>")
+            parser.error(f"{args.command} 需要两份 SBOM：{args.command} <base.json> <head.json>")
         try:
+            if args.command == "sbom-diff-gate":
+                return sbom_diff_gate(Path(args.report), Path(args.head))
             return sbom_diff(Path(args.report), Path(args.head))
         except (OSError, ValueError) as exc:
-            print(f"::error::sbom-diff: {exc}", file=sys.stderr)
+            print(f"::error::{args.command}: {exc}", file=sys.stderr)
             return 2
     if args.head is not None:
         parser.error(f"{args.command} 不接受第二个位置参数: {args.head}")
