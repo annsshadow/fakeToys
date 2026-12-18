@@ -1,11 +1,14 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""t325 最小回归：跨函数 from_row 归因 + 「无列 scope 不静默丢弃」。
+"""字段清单工具的归因判据回归（t325 + t328）。
 
-注入式判据：同一个 from_row 归因，去掉 shaper 的 DTO 信息后必须**不再**算已消费
-（等价于把追踪拆掉会红）；并且任何没有产出列的 scope 都必须留下带 reason 的
-unparsed 记录。
+每个判据都是 `--check` 变红的来源，因此各自带一个反向用例：
+- 跨函数 from_row 归因：拆掉 shaper 的 DTO 信息后，同一生产者必须**不再**算已消费；
+- 任何没有产出列的 scope 都必须留下带 reason 的 unparsed 记录（不许静默丢弃）；
+- 路由解析必须能从 `.route(...)` 链里取出 handler 名；
+- helper 的列参数位置与字面量列必须能对上；
+- 转发函数只有在「恰好一个行生产者」时才被归因（多生产者不猜）。
 """
 import sys
 from pathlib import Path
@@ -78,3 +81,44 @@ def test_scope_without_columns_is_recorded_not_dropped(tmp_path: Path):
     scopes = {u["scope"] for u in snap["unparsed"]}
     assert "helper" in scopes, snap["unparsed"]
     assert all(u["reason"].strip() for u in snap["unparsed"])
+
+
+def test_route_handler_names_from_route_chain():
+    tokens = fi.tokenize(
+        'fn routes() { Router::new()'
+        '.route("/a", get(alpha).post(beta))'
+        '.route("/b", put(u2::gamma)); }'
+    )
+    assert fi._route_handler_names(tokens) == {"alpha", "beta", "gamma"}
+
+
+def test_row_param_positions_and_helper_call_columns():
+    signature = fi.tokenize("fn u2_s(row: &Row, col: &str) -> String")
+    body = fi.tokenize("row.get(col).unwrap_or_default()")
+    assert fi._row_param_positions(signature, body) == {1}
+    caller = fi.tokenize('let x = u2_s(row, "xdata");')
+    assert fi._helper_call_columns(caller, {"u2_s": {1}}) == {"xdata"}
+
+
+def test_forwarder_gets_attribution_from_single_producer():
+    """无 SELECT 的转发函数：恰好一个生产者 + 一个消费者时两处都记已消费。"""
+    merged = {
+        "producer": fi.HandlerInventory(select_columns={"xid", "xname"}),
+        "shaper": fi.HandlerInventory(row_columns={"xid"}),
+        "forwarder": fi.HandlerInventory(),
+    }
+    fi._propagate_cross_function(merged, {"forwarder": {"producer", "shaper"}}, {}, {})
+    assert merged["producer"].row_columns == {"xid"}
+    assert merged["forwarder"].row_columns == {"xid"}
+
+
+def test_forwarder_not_attributed_with_multiple_producers():
+    merged = {
+        "p1": fi.HandlerInventory(select_columns={"xid"}),
+        "p2": fi.HandlerInventory(select_columns={"xid"}),
+        "shaper": fi.HandlerInventory(row_columns={"xid"}),
+        "forwarder": fi.HandlerInventory(),
+    }
+    fi._propagate_cross_function(merged, {"forwarder": {"p1", "p2", "shaper"}}, {}, {})
+    assert merged["p1"].row_columns == set()
+    assert merged["p2"].row_columns == set()

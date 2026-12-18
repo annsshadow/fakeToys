@@ -1215,7 +1215,10 @@ def structural_self_check() -> list[str]:
         ran_arm(label)
         try:
             found = fixture(workflow, mutate, inject)
-        except AssertionError as exc:
+        # 前提失效（workflow 被改名/删步骤）必须是清晰的 ::error::，不是裸
+        # traceback：gate_run_step 的 next(...) 抛 StopIteration、doc["jobs"]["gate"]
+        # 抛 KeyError，都要在这里统一成同一条失败信息（t316 F-316-1）。
+        except (AssertionError, StopIteration, KeyError) as exc:
             failures.append(f"夹具 {label}（{workflow}）前提失效：{exc}")
             return
         for needle in needles:
@@ -1224,10 +1227,13 @@ def structural_self_check() -> list[str]:
                     f"夹具 {label}：注入未被发现（{workflow} 期望 {needle!r}，实得 {found[:3]}）")
 
     def gate_run_step(doc: dict[str, Any]) -> dict[str, Any]:
-        return next(
-            step
-            for step in doc["jobs"]["gate"]["steps"]
-            if "Decide gate result" in str(step.get("name") or "")
+        gate_steps = (doc.get("jobs") or {}).get("gate", {}).get("steps") or []
+        for step in gate_steps:
+            if isinstance(step, dict) and "Decide gate result" in str(step.get("name") or ""):
+                return step
+        raise AssertionError(
+            "找不到 gate job 里名为 `Decide gate result` 的步骤"
+            "（夹具期望该步骤存在，用来读 gate body）"
         )
 
     # (1) 契约 A / body B：硬编码 always_on 列表多一个 job。
