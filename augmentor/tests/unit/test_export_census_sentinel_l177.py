@@ -201,8 +201,14 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_cache_metrics_t290.py` ⇒ 测试面 +1；产品面 135 一格未动
     # —— 本轮改的是 augmentor/cache.py 与 augmentor/preview.py 的**内容**，
     # 没新增产品文件。这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
-    assert (n_products, n_tests) == (135, 494), \
-        f"语料规模现量 (135, 494)，实得 {(n_products, n_tests)}（T290 缓存命中指标 +1）"
+    # **t362 导出数据集卡 + 并行 metrics 路由**：494 → **496**、135 → **137**
+    # （两支并行子项各 +1 产品 +1 测试：
+    #   t362 ⇒ `augmentor/augmentor/dataset_card.py` + `tests/unit/test_dataset_card.py`；
+    #   metrics ⇒ `augmentor/api/routes/metrics.py` + `tests/integration/test_api_metrics.py`。
+    # 本轮只新增这四个文件、没删旧文件，故产品面 135→137、测试面 494→496。
+    # 两支新测试文件都零 parametrize ⇒ l97 / l98 那两把尺子的量面未动）。
+    assert (n_products, n_tests) == (137, 496), \
+        f"语料规模现量 (137, 496)，实得 {(n_products, n_tests)}（t362 数据集卡 + metrics 路由 各 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():

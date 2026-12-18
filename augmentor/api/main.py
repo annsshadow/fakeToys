@@ -34,6 +34,7 @@ from api.routes import (
     export,
     leakage,
     language,
+    metrics,
     multimodal,
     privacy,
     quality,
@@ -187,6 +188,7 @@ app.include_router(privacy.router)
 app.include_router(leakage.router)
 app.include_router(audit.router)
 app.include_router(status.router)
+app.include_router(metrics.router)
 app.include_router(vector.router)
 app.include_router(language.router)
 app.include_router(system_ops.router)
