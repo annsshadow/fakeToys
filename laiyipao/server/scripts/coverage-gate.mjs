@@ -6,7 +6,7 @@
 //   node scripts/coverage-gate.mjs coverage.out
 //
 // 口径（哪些包计入）来自同目录的 coverage-scope.list，不来自 workflow 的 flag。
-// 阈值 85 固定在本文件里；改口径与改阈值是两件事，不允许混在一次改动里。
+// 阈值固定在本文件里；改口径与改阈值是两件事，不允许混在一次改动里。
 //
 // # 为什么门禁要按包看，而不只看总数
 //
@@ -26,8 +26,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** 总覆盖率阈值（%）。只许升，不许降；降阈值要单独一轮并写清理由。 */
-export const THRESHOLD = 85;
+/**
+ * 总覆盖率阈值（%）。只许升，不许降；降阈值要单独一轮并写清理由。
+ *
+ * 86 的来历（2026-12-18，t300）：当次实测 86.75%（10581/12197），余量 0.75pt。
+ * 上一档 85 定于 2026-11-04；t285 把覆盖补到 86.75% 后，本轮把阈值提到 86，
+ * 让棘轮咬住已经拿到的覆盖。
+ */
+export const THRESHOLD = 86;
 
 /** Go module 路径；profile 里的文件名都是这个前缀的 import path。 */
 const MODULE_PREFIX = "github.com/laiyipao/server";

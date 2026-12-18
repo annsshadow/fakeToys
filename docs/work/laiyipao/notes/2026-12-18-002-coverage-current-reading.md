@@ -59,3 +59,25 @@ export TEST_DATABASE_URL="postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=di
 go test ./... -timeout 1200s -count=1 -coverprofile=coverage-go.out -covermode=atomic
 node scripts/coverage-gate.mjs coverage-go.out
 ```
+
+## 2026-12-18 更新：阈值已提到 86（t300）
+
+上面「现量 85.10%」与「不能直接提阈值」是更早一次的读数，已被本节取代（保留作历史）。
+本次是在一次性 PG 16 容器上重新迁移 + 种子后的**当次全量重测**，不引用任何旧数字：
+
+```
+cd laiyipao/server
+go test ./... -count=1 -timeout 1200s -coverprofile=coverage-go.out -covermode=count
+node scripts/coverage-gate.mjs coverage-go.out
+
+[coverage] 合计 86.75%（10581/12197），阈值 85%
+[coverage] PASS
+```
+
+- `coverage-gate.mjs` 的 `THRESHOLD` 已从 85 提到 **86**；同一份 profile 改后再跑仍 PASS：
+  `[coverage] 合计 86.75%（10581/12197），阈值 86%`。
+- 余量：**0.75 个百分点 ≈ 91 条语句**（12197 × 86% = 10489.4 → 需 10490 条，现有 10581 条）。
+  高于「至少 0.5pt」的下限，但低于早先设想的 1pt；下次大重构仍要留意。
+- `coverage-gate.test.mjs` 的 F 节边界随阈值平移：恰好 86.0%（172/200）放行、
+  85.5%（171/200）拦下，并新增 85.99%（8599/10000）拦下（整数比较，不四舍五入）。
+- 注：本文 :29 的旧读数来自 2026-12-15 的 profile（分母 11721）；本次分母 12197，是代码增长后的当次口径。

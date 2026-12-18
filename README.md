@@ -66,7 +66,7 @@
 | :-- | :--: | :-- |
 | Rust · oa4rust 行覆盖 | **95.01%**（历史值） | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（2026-10-30 容器内实测，C7 拆分前）。现行数字由 oa4rust-ci 的 shared-coverage job 产出（artifact `shared-coverage` + job summary）；2026-12-18 复核实测 91.86%（`-p shared --lib`）/ 93.07%（shared 家族四 crate），旧值不可直接比较，棘轮地板待重钉，见 `docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md` |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
-| Go · laiyipao 语句覆盖 | **85.1%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-15 全量 profile 实测 9974/11721，阈值 85%） |
+| Go · laiyipao 语句覆盖 | **86.75%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-18 全量 profile 实测 10581/12197，阈值 86%） |
 | augmentor 单测 | **约 1.08 万**（`pytest --collect-only` 实测 10870，2026-12-18） | `cd augmentor && python -m pytest tests --collect-only -q`；精确通过数随每次提交变化，故只记量级（历史全量复跑见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三） |
 | 编译告警门禁 | **13 通过 / 0 失败 / 0 跳过** | `node scripts/check-warnings.mjs`（本轮抽查 rust-lints / llm-lab / llm-lab-tests / augmentor-web / license 五项亦全绿） |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |

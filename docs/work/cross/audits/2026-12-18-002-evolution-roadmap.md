@@ -151,15 +151,15 @@ DiskCache._metadata 维持现状；A280 剩余 7 处 raise_internal_error 保留
 5. **依赖**：P0 的门禁结构先稳。
 6. **风险/不做**：覆盖率长期无人看，回退不可见。
 
-#### P1-2 laiyipao 覆盖率阈值棘轮 85 → 86（**已复核：当前不能直接提**）
+#### P1-2 laiyipao 覆盖率阈值棘轮 85 → 86（**已落地**）
 
-1. **现状**：阈值 85（`laiyipao/server/scripts/coverage-gate.mjs:31` `export const THRESHOLD = 85;`）。现量见 `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`：**85.10%（9974/11721）**，PASS。
-   - 注意：README 原先写的 85.8% 引自 `2026-11-08-002-coverage-2026-10-28.md`，而那份文件开头自己声明「数字保留不改……不代表当前读数」，属**历史锚点**。README 已按现量改为 85.1%。
-2. **结论（算术，按语句数不按百分点）**：11721 条语句下 85% 需 9963 条、86% 需 10081 条；现状 9974 条 ⇒ **离 85% 只剩 11 条语句，离 86% 还差 107 条**。直接把 `THRESHOLD` 改成 86 会当场红。
-3. **修订目标**：本项改成两段——①先补覆盖到 ≥86%（107 条语句，优先 `cmd/api` 13.0%（17/131）、`cmd/seed` 40.7%（11/27）、`internal/service` 82.8%（5301/6399）三处）；②补齐后把阈值提到 86 并保持绿，且**补完应把余量留到 ≥1 个百分点（约 117 条语句）**，否则下次重构又会踩到只剩 11 条的余量。
-4. **验收**：①`cd laiyipao/server && node scripts/coverage-gate.mjs coverage-go.out` 打印的合计 ≥86.00%；②`node scripts/coverage-gate.test.mjs` exit 0；③提阈值后同一 profile 仍 PASS；④**不许**为了到线放宽 `scripts/coverage-scope.list` 的排除口径（每行理由必须仍成立）。
-5. **工作量**：中（107 条语句要写真实用例，不是调参）。
-6. **风险/不做**：先提阈值再补覆盖 = 立刻红并阻塞全仓；只补到 85.9% 就提也是同一个坑。
+1. **现状（2026-12-18 收尾）**：阈值 **86**（`laiyipao/server/scripts/coverage-gate.mjs`）。当次一次性 PG 上全量重测：**86.75%（10581/12197）**，同一 profile 在阈值 86 下仍 PASS。
+   - 历史读数 85.10%（9974/11721）时，离 85% 只剩 11 条语句、离 86% 差 107 条，所以当时判定「不能直接提」。之后 t285 先补覆盖，t300 再提阈值。
+2. **最终余量（按语句数）**：12197 条语句下 86% 需 10490 条，现有 10581 条 ⇒ **余量 91 条（0.75pt）**。高于 0.5pt 下限，未达到早先设想的 1pt。
+3. **落地内容**：`THRESHOLD` 85 → 86；`coverage-gate.test.mjs` 的 F 节边界随阈值平移（恰好 86.0% 放行 / 85.5% 拦下 / 新增 85.99% 拦下）；`README.md` 与覆盖率读数文档同步。
+4. **验收（已过）**：①`node scripts/coverage-gate.mjs coverage-go.out` 合计 86.75% ≥86.00% 且 PASS；②`node scripts/coverage-gate.test.mjs` exit 0；③提阈值后同一 profile 仍 PASS；④`coverage-scope.list` 零改动（`git diff --stat` 为空）。
+5. **工作量**：已完（t285 补覆盖 + t300 提阈值）。
+6. **风险**：余量只有 0.75pt；下一次重构若删掉约 91 条已覆盖语句且不补测试，CI 就会红。想再加一档棘轮必须先补覆盖。
 
 #### P1-3 多实例/HA 矩阵与 SLO 检查转成可触发的运维 SOP
 
@@ -255,7 +255,7 @@ DiskCache._metadata 维持现状；A280 剩余 7 处 raise_internal_error 保留
 | P1 | inScope 文件 | 可执行 verify | 可派单 |
 |---|---|---|---|
 | P1-1 | `.github/workflows/oa4rust-ci.yml`（`shared-coverage` job 的 `if:`） | `python scripts/ci-workflow-gate.py` + 一次真实 dispatch 产出覆盖率数字 | 是（结构可改，**真实数字需手动 dispatch 才有**，验收要接受这一点） |
-| P1-2 | `laiyipao/server/**` 测试文件 + `laiyipao/server/scripts/coverage-gate.mjs:31` | `node scripts/coverage-gate.mjs coverage-go.out`（≥86.00%）+ `node scripts/coverage-gate.test.mjs` | 是，但**必须先补 107 条语句**，不能只改阈值 |
+| P1-2 | `laiyipao/server/**` 测试文件 + `laiyipao/server/scripts/coverage-gate.mjs` | `node scripts/coverage-gate.mjs coverage-go.out`（≥86.00%）+ `node scripts/coverage-gate.test.mjs` | **已落地**：阈值 86，当次实测 86.75%（余量 0.75pt） |
 | P1-3 | `docs/work/cross/ops/`（新 SOP）或 `.github/workflows/*.yml` 的 dispatch job | SOP 命令可复制执行；若加 job 则 `python scripts/ci-workflow-gate.py` | 是（需真实 PG + 双实例，CI 侧只能 dispatch） |
 | P1-4 | `.github/workflows/oa4rust-web.yml`（夜间 job）+ `oa4rust/playwright.config.ts` | `cd oa4rust && pnpm test:e2e:list`（7 个 spec 可枚举）+ 一次夜间运行 | 是（7 个 spec 已存在，`globalSetup` 与 `BASE_URL` 需真后端） |
 | P1-5 | `scripts/security-baseline-tools.py`、`sbom.cdx.json` | `python scripts/security-baseline-tools.py sbom` + `git diff --quiet -- sbom.cdx.json` | 是（入库件一致性已落地 t279，剩 base/head 组件差 + pypi 口径说明） |

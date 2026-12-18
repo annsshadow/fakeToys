@@ -123,16 +123,24 @@ check(
   false,
 );
 
-// ── F 阈值边界（整数比较，84.99 不许四舍五入成 85） ───────────────────
-console.log("=== F 阈值 85% ===");
+// ── F 阈值边界（整数比较，85.99 不许四舍五入成 86） ───────────────────
+console.log("=== F 阈值 86% ===");
 check(
-  "F1 恰好 85.0%（170/200）→ 放行",
-  evaluate(profile(pl("internal/svc", "a.go", 170, 2), pl("internal/svc", "b.go", 30, 0)), scope()),
+  "F1 恰好 86.0%（172/200）→ 放行",
+  evaluate(profile(pl("internal/svc", "a.go", 172, 2), pl("internal/svc", "b.go", 28, 0)), scope()),
   true,
 );
 check(
-  "F2 84.5%（169/200）→ 拦下",
-  evaluate(profile(pl("internal/svc", "a.go", 169, 2), pl("internal/svc", "b.go", 31, 0)), scope()),
+  "F2 85.5%（171/200）→ 拦下",
+  evaluate(profile(pl("internal/svc", "a.go", 171, 2), pl("internal/svc", "b.go", 29, 0)), scope()),
+  false,
+);
+check(
+  "F3 恰好低于新阈值 85.99%（8599/10000）→ 拦下（不得四舍五入成 86）",
+  evaluate(
+    profile(pl("internal/svc", "a.go", 8599, 2), pl("internal/svc", "b.go", 1401, 0)),
+    scope(),
+  ),
   false,
 );
 
@@ -225,4 +233,3 @@ check(
 
 console.log(bad === 0 ? "\n全部用例通过" : `\n${bad} 个用例失败`);
 process.exit(bad === 0 ? 0 : 1);
-
