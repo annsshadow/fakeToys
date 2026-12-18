@@ -56,8 +56,16 @@ jobs:
     name: Build & push image
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # tag 发布轨要给镜像出 attestation：OIDC 签名（id-token）与写 attestation
+    # （attestations）只能在本 job 显式声明。其余 job 沿用 workflow 级权限。
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     outputs:
       image_ref: ${{ steps.meta.outputs.image_ref }}
+      image_digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
@@ -90,6 +98,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
+        id: build
         uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75
         with:
           context: augmentor
@@ -106,6 +115,18 @@ jobs:
             org.opencontainers.image.title=AI Training Data Platform
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+      # GitHub 原生 build provenance（SLSA 风格的签名 attestation）：subject 是
+      # 刚推送的镜像 digest，而不是 tag（tag 可变）。只在 tag 发布轨跑。
+      # 注意：这达不到 SLSA v1 Build L3（L3 要求构建平台由 reusable workflow
+      # 约束），见 docs/work/oa4rust/notes/2026-12-19-009-slsa-provenance.md。
+      - name: Attest image provenance
+        if: startsWith(github.ref, 'refs/tags/ai-platform-v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.meta.outputs.image_ref }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
 
   # ============================================================
   # 部署到目标主机
