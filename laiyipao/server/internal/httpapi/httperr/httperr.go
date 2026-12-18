@@ -33,6 +33,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/laiyipao/server/internal/domain"
 	"github.com/laiyipao/server/internal/service"
 )
 
@@ -168,6 +169,15 @@ func classify(err error) (status int, code, message string, logAs int) {
 	case errors.Is(err, ErrExportBusy):
 		// 503 而不是 429/500：资源暂时被占用，可重试，且与按 IP 的限流区分开。
 		return fiber.StatusServiceUnavailable, CodeExportBusy, "导出任务繁忙，请稍后重试", logNone
+	case errors.Is(err, domain.ErrShareSignKeyMissing):
+		// 分享签名密钥未配置：这是部署配置缺失，不是代码坏了 → 503 可重试语义。
+		// 绝不回退弱密钥（domain/share.go 的 fail-loud 契约）。
+		return fiber.StatusServiceUnavailable, CodeServiceUnavailable,
+			"分享功能暂不可用", logWarnLevel
+	case errors.Is(err, domain.ErrInvalidShareCode):
+		// 分享码格式/签名无效：客户端输入问题 → 400。
+		// service 层通常已包成 ErrBadInput，这里兜住直连哨兵的路径，绝不落 500。
+		return fiber.StatusBadRequest, CodeBadInput, err.Error(), logNone
 	}
 
 	// 结算拒绝类错误统一 422：请求格式对，但内容不可信。

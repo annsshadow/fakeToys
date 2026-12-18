@@ -203,15 +203,17 @@ func TestE2EShareMissingKeyFailLoud(t *testing.T) {
 	})
 	_, tok := e.newPlayer(t, "sharenomkey")
 	st, body := e.get(t, "/api/v1/share/card/7", tok)
-	if st != fiber.StatusInternalServerError {
-		t.Fatalf("缺密钥生成 status=%d，期望 500；body=%v", st, body)
+	// t411：缺签名密钥是**部署配置缺失**，不是代码坏了 → 503 service_unavailable
+	// （httperr.classify 对 domain.ErrShareSignKeyMissing 的分支），不再落 500。
+	if st != fiber.StatusServiceUnavailable {
+		t.Fatalf("缺密钥生成 status=%d，期望 503；body=%v", st, body)
 	}
-	if errCode(body) != "internal_error" {
-		t.Fatalf("缺密钥生成 error.code=%q，期望 internal_error；body=%v", errCode(body), body)
+	if errCode(body) != "service_unavailable" {
+		t.Fatalf("缺密钥生成 error.code=%q，期望 service_unavailable；body=%v", errCode(body), body)
 	}
 	st, body = e.post(t, "/api/v1/share/resolve", tok, map[string]any{"code": "a.b"})
-	if st != fiber.StatusInternalServerError {
-		t.Fatalf("缺密钥解析 status=%d，期望 500；body=%v", st, body)
+	if st != fiber.StatusServiceUnavailable {
+		t.Fatalf("缺密钥解析 status=%d，期望 503；body=%v", st, body)
 	}
 }
 
