@@ -510,6 +510,7 @@ import { buildWaveProgress } from './waveProgressHud'
 import { attributeLiveReactions, attributionText, buildLiveFeedAi } from './liveReactionFeed'
 import { buildReactionTimelineView } from './reactionTimelineView'
 import { battleShare } from '@/utils/share'
+import { track } from '@/utils/telemetry'
 import { playBattleEvents } from '@/audio/battle-sfx'
 // 音效解锁（2026-10-23）：模板根节点的 `@touchstart="unlockSfx()"` 是**第二道保险**。
 //
@@ -1423,6 +1424,9 @@ async function setup() {
     // startBattle 的 await 期间可能已退出页面
     if (pageUnloaded) return
     tokenId.value = token.token_id
+    // 战斗埋点：新开局上报一次 battle_start；恢复快照的路径不重复上报
+    // （那一局此前已上报过）。props 只用服务端白名单且不含禁用词 token 的键。
+    if (!bt) track('battle_start', { level_id: String(levelId.value) })
     const level = token.level as GeneratedLevel
     const skills = store.skillMap
 
@@ -1605,6 +1609,8 @@ async function settle(eng: BattleEngine) {
     }
     // 结算成功 → 这枚 token 已终结，清掉快照，避免下次进页面二次恢复。
     clearTokenSnapshot()
+    // 战斗埋点：结算成功（无论胜负）上报一次 battle_end，result 用服务端权威 win。
+    track('battle_end', { level_id: String(levelId.value), result: res.win ? 'win' : 'lose' })
     settleResult.value = {
       battle_id: res.battle_id,
       win: res.win,
@@ -1637,6 +1643,8 @@ async function settle(eng: BattleEngine) {
       await loadGrowthCompare(current)
     }
   } catch (e) {
+    // 结算失败也视为一次战斗结束：用引擎终局相位给 result，口径与兜底战报一致。
+    track('battle_end', { level_id: String(levelId.value), result: eng.phase === 'won' ? 'win' : 'lose' })
     settleResult.value = {
       win: eng.phase === 'won',
       stars: 0,
@@ -1775,6 +1783,9 @@ async function abandon() {
     stopLoop()
     // 放弃成功 → 服务端已退体力并标记 used，清掉快照避免二次恢复。
     clearTokenSnapshot()
+    // 战斗埋点：提前退出上报一次 battle_abandon，outcome 语义由 reason 承载，
+    // 不复用 battle_end，避免污染结算漏斗（battle_end 只在真正结算时上报）。
+    track('battle_abandon', { reason: 'user' })
     abandonNavTimer = setTimeout(() => {
       abandonNavTimer = null
       uni.navigateBack()
