@@ -63,7 +63,12 @@ jobs:
               # ci-workflow-gate 的结构契约自测）。任何 scripts/ 改动都可能
               # 让它们失效，所以整棵子树都算输入，不再逐文件列举。
               - 'scripts/**'
-              - '.github/workflows/warnings-gate.yml'
+              # T296：原来只列本文件，但 docs-integrity 的 ⑤ repo-scale 会数
+              # `.github/workflows/*.yml` 的条数（check-docs-integrity.mjs:241），
+              # README 里写着「N 条 CI 流水线」。新增/删除任何一个 workflow 都会
+              # 改这个数字 ⇒ 只改别的 workflow 的 PR 命中不了过滤器，
+              # warnings-gate 被 skip、该断言静默不跑。整棵子树都算输入。
+              - '.github/workflows/**'
               # T293：admin-config-drift（下方 --only 列表）读的是
               # laiyipao/server 的 service.go / handlers_admin.go 与
               # laiyipao/admin 的 EconomyView.vue / ContentView.vue 枚举表。
@@ -74,6 +79,13 @@ jobs:
               # T293：docs-integrity 扫的是 docs/ 下文档里引用的路径，
               # 只改文档的 PR 同样必须跑它。
               - 'docs/**'
+              # T296：docs-integrity 的 ⑤ repo-scale 读的是根 README.md 的规模
+              # 数字（check-docs-integrity.mjs:41 的 README、:250 的五条断言）。
+              # 只改 README 的 PR 命中不了本过滤器 ⇒ warnings-gate 被 skip，
+              # 那五条断言在最该生效的 PR 上静默不跑（与 T293 同一类漏跑）。
+              # 不把 docs/** 收窄成 docs/shared/solutions/**：④ tracked-tmp 读的是
+              # 全仓 `git ls-files`，任何目录下混进 .tmp-* 都要被这条断言发现。
+              - 'README.md'
 
   warnings-gate:
     needs: changes
