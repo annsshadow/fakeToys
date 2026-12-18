@@ -172,11 +172,11 @@ jobs:
         # 只写 x_org_unit / x_org_person 两张表的最小行；id 带 e2e- 前缀，
         # ON CONFLICT DO NOTHING 保证重跑幂等。
         #
-        # ⚠️ 已知未闭合：这只能解除「无部门 / 无名册」两条 skip。选中部门后
-        # 人员列表接口还会被写方法中间件拦（实测 403「没有权限执行该操作」），
-        # 拒绝层尚未定案（RBAC 的 is_admin 只认 auth_role.name='admin'，
-        # 而上面播种的 e2e-role 正是 admin；剩下最可能是 Origin/CSRF 门）。
-        # 详见 docs/work/oa4rust/notes/2026-12-19-003-e2e-live-business-seed.md。
+        # 这解除「无部门 / 无名册」两条 skip。选中部门后人员列表 POST 曾实测
+        # 403「没有权限执行该操作」，已由 t347 定案：是 CSRF 门要求 Cookie 写请求的
+        # Origin == APP_PUBLIC_ORIGIN，并非 RBAC（同一会话换 Bearer / 换 Origin 即 200）。
+        # 已在下面 Start backend 步骤配置 APP_PUBLIC_ORIGIN=http://127.0.0.1:5173 修复。
+        # 详见 docs/work/oa4rust/notes/2026-12-19-003-e2e-live-business-seed.md §2.2。
         run: |
           set -euo pipefail
           docker exec "ci-postgres-${GITHUB_RUN_ID}-${GITHUB_JOB}" \
