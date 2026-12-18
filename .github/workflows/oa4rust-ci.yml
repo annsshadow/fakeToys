@@ -10,9 +10,11 @@ on:
   pull_request:
     branches: [main, master]
   # shared 覆盖率 job（shared-coverage）：PR（仅在触及 oa4rust/backend 时）、push 到
-  # main/master、workflow_dispatch 都跑并发布数字；**棘轮地板只在 dispatch 判定**。
-  # 2026-12-18（t286）容器实测：`cargo llvm-cov -p shared --lib` 57 s，可接受；
-  # 但当前值 91.86% 已低于地板 92.5%，所以不能把地板挂到 PR/push（会立刻红）。
+  # main/master、workflow_dispatch 都跑并发布数字，棘轮也在这三种触发上判定。
+  # 口径是 shared 家族四 crate（shared 拆分后单 crate 只剩 facade）。
+  # 2026-12-18（t286）实测：`cargo llvm-cov -p shared --lib` 91.86%（651 行）、
+  # 家族四 crate 93.07%（10622 行）；地板 92.5 对家族口径留 0.57pt 余量，已能咬住。
+  # 单 crate 的 91.86% 是已废弃口径，不能拿它当依据把地板降到 91（那是放水）。
   # 数字以 artifact `shared-coverage` 与 job summary 发布，README 只引用它。
   # 详见 docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md。
   workflow_dispatch:
@@ -587,11 +589,11 @@ jobs:
         run: python scripts/limit_scan.py
 
   # shared 行覆盖（2026-10-29 落地；PR 触及 backend 时、push(main/master)、workflow_dispatch
-  # 都跑并发布数字；**棘轮地板只在 dispatch 判定**，见下方两步的 if:）。
+  # 都跑并发布数字；棘轮同在这三种触发上判定，见下方 ratchet 步）。
   # 数字发布为 artifact `shared-coverage` + job summary。
-  # 台账：docs/plans/2026-10-27-comprehensive-test-coverage.md 的 shared 行
-  # （2026-10-29 实测 93.28%（容器）/93.1% 上下（本 job，工具链插桩差 ~0.1pt），地板 93/92.5；本地复跑方式：oa4rust-cov 容器内
-  # cargo llvm-cov -p shared --lib --summary-only）。
+  # 台账：docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md
+  # （家族口径 2026-12-18 实测 93.07%，地板 92.5，余量 0.57pt ≈ 60 行；
+  # 工具链插桩差实测约 0.1pt。本地复跑需 Linux 容器 + llvm-tools + 可用 PG）。
   shared-coverage:
     # PR 的 workflow 触发器没有 paths 过滤，用 changes 的 backend 输出限制成本；
     # push（main/master）与 dispatch 全跑。
@@ -599,6 +601,9 @@ jobs:
     if: github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      # 家族口径行覆盖地板（百分比字符串，ratchet 与 summary 共用，避免两处漂移）。
+      SHARED_COV_FLOOR: "92.5"
     defaults:
       run:
         working-directory: oa4rust/backend
@@ -636,34 +641,48 @@ jobs:
           DATABASE_URL=postgres://oa4rust:password@localhost:5432/oa4rust \
             cargo llvm-cov -p shared -p shared_http -p shared_db -p shared_testkit \
               --lib --summary-only | tee /tmp/cov.txt
-      # 棘轮：家族口径地板 92.5%。2026-12-18 实测 93.07%（10622 行），余量 0.57pt
-      # ≈60 行；同 commit 的容器/CI 工具链插桩差实测约 0.1pt，故 0.57pt 足够吸收
-      # 噪声又能在真回退时变红。地板沿用原 92.5，只把口径从「单 crate」改成
-      # 「家族四 crate」——旧口径在 C7 拆分后只剩 651 行，91.86% 已无意义。
+      # 棘轮：家族口径地板 92.5%（SHARED_COV_FLOOR）。2026-12-18 实测 93.07%
+      # （10622 行），余量 0.57pt ≈60 行；同 commit 的容器/CI 工具链插桩差实测约
+      # 0.1pt，故 0.57pt 足够吸收噪声又能在真回退时变红。
+      # 为什么不是 91：91 来自单 crate 口径（C7 拆分后只剩 651 行 facade 的
+      # 91.86%），该口径已废弃；把家族地板降到 91 等于放松 1.5pt。
+      # 为什么不是 93：向下取整 93 只剩 0.07pt 余量，小于插桩噪声，会假红。
+      # 2026-12-19 复核：本机无法复测（Windows GNU 工具链缺 profiler_builtins、
+      # 1.100.1 无 llvm-tools 且无网络安装），故不基于未复测的数字改地板。
       # 台账与实测见 docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md。
-      - name: Shared family line coverage ratchet (>= 92.5)
+      - name: Shared family line coverage ratchet
         run: |
           set -euo pipefail
           LINE_PCT=$(awk '/^TOTAL/ {gsub(/%/,"",$10); print $10}' /tmp/cov.txt)
-          echo "shared 家族行覆盖：${LINE_PCT}%"
-          awk -v pct="${LINE_PCT}" 'BEGIN { if (pct+0 < 92.5) { print "::error::shared 家族行覆盖 " pct "% 低于地板 92.5%"; exit 1 } }'
+          echo "shared 家族行覆盖：${LINE_PCT}%  地板：${SHARED_COV_FLOOR}%"
+          awk -v pct="${LINE_PCT}" -v floor="${SHARED_COV_FLOOR}" 'BEGIN { if (pct+0 < floor+0) { printf "::error::shared 家族行覆盖 %s%% 低于地板 %s%%\n", pct, floor; exit 1 } }'
 
       # 数字出处：job summary + artifact，README 只引用它们（不再人工转述）。
+      # 无论成败都打印「实测 vs 地板 vs 余量」，让漂移在 PR/push 上也可见。
       - name: Publish coverage summary
         if: always()
         run: |
           set -euo pipefail
-          if [ -f /tmp/cov.txt ]; then
-            {
-              echo '### shared 行覆盖率（cargo llvm-cov -p shared --lib）'
-              echo ''
+          {
+            echo '### shared 家族行覆盖率（cargo llvm-cov -p shared -p shared_http -p shared_db -p shared_testkit --lib）'
+            echo ''
+            if [ -f /tmp/cov.txt ]; then
               echo '```'
               cat /tmp/cov.txt
               echo '```'
               echo ''
-              echo '棘轮地板 92.5% 只在 dispatch 判定（台账容器口径 93.28；2026-12-18 实测 91.86%，待重钉）。'
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+              LINE_PCT=$(awk '/^TOTAL/ {gsub(/%/,"",$10); print $10}' /tmp/cov.txt)
+              if [ -n "${LINE_PCT}" ]; then
+                awk -v pct="${LINE_PCT}" -v floor="${SHARED_COV_FLOOR}" 'BEGIN { printf "- 实测：%s%%\n- 地板：%s%%\n- 余量：%.2fpt（负值即已回退到地板以下）\n", pct, floor, pct-floor }'
+              else
+                echo '- 实测：无法从 cov.txt 解析 TOTAL 行'
+                echo "- 地板：${SHARED_COV_FLOOR}%"
+              fi
+            else
+              echo '覆盖率输出缺失（/tmp/cov.txt 未生成）：本次无法计算实测/地板/余量。'
+              echo "- 地板：${SHARED_COV_FLOOR}%"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload coverage summary
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

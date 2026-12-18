@@ -55,3 +55,66 @@ docker run --rm -v "$PWD:/work" -w /work/oa4rust/backend rust:1.100-bookworm bas
    换成家族口径后实测 93.07%，余量 0.57pt，仍是同一量级的保护强度，
    重钉地板只会变成「把地板降到刚好不红」。
 3. 已扩到 PR/push 常态判定（此前 dispatch 一直红，是口径失效而非覆盖回退）。
+
+## 2026-12-19 复核（t308）：为什么地板仍是 92.5、91 被拒绝
+
+来源任务是 P0-4「shared 覆盖率地板与实测对齐（91.86 → 地板 91）」。复核结论是**不改地板**，
+理由与证据如下。
+
+### 1. 本机无法复测（如实记录，不引用旧数字当新实测）
+
+在本机（Windows，x86_64-pc-windows-gnu）尝试按 CI 的口径测量：
+
+```
+cargo llvm-cov -p shared -p shared_http -p shared_db -p shared_testkit --lib --summary-only
+```
+
+失败原文：
+
+```
+error[E0463]: can't find crate for `profiler_builtins`
+  = note: the compiler may have been built without the profiler runtime
+```
+
+- 四个已装工具链（stable / nightly / 1.98.1 / 1.100.1）的 windows-gnu std 都**没有**
+  `libprofiler_builtins*.rlib`，`-C instrument-coverage` 无法链接；
+- 只有 stable / nightly 装了 llvm-tools，而工作区钉的 1.100.1 **没有**；
+- `rustup component add llvm-tools` 需要访问 static.rust-lang.org，本机网络不可达。
+
+因此本次没有新的实测值。下文只用 2026-12-18 t286 记录的 CI 实测（93.07% / 10622 行），
+并明确标注它是既有记录、不是本次复测。
+
+### 2. 为什么不是 91
+
+91 来自**单 crate** 口径的 91.86%（651 行 facade）。CI 的 ratchet 比的是**家族四 crate**
+的 TOTAL（10622 行）。把家族地板设成 91 等于把现有 92.5 放松 1.5pt，与「让棘轮咬住」的目标相反。
+
+### 3. 为什么不是 93
+
+家族实测 93.07%，向下取整 93 只剩 **0.07pt** 余量，小于同一 commit 上容器/CI 的工具链插桩差
+（本文上面记录约 0.1pt），会变成假红。0.57pt（地板 92.5）才是可用的余量。
+
+### 4. 判据（下一次回退即红）
+
+- 判定式（workflow 的 ratchet 步，`SHARED_COV_FLOOR=92.5`）：
+  `TOTAL 行第 10 列（Lines Cover） < 92.5` ⇒ 该步 exit 1，`shared-coverage` job 失败，
+  聚合 gate `oa4rust CI gate` 随之失败。
+- 余量 = 实测 − 地板。summary 现在**每次运行都**打印「实测 / 地板 / 余量」，
+  PR 与 push 上也可见，不再只在 dispatch 时才知道。
+- 用构造的 TOTAL 行演示（同一段 awk，容器内执行）：
+  - 实测 93.07、地板 92.5 → `floor=92.5 exit=0`
+  - 实测 91.86、地板 92.5 → `::error::shared 家族行覆盖 91.86% 低于地板 92.5%`，`exit=1`
+
+### 5. 本次实际改动
+
+- `.github/workflows/oa4rust-ci.yml`：地板集中为 job 级 `SHARED_COV_FLOOR: "92.5"`（ratchet 与
+  summary 共用，避免两处漂移）；summary 步改为始终打印实测/地板/余量（缺 cov.txt 时打印 N/A）；
+  注释改成当前事实（口径=家族四 crate、实测 93.07、余量 0.57pt、为什么不是 91/93）。
+  判定行为未变（仍是 < 92.5 即红）。
+- `README.md`：覆盖率行的「棘轮地板待重钉」改为已复核不重钉，并指向本文。
+- 未改测试、未加用例、未 git add/commit/push。
+
+### 6. 需要 captain 决定的点
+
+如果 P0-4 的本意是给**单 crate facade** 也钉一条地板（91），那应该是**新增第二条独立判定**
+（两个口径分别钉），而不是把家族地板降到 91。本次没有擅自加第二条判定。
