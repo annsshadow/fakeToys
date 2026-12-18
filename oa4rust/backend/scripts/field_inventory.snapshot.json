@@ -10701,7 +10701,24 @@
       "unused_columns": []
     },
     "u2_att_get_with_check": {
-      "row_columns": [],
+      "row_columns": [
+        "xapplication",
+        "xcompleted",
+        "xcreateTime",
+        "xextension",
+        "xid",
+        "xjob",
+        "xlastUpdatePerson",
+        "xlength",
+        "xname",
+        "xperson",
+        "xprocess",
+        "xsite",
+        "xtype",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xapplication",
         "xcompleted",
@@ -10726,24 +10743,7 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xcompleted",
-        "xcreateTime",
-        "xextension",
-        "xid",
-        "xjob",
-        "xlastUpdatePerson",
-        "xlength",
-        "xname",
-        "xperson",
-        "xprocess",
-        "xsite",
-        "xtype",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "u2_att_json": {
       "row_columns": [
@@ -11170,7 +11170,26 @@
       ]
     },
     "u2_snap_cursor_filtered": {
-      "row_columns": [],
+      "row_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xactivity",
         "xactivityName",
@@ -11197,26 +11216,7 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityName",
-        "xapplication",
-        "xapplicationName",
-        "xcreateTime",
-        "xcreatorPerson",
-        "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xprocess",
-        "xprocessName",
-        "xtitle",
-        "xtype",
-        "xunit",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "u2_snap_json": {
       "row_columns": [
@@ -11279,7 +11279,26 @@
       "unused_columns": []
     },
     "u2_snap_list_offset": {
-      "row_columns": [],
+      "row_columns": [
+        "xactivity",
+        "xactivityName",
+        "xapplication",
+        "xapplicationName",
+        "xcreateTime",
+        "xcreatorPerson",
+        "xid",
+        "xidentity",
+        "xjob",
+        "xperson",
+        "xprocess",
+        "xprocessName",
+        "xtitle",
+        "xtype",
+        "xunit",
+        "xupdateTime",
+        "xwork",
+        "xworkCompleted"
+      ],
       "select_columns": [
         "xactivity",
         "xactivityName",
@@ -11306,26 +11325,7 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xactivity",
-        "xactivityName",
-        "xapplication",
-        "xapplicationName",
-        "xcreateTime",
-        "xcreatorPerson",
-        "xid",
-        "xidentity",
-        "xjob",
-        "xperson",
-        "xprocess",
-        "xprocessName",
-        "xtitle",
-        "xtype",
-        "xunit",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
-      ]
+      "unused_columns": []
     },
     "u2_snap_manage_cursor": {
       "row_columns": [],
@@ -13758,26 +13758,938 @@
     "selects": 546,
     "serialized_keys": 81,
     "unbacked_keys": 103,
-    "unparsed": 4,
-    "unused_columns": 280
+    "unparsed": 232,
+    "unused_columns": 228
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
     {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "anonymous_read_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "anonymous_read_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "anonymous_task_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "anonymous_task_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "attachment_id_workorworkcompleted_workOrWorkCompleted"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "attachment_u2_get_by_work"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "attachment_u2_get_by_workcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2_list_job_job"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2_list_work_work_id"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2_list_workcompleted_work_completed_id"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2_list_workorworkcompleted_flag"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_batch_download_zip_by_job"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_batch_download_zip_by_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_batch_upload_manage"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_copy_to_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_copy_to_work_soft"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_copy_to_workcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_copy_to_workcompleted_soft"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_doc_to_word"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_doc_to_word_wowc"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_by_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_by_work_stream"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_by_workcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_by_workcompleted_stream"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_id"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_manage"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_manage_stream"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_stream"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_transfer"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_download_work_att"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_edit_by_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_edit_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_edit_text"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_edit_text_mockputtopost"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "attachment_u2b_get_by_wc_mockdeletetoget"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "attachment_u2b_get_by_work_mockdeletetoget"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_html_to_image"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_html_to_pdf"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_preview_image_page"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_preview_image_result"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_preview_pdf"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_preview_pdf_result"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_by_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_callback"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_content"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_content_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_update_post"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_save_as"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_save_as_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_with_url"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_work"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_work_callback"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_upload_workcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_v2_upload_base64"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attachment_u2b_v2_upload_wowc"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "chrono_now_str"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "classify_attachment"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "decode_entities"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "documentversion_list_workorworkcompleted_workOrWorkCompleted_category_category_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "draft_id_delete"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "draft_id_mockdeletetoget"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "draft_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "draft_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "draft_u2_save"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "draft_u2_save_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "file_extension_of"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "handover_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "handover_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "html_blocks"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "html_to_image_bytes"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "html_to_pdf_bytes"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "html_to_word_binary"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "image_to_pdf_bytes"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "image_to_png"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "keylock_u2_lock"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "keylock_u2_lock_mockputtopost"
+    },
+    {
       "reason": "map.insert 的序列化键不是字面量",
       "scope": "openapi_get"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "percent_decode"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "probe_cjk_font"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_my_filter_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_my_filter_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_v2_list_create_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_v2_list_create_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "read_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_count_credential_p2"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "readcompleted_list_count_application"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_my_filter_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_my_filter_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_v2_list_create_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_v2_list_create_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "readcompleted_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_actor_opt"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_admin_opt"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_count_person_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_count_person_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_create_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_create_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_paging_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_paging_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "review_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "handler 重名，跨文件合并",
+      "scope": "router"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "router"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "serialnumber_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "serialnumber_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_id_mockdeletetoget"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_id_next_count_application_applicationFlag"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_id_next_count_process_processFlag"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_id_prev_count_application_applicationFlag"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_id_prev_count_process_processFlag"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_my_filter_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "snap_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_list_next_count"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_list_next_count_manage"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_list_prev_count"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_list_prev_count_manage"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_manage_app_paging_filter"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_manage_filter_paging"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_manage_next_filter"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_manage_prev_filter"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_work_type_abandoned"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_work_type_snap"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_work_type_suspend"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_workcompleted_type_abandonedworkcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_u2_workcompleted_type_snapworkcompleted"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "surface_content"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_my_filter_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_my_filter_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_v2_list_create_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_v2_list_create_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "task_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_my_filter_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_my_filter_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_v2_list_create_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_v2_list_create_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "taskcompleted_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_adjust_page"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_adjust_size"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_att_blob_key"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_att_collect_tokens"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_att_download_response"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_att_list"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_att_persist_verified"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_attachment_ext_download"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_body_str"
     },
     {
       "reason": "map.insert 的序列化键不是字面量",
       "scope": "u2_build_attribute_wo"
     },
     {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_build_attribute_wo"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_build_zip_archive"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_capability_unavailable"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_check_owner"
+    },
+    {
       "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
       "scope": "u2_check_owner"
     },
     {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_collect_routes"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_gate_att_or_business_error"
+    },
+    {
       "reason": "row.get(0) 位置索引没有对应投影列（本函数解析到 0 条 SELECT）",
       "scope": "u2_gate_by_sql"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_gate_by_sql"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_is_admin"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_like_pattern"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_num_opt"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_read_multipart_file"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_require_admin"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_require_touch_auth"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_s"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "u2_snap_cursor_response"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_snap_limit_offset"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "u2_snap_page_json"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u4_require_process_owner"
+    },
+    {
+      "reason": "handler 重名，跨文件合并",
+      "scope": "u4_require_session"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u4_require_session"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u4_require_work_actor"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u4_segment"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "utf8_char_len"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_count_credential"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_count_credential_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_count_application_applicationFlag_process_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_count_application_applicationFlag_process_manage_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "work_list_my_paging_page_size_size"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "work_list_my_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_paging_page_size_size_application_applicationFlag_filter_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_list_paging_page_size_size_application_applicationFlag_filter_manage_p4"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_v2_list_paging_page_size_size"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "work_v2_list_paging_page_size_size_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_count_application_applicationFlag_process"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_count_application_applicationFlag_process_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_count_application_applicationFlag_process_manage_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_count_application_applicationFlag_process_p2"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_filter_page_size_size_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_filter_page_size_size_manage_p3"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage"
+    },
+    {
+      "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
+      "scope": "workcompleted_list_paging_page_size_size_application_applicationFlag_filter_manage_p4"
     }
   ]
 }

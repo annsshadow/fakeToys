@@ -2115,6 +2115,79 @@ def _is_test_module_file(path: Path, root: Path, test_modules: set[str]) -> bool
     return any(part in test_modules for part in parts[:-1])
 
 
+def _callee_names(tokens: list[Token], known: set[str]) -> set[str]:
+    """函数体里调用的本仓函数名：ident 后紧跟 ``(`` 且在 known 里。"""
+    out: set[str] = set()
+    for i, t in enumerate(tokens[:-1]):
+        if t.kind == "ident" and tokens[i + 1].value == "(" and t.value in known:
+            out.add(t.value)
+    return out
+
+
+def _from_row_types(tokens: list[Token]) -> set[str]:
+    """函数体里直接出现的 ``XxxRow::from_row`` 的 DTO 名（``::`` 被切成 ':' ':'）。"""
+    out: set[str] = set()
+    for k in range(len(tokens) - 3):
+        if (tokens[k].kind == "ident"
+                and tokens[k + 1].value == ":"
+                and tokens[k + 2].value == ":"
+                and tokens[k + 3].value == "from_row"):
+            out.add(tokens[k].value)
+    return out
+
+
+def _propagate_cross_function(
+    merged: dict[str, HandlerInventory],
+    fn_calls: dict[str, set[str]],
+    fn_from_row: dict[str, set[str]],
+    structs: dict[str, SerializedStruct],
+) -> None:
+    """把「行生产者 → 调用方 DTO 序列化」的列记为已消费。
+
+    形状：``F`` 调用行生产者 ``P``（返回 Row / Vec<Row> / Option<Row>），并把 P 的
+    行交给 ``XxxRow::from_row``（直接或经 shaper，如 ``u2_snap_page_json``）。
+    只有同一函数内既有调用又有序列化才归因；DTO 字段对应的列与 P 的 SELECT 列求交，
+    避免把别的查询的列算到 P 头上。CALL 图只走本仓函数名，不猜方法调用。
+    """
+    serializers = {f for f, dtos in fn_from_row.items() if dtos}
+    changed = True
+    while changed:
+        changed = False
+        for f, calls in fn_calls.items():
+            if f not in serializers and calls & serializers:
+                serializers.add(f)
+                changed = True
+    dto_reach = {f: set(fn_from_row.get(f, ())) for f in serializers}
+    changed = True
+    while changed:
+        changed = False
+        for f in serializers:
+            for callee in fn_calls.get(f, ()):
+                extra = dto_reach.get(callee, set()) - dto_reach[f]
+                if extra:
+                    dto_reach[f] |= extra
+                    changed = True
+    for f in sorted(serializers):
+        if not dto_reach[f]:
+            continue
+        for callee in sorted(fn_calls.get(f, ())):
+            inv = merged.get(callee)
+            if inv is None or not inv.select_columns:
+                continue
+            for dto in sorted(dto_reach[f]):
+                st = structs.get(dto)
+                if st is None:
+                    continue
+                for dto_field, cols in st.field_rows.items():
+                    if dto_field not in st.field_keys:
+                        continue  # skip/flatten 的字段不参与序列化度量
+                    consumed = cols & inv.select_columns
+                    if not consumed:
+                        continue
+                    inv.row_columns.update(consumed)
+                    inv.backed_keys.add(st.field_keys[dto_field])
+
+
 def inventory_tree(source: Path, crate: str, source_label: str | None = None) -> dict:
     """扫描一个 .rs 文件或整个 src 目录，产出字段清单快照。"""
     label = source_label if source_label is not None else _source_label(source)
@@ -2150,6 +2223,10 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
 
     merged: dict[str, HandlerInventory] = {}
     origins: dict[str, set[str]] = {}
+    # 跨函数归因：函数名 → 它调用的本仓函数 / 它直接调用的 DTO from_row 类型。
+    fn_calls: dict[str, set[str]] = {}
+    fn_from_row: dict[str, set[str]] = {}
+    known_names = {scope.name for _, _, scan in scans for scope in scan.functions}
     unparsed: list[dict[str, str]] = [
         {"scope": "serde", "reason": r} for r in struct_problems]
     for path, _, scan in scans:
@@ -2160,9 +2237,10 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
             inv, problems = inventory_scope(scope, serialized_structs, consts)
             for reason in sorted(problems):
                 unparsed.append({"scope": scope.name, "reason": reason})
-            if not (inv.select_columns or inv.select_tables
-                    or inv.serialized_keys or inv.row_columns):
-                continue
+            fn_calls.setdefault(scope.name, set()).update(
+                _callee_names(scope.body, known_names))
+            fn_from_row.setdefault(scope.name, set()).update(
+                _from_row_types(scope.body))
             slot = merged.setdefault(scope.name, HandlerInventory())
             slot.select_columns |= inv.select_columns
             slot.select_tables |= inv.select_tables
@@ -2176,6 +2254,20 @@ def inventory_tree(source: Path, crate: str, source_label: str | None = None) ->
     for name, files in sorted(origins.items()):
         if len(files) > 1:
             unparsed.append({"scope": name, "reason": "handler 重名，跨文件合并"})
+    # 行生产者被调用方（直接或经 shaper）用 DTO from_row 序列化时，归因其 SELECT 列。
+    _propagate_cross_function(merged, fn_calls, fn_from_row, serialized_structs)
+    # 不再静默丢弃：仍无任何归因的 scope 必须留下带 reason 的 unparsed 记录。
+    for name in sorted(merged):
+        inv = merged[name]
+        if inv.select_columns or inv.select_tables or inv.serialized_keys or inv.row_columns:
+            continue
+        if fn_from_row.get(name) or any(
+                fn_from_row.get(c) for c in fn_calls.get(name, ())):
+            reason = "只做行转发/序列化（无自身 SELECT），列已归因到行生产者"
+        else:
+            reason = "无可归因的数据面（无 SELECT / 序列化 / row 读取）"
+        unparsed.append({"scope": name, "reason": reason})
+        del merged[name]
 
     handlers: dict[str, dict] = {}
     for name, inv in sorted(merged.items()):

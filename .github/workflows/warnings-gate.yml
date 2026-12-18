@@ -157,6 +157,11 @@ jobs:
       # 该工具在 supplychain-security.yml 真跑，但改坏它的语义时 CI 只会看到「工具崩了」。
       - name: security-baseline-tools unit tests
         run: python -m pytest scripts/tests/test_security_baseline_tools.py -q
+      # t325：字段清单工具「跨函数 from_row 归因」与「无列 scope 不静默丢弃」的最小回归。
+      # 这两条语义只在 field_inventory_snapshot.py --self-test 里被间接覆盖，
+      # 工具改坏时 CI 只会看到 --check 读数漂移、看不出归因被拆掉。
+      - name: field-inventory cross-function attribution tests
+        run: python -m pytest scripts/tests/test_field_inventory_cross_function.py -q
 
   warnings-gate:
     needs: changes

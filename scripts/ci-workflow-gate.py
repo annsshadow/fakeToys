@@ -344,11 +344,13 @@ def injection_self_check() -> list[str]:
          "bad 模式没把 target 置成 skipped"),
     )
     for label, overrides, want, message in expectations:
+        ran_arm(f"inject-{label}")
         got = states(**overrides)
         if got != want:
             failures.append(f"注入模式 {label}: {message}（实得 {got}）")
 
     # pair 模式的语义是「互斥对两个都 skipped」：pair 为空时不该伪造出第三个状态。
+    ran_arm("inject-pair")
     pair_ctx = {**ctx, "mode": "pair", "needs": ["a", "b"], "gated": [], "optional": [],
                 "pair": ["a", "b"]}
     pair_states = {
@@ -385,6 +387,7 @@ def registry_self_check() -> list[str]:
         "frontend_gated": [],
     }
     try:
+        ran_arm("argv-unregistered")
         arg_value("__SELF_TEST_UNKNOWN_ARGV__", ctx)
     except ValueError as exc:
         if "__SELF_TEST_UNKNOWN_ARGV__" in str(exc):
@@ -465,13 +468,17 @@ def orphan_self_check() -> list[str]:
     """注入自检：三条不满足的形态必须红并点名，正向形态不得误报。"""
     problems: list[str] = []
 
-    def expect_fail(label: str, checks: list[str], only: set[str], registry: dict[str, str], needle: str) -> None:
+    def expect_fail(arm: str, label: str, checks: list[str], only: set[str],
+                    registry: dict[str, str], needle: str) -> None:
+        ran_arm(arm)
         fails = orphan_check(checks, only, registry)
         if not any(needle in failure for failure in fails):
             problems.append(f"注入自检未红/未点名：{label}（实际 {fails}）")
 
-    expect_fail("未登记的不接线 id", ["__SELF_TEST_UNWIRED__"], set(), {}, "__SELF_TEST_UNWIRED__")
+    expect_fail("orphan-unwired", "未登记的不接线 id",
+                ["__SELF_TEST_UNWIRED__"], set(), {}, "__SELF_TEST_UNWIRED__")
     expect_fail(
+        "orphan-empty-reason",
         "登记但理由为空",
         ["__SELF_TEST_EMPTY_REASON__"],
         set(),
@@ -479,12 +486,14 @@ def orphan_self_check() -> list[str]:
         "__SELF_TEST_EMPTY_REASON__",
     )
     expect_fail(
+        "orphan-stale",
         "登记表有、CHECKS 没有",
         [],
         set(),
         {"__SELF_TEST_STALE__": "过期理由"},
         "__SELF_TEST_STALE__",
     )
+    ran_arm("orphan-wired-positive")
     if orphan_check(["__SELF_TEST_OK__"], {"__SELF_TEST_OK__"}, {}):
         problems.append("注入自检误报：已接线的 id 被判定为孤儿")
     return problems
@@ -568,19 +577,23 @@ def orphan_test_self_check() -> list[str]:
     problems: list[str] = []
 
     def expect_fail(
+        arm: str,
         label: str,
         names: list[str],
         texts: list[str],
         registry: dict[str, str],
         needle: str,
     ) -> None:
+        ran_arm(arm)
         fails = orphan_test_check(names, texts, registry)
         if not any(needle in failure for failure in fails):
             problems.append(f"注入自检未红/未点名：{label}（实际 {fails}）")
 
     expect_fail(
+        "orphan-test-unwired",
         "未登记的孤儿测试", ["__self_test_orphan__.py"], [], {}, "__self_test_orphan__")
     expect_fail(
+        "orphan-test-empty-reason",
         "登记但理由为空",
         ["__self_test_empty__.mjs"],
         [],
@@ -588,12 +601,14 @@ def orphan_test_self_check() -> list[str]:
         "__self_test_empty__",
     )
     expect_fail(
+        "orphan-test-stale",
         "登记表有、测试文件没了",
         [],
         [],
         {"__self_test_stale__.mjs": "过期理由"},
         "__self_test_stale__",
     )
+    ran_arm("orphan-test-wired-positive")
     if orphan_test_check(
             ["wired.test.mjs"], ["node --test scripts/tests/wired.test.mjs"], {}):
         problems.append("注入自检误报：已接线的测试被判定为孤儿")
@@ -766,8 +781,9 @@ def coverage_self_check() -> list[str]:
     """三条注入：过滤器删根 / 全仓扫描移进 gated job / 声明表删登记。"""
     failures: list[str] = []
 
-    def expect(label: str, paths: list[Path],
+    def expect(arm: str, label: str, paths: list[Path],
                roots: dict[str, list[str]] | None, needles: list[str]) -> None:
+        ran_arm(arm)
         found = check_paths_coverage(paths, roots)
         for needle in needles:
             if not any(needle in failure for failure in found):
@@ -796,8 +812,8 @@ def coverage_self_check() -> list[str]:
         step["with"]["filters"] = re.sub(
             r"\n\s+- 'oa4rust/backend/\*\*'", "", str(step["with"]["filters"]))
 
-    expect("删掉 oa4rust/backend/**", [fixture(drop_backend)], None,
-           ["rust-lints", "generated-tests"])
+    expect("coverage-drop-backend", "删掉 oa4rust/backend/**",
+           [fixture(drop_backend)], None, ["rust-lints", "generated-tests"])
 
     # (b) docs-integrity 从 cheap-gates 移到 gated 的 heavy job。
     def move_docs(doc: dict[str, Any]) -> None:
@@ -812,12 +828,17 @@ def coverage_self_check() -> list[str]:
                 step["run"] = run.replace(needle, replacement, 1)
                 break
 
-    expect("docs-integrity 移进 gated job", [fixture(move_docs)], None,
-           ["docs-integrity", "docs"])
+    expect("coverage-docs-moved", "docs-integrity 移进 gated job",
+           [fixture(move_docs)], None, ["docs-integrity", "docs"])
 
     # (c) 从声明表删掉一个 check。
     without = {k: v for k, v in CHECK_INPUT_ROOTS.items() if k != "rust-lints"}
-    expect("声明表删登记", [WORKFLOWS / "warnings-gate.yml"], without, ["rust-lints"])
+    expect("coverage-registry-missing", "声明表删登记",
+           [WORKFLOWS / "warnings-gate.yml"], without, ["rust-lints"])
+    extra = dict(CHECK_INPUT_ROOTS)
+    extra["__self_test_stale__"] = ["nowhere"]
+    expect("coverage-registry-stale", "登记表腐尸",
+           [WORKFLOWS / "warnings-gate.yml"], extra, ["__self_test_stale__"])
     return failures
 
 
@@ -1145,6 +1166,10 @@ def roster_self_check() -> list[str]:
         ({"a"}, set(), "少跑了夹具", "有名册 + 零实跑必须报"),
     )
     for declared, executed, needle, why in cases:
+        if needle == "少跑了夹具":
+            ran_arm("roster-missing")
+        elif needle == "跑了未登记的夹具":
+            ran_arm("roster-extra")
         found = roster_failures(declared, executed)
         if needle is None:
             if found:
@@ -1187,6 +1212,7 @@ def structural_self_check() -> list[str]:
         if label in executed:
             failures.append(f"夹具名 {label!r} 重复登记")
         executed.add(label)
+        ran_arm(label)
         try:
             found = fixture(workflow, mutate, inject)
         except AssertionError as exc:
@@ -1256,6 +1282,96 @@ def structural_self_check() -> list[str]:
     failures.extend(roster_failures(STRUCTURAL_FIXTURES, executed))
     failures.extend(roster_self_check())
 
+    return failures
+
+
+# ──────────── 自证完整性：每个判据都必须有真的跑过的注入臂 ────────────
+
+
+# 判据 → 注入臂 id。新增判据必须同时登记并让它真的跑过，否则 --self-test
+# 末尾的 self_evidence_coverage() 会点名失败（防止「加了判据没加注入」）。
+SELF_TEST_ARMS: dict[str, tuple[str, ...]] = {
+    # audit()：分类表来源与 job if
+    "gate-body-classification": ("body-drift", "argv-drift"),
+    "job-if-vs-contract": ("always-on-bad-if", "optional-drop-if"),
+    "injected-gate-always": ("always-assert-dropped",),
+    # arg_value() 的注入模式
+    "injection-good": ("inject-good",),
+    "injection-always": ("inject-always",),
+    "injection-optional": ("inject-optional",),
+    "injection-bad": ("inject-bad",),
+    "injection-pair": ("inject-pair",),
+    # argv 注册表
+    "gate-argv-registry": ("argv-unregistered",),
+    # 孤儿 check
+    "orphan-check-unwired": ("orphan-unwired",),
+    "orphan-check-empty-reason": ("orphan-empty-reason",),
+    "orphan-check-stale": ("orphan-stale",),
+    "orphan-check-positive": ("orphan-wired-positive",),
+    # 孤儿测试
+    "orphan-test-unwired": ("orphan-test-unwired",),
+    "orphan-test-empty-reason": ("orphan-test-empty-reason",),
+    "orphan-test-stale": ("orphan-test-stale",),
+    "orphan-test-positive": ("orphan-test-wired-positive",),
+    # paths 覆盖
+    "paths-coverage-root": ("coverage-drop-backend",),
+    "paths-coverage-gated-fullscan": ("coverage-docs-moved",),
+    "paths-coverage-unregistered": ("coverage-registry-missing",),
+    "paths-coverage-stale": ("coverage-registry-stale",),
+    # 夹具名册
+    "roster-missing": ("roster-missing",),
+    "roster-extra": ("roster-extra",),
+}
+
+# 本次 --self-test 进程里跑过的注入臂（只用于末尾对账，不写文件）。
+_EXECUTED_ARMS: set[str] = set()
+
+
+def ran_arm(arm_id: str) -> None:
+    """登记一个已执行的注入臂。"""
+    _EXECUTED_ARMS.add(arm_id)
+
+
+def self_evidence_coverage(
+    declared: dict[str, tuple[str, ...]] | None = None,
+    executed: set[str] | None = None,
+) -> list[str]:
+    """判据清单与注入臂清单对账：每个判据至少跑过一个臂，臂不得是未登记的黑户。"""
+    declared = SELF_TEST_ARMS if declared is None else declared
+    executed = _EXECUTED_ARMS if executed is None else executed
+    failures: list[str] = []
+    for criterion, arms in declared.items():
+        if not arms:
+            failures.append(f"判据 `{criterion}` 没有登记任何注入臂")
+        elif not (set(arms) & executed):
+            failures.append(
+                f"判据 `{criterion}` 没有跑过任何注入臂（候选 {sorted(arms)}）："
+                "加判据不加注入 = 这条判据可能恒绿"
+            )
+    known = {arm for arms in declared.values() for arm in arms}
+    for arm in sorted(executed - known):
+        failures.append(f"注入臂 `{arm}` 未登记在任何判据下（请登记，否则删掉它不会被发现）")
+    return failures
+
+
+def self_evidence_self_check() -> list[str]:
+    """合成输入验证 self_evidence_coverage 本身有牙（判据被改成恒真时这里红）。"""
+    failures: list[str] = []
+    cases = (
+        ({"c": ("a",)}, {"a"}, None, "一一对应时不应报错"),
+        ({"c": ("a",), "d": ("b",)}, {"a"}, "判据 `d`", "判据没有臂必须点名"),
+        ({"c": ()}, set(), "没有登记任何注入臂", "空臂列表必须报"),
+        ({"c": ("a",)}, {"a", "x"}, "注入臂 `x`", "未登记的臂必须报"),
+    )
+    for declared, executed, needle, why in cases:
+        found = self_evidence_coverage(declared, executed)
+        if needle is None:
+            if found:
+                failures.append(f"self_evidence_self_check：{why}，实得 {found}")
+            continue
+        if not any(needle in item for item in found):
+            failures.append(
+                f"self_evidence_self_check：{why}（期望含 {needle!r}，实得 {found}）")
     return failures
 
 
@@ -1336,12 +1452,16 @@ def main(argv: list[str] | None = None) -> int:
             "已被 gated job 的 paths 过滤器覆盖"
         )
     if args.self_test:
+        _EXECUTED_ARMS.clear()
         failures.extend(injection_self_check())
         failures.extend(registry_self_check())
         failures.extend(orphan_self_check())
         failures.extend(orphan_test_self_check())
         failures.extend(coverage_self_check())
         failures.extend(structural_self_check())
+        # 自证完整性：判据 ↔ 注入臂一一对应（最后跑，前面所有臂都已登记）。
+        failures.extend(self_evidence_coverage())
+        failures.extend(self_evidence_self_check())
     if failures:
         for failure in failures:
             print(f"::error::{failure}", file=sys.stderr)
