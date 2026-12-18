@@ -45,7 +45,7 @@
 #   npm   · 仓库根 · augmentor/web · auto-checkin · laiyipao/admin
 #         · laiyipao/miniapp · oa4rust（含 pnpm workspace 的子包）
 #   pip   · augmentor · llm-lab
-#   gomod · laiyipao/server
+#   gomod · laiyipao/server · docs/site（文档站的 Hugo module，见 go.mod）
 #   cargo · oa4rust/backend（workspace root，自动覆盖 crates/*）
 #
 # 加新依赖树时要记得在这里补一条，否则它会静默失去更新。
@@ -140,6 +140,16 @@ updates:
   # ── Go 服务端 ──────────────────────────────────────────────────────
   - package-ecosystem: "gomod"
     directory: "/laiyipao/server"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # ── 文档站（Hugo module）──────────────────────────────────────────
+  # docs/site/go.mod require github.com/pgsty/oink，docs/site/go.sum 是真实
+  # 依赖树（hugo.yaml 的 module.imports 指向同一个模块）。此前只列了
+  # laiyipao/server，这棵树静默失去更新通道。
+  - package-ecosystem: "gomod"
+    directory: "/docs/site"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

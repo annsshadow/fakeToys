@@ -64,6 +64,16 @@ jobs:
               # 让它们失效，所以整棵子树都算输入，不再逐文件列举。
               - 'scripts/**'
               - '.github/workflows/warnings-gate.yml'
+              # T293：admin-config-drift（下方 --only 列表）读的是
+              # laiyipao/server 的 service.go / handlers_admin.go 与
+              # laiyipao/admin 的 EconomyView.vue / ContentView.vue 枚举表。
+              # 不列这两棵树时，只改它们的 PR 命中不了过滤器 ⇒ 整个
+              # warnings-gate 被 skip，恰好是这条检查最该跑的那类 PR。
+              - 'laiyipao/server/**'
+              - 'laiyipao/admin/**'
+              # T293：docs-integrity 扫的是 docs/ 下文档里引用的路径，
+              # 只改文档的 PR 同样必须跑它。
+              - 'docs/**'
 
   warnings-gate:
     needs: changes

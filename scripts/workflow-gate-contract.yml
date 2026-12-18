@@ -33,6 +33,7 @@ oa4rust-supply-chain.yml:
 oa4rust-web.yml:
   always_on: [changes]
   gated: [frontend-qa]
+  optional: [e2e-live]
 warnings-gate.yml:
   always_on: [changes]
   gated: [warnings-gate]

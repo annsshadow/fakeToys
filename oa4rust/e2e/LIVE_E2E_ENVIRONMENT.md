@@ -79,6 +79,23 @@
 - 归属确认：filter 的 count 带 owner_scope（creator=本人或 admin）；E2E 账号绑定 admin 角色，故补种 creator 用测试标记即可被统计。
 - 归属/安全确认：补种前只读核对 RUST_ENV=test、db_name 与表归属、active admin 角色、组织表基线全空；补种前后各做一次计数与 SQL replay 对照（见 BUG-F）。
 
+## CI 轨（2026-12-18 t288）
+
+`oa4rust-web.yml` 新增 `e2e-live` job，**仅 `workflow_dispatch` 触发**（可手动起，失败不阻塞 PR；暂未加 `schedule`，因为 `changes` job 在 schedule 事件下的行为未验证，不静默引入）：
+
+1. 自起 PG（`scripts/postgres-service`，与 `oa4rust-ci.yml` 同写法）→ `cargo run --bin oa4rust -- --migrate-only`。
+2. 运行时随机口令 + bcrypt 哈希播种 `e2e-admin`（admin 角色），口令经 `::add-mask::` 屏蔽、**不写入仓库**。
+3. 起后端 `:3000`，起桌面端 vite dev `:5173`（vite base 为 `/oa4rust/`，dev server 把 `/api` 代理到 `:3000`），`BASE_URL=http://127.0.0.1:5173/oa4rust/`。
+4. 预检不通过（后端/前端不可达）时打印 `::warning::E2E 跳过：<原因>` 并跳过实跑；无论是否实跑都执行 `pnpm test:e2e:list`（当前 126 tests in 7 files，双 project）。
+5. 实跑 `playwright test --project=live-chromium`，产物（report / test-results）作为 artifact 保留 7 天。
+
+spec 可跑性（读源码确认，不是假设）：
+
+- 固定跳过（用例内 `test.skip(true, …)` 并写明原因）：`designer-roundtrip`（桌面端已无设计器路由）、`meeting-business`（已无会议管理页）、`oa-flows-live`（BBS/ProgramCenter/IM 页已裁撤）、`workflow-runtime`（工作流运行页已裁撤）。
+- 需要种子数据、fresh 库上可能失败或自行 skip：`live-gui-expanded` 的通讯录表格/分页（需组织 seed）、`r11-five-flows` 的待办链（无待办时显式 skip）、`app-coverage`（beforeAll 探测 `/login`，且 `coverage-chromium` project 只在覆盖率模式下用）。
+
+已知限制：本机为 Windows 宿主，oa4rust 后端因 printpdf 的 mingw 链接上限无法 `cargo test`（见 `oa4rust/backend/README.md`），本任务也**未在 Linux 环境实跑该 job**；因此本轮只验证到结构层（`scripts/ci-workflow-gate.py` 对 `e2e-live` 作为 optional job 的契约与注入自检）与 `pnpm test:e2e:list`，实际 passed/failed/skipped 数字**未取得**。
+
 ## BUG-F 补种前后只读对照（真值不回显）
 
 | 探针 | 补种前 | 补种后 |

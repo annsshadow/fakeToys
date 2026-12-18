@@ -65,6 +65,13 @@ UNWIRED_CHECKS: dict[str, str] = {
     "augmentor": "由 ai-platform-ci.yml 的 `python -W error::SyntaxWarning -m compileall` 覆盖",
 }
 
+# 脚本级孤儿（不在 check-warnings 的 CHECKS 里，因此**不能**作为上面的登记条目：
+# orphan_check() 会把「登记表有、CHECKS 没有」判为登记表腐烂并红）：
+#   - scripts/multi-instance-check.mjs：需真实 PG + 双实例 + 名为 lyp-pg 的容器
+#   - scripts/check-slo.mjs：需 1M 仿真库 + RATE_LIMIT_SCALE=100 的 API 实测结果
+# 两者都**不进 PR CI**；可执行 SOP（前置/命令/输出/退出码/失败判读/坑）见
+# docs/work/cross/ops/2026-12-18-001-multi-instance-and-slo-sop.md（t289）。
+
 ONLY_RE = re.compile(r'--only\s+([A-Za-z0-9_,\- ]+)')
 CHECK_ID_RE = re.compile(r"\bid:\s*'([^']+)'")
 

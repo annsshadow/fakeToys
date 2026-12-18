@@ -111,9 +111,136 @@ jobs:
           pnpm --filter @oa4rust/mobile build:mp-weixin 2>&1 | tee /tmp/build-mobile-mp.log
           bash "$GITHUB_WORKSPACE/scripts/assert-no-warnings.sh" /tmp/build-mobile-mp.log "oa4rust mobile (mp-weixin)"
 
+  # ── 真后端 E2E（Playwright）───────────────────────────────────────────────
+  # 为什么需要真后端：7 个 spec 都受 global-setup 前置约束（BASE_URL 可达的 /login
+  # + E2E_USERNAME/E2E_PASSWORD，见 oa4rust/e2e/global-setup.ts:9-14），
+  # live-gui-expanded / r11-five-flows 还需要真实业务种子数据。
+  # 只在手动 dispatch 时跑，失败不阻塞 PR（不在 required check 里）。
+  # 环境起不来时**显式打印原因并跳过**，不静默假绿。
+  e2e-live:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1f3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: 1.100.1
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('oa4rust/backend/Cargo.lock') }}
+      - name: Apply migrations
+        working-directory: oa4rust/backend
+        env:
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DATABASE_DIALECT: postgres
+        run: cargo run --bin oa4rust -- --migrate-only
+      - name: Seed E2E admin account（运行时随机口令，不入库）
+        # 复用 scripts/postgres-service 启动的容器命名：ci-postgres-<run>-<job>。
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet bcrypt
+          E2E_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$E2E_PASSWORD"
+          echo "E2E_USERNAME=e2e-admin" >> "$GITHUB_ENV"
+          echo "E2E_PASSWORD=$E2E_PASSWORD" >> "$GITHUB_ENV"
+          HASH="$(E2E_PASSWORD="$E2E_PASSWORD" python3 -c "import bcrypt,os;print('{bcrypt}'+bcrypt.hashpw(os.environ['E2E_PASSWORD'].encode(), bcrypt.gensalt(10)).decode())")"
+          docker exec "ci-postgres-${GITHUB_RUN_ID}-${GITHUB_JOB}" \
+            psql -U oa4rust -d oa4rust -v ON_ERROR_STOP=1 -c "
+              INSERT INTO auth_person (id, unique_id, name, password_hash, locked)
+              VALUES ('e2e-person', 'e2e-admin', 'E2E Admin', '$HASH', false)
+              ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+              INSERT INTO auth_role (id, name, disable) VALUES ('e2e-role', 'admin', false)
+              ON CONFLICT (id) DO NOTHING;
+              INSERT INTO auth_person_role (person_id, role_id, unit_id)
+              VALUES ('e2e-person', 'e2e-role', '') ON CONFLICT DO NOTHING;"
+      - name: Start backend
+        working-directory: oa4rust/backend
+        env:
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DATABASE_DIALECT: postgres
+          # `--http` 会挂上 /mcp（DB 直通）子应用，于是 src/main.rs:248 的门禁生效：
+          # 绑定地址非回环且没有 MCP_API_KEY 时**硬失败退出**（runtime_guard.rs:22
+          # validate_bind_security）。默认 bind 是 0.0.0.0:3000（src/main.rs:243），
+          # 所以不显式收窄到回环，后端会启动即退出、这个 job 只会等到超时。
+          # 回环绑定下门禁直接放行（is_loopback_bind 认 127.0.0.1/localhost/::1）。
+          OA4RUST_BIND_ADDR: 127.0.0.1:3000
+        run: |
+          (cargo run --bin oa4rust -- --http > /tmp/backend.log 2>&1 &)
+          for _ in $(seq 1 120); do
+            if curl -s -o /dev/null http://127.0.0.1:3000/; then echo "backend up"; exit 0; fi
+            sleep 2
+          done
+          echo "::warning::后端 240s 内未监听 :3000"
+          tail -50 /tmp/backend.log
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Activate pinned pnpm
+        working-directory: oa4rust
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+      - name: Install frontend dependencies
+        working-directory: oa4rust
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright chromium
+        working-directory: oa4rust
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Start desktop dev server
+        working-directory: oa4rust
+        run: |
+          (pnpm dev > /tmp/vite.log 2>&1 &)
+          for _ in $(seq 1 60); do
+            if curl -s -o /dev/null http://127.0.0.1:5173/oa4rust/; then echo "vite up"; exit 0; fi
+            sleep 2
+          done
+          echo "::warning::前端 dev server 120s 内未就绪"
+          tail -50 /tmp/vite.log
+      - name: E2E preflight（不可跑时显式跳过并打印原因）
+        id: preflight
+        run: |
+          set -euo pipefail
+          reasons=()
+          curl -s -o /dev/null http://127.0.0.1:3000/ || reasons+=("后端 :3000 不可达")
+          curl -s -o /dev/null http://127.0.0.1:5173/oa4rust/ || reasons+=("前端 :5173 不可达")
+          if [ "${#reasons[@]}" -gt 0 ]; then
+            joined="$(IFS='；'; echo "${reasons[*]}")"
+            echo "::warning::E2E 跳过：$joined"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Enumerate specs（不依赖浏览器与后端）
+        working-directory: oa4rust
+        run: pnpm test:e2e:list
+      - name: Run Playwright（live-chromium）
+        if: steps.preflight.outputs.run == 'true'
+        working-directory: oa4rust
+        env:
+          BASE_URL: http://127.0.0.1:5173/oa4rust/
+        run: pnpm exec playwright test --project=live-chromium
+      - name: Upload Playwright artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playwright-e2e
+          path: |
+            oa4rust/playwright-report/
+            oa4rust/test-results/
+          retention-days: 7
+
   gate:
     name: OA4Rust web gate
-    needs: [changes, frontend-qa]
+    needs: [changes, frontend-qa, e2e-live]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -124,17 +251,19 @@ jobs:
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
           ALWAYS_ON_JSON='["changes"]'
           GATED_JSON='["frontend-qa"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          OPTIONAL_JSON='["e2e-live"]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
+          optional = set(json.loads(sys.argv[5]))
           raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
           # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
           # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按 job 名的映射。
           matched = raw if isinstance(raw, dict) else {name: bool(raw) for name in gated}
-          unknown = set(results) - (always_on | gated)
+          unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)
@@ -148,6 +277,8 @@ jobs:
                   failures.append(f"{name} skipped (core job)")
               if name in gated and matched.get(name) and state == "skipped":
                   failures.append(f"{name} skipped with matching paths")
+              # optional job（dispatch 专轨）在 PR 上 skipped 是正常，不判失败；
+              # 但它若失败，上面的 failure 分支仍会红。
 
           if failures:
               print("::error::workflow gate failed: " + "; ".join(failures))
