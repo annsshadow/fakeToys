@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::draft::DraftRow;
 use crate::dto::idtime::IdTimeRow;
 
 #[allow(non_snake_case)]
@@ -215,7 +216,7 @@ pub async fn draft_id(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
     session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<DraftRow>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
@@ -227,50 +228,7 @@ pub async fn draft_id(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     match row {
-        Some(row) => {
-            let data = Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xid").unwrap_or_default()),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xcreateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "updateTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xupdateTime")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "data".to_string(),
-                    row.get::<_, Option<String>>("xdata")
-                        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                        .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
-                ),
-                (
-                    "title".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xtitle").unwrap_or_default()),
-                ),
-                (
-                    "process".to_string(),
-                    Value::String(row.get::<_, Option<String>>("xprocess").unwrap_or_default()),
-                ),
-                (
-                    "processName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("xprocessName")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
-            Ok(Json(ActionResult::success(data)))
-        }
+        Some(row) => Ok(Json(ActionResult::success(DraftRow::from_row(&row)))),
         None => Ok(Json(ActionResult::error("draft not found"))),
     }
 }

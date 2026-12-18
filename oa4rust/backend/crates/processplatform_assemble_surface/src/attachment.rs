@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::dto::attachment::AttachmentRow;
+use crate::dto::invoice::InvoiceInfoRow;
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_job_job(
@@ -704,7 +705,7 @@ pub async fn attachment_u2b_invoice_info(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
     axum::extract::Path((flag, _ref)): axum::extract::Path<(String, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<InvoiceInfoRow>>, AppError> {
     match u2_invoice_check_owner(&pool, &flag, &session.person_unique).await? {
         U2Gate::NotFound => Ok(Json(ActionResult::error("invoice not found"))),
         U2Gate::Forbidden => Err(AppError::Forbidden),
@@ -719,58 +720,7 @@ pub async fn attachment_u2b_invoice_info(
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
             match row {
-                Some(row) => {
-                    let amount: f64 = row.get("amount");
-                    let result = Value::Object(serde_json::Map::from_iter([
-                        (
-                            "id".to_string(),
-                            Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                        ),
-                        (
-                            "number".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("number").unwrap_or_default(),
-                            ),
-                        ),
-                        (
-                            "date".to_string(),
-                            Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                        ),
-                        (
-                            "amount".to_string(),
-                            Value::Number(
-                                serde_json::Number::from_f64(amount)
-                                    .unwrap_or(serde_json::Number::from(0)),
-                            ),
-                        ),
-                        (
-                            "status".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("status").unwrap_or_default(),
-                            ),
-                        ),
-                        (
-                            "person".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("xperson").unwrap_or_default(),
-                            ),
-                        ),
-                        (
-                            "name".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("xname").unwrap_or_default(),
-                            ),
-                        ),
-                        (
-                            "extension".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("xextension")
-                                    .unwrap_or_default(),
-                            ),
-                        ),
-                    ]));
-                    Ok(Json(ActionResult::success(result)))
-                }
+                Some(row) => Ok(Json(ActionResult::success(InvoiceInfoRow::from_row(&row)))),
                 None => Ok(Json(ActionResult::error("invoice not found"))),
             }
         }
