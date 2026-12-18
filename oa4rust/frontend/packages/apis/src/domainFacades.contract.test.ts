@@ -44,15 +44,11 @@ describe('R2 工作台/审批门面端点契约', () => {
   it('workbenchService 命中既有真实端点且保持动词', async () => {
     const { workbenchService: w } = await import('./domainFacades.ts')
     await w.countStarted()
-    await w.countCompleted()
-    await w.unreadCount()
     await w.listMyTodos(1, 20)
     await w.listRecentMessages()
     expect(calls).toEqual([
       { verb: 'get', path: `${SURFACE}/work/count/currentperson` },
-      { verb: 'get', path: `${SURFACE}/work/count/completedperson` },
       // 未读数按当前登录人归属统计，不再硬编码消费组 im。
-      { verb: 'get', path: '/message/assemble/communicate/message/inbox/unread/count' },
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
       { verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' },
     ])

@@ -42,16 +42,16 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
     expect(FACADE_SRC, '顶层键 columnAdmin 未追加').toContain('columnAdmin: columnAdminService')
   })
 
-  it('2 文件空间门面三方法命中已注册路由，上传走 multipart', async () => {
+  it('2 文件空间门面两方法命中已注册路由（上传已由 t384 删除，见 deadWrappersRemoved）', async () => {
     const facade = await import(FACADE)
     const svc = facade.fileAdminService as any
     await svc.createFolder({ name: '资料', superior: 'f-1' })
-    const form = new FormData()
-    await svc.uploadFile(form)
+    // uploadFile 已被 t384 删除，deadWrappersRemoved.contract.test.ts 断言它 undefined；
+    // 文件视图的真实上传路径由本文件第 4 条用例覆盖。
+    expect(svc.uploadFile, 'uploadFile 应已删除').toBeUndefined()
     await svc.deleteFile('f 1')
     expect(calls).toEqual([
       { verb: 'post', path: '/file/folder/create', body: { name: '资料', superior: 'f-1' } },
-      { verb: 'upload', path: '/file/assemble/control/file/upload' },
       { verb: 'delete', path: '/file/assemble/control/file/f%201' },
     ])
     expect(FACADE_SRC, '顶层键 fileAdmin 未追加').toContain('fileAdmin: fileAdminService')

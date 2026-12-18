@@ -13,7 +13,9 @@ function readSource(relativePath: string): string {
 
 describe('browser authentication regressions', () => {
   it('keeps browser sessions cookie-only', () => {
-    const apiSource = readSource('api.ts')
+    // C10 批次1（t381）：api.ts 已迁到 @oa4rust/core（sdk/src → ../../core/src）；
+    // 断言内容不变。
+    const apiSource = readSource('../../core/src/api.ts')
     const sessionSource = readSource('session.ts')
 
     expect(apiSource).toContain("credentials: 'include'")

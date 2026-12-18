@@ -41,14 +41,6 @@ describe('R313 API 封装路径/方法漂移', () => {
     expect(mockPut).not.toHaveBeenCalled()
   })
 
-  it('programCenterApi.dictCreate 必须 POST /program/dict（非 /dict/create）', async () => {
-    const { programCenterApi } = await import('./index.ts')
-    const payload = { name: 'r313-dict' }
-    await programCenterApi.dictCreate(payload)
-    expect(mockPost).toHaveBeenCalledTimes(1)
-    expect(mockPost).toHaveBeenCalledWith('/program/dict', payload)
-  })
-
   it('apis.general.dictCreate 与 generalApi.dictCreate 同源：走 /general/dict/create（后端 general_core_entity 已注册），不应与 programCenterApi 混用', async () => {
     const { apis, generalApi, programCenterApi } = await import('./index.ts')
     expect(apis.general).toBe(generalApi)

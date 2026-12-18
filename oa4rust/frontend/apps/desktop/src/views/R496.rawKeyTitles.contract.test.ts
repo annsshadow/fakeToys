@@ -30,7 +30,12 @@ type Kind = 'done' | 'cc'
 async function renderView(kind: Kind, rows: unknown[]): Promise<string> {
   const { default: View } = kind === 'done' ? await import('./ApprovalDoneView.vue') : await import('./ApprovalCcView.vue')
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
-  queryClient.setQueryData(kind === 'done' ? ['r16', 'approval', 'done'] : ['r29', 'approval', 'cc', 1, 20], kind === 'done' ? rows : { rows, total: (rows as unknown[]).length })
+  // ApprovalDoneView.vue:106 的 queryKey 含 page/pageSize（默认 1/20），且 queryFn 返回
+  // { rows, total }（:107-114）→ 预置的 key 与数据形状都必须同形。
+  queryClient.setQueryData(
+    kind === 'done' ? ['r16', 'approval', 'done', 1, 20] : ['r29', 'approval', 'cc', 1, 20],
+    { rows, total: (rows as unknown[]).length },
+  )
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],

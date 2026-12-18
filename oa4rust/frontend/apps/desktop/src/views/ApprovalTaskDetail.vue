@@ -8,7 +8,7 @@
         <h1>审批任务详情</h1>
         <p>任务 {{ taskId || '—' }} · 基本信息 → 表单/附件 → 流转记录 → 办理</p>
       </div>
-      <router-link class="o2-btn o2-btn--ghost" to="/approval/todo">返回待办</router-link>
+      <router-link class="o2-btn o2-btn--ghost" :to="backTarget">返回</router-link>
     </header>
 
     <div v-if="loadError" class="state error-state" role="alert">
@@ -119,6 +119,17 @@ import { describeFailure, requireSuccess } from './envelopeGuard'
 const route = useRoute()
 const router = useRouter()
 const taskId = computed(() => String(route.params.id ?? ''))
+/**
+ * 「返回」与提交后的落点：有来源页就回来源页，深链直达才回待办。
+ *
+ * 详情可以从待办、抄送、工作台多处进入；写死 /approval/todo 会让从抄送页
+ * 进来的人办完/看完被丢进一个不包含该条目的列表（可用性排查 ⑤ 返回状态）。
+ */
+const backTarget = computed(() => {
+  // 可选链：部分测试替身只实现了 push，没有 options/history（真实 vue-router 必有）。
+  const back = router.options?.history?.state?.back
+  return typeof back === 'string' && back.startsWith('/') ? back : '/approval/todo'
+})
 const opinion = ref('')
 const submitting = ref(false)
 const actionError = ref('')
@@ -277,7 +288,7 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
-    void router.push('/approval/todo')
+    void router.push(backTarget.value)
   } catch (error: any) {
     actionError.value = describeFailure('提交失败', error)
   } finally {

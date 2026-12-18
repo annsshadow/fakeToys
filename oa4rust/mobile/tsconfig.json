@@ -2,15 +2,34 @@
   "extends": "@vue/tsconfig/tsconfig.json",
   "compilerOptions": {
     "target": "esnext",
-    "lib": ["esnext", "dom", "dom.iterable"],
+    "lib": [
+      "esnext",
+      "dom",
+      "dom.iterable"
+    ],
     "baseUrl": ".",
-    "types": ["@dcloudio/types", "node"],
+    "types": [
+      "@dcloudio/types",
+      "node"
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@oa4rust/sdk": ["../frontend/packages/sdk/src/index.ts"],
-      "@oa4rust/sdk/core": ["../frontend/packages/sdk/src/core.ts"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@oa4rust/core": [
+        "../frontend/packages/core/src/index.ts"
+      ]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue", "vite.config.ts"],
-  "exclude": ["node_modules", "dist", "unpackage"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.vue",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "unpackage"
+  ]
 }

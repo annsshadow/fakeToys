@@ -25,7 +25,7 @@ async function freshStore() {
   vi.resetModules()
   setActivePinia(createPinia())
   const sessionModule = await import('./session.js')
-  const apiModule = await import('./api.js')
+  const apiModule = await import('@oa4rust/core')
   const store = sessionModule.useSession()
   const getSpy = vi.spyOn(apiModule.api, 'get')
   return { store, getSpy }

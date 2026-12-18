@@ -121,6 +121,8 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
     const r35 = readFileSync(resolve(VDIR, 'R35.workbenchStarted.contract.test.ts'), 'utf8')
     expect(r35, 'R35 started 断言被改').toContain("started: { title: '我发起的'")
     const facade = readFileSync(FACADE, 'utf8')
-    for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService', 'systemAdmin: systemAdminService']) expect(facade, '门面键被改 ' + key).toContain(key)
+    for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService']) expect(facade, '门面键被改 ' + key).toContain(key)
+    // t384 删除了 systemAdminService（deadWrappersRemoved 钉住 undefined），这里同步为「不存在」。
+    expect(facade, 'systemAdminService 已被 t384 删除').not.toContain('systemAdmin: systemAdminService')
   })
 })

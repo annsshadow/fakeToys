@@ -4,11 +4,13 @@
 /**
  * apis/index.ts 尾段转发器形状测试（覆盖补盲）。
  *
- * index.ts 里 62 个 API 模块的绝大多数一行转发器已由
+ * index.ts 里 API 模块的绝大多数一行转发器已由
  * api-coverage-generated.test.ts 实跑覆盖；本文件钉死仍无覆盖的
- * 5 个单方法模块（editor/uuid/exportDetail/importDetail/appConfig）与
- * processplatformSurfaceApi 全部 15 个方法——断言每个方法转发到正确的
- * 动词 + 路径 + 请求体，防止生成器/手工编辑改坏端点。
+ * 3 个单方法模块（editor/uuid/appConfig）——断言每个方法转发到正确的
+ * 动词 + 路径，防止生成器/手工编辑改坏端点。
+ *
+ * 2026-12-18（t384）：exportDetailApi / importDetailApi / processplatformSurfaceApi
+ * 经复核为 0 调用的死包装，已从 index.ts 删除，对应断言同步移除。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,61 +46,15 @@ beforeEach(() => {
 })
 
 describe('uncovered single-method module forwarders', () => {
-  it('pins verb + path for editor / uuid / exportDetail / importDetail / appConfig', async () => {
+  it('pins verb + path for editor / uuid / appConfig', async () => {
     const m = await import('./index.ts')
     await m.editorApi.list()
     await m.uuidApi.random()
-    await m.exportDetailApi.appInfo()
-    await m.importDetailApi.appInfo()
     await m.appConfigApi.get('app-1')
     expect(mockCalls).toEqual([
       { verb: 'get', path: '/editor/list' },
       { verb: 'get', path: '/uuid/random' },
-      { verb: 'get', path: '/export/appInfo' },
-      { verb: 'get', path: '/import/appInfo' },
       { verb: 'get', path: '/appconfig/app-1' },
     ])
-  })
-})
-
-describe('processplatformSurface forwarders (workflow surface, 963 routes)', () => {
-  it('pins verb + path for all 15 surface methods', async () => {
-    const { processplatformSurfaceApi: s } = await import('./index.ts')
-    const base = '/processplatform/assemble/surface'
-    await s.openapi()
-    await s.get('x1')
-    await s.sign('x1')
-    await s.snap('x1')
-    await s.task('x1')
-    await s.work('x1')
-    await s.draft('x1')
-    await s.route('x1')
-    await s.form('f1')
-    await s.review('x1')
-    await s.preview('x1')
-    await s.handover('x1')
-    await s.create({ a: 1 })
-    await s.save('x1', { a: 1 })
-    await s.delete('x1')
-
-    expect(mockCalls.map((c) => [c.verb, c.path])).toEqual([
-      ['get', `${base}/openapi`],
-      ['get', `${base}/get/x1`],
-      ['get', `${base}/sign/x1`],
-      ['get', `${base}/snap/x1`],
-      ['get', `${base}/task/x1`],
-      ['get', `${base}/work/x1`],
-      ['get', `${base}/draft/x1`],
-      ['get', `${base}/route/x1`],
-      ['get', `${base}/form/f1`],
-      ['get', `${base}/review/x1`],
-      ['get', `${base}/preview/x1`],
-      ['post', `${base}/handover/x1`],
-      ['post', `${base}/create`],
-      ['put', `${base}/save/x1`],
-      ['delete', `${base}/x1`],
-    ])
-    expect(mockCalls[12].body).toEqual({ a: 1 })
-    expect(mockCalls[13].body).toEqual({ a: 1 })
   })
 })

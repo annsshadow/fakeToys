@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 // single-flight init promise, so each test gets a fresh module instance.
 async function loadSession() {
   const sessionModule = await import('./session.js')
-  const apiModule = await import('./api.js')
+  const apiModule = await import('@oa4rust/core')
   return { sessionModule, api: apiModule.api }
 }
 

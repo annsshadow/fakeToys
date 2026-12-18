@@ -1,8 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { api } from './api.js'
-import type { OAUser } from './types.js'
+import { api } from '@oa4rust/core'
+import type { OAUser } from '@oa4rust/core'
 
 /**
  * Vue Router 封装

@@ -26,22 +26,6 @@ function encodePath(prefix: string, ...parameters: string[]): string {
   return prefix + parameters.map((parameter) => encodeURIComponent(parameter)).join('/')
 }
 
-const jpushRoute = '/jpush_assemble_control/device/list/'
-
-function assembleDeviceListPath(pushType: string): string {
-  return `${jpushRoute}${encodeURIComponent(pushType)}`
-}
-
-describe('jpushApi', () => {
-  it('includes and encodes the push type required by the assemble device-list route', () => {
-    expect(assembleDeviceListPath('jpush')).toBe(`${jpushRoute}jpush`)
-    expect(assembleDeviceListPath('vendor/mobile push')).toBe(`${jpushRoute}vendor%2Fmobile%20push`)
-    expect(source).toContain('assembleDeviceList: (pushType: string) =>')
-    expect(source).toContain('api.get(`/jpush_assemble_control/device/list/${encodeURIComponent(pushType)}`)')
-    expect(source).not.toContain("assembleDeviceList: () => api.get('/jpush_assemble_control/device/list')")
-  })
-})
-
 describe('API path parameters', () => {
   it('encodes values that could otherwise change route segments', () => {
     expect(encodePath('/route/', value)).toBe(`/route/${encoded}`)

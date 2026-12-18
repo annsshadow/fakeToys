@@ -31,6 +31,7 @@ export default defineConfig({
       // 与 desktop / mobile vitest 一致：直接解析 workspace 源码，
       // 避免 CI 上未构建 @oa4rust/sdk/dist 时解析失败。
       '@oa4rust/sdk': resolve(import.meta.dirname, '../frontend/packages/sdk/src'),
+      '@oa4rust/core': resolve(import.meta.dirname, '../frontend/packages/core/src'),
       '@vue/devtools-api': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
       '@vue/devtools-kit': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
     },

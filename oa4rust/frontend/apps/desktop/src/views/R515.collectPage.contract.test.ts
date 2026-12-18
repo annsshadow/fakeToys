@@ -61,9 +61,11 @@ describe('R515 桌面收藏页（/content/collect）', () => {
       'delete /program/collect/delete/' + '${encodeURIComponent(id)}',
     ])
     const assignBlock = facadeSrc.slice(facadeSrc.indexOf('Object.assign(apis'))
-    for (const key of ['workbench', 'approval', 'org', 'content', 'systemAdmin', 'processStart', 'columnAdmin', 'fileAdmin']) {
+    // t384 删除了 systemAdminService（t395 复核确认 0 调用）；不再期待它出现在聚合里。
+    for (const key of ['workbench', 'approval', 'org', 'content', 'processStart', 'columnAdmin', 'fileAdmin']) {
       expect(assignBlock, key).toContain(key + ': ')
     }
+    expect(assignBlock, 'systemAdmin').not.toContain('systemAdmin: systemAdminService')
     expect(assignBlock).toContain('collect: collectService,')
   })
 

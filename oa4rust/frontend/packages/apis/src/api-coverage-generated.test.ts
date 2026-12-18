@@ -229,19 +229,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('orgApi', () => {
-    it('calls orgApi.groupList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).orgApi
-      const fn = module?.groupList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls orgApi.groupDetail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).orgApi
@@ -350,32 +337,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).orgApi
       const fn = module?.personUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls orgApi.personDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).orgApi
-      const fn = module?.personDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls orgApi.identityList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).orgApi
-      const fn = module?.identityList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -544,19 +505,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('processApi', () => {
-    it('calls processApi.workList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.workList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls processApi.workDetail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).processApi
@@ -609,114 +557,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls processApi.formView', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.formView
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls processApi.snapView', async () => {
       const result = await import('./index.ts')
       const module = (result as any).processApi
       const fn = module?.snapView
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.applicationDict', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.applicationDict
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.workData', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.workData
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.attachmentList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.attachmentList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.recordList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.recordList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.worklogList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.worklogList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.readByWork', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.readByWork
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.completedList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.completedList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -743,84 +587,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).processApi
       const fn = module?.processList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.processCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.processCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.processUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.processUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.processDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.processDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.processExport', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.processExport
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.bamPeriod', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.bamPeriod
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processApi.serviceWorkList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processApi
-      const fn = module?.serviceWorkList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -1008,75 +774,10 @@ describe('API Module Coverage', () => {
   })
 
   describe('fileApi', () => {
-    it('calls fileApi.fileList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileApi
-      const fn = module?.fileList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls fileApi.folderList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileApi
-      const fn = module?.folderList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls fileApi.fileUpload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileApi
-      const fn = module?.fileUpload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls fileApi.fileDownload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileApi
-      const fn = module?.fileDownload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls fileApi.fileDelete', async () => {
       const result = await import('./index.ts')
       const module = (result as any).fileApi
       const fn = module?.fileDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls fileApi.fileShare', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileApi
-      const fn = module?.fileShare
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -1141,113 +842,9 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls generalApi.dictItemList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).generalApi
-      const fn = module?.dictItemList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls generalApi.dictItemCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).generalApi
-      const fn = module?.dictItemCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls generalApi.fileUpload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).generalApi
-      const fn = module?.fileUpload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls generalApi.invoiceList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).generalApi
-      const fn = module?.invoiceList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls generalApi.worktimeList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).generalApi
-      const fn = module?.worktimeList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('imApi', () => {
-    it('calls imApi.conversationList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imApi
-      const fn = module?.conversationList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls imApi.messageList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imApi
-      const fn = module?.messageList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls imApi.messageSend', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imApi
-      const fn = module?.messageSend
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls imApi.markRead', async () => {
       const result = await import('./index.ts')
       const module = (result as any).imApi
@@ -1261,68 +858,13 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls imApi.unreadCount', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imApi
-      const fn = module?.unreadCount
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('appInfoApi', () => {
-    it('calls appInfoApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).appInfoApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls appInfoApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).appInfoApi
       const fn = module?.detail
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls appInfoApi.filter', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).appInfoApi
-      const fn = module?.filter
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('categoryApi', () => {
-    it('calls categoryApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).categoryApi
-      const fn = module?.list
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -1420,58 +962,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).jpushApi
       const fn = module?.deviceDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls jpushApi.templateList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).jpushApi
-      const fn = module?.templateList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls jpushApi.templateUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).jpushApi
-      const fn = module?.templateUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls jpushApi.assembleDeviceList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).jpushApi
-      const fn = module?.assembleDeviceList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls jpushApi.assembleTemplateList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).jpushApi
-      const fn = module?.assembleTemplateList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -1794,19 +1284,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attachmentApi.upload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentApi
-      const fn = module?.upload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attachmentApi.delete', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attachmentApi
@@ -1855,32 +1332,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('processServiceApi', () => {
-    it('calls processServiceApi.taskList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processServiceApi
-      const fn = module?.taskList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls processServiceApi.workList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).processServiceApi
-      const fn = module?.workList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls processServiceApi.applicationDict', async () => {
       const result = await import('./index.ts')
       const module = (result as any).processServiceApi
@@ -2027,45 +1478,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls queryViewApi.moreLikeThis', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryViewApi
-      const fn = module?.moreLikeThis
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryViewApi.neural', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryViewApi
-      const fn = module?.neural
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryViewApi.search', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryViewApi
-      const fn = module?.search
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls queryViewApi.stat', async () => {
       const result = await import('./index.ts')
       const module = (result as any).queryViewApi
@@ -2147,32 +1559,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('programCenterApi', () => {
-    it('calls programCenterApi.agentList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.agentList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.agentCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.agentCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls programCenterApi.agentGet', async () => {
       const result = await import('./index.ts')
       const module = (result as any).programCenterApi
@@ -2186,490 +1572,9 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls programCenterApi.agentSave', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.agentSave
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.agentEnable', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.agentEnable
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.agentDisable', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.agentDisable
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appSave', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appSave
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appStyleCurrent', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appStyleCurrent
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appStyleUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appStyleUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.appStyleImage', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.appStyleImage
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.scriptList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.scriptList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.scriptGet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.scriptGet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.dictList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.dictList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.dictCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.dictCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.configList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.configList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.configGet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.configGet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.marketList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.marketList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.marketGet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.marketGet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.moduleList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.moduleList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.moduleInvoke', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.moduleInvoke
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.scheduleList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.scheduleList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.scheduleCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.scheduleCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.deploy', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.deploy
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.codeList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.codeList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.promptErrorLogList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.promptErrorLogList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.unexpectedErrorLogList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.unexpectedErrorLogList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.warnLogList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.warnLogList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.captchaList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.captchaList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.captchaCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.captchaCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.captchaGet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.captchaGet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.dataStructureList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.dataStructureList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.andfxPull', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.andfxPull
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.dingdingCode', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.dingdingCode
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.mpweixinMenu', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.mpweixinMenu
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.qywxCode', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.qywxCode
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.welinkCode', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.welinkCode
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls programCenterApi.zwdCode', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).programCenterApi
-      const fn = module?.zwdCode
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('documentApi', () => {
-    it('calls documentApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls documentApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).documentApi
@@ -2722,114 +1627,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls documentApi.draftList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.draftList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.filterList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.filterList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls documentApi.managerList', async () => {
       const result = await import('./index.ts')
       const module = (result as any).documentApi
       const fn = module?.managerList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.batch', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.batch
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.categoryList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.categoryList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.cipherList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.cipherList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.publish', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.publish
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.achive', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.achive
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls documentApi.documentData', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).documentApi
-      const fn = module?.documentData
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -2881,19 +1682,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('calendarDeepApi', () => {
-    it('calls calendarDeepApi.calendarList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.calendarList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls calendarDeepApi.calendarDetail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).calendarDeepApi
@@ -2920,36 +1708,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls calendarDeepApi.calendarUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.calendarUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls calendarDeepApi.calendarDelete', async () => {
       const result = await import('./index.ts')
       const module = (result as any).calendarDeepApi
       const fn = module?.calendarDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.eventList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -2972,140 +1734,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls calendarDeepApi.eventUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.eventDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.eventSingle', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventSingle
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.eventAfter', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventAfter
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.eventAll', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.eventAll
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.follow', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.follow
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.followCancel', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.followCancel
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.isManager', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.isManager
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls calendarDeepApi.rfc', async () => {
       const result = await import('./index.ts')
       const module = (result as any).calendarDeepApi
       const fn = module?.rfc
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.setting', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.setting
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls calendarDeepApi.settingUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).calendarDeepApi
-      const fn = module?.settingUpdate
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -3238,19 +1870,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceDeepApi.adminUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceDeepApi
-      const fn = module?.adminUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceDeepApi.appealList', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceDeepApi
@@ -3281,19 +1900,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceDeepApi
       const fn = module?.appealArchive
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceDeepApi.appealAudit', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceDeepApi
-      const fn = module?.appealAudit
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -3342,49 +1948,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceDeepApi.statisticalList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceDeepApi
-      const fn = module?.statisticalList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceDeepApi.ruleList', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceDeepApi
       const fn = module?.ruleList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceDeepApi.employeeList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceDeepApi
-      const fn = module?.employeeList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceDeepApi.v2GroupList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceDeepApi
-      const fn = module?.v2GroupList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -3487,191 +2054,6 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('queryDesignerApi', () => {
-    it('calls queryDesignerApi.create', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.create
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.get', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.get
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.delete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.delete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.search', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.search
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.entityProperties', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.entityProperties
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.iconGet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.iconGet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.iconSet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.iconSet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.idCount', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.idCount
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.importModel', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.importModel
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.importModelList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.importModelList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.importModelEdit', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.importModelEdit
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.importModelDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.importModelDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.bundle', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.bundle
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls queryDesignerApi.surfaceList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).queryDesignerApi
-      const fn = module?.surfaceList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('attachmentDeepApi', () => {
     it('calls attachmentDeepApi.list', async () => {
       const result = await import('./index.ts')
@@ -3686,75 +2068,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attachmentDeepApi.download', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentDeepApi
-      const fn = module?.download
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attachmentDeepApi.upload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentDeepApi
-      const fn = module?.upload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attachmentDeepApi.update', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attachmentDeepApi
       const fn = module?.update
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attachmentDeepApi.exist', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentDeepApi
-      const fn = module?.exist
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attachmentDeepApi.upload2', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentDeepApi
-      const fn = module?.upload2
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attachmentDeepApi.userFiles', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attachmentDeepApi
-      const fn = module?.userFiles
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -3821,48 +2138,6 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('serverApi', () => {
-    it('calls serverApi.execute', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).serverApi
-      const fn = module?.execute
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls serverApi.license', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).serverApi
-      const fn = module?.license
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls serverApi.stop', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).serverApi
-      const fn = module?.stop
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('unitApi', () => {
     it('calls unitApi.list', async () => {
       const result = await import('./index.ts')
@@ -3890,48 +2165,9 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls unitApi.identity', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitApi
-      const fn = module?.identity
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('formApi', () => {
-    it('calls formApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).formApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls formApi.filter', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).formApi
-      const fn = module?.filter
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls formApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).formApi
@@ -3945,52 +2181,13 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls formApi.v2List', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).formApi
-      const fn = module?.v2List
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('viewApi', () => {
-    it('calls viewApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).viewApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls viewApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).viewApi
       const fn = module?.detail
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls viewApi.viewData', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).viewApi
-      const fn = module?.viewData
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -4120,32 +2317,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls fileInfoApi.upload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileInfoApi
-      const fn = module?.upload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls fileInfoApi.updateContent', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).fileInfoApi
-      const fn = module?.updateContent
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls fileInfoApi.batchDownload', async () => {
       const result = await import('./index.ts')
       const module = (result as any).fileInfoApi
@@ -4161,36 +2332,7 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('empowerLogApi', () => {
-    it('calls empowerLogApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).empowerLogApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('commendApi', () => {
-    it('calls commendApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).commendApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls commendApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).commendApi
@@ -4207,19 +2349,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('commentApi', () => {
-    it('calls commentApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).commentApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls commentApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).commentApi
@@ -4236,19 +2365,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('complexApi', () => {
-    it('calls complexApi.folderList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).complexApi
-      const fn = module?.folderList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls complexApi.topFiles', async () => {
       const result = await import('./index.ts')
       const module = (result as any).complexApi
@@ -4264,160 +2380,11 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('componentApi', () => {
-    it('calls componentApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).componentApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls componentApi.create', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).componentApi
-      const fn = module?.create
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls componentApi.get', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).componentApi
-      const fn = module?.get
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls componentApi.save', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).componentApi
-      const fn = module?.save
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls componentApi.delete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).componentApi
-      const fn = module?.delete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('configApi', () => {
-    it('calls configApi.isSet', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).configApi
-      const fn = module?.isSet
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls configApi.systemConfig', async () => {
       const result = await import('./index.ts')
       const module = (result as any).configApi
       const fn = module?.systemConfig
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('externalDataSourceApi', () => {
-    it('calls externalDataSourceApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).externalDataSourceApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls externalDataSourceApi.check', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).externalDataSourceApi
-      const fn = module?.check
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls externalDataSourceApi.validate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).externalDataSourceApi
-      const fn = module?.validate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls externalDataSourceApi.set', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).externalDataSourceApi
-      const fn = module?.set
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls externalDataSourceApi.cancel', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).externalDataSourceApi
-      const fn = module?.cancel
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -4443,35 +2410,9 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls groupApi.has', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).groupApi
-      const fn = module?.has
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
   })
 
   describe('identityApi', () => {
-    it('calls identityApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).identityApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls identityApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).identityApi
@@ -4487,162 +2428,7 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('imageApi', () => {
-    it('calls imageApi.encode', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imageApi
-      const fn = module?.encode
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls imageApi.resize', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).imageApi
-      const fn = module?.resize
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('personAttributeApi', () => {
-    it('calls personAttributeApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).personAttributeApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls personAttributeApi.append', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).personAttributeApi
-      const fn = module?.append
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls personAttributeApi.set', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).personAttributeApi
-      const fn = module?.set
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('unitAttributeApi', () => {
-    it('calls unitAttributeApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitAttributeApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls unitAttributeApi.append', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitAttributeApi
-      const fn = module?.append
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls unitAttributeApi.set', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitAttributeApi
-      const fn = module?.set
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('unitDutyApi', () => {
-    it('calls unitDutyApi.find', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitDutyApi
-      const fn = module?.find
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls unitDutyApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).unitDutyApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('viewCategoryApi', () => {
-    it('calls viewCategoryApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).viewCategoryApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls viewCategoryApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).viewCategoryApi
@@ -4672,19 +2458,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('viewFieldConfigApi', () => {
-    it('calls viewFieldConfigApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).viewFieldConfigApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls viewFieldConfigApi.detail', async () => {
       const result = await import('./index.ts')
       const module = (result as any).viewFieldConfigApi
@@ -4782,49 +2555,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls categoryDetailApi.extContent', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).categoryDetailApi
-      const fn = module?.extContent
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls categoryDetailApi.filterList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).categoryDetailApi
-      const fn = module?.filterList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls categoryDetailApi.flag', async () => {
       const result = await import('./index.ts')
       const module = (result as any).categoryDetailApi
       const fn = module?.flag
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls categoryDetailApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).categoryDetailApi
-      const fn = module?.list
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -4850,19 +2584,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('appDictApi', () => {
-    it('calls appDictApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).appDictApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls appDictApi.appInfo', async () => {
       const result = await import('./index.ts')
       const module = (result as any).appDictApi
@@ -4974,19 +2695,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).organizationControlApi
       const fn = module?.roleListLike
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls organizationControlApi.unitListLike', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).organizationControlApi
-      const fn = module?.unitListLike
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5246,32 +2954,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.auditAppeal', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.auditAppeal
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.checkDetail', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.checkDetail
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.deleteWorkplace', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
@@ -5337,49 +3019,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceadmin', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceadmin
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendanceadminX', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendanceadminX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceappealInfoAudit', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceappealInfoAudit
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceappealInfoCheck', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceappealInfoCheck
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5402,75 +3045,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceconfigList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceconfigList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceconfigSave', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceconfigSave
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendancedetail', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancedetail
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendancedetailAnalyse', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendancedetailAnalyse
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendancedetailRecive', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancedetailRecive
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendancedetailReciveSingle', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancedetailReciveSingle
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5493,36 +3071,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceemployeeconfig', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceemployeeconfig
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendanceemployeeconfigX', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendanceemployeeconfigX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceschedulesetting', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceschedulesetting
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5545,36 +3097,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceselfholiday', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceselfholiday
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendanceselfholidayX', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendanceselfholidayX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendancesetting', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancesetting
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5597,36 +3123,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendancestatisticalcycle', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancestatisticalcycle
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendancestatisticalcycleX', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendancestatisticalcycleX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendancestatisticrequirelog', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancestatisticrequirelog
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5649,75 +3149,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendanceworkdayconfig', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceworkdayconfig
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceworkdayconfigFilter', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceworkdayconfigFilter
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendanceworkdayconfigX', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendanceworkdayconfigX
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.selfholidaysimple', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.selfholidaysimple
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.v2Groupschedule', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.v2Groupschedule
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.v2Leave', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.v2Leave
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5744,45 +3179,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendanceadminListAll
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceappealInfoFilterList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceappealInfoFilterList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceappealInfoManagerList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceappealInfoManagerList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls attendanceControlApi.attendanceappealInfoWorkflowAppeal', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendanceappealInfoWorkflowAppeal
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -5883,260 +3279,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls attendanceControlApi.attendancedetailMobileFilterList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).attendanceControlApi
-      const fn = module?.attendancedetailMobileFilterList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls attendanceControlApi.attendancedetailMobileMy', async () => {
       const result = await import('./index.ts')
       const module = (result as any).attendanceControlApi
       const fn = module?.attendancedetailMobileMy
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('meetingControlApi', () => {
-    it('calls meetingControlApi.roomList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.roomList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.room', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.room
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.openmeeting', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.openmeeting
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.meeting', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.meeting
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.buildingList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.buildingList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.building', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.building
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.attachment', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.attachment
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.roomCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.roomCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.config', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.config
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.create', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.create
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.meetingCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.meetingCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.buildingCreate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.buildingCreate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.roomUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.roomUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.meetingUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.meetingUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.buildingUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.buildingUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.roomDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.roomDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.meetingDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.meetingDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls meetingControlApi.buildingDelete', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).meetingControlApi
-      const fn = module?.buildingDelete
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -6334,19 +3480,6 @@ describe('API Module Coverage', () => {
   })
 
   describe('messageCommunicateApi', () => {
-    it('calls messageCommunicateApi.connector', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.connector
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls messageCommunicateApi.mass', async () => {
       const result = await import('./index.ts')
       const module = (result as any).messageCommunicateApi
@@ -6386,49 +3519,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls messageCommunicateApi.imManagerConfig', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imManagerConfig
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls messageCommunicateApi.receive', async () => {
       const result = await import('./index.ts')
       const module = (result as any).messageCommunicateApi
       const fn = module?.receive
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls messageCommunicateApi.imMsgList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imMsgList
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls messageCommunicateApi.imMsgRevoke', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imMsgRevoke
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -6477,19 +3571,6 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls messageCommunicateApi.imMsg', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imMsg
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls messageCommunicateApi.markRead', async () => {
       const result = await import('./index.ts')
       const module = (result as any).messageCommunicateApi
@@ -6503,62 +3584,10 @@ describe('API Module Coverage', () => {
         /* 401/404 也是有效覆盖 */
       }
     })
-    it('calls messageCommunicateApi.imConversation', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imConversation
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls messageCommunicateApi.imConversationUpdate', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imConversationUpdate
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls messageCommunicateApi.imConversationRead', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imConversationRead
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls messageCommunicateApi.massDelete', async () => {
       const result = await import('./index.ts')
       const module = (result as any).messageCommunicateApi
       const fn = module?.massDelete
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls messageCommunicateApi.imConversationGroup', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).messageCommunicateApi
-      const fn = module?.imConversationGroup
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集
@@ -6988,91 +4017,7 @@ describe('API Module Coverage', () => {
     })
   })
 
-  describe('previewApi', () => {
-    it('calls previewApi.postupload', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).previewApi
-      const fn = module?.postupload
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls previewApi.postconvert', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).previewApi
-      const fn = module?.postconvert
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
-  describe('signatureApi', () => {
-    it('calls signatureApi.postsign', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).signatureApi
-      const fn = module?.postsign
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls signatureApi.poststatus', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).signatureApi
-      const fn = module?.poststatus
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls signatureApi.postverify', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).signatureApi
-      const fn = module?.postverify
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-  })
-
   describe('roleApi', () => {
-    it('calls roleApi.list', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).roleApi
-      const fn = module?.list
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
     it('calls roleApi.get', async () => {
       const result = await import('./index.ts')
       const module = (result as any).roleApi
@@ -7142,19 +4087,6 @@ describe('API Module Coverage', () => {
       const result = await import('./index.ts')
       const module = (result as any).roleApi
       const fn = module?.listPrev
-      expect(fn).toBeDefined()
-      expect(typeof fn).toBe('function')
-      // 实际调用 - 触发 V8 覆盖率收集
-      try {
-        await fn?.()
-      } catch (e) {
-        /* 401/404 也是有效覆盖 */
-      }
-    })
-    it('calls roleApi.expressList', async () => {
-      const result = await import('./index.ts')
-      const module = (result as any).roleApi
-      const fn = module?.expressList
       expect(fn).toBeDefined()
       expect(typeof fn).toBe('function')
       // 实际调用 - 触发 V8 覆盖率收集

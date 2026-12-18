@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { h, inject } from 'vue'
-import type { OADesktop } from './types.js'
+import type { OADesktop } from '@oa4rust/core'
 import { defineWidget, renderWidget } from './widget'
 
 const renderFnComp = {

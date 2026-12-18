@@ -20,7 +20,8 @@ import { createApp, nextTick } from 'vue'
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'LogViewerApp.vue')
 const src = (): string => readFileSync(VIEW, 'utf8')
-const API_TS = readFileSync(resolve(VDIR, '../../../../packages/sdk/src/api.ts'), 'utf8')
+// C10 批次1（t381）：api.ts 已从 sdk 迁到 @oa4rust/core，读新位置（内容与断言不变）。
+const API_TS = readFileSync(resolve(VDIR, '../../../../packages/core/src/api.ts'), 'utf8')
 const ROUTES_RS = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/routes.rs'), 'utf8')
 const CMS_LIB = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/lib.rs'), 'utf8')
 const MIGRATION = readFileSync(resolve(VDIR, '../../../../../backend/migrations/023_create_cms_assemble_tables.sql'), 'utf8')

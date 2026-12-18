@@ -24,7 +24,7 @@ describe('R161 mindApi 已移除且其它 API 未受影响', () => {
       expect(Object.prototype.hasOwnProperty.call(oa4rustApis, 'mind')).toBe(false)
     }
   })
-  it('③ 其余 API 仍导出且可用（document 至少有 list 方法）', async () => {
+  it('③ 其余 API 仍导出且可用（document 至少有 detail 方法）', async () => {
     const mod = await import('./index.ts')
     const apis: any = (mod as any).oa4rustApis
     expect(apis).toBeTruthy()
@@ -32,7 +32,8 @@ describe('R161 mindApi 已移除且其它 API 未受影响', () => {
       expect(Object.prototype.hasOwnProperty.call(apis, k), k + ' 应仍导出').toBe(true)
       expect(typeof apis[k], k + ' 应为对象').toBe('object')
     }
-    expect(typeof apis.document.list).toBe('function')
+    // t384：documentApi.list 是 0 调用的死包装，已删除；用仍保留的 detail 钉住「未误删整组」。
+    expect(typeof apis.document.detail).toBe('function')
   })
   it('④ 源码层 mindApi 定义/导出/引用全清零（行为级阅读真实来源）', async () => {
     const { readFileSync } = await import('node:fs')

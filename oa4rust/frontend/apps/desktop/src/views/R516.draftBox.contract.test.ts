@@ -113,9 +113,11 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     expect(draftEndpoints(facadeSrc)).toEqual(EXPECTED_ENDPOINTS)
     expect([...facadeSrc.matchAll(/Object\.assign\(apis,/g)].length).toBe(1)
     const assignBlock = facadeSrc.slice(facadeSrc.indexOf('Object.assign(apis'))
-    for (const key of ['workbench', 'approval', 'org', 'content', 'systemAdmin', 'processStart', 'columnAdmin', 'fileAdmin', 'collect']) {
+    // t384 删除了 systemAdminService（t395 复核确认 0 调用）；不再期待它出现在聚合里。
+    for (const key of ['workbench', 'approval', 'org', 'content', 'processStart', 'columnAdmin', 'fileAdmin', 'collect']) {
       expect(assignBlock, key).toContain(key + ': ')
     }
+    expect(assignBlock, 'systemAdmin').not.toContain('systemAdmin: systemAdminService')
     expect(assignBlock).toContain('draft: draftService,')
   })
 

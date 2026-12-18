@@ -3,8 +3,8 @@
 
 import { defineStore } from 'pinia'
 import { computed, readonly, ref } from 'vue'
-import { AuthenticationError, api } from './api.js'
-import type { OAUser, SessionState } from './types.js'
+import { AuthenticationError, api } from '@oa4rust/core'
+import type { OAUser, SessionState } from '@oa4rust/core'
 
 const LEGACY_STORAGE_KEYS = ['oa4rust_session']
 let initPromise: Promise<void> | null = null

@@ -35,12 +35,14 @@
                 <td data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</td>
                 <td class="row-actions">
                   <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
                   <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
                 </td>
               </tr>
             </tbody>
           </table>
+          <p v-if="retractStatus" class="state" role="status" data-testid="started-work-retract-status">{{ retractStatus }}</p>
         </div>
       </section>
       <section class="o2-card node-panel" data-testid="started-work-urge">
@@ -62,6 +64,7 @@
       </div>
     </div>
     <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" @confirm="doUrge" @cancel="confirmOpen = false" />
+    <ConfirmDialog :open="retractOpen" title="确认撤回" :message="retractMessage" confirm-text="确认撤回" tone="danger" @confirm="doRetract" @cancel="retractOpen = false" />
   </div>
 </template>
 <script setup lang="ts">
@@ -109,6 +112,40 @@ const filteredWorks = computed(() => { const kw = appliedKeyword.value.trim().to
 const loadError = computed(() => { const e: any = worksQuery.error.value; return e instanceof Error ? e.message : '' })
 const confirmMessage = computed(() => '将向「' + String(pendingWork.value?.title ?? pendingWork.value?.name ?? '该事项') + '」发起催办；服务端响应未确认前不计为成功。')
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
+
+// 撤回：只接真实动作 POST /work/v3/retract（见 note
+// docs/work/cross/notes/2026-12-19-013-approval-actions-batch1.md）。
+// v2 的 retract/rollback/terminate 是空壳，不给它们做按钮。
+const retractOpen = ref(false)
+const pendingRetractWork = ref<StartedRow | null>(null)
+const retractStatus = ref('')
+const retractMessage = computed(() => '将撤回「' + String(pendingRetractWork.value?.title ?? pendingRetractWork.value?.name ?? '该事项') + '」当前的活动任务；服务端确认前不计为成功。')
+function askRetract(work: StartedRow): void {
+  if (isWorkCompleted(work)) { retractStatus.value = '该事项已完成，不能撤回'; return }
+  pendingRetractWork.value = work
+  retractOpen.value = true
+  retractStatus.value = '撤回待确认（服务端未确认）'
+}
+async function doRetract(): Promise<void> {
+  const work = pendingRetractWork.value
+  retractOpen.value = false
+  if (!work) return
+  const id = String(work.id ?? work.workId ?? '')
+  if (!id) { retractStatus.value = '该事项缺少可撤回标识（服务端未确认）'; return }
+  try {
+    retractStatus.value = '解析任务中（服务端未确认）...'
+    const tasks = asRows(requireSuccess(await approvalTaskService.listTaskByWork(id)))
+    const taskIds = tasks.map((t) => String(t.id ?? '')).filter(Boolean)
+    if (taskIds.length === 0) { retractStatus.value = '未找到可撤回的活动任务（服务端未确认）'; return }
+    retractStatus.value = '撤回请求已发出，等待服务端确认...'
+    const response = requireSuccess(await approvalTaskService.retractTasks(taskIds)) as { data?: Record<string, unknown> }
+    const payload = (response?.data ?? response) as Record<string, unknown>
+    const retracted = Number(payload?.retracted ?? NaN)
+    void qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
+    void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+    retractStatus.value = Number.isFinite(retracted) ? `服务端已确认撤回 ${retracted} 条任务` : '服务端已确认撤回'
+  } catch (error) { retractStatus.value = describeFailure('撤回失败', error) }
+}
 function urge(work: StartedRow): void { pendingWork.value = work; confirmOpen.value = true; urgeStatus.value = '催办待确认（服务端未确认）' }
 async function doUrge(): Promise<void> {
   const work = pendingWork.value

@@ -4,11 +4,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./api.js', () => ({
+// C10 批次1（t381）：router.ts 现在直接从 @oa4rust/core 取 api（sdk/src/api.ts 已迁走），
+// mock 必须对准真实模块，否则 vi.mocked(api.get) 拿到的是真实函数、没有 mockResolvedValue。
+vi.mock('@oa4rust/core', () => ({
   api: { get: vi.fn() },
 }))
 
-import { api } from './api.js'
+import { api } from '@oa4rust/core'
 import { authRoutes, checkAuth, getAppParams, openApp, setRouter, useRouter } from './router'
 
 interface FakeRouter {
