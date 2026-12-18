@@ -771,14 +771,13 @@ func (s *Service) Logout(ctx context.Context, userID int64) (LogoutResult, error
 
 	var out LogoutResult
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx,
-			`UPDATE refresh_tokens SET revoked_at = now()
-			  WHERE user_id = $1 AND revoked_at IS NULL`, userID)
-		if err != nil {
-			return fmt.Errorf("logout revoke tokens: %w", err)
-		}
-		out.RevokedTokens = tag.RowsAffected()
-
+		// C1：全局锁序一律「先 users 后 refresh_tokens」。
+		// 封禁（AdminSetUserStatus）与后台改密（AdminResetPlayerPassword）都是这个
+		// 顺序；本函数此前先 UPDATE refresh_tokens 再锁 users，两条路径并发时
+		// 构成 ABBA，PostgreSQL 报 40P01（实测复现见
+		// logout_ban_lock_order_test.go）。这里只调换语句顺序，
+		// 事务边界、错误语义与审计记录都不变。
+		//
 		// R38：别名必须记**轮换前**的那一枚。先锁行读出旧凭证，
 		// 再轮换 —— 顺序反过来的话客户端手里那枚已失效的凭证就永远找不回。
 		var oldToken string
@@ -787,6 +786,14 @@ func (s *Service) Logout(ctx context.Context, userID int64) (LogoutResult, error
 			Scan(&oldToken); err != nil {
 			return fmt.Errorf("logout load guest token: %w", err)
 		}
+
+		tag, err := tx.Exec(ctx,
+			`UPDATE refresh_tokens SET revoked_at = now()
+			  WHERE user_id = $1 AND revoked_at IS NULL`, userID)
+		if err != nil {
+			return fmt.Errorf("logout revoke tokens: %w", err)
+		}
+		out.RevokedTokens = tag.RowsAffected()
 
 		// ⚠️ UNIQUE(guest_token) 可能撞车：极低概率（24 字节随机），
 		//   但撞上了就是 500。撞了就重试，而不是把罕见错误当不可能。
