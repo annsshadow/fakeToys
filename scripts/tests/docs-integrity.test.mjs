@@ -37,12 +37,12 @@ function fixture(files) {
   return dir;
 }
 
-function run(dir) {
+function run(dir, extraEnv = {}) {
   const r = spawnSync(process.execPath, [SCRIPT], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 60_000,
-    env: { ...process.env, DOCS_INTEGRITY_SOLUTIONS: dir },
+    env: { ...process.env, DOCS_INTEGRITY_SOLUTIONS: dir, ...extraEnv },
   });
   if (r.error) throw r.error;
   return r;
@@ -195,5 +195,96 @@ test("子项目相对路径（不带 docs/ 前缀）不参与判定", () => {
     assert.equal(r.status, 0, `期望 exit 0（不该误报子项目相对路径），实际 ${r.status}\n${r.stdout}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** 注入一份 tracked 路径清单（替代 git ls-files），返回其文件路径。 */
+function trackedFixture(paths) {
+  const dir = mkdtempSync(join(tmpdir(), "docs-integrity-tracked-"));
+  const p = join(dir, "tracked.txt");
+  writeFileSync(p, paths.join("\n") + "\n", "utf8");
+  return p;
+}
+
+test("tracked 集合里有根目录 .tmp-* → FAIL 并点名", () => {
+  const dir = fixture({ "a.md": FM("docs/shared/solutions") });
+  const tracked = trackedFixture(["README.md", ".tmp-pr-body.md"]);
+  try {
+    const r = run(dir, { DOCS_INTEGRITY_TRACKED_FILES: tracked });
+    assert.equal(r.status, 1, `期望 exit 1，实际 ${r.status}\n${r.stdout}`);
+    assert.match(r.stdout, /\.tmp-pr-body\.md: tracked 临时产物/);
+    assert.match(r.stdout, /\.tmp-\* 临时产物 1/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(dirname(tracked), { recursive: true, force: true });
+  }
+});
+
+test("tracked 集合里子目录 .tmp-* 同样拦（路径段判定，不只看根）", () => {
+  const dir = fixture({ "a.md": FM("docs/shared/solutions") });
+  const tracked = trackedFixture(["oa4rust/.tmp-x.json", "oa4rust/backend/.tmp-dir/a.rs"]);
+  try {
+    const r = run(dir, { DOCS_INTEGRITY_TRACKED_FILES: tracked });
+    assert.equal(r.status, 1, `期望 exit 1，实际 ${r.status}\n${r.stdout}`);
+    assert.match(r.stdout, /\.tmp-\* 临时产物 2/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(dirname(tracked), { recursive: true, force: true });
+  }
+});
+
+test("tracked 集合干净 → PASS（对照组，零命中不是失败）", () => {
+  const dir = fixture({ "a.md": FM("docs/shared/solutions") });
+  const tracked = trackedFixture(["README.md", "scripts/check-docs-integrity.mjs"]);
+  try {
+    const r = run(dir, { DOCS_INTEGRITY_TRACKED_FILES: tracked });
+    assert.equal(r.status, 0, `期望 exit 0，实际 ${r.status}\n${r.stdout}`);
+    assert.match(r.stdout, /\.tmp-\* 临时产物 0/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(dirname(tracked), { recursive: true, force: true });
+  }
+});
+
+test("注入清单读不到 → FAIL（反静默：不能当成没有临时产物）", () => {
+  const dir = fixture({ "a.md": FM("docs/shared/solutions") });
+  try {
+    const r = run(dir, { DOCS_INTEGRITY_TRACKED_FILES: join(tmpdir(), "no-such-tracked-list-xyz") });
+    assert.equal(r.status, 1, `期望 exit 1，实际 ${r.status}\n${r.stdout}`);
+    assert.match(r.stdout, /读不到 tracked 集合/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** 注入一份 README 夹具（替代真实 README.md），返回其路径。 */
+function readmeFixture(body) {
+  const dir = mkdtempSync(join(tmpdir(), "docs-integrity-readme-"));
+  const p = join(dir, "README.md");
+  writeFileSync(p, body, "utf8");
+  return p;
+}
+
+test("README 规模指标与实测不符 → FAIL 并点名（crate 数）", () => {
+  const dir = fixture({ "a.md": FM("docs/shared/solutions") });
+  const readme = readmeFixture(
+    [
+      "| 999 crate（99 member + 根包） |",
+      "| 999 个 workspace member |",
+      "- **999 个 crate** 的 Cargo workspace",
+      "10 条 CI 流水线",
+      "| **oa4rust** | Rust 1.85+（CI 用 9.9.9） |",
+      "",
+    ].join("\n"),
+  );
+  try {
+    const r = run(dir, { DOCS_INTEGRITY_README: readme });
+    assert.equal(r.status, 1, `期望 exit 1，实际 ${r.status}\n${r.stdout}`);
+    assert.match(r.stdout, /README\.md:\d+: crate 数（项目表） 期望 \d+，实际写 999/);
+    assert.match(r.stdout, /README\.md:\d+: workspace member 数 期望 \d+，实际写 999/);
+    assert.match(r.stdout, /README\.md:\d+: Rust 工具链版本 期望 \d+\.\d+\.\d+，实际写 9\.9\.9/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(dirname(readme), { recursive: true, force: true });
   }
 });

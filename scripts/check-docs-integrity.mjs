@@ -35,6 +35,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOLUTIONS = process.env.DOCS_INTEGRITY_SOLUTIONS
   ? resolve(process.env.DOCS_INTEGRITY_SOLUTIONS)
   : join(ROOT, 'docs', 'shared', 'solutions')
+// DOCS_INTEGRITY_README 只给自测用（注入一份数字写错的 README 夹具）。
+const README = process.env.DOCS_INTEGRITY_README
+  ? resolve(process.env.DOCS_INTEGRITY_README)
+  : join(ROOT, 'README.md')
 
 /** 严格路径形态：只允许 ASCII 路径安全字符，且必须含 `/`。 */
 const PATH_TOKEN = /^[A-Za-z0-9._/-]+$/
@@ -158,6 +162,117 @@ function checkSolutionsLink(files) {
   return { hits, linkCount }
 }
 
+/**
+ * ④ tracked-tmp   git 跟踪集合里不得出现 `.tmp-*` 临时产物。
+ *
+ * 为什么需要：根目录曾提交进 3 个 `.tmp-*`（PR 描述草稿、接口对齐快照），
+ * 当时 .gitignore 只锚了子项目路径。`.gitignore` 只挡**未跟踪**文件，
+ * 已经入库的必须靠断言（或 `git rm --cached`）才能被发现，否则就是
+ * 「临时产物混进 tracked 集合」的复发源。
+ *
+ * 判据：`git ls-files` 的每一条路径，任一**路径段**以 `.tmp-` 开头即失败。
+ * 反静默：git 命令失败直接判失败，不能当成「没有临时产物」放行。
+ *
+ * DOCS_INTEGRITY_TRACKED_FILES 只给自测用（scripts/tests/ 下注入一份路径清单），
+ * 让「这条断言确实会红」可以被证明，而不必往真实索引里 `git add -f` 一个临时文件。
+ */
+function checkTrackedTempArtifacts() {
+  const injected = process.env.DOCS_INTEGRITY_TRACKED_FILES
+  let out
+  try {
+    out = injected
+      ? readFileSync(resolve(injected), 'utf8')
+      : execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' })
+  } catch (e) {
+    return {
+      hits: [`读不到 tracked 集合（${injected ? '注入清单' : 'git ls-files'}）：${e.message}`],
+      tracked: 0,
+    }
+  }
+  const paths = out.split(/\r?\n/).filter(Boolean)
+  const hits = paths
+    .filter((f) => f.split('/').some((seg) => seg.startsWith('.tmp-')))
+    .map((f) => `${f}: tracked 临时产物（.tmp-* 必须 gitignore + git rm --cached）`)
+  return { hits, tracked: paths.length }
+}
+
+/**
+ * ⑤ repo-scale   README 的仓库规模数字必须与实测一致。
+ *
+ * 口径（每个数字怎么得出）：
+ *   - workspace member：`oa4rust/backend/Cargo.toml` 的 `members = [...]` 条目数。
+ *     不用 `cargo metadata`：docs-integrity 在 warnings-gate 里跑，不保证装了 Rust。
+ *   - crate：member 数 + 根包（根 `Cargo.toml` 有 `[package]`；`cargo metadata`
+ *     实测 75 个 package / 75 个 workspace member，根包本身就是 member）。
+ *   - CI 流水线：`.github/workflows` 下 `*.yml` / `*.yaml` 文件数。
+ *   - Rust 工具链：`oa4rust/backend/rust-toolchain.toml` 的 `channel`。
+ *
+ * 为什么**不**断言 `.rs` 文件数：它随任何一个新增文件变化，硬断言等于要求每个
+ * Rust 提交都同步改 README（每周重钉的脆弱门禁）。README 因此不再写这个数字；
+ * 需要时用 `git ls-files oa4rust | grep -c '\.rs$'` 现查。
+ */
+function checkRepoScaleMetrics() {
+  const hits = []
+  const lines = readFileSync(README, 'utf8').split(/\r?\n/)
+
+  const find = (re, label) => {
+    const found = []
+    lines.forEach((line, i) => {
+      const m = line.match(re)
+      if (m) found.push({ value: m[1], line: i + 1 })
+    })
+    if (found.length !== 1) {
+      hits.push(
+        `${rel(README)}: ${label} 应恰好命中 1 行，实际 ${found.length} 行（格式已变？）`,
+      )
+      return null
+    }
+    return found[0]
+  }
+
+  const cargo = readFileSync(join(ROOT, 'oa4rust', 'backend', 'Cargo.toml'), 'utf8')
+  const membersBlock = cargo.match(/members\s*=\s*\[([\s\S]*?)\]/)
+  if (!membersBlock) {
+    hits.push('oa4rust/backend/Cargo.toml: 解析不到 members 数组（判据失效）')
+    return { hits, checked: 0 }
+  }
+  const members = [...membersBlock[1].matchAll(/"([^"]+)"/g)].length
+  const crates = members + (/^\[package\]/m.test(cargo) ? 1 : 0)
+  const workflows = readdirSync(join(ROOT, '.github', 'workflows')).filter((f) =>
+    /\.ya?ml$/.test(f),
+  ).length
+  const toolchainMatch = readFileSync(
+    join(ROOT, 'oa4rust', 'backend', 'rust-toolchain.toml'),
+    'utf8',
+  ).match(/channel\s*=\s*"([^"]+)"/)
+  const toolchain = toolchainMatch ? toolchainMatch[1] : null
+
+  const expected = [
+    [/\|\s*(\d+)\s+crate\b/, 'crate 数（项目表）', crates, 'number'],
+    [/(\d+)\s+个 workspace member/, 'workspace member 数', members, 'number'],
+    [/(\d+)\s+个 crate/, 'crate 数（架构节）', crates, 'number'],
+    [/(\d+)\s+条 CI 流水线/, 'CI 流水线数', workflows, 'number'],
+    [/CI 用 (\d+\.\d+\.\d+)/, 'Rust 工具链版本', toolchain, 'string'],
+  ]
+
+  let checked = 0
+  for (const [re, label, actual, kind] of expected) {
+    if (actual === null || actual === undefined) {
+      hits.push(`${rel(README)}: ${label} 无法实测（来源缺失，判据失效）`)
+      continue
+    }
+    const got = find(re, label)
+    if (!got) continue
+    checked++
+    const same = kind === 'string' ? got.value === actual : Number(got.value) === Number(actual)
+    if (!same) {
+      hits.push(`${rel(README)}:${got.line}: ${label} 期望 ${actual}，实际写 ${got.value}`)
+    }
+  }
+  if (checked === 0) hits.push(`${rel(README)}: 规模指标一条都没校验到（判据失效）`)
+  return { hits, checked }
+}
+
 function main() {
   const files = existsSync(SOLUTIONS) ? walkMarkdown(SOLUTIONS) : []
 
@@ -165,19 +280,30 @@ function main() {
   const path = checkSolutionsPath(files)
   const body = checkSolutionsBodyPaths(files)
   const link = checkSolutionsLink(files)
+  const tmp = checkTrackedTempArtifacts()
+  const scale = checkRepoScaleMetrics()
 
-  const total = module.hits.length + path.hits.length + body.hits.length + link.hits.length
+  const total =
+    module.hits.length +
+    path.hits.length +
+    body.hits.length +
+    link.hits.length +
+    tmp.hits.length +
+    scale.hits.length
   console.log(
     `docs-integrity: ${files.length} 份 solutions，` +
       `${module.withModule} 份有 module 字段，` +
       `校验 ${module.tokenCount} 个 module 路径、${body.tokenCount} 个正文路径、${link.linkCount} 条互链，` +
-      `失效 ${total}`,
+      `失效 ${total}；tracked ${tmp.tracked} 个文件、.tmp-* 临时产物 ${tmp.hits.length}；` +
+      `规模指标校验 ${scale.checked} 项`,
   )
 
   for (const h of module.hits) console.log(`    module 失效：${h}`)
   for (const h of path.hits) console.log(`    路径失效：${h}`)
   for (const h of body.hits) console.log(`    路径失效：${h}`)
   for (const h of link.hits) console.log(`    互链失效：${h}`)
+  for (const h of tmp.hits) console.log(`    临时产物：${h}`)
+  for (const h of scale.hits) console.log(`    规模指标：${h}`)
 
   if (total > 0) process.exit(1)
 }

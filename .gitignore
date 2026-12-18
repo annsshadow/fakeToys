@@ -284,6 +284,10 @@ b0.yaml
 oa4rust/.tmp-*.json
 oa4rust/backend/.tmp-*/
 oa4rust/frontend/apps/desktop/.tmp-*.json
+# 根目录临时产物（2026-12-18 t273）：上面几条只锚了子项目路径，根目录 .tmp-*
+# 没有规则，于是 PR 描述草稿与接口对齐快照被提交进仓库。`/` 锚定根目录，
+# 不与子项目已有规则重复；tracked 的 .tmp-* 另由 docs-integrity 门禁拦。
+/.tmp-*
 
 # 代理工具的工作记忆目录：只留在本机，不入库。
 #
