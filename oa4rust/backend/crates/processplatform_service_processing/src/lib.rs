@@ -15,6 +15,7 @@ pub mod approval_automation;
 pub mod maintenance;
 pub mod routes;
 pub mod u2;
+pub mod work_actions;
 
 #[derive(Debug, Deserialize)]
 pub struct CreateProcessRequest {
@@ -233,15 +234,25 @@ pub async fn execute_process(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // 状态机：重复 retract 会重复取消任务（并可能在已完成单据上回退状态）。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Retract,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"processing", &id],
@@ -887,15 +898,25 @@ pub async fn work_v2_id_terminate(
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
     // 归属门先于状态写：终止是「发起人终止自己的单据」，原实现按 ID 可终止任意 work。
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // 状态机：终态上再终止会重复写 x_record（副作用翻倍），显式拒绝而不是静默成功。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Terminate,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
         &[&"terminated", &id],
