@@ -75,6 +75,8 @@ var AdminRegistry = tygen.Registry{
 	{Name: "AdminGrantResp", Go: service.AdminGrantResp{}},
 	{Name: "AdminBattlesResp", Go: service.AdminBattlesResp{}},
 	{Name: "AdminRecomputesResp", Go: service.AdminRecomputesResp{}},
+	// C13 留存 cohort（admin 只读聚合）：未来 cohort 的 Dn 由 d1Ready/d7Ready 表达。
+	{Name: "RetentionCohortView", Go: service.RetentionCohortView{}},
 	{Name: "AdminDefensesResp", Go: service.AdminDefensesResp{}},
 	{Name: "AdminShopItemResp", Go: service.AdminShopItemResp{}},
 	{Name: "AdminAnnouncementsResp", Go: service.AdminAnnouncementsResp{}},

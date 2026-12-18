@@ -71,6 +71,7 @@ import type {
   RecomputeModeState,
   RecomputeSummary,
   RecomputeView,
+  RetentionCohortView,
   SeedGem,
   SeedRecipe,
   SeedSkin,
@@ -130,6 +131,7 @@ export type {
   RecomputeModeState,
   RecomputeSummary,
   RecomputeView,
+  RetentionCohortView,
   SeedGem,
   SeedRecipe,
   SeedSkin,
@@ -196,6 +198,22 @@ export function adminLogout() {
 
 export function fetchDashboard() {
   return api.get<Dashboard>('/admin/dashboard')
+}
+
+// ---------- 留存 ----------
+
+/**
+ * 留存 cohort（GET /admin/retention）。
+ *
+ * from/to 是业务日 `YYYY-MM-DD`（右端含当天）；省略时服务端默认最近 14 天。
+ * 未来 cohort 的 d1/d7 恒为 0，必须看 d1Ready/d7Ready 区分「还没到」与「0 留存」。
+ */
+export function fetchRetention(params: { from?: string; to?: string } = {}) {
+  const q = new URLSearchParams()
+  if (params.from) q.set('from', params.from)
+  if (params.to) q.set('to', params.to)
+  const qs = q.toString()
+  return api.get<RetentionCohortView[]>(`/admin/retention${qs ? `?${qs}` : ''}`)
 }
 
 /**

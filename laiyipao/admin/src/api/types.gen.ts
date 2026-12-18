@@ -695,6 +695,15 @@ export interface RecomputeView {
   created_at: string
 }
 
+export interface RetentionCohortView {
+  firstDay: string
+  users: number
+  d1: number
+  d7: number
+  d1Ready: boolean
+  d7Ready: boolean
+}
+
 export interface ScoreRules {
   per_damage_unit: number
   on_kill_normal: number

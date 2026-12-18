@@ -79,9 +79,10 @@ describe('AdminLayout 侧边栏', () => {
     const items = wrapper.findAll('.nav-item')
     // ⚠️ 这里的数字是「路由表 ↔ 菜单」一一对应契约的一部分。
     //   加了页面忘了改这里，红的就是这条 —— 这是它该有的行为。
-    expect(items).toHaveLength(10)
+    expect(items).toHaveLength(11)
     expect(items.map((i) => i.text())).toEqual([
       '数据看板',
+      '留存 cohort',
       '关卡配置',
       '技能与配方',
       '装备宝石皮肤',
@@ -127,13 +128,14 @@ describe('AdminLayout 侧边栏', () => {
     //   而「图标名写错」在这个项目里栽过一次（`Shield` 根本不存在，
     //   而当时的替身列表让它永远绿）。这条是它唯一的防线。
     //
-    // ⚠️ 第 155 轮起多 1 个图标（登出按钮的 `SwitchButton`），总数 12。
+    // ⚠️ 第 155 轮起多 1 个图标（登出按钮的 `SwitchButton`）；t360 新增「留存 cohort」
+    //    导航项后再 +1，总数 13。
     const { wrapper } = await mountLayout('/admin/dashboard')
 
-    expect(wrapper.findAll('.nav-item')).toHaveLength(10)
-    expect(wrapper.findAll('.el-icon')).toHaveLength(12)
-    // 10 个导航项 + 底部文档站链接 + 顶栏登出按钮 各一个图标
-    expect(wrapper.findAll('svg')).toHaveLength(12)
+    expect(wrapper.findAll('.nav-item')).toHaveLength(11)
+    expect(wrapper.findAll('.el-icon')).toHaveLength(13)
+    // 11 个导航项 + 底部文档站链接 + 顶栏登出按钮 各一个图标
+    expect(wrapper.findAll('svg')).toHaveLength(13)
     // 未解析的组件名会被降级成小写自定义元素，这里必须一个都没有
     expect(wrapper.findAll('reading')).toHaveLength(0)
     expect(wrapper.findAll('data-line')).toHaveLength(0)

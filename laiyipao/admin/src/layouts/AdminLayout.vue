@@ -12,6 +12,7 @@ import {
   MagicStick,
   Reading,
   SwitchButton,
+  TrendCharts,
   User,
   Warning,
 } from '@element-plus/icons-vue'
@@ -78,7 +79,11 @@ interface NavItem {
 const groups: Array<{ title: string; items: NavItem[] }> = [
   {
     title: '运营概览',
-    items: [{ path: '/admin/dashboard', title: '数据看板', icon: DataLine }],
+    items: [
+      { path: '/admin/dashboard', title: '数据看板', icon: DataLine },
+      // 留存是看板的下一层问题：看板答「今天多少人」，留存答「来过的人还回来吗」。
+      { path: '/admin/retention', title: '留存 cohort', icon: TrendCharts },
+    ],
   },
   {
     title: '游戏内容',

@@ -18,6 +18,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: '数据看板' } },
+      { path: 'retention', name: 'retention', component: () => import('@/views/RetentionView.vue'), meta: { title: '留存 cohort' } },
       { path: 'levels', name: 'levels', component: () => import('@/views/LevelsView.vue'), meta: { title: '关卡配置' } },
       { path: 'skills', name: 'skills', component: () => import('@/views/SkillsView.vue'), meta: { title: '技能与配方' } },
       { path: 'equipment', name: 'equipment', component: () => import('@/views/EquipmentView.vue'), meta: { title: '装备宝石皮肤' } },

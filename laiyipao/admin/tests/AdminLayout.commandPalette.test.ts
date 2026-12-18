@@ -108,10 +108,10 @@ describe('AdminLayout 命令面板（§5）', () => {
     wrapper.unmount()
   })
 
-  it('导航源复用侧栏 groups：面板选项与侧栏 10 项一一对应', async () => {
+  it('导航源复用侧栏 groups：面板选项与侧栏 11 项一一对应', async () => {
     const { wrapper } = await mountLayout()
     const sidebarTitles = wrapper.findAll('.nav-item').map((i) => i.text())
-    expect(sidebarTitles).toHaveLength(10)
+    expect(sidebarTitles).toHaveLength(11)
     ctrlK()
     await flushPromises()
     const options = wrapper.findAll('.cmd-option')
@@ -138,7 +138,7 @@ describe('AdminLayout 命令面板（§5）', () => {
     expect(clear.exists()).toBe(true)
     await clear.trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('.cmd-option')).toHaveLength(10)
+    expect(wrapper.findAll('.cmd-option')).toHaveLength(11)
     wrapper.unmount()
   })
 
