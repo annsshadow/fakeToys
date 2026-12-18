@@ -333,8 +333,138 @@ def lock_check() -> int:
     return 0
 
 
-def build_sbom() -> int:
-    """Emit a deterministic, placeholder-free SBOM skeleton for the source tree."""
+SBOM_PATH = ROOT / "sbom.cdx.json"
+CARGO_LOCK = ROOT / "oa4rust" / "backend" / "Cargo.lock"
+GO_SUM = ROOT / "laiyipao" / "server" / "go.sum"
+PNPM_LOCKS = (
+    ROOT / "pnpm-lock.yaml",
+    ROOT / "oa4rust" / "pnpm-lock.yaml",
+    ROOT / "laiyipao" / "admin" / "pnpm-lock.yaml",
+)
+
+
+def cargo_sbom_components() -> list[dict[str, Any]]:
+    """Cargo.lock 的 [[package]] 块：name + version + checksum（有则带）。"""
+    if not CARGO_LOCK.is_file():
+        return []
+    components: list[dict[str, Any]] = []
+    block: dict[str, str] = {}
+    lines = CARGO_LOCK.read_text(encoding="utf-8").splitlines() + ["[[package]]"]
+    for raw in lines:
+        line = raw.strip()
+        if line == "[[package]]":
+            name, version = block.get("name"), block.get("version")
+            if name and version:
+                component: dict[str, Any] = {
+                    "bom-ref": f"cargo:{name}@{version}",
+                    "type": "library",
+                    "name": name,
+                    "version": version,
+                }
+                checksum = block.get("checksum")
+                if checksum:
+                    component["hashes"] = [{"alg": "SHA-256", "content": checksum}]
+                components.append(component)
+            block = {}
+        elif "=" in line and not line.startswith("#"):
+            key, _, value = line.partition("=")
+            block[key.strip()] = value.strip().strip('"')
+    return components
+
+
+def go_sbom_components() -> list[dict[str, Any]]:
+    """go.sum：同一 module@version 只出一条（真实模块 hash 优先于 /go.mod hash）。"""
+    if not GO_SUM.is_file():
+        return []
+    seen: dict[tuple[str, str], str] = {}
+    for raw in GO_SUM.read_text(encoding="utf-8").splitlines():
+        parts = raw.split()
+        if len(parts) < 2:
+            continue
+        module, version = parts[0], parts[1]
+        mod_only = version.endswith("/go.mod")
+        if mod_only:
+            version = version[: -len("/go.mod")]
+        key = (module, version)
+        if key not in seen or not mod_only:
+            seen[key] = parts[2] if len(parts) > 2 else ""
+    return [
+        {
+            "bom-ref": f"go:{module}@{version}",
+            "type": "library",
+            "name": module,
+            "version": version,
+        }
+        for module, version in sorted(seen)
+    ]
+
+
+def pnpm_sbom_components() -> list[dict[str, Any]]:
+    """三份 pnpm-lock.yaml 的 packages 键（name@version）。
+
+    用 PyYAML 解析（lock 本身就是 YAML）。若 packages 不是映射（旧/新格式漂移），
+    退化为正则提取 `/name@version` 形键并打印提示——这是退化口径，宁可少收也不猜。
+    """
+    try:
+        import yaml
+    except ImportError as exc:  # pragma: no cover - CI 的 sbom job 会装 PyYAML
+        raise RuntimeError("解析 pnpm-lock.yaml 需要 PyYAML：pip install pyyaml") from exc
+    components: list[dict[str, Any]] = []
+    for path in PNPM_LOCKS:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        payload = yaml.safe_load(text) or {}
+        packages = payload.get("packages") if isinstance(payload, dict) else None
+        keys: list[str] = []
+        if isinstance(packages, dict):
+            keys = [str(key) for key in packages]
+        else:
+            print(f"WARN: {path.relative_to(ROOT)} 的 packages 不是映射，退化为正则提取")
+            keys = [
+                f"/{m.group(1)}@{m.group(2)}"
+                for m in re.finditer(
+                    r"(?m)^\s+'?/(@?[^@\s']+)@([^:\s']+)'?:\s*$", text)
+            ]
+        for key in keys:
+            entry = key.lstrip("/").split("(", 1)[0]  # 去 peer 后缀
+            if "@" not in entry:
+                continue
+            name, version = entry.rsplit("@", 1)
+            if not name or not version:
+                continue
+            components.append(
+                {
+                    "bom-ref": f"npm:{name}@{version}",
+                    "type": "library",
+                    "name": name,
+                    "version": version,
+                }
+            )
+    return components
+
+
+def python_sbom_components() -> list[dict[str, Any]]:
+    """augmentor/requirements.lock.json 的直接依赖名。
+
+    lock 只记名字与 requirements 的 sha256，没有解析后的版本号，所以不写 version
+    （CycloneDX 的 version 可选），不编造版本。
+    """
+    if not LOCK.is_file():
+        return []
+    payload = json.loads(LOCK.read_text(encoding="utf-8"))
+    names: set[str] = set()
+    for entry in payload.values():
+        for name in (entry or {}).get("packages") or []:
+            names.add(str(name).lower().replace("_", "-"))
+    return [
+        {"bom-ref": f"pypi:{name}", "type": "library", "name": name}
+        for name in sorted(names)
+    ]
+
+
+def application_sbom_components() -> list[dict[str, Any]]:
+    """本仓库自己的 5 个 application 产物（保留原 bom-ref 形状）。"""
     targets = [
         ("npm/root", ROOT / "package.json"),
         ("npm/oa4rust", ROOT / "oa4rust" / "package.json"),
@@ -342,7 +472,7 @@ def build_sbom() -> int:
         ("npm/laiyipao-admin", ROOT / "laiyipao" / "admin" / "package.json"),
         ("npm/laiyipao-miniapp", ROOT / "laiyipao" / "miniapp" / "package.json"),
     ]
-    components = []
+    components: list[dict[str, Any]] = []
     for kind, path in targets:
         if not path.is_file():
             continue
@@ -360,22 +490,63 @@ def build_sbom() -> int:
                 "version": str(version),
             }
         )
-    out = ROOT / "sbom.cdx.json"
-    out.write_text(
+    return components
+
+
+def sbom_components() -> list[dict[str, Any]]:
+    """全部组件，按 bom-ref 去重后排序（确定性）。"""
+    components = (
+        cargo_sbom_components()
+        + go_sbom_components()
+        + pnpm_sbom_components()
+        + python_sbom_components()
+        + application_sbom_components()
+    )
+    unique = {component["bom-ref"]: component for component in components}
+    return [unique[ref] for ref in sorted(unique)]
+
+
+def render_sbom() -> str:
+    """渲染 SBOM 文本：无时间戳、无随机 serialNumber、无绝对路径。"""
+    return (
         json.dumps(
             {
                 "bomFormat": "CycloneDX",
                 "specVersion": "1.6",
                 "version": 1,
-                "components": sorted(components, key=lambda item: item["bom-ref"]),
+                "components": sbom_components(),
             },
             ensure_ascii=False,
             indent=2,
         )
-        + "\n",
-        encoding="utf-8",
+        + "\n"
     )
-    print(f"SBOM written: {out.relative_to(ROOT)} ({len(components)} component(s))")
+
+
+def build_sbom() -> int:
+    """生成真实依赖清单的 CycloneDX SBOM，并自检确定性（两次独立生成逐字节一致）。"""
+    first = render_sbom()
+    second = render_sbom()
+    if first != second:
+        print(
+            "::error::SBOM 生成不确定：同一输入两次生成结果不同",
+            file=sys.stderr,
+        )
+        return 1
+    # newline="\n"：固定行尾，Windows 本地生成与 CI（Linux）逐字节一致。
+    SBOM_PATH.write_text(first, encoding="utf-8", newline="\n")
+    components = sbom_components()
+    kinds: dict[str, int] = {}
+    for component in components:
+        prefix = component["bom-ref"].split(":", 1)[0].rstrip("/")
+        if component["type"] == "application":
+            prefix = "application"
+        kinds[prefix] = kinds.get(prefix, 0) + 1
+    detail = ", ".join(f"{key}={value}" for key, value in sorted(kinds.items()))
+    print(
+        f"SBOM written: {SBOM_PATH.relative_to(ROOT)} "
+        f"({len(components)} component(s): {detail})"
+    )
     return 0
 
 
