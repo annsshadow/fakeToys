@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@tanstack/vue-query": "^5.108.4",
     "@types/node": "^26.6.11",
     "@unocss/vite": "^66.13.0",
