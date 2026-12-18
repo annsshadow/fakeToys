@@ -418,4 +418,4 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
   - t415（共享池）：桌面端「终止」动作接线（apis 封装 + StartedWorkView 按钮 + 确认/loading/错误回显 + 注入反证）。
   - t404 aug-oc2：augmentor 任务状态机与数据血缘审计 + S 级修复；t409 aug-oc：augmentor 服务端下一项可证伪缺陷（含无上限清单）；t410 srv-oc2：laiyipao 服务端下一项（先证后改）。
 - **下一批优先序**：① oa4rust 审批动作面全部真实化（terminate 前端 → rollback/转办 → automation 规则管理 UI，候选 2 的后端切片 t388 已有：规则表 + 恰好一次 + 超时提醒）；② laiyipao 留存/赛季已闭环，转「玩家每日循环」的可验证缺口；③ augmentor 继续「可证伪缺陷 → 修复」循环，导出上限族收口后回状态机/血缘。
-- **未决**：surface 重复路由最终删留（待 t413 的成本评估）；D5 波次轮换地形、override 后台交互、上游无修复版依赖（旧 tree 的 remaining-decisions）。
+- **未决**：surface 重复路由最终删留（待 t413 的成本评估）。旧 tree 的 remaining-decisions 三项经查证已可关闭：D5 波次轮换地形 = 已拍板不做（`2026-12-19-001:53`）；override 后台交互（含细粒度字段）= 正常 0，PRD 明确 Deferred（`docs/work/laiyipao/audits/2026-12-15-001-prd-remaining-recon.md:92/:100`）；上游无修复版依赖 = intlify 9.14.5 三条 GHSA 已 dismiss 为 tolerable_risk（`docs/work/cross/ops/2026-11-08-002-cross-subproject-optimization-backlog.md:477`）。
