@@ -98,6 +98,28 @@
           <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
           <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
         </div>
+        <div class="transfer-row">
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || !actionable" @click="transferOpen = !transferOpen">转办</button>
+          <div v-if="transferOpen" class="transfer-panel" data-testid="task-transfer">
+            <label class="opinion-label" for="transfer-person">转办给（人员标识）</label>
+            <input
+              id="transfer-person"
+              v-model="transferPerson"
+              class="transfer-person"
+              :disabled="submitting"
+              placeholder="接收人账号 / 人员标识"
+            />
+            <button
+              type="button"
+              class="o2-btn o2-btn--primary"
+              :disabled="submitting || !transferPerson.trim()"
+              @click="submitTransfer"
+            >
+              确认转办
+            </button>
+            <p v-if="transferNotice" class="state success-state" role="status">{{ transferNotice }}</p>
+          </div>
+        </div>
       </section>
     </template>
   </div>
@@ -291,6 +313,38 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     void router.push(backTarget.value)
   } catch (error: any) {
     actionError.value = describeFailure('提交失败', error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+/**
+ * t418：转办给指定人员。后端真实端点 POST /task/{id}/transfer/{person}
+ * （会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）；
+ * 失败时把服务端 message 原文回显，不吞成通用文案。
+ */
+const transferPerson = ref('')
+const transferOpen = ref(false)
+const transferNotice = ref('')
+async function submitTransfer(): Promise<void> {
+  const person = transferPerson.value.trim()
+  if (!taskId.value || submitting.value || !person) return
+  if (!actionable.value) {
+    actionError.value = blockReason.value
+    return
+  }
+  submitting.value = true
+  actionError.value = ''
+  transferNotice.value = ''
+  try {
+    requireSuccess(await approvalTaskService.transferTask(taskId.value, person))
+    transferPerson.value = ''
+    transferNotice.value = `已转办给 ${person}`
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+  } catch (error: any) {
+    actionError.value = describeFailure('转办失败', error)
   } finally {
     submitting.value = false
   }

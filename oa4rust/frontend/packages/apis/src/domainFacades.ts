@@ -113,6 +113,10 @@ export const approvalTaskService = {
     guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload)),
   rejectTask: (taskId: string, payload: unknown) =>
     guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload)),
+  // t418：转办给指定人员。后端真实实现（POST /task/{id}/transfer/{person}，
+  // 会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）。
+  transferTask: (taskId: string, person: string) =>
+    guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/transfer/${encodeURIComponent(person)}`, null)),
   // R9 P2-03：我发起的审批催办，复用已注册 GET /processplatform/service/processing/task/{id}/urge（fixture L3411），只追加不改既有。
   urgeTask: (taskId: string) =>
     guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}/urge`)),
