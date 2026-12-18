@@ -1,0 +1,98 @@
+# OpenSSF Scorecard 定时轨（P2-1 / t315）
+#
+# 目的：用官方 Scorecard 对仓库做外部标准体检（分支保护、依赖更新、token 权限、
+# 二进制产物等 20 项检查），产出 SARIF 供 code scanning 汇总。
+#
+# 为什么不带 pull_request：本 workflow 只提供「姿态可见」，不是合并门禁，
+# 不阻塞 PR（与仓库既有「带 paths 的 workflow 不能当 required check」纪律无关，
+# 这里根本没有 PR 触发）。
+#
+# action 固定到 commit SHA（与仓库惯例一致），SHA 由
+# `git ls-remote --tags https://github.com/<repo> refs/tags/<tag>^{}` 解析：
+#   ossf/scorecard-action v2.6.0      → 23f22cd43608bae7a1f1fa2603d7314dee9538a5
+#   github/codeql-action   v3.39.7    → 107d1bed955603d0450c957e04541fd3660ec063
+name: scorecard
+
+on:
+  schedule:
+    # 每周一 05:23 UTC（避开整点高峰；GitHub schedule 只保证大致时间）。
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+  # 默认分支 push 也跑一次，让新提交的姿态很快可见（不是 required check）。
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # 最小权限：Scorecard 需要 OIDC（publish_results）与写 code scanning 的 SARIF，
+    # 其余一律只读。
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # Scorecard 只读仓库，不需要把凭证留在 .git/config 里。
+          persist-credentials: false
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # 发布到 OpenSSF 的公开 API（需要 id-token: write）。
+          publish_results: true
+      - name: Upload SARIF artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scorecard-results
+          path: results.sarif
+          retention-days: 7
+      - name: Upload SARIF to code scanning
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
+        with:
+          sarif_file: results.sarif
+
+  gate:
+    name: scorecard gate
+    needs: [analysis]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          ALWAYS_ON_JSON='["analysis"]'
+          GATED_JSON='[]'
+          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          always_on = set(json.loads(sys.argv[2]))
+          gated = set(json.loads(sys.argv[3]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and state == "skipped":
+                  failures.append(f"{name} skipped")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

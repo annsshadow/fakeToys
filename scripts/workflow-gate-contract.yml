@@ -49,3 +49,7 @@ warnings-gate.yml:
   # ops-checks 是 workflow_dispatch 专轨（if: github.event_name == 'workflow_dispatch'）：
   # push/PR 上必然 skipped，所以不能算 always_on；它也没有 paths 过滤器，不是 gated。
   optional: [ops-checks]
+scorecard.yml:
+  # 定时/手动/默认分支 push 的姿态体检，无 needs 依赖；不阻塞 PR。
+  always_on: [analysis]
+  gated: []
