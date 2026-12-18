@@ -426,3 +426,12 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - **laiyipao**：`714feec90` 战斗页接 battle_start/battle_end/battle_abandon（白名单早已存在但 0 调用）；`7f910af5b` 留存 cohort 规模化取证（100 万行热缓存 152–170ms < 200ms → 不物化、不分页、event_cohorts 维持占位）；管理端逐页可用性排查已派 t424。
 - **augmentor**：translate 同路径 RMW 并发丢数据修复在途（t419；原 workbuddy 路由 429 限额，已切 magpie 接续）。
 - **拍板记录**：D5 波次轮换地形不做；override 后台交互 PRD 明确 Deferred；intlify 9.14.5 三条 GHSA 已按 tolerable_risk dismiss。
+
+### §7.7 追加（2026-12-19 03:39 本机时钟）— 夜间可用性/并发修复批次
+
+- **oa4rust（桌面端实修）**：`ca224d221` 待办计数缺 count 且满页显示 `20+`、消息中心已读 in-flight 去重、账号管理改服务端 keyset 分页（>100 账号不再静默丢人）；顺修 R569/R613 过期守卫。`fb80f29c8` 撤回补终态守卫（已完成 work 不再被撤回并取消任务）+ 转办审计 creator 改会话人。`4b25653ae` 审批动作面决策备忘：撤回/终止/转办/催办前端均已闭环，无新增；rollback(v2) 不恢复状态、assignment 无实现 → 不接，需产品拍板。
+- **augmentor（并发写盘）**：`28deee434` translate 就地写改锁内重读合并；`d1a6133a3` 六个 dataset transform（convert/merge/sample/split/aggregate/rag）就地写改 `run_in_thread_locked` 持锁覆盖读改写，7 支新集成测试 RED→GREEN，全量 10961 passed / 2 skipped。
+- **laiyipao**：`b8fa20772` miniapp 22 页 + 2 组件逐页审计 S=0；`2ab98ba79` 三端端点并集对账真空转 0，`73be8a75a` 清 4 条过期白名单（R18/19/20 前端已接入）；`6a1258a68` e2e Step10 改判「谎报被 clamped」、Step13 用已解锁技能并校验返回值，本机全 17 步 exit 0；`d1a6133a3` 新增 gated workflow `laiyipao-e2e-live.yml`（workflow_dispatch + 每日 cron，不进 PR 必跑）+ e2e.ps1 跨平台路径；`1250ce445` 命令面板断言跟随侧栏真源、bash 依赖测试显式跳过。
+- **llm-lab**：`2e209b461` README 测试数 95→167、torch 口径对齐实测（2.14.1+cpu）。
+- **在途**：t434 PRD 遗留 R5/R10/R11 复核收口（版本化 / 100 关基线 / 决策记录）。
+- **下一步候选**：oa4rust 审批「退回/指派」语义拍板（后端 2–4 天 + 前端 1 天）；e2e-live CI 首次 workflow_dispatch 需推送后验证；交叉项目共享方案（docs/shared/solutions）消费面盘点。
