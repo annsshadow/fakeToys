@@ -47,6 +47,15 @@ export default defineConfig({
       }),
     },
     proxy: {
+      // 应用在 main.ts 里统一 `api.setBase('/oa4rust-api')`（子路径部署）。
+      // 生产由 nginx 把这个前缀去掉再转给后端；dev/e2e 里没有 nginx，
+      // 缺这条代理时**所有** API 调用都会 404（登录页显示「请求的资源不存在」）。
+      // 后端路由在根路径（如 /authentication/login），所以 rewrite 是**去掉前缀**。
+      '/oa4rust-api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/oa4rust-api/, ''),
+      },
       '/api': { target: 'http://localhost:3000', changeOrigin: true },
       '/ws': { target: 'ws://localhost:3000', ws: true },
       '/openapi': { target: 'http://localhost:3000', changeOrigin: true },

@@ -162,11 +162,11 @@ test.describe('live GUI - 表格查询与分页操作', () => {
     await expect(page.getByRole('heading', { name: '组织通讯录' })).toBeVisible()
     // 渐进浏览：先选部门，右侧名册面板才渲染（现行视图无自动加载）。
     const dept = page.locator('.dept-link').first()
-    if ((await dept.count()) === 0) test.skip(true, '测试库无部门数据：现行通讯录须先选部门才渲染名册')
+    if ((await dept.count()) === 0) test.skip(true, '测试库无部门数据（x_org_unit 为空）：现行通讯录须先选部门才渲染名册')
     await dept.click()
     const list = page.getByTestId('org-person-list')
     await expect(list).toBeVisible()
-    if ((await list.locator('li.person-row').count()) === 0) test.skip(true, '该部门无名册数据：测试库组织人员为空')
+    if ((await list.locator('li.person-row').count()) === 0) test.skip(true, '该部门无名册数据：测试库组织人员为空（有数据但账号无权限时实测显示 403「没有权限执行该操作」）')
     await expect(list.locator('li.person-row').first()).toBeVisible()
     await expect(list.locator('.o2-panel-head__meta')).toContainText('人')
     await assertNo404OrServerErrors(audit)
