@@ -200,7 +200,12 @@ def parse_migrations(mig_dir: Path) -> dict[str, dict[str, tuple[str, bool, bool
 
 DDL_FAMILY = (
     (re.compile(r'^(TEXT|VARCHAR|CHARACTER|CHAR|JSON|JSONB|UUID|BYTEA)'), "text"),
-    (re.compile(r'^(INTEGER|INT2|INT4|INT8|BIGINT|SMALLINT|SERIAL|BIGSERIAL)'), "int"),
+    # 整数按宽度分族：tokio-postgres 的 FromSql 是严格对应的
+    # （i16 ← INT2、i32 ← INT4、i64 ← INT8），INTEGER 列读成 i64 会运行期 panic。
+    # 顺序重要：BIGINT/BIGSERIAL 必须先于 INT 前缀，SMALLINT 先于 INT。
+    (re.compile(r'^(BIGINT|INT8|BIGSERIAL)\b'), "int8"),
+    (re.compile(r'^(INTEGER|INT4|INT)\b'), "int4"),
+    (re.compile(r'^(SMALLINT|INT2|SMALLSERIAL)\b'), "int2"),
     (re.compile(r'^(REAL|DOUBLE|FLOAT|NUMERIC|DECIMAL)'), "float"),
     (re.compile(r'^(BOOL)'), "bool"),
     (re.compile(r'^(TIMESTAMP|TIMESTAMPTZ|DATE|TIME)'), "time"),
@@ -218,12 +223,13 @@ RUST_FAMILY = {
     "string": "text",
     "str": "text",
     "char": "text",
-    "i16": "int",
-    "i32": "int",
-    "i64": "int",
-    "u32": "int",
-    "u64": "int",
-    "usize": "int",
+    "i16": "int2",
+    "i32": "int4",
+    "i64": "int8",
+    # 无符号/平台宽度类型没有一一对应的 SQL 宽度，保持「任意整数」旧口径。
+    "u32": "anyint",
+    "u64": "anyint",
+    "usize": "anyint",
     "f32": "float",
     "f64": "float",
     "bool": "bool",
@@ -232,6 +238,22 @@ RUST_FAMILY = {
     "naivedate": "time",
     "primitivedatetime": "time",
 }
+
+
+INT_WIDTHS = {"int2", "int4", "int8"}
+
+
+def families_mismatch(ddl_fam: str, rust_fam: str) -> bool:
+    """DDL 类型族与 Rust 类型族是否不兼容。
+
+    整数宽度逐一对应（int2/int4/int8）；`anyint`（u32/u64/usize）保持
+    旧的「任意整数都行」口径，避免这次收紧引入无关噪声。
+    """
+    if ddl_fam == rust_fam:
+        return False
+    if rust_fam == "anyint" and ddl_fam in INT_WIDTHS:
+        return False
+    return True
 
 
 # ─────────────────────────── Rust 词法 ───────────────────────────
@@ -614,7 +636,7 @@ def _classify(
     # DEFAULT 不再豁免：它只覆盖「INSERT 省略该列」，显式 NULL 仍可写入。
     if not is_opt and not not_null:
         return "A", ddl_ty
-    if df and rf and df != rf and not CAST_TEXT_RE.search(expr):
+    if df and rf and families_mismatch(df, rf) and not CAST_TEXT_RE.search(expr):
         return "T", ddl_ty
     return None
 
@@ -782,6 +804,16 @@ pub async fn injected_qualified() {
     }
 }
 
+// 整数宽度：INTEGER 列（x_org_group.level，INT4）读成 i64 会运行期 panic
+// （tokio-postgres 的 i64 FromSql 只接受 INT8），必须被点名。
+pub async fn injected_int4_as_i64() {
+    let row = client.query_one(
+        "SELECT id, level FROM x_org_group WHERE id = 'g'",
+        &[]).await?;
+    let x: i64 = row.get("level");
+    let _ = x;
+}
+
 struct InjectedDto {
     mobile: String,
 }
@@ -804,6 +836,7 @@ INJECT_EXPECTS = (
     "|size|x_cms_file|BIGINT|i64",
     "|created_at|auth_session|TIMESTAMP|NaiveDateTime",
     "|mobile|x_org_person|VARCHAR(50)|String",
+    "|level|x_org_group|INTEGER|i64",
 )
 
 
@@ -887,6 +920,17 @@ pub async fn timestamp_as_string() {
         &[]).await?;
     for row in &rows {
         let _: Option<String> = row.get::<_, Option<String>>("mins");
+    }
+}
+// 整数宽度错配：INTEGER 列（INT4）读成 i64 必须命中 [T]
+// （tokio-postgres 的 i64 FromSql 只接受 INT8，INT4 会运行期 panic）
+pub async fn int4_as_i64() {
+    let rows = client.query(
+        "SELECT id, level FROM x_org_group",
+        &[]).await?;
+    for row in &rows {
+        let level: i64 = row.get("level");
+        let _ = level;
     }
 }
 // 行继续符（反斜杠 + 换行）的多行 SQL 字面量：旧词法器在这里整个丢字面量
@@ -983,6 +1027,9 @@ pub async fn dto_from_row_call() {
     ).replace(
         'minutes AS mins FROM',
         'minutes::text AS mins FROM',
+    ).replace(
+        'let level: i64 = row.get("level");',
+        'let level: i32 = row.get("level");',
     )
 
     # 成体系假阳性：测试代码里的非 Option 读不应命中。
@@ -1054,6 +1101,21 @@ pub async fn fixture() {
             (
                 any(k.startswith("T|") and "|mins|" in k for k in pre_keys),
                 "类型错配: INTEGER 列按 Option<String> 读应命中 [T]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("T|") and "|level|x_org_group|INTEGER|i64" in k
+                    for k in pre_keys
+                ),
+                "整数宽度: INTEGER 列读成 i64 必须命中 [T]（i64 ← INT8 严格，INT4 会 panic）",
+            )
+        )
+        checks.append(
+            (
+                not any(k.startswith("T|") and "|level|x_org_group|" in k for k in post_keys),
+                "整数宽度: 改成 i32 后不应命中 [T]",
             )
         )
         checks.append(
