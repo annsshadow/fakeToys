@@ -419,3 +419,10 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
   - t404 aug-oc2：augmentor 任务状态机与数据血缘审计 + S 级修复；t409 aug-oc：augmentor 服务端下一项可证伪缺陷（含无上限清单）；t410 srv-oc2：laiyipao 服务端下一项（先证后改）。
 - **下一批优先序**：① oa4rust 审批动作面全部真实化（terminate 前端 → rollback/转办 → automation 规则管理 UI，候选 2 的后端切片 t388 已有：规则表 + 恰好一次 + 超时提醒）；② laiyipao 留存/赛季已闭环，转「玩家每日循环」的可验证缺口；③ augmentor 继续「可证伪缺陷 → 修复」循环，导出上限族收口后回状态机/血缘。
 - **未决**：surface 重复路由最终删留（待 t413 的成本评估）。旧 tree 的 remaining-decisions 三项经查证已可关闭：D5 波次轮换地形 = 已拍板不做（`2026-12-19-001:53`）；override 后台交互（含细粒度字段）= 正常 0，PRD 明确 Deferred（`docs/work/laiyipao/audits/2026-12-15-001-prd-remaining-recon.md:92/:100`）；上游无修复版依赖 = intlify 9.14.5 三条 GHSA 已 dismiss 为 tolerable_risk（`docs/work/cross/ops/2026-11-08-002-cross-subproject-optimization-backlog.md:477`）。
+
+### §7.6 追加（2026-12-19 02:19 本机时钟）— 蜂群并行一轮收口
+
+- **oa4rust**：`261e15927` 审批详情接转办（后端真实 `POST /task/{id}/transfer/{person}`，会话门 + FOR UPDATE + 归属门 + 状态守卫 + x_record）；退回无当前路由、rollback(v2)/assignment(v2) 为空壳 → 不造假交互，契约与 6 条待拍板项见 `docs/work/oa4rust/notes/2026-12-19-026-approval-actions-return-transfer.md`。桌面端 32 路由逐页排查（`9a374481a` note 027）：死按钮/死链/缺端点 0，S 级 0，M-1..M-4 已派 t423。
+- **laiyipao**：`714feec90` 战斗页接 battle_start/battle_end/battle_abandon（白名单早已存在但 0 调用）；`7f910af5b` 留存 cohort 规模化取证（100 万行热缓存 152–170ms < 200ms → 不物化、不分页、event_cohorts 维持占位）；管理端逐页可用性排查已派 t424。
+- **augmentor**：translate 同路径 RMW 并发丢数据修复在途（t419；原 workbuddy 路由 429 限额，已切 magpie 接续）。
+- **拍板记录**：D5 波次轮换地形不做；override 后台交互 PRD 明确 Deferred；intlify 9.14.5 三条 GHSA 已按 tolerable_risk dismiss。
