@@ -379,3 +379,11 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - augmentor 响应缓存运维闭环：`e6a88afc0`（t344，`POST /api/cache/response/clear` + System 页按钮）。
 - t344/t346/t347/t348/t349/t350/t353 均已提交并推送；工作树中另有 t352 的在途改动（laiyipao retention）与 t354/t355 的在途改动。
 - 模型说明：按用户要求下一轮成员尽量用不同 provider 的低价模型（从低到高）。本机已公布可用：`workbuddy/hy4flash-free`（x0.00）、`workbuddy-global/hy4flash-free`（x0.00）；`dsh-opencode-go` 无已公布模型。16:30 尝试新成员 srv-oc2（workbuddy）/aug-oc2（workbuddy-global）均 429 配额耗尽（重置 17:06 UTC+8），已回退到 dsh-opencode-go 路由。
+
+### §7.2 追加（2026-12-18 17:12 本机时钟）
+
+- t352 `bf879b571`：laiyipao `GET /api/v1/admin/retention` 落地（`internal/domain/retention.go`、`internal/service/retention.go` cohort SQL、`internal/httpapi/handlers_retention.go` + `routes.go`，`route_consumption_test.go` 把该路由从 KNOWN_UNSERVED 豁免，待前端 t360 接上后删）；带库测试 3 PASS，EXPLAIN 10.8ms 命中 `idx_client_events_day`。note `docs/work/laiyipao/notes/2026-12-19-004-retention-cohort-impl.md`。`event_cohorts` 仍占位。
+- t359 `2772288c8`：P2-2 SLSA provenance 最小一步 —— `ai-platform-cd.yml` publish-image job 对 tag 轨（`refs/tags/ai-platform-v*`）用 `actions/attest-build-provenance@v4.2.2` 为镜像 digest 出 attestation；只到 L2 量级，非 L3（note `2026-12-19-009-slsa-provenance.md`）。actionlint / `gh attestation verify` 未跑。
+- 在途（自动调度）：t356 oa4rust C3 第四批（`cms_assemble_control` + 建该 crate 字段清单快照；srv-oc 预算不足失败无改动 → oa4rust-oc3 接）、t357 augmentor `/metrics` Prometheus 出口（oa4rust-oc）、t358 laiyipao 体力数值对照表（aug-oc）、t360 laiyipao admin retention 页（oa4rust-dto-oc）、t361 laiyipao 第五轮只读审计（srv-oc2）。
+- 免费配额 17:06 恢复：srv-oc2（workbuddy/hy4flash-free）已 running。
+- e2e-live 轨在 t355 修复后转绿（workflow_dispatch 跑通，不再红）。
