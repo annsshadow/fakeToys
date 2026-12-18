@@ -253,8 +253,14 @@ jobs:
           name: sbom-cyclonedx
           path: sbom.cdx.json
       - name: SBOM base/head diff gate (PR only)
-        # 上一步已经保证「入库件 == 由 lock 生成的件」，所以 base 的入库件与 head
-        # 的差集就是「本 PR 的依赖集合变化」。
+        # 上一步已经保证「入库件 == 由 lock 生成的件」，但**不能**直接拿 base 的
+        # 入库 sbom.cdx.json 与 head 比：base 的入库件可能是旧生成器 / 旧输入面的
+        # 产物（本 PR 就升级了生成器并补齐了 go.sum/pnpm 发现式输入面），那份差集
+        # 会把全量组件都判成「新增」，是「新发现」而不是「新引入」。
+        #
+        # 所以 base 侧要在 base 树上**用 head 的同一个生成器重放一遍**：
+        #   git archive <base> → 解包 → 用 head 的脚本生成 → 与 head 的入库件比。
+        # 这样两边同口径，只剩「锁文件的真实差异」。
         #
         # 判据（P1-3）：**新增**依赖即红（新攻击面）；删除/降级只记录不阻塞。
         # 用 github.event.pull_request.base.sha 而不是 origin/<base_ref> 的当前值：
@@ -269,13 +275,25 @@ jobs:
             echo "- 跳过：base commit 无 sbom.cdx.json" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git show "${{ github.event.pull_request.base.sha }}:sbom.cdx.json" > /tmp/sbom-base.json
+          # base 树副本 + head 生成器（同口径重放）。
+          rm -rf /tmp/sbom-base-tree
+          mkdir -p /tmp/sbom-base-tree
+          git archive "${{ github.event.pull_request.base.sha }}" | tar -x -C /tmp/sbom-base-tree
+          cp scripts/security-baseline-tools.py /tmp/sbom-base-tree/scripts/security-baseline-tools.py
+          (
+            cd /tmp/sbom-base-tree
+            # 生成器的锁文件发现走 `git ls-files`：解包目录不是 git 仓库，先建索引。
+            # 只 add 不 commit，不需要身份配置。
+            git init -q
+            git add -A
+            python scripts/security-baseline-tools.py sbom > /dev/null
+          )
           set +e
-          python scripts/security-baseline-tools.py sbom-diff-gate /tmp/sbom-base.json sbom.cdx.json | tee /tmp/sbom-gate.txt
+          python scripts/security-baseline-tools.py sbom-diff-gate /tmp/sbom-base-tree/sbom.cdx.json sbom.cdx.json | tee /tmp/sbom-gate.txt
           rc=${PIPESTATUS[0]}
           set -e
           {
-            echo "### SBOM base/head 差异门禁（base=${{ github.event.pull_request.base.sha }}）"
+            echo "### SBOM base/head 差异门禁（base=${{ github.event.pull_request.base.sha }}，base 侧由 head 生成器重放）"
             echo '```'
             cat /tmp/sbom-gate.txt
             echo '```'
