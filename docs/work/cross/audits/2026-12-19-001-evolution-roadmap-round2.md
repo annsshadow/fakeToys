@@ -358,11 +358,11 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P0-2 孤儿测试接线：test_security_baseline_tools.py | 已落地 | `.github/workflows/warnings-gate.yml:157-159`（`pytest scripts/tests/test_security_baseline_tools.py -q`） |
 | P0-3 SLO / 多实例检查的 dispatch 入口 | 已落地 | `.github/workflows/warnings-gate.yml:235-281`（`ops-checks`，`workflow_dispatch`） |
 | P0-4 覆盖率地板与实测对齐 | 已落地 | `b59a9e881`（理由）、`107f06d97`（依据） |
-| P1-1 C3 字段吞噬 | 在途（分批） | 第一批 `89077e614`（t338：`InvoiceInfoRow`/`DraftRow`，见 `docs/work/oa4rust/notes/2026-12-19-003-dto-json-value-batch1.md`）；第二批 t346 在跑 |
+| P1-1 C3 字段吞噬 | 在途（分批） | 第一批 `89077e614`（t338）；第二批 `c3ba554f0`（t346：`preview_surface`/`data_work_id`/`form_v2` 回退分支）；第三批 `de641c0a4`（t350：`filter_attr_options` 元素 + `attachment_u2_id_available`，unbacked 101→97）；surface crate 已收敛完，下一批需换 crate 并为该 crate 建独立字段清单快照 |
 | P1-2 C10 mobile/SDK 运行时拆分 | 未开始 | 仍需拍板（大） |
 | P1-3 SBOM base/head 差异门禁 | 已落地 | `cd1c10f79`（t341：base 侧用 head 生成器重放）、`8d635d8dc`（t343：name 级判据 + `scripts/sbom-accepted-additions.json` 5 条已复核精确清单）；PR 跑 `50253269679` success |
 | P1-4 前端可访问性门禁（axe-core） | 已落地 | `2de61b0d1` |
-| P1-5 e2e-live 实跑验证与种子补齐 | 在途 | 前置 `14578cfd4`（`/oa4rust-api` 代理 + skip 文案）、`fd83c8d18`（`docs/work/oa4rust/notes/2026-12-19-002-e2e-live-skip-inventory.md`）；t345 补最小业务种子在跑 |
+| P1-5 e2e-live 实跑验证与种子补齐 | 在途（已首次实跑） | 前置 `14578cfd4`、`fd83c8d18`；`24d874c80`（t347 定案 403=CSRF Origin 不匹配，`APP_PUBLIC_ORIGIN`；t348 待办/待审文档幂等种子）；`e94644797`（修 postgres 镜像 digest 拼写 f1f3→f1c3）。**dispatch run 50258064958（head e94644797）= 44 passed / 2 failed / 17 skipped**；两处失败已派 t354（`app-coverage.spec.ts:192` 断言 `NConfigProvider` 过时）与 t355（`live-gui-expanded.spec.ts:196` 新密码 placeholder 过时） |
 | P1-6 OpenAPI operation 级 conformance | 已落地 | `5c5643f66`；`docs/work/oa4rust/audits/2026-12-18-001-openapi-operation-conformance.md` |
 | P2-1 OpenSSF Scorecard 定时轨 | 已落地 | `3cf8c7d96`（t315：`.github/workflows/scorecard.yml`，weekly + dispatch，无 PR 触发） |
 | P2-2 SLSA provenance（镜像/发布物） | 未开始 | — |
@@ -371,3 +371,11 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P2-5 迁移逃生通道判据 + lock_timeout | 已落地 | `55bc38bad`（roadmap 标注 ✅） |
 
 在途单（截至本表写入时）：t344 augmentor 清空响应缓存端点、t345 e2e-live 种子、t346 C3 第二批。
+
+### §7.1 追加（2026-12-18 16:50 本机时钟）
+
+- 线上对标补两份（t349 `8595a8e91` laiyipao；t353 `f622ee354` augmentor）：`docs/work/cross/research/2026-12-18-laiyipao-online-benchmark.md`、`.../2026-12-18-augmentor-online-benchmark.md`。均只用搜索摘要（web_fetch 被 SSRF 拦），逐条标可信度。
+- laiyipao 留存 cohort：`event_cohorts` 是占位表（00032_telemetry_events.sql:41，无写入/读取/接口）→ 设计 note `195b39f36`（`docs/work/laiyipao/notes/2026-12-19-003-retention-cohort-design.md`），实现 t352 在途。
+- augmentor 响应缓存运维闭环：`e6a88afc0`（t344，`POST /api/cache/response/clear` + System 页按钮）。
+- t344/t346/t347/t348/t349/t350/t353 均已提交并推送；工作树中另有 t352 的在途改动（laiyipao retention）与 t354/t355 的在途改动。
+- 模型说明：按用户要求下一轮成员尽量用不同 provider 的低价模型（从低到高）。本机已公布可用：`workbuddy/hy4flash-free`（x0.00）、`workbuddy-global/hy4flash-free`（x0.00）；`dsh-opencode-go` 无已公布模型。16:30 尝试新成员 srv-oc2（workbuddy）/aug-oc2（workbuddy-global）均 429 配额耗尽（重置 17:06 UTC+8），已回退到 dsh-opencode-go 路由。
