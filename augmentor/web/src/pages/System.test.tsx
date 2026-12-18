@@ -51,6 +51,7 @@ const spies = vi.hoisted(() => ({
   listDependencyDatasets: null as unknown as ReturnType<typeof vi.fn>,
   getDependencyGraph: null as unknown as ReturnType<typeof vi.fn>,
   systemDependencies: null as unknown as ReturnType<typeof vi.fn>,
+  clearResponseCache: null as unknown as ReturnType<typeof vi.fn>,
 }))
 
 vi.mock('../services/api', async (importOriginal) => {
@@ -76,6 +77,11 @@ vi.mock('../services/api', async (importOriginal) => {
   // 渲染面退回 `status.dependencies` 那一份，上面三组既有用例的语义一字未变；
   // 独立取数那几条用例自己显式安排回执。
   spies.systemDependencies = vi.fn()
+  spies.clearResponseCache = vi.fn().mockResolvedValue({
+    success: true,
+    cleared: 0,
+    message: '未启用响应缓存，无需清空',
+  })
   return {
     ...actual,
     getServiceStatus: spies.getServiceStatus,
@@ -85,6 +91,7 @@ vi.mock('../services/api', async (importOriginal) => {
     listDependencyDatasets: spies.listDependencyDatasets,
     getDependencyGraph: spies.getDependencyGraph,
     systemDependencies: spies.systemDependencies,
+    clearResponseCache: spies.clearResponseCache,
   }
 })
 
@@ -450,5 +457,65 @@ describe('System 响应缓存读数（t342）', () => {
 
     await waitFor(() => expect(statistic(container, '缓存大小')).toBe('512 B'))
     expect(statistic(container, '缓存命中率')).toBe('50.0%')
+  })
+})
+
+describe('System 清空响应缓存（t344）', () => {
+  const statistic = (container: HTMLElement, title: string) =>
+    Array.from(container.querySelectorAll('.ant-statistic'))
+      .find((s) => s.querySelector('.ant-statistic-title')?.textContent === title)
+      ?.querySelector('.ant-statistic-content-value')?.textContent
+
+  it('确认之后才调用，并重新拉状态让统计归零', async () => {
+    spies.getServiceStatus.mockResolvedValueOnce(HEALTHY).mockResolvedValueOnce({
+      ...HEALTHY,
+      response_cache: {
+        entries: 0,
+        total_size_bytes: 0,
+        max_bytes: 1048576,
+        hits: 0,
+        misses: 0,
+        hit_rate: 0,
+      },
+    })
+    spies.clearResponseCache.mockResolvedValue({
+      success: true,
+      cleared: 3,
+      message: '已清空 3 条响应缓存',
+    })
+
+    const { container } = render(<System />)
+    await waitFor(() => expect(statistic(container, '缓存条目')).toBe('3'))
+    const callsBefore = spies.getServiceStatus.mock.calls.length
+
+    fireEvent.click(screen.getByRole('button', { name: '清空响应缓存' }))
+    // 还没确认就不该发
+    expect(spies.clearResponseCache).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /^清\s*空$/ }))
+
+    await waitFor(() => expect(spies.clearResponseCache).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(spies.getServiceStatus.mock.calls.length).toBeGreaterThan(callsBefore),
+    )
+    await waitFor(() => expect(statistic(container, '缓存条目')).toBe('0'))
+  })
+
+  it('取消不调用清空', async () => {
+    spies.getServiceStatus.mockResolvedValue(HEALTHY)
+
+    render(<System />)
+    await screen.findByRole('button', { name: '清空响应缓存' })
+    fireEvent.click(screen.getByRole('button', { name: '清空响应缓存' }))
+    fireEvent.click(screen.getByRole('button', { name: /^取\s*消$/ }))
+
+    expect(spies.clearResponseCache).not.toHaveBeenCalled()
+  })
+
+  it('没有缓存时按钮是禁用的', async () => {
+    spies.getServiceStatus.mockResolvedValue(DEGRADED)
+
+    render(<System />)
+
+    expect(await screen.findByRole('button', { name: '清空响应缓存' })).toBeDisabled()
   })
 })

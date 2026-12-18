@@ -676,6 +676,14 @@ export interface StatusResponse {
   dependencies: DependencyDiagnostics
 }
 
+/** `POST /api/cache/response/clear` 的回执：清空磁盘响应缓存 */
+export interface ClearResponseCacheResponse {
+  success: boolean
+  /** 清空**之前**的条目数（清空后恒为 0） */
+  cleared: number
+  message: string
+}
+
 // ============ 隐私脱敏 ============
 
 /** `GET /api/privacy/patterns`：可用的 PII 模式名 */

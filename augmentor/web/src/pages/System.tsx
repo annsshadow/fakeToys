@@ -22,6 +22,7 @@ import {
   apiErrorDetail,
   cleanupBackups,
   createBackup,
+  clearResponseCache,
   deleteBackup,
   getBackupSourceCandidates,
   getDependencyGraph,
@@ -193,6 +194,8 @@ export default function System() {
   // 依赖诊断自取一面（L236）：与综合状态里那份逐字节相同，但它走的是不碰管道的端点
   const [deps, setDeps] = useState<DependencyDiagnostics | null>(null)
   const [depsLoading, setDepsLoading] = useState(false)
+  // 清空响应缓存那颗按钮的请求中状态（与统计刷新分开：刷新走 refresh 的 loading）
+  const [cacheClearing, setCacheClearing] = useState(false)
 
   const refresh = async () => {
     setLoading(true)
@@ -224,6 +227,20 @@ export default function System() {
   useEffect(() => {
     refreshDeps()
   }, [])
+
+  const handleClearResponseCache = async () => {
+    setCacheClearing(true)
+    try {
+      const result = await clearResponseCache()
+      message.success(result.message || `已清空 ${result.cleared} 条响应缓存`)
+      // 重新拉一次 /api/status：不清的话页面还挂着清空前的读数
+      await refresh()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '清空响应缓存失败'))
+    } finally {
+      setCacheClearing(false)
+    }
+  }
 
   const refreshVector = async () => {
     setVectorLoading(true)
@@ -636,6 +653,21 @@ export default function System() {
             />
           </Col>
         </Row>
+        <div style={{ marginTop: 8 }}>
+          <Popconfirm
+            title="清空响应缓存？"
+            description="只清磁盘上的模型响应缓存，不动数据文件；清空后统计归零。"
+            okText="清空"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={handleClearResponseCache}
+            disabled={!cache}
+          >
+            <Button danger size="small" loading={cacheClearing} disabled={!cache}>
+              清空响应缓存
+            </Button>
+          </Popconfirm>
+        </div>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           「无后端」是 <code>null</code>，不是 0：管道拉不动或没有模型后端时这几键回{' '}
           <code>null</code>， 与「后端在、重试过 0 次」是两句话，所以这里不把 <code>null</code> 折成

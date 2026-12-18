@@ -558,6 +558,13 @@ export const statusResponseSchema = z.object({
   dependencies: z.record(z.string(), z.unknown()),
 })
 
+/** `POST /api/cache/response/clear` → ClearResponseCacheResponse */
+export const clearResponseCacheResponseSchema = z.object({
+  success: z.boolean(),
+  cleared: z.number(),
+  message: z.string(),
+})
+
 /** `api/routes/system_ops.py:217` → StreamReportResponse */
 export const streamReportResponseSchema = z.object({
   total_input: z.number(),

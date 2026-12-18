@@ -21,6 +21,7 @@ import {
   configValidationResponseSchema,
   convertResponseSchema,
   datasetInfoResponseSchema,
+  clearResponseCacheResponseSchema,
   demoItemSchema,
   dependenciesResponseSchema,
   dependencyDatasetListResponseSchema,
@@ -104,6 +105,7 @@ import type {
   BenchmarkResponse,
   CheckpointListResponse,
   CleanResponse,
+  ClearResponseCacheResponse,
   CompareResponse,
   ConfigValidationResponse,
   CreateVersionResponse,
@@ -848,6 +850,21 @@ export const healthCheck = async (): Promise<HealthResponse> => {
 export const getServiceStatus = async (): Promise<StatusResponse> => {
   const response = await api.get('/status', { validateStatus: (s) => s === 200 || s === 503 }) // L333/A381：降级 503 响应体同形
   return checkedData<StatusResponse>('getServiceStatus', statusResponseSchema, response.data)
+}
+
+/**
+ * 清空服务端磁盘响应缓存（运维动作，需要写权限）
+ *
+ * 回执里的 `cleared` 是清空**之前**的条目数；没有模型后端或没启用缓存时
+ * 服务端回 200 + cleared=0（幂等动作，不是错误）。
+ */
+export const clearResponseCache = async (): Promise<ClearResponseCacheResponse> => {
+  const response = await api.post('/cache/response/clear')
+  return checkedData<ClearResponseCacheResponse>(
+    'clearResponseCache',
+    clearResponseCacheResponseSchema,
+    response.data,
+  )
 }
 
 // ============ 内置演示数据 ============

@@ -282,6 +282,10 @@ CALLS = {
                    "model_retry_count", "model_retry_wait_seconds",
                    "model_generate_seconds", "response_cache", "dependencies"),
     ),
+    ("POST", "/api/cache/response/clear"): _Case(
+        request=lambda c: c.post("/api/cache/response/clear"),
+        keys=_keys("success", "cleared", "message"),
+    ),
     # ---------- privacy ----------
     ("GET", "/api/privacy/patterns"): _Case(
         request=lambda c: c.get("/api/privacy/patterns"),

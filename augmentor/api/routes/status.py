@@ -8,11 +8,11 @@
 
 import logging
 
-from fastapi import APIRouter; from fastapi.responses import JSONResponse  # L333/A381 降级 503 仍回同形响应体
+from fastapi import APIRouter, Depends, HTTPException; from fastapi.responses import JSONResponse  # L333/A381 降级 503 仍回同形响应体
 from pydantic import BaseModel
 from typing import Optional
 
-from ..deps import get_pipeline
+from ..deps import get_pipeline, raise_internal_error, verify_api_key
 from augmentor import __version__
 from augmentor.diagnostics import check_dependencies
 
@@ -67,6 +67,18 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class ClearResponseCacheResponse(BaseModel):
+    """清空磁盘响应缓存的回执
+
+    `cleared` 是**清空之前**的条目数（清空之后它恒为 0，没有信息量）；
+    没有模型后端或没启用缓存时也是 200 + `cleared=0`：这是幂等运维动作，
+    「没东西可清」不是错误，更不该是 500。
+    """
+    success: bool
+    cleared: int
+    message: str
+
+
 @router.get("/api/status", response_model=StatusResponse, summary="服务综合状态")
 async def get_status():
     """获取服务综合状态；L333/A381：管道不可用回 503，响应体键集不变"""
@@ -113,3 +125,33 @@ async def get_status():
         dependencies=check_dependencies().to_dict(),
     ).model_dump()
     return JSONResponse(status_code=status_code, content=payload)
+
+
+@router.post(
+    "/api/cache/response/clear",
+    response_model=ClearResponseCacheResponse,
+    summary="清空磁盘响应缓存",
+    dependencies=[Depends(verify_api_key)],
+)
+async def clear_response_cache():
+    """清空当前管道模型后端持有的磁盘响应缓存（只碰这一只缓存）
+
+    读与清都走 `DiskCache` 自己的实例锁；不碰其它缓存、不碰数据文件。
+    """
+    try:
+        p = get_pipeline()
+        cache = (
+            getattr(p.model_backend, "response_cache", None)
+            if p.model_backend is not None else None
+        )
+        if cache is None:
+            return ClearResponseCacheResponse(
+                success=True, cleared=0, message="未启用响应缓存，无需清空")
+        cleared = int(cache.stats["entries"])
+        cache.clear()
+        return ClearResponseCacheResponse(
+            success=True, cleared=cleared, message=f"已清空 {cleared} 条响应缓存")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise_internal_error(e)

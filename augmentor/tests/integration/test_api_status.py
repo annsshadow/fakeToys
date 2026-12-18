@@ -163,6 +163,37 @@ class TestStatusRetryStats:
         assert payload["model_retry_wait_seconds"] is None
 
 
+class _StatusBackend:
+    """status 端点只读的几格后端属性 + 一只响应缓存"""
+
+    retry_count = 0
+    retry_wait_seconds = 0.0
+    total_generate_seconds = 0.0
+
+    def __init__(self, response_cache):
+        self.response_cache = response_cache
+
+
+def _status_client(monkeypatch, backend):
+    """把 get_pipeline 换成只暴露 status 所需属性的最小管道，返回 TestClient"""
+    import api.deps as deps
+    import api.routes.status as status_module
+
+    from fastapi.testclient import TestClient
+    from api.main import app
+
+    class _Cfg:
+        default_model = "gpt-test"
+
+    class _Pipe:
+        config = _Cfg()
+        model_backend = backend
+
+    monkeypatch.setattr(deps, "_pipeline", None)
+    monkeypatch.setattr(status_module, "get_pipeline", lambda: _Pipe())
+    return TestClient(app)
+
+
 class TestStatusResponseCacheStats:
     """t339：DiskCache 的命中/未命中读数接到只读状态 API
 
@@ -170,32 +201,6 @@ class TestStatusResponseCacheStats:
     这里钉三件事：读数真的透出、读这个端点不改变计数（无副作用）、
     没有实例时是 `None` 而不是编一个 0。
     """
-
-    class _Backend:
-        retry_count = 0
-        retry_wait_seconds = 0.0
-        total_generate_seconds = 0.0
-
-        def __init__(self, response_cache):
-            self.response_cache = response_cache
-
-    def _client(self, monkeypatch, backend):
-        import api.deps as deps
-        import api.routes.status as status_module
-
-        from fastapi.testclient import TestClient
-        from api.main import app
-
-        class _Cfg:
-            default_model = "gpt-test"
-
-        class _Pipe:
-            config = _Cfg()
-            model_backend = backend
-
-        monkeypatch.setattr(deps, "_pipeline", None)
-        monkeypatch.setattr(status_module, "get_pipeline", lambda: _Pipe())
-        return TestClient(app)
 
     def test_disk_cache_stats_are_reported(self, monkeypatch, tmp_path):
         from augmentor.cache import DiskCache
@@ -205,7 +210,7 @@ class TestStatusResponseCacheStats:
         cache.get("k")       # 命中
         cache.get("absent")  # 未命中
 
-        payload = self._client(monkeypatch, self._Backend(cache)).get("/api/status").json()
+        payload = _status_client(monkeypatch, _StatusBackend(cache)).get("/api/status").json()
         stats = payload["response_cache"]
         assert stats["entries"] == 1
         assert stats["hits"] == 1
@@ -221,7 +226,7 @@ class TestStatusResponseCacheStats:
         cache = DiskCache(str(tmp_path / "cache"))
         cache.set("k", {"v": 1})
         cache.get("k")
-        client = self._client(monkeypatch, self._Backend(cache))
+        client = _status_client(monkeypatch, _StatusBackend(cache))
         before = cache.stats
 
         client.get("/api/status")
@@ -231,9 +236,45 @@ class TestStatusResponseCacheStats:
         assert (after["hits"], after["misses"]) == (before["hits"], before["misses"])
 
     def test_no_backend_reports_none(self, monkeypatch):
-        payload = self._client(monkeypatch, None).get("/api/status").json()
+        payload = _status_client(monkeypatch, None).get("/api/status").json()
         assert payload["response_cache"] is None
 
     def test_backend_without_a_cache_reports_none(self, monkeypatch):
-        payload = self._client(monkeypatch, self._Backend(None)).get("/api/status").json()
+        payload = _status_client(monkeypatch, _StatusBackend(None)).get("/api/status").json()
         assert payload["response_cache"] is None
+
+
+class TestClearResponseCache:
+    """t344：清空响应缓存的运维闭环（端点）"""
+
+    def test_clearing_empties_the_cache_and_resets_the_counters(self, monkeypatch, tmp_path):
+        from augmentor.cache import DiskCache
+
+        cache = DiskCache(str(tmp_path / "cache"))
+        cache.set("a", 1)
+        cache.set("b", 2)
+        cache.get("a")       # 命中
+        cache.get("absent")  # 未命中
+        client = _status_client(monkeypatch, _StatusBackend(cache))
+
+        response = client.post("/api/cache/response/clear")
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["success"] is True
+        assert body["cleared"] == 2
+        stats = cache.stats
+        assert stats["entries"] == 0
+        assert (stats["hits"], stats["misses"]) == (0, 0)
+
+    def test_no_model_backend_is_not_a_500(self, monkeypatch):
+        response = _status_client(monkeypatch, None).post("/api/cache/response/clear")
+        assert response.status_code == 200, response.text
+        assert response.json()["cleared"] == 0
+        assert "未启用" in response.json()["message"]
+
+    def test_no_response_cache_is_not_a_500(self, monkeypatch):
+        response = _status_client(monkeypatch, _StatusBackend(None)).post(
+            "/api/cache/response/clear")
+        assert response.status_code == 200, response.text
+        assert response.json()["cleared"] == 0

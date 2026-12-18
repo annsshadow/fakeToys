@@ -483,12 +483,16 @@ class TestTheFamilyCensus:
         ② **L308（A408）** 给 `GET /api/augment/progress` 加了 `task_id` 查询参数
         ⇒ 它从「只有 `200`」那一档**移进** `AUTO` ⇒ `AUTO` 60 → **61**、
         「只有 `200`」13 → **12**。
-        ⇒ 现量 81 = 6 + 63 + 12（L338 两条新端点都带参数，落在 AUTO 档）。**本轮（L322）契约面零改动** ⇒ 这三个数一格都不是本轮动的，
+        ⇒ 现量 81 = 6 + 63 + 12（L338 两条新端点都带参数，落在 AUTO 档）。
+        **T344 又一次现量**：`POST /api/cache/response/clear` 挂着鉴权依赖（声明
+        `api_key` 头）⇒ 框架给它挂 422，落 `AUTO` 档：总数 82、`AUTO` 63 → **64**、
+        「只有 `200`」仍是 **12**（= 6 + 64 + 12）。
+        **本轮（L322）契约面零改动** ⇒ 这三个数一格都不是本轮动的，
         本轮只做「按现量续钉 + 写清归因」，不碰尺子的口径。
         """
         sets = [set(v) for v in all_openapi_responses().values()]
-        assert len(sets) == 81, len(sets)
-        assert sum(1 for s in sets if s == AUTO) == 63
+        assert len(sets) == 82, len(sets)
+        assert sum(1 for s in sets if s == AUTO) == 64
         assert sum(1 for s in sets if s == {"200"}) == 12
         assert sum(1 for s in sets if s - AUTO) == 6
 
