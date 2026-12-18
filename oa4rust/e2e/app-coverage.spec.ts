@@ -189,8 +189,16 @@ test.describe('main.ts source coverage', () => {
     expect(source).toContain("app.mount('#o2-app-root')")
   })
 
-  test('Uses Naive UI provider', () => {
-    expect(source).toContain('NConfigProvider')
+  // t354：main.ts 有意不再包 NConfigProvider（283bc16d4「design system tokens」
+  // 把主题接收方收敛到 @oa4rust/ui + sdk 的 createThemeProvider；主题经
+  // <html data-theme> 与 CSS 令牌生效，不再需要 naive-ui 的 config provider）。
+  // 断言保留可证伪的真实事实：设计系统仍被挂载、且不再直接依赖 naive-ui。
+  test('Mounts design system instead of a direct Naive UI provider (t354)', () => {
+    expect(source).toContain("import '@oa4rust/ui'")
+    expect(source).toContain('createThemeProvider')
+    expect(source).toContain('themeProvider.init()')
+    expect(source).not.toContain('NConfigProvider')
+    expect(source).not.toContain("from 'naive-ui'")
   })
 
   test('Imports UI components', () => {
