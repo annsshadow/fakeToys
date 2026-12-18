@@ -201,8 +201,10 @@ test.describe('live GUI - 错误处理', () => {
     }
     page.on('request', onRequest)
     await page.getByPlaceholder('请输入当前密码').fill('current-pass')
-    await page.getByPlaceholder('请输入新密码').fill('new-pass-a')
-    await page.getByPlaceholder('请再次输入').fill('new-pass-b')
+    // Personal.vue 的新密码 input 是 #newPwd（placeholder 已改为「6-64 位，含字母和数字」），
+    // 确认密码是 #confirmPwd。用 id 选择器，不依赖会漂的 placeholder 文案。
+    await page.locator('#newPwd').fill('new-pass-a')
+    await page.locator('#confirmPwd').fill('new-pass-b')
     await page.getByRole('button', { name: '保存修改' }).click()
     await expect(page.locator('.error-msg', { hasText: '两次密码不一致' })).toBeVisible()
     expect(writes, '前端校验失败时不应发起密码写请求').toEqual([])
