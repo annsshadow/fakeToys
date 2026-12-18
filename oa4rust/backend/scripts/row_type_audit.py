@@ -13,7 +13,8 @@
 
   * 从正向 migrations（跳过 `_rollback.sql` 与 `archive/`，与运行时
     `shared::migrate::run_migrations` 口径一致）提取每个表每列的类型与
-    NOT NULL / PRIMARY KEY / DEFAULT 信息，并按 ALTER 语句演进；
+    NOT NULL / PRIMARY KEY / DEFAULT 信息，并按 ALTER 语句演进；`CREATE VIEW`
+    的投影列同样并入（底层列继承，JOIN/表达式/聚合推不出时保守按可空）；
   * 从每个 `row.get::<_, T>("col")`（含 `Option<T>`）与带类型标注的
     `let x: T = row.get("col")` 提取读取目标类型与可空性；
   * 上下文推断读法（窄口径）：`match row { Some(r) => (<tuple>), None => (<tuple>) }`
@@ -105,6 +106,10 @@ ALTER_RENAME_RE = re.compile(
     r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?',
     re.I,
 )
+CREATE_VIEW_RE = re.compile(
+    r'CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?\s+AS\s+(.*?);',
+    re.I | re.S,
+)
 COLTYPE_RE = re.compile(r'^\s*"?([A-Za-z0-9_]+)"?\s+' + TYPE_TOK + r'(.*)$', re.I)
 CONSTRAINT_KW = re.compile(r'^(CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|INDEX|EXCLUDE|LIKE)', re.I)
 KNOWN_TYPE = re.compile(
@@ -195,6 +200,57 @@ def parse_migrations(mig_dir: Path) -> dict[str, dict[str, tuple[str, bool, bool
             # 列重命名继承原列的类型/NOT NULL/DEFAULT（如 043 person_unique→person_id）
             if old in d and new not in d:
                 d[new] = d.pop(old)
+        # CREATE VIEW：把投影列并入列类型表。视图名与底层表可能同名（本仓
+        # PP_E_APPLICATION 就是 pp_e_application 的视图），所以逐列 setdefault，
+        # 不覆盖已有的表定义。
+        for m in CREATE_VIEW_RE.finditer(txt):
+            view, body = m.group(1), m.group(2)
+            sf = SELECT_FROM_RE.search(body)
+            if not sf:
+                continue
+            under = tables.get(_table_of(sf).lower(), {})
+            # 保守方向：JOIN 可能让任一侧整行为 NULL；转换/表达式也可能产出
+            # NULL。推不出精确可空性时宁可标「可空」（多报候选），不标非空（漏报）。
+            join_present = bool(re.search(r'\bJOIN\b', body, re.I))
+            d = tables.setdefault(view.lower(), {})
+            for part in _split_projections(sf.group(1)):
+                p = part.strip()
+                if not p:
+                    continue
+                am = re.search(r'\bAS\s+"?([A-Za-z0-9_]+)"?\s*$', p, re.I)
+                alias = am.group(1) if am else None
+                core = p[: am.start()].strip() if am else p
+                cast_m = re.search(r'::\s*([A-Za-z][A-Za-z0-9_ ]*)$', core)
+                cast_ty = cast_m.group(1).strip() if cast_m else None
+                core_no_cast = core[: cast_m.start()].strip() if cast_m else core
+                base_m = re.fullmatch(r'(?:[A-Za-z0-9_]+\.)?"?([A-Za-z0-9_]+)"?', core_no_cast)
+                out_name = alias or (base_m.group(1) if base_m else None)
+                if not out_name:
+                    # 无别名的表达式列：PG 自行命名，词法无法可靠得到列名 → 跳过。
+                    continue
+                ci = under.get(base_m.group(1).lower()) if base_m else None
+                if ci:
+                    ty, nn, dflt = ci
+                    if cast_ty:
+                        ty = _norm_type(cast_ty)
+                    # JOIN / 显式转换后不再保证非空。
+                    nn = nn and not join_present and not cast_ty
+                    d.setdefault(out_name.lower(), (ty, nn, dflt))
+                    continue
+                agg = re.search(r'\b(COUNT|SUM|AVG|MAX|MIN|COALESCE|NOW)\s*\(', core, re.I)
+                if agg and agg.group(1).upper() == "COUNT":
+                    d.setdefault(out_name.lower(), ("BIGINT", False, False))
+                    continue
+                # 其它表达式：若只引用一个底层列，继承其类型但按可空处理；
+                # 多列/未知时无法定类型，跳过（写入文档限制）。
+                refs = {
+                    c.lower()
+                    for c in re.findall(r'\b([A-Za-z_][A-Za-z0-9_]*)\b', core)
+                    if c.lower() in under
+                }
+                if len(refs) == 1:
+                    ty = under[refs.pop()][0]
+                    d.setdefault(out_name.lower(), (ty, False, False))
     return tables
 
 
@@ -997,6 +1053,15 @@ pub async fn qualified_turbo_read() {
         let _ = row.get::<_, chrono::NaiveDateTime>("created_at");
     }
 }
+// 视图列：PP_E_APPLICATION 的 xkey 只存在于视图（映射 xid），不解析视图就完全不可见
+pub async fn view_nullable_column() {
+    let rows = client.query(
+        "SELECT xid, xkey FROM PP_E_APPLICATION",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, String>("xkey");
+    }
+}
 // DTO from_row 跨函数：解码类型在 DTO 体内（位于 SELECT 之前，单文件扫描看不到），
 // SELECT 在调用点。
 pub struct DtoProbe {
@@ -1188,6 +1253,15 @@ pub async fn fixture() {
                     for k in pre_keys
                 ),
                 "限定类型路径（row.get::<_, chrono::NaiveDateTime>）必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("A|") and "|xkey|PP_E_APPLICATION|TEXT|String" in k
+                    for k in pre_keys
+                ),
+                "VIEW 可空列（PP_E_APPLICATION.xkey，仅视图有）非 Option 读必须命中 [A]",
             )
         )
         checks.append(
