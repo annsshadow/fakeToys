@@ -600,6 +600,227 @@ def orphan_test_self_check() -> list[str]:
     return problems
 
 
+# ──────────── gated job 的 check 输入根必须被 paths 过滤器覆盖 ────────────
+
+
+# 全仓扫描的特殊根：任何改动都可能影响该 check，只有覆盖整个仓库的模式才算覆盖。
+REPO_ROOT = "<repo>"
+
+# check id → 它实际读取的输入根（workspace 相对路径前缀）。依据是
+# scripts/check-warnings.mjs 的 CHECKS 实现（cmd 调用的脚本 / custom 函数）：
+#   license            check-license-headers.mjs：git ls-files 全仓源码 → <repo>
+#   docs-integrity     check-docs-integrity.mjs：docs/**、README.md，并数
+#                      .github/workflows/*.yml 条数（repo-scale）→ 三个根
+#   script-paths       check-warnings.mjs 自己的 CHECKS 表：任何被引用的本地脚本
+#                      都可能变 → <repo>
+#   admin-config-drift laiyipao/admin 的枚举副本 vs laiyipao/server 的白名单
+#   rust-lints         oa4rust/backend/**（workspace 的 [lints] 继承）
+#   llm-lab            llm-lab/**（python compileall）
+#   llm-lab-tests      llm-lab/**（pytest）
+#   augmentor-web      augmentor/web/**（build + lint）
+#   generated-tests    oa4rust/backend/**（生成器与产物）+ scripts/**（调度器）
+#   openapi-paths      oa4rust/backend/** + scripts/**
+#   generated-artifacts oa4rust/backend/** + scripts/**
+#   r7-readonly-cross-check oa4rust/backend/**（脚本读源码与基线）+ scripts/**
+CHECK_INPUT_ROOTS: dict[str, list[str]] = {
+    "license": [REPO_ROOT],
+    "docs-integrity": ["docs", "README.md", ".github/workflows"],
+    "script-paths": [REPO_ROOT],
+    "admin-config-drift": ["laiyipao/server", "laiyipao/admin"],
+    "rust-lints": ["oa4rust/backend"],
+    "llm-lab": ["llm-lab"],
+    "llm-lab-tests": ["llm-lab"],
+    "augmentor-web": ["augmentor/web"],
+    "generated-tests": ["oa4rust/backend", "scripts"],
+    "openapi-paths": ["oa4rust/backend", "scripts"],
+    "generated-artifacts": ["oa4rust/backend", "scripts"],
+    "r7-readonly-cross-check": ["oa4rust/backend", "scripts"],
+}
+
+
+def workflow_path_filters(path: Path) -> dict[str, list[str]]:
+    """workflow 里 dorny/paths-filter 的 ``filters:`` 块 → {过滤器名: [模式]}。"""
+    doc = load(path)
+    filters: dict[str, list[str]] = {}
+    for job in (doc.get("jobs") or {}).values():
+        if not isinstance(job, dict):
+            continue
+        for step in job.get("steps") or []:
+            if not isinstance(step, dict) or CHANGE_FILTER not in str(step.get("uses") or ""):
+                continue
+            raw = (step.get("with") or {}).get("filters")
+            if not isinstance(raw, str):
+                continue
+            parsed = yaml.safe_load(raw) or {}
+            if not isinstance(parsed, dict):
+                continue
+            for name, patterns in parsed.items():
+                if isinstance(patterns, list):
+                    filters.setdefault(str(name), []).extend(str(p) for p in patterns)
+    return filters
+
+
+def job_only_ids(job: dict[str, Any]) -> set[str]:
+    """一个 job 的所有 step 里 ``--only`` 跑到的 check id。"""
+    ids: set[str] = set()
+    for step in job.get("steps") or []:
+        if not isinstance(step, dict):
+            continue
+        for text in _strings(step):
+            for match in ONLY_RE.finditer(text):
+                for token in match.group(1).split(","):
+                    token = token.strip()
+                    if re.fullmatch(r"[a-z0-9][a-z0-9-]*", token):
+                        ids.add(token)
+    return ids
+
+
+def root_covered(root: str, patterns: list[str]) -> bool:
+    """输入根是否被 paths 模式覆盖（``<root>/**``、更宽的 ``**``、或 root 下的具体文件）。"""
+    for raw in patterns:
+        pattern = str(raw).strip().strip("'\"")
+        if not pattern or pattern.startswith("!"):
+            continue
+        if root == REPO_ROOT:
+            # 全仓扫描：只有覆盖整个仓库的模式才算。
+            if pattern in ("**", "**/*") or pattern.startswith("**"):
+                return True
+            continue
+        base = pattern
+        for suffix in ("/**/*", "/**"):
+            if base.endswith(suffix):
+                base = base[: -len(suffix)]
+                break
+        if not base or base in ("**", "*"):
+            return True
+        if base == root or root.startswith(base + "/"):
+            return True  # 同根或更宽的祖先目录
+        if base.startswith(root + "/"):
+            return True  # root 下的具体文件/子目录模式
+    return False
+
+
+def check_paths_coverage(
+    paths: list[Path] | None = None,
+    roots: dict[str, list[str]] | None = None,
+) -> list[str]:
+    """gated job 里实跑的每个 check，其输入根必须被该 job 依赖的 paths 过滤器覆盖。
+
+    旧实现没有任何断言：把某个输入树从过滤器里删掉（t298 那样刻意收窄，或误删），
+    门禁仍然全绿，只有人读注释才能发现。
+    """
+    paths = sorted(WORKFLOWS.glob("*.yml")) if paths is None else paths
+    roots = CHECK_INPUT_ROOTS if roots is None else roots
+    failures: list[str] = []
+    seen_checks: set[str] = set()
+    for path in paths:
+        doc = load(path)
+        jobs = doc.get("jobs") or {}
+        contract = contracts().get(path.name) or {}
+        if not isinstance(contract, dict):
+            contract = {}
+        always_on = {str(name) for name in contract.get("always_on") or []}
+        gated = {str(name) for name in contract.get("gated") or []}
+        optional = {str(name) for name in contract.get("optional") or []}
+        filters = workflow_path_filters(path)
+        for job_name, job in jobs.items():
+            if not isinstance(job, dict):
+                continue
+            only = job_only_ids(job)
+            if not only:
+                continue
+            seen_checks |= only
+            condition = str(job.get("if") or "").strip()
+            unconditional = condition in ("", "always()", "true", "${{ always() }}")
+            if job_name in always_on or unconditional:
+                continue  # always_on job 无条件跑，不需要 paths 覆盖
+            if job_name not in gated and job_name not in optional:
+                continue
+            # job 依赖哪些过滤器：if 里 `needs.<job>.outputs.<filter>`
+            filter_names = set(
+                re.findall(
+                    r"needs\.[A-Za-z0-9_-]+\.outputs\.([A-Za-z0-9_-]+)", condition))
+            patterns: list[str] = []
+            for name in sorted(filter_names):
+                patterns.extend(filters.get(name, []))
+            for check_id in sorted(only):
+                if check_id not in roots:
+                    failures.append(
+                        f"{path.name}: check `{check_id}` 在 gated job {job_name} 里实跑，"
+                        "但 CHECK_INPUT_ROOTS 未登记它的输入根（不能静默跳过）")
+                    continue
+                for root in roots[check_id]:
+                    if not root_covered(root, patterns):
+                        failures.append(
+                            f"{path.name}: check {check_id} 的输入根 {root} 不在 job "
+                            f"{job_name} 的 paths 过滤器里：改 {root} 的 PR 会跳过 {check_id}")
+    for check_id in roots:
+        if check_id not in seen_checks:
+            failures.append(
+                f"CHECK_INPUT_ROOTS 里的 `{check_id}` 已不出现在任何 workflow 的 --only"
+                "（登记表腐尸，请删除）")
+    return failures
+
+
+def coverage_self_check() -> list[str]:
+    """三条注入：过滤器删根 / 全仓扫描移进 gated job / 声明表删登记。"""
+    failures: list[str] = []
+
+    def expect(label: str, paths: list[Path],
+               roots: dict[str, list[str]] | None, needles: list[str]) -> None:
+        found = check_paths_coverage(paths, roots)
+        for needle in needles:
+            if not any(needle in failure for failure in found):
+                failures.append(f"注入未被发现：{label} 期望 {needle!r}，实得 {found[:3]}")
+
+    def fixture(mutate) -> Path:
+        source = WORKFLOWS / "warnings-gate.yml"
+        doc = yaml.safe_load(source.read_text(encoding="utf-8"))
+        mutate(doc)
+        directory = Path(tempfile.mkdtemp(prefix="coverage-fixture-"))
+        path = directory / "warnings-gate.yml"
+        path.write_text(
+            yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        return path
+
+    def filter_step(doc: dict[str, Any]) -> dict[str, Any]:
+        for job in doc["jobs"].values():
+            for step in (job or {}).get("steps") or []:
+                if isinstance(step, dict) and CHANGE_FILTER in str(step.get("uses") or ""):
+                    return step
+        raise AssertionError("fixture：找不到 paths-filter 步骤")
+
+    # (a) 从 filters 块删掉 oa4rust/backend/**。
+    def drop_backend(doc: dict[str, Any]) -> None:
+        step = filter_step(doc)
+        step["with"]["filters"] = re.sub(
+            r"\n\s+- 'oa4rust/backend/\*\*'", "", str(step["with"]["filters"]))
+
+    expect("删掉 oa4rust/backend/**", [fixture(drop_backend)], None,
+           ["rust-lints", "generated-tests"])
+
+    # (b) docs-integrity 从 cheap-gates 移到 gated 的 heavy job。
+    def move_docs(doc: dict[str, Any]) -> None:
+        for job_name, needle, replacement in (
+            ("cheap-gates", ",docs-integrity", ""),
+            ("warnings-gate", "rust-lints", "rust-lints,docs-integrity"),
+        ):
+            for step in doc["jobs"][job_name].get("steps") or []:
+                run = str((step or {}).get("run") or "")
+                if "--only" not in run:
+                    continue
+                step["run"] = run.replace(needle, replacement, 1)
+                break
+
+    expect("docs-integrity 移进 gated job", [fixture(move_docs)], None,
+           ["docs-integrity", "docs"])
+
+    # (c) 从声明表删掉一个 check。
+    without = {k: v for k, v in CHECK_INPUT_ROOTS.items() if k != "rust-lints"}
+    expect("声明表删登记", [WORKFLOWS / "warnings-gate.yml"], without, ["rust-lints"])
+    return failures
+
+
 def run_injected(code: str, args: list[str]) -> int:
     """Run the workflow's own gate Python body with injected argv values."""
     original = sys.argv
@@ -1106,11 +1327,20 @@ def main(argv: list[str] | None = None) -> int:
             f"orphan test OK: {len(test_files())} 个测试文件"
             f"（{len(UNWIRED_TESTS)} 登记为不接线）"
         )
+    # gated job 的 check 输入根必须被 paths 过滤器覆盖。
+    coverage_failures = check_paths_coverage()
+    failures.extend(coverage_failures)
+    if not coverage_failures and not args.stats:
+        print(
+            f"check paths OK: {len(CHECK_INPUT_ROOTS)} 个 check 的输入根"
+            "已被 gated job 的 paths 过滤器覆盖"
+        )
     if args.self_test:
         failures.extend(injection_self_check())
         failures.extend(registry_self_check())
         failures.extend(orphan_self_check())
         failures.extend(orphan_test_self_check())
+        failures.extend(coverage_self_check())
         failures.extend(structural_self_check())
     if failures:
         for failure in failures:
