@@ -56,10 +56,20 @@ const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
 const expandedRowId = ref('')
 const markReadError = ref('')
-function openDetail(row: any): void { const key = String(row.id ?? expandedRowId.value); expandedRowId.value = expandedRowId.value === key ? '' : key; void markRead(row) }
+// 在途去重：同一会话的 markRead 还没回来时，重复点击「查看」不再发第二个请求。
+const markingRead = new Set<string>()
+function openDetail(row: any): void {
+  const key = String(row.id ?? expandedRowId.value)
+  const opening = expandedRowId.value !== key
+  expandedRowId.value = opening ? key : ''
+  // 只在「展开 + 仍未读」时标记已读：折叠、已读行、在途请求都不再触发。
+  if (opening && isUnread(row)) void markRead(row)
+}
 async function markRead(row: any): Promise<void> {
   const conversationId = String(row.conversationId ?? '')
   if (!conversationId) { markReadError.value = '该消息缺少会话标识，无法标记已读'; return }
+  if (markingRead.has(conversationId)) return
+  markingRead.add(conversationId)
   markReadError.value = ''
   try {
     const result: any = requireSuccess(await workbenchService.markMessageRead(conversationId))
@@ -70,6 +80,8 @@ async function markRead(row: any): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'messages'] })
   } catch (error) {
     markReadError.value = describeFailure('标记已读失败', error)
+  } finally {
+    markingRead.delete(conversationId)
   }
 }
 </script>

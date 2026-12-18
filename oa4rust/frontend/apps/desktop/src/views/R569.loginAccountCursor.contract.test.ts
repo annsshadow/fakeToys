@@ -4,8 +4,9 @@
 /**
  * R569：账号管理页的登录账号列表必须用后端的「从头」游标哨兵 '-'（/person/list/-/next/100）。
  * 传 'id' 会被后端当作分页游标（unique_id > 'id'），字典序 ≤ 'id' 的账号（如 admin、e2e_test）恒被丢弃。
- * 同时守护单页上限的诚实提示：accounts.length >= 100 时才出现 am-truncated-note。
- * 反证：门面端点改回 'id'、截断提示改成无条件渲染、截断提示被删除，本契约都必须红。
+ * 同时守护分页诚实话术（t425）：加载提示只在有数据时出现（am-paging-note），
+ * 「加载更多」只在 hasMore 时出现（am-load-more）——不再静默截断。
+ * 反证：门面端点改回 'id'、分页提示改成无条件渲染、分页提示被删除，本契约都必须红。
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -54,8 +55,9 @@ const FACADE_SRC = readFileSync(FACADE, 'utf8')
 const OLD_ENDPOINT = '/person/list/' + 'id/next/100'
 const NEW_ENDPOINT = '/person/list/-/next/100'
 const PAGE_CAP_COPY = '列表按登录账号唯一标识升序，单页最多返回 100 个账号。'
-const TRUNCATED_TESTID = 'data-testid="am-truncated-note"'
-const TRUNCATED_COND = 'v-if="accounts.length >= 100"'
+const PAGING_TESTID = 'data-testid="am-paging-note"'
+const PAGING_COND = 'v-if="accounts.length > 0"'
+const LOAD_MORE_TESTID = 'data-testid="am-load-more"'
 
 function facadeEndpoint(source: string): string {
   const m = /listLoginAccounts:\s*\(\)\s*=>\s*guardEnvelope\(api\.get\('([^']+)'\)\)/.exec(source)
@@ -84,20 +86,27 @@ function guardNoOldEndpoint(): string {
   const hits = filesWith(OLD_ENDPOINT)
   return hits.length ? '仍有文件写死 ' + OLD_ENDPOINT + '：' + hits.join(', ') : ''
 }
-function truncatedLine(source: string): string {
-  const line = source.split('\n').find((l) => l.includes(TRUNCATED_TESTID))
-  if (!line) throw new Error('缺少截断提示节点 am-truncated-note')
+function pagingLine(source: string): string {
+  const line = source.split('\n').find((l) => l.includes(PAGING_TESTID))
+  if (!line) throw new Error('缺少分页提示节点 am-paging-note')
   return line
 }
-function guardTruncated(source: string): string {
-  return truncatedLine(source).includes(TRUNCATED_COND) ? '' : '截断提示未绑定 accounts.length >= 100'
+function guardPaging(source: string): string {
+  return pagingLine(source).includes(PAGING_COND) ? '' : '分页提示未绑定 accounts.length > 0'
+}
+function guardLoadMoreGated(source: string): string {
+  const i = source.indexOf(LOAD_MORE_TESTID)
+  if (i < 0) throw new Error('缺少「加载更多」按钮 am-load-more')
+  // 按钮必须挂在 v-if="hasMore" 的分支里（往前 200 字符内能找到）。
+  return source.slice(Math.max(0, i - 200), i).includes('v-if="hasMore"') ? '' : '「加载更多」未绑定 hasMore'
 }
 
 const GUARDS: Array<{ id: string; run: () => string }> = [
   { id: '①门面端点使用从头哨兵', run: () => guardFacade(FACADE_SRC) },
   { id: '②全仓前端不再出现旧游标端点', run: guardNoOldEndpoint },
   { id: '③概览说明写明单页上限', run: () => (SRC.includes(PAGE_CAP_COPY) ? '' : '概览说明缺少「' + PAGE_CAP_COPY + '」') },
-  { id: '④截断提示跟随单页上限', run: () => guardTruncated(SRC) },
+  { id: '④分页提示只在有数据时出现', run: () => guardPaging(SRC) },
+  { id: '⑤加载更多只在 hasMore 时出现', run: () => guardLoadMoreGated(SRC) },
 ]
 function failuresOf(): string[] {
   return GUARDS.map((g) => ({ id: g.id, reason: g.run() })).filter((g) => g.reason).map((g) => g.id + '：' + g.reason)
@@ -160,16 +169,18 @@ describe('R569 账号列表游标与单页上限提示', () => {
     app.unmount(); host.remove()
   })
 
-  it('⑥截断提示：100 行时出现且含「单页上限」，14 行时不出现', async () => {
+  it('⑥分页提示：100 行时显示已加载数且给出「加载更多」，14 行时只显示已加载数', async () => {
     H.users = rows(100)
     const first = await mountView()
-    const note = first.host.querySelector('[data-testid="am-truncated-note"]')
-    expect(note?.textContent ?? '').toContain('单页上限')
+    const note = first.host.querySelector('[data-testid="am-paging-note"]')
+    expect(note?.textContent ?? '').toContain('已从服务端加载 100')
+    expect(first.host.querySelector('[data-testid="am-load-more"]')).not.toBeNull()
     first.app.unmount(); first.host.remove()
     H.calls.length = 0
     H.users = rows(14)
     const second = await mountView()
-    expect(second.host.querySelector('[data-testid="am-truncated-note"]')).toBeNull()
+    expect(second.host.querySelector('[data-testid="am-paging-note"]')?.textContent ?? '').toContain('已从服务端加载 14')
+    expect(second.host.querySelector('[data-testid="am-load-more"]')).toBeNull()
     second.app.unmount(); second.host.remove()
   })
 
@@ -180,16 +191,16 @@ describe('R569 账号列表游标与单页上限提示', () => {
     expect(guardFacade(mutated)).toBe('门面端点不是 ' + NEW_ENDPOINT + '：' + OLD_ENDPOINT)
   })
 
-  it('⑧反证：截断提示改成无条件渲染 → 守卫④红', () => {
-    expect(guardTruncated(SRC)).toBe('')
-    const mutated = SRC.replace(TRUNCATED_COND, '')
+  it('⑧反证：分页提示改成无条件渲染 → 守卫④红', () => {
+    expect(guardPaging(SRC)).toBe('')
+    const mutated = SRC.replace(PAGING_COND, '')
     expect(mutated).not.toBe(SRC)
-    expect(guardTruncated(mutated)).toBe('截断提示未绑定 accounts.length >= 100')
+    expect(guardPaging(mutated)).toBe('分页提示未绑定 accounts.length > 0')
   })
 
-  it('⑨反证：截断提示被删除 → 守卫④红', () => {
-    const mutated = SRC.split('\n').filter((l) => !l.includes(TRUNCATED_TESTID)).join('\n')
+  it('⑨反证：分页提示被删除 → 守卫④红', () => {
+    const mutated = SRC.split('\n').filter((l) => !l.includes(PAGING_TESTID)).join('\n')
     expect(mutated).not.toBe(SRC)
-    expect(() => guardTruncated(mutated)).toThrow('缺少截断提示节点 am-truncated-note')
+    expect(() => guardPaging(mutated)).toThrow('缺少分页提示节点 am-paging-note')
   })
 })

@@ -171,6 +171,10 @@ export const approvalTaskService = {
 // R6 P3-01：组织与人员领域门面，三条端点均命中 backend-route-methods.fixture 已注册路由与动词。
 export const orgPersonService = {
   listLoginAccounts: () => guardEnvelope(api.get('/person/list/-/next/100')),
+  // 服务端 keyset 分页的后续页：{flag} 是上一页末行的 unique_id，{count} 由后端夹到 1..100。
+  // 只追加不改既有 listLoginAccounts（它被通讯录 / 账号管理 / 我的团队共用，契约已钉死）。
+  listLoginAccountsAfter: (flag: string, count = 100) =>
+    guardEnvelope(api.get(`/person/list/${encodeURIComponent(flag)}/next/${count}`)),
   listTeamAttendanceExceptions: () =>
     guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list')),
   // t184：登录账号域（auth_person）。账号管理页只读写这里，锁定/重置密码才对真实登录生效。

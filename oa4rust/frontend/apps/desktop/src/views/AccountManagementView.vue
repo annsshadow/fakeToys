@@ -65,7 +65,9 @@
       <div v-if="accounts.length > 0 && !accountsQuery.isLoading.value" class="o2-table-head am-table-head" aria-hidden="true">
         <span>姓名</span><span>手机</span><span>邮箱</span><span>部门</span><span>状态</span><span>操作</span>
       </div>
-      <p v-if="accounts.length >= 100" class="am-source" data-testid="am-truncated-note" role="note">账号数量已达到单页上限，仅显示前 100 个；请在通讯录查看更完整的组织人员。</p>
+      <p v-if="accounts.length > 0" class="am-source" data-testid="am-paging-note" role="note">
+        已从服务端加载 {{ accounts.length }} 个账号<template v-if="serverTotal !== null">（共 {{ serverTotal }} 个）</template>，按登录账号唯一标识升序。
+      </p>
       <AsyncState :loading="accountsQuery.isLoading.value" :error="accountsLoadError" @retry="reloadAccounts">
         <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：登录账号（auth_person）" />
         <ul v-else class="am-list o2-table-wrap" data-testid="am-list">
@@ -85,6 +87,12 @@
             </span>
           </li>
         </ul>
+        <p v-if="loadMoreError" class="am-action" role="alert">{{ loadMoreError }}</p>
+        <div v-if="hasMore" class="am-more">
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="am-load-more" :disabled="loadingMore" @click="loadMore">
+            {{ loadingMore ? '加载中…' : '加载更多' }}
+          </button>
+        </div>
         <Pagination :page="page" :page-size="pageSize" :total="filteredAccounts.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
     </section>
@@ -110,10 +118,75 @@ function asRows(value: unknown): Row[] {
 function accountKey(row: Row): string { return String(row.id ?? row.uniqueId ?? row.name ?? '—') }
 // 头像首字：取姓名前两字，无姓名时退回账号键首字；只做展示，不参与业务判断。
 function initials(row: Row): string { const name = String(row.name ?? row.unique ?? '?').trim(); return name ? name.slice(0, 2) : '?' }
-const accountsQuery = useQuery({ queryKey: ['r41', 'org', 'accounts'], queryFn: async () => asRows(await orgPersonService.listLoginAccounts()) })
-const accounts = computed(() => accountsQuery.data.value ?? [])
+/** 登录账号单页上限（后端 count.clamp(1,100)）：与列表提示文案同源。 */
+const ACCOUNTS_PAGE_SIZE = 100
+/** 服务端信封里的总数：control 的 page_result 带 count；取不到就回 null（不猜）。 */
+function envelopeCount(value: unknown): number | null {
+  const v = value as any
+  const n = v?.count ?? v?.data?.count ?? v?.total ?? v?.data?.total
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+const accountsQuery = useQuery({
+  queryKey: ['r41', 'org', 'accounts'],
+  queryFn: async () => {
+    const response = await orgPersonService.listLoginAccounts()
+    return { rows: asRows(response), total: envelopeCount(response) }
+  },
+})
+/** 首屏（第一页）行。 */
+const loadedAccounts = computed<Row[]>(() => accountsQuery.data.value?.rows ?? [])
+/** 服务端声明的账号总数。 */
+const serverTotal = computed<number | null>(() => accountsQuery.data.value?.total ?? null)
+// 追加页：keyset 游标（上一页末行的 unique_id）取回的后续行。
+const extraAccounts = ref<Row[]>([])
+const loadingMore = ref(false)
+const loadMoreError = ref('')
+/** 最近一次追加页的行数：没有总数时用它判断「是否可能还有下一页」。 */
+const lastExtraPageSize = ref(0)
+/** 按账号键去重合并：游标分页的理论边界（并发写）也不能让同一个人出现两次。 */
+function mergeAccounts(...lists: Row[][]): Row[] {
+  const seen = new Set<string>()
+  const out: Row[] = []
+  for (const row of lists.flat()) {
+    const key = accountKey(row)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(row)
+  }
+  return out
+}
+const accounts = computed(() => mergeAccounts(loadedAccounts.value, extraAccounts.value))
+/**
+ * 是否还有下一页：
+ * - 有服务端总数：已加载数 < 总数；
+ * - 没有总数：最近一页满页（100）就意味着可能还有（宁可多给一个按钮，也不静默截断）。
+ */
+const hasMore = computed(() => {
+  if (loadedAccounts.value.length === 0) return false
+  if (serverTotal.value !== null) return accounts.value.length < serverTotal.value
+  const lastPage = extraAccounts.value.length > 0 ? lastExtraPageSize.value : loadedAccounts.value.length
+  return lastPage >= ACCOUNTS_PAGE_SIZE
+})
+async function loadMore(): Promise<void> {
+  if (loadingMore.value || !hasMore.value) return
+  const last = accounts.value[accounts.value.length - 1]
+  const cursor = String(last?.unique_id ?? last?.uniqueId ?? last?.id ?? '')
+  if (!cursor) { loadMoreError.value = '缺少分页游标，无法继续加载'; return }
+  loadingMore.value = true
+  loadMoreError.value = ''
+  try {
+    const response = await orgPersonService.listLoginAccountsAfter(cursor, ACCOUNTS_PAGE_SIZE)
+    const rows = asRows(response)
+    extraAccounts.value = mergeAccounts(extraAccounts.value, rows)
+    lastExtraPageSize.value = rows.length
+  } catch (e) {
+    loadMoreError.value = e instanceof Error ? e.message : '加载更多失败'
+  } finally {
+    loadingMore.value = false
+  }
+}
 const accountsLoadError = computed(() => { const e = accountsQuery.error.value; return e instanceof Error ? e.message : '' })
-function reloadAccounts(): void { void accountsQuery.refetch() }
+function reloadAccounts(): void { extraAccounts.value = []; lastExtraPageSize.value = 0; loadMoreError.value = ''; void accountsQuery.refetch() }
 // t37：单位名映射。部门列显示单位名称，映射缺失或加载失败时回退 unitId，绝不空白。
 const unitQuery = useQuery({ queryKey: ['r41', 'org', 'units'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
 const unitNames = computed<Map<string, string>>(() => {

@@ -80,6 +80,18 @@ const todos = useQuery({
     return { rows, total: typeof total === 'number' && Number.isFinite(total) ? total : null }
   },
 })
+/** 待办卡每页条数：与 listMyTodos(1, 20) 的 20 一致。 */
+const TODO_PAGE_SIZE = 20
+/**
+ * 待办卡数字：信封带 count 时用真值；缺 count 时，**整页满**只能证明「至少一页」，
+ * 显示 `20+`（而不是把页长冒充成精确总数，也不是显示一个看起来精确的 20）；
+ * 连一页都没满时无法判断总数，保持占位 `null`（渲染成「—」）。
+ */
+function todoCardValue(state?: { rows: unknown[]; total: number | null }): number | string | null {
+  if (!state) return null
+  if (state.total !== null) return state.total
+  return state.rows.length >= TODO_PAGE_SIZE ? `${TODO_PAGE_SIZE}+` : null
+}
 const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 // t402：`workbenchService.countStarted()` 打的是 /work/count/currentperson，而后端
 // /work/count/{credential} 把 credential 当 xcreatorPerson 直接进 SQL（work.rs:32-46），
@@ -91,7 +103,7 @@ const pendingContent = useQuery({ queryKey: ['r4', 'workbench', 'pendingContent'
 const loadError = computed(() => { const f = [todos, unread, started, notices, pendingContent].find((q) => q.isError.value); return f ? describeListError('今日概览数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
-type Card = { key: string; title: string; hint: string; to: string; linkText: string; value: number | null }
+type Card = { key: string; title: string; hint: string; to: string; linkText: string; value: number | string | null }
 const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
   todo: { title: '待我处理', hint: '需要你处理的审批任务', to: '/approval/todo', linkText: '去处理' },
   unread: { title: '待阅消息', hint: '尚未阅读的即时消息', to: '/workbench/messages', linkText: '去阅读' },
@@ -104,8 +116,8 @@ const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
   systemHealth: { title: '日志与审计摘要', hint: '系统日志与审计记录', to: '/admin/log-viewer', linkText: '查看' },
 }
 const cards = computed<Card[]>(() => {
-  const values: Record<string, number | null> = {
-    todo: todos.data.value?.total ?? null,
+  const values: Record<string, number | string | null> = {
+    todo: todoCardValue(todos.data.value),
     unread: typeof unread.data.value === 'number' ? unread.data.value : null,
     started: typeof started.data.value === 'number' ? started.data.value : null,
     notice: notices.data.value ? notices.data.value.length : null,
