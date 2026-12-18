@@ -1,0 +1,5036 @@
+{
+  "crate": "attendance_assemble_control",
+  "excluded_test_files": [
+    "creator_columns_tests.rs",
+    "dto/contract.rs",
+    "security_gate_tests.rs",
+    "security_gate_tests_b63.rs",
+    "security_gate_tests_idor_b6.rs",
+    "tests.rs",
+    "tests_generated.rs",
+    "tests_u2.rs",
+    "tests_u2_legacy.rs"
+  ],
+  "exemptions": {},
+  "files": [
+    "dto/attendance_admin_row.rs",
+    "dto/attendance_detail_row.rs",
+    "dto/group_row.rs",
+    "dto/mod.rs",
+    "dto/schedule_setting_row.rs",
+    "dto/self_holiday_row.rs",
+    "dto/setting_row.rs",
+    "dto/statistic_day_row.rs",
+    "dto/statistic_month_row.rs",
+    "dto/statistic_show_unit_row.rs",
+    "dto/statistical_cycle_row.rs",
+    "dto/unit_day_row.rs",
+    "dto/workday_config_row.rs",
+    "lib.rs",
+    "routes.rs"
+  ],
+  "handlers": {
+    "appeal_owner_gate": {
+      "route_handler": false,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [
+        "creator_person",
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_appeal_info"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ]
+    },
+    "attendanceadmin_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "adminName",
+        "created",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [
+        "adminName",
+        "created",
+        "id",
+        "personId"
+      ],
+      "unused_columns": []
+    },
+    "attendanceadmin_id": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_admin"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "creator",
+        "id",
+        "personId",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceadmin_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_admin"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "creator",
+        "id",
+        "personId",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_appeal_id": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "row_exists"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_appeal_info"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "status",
+        "updated"
+      ],
+      "unused_columns": [
+        "row_exists"
+      ]
+    },
+    "attendanceappealInfo_archive_id": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "archived",
+        "id"
+      ],
+      "unbacked_keys": [
+        "archived",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_audit": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "audited",
+        "id"
+      ],
+      "unbacked_keys": [
+        "audited",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_check": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "checked",
+        "id"
+      ],
+      "unbacked_keys": [
+        "checked",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_filter_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "appeal_status",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "appeal_status",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_appeal_info"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceappealInfo_filter_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "appeal_status",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "appeal_status",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_appeal_info"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceappealInfo_id": {
+      "route_handler": true,
+      "row_columns": [
+        "appeal_status",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "appeal_status",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_appeal_info"
+      ],
+      "serialized_keys": [
+        "creator",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time"
+      ]
+    },
+    "attendanceappealInfo_manager_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "appeal_status",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "appeal_status",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_appeal_info"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceappealInfo_workflow_appeal_id": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "workflowAppealed"
+      ],
+      "unbacked_keys": [
+        "id",
+        "workflowAppealed"
+      ],
+      "unused_columns": []
+    },
+    "attendanceappealInfo_workflow_sync": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "synced"
+      ],
+      "unbacked_keys": [
+        "synced"
+      ],
+      "unused_columns": []
+    },
+    "attendanceconfig_list": {
+      "route_handler": false,
+      "row_columns": [
+        "category",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "category",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [
+        "category",
+        "createTime",
+        "creator",
+        "id",
+        "name",
+        "value"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceconfig_save": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "saved",
+        "value"
+      ],
+      "unbacked_keys": [
+        "name",
+        "saved",
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_analyse": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "analysed"
+      ],
+      "unbacked_keys": [
+        "analysed"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_analyse_id_id": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "analysed",
+        "id"
+      ],
+      "unbacked_keys": [
+        "analysed",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_analyse_redo": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "redone"
+      ],
+      "unbacked_keys": [
+        "redone"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_analyse_startDate_endDate": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "analysed"
+      ],
+      "unbacked_keys": [
+        "analysed"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_archive_id": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "archived",
+        "id"
+      ],
+      "unbacked_keys": [
+        "archived",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_checkDetailWithPersonByCycle_cycleYear_cycleMonth": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "count"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "checked",
+        "count"
+      ],
+      "unbacked_keys": [
+        "checked"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "date",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [
+        "created",
+        "date",
+        "id",
+        "personId"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_filter_list": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "name",
+        "person_id",
+        "status",
+        "unique_id"
+      ],
+      "select_columns": [
+        "check_in_type",
+        "create_time",
+        "date",
+        "id",
+        "n",
+        "person_id",
+        "record_date_string",
+        "status",
+        "user_id"
+      ],
+      "select_count": 3,
+      "select_tables": [
+        "x_attendance_detail",
+        "x_attendance_v2_checkin_record"
+      ],
+      "serialized_keys": [
+        "checkInTime",
+        "checkOutTime",
+        "date",
+        "id",
+        "personId",
+        "personName",
+        "status",
+        "workHours"
+      ],
+      "unbacked_keys": [
+        "checkInTime",
+        "checkOutTime",
+        "personName",
+        "workHours"
+      ],
+      "unused_columns": [
+        "check_in_type",
+        "create_time",
+        "n",
+        "record_date_string",
+        "user_id"
+      ]
+    },
+    "attendancedetail_filter_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_filter_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_filter_list_topUnit": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_filter_list_unit": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status",
+        "unit_id"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status",
+        "unit_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_filter_list_user": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_id": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_list_file_id": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_list_persons_nonesign": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_filter_list_page_page_count_count": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_id": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_mobilepreview": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_my": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancedetail_mobile_recive": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "received"
+      ],
+      "unbacked_keys": [
+        "received"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_recive": {
+      "route_handler": true,
+      "row_columns": [
+        "person_id"
+      ],
+      "select_columns": [
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "received"
+      ],
+      "unbacked_keys": [
+        "received"
+      ],
+      "unused_columns": []
+    },
+    "attendancedetail_reciveSingle": {
+      "route_handler": true,
+      "row_columns": [
+        "person_id"
+      ],
+      "select_columns": [
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "received"
+      ],
+      "unbacked_keys": [
+        "received"
+      ],
+      "unused_columns": []
+    },
+    "attendanceemployeeconfig_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "employeeName",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "employeeName",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendanceemployeeconfig_id": {
+      "route_handler": true,
+      "row_columns": [
+        "config_data",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "config_data",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_employee_config"
+      ],
+      "serialized_keys": [
+        "configData",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceemployeeconfig_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "config_data",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "config_data",
+        "create_time",
+        "creator",
+        "id",
+        "person_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_employee_config"
+      ],
+      "serialized_keys": [
+        "configData",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceschedulesetting_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "name"
+      ],
+      "unused_columns": []
+    },
+    "attendanceschedulesetting_id": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_columns": [
+        "creator",
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_schedule_setting"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "settingData"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "creator"
+      ]
+    },
+    "attendanceschedulesetting_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_columns": [
+        "create_time",
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_schedule_setting"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "settingData"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time"
+      ]
+    },
+    "attendanceschedulesetting_list_topUnit_name": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_columns": [
+        "id",
+        "name",
+        "setting_data"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_schedule_setting"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "settingData"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceschedulesetting_list_unit_name": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "name",
+        "setting_data",
+        "unit_id"
+      ],
+      "select_columns": [
+        "creator",
+        "id",
+        "name",
+        "setting_data",
+        "unit_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_schedule_setting"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "settingData",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "creator"
+      ]
+    },
+    "attendanceselfholiday_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [
+        "created",
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unused_columns": []
+    },
+    "attendanceselfholiday_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceselfholiday_filter_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "holiday_date",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_selfholiday"
+      ],
+      "serialized_keys": [
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "reason",
+        "total"
+      ]
+    },
+    "attendanceselfholiday_filter_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "holiday_date",
+        "id",
+        "person_id"
+      ],
+      "select_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_selfholiday"
+      ],
+      "serialized_keys": [
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "reason",
+        "total"
+      ]
+    },
+    "attendanceselfholiday_id": {
+      "route_handler": true,
+      "row_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason"
+      ],
+      "select_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_selfholiday"
+      ],
+      "serialized_keys": [
+        "holidayDate",
+        "id",
+        "personId",
+        "reason"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceselfholiday_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason"
+      ],
+      "select_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason",
+        "total"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_selfholiday"
+      ],
+      "serialized_keys": [
+        "holidayDate",
+        "id",
+        "personId",
+        "reason"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "total"
+      ]
+    },
+    "attendancesetting_code_code": {
+      "route_handler": true,
+      "row_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_setting"
+      ],
+      "serialized_keys": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancesetting_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "code",
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "code",
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendancesetting_enable_type": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "code",
+        "enabled",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "code",
+        "enabled",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "attendancesetting_id": {
+      "route_handler": true,
+      "row_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_setting"
+      ],
+      "serialized_keys": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancesetting_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_setting"
+      ],
+      "serialized_keys": [
+        "code",
+        "id",
+        "name",
+        "value"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancestatisticalcycle_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "attendancestatisticalcycle_cycleDetail_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_columns": [
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statistical_cycle"
+      ],
+      "serialized_keys": [
+        "cycleStatus",
+        "id",
+        "month",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancestatisticalcycle_id": {
+      "route_handler": true,
+      "row_columns": [
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_columns": [
+        "creator",
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statistical_cycle"
+      ],
+      "serialized_keys": [
+        "cycleStatus",
+        "id",
+        "month",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "creator"
+      ]
+    },
+    "attendancestatisticalcycle_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_columns": [
+        "cycle_status",
+        "id",
+        "month",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statistical_cycle"
+      ],
+      "serialized_keys": [
+        "cycleStatus",
+        "id",
+        "month",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendancestatisticrequirelog_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id",
+        "requireType"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "requireType"
+      ],
+      "unused_columns": []
+    },
+    "attendancestatisticrequirelog_id": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "require_type",
+        "status"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "require_type",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statistic_require_log"
+      ],
+      "serialized_keys": [
+        "id",
+        "requireType",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendancestatisticrequirelog_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "require_type",
+        "status"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "require_type",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statistic_require_log"
+      ],
+      "serialized_keys": [
+        "id",
+        "requireType",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "attendanceworkdayconfig_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id",
+        "isWorkday",
+        "workDate"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "isWorkday",
+        "workDate"
+      ],
+      "unused_columns": []
+    },
+    "attendanceworkdayconfig_filter": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workday_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "isWorkday",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "attendanceworkdayconfig_id": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_columns": [
+        "creator",
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workday_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "isWorkday",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "creator"
+      ]
+    },
+    "attendanceworkdayconfig_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "is_workday",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workday_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "isWorkday",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "create_control_rule": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "description",
+        "enabled",
+        "id",
+        "ruleName",
+        "ruleType"
+      ],
+      "unbacked_keys": [
+        "description",
+        "enabled",
+        "id",
+        "ruleName",
+        "ruleType"
+      ],
+      "unused_columns": []
+    },
+    "ddqy_attendance_list_next": {
+      "route_handler": false,
+      "row_columns": [
+        "checkin_type",
+        "id",
+        "location_result",
+        "source_type",
+        "time",
+        "user_id"
+      ],
+      "select_columns": [
+        "checkin_type",
+        "id",
+        "location_result",
+        "source_type",
+        "time",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [
+        "checkinType",
+        "id",
+        "locationResult",
+        "sourceType",
+        "time",
+        "user"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "ddqy_delete_all": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "detailDeleted",
+        "syncRecordDeleted"
+      ],
+      "unbacked_keys": [
+        "detailDeleted",
+        "syncRecordDeleted"
+      ],
+      "unused_columns": []
+    },
+    "ddqy_statistic_person_trigger": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "count",
+        "id",
+        "max",
+        "now",
+        "sum",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [
+        "rowsRecalculated",
+        "value"
+      ],
+      "unbacked_keys": [
+        "rowsRecalculated",
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "ddqy_statistic_unit_day_trigger": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "coalesce",
+        "id",
+        "now",
+        "sum"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [
+        "monthRowsRecalculated",
+        "rowsRecalculated",
+        "value"
+      ],
+      "unbacked_keys": [
+        "monthRowsRecalculated",
+        "rowsRecalculated",
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "ddqy_sync_list": {
+      "route_handler": false,
+      "row_columns": [
+        "create_time",
+        "end_date",
+        "exception_message",
+        "id",
+        "start_date",
+        "status",
+        "type"
+      ],
+      "select_columns": [
+        "create_time",
+        "end_date",
+        "exception_message",
+        "id",
+        "start_date",
+        "status",
+        "type"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_sync_record"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "endDate",
+        "exceptionMessage",
+        "id",
+        "startDate",
+        "status",
+        "type"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "ddqy_sync_start": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "syncId",
+        "value"
+      ],
+      "unbacked_keys": [
+        "syncId",
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "delete_admin_record": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "delete_control_rule": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted"
+      ],
+      "unbacked_keys": [
+        "deleted"
+      ],
+      "unused_columns": []
+    },
+    "delete_owned_record": {
+      "route_handler": false,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [
+        "creator_person"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [
+        "deleted",
+        "id"
+      ],
+      "unbacked_keys": [
+        "deleted",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "detail_statistic_aggregate": {
+      "route_handler": false,
+      "row_columns": [
+        "cnt",
+        "status"
+      ],
+      "select_columns": [
+        "cnt",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "count",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "dingding_attendance_list_next": {
+      "route_handler": true,
+      "row_columns": [
+        "checkin_type",
+        "id",
+        "location_result",
+        "source_type",
+        "time",
+        "user_id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "dingding_sync_list": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "end_date",
+        "exception_message",
+        "id",
+        "start_date",
+        "status",
+        "type"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "dingdingstatistic_person": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "dingdingstatistic_person_unit": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "dingdingstatistic_unit": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [
+        "absenteeism_times",
+        "id",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "o2_unit",
+        "o2_user",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "statistic_month",
+        "statistic_year",
+        "work_day_count"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_statistic_dd_unit_day",
+        "x_attendance_statistic_dd_unit_month"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "absenteeism_times",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "work_day_count"
+      ]
+    },
+    "import_checkin_rows": {
+      "route_handler": false,
+      "row_columns": [
+        "check_in_type",
+        "id",
+        "record_date_string",
+        "user_id"
+      ],
+      "select_columns": [
+        "check_in_result",
+        "check_in_type",
+        "description",
+        "id",
+        "now",
+        "record_date_string",
+        "source_type",
+        "user_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "UNNEST",
+        "x_attendance_v2_checkin_record"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "list_control_rules": {
+      "route_handler": true,
+      "row_columns": [
+        "description",
+        "enabled",
+        "id",
+        "rule_name",
+        "rule_type"
+      ],
+      "select_columns": [
+        "description",
+        "enabled",
+        "id",
+        "rule_name",
+        "rule_type"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_assemble_control_rule"
+      ],
+      "serialized_keys": [
+        "description",
+        "enabled",
+        "id",
+        "ruleName",
+        "ruleType"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "list_statistics": {
+      "route_handler": true,
+      "row_columns": [
+        "date",
+        "records",
+        "status"
+      ],
+      "select_columns": [
+        "count",
+        "date",
+        "records",
+        "status"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "date",
+        "records",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count"
+      ]
+    },
+    "mobile_check_impl": {
+      "route_handler": false,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_checkin_record"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "owned_read_row_exists": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "row_exists"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "row_exists"
+      ]
+    },
+    "qywx_attendance_list_next": {
+      "route_handler": true,
+      "row_columns": [
+        "checkin_type",
+        "id",
+        "location_result",
+        "source_type",
+        "time",
+        "user_id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "qywx_sync_list": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "end_date",
+        "exception_message",
+        "id",
+        "start_date",
+        "status",
+        "type"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "qywxstatistic_person": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "qywxstatistic_person_unit": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "qywxstatistic_unit": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "resolve_person_names": {
+      "route_handler": false,
+      "row_columns": [
+        "id",
+        "name",
+        "unique_id"
+      ],
+      "select_columns": [
+        "id",
+        "name",
+        "unique_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "auth_person",
+        "x_org_person"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "selfholidaysimple_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "docId",
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unbacked_keys": [
+        "created",
+        "docId",
+        "holidayDate",
+        "id",
+        "personId"
+      ],
+      "unused_columns": []
+    },
+    "selfholidaysimple_docId_docId": {
+      "route_handler": true,
+      "row_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason"
+      ],
+      "select_columns": [
+        "holiday_date",
+        "id",
+        "person_id",
+        "reason"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_selfholiday"
+      ],
+      "serialized_keys": [
+        "holidayDate",
+        "id",
+        "personId",
+        "reason"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "selfholidaysimple_docId_docId_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "stat_person_month_query": {
+      "route_handler": false,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [
+        "absenteeism_times",
+        "id",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "o2_unit",
+        "o2_user",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "statistic_month",
+        "statistic_year",
+        "work_day_count"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "absenteeism_times",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "work_day_count"
+      ]
+    },
+    "stat_row_to_value": {
+      "route_handler": false,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "o2_user",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "absenteeismTimes",
+        "id",
+        "lateTimes",
+        "leaveEarlyTimes",
+        "notSignedCount",
+        "o2Unit",
+        "o2User",
+        "offDutyTimes",
+        "onDutyTimes",
+        "resultNormal",
+        "seriousLateTimes",
+        "statisticMonth",
+        "statisticYear",
+        "workDayCount"
+      ],
+      "unbacked_keys": [
+        "absenteeismTimes",
+        "lateTimes",
+        "leaveEarlyTimes",
+        "notSignedCount",
+        "offDutyTimes",
+        "onDutyTimes",
+        "resultNormal",
+        "seriousLateTimes",
+        "workDayCount"
+      ],
+      "unused_columns": []
+    },
+    "stat_unit_month_query": {
+      "route_handler": false,
+      "row_columns": [
+        "id",
+        "o2_unit",
+        "statistic_month",
+        "statistic_year"
+      ],
+      "select_columns": [
+        "absenteeism_times",
+        "id",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "o2_unit",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "statistic_month",
+        "statistic_year",
+        "work_day_count"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "absenteeism_times",
+        "late_times",
+        "leave_early_times",
+        "not_signed_count",
+        "off_duty_times",
+        "on_duty_times",
+        "result_normal",
+        "serious_late_times",
+        "work_day_count"
+      ]
+    },
+    "statistic_do": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "done",
+        "projected",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "done",
+        "projected",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "statisticshow_filter_personMonth_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "person_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "status",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "personId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "status"
+      ]
+    },
+    "statisticshow_filter_personMonth_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "person_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "status",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "personId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "status"
+      ]
+    },
+    "statisticshow_filter_topUnitDay_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_filter_topUnitDay_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_filter_topUnitMonth_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "unit_id"
+      ]
+    },
+    "statisticshow_filter_topUnitMonth_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "unit_id"
+      ]
+    },
+    "statisticshow_filter_unitDay_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "unitId",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_filter_unitDay_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "unitId",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_filter_unitMonth_list_id_next_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "unitId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_filter_unitMonth_list_id_prev_count": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "unitId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_person_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "person_id",
+        "status",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "status",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "personId",
+        "status",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_persons_unit_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "month",
+        "year"
+      ]
+    },
+    "statisticshow_persons_unit_subnested_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "month",
+        "year"
+      ]
+    },
+    "statisticshow_topUnit_day_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_topUnit_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "unit_id"
+      ]
+    },
+    "statisticshow_unit_day_name_date": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "unit_id",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "unitId",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_unit_day_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_unit_day_topUnit_name_date": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_columns": [
+        "id",
+        "status",
+        "work_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "status",
+        "workDate"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_unit_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "unitId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_unit_subnested_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "person_id",
+        "unit_id"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "person_id",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "personId",
+        "unitId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "month",
+        "year"
+      ]
+    },
+    "statisticshow_unit_sum_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "order_number",
+        "unit_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "order_number",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "orderNumber",
+        "unitId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "statisticshow_unit_topUnit_name_year_month": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_columns": [
+        "id",
+        "month",
+        "status",
+        "unit_id",
+        "year"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_statisticshow"
+      ],
+      "serialized_keys": [
+        "id",
+        "month",
+        "status",
+        "unitId",
+        "year"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "toggle_control_rule": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "enabled",
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "enabled",
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_end_process": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "status"
+      ],
+      "unbacked_keys": [
+        "id",
+        "status"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_get": {
+      "route_handler": true,
+      "row_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_appeal_info"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_appeal_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "count",
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_appeal_info"
+      ],
+      "serialized_keys": [
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_manager_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "count",
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_appeal_info"
+      ],
+      "serialized_keys": [
+        "count",
+        "data"
+      ],
+      "unbacked_keys": [
+        "data"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_manager_status": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "status"
+      ],
+      "unbacked_keys": [
+        "id",
+        "status"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_reset_status": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "status"
+      ],
+      "unbacked_keys": [
+        "id",
+        "status"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_row": {
+      "route_handler": false,
+      "row_columns": [
+        "end_time",
+        "id",
+        "job_id",
+        "reason",
+        "record_date_string",
+        "record_id",
+        "start_time",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "endTime",
+        "id",
+        "jobId",
+        "reason",
+        "recordDateString",
+        "recordId",
+        "startTime",
+        "status",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_appeal_start_check": {
+      "route_handler": true,
+      "row_columns": [
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "status",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_appeal_info"
+      ],
+      "serialized_keys": [
+        "message",
+        "value"
+      ],
+      "unbacked_keys": [
+        "message",
+        "value"
+      ],
+      "unused_columns": []
+    },
+    "v2_appeal_start_process": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "id",
+        "jobId",
+        "status"
+      ],
+      "unbacked_keys": [
+        "id",
+        "jobId",
+        "status"
+      ],
+      "unused_columns": []
+    },
+    "v2_config_get": {
+      "route_handler": true,
+      "row_columns": [
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator",
+        "id"
+      ]
+    },
+    "v2_config_person_get": {
+      "route_handler": true,
+      "row_columns": [
+        "name",
+        "value"
+      ],
+      "select_columns": [
+        "create_time",
+        "id",
+        "name",
+        "value"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "id"
+      ]
+    },
+    "v2_config_person_post": {
+      "route_handler": true,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "name",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "v2_config_post": {
+      "route_handler": true,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_config"
+      ],
+      "serialized_keys": [
+        "id",
+        "name",
+        "saved"
+      ],
+      "unbacked_keys": [
+        "name",
+        "saved"
+      ],
+      "unused_columns": []
+    },
+    "v2_detail_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "date",
+        "file_id",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "count",
+        "create_time",
+        "date",
+        "file_id",
+        "id",
+        "person_id",
+        "status",
+        "unit_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "date",
+        "fileId",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count",
+        "unit_id"
+      ]
+    },
+    "v2_detail_rebuild_person_date": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "check_in_type",
+        "create_time"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_checkin_record"
+      ],
+      "serialized_keys": [
+        "detailId",
+        "reason",
+        "value"
+      ],
+      "unbacked_keys": [
+        "detailId",
+        "reason",
+        "value"
+      ],
+      "unused_columns": [
+        "check_in_type",
+        "create_time"
+      ]
+    },
+    "v2_detail_statistic_export_filter": {
+      "route_handler": true,
+      "row_columns": [
+        "cnt",
+        "status"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "count",
+        "data",
+        "exportFlag"
+      ],
+      "unbacked_keys": [
+        "count",
+        "data",
+        "exportFlag"
+      ],
+      "unused_columns": []
+    },
+    "v2_detail_statistic_filter": {
+      "route_handler": true,
+      "row_columns": [
+        "cnt",
+        "status"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_detail_statistic_record_list": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_time",
+        "check_out_time",
+        "id",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "check_in_time",
+        "check_out_time",
+        "create_time",
+        "date",
+        "id",
+        "person_id",
+        "status",
+        "user_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_detail",
+        "x_attendance_record"
+      ],
+      "serialized_keys": [
+        "checkInTime",
+        "checkOutTime",
+        "id",
+        "status",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "date",
+        "person_id"
+      ]
+    },
+    "v2_group_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "groupName",
+        "id"
+      ],
+      "unbacked_keys": [
+        "created",
+        "groupName",
+        "id"
+      ],
+      "unused_columns": []
+    },
+    "v2_group_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_group_get": {
+      "route_handler": true,
+      "row_columns": [
+        "check_type",
+        "end_date",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id",
+        "start_date",
+        "status",
+        "unit_list"
+      ],
+      "select_columns": [
+        "check_type",
+        "end_date",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id",
+        "start_date",
+        "status",
+        "unit_list"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "checkType",
+        "endDate",
+        "groupName",
+        "id",
+        "participateList",
+        "shiftId",
+        "startDate",
+        "status",
+        "unitList"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_group_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "check_type",
+        "create_time",
+        "group_name",
+        "id",
+        "shift_id",
+        "status",
+        "unit_list"
+      ],
+      "select_columns": [
+        "check_type",
+        "count",
+        "create_time",
+        "end_date",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id",
+        "start_date",
+        "status",
+        "unit_list"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "checkType",
+        "createTime",
+        "groupName",
+        "id",
+        "shiftId",
+        "status",
+        "unitList"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count",
+        "end_date",
+        "participate_list",
+        "start_date"
+      ]
+    },
+    "v2_group_person_date": {
+      "route_handler": true,
+      "row_columns": [
+        "check_type",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id"
+      ],
+      "select_columns": [
+        "check_type",
+        "end_date",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id",
+        "start_date"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "checkType",
+        "groupName",
+        "id",
+        "participateList",
+        "shiftId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "end_date",
+        "start_date"
+      ]
+    },
+    "v2_group_rebuild_detail_group_date": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "participate_list",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "personsRebuilt",
+        "value"
+      ],
+      "unbacked_keys": [
+        "personsRebuilt",
+        "value"
+      ],
+      "unused_columns": [
+        "participate_list",
+        "status"
+      ]
+    },
+    "v2_group_refresh_participate": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person",
+        "id",
+        "participate_list",
+        "person",
+        "unique_id",
+        "unit_list"
+      ],
+      "select_columns": [
+        "creator_person",
+        "id",
+        "participate_list",
+        "person",
+        "unique_id",
+        "unit_list"
+      ],
+      "select_count": 5,
+      "select_tables": [
+        "auth_person",
+        "x_attendance_v2_group",
+        "x_org_person"
+      ],
+      "serialized_keys": [
+        "id",
+        "matched",
+        "reason",
+        "refreshed",
+        "unresolved",
+        "written"
+      ],
+      "unbacked_keys": [
+        "matched",
+        "reason",
+        "refreshed",
+        "unresolved",
+        "written"
+      ],
+      "unused_columns": []
+    },
+    "v2_group_update": {
+      "route_handler": true,
+      "row_columns": [
+        "check_type",
+        "end_date",
+        "group_name",
+        "id",
+        "participate_list",
+        "shift_id",
+        "start_date",
+        "status",
+        "unit_list"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_groupschedule_config_get": {
+      "route_handler": true,
+      "row_columns": [
+        "config_json",
+        "group_id",
+        "id",
+        "update_time"
+      ],
+      "select_columns": [
+        "config_json",
+        "group_id",
+        "id",
+        "update_time"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group_schedule_config"
+      ],
+      "serialized_keys": [
+        "config",
+        "groupId",
+        "id",
+        "updateTime"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_groupschedule_list_filter": {
+      "route_handler": true,
+      "row_columns": [
+        "group_id",
+        "id",
+        "schedule_date_string",
+        "schedule_month_string",
+        "shift_id",
+        "user_id"
+      ],
+      "select_columns": [
+        "group_id",
+        "id",
+        "schedule_date_string",
+        "schedule_month_string",
+        "shift_id",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group_schedule"
+      ],
+      "serialized_keys": [
+        "groupId",
+        "id",
+        "scheduleDateString",
+        "scheduleMonthString",
+        "shiftId",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_groupschedule_list_group_month": {
+      "route_handler": true,
+      "row_columns": [
+        "group_id",
+        "id",
+        "schedule_date_string",
+        "shift_id",
+        "user_id"
+      ],
+      "select_columns": [
+        "group_id",
+        "id",
+        "schedule_date_string",
+        "schedule_month_string",
+        "shift_id",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group_schedule"
+      ],
+      "serialized_keys": [
+        "groupId",
+        "id",
+        "scheduleDateString",
+        "shiftId",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "schedule_month_string"
+      ]
+    },
+    "v2_groupschedule_post": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "shift_id"
+      ],
+      "select_columns": [
+        "id",
+        "shift_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group_schedule"
+      ],
+      "serialized_keys": [
+        "created",
+        "duplicated",
+        "id",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "created",
+        "duplicated",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "v2_leave_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id",
+        "leaveType",
+        "person"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "leaveType",
+        "person"
+      ],
+      "unused_columns": []
+    },
+    "v2_leave_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_leave_import": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "flag",
+        "inserted"
+      ],
+      "unbacked_keys": [
+        "flag",
+        "inserted"
+      ],
+      "unused_columns": []
+    },
+    "v2_leave_import_result_flag": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "count"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_leave"
+      ],
+      "serialized_keys": [
+        "flag",
+        "total"
+      ],
+      "unbacked_keys": [
+        "flag",
+        "total"
+      ],
+      "unused_columns": [
+        "count"
+      ]
+    },
+    "v2_leave_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "batch_flag",
+        "create_time",
+        "end_time",
+        "id",
+        "leave_type",
+        "person",
+        "start_time"
+      ],
+      "select_columns": [
+        "batch_flag",
+        "count",
+        "create_time",
+        "creator_person",
+        "end_time",
+        "id",
+        "leave_type",
+        "person",
+        "start_time"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_leave"
+      ],
+      "serialized_keys": [
+        "batchFlag",
+        "createTime",
+        "endTime",
+        "id",
+        "leaveType",
+        "person",
+        "startTime"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count",
+        "creator_person"
+      ]
+    },
+    "v2_leave_template": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "columns",
+        "fileName"
+      ],
+      "unbacked_keys": [
+        "columns",
+        "fileName"
+      ],
+      "unused_columns": []
+    },
+    "v2_mobile_check": {
+      "route_handler": true,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "duplicated",
+        "id"
+      ],
+      "unbacked_keys": [
+        "duplicated"
+      ],
+      "unused_columns": []
+    },
+    "v2_mobile_check_from_out": {
+      "route_handler": true,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "duplicated",
+        "fromOut",
+        "id"
+      ],
+      "unbacked_keys": [
+        "duplicated",
+        "fromOut"
+      ],
+      "unused_columns": []
+    },
+    "v2_mobile_pre_check": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_result",
+        "check_in_type",
+        "check_type",
+        "create_time",
+        "group_name",
+        "id",
+        "source_type",
+        "work_place_id_list"
+      ],
+      "select_columns": [
+        "check_in_result",
+        "check_in_type",
+        "check_type",
+        "create_time",
+        "group_name",
+        "id",
+        "source_type",
+        "work_place_id_list"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_checkin_record",
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "canCheckIn",
+        "checkInResult",
+        "checkInType",
+        "checkType",
+        "createTime",
+        "date",
+        "group",
+        "groupName",
+        "id",
+        "records",
+        "sourceType",
+        "workPlaceIdList"
+      ],
+      "unbacked_keys": [
+        "canCheckIn",
+        "date",
+        "group",
+        "records"
+      ],
+      "unused_columns": []
+    },
+    "v2_my_controls": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_group"
+      ],
+      "serialized_keys": [
+        "admin",
+        "assistAdmin",
+        "readAdmin"
+      ],
+      "unbacked_keys": [
+        "admin",
+        "assistAdmin",
+        "readAdmin"
+      ],
+      "unused_columns": []
+    },
+    "v2_my_detail_list": {
+      "route_handler": true,
+      "row_columns": [
+        "create_time",
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_columns": [
+        "create_time",
+        "date",
+        "id",
+        "person_id",
+        "status"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_detail"
+      ],
+      "serialized_keys": [
+        "createTime",
+        "date",
+        "id",
+        "personId",
+        "status"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_my_rest_date_check": {
+      "route_handler": true,
+      "row_columns": [
+        "is_workday"
+      ],
+      "select_columns": [
+        "is_workday"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workday_config"
+      ],
+      "serialized_keys": [
+        "date",
+        "restDay"
+      ],
+      "unbacked_keys": [
+        "date",
+        "restDay"
+      ],
+      "unused_columns": []
+    },
+    "v2_my_statistic": {
+      "route_handler": true,
+      "row_columns": [
+        "cnt",
+        "status"
+      ],
+      "select_columns": [
+        "cnt",
+        "count",
+        "status"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_detail",
+        "x_attendance_record"
+      ],
+      "serialized_keys": [
+        "count",
+        "detailByStatus",
+        "month",
+        "person",
+        "recordCount",
+        "status"
+      ],
+      "unbacked_keys": [
+        "detailByStatus",
+        "month",
+        "person",
+        "recordCount"
+      ],
+      "unused_columns": []
+    },
+    "v2_my_version": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "version"
+      ],
+      "unbacked_keys": [
+        "version"
+      ],
+      "unused_columns": []
+    },
+    "v2_record_delete_people_date": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "checkinDeleted",
+        "recordDeleted"
+      ],
+      "unbacked_keys": [
+        "checkinDeleted",
+        "recordDeleted"
+      ],
+      "unused_columns": []
+    },
+    "v2_record_get": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_time",
+        "check_out_time",
+        "create_time",
+        "id",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "check_in_time",
+        "check_out_time",
+        "create_time",
+        "id",
+        "status",
+        "user_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_record"
+      ],
+      "serialized_keys": [
+        "checkInTime",
+        "checkOutTime",
+        "createTime",
+        "id",
+        "status",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_record_import": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_type",
+        "id",
+        "record_date_string",
+        "user_id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "ids",
+        "inserted",
+        "total"
+      ],
+      "unbacked_keys": [
+        "ids",
+        "inserted",
+        "total"
+      ],
+      "unused_columns": []
+    },
+    "v2_record_import_daily": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_type",
+        "id",
+        "record_date_string",
+        "user_id"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "date",
+        "ids",
+        "inserted"
+      ],
+      "unbacked_keys": [
+        "date",
+        "ids",
+        "inserted"
+      ],
+      "unused_columns": []
+    },
+    "v2_record_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "check_in_time",
+        "check_out_time",
+        "create_time",
+        "id",
+        "status",
+        "user_id"
+      ],
+      "select_columns": [
+        "check_in_time",
+        "check_out_time",
+        "count",
+        "create_time",
+        "id",
+        "status",
+        "user_id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_record"
+      ],
+      "serialized_keys": [
+        "checkInTime",
+        "checkOutTime",
+        "createTime",
+        "id",
+        "status",
+        "userId"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count"
+      ]
+    },
+    "v2_record_template": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "columns",
+        "fileName"
+      ],
+      "unbacked_keys": [
+        "columns",
+        "fileName"
+      ],
+      "unused_columns": []
+    },
+    "v2_shift_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "next"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_shift"
+      ],
+      "serialized_keys": [
+        "created",
+        "id",
+        "serialNo",
+        "shiftName"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "serialNo",
+        "shiftName"
+      ],
+      "unused_columns": [
+        "next"
+      ]
+    },
+    "v2_shift_delete": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_shift_get": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "off_duty_time",
+        "on_duty_time",
+        "serial_no",
+        "shift_name",
+        "work_time"
+      ],
+      "select_columns": [
+        "create_time",
+        "id",
+        "off_duty_time",
+        "on_duty_time",
+        "operator",
+        "properties_json",
+        "serial_no",
+        "shift_name",
+        "update_time",
+        "work_time"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_shift"
+      ],
+      "serialized_keys": [
+        "id",
+        "offDutyTime",
+        "onDutyTime",
+        "serialNo",
+        "shiftName",
+        "workTime"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "operator",
+        "properties_json",
+        "update_time"
+      ]
+    },
+    "v2_shift_list_page_size": {
+      "route_handler": true,
+      "row_columns": [
+        "id",
+        "off_duty_time",
+        "on_duty_time",
+        "serial_no",
+        "shift_name",
+        "work_time"
+      ],
+      "select_columns": [
+        "count",
+        "id",
+        "off_duty_time",
+        "on_duty_time",
+        "serial_no",
+        "shift_name",
+        "work_time"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_v2_shift"
+      ],
+      "serialized_keys": [
+        "id",
+        "offDutyTime",
+        "onDutyTime",
+        "serialNo",
+        "shiftName",
+        "workTime"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "count"
+      ]
+    },
+    "v2_shift_update": {
+      "route_handler": true,
+      "row_columns": [
+        "creator_person",
+        "off_duty_time",
+        "on_duty_time",
+        "shift_name",
+        "work_time"
+      ],
+      "select_columns": [
+        "creator_person",
+        "off_duty_time",
+        "on_duty_time",
+        "shift_name",
+        "work_time"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_v2_shift"
+      ],
+      "serialized_keys": [
+        "id",
+        "shiftName",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "id",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "v2_workplace_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "address",
+        "create_time",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "address",
+        "create_time",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workplace"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_workplace_list_ids": {
+      "route_handler": true,
+      "row_columns": [
+        "address",
+        "create_time",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "address",
+        "create_time",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workplace"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "v2_workplace_post": {
+      "route_handler": true,
+      "row_columns": [
+        "id"
+      ],
+      "select_columns": [
+        "id"
+      ],
+      "select_count": 2,
+      "select_tables": [
+        "x_attendance_workplace"
+      ],
+      "serialized_keys": [
+        "created",
+        "id",
+        "name",
+        "updated"
+      ],
+      "unbacked_keys": [
+        "created",
+        "name",
+        "updated"
+      ],
+      "unused_columns": []
+    },
+    "workplace_create": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "created",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [
+        "created",
+        "id",
+        "name"
+      ],
+      "unused_columns": []
+    },
+    "workplace_id": {
+      "route_handler": true,
+      "row_columns": [
+        "address",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "address",
+        "create_time",
+        "creator",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workplace"
+      ],
+      "serialized_keys": [
+        "address",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "workplace_list_all": {
+      "route_handler": true,
+      "row_columns": [
+        "address",
+        "id",
+        "name"
+      ],
+      "select_columns": [
+        "address",
+        "create_time",
+        "creator",
+        "id",
+        "name"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_attendance_workplace"
+      ],
+      "serialized_keys": [
+        "address",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
+    },
+    "workplace_row_value": {
+      "route_handler": false,
+      "row_columns": [
+        "address",
+        "create_time",
+        "id",
+        "name"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [
+        "address",
+        "createTime",
+        "id",
+        "name"
+      ],
+      "unbacked_keys": [],
+      "unused_columns": []
+    }
+  },
+  "schema_version": 1,
+  "source": "crates/attendance_assemble_control/src",
+  "summary": {
+    "handlers": 191,
+    "handlers_with_select": 122,
+    "handlers_with_serialized_keys": 159,
+    "handlers_with_unbacked_keys": 73,
+    "routes_registered": 189,
+    "routes_resolved": 170,
+    "routes_unresolved": 19,
+    "selects": 148,
+    "serialized_keys": 133,
+    "unbacked_keys": 187,
+    "unparsed": 66,
+    "unused_columns": 115
+  },
+  "tool": "scripts/field_inventory_snapshot.py",
+  "unparsed": [
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendance_assemble_control_router"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendance_assemble_control_routes"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendanceadmin_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendanceadmin_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendanceemployeeconfig_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendanceemployeeconfig_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendanceimportfileinfo_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendanceimportfileinfo_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendanceschedulesetting_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendanceschedulesetting_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendancesetting_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendancesetting_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendancestatisticalcycle_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendancestatisticalcycle_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendancestatisticrequirelog_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendancestatisticrequirelog_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "attendanceworkdayconfig_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "attendanceworkdayconfig_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "business_today"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "business_today_from_unix"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "date_keyset"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "date_string_from_unix"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "detail_person_scope"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "dingding_delete_all"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "dingding_delete_all"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "dingding_statistic_person_trigger"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "dingding_statistic_person_trigger"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "dingding_statistic_unit_day_trigger"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "dingding_statistic_unit_day_trigger"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "dingding_sync_start"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "dingding_sync_start"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "extract_stat_filter"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "json_join"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "json_opt_str"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "json_page"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "json_str"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "keyset_next_where"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "minutes_since_epoch"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "month_keyset"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "month_prefix_from_unix"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "normalize_key"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "normalize_minute_time"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "now_unix_secs"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "owner_scope"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "owner_scope"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "qywx_delete_all"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "qywx_delete_all"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "qywx_statistic_person_trigger"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "qywx_statistic_person_trigger"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "qywx_statistic_unit_day_trigger"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "qywx_statistic_unit_day_trigger"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "qywx_sync_start"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "qywx_sync_start"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_admin"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_admin_opt"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_session"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "router"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "uuid_random"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "uuid_random"
+    },
+    {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "v2_config_get"
+    },
+    {
+      "reason": "map.insert 的序列化键不是字面量",
+      "scope": "v2_config_person_get"
+    },
+    {
+      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
+      "scope": "v2_shift_create"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "v2_workplace_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "v2_workplace_delete"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "workplace_delete"
+    },
+    {
+      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
+      "scope": "workplace_delete"
+    }
+  ]
+}

@@ -1430,9 +1430,10 @@ pub async fn attendancedetail_filter_list(
 
     let rows = client
         .query(
-            "SELECT id, person_id, date, status, creator FROM x_attendance_detail \
+            // creator 未被消费：收窄投影到 4 列（与 AttendanceDetailRow 精确对应）。
+            "SELECT id, person_id, date, status FROM x_attendance_detail \
              WHERE ($1::text IS NULL OR person_id = $1::text) \
-               AND ($2 = '' OR date LIKE $2 || '%') \
+                AND ($2 = '' OR date LIKE $2 || '%') \
              ORDER BY date DESC, id LIMIT $3 OFFSET $4",
             &[&scope, &month, &size, &offset],
         )
@@ -1534,37 +1535,20 @@ pub async fn attendancedetail_filter_list(
                 (Some(start), Some(end)) => Value::Number(serde_json::Number::from(end - start)),
                 _ => Value::Null,
             };
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "date".to_string(),
-                    Value::String(row.get::<_, Option<String>>("date").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-                // t168：新键追加在既有四键之后，四键名字与取值零改动；
-                // 解析不到姓名时是空串，不是 person_id。
-                (
+            let mut v = serde_json::to_value(AttendanceDetailRow::from_row(row))
+                .expect("AttendanceDetailRow 必须可序列化");
+            if let Value::Object(ref mut m) = v {
+                // t168/t208 的计算键按 legacy 顺序（四键之后）追加：
+                // personName 解析不到姓名时是空串；打卡时间无记录时空串/null。
+                m.insert(
                     "personName".to_string(),
                     Value::String(names.get(&person_id).cloned().unwrap_or_default()),
-                ),
-                // t208：打卡时间归一化为分钟级 YYYY-MM-DD HH:MM，无记录时空串/null。
-                ("checkInTime".to_string(), Value::String(check_in_time)),
-                ("checkOutTime".to_string(), Value::String(check_out_time)),
-                ("workHours".to_string(), work_hours),
-            ]))
+                );
+                m.insert("checkInTime".to_string(), Value::String(check_in_time));
+                m.insert("checkOutTime".to_string(), Value::String(check_out_time));
+                m.insert("workHours".to_string(), work_hours);
+            }
+            v
         })
         .collect();
 

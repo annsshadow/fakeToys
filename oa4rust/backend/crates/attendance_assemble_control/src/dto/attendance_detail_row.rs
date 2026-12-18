@@ -44,7 +44,8 @@ mod dto_contract_tests {
     const DTO_SRC: &str = include_str!("attendance_detail_row.rs");
     const LIB_SRC: &str = include_str!("../lib.rs");
 
-    const FUNCS: [&str; 11] = [
+    const FUNCS: [&str; 12] = [
+        "attendancedetail_filter_list",
         "attendancedetail_filter_list_topUnit",
         "attendancedetail_filter_list_user",
         "attendancedetail_filter_list_id_next_count",
