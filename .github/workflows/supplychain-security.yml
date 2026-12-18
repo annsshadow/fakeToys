@@ -148,18 +148,32 @@ jobs:
           # pnpm 11 需要 Node ≥22.13（node:sqlite）；20 上 corepack pnpm 直接报错
           node-version: "22"
       - name: Audit npm lockfiles (production dependencies only)
+        # 审计目录按**仓库里真实存在的锁文件**枚举，不再手写目录清单。
+        # 手写清单与上面的 paths filter 是两套口径：filter 匹配 `**/pnpm-lock.yaml`
+        # 与 `**/package-lock.json`，而清单只有 `. oa4rust augmentor/web`（npm）与
+        # `. oa4rust`（pnpm）⇒ 改 laiyipao/admin、laiyipao/miniapp、auto-checkin 的
+        # 锁会触发这个 job，却一个目录都没被审计（绿灯但空转）。枚举来源是
+        # `git ls-files`，所以新增依赖树只要锁文件入库就自动被审。
         run: |
           set -euo pipefail
-          for dir in . oa4rust augmentor/web; do
-            if [ ! -f "$dir/package-lock.json" ]; then continue; fi
+          npm_dirs=$(git ls-files '*package-lock.json' | xargs -r -n1 dirname | sort -u)
+          pnpm_dirs=$(git ls-files '*pnpm-lock.yaml' | xargs -r -n1 dirname | sort -u)
+          echo "npm 锁所在目录："; echo "${npm_dirs:-（无）}"
+          echo "pnpm 锁所在目录："; echo "${pnpm_dirs:-（无）}"
+          if [ -z "$npm_dirs$pnpm_dirs" ]; then
+            echo "::error::一个锁文件都没枚举到：枚举方式坏了，不能当成「没有依赖要审」"
+            exit 1
+          fi
+          while IFS= read -r dir; do
+            [ -n "$dir" ] || continue
             echo "npm audit: $dir"
             (cd "$dir" && npm audit --omit=dev --audit-level=high)
-          done
-          for dir in . oa4rust; do
-            if [ ! -f "$dir/pnpm-lock.yaml" ]; then continue; fi
+          done <<< "$npm_dirs"
+          while IFS= read -r dir; do
+            [ -n "$dir" ] || continue
             echo "pnpm audit: $dir"
             (cd "$dir" && corepack pnpm audit --prod --audit-level high)
-          done
+          done <<< "$pnpm_dirs"
 
   pip-audit:
     needs: changes
