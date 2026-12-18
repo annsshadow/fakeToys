@@ -250,6 +250,31 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom.cdx.json
+      - name: Report dependency changes vs base (PR only)
+        # 上一步已经保证「入库件 == 由 lock 生成的件」，所以这里对比 base 分支的
+        # 入库件等价于「本 PR 的依赖集合变化」。变化本身不是失败（依赖升级是正常的），
+        # 但必须出现在日志里，否则「这次 PR 新增了哪些依赖」只能靠人工翻 lock diff。
+        # 只有 sbom-diff 的参数/文件错误（exit 2）才让 job 红。
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          if ! git cat-file -e "origin/${{ github.base_ref }}:sbom.cdx.json" 2>/dev/null; then
+            echo "::notice::base 分支还没有 sbom.cdx.json（本 PR 首次引入），跳过依赖差"
+            exit 0
+          fi
+          git show "origin/${{ github.base_ref }}:sbom.cdx.json" > /tmp/sbom-base.json
+          set +e
+          python scripts/security-baseline-tools.py sbom-diff /tmp/sbom-base.json sbom.cdx.json
+          rc=$?
+          set -e
+          if [ "$rc" -eq 2 ]; then
+            echo "::error::sbom-diff 无法比较 base 与 head 的 SBOM（见上方错误）"
+            exit 2
+          fi
+          if [ "$rc" -eq 1 ]; then
+            echo "::notice::本 PR 改变了依赖集合，清单见上方 sbom-diff 输出"
+          fi
 
   gate:
     name: Supply-chain security gate

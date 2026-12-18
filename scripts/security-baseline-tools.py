@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""C25 supply-chain helper: lock consistency, gitleaks/pip-audit baseline guards and liveness, SBOM."""
+"""C25 supply-chain helper: lock consistency, gitleaks/pip-audit baseline guards and liveness, SBOM and SBOM diff."""
 from __future__ import annotations
 
 import argparse
@@ -447,8 +447,9 @@ def pnpm_sbom_components() -> list[dict[str, Any]]:
 def python_sbom_components() -> list[dict[str, Any]]:
     """augmentor/requirements.lock.json 的直接依赖名。
 
-    lock 只记名字与 requirements 的 sha256，没有解析后的版本号，所以不写 version
-    （CycloneDX 的 version 可选），不编造版本。
+    口径限制（不是解析失败）：lock 只记名字与 requirements 的 sha256，仓库里没有
+    解析后的版本号，所以不写 version（CycloneDX 的 version 可选），也不编造版本。
+    要版本只能在 CI 里真跑 pip 解析（本任务明确不引入）。
     """
     if not LOCK.is_file():
         return []
@@ -547,7 +548,54 @@ def build_sbom() -> int:
         f"SBOM written: {SBOM_PATH.relative_to(ROOT)} "
         f"({len(components)} component(s): {detail})"
     )
+    if any(component["bom-ref"].startswith("pypi:") for component in components):
+        print(
+            "注：pypi 组件无 version 是口径限制（augmentor/requirements.lock.json "
+            "只记包名与 sha256），不是解析失败。"
+        )
     return 0
+
+
+def load_sbom_components(path: Path) -> dict[str, dict[str, Any]]:
+    """读一份 CycloneDX SBOM 的 bom-ref → component 映射。"""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ValueError(f"SBOM 文件不存在: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"SBOM 不是合法 JSON: {path}: {exc}") from exc
+    components = payload.get("components") if isinstance(payload, dict) else None
+    if not isinstance(components, list):
+        raise ValueError(f"{path}: 不是 CycloneDX SBOM（缺少 components 数组）")
+    result: dict[str, dict[str, Any]] = {}
+    for component in components:
+        if isinstance(component, dict) and component.get("bom-ref"):
+            result[str(component["bom-ref"])] = component
+    return result
+
+
+def sbom_diff(base_path: Path, head_path: Path) -> int:
+    """两份 SBOM 的组件集合差（按 bom-ref）。
+
+    输出一行一个组件：`+ <bom-ref> (type=..., version=...)` 为新增，
+    `- ...` 为删除。语义与 `git diff --exit-code` 一致：无变化 exit 0，
+    有变化 exit 1（可直接当 CI 判据），参数/文件错误 exit 2。
+    """
+    base = load_sbom_components(base_path)
+    head = load_sbom_components(head_path)
+    added = sorted(set(head) - set(base))
+    removed = sorted(set(base) - set(head))
+    if not added and not removed:
+        print("SBOM 组件无变化（base 与 head 的 bom-ref 集合相同）")
+        return 0
+    for ref in added:
+        component = head[ref]
+        print(f"+ {ref} (type={component.get('type')}, version={component.get('version', '-')})")
+    for ref in removed:
+        component = base[ref]
+        print(f"- {ref} (type={component.get('type')}, version={component.get('version', '-')})")
+    print(f"SBOM 组件变化：新增 {len(added)}，删除 {len(removed)}")
+    return 1
 
 
 def main() -> int:
@@ -557,6 +605,7 @@ def main() -> int:
         choices=(
             "baseline-guard", "lock-check", "sbom",
             "pip-audit-guard", "pip-audit-liveness",
+            "sbom-diff",
         ),
     )
     parser.add_argument(
@@ -564,8 +613,14 @@ def main() -> int:
         nargs="?",
         help=(
             "pip-audit JSON 报告路径（pip-audit-guard 必填；"
-            "pip-audit-liveness 省略时用仓库根的 pip-audit-report.json）"
+            "pip-audit-liveness 省略时用仓库根的 pip-audit-report.json）；"
+            "sbom-diff 时是 base SBOM 路径"
         ),
+    )
+    parser.add_argument(
+        "head",
+        nargs="?",
+        help="sbom-diff 的第二份（head）SBOM 路径；base 用上一个位置参数",
     )
     parser.add_argument(
         "--baseline",
@@ -573,6 +628,16 @@ def main() -> int:
         help="pip-audit 基线路径（仅 pip-audit-guard 使用；默认仓库根 pip-audit-baseline.json）",
     )
     args = parser.parse_args()
+    if args.command == "sbom-diff":
+        if not args.report or not args.head:
+            parser.error("sbom-diff 需要两份 SBOM：sbom-diff <base.json> <head.json>")
+        try:
+            return sbom_diff(Path(args.report), Path(args.head))
+        except (OSError, ValueError) as exc:
+            print(f"::error::sbom-diff: {exc}", file=sys.stderr)
+            return 2
+    if args.head is not None:
+        parser.error(f"{args.command} 不接受第二个位置参数: {args.head}")
     if args.command in ("pip-audit-guard", "pip-audit-liveness"):
         if args.command == "pip-audit-liveness":
             report = Path(args.report) if args.report else ROOT / "pip-audit-report.json"
