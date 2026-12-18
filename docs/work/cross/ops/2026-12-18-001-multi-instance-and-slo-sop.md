@@ -164,7 +164,7 @@ FATAL: 连接数据库: ping database: failed to connect to `user=postgres datab
 | `--update` | 用本次结果刷新基线（逐路径打印新旧差；>+5% 需要 `--force`） |
 | `--force` | 配合 `--update` |
 
-压测数据来源：`cmd/playertest`，需要 **1M 仿真库（perf_seed.sql）+ API 以 `RATE_LIMIT_SCALE=100` 启动**（见脚本头 `:27-31`）。这一步本机做不了（需要 1M 仿真库与运行中的 API），所以下面用**由基线派生的合成探针 JSON** 验证脚本的三条分支，并明确标注那是合成输入、不是真实压测。
+压测数据来源：`cmd/playertest`，需要 **1M 仿真库（perf_seed.sql）+ API 以 `RATE_LIMIT_SCALE=100` 启动**（见脚本头 `:29`）。这一步本机做不了（需要 1M 仿真库与运行中的 API），所以下面用**由基线派生的合成探针 JSON** 验证脚本的三条分支，并明确标注那是合成输入、不是真实压测。
 
 ### 前置条件
 
@@ -297,3 +297,82 @@ EXIT=2
 
 - 六项矩阵**没有跑通**：本机没有名为 `lyp-pg` 的容器，默认 DSN 也连不上（贴了真实错误原文）。
 - SLO 的**真实压测数据**本机产生不了（需 1M 仿真库 + API）；已验证的是脚本对基线/结果 JSON 的三条判据分支，用的是**合成探针输入**，不是真实测量值。
+
+---
+
+## 5. CI dispatch 怎么跑
+
+两个脚本现在有一个手动入口：`.github/workflows/warnings-gate.yml` 的 `workflow_dispatch` 与 `ops-checks` job（P0-3）。
+
+### 为什么放在 warnings-gate 而不是新建 workflow
+
+- `warnings-gate` 已经是「跨子项目、非 paths 过滤也能常驻」的门禁载体，运维专轨与它共用同一套 gate 分类；`scripts/workflow-gate-contract.yml` 已支持 `optional`（dispatch-only）分类，不需要新造一套契约。
+- 新建 workflow 还要再养一个 gate job 与一份 contract，收益为零；而 PR/push 行为完全不变（`ops-checks` 带 `if: github.event_name == 'workflow_dispatch'`）。
+
+### 输入项（与 workflow 的 `inputs` 逐项同名）
+
+| input | 用途 | 默认 |
+|---|---|---|
+| `ops_check` | 跑哪个：`slo` / `multi-instance` / `both` | `slo` |
+| `pg_host` / `pg_port` / `pg_user` / `pg_database` | 拼 DSN 用的连接参数（运行时输入，不入库） | `127.0.0.1` / `5432` / `postgres` / `laiyipao` |
+| `port_a` / `port_b` | 多实例矩阵的两个 API 端口 | `18090` / `18091` |
+| `slo_baseline` | 入库基线路径 | `laiyipao/server/scripts/slo_baseline.json` |
+| `slo_result` | `cmd/playertest -json` 的结果文件（`slo` 必填） | 空 |
+| `slo_update` / `slo_force` | 是否刷新基线 / 是否确认 >+5% 的上涨 | `false` |
+
+口令不进 inputs：用仓库 secret **`OPS_PG_PASSWORD`**（Settings → Secrets and variables → Actions）。job 内拼出 DSN 后立刻 `::add-mask::`，不会出现在日志里。
+
+### 触发命令
+
+```bash
+# 只跑 SLO 守卫（需要先有一份 playertest 结果文件）
+gh workflow run warnings-gate.yml \
+  -f ops_check=slo \
+  -f pg_host=<YOUR_PG_HOST> -f pg_port=<YOUR_PG_PORT> \
+  -f pg_user=<YOUR_PG_USER> -f pg_database=<YOUR_DB> \
+  -f slo_result=<PATH_TO_PLAYERTEST_JSON>
+
+# 只跑多副本就绪矩阵（自定端口）
+gh workflow run warnings-gate.yml -f ops_check=multi-instance -f port_a=28090 -f port_b=28091
+```
+
+也可以走 Actions 页面：`warnings-gate` → Run workflow → 填表单。
+
+### job 内实际执行的命令（与脚本 argv 契约逐字对应）
+
+多实例（`scripts/multi-instance-check.mjs:16` 的用法是 `[--dsn …] [--port-a N] [--port-b N]`）：
+
+```bash
+node scripts/multi-instance-check.mjs --dsn "$PG_DSN" --port-a "<port_a>" --port-b "<port_b>"
+```
+
+SLO（`scripts/check-slo.mjs:34-41`：`args[0] === '--update'` 判 update、`--force` 任意位置、位置参数过滤后必须恰好 2 个）：
+
+```bash
+node scripts/check-slo.mjs [--update] [--force] "<slo_baseline>" "<slo_result>"
+```
+
+⚠️ 参数顺序有讲究：`--update` 必须在**第一个**（`doUpdate = args[0] === '--update'`）。顺序错了**不会报错**，而是静默不执行 update、只做一次普通检查（实测 `--force --update <baseline> <result>` → exit 0 且基线未变）——这种「看起来跑了、其实没跑」比用法错误更难发现。workflow 里按 `--update` → `--force` → 位置参数 的顺序拼。
+
+### 失败可见
+
+脚本非 0 退出直接让 `ops-checks` job 红（没有任何 `|| true`），gate 会把 failure 判成红。`both` 模式下第一步失败会停下，不会继续跑第二步（GitHub 默认行为）。
+
+### CI 上仍有的限制（不是本入口能解决的）
+
+- `multi-instance-check.mjs` 的 ④⑤ 两项硬编码 `docker exec lyp-pg`（`scripts/multi-instance-check.mjs:80`）：hosted runner 上要么没有这个容器（两项跑不了），要么自己先 `docker run --name lyp-pg …`。本入口不自带 PG 容器，连接参数由 inputs 给出。
+- SLO 需要真实压测结果（1M 仿真库 + `RATE_LIMIT_SCALE=100` 的 API，见脚本头 `:29`）；CI 只负责在拿到结果文件后跑判据。
+
+### 本机等价命令（未实跑 dispatch，只能本地等价验证）
+
+```powershell
+# 多实例矩阵（需要一个可连的 PG）
+node scripts/multi-instance-check.mjs --dsn "postgres://<YOUR_PG_USER>:<YOUR_PG_PASSWORD>@<YOUR_PG_HOST>:<YOUR_PG_PORT>/<YOUR_DB>?sslmode=disable" --port-a 18090 --port-b 18091
+
+# SLO 守卫（需要 playertest 结果 JSON）
+node scripts/check-slo.mjs laiyipao/server/scripts/slo_baseline.json "<PLAYERTEST_RESULT_JSON>"
+```
+
+**未实跑说明**：本次没有触发真实 dispatch（需要远端 Actions 与仓库 secret），也没有跑通多实例矩阵（本机无 `lyp-pg` 容器，见 §1/§4）。workflow 里的 argv 已按上面的脚本源码契约逐项核对。
+
+

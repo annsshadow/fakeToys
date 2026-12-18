@@ -23,6 +23,49 @@ name: warnings-gate
 on:
   push:
   pull_request:
+  # 运维专轨（P0-3）：SLO 守卫与多副本就绪矩阵要真实 PG + 双实例 / 真实压测
+  # 结果，永远不进 PR CI。入口只解决「人要跑的时候能真跑」：参数全部来自
+  # inputs/secrets，仓库里不出现任何真实地址或口令。
+  workflow_dispatch:
+    inputs:
+      ops_check:
+        description: "要跑哪个运维检查"
+        type: choice
+        options: [slo, multi-instance, both]
+        default: slo
+        required: true
+      pg_host:
+        description: "PostgreSQL 主机（运行时输入，不入库）"
+        default: "127.0.0.1"
+      pg_port:
+        description: "PostgreSQL 端口"
+        default: "5432"
+      pg_user:
+        description: "PostgreSQL 用户"
+        default: "postgres"
+      pg_database:
+        description: "数据库名"
+        default: "laiyipao"
+      port_a:
+        description: "多实例矩阵：A 实例端口"
+        default: "18090"
+      port_b:
+        description: "多实例矩阵：B 实例端口"
+        default: "18091"
+      slo_baseline:
+        description: "SLO 基线 JSON（入库基线）"
+        default: "laiyipao/server/scripts/slo_baseline.json"
+      slo_result:
+        description: "playertest -json 结果文件（slo 检查必填）"
+        default: ""
+      slo_update:
+        description: "SLO：用本次结果刷新基线（谨慎）"
+        type: boolean
+        default: false
+      slo_force:
+        description: "SLO：配合 slo_update 确认 >+5% 的上涨"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +89,10 @@ jobs:
       # "not a git repository" 失败，整个 changes job 变红。
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
+        # dispatch 没有 diff 基准（github.event.before 为空）：不让过滤器在
+        # 运维专轨上猜，直接跳过。warnings-gate 因此被 skip（matched 为空），
+        # 门禁把它当「未命中路径」处理；ops-checks 不依赖本 job。
+        if: github.event_name != 'workflow_dispatch'
         id: filter
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -89,6 +136,10 @@ jobs:
       # ci-workflow-gate.py 解析 .github/workflows/*.yml，需要 PyYAML。
       - name: Install PyYAML
         run: python -m pip install --quiet pyyaml
+      # scripts/tests/test_security_baseline_tools.py（SBOM / sbom-diff 语义回归）
+      # 用 pytest 跑；cheap-gates 此前只装了 pyyaml。
+      - name: Install pytest
+        run: python -m pip install --quiet pytest
       # 全仓扫描项：license（SPDX 头）、docs-integrity（路径/临时产物/规模指标）、
       # script-paths（CHECKS 引用的脚本存在且已入库）、admin-config-drift。
       - name: Cross-subproject warning gates (full-repo scans)
@@ -102,6 +153,10 @@ jobs:
       # 注入式自测：证明 docs-integrity 门禁确实会红。
       - name: docs-integrity gate must actually fail on a dead path
         run: node --test scripts/tests/docs-integrity.test.mjs
+      # security-baseline-tools.py 的语义回归（SBOM 组件口径、sbom-diff 退出码…）：
+      # 该工具在 supplychain-security.yml 真跑，但改坏它的语义时 CI 只会看到「工具崩了」。
+      - name: security-baseline-tools unit tests
+        run: python -m pytest scripts/tests/test_security_baseline_tools.py -q
 
   warnings-gate:
     needs: changes
@@ -164,9 +219,65 @@ jobs:
         timeout-minutes: 5
         run: node scripts/check-warnings.mjs --only generated-tests,openapi-paths,generated-artifacts,r7-readonly-cross-check
 
+  # ── 运维专轨：只在 workflow_dispatch 上跑（P0-3）───────────────────────────
+  #
+  # 为什么不塞进 warnings-gate：那是个 paths-filter 门禁 job，dispatch 下没有
+  # diff 基准（matched 恒空），把它归进 always_on 会让 gate 在每次 dispatch 上
+  # 自相矛盾；而这两个检查要真实 PG + 双实例 / 真实压测结果，生命周期与
+  # 「廉价静态检查」完全不同。
+  #
+  # 失败必须可见：脚本非 0 退出直接让 job 红，没有任何 `|| true`。
+  # 参数形态与 `scripts/check-slo.mjs:37-42`、`scripts/multi-instance-check.mjs:16`
+  # 逐字对应（见 docs/work/cross/ops/2026-12-18-001-multi-instance-and-slo-sop.md §5）。
+  ops-checks:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PG_HOST: ${{ inputs.pg_host }}
+      PG_PORT: ${{ inputs.pg_port }}
+      PG_USER: ${{ inputs.pg_user }}
+      PG_DB: ${{ inputs.pg_database }}
+      PG_PASSWORD: ${{ secrets.OPS_PG_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Go
+        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        with:
+          go-version-file: laiyipao/server/go.mod
+          cache-dependency-path: laiyipao/server/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Assemble DSN (password never echoed)
+        run: |
+          set -euo pipefail
+          DSN="postgres://${PG_USER}:${PG_PASSWORD}@${PG_HOST}:${PG_PORT}/${PG_DB}?sslmode=disable"
+          # 口令来自 secrets；DSN 整体再打一次掩码，防止被后续步骤意外回显。
+          echo "::add-mask::$DSN"
+          echo "PG_DSN=$DSN" >> "$GITHUB_ENV"
+      - name: Multi-instance readiness matrix
+        if: inputs.ops_check == 'multi-instance' || inputs.ops_check == 'both'
+        run: node scripts/multi-instance-check.mjs --dsn "$PG_DSN" --port-a "${{ inputs.port_a }}" --port-b "${{ inputs.port_b }}"
+      - name: SLO guard
+        if: inputs.ops_check == 'slo' || inputs.ops_check == 'both'
+        run: |
+          set -euo pipefail
+          if [ -z "${{ inputs.slo_result }}" ]; then
+            echo "::error::slo 检查需要 slo_result（playertest -json 的结果文件）；见 SOP §2"
+            exit 2
+          fi
+          # 与 scripts/check-slo.mjs 的 argv 契约一致：先 --update 再 --force，
+          # 位置参数最后（脚本用 args[0] === '--update' 判 update）。
+          args=()
+          if [ "${{ inputs.slo_update }}" = "true" ]; then args+=("--update"); fi
+          if [ "${{ inputs.slo_force }}" = "true" ]; then args+=("--force"); fi
+          args+=("${{ inputs.slo_baseline }}" "${{ inputs.slo_result }}")
+          node scripts/check-slo.mjs "${args[@]}"
+
   gate:
     name: warnings gate
-    needs: [changes, cheap-gates, warnings-gate]
+    needs: [changes, cheap-gates, warnings-gate, ops-checks]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -177,7 +288,10 @@ jobs:
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
           ALWAYS_ON_JSON='["changes","cheap-gates"]'
           GATED_JSON='["warnings-gate"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          # dispatch-only job：push/PR 上本来就该 skipped，不算失败（也不许被
+          # 误归进 always_on）。它只在 workflow_dispatch 上运行。
+          OPTIONAL_JSON='["ops-checks"]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
@@ -193,7 +307,8 @@ jobs:
               matched_any = bool(matched_value)
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
-          unknown = set(results) - (always_on | gated)
+          optional = set(json.loads(sys.argv[5]))
+          unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)

@@ -141,6 +141,7 @@
 | 9 | `sfx:check`（miniapp） | 音效生成物逐字节 | 绿 | 无调用点 | **已接线**（laiyipao-ci:318） |
 | 10 | `oa4rust lint` / `format:check` / `test:e2e` | 见 §4 | 未跑 | 有意/缺环境 | **不接线**（理由见 §4） |
 | 11 | `r7-readonly-cross-check --self-test` | 注入 UPDATE 必红 | 绿（0.1s） | CHECKS 只跑裸命令 | **T275 已接线**：CHECKS cmd 前置 `--self-test`（warnings-gate:135 的 step 内自动生效） |
+| 12 | `test_security_baseline_tools.py`（scripts/tests） | SBOM 组件口径、`sbom-diff` 退出码等语义回归 | 绿（6 passed，1.8s） | 没有任何 workflow 或脚本调用它 | **T306 已接线**：warnings-gate 的 `cheap-gates` job 新步骤 `python -m pytest scripts/tests/test_security_baseline_tools.py -q`（并显式 `pip install pytest`）；`ci-workflow-gate.py` 新增孤儿测试断言（scripts/tests 下每个测试必须被 workflow 的 `run:` 调用或登记理由）防止它再变成孤儿 |
 
 ## §8 本轮接线改动与验证
 

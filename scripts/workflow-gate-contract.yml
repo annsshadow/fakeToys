@@ -46,3 +46,6 @@ oa4rust-web.yml:
 warnings-gate.yml:
   always_on: [changes, cheap-gates]
   gated: [warnings-gate]
+  # ops-checks 是 workflow_dispatch 专轨（if: github.event_name == 'workflow_dispatch'）：
+  # push/PR 上必然 skipped，所以不能算 always_on；它也没有 paths 过滤器，不是 gated。
+  optional: [ops-checks]

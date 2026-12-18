@@ -490,6 +490,116 @@ def orphan_self_check() -> list[str]:
     return problems
 
 
+# ──────────── 孤儿测试：scripts/tests 下的测试文件必须有调用点或登记 ────────────
+
+
+TESTS_DIR = ROOT / "scripts" / "tests"
+
+# 已知不接线的测试：必须写明理由（空理由即红）。
+UNWIRED_TESTS: dict[str, str] = {
+    "supplychain-contract.test.mjs": (
+        "guard 部分已被 ci-workflow-gate.py --self-test 全量覆盖；基线自测与 "
+        "supplychain-security.yml 的生产门禁重复；接线还需 .gitleaks-report.json / "
+        "pip-audit-baseline.json 等输入"
+    ),
+}
+
+
+def test_files() -> list[str]:
+    """scripts/tests 下的测试文件（*.test.mjs 与 test_*.py）。"""
+    if not TESTS_DIR.is_dir():
+        return []
+    return sorted(
+        path.name
+        for path in TESTS_DIR.iterdir()
+        if path.is_file()
+        and (
+            path.name.endswith(".test.mjs")
+            or (path.name.startswith("test_") and path.suffix == ".py")
+        )
+    )
+
+
+def workflow_texts() -> list[str]:
+    """全部 workflow 的可执行文本（steps[].run）。
+
+    刻意不取 YAML 原文：注释里提到测试文件名不算接线（否则删掉 run 步骤、
+    只留一句注释也能骗绿）。
+    """
+    texts: list[str] = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        doc = load(path)
+        for job in (doc.get("jobs") or {}).values():
+            if not isinstance(job, dict):
+                continue
+            for step in job.get("steps") or []:
+                if isinstance(step, dict) and step.get("run"):
+                    texts.append(str(step["run"]))
+    return texts
+
+
+def orphan_test_check(
+    names: list[str] | None = None,
+    texts: list[str] | None = None,
+    registry: dict[str, str] | None = None,
+) -> list[str]:
+    """每个测试文件：被某个 workflow 引用，或在登记表里带非空理由；登记表不得有腐尸。"""
+    names = test_files() if names is None else names
+    blob = "\n".join(workflow_texts() if texts is None else texts)
+    registry = UNWIRED_TESTS if registry is None else registry
+    failures: list[str] = []
+    for name in names:
+        if f"scripts/tests/{name}" in blob or name in blob:
+            continue
+        if name not in registry:
+            failures.append(
+                f"测试 `scripts/tests/{name}` 无调用点：不在任何 workflow，也未登记不接线理由"
+            )
+        elif not registry[name].strip():
+            failures.append(f"测试 `scripts/tests/{name}` 的不接线登记理由为空")
+    for name in registry:
+        if name not in names:
+            failures.append(f"不接线登记表里的 `{name}` 已不存在（请删除，防登记表腐烂）")
+    return failures
+
+
+def orphan_test_self_check() -> list[str]:
+    """注入自检：无调用点 / 空理由 / 登记腐尸必须红，已接线不得误报。"""
+    problems: list[str] = []
+
+    def expect_fail(
+        label: str,
+        names: list[str],
+        texts: list[str],
+        registry: dict[str, str],
+        needle: str,
+    ) -> None:
+        fails = orphan_test_check(names, texts, registry)
+        if not any(needle in failure for failure in fails):
+            problems.append(f"注入自检未红/未点名：{label}（实际 {fails}）")
+
+    expect_fail(
+        "未登记的孤儿测试", ["__self_test_orphan__.py"], [], {}, "__self_test_orphan__")
+    expect_fail(
+        "登记但理由为空",
+        ["__self_test_empty__.mjs"],
+        [],
+        {"__self_test_empty__.mjs": "  "},
+        "__self_test_empty__",
+    )
+    expect_fail(
+        "登记表有、测试文件没了",
+        [],
+        [],
+        {"__self_test_stale__.mjs": "过期理由"},
+        "__self_test_stale__",
+    )
+    if orphan_test_check(
+            ["wired.test.mjs"], ["node --test scripts/tests/wired.test.mjs"], {}):
+        problems.append("注入自检误报：已接线的测试被判定为孤儿")
+    return problems
+
+
 def run_injected(code: str, args: list[str]) -> int:
     """Run the workflow's own gate Python body with injected argv values."""
     original = sys.argv
@@ -767,9 +877,22 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     return failures, config
 
 
+# 夹具名册：structural_self_check() 里每个 expect(...) 都必须登记在这里。
+# 名册本身是元覆盖——删掉某个夹具会让「实跑名册」缺一项从而变红，否则
+# 「删掉夹具 5 仍全绿」这类退化无人发现（t309 的 F1）。
+STRUCTURAL_FIXTURES = (
+    "body-drift",
+    "argv-drift",
+    "always-on-bad-if",
+    "optional-drop-if",
+    "always-assert-dropped",
+)
+
+
 def structural_self_check() -> list[str]:
     """注入式自检：分类表漂移与 job if 矛盾必须被抓到（拆掉断言则本步变红）。"""
     failures: list[str] = []
+    executed: set[str] = set()
 
     def fixture(workflow: str, mutate, inject: bool = False) -> list[str]:
         source = ROOT / ".github" / "workflows" / workflow
@@ -783,12 +906,27 @@ def structural_self_check() -> list[str]:
             )
             return audit(path, inject)[0]
 
-    def expect(workflow: str, mutate, needles: list[str], inject: bool = False) -> None:
-        found = fixture(workflow, mutate, inject)
+    def expect(
+        label: str,
+        workflow: str,
+        mutate,
+        needles: list[str],
+        inject: bool = False,
+    ) -> None:
+        # 夹具前提失效（真实 workflow 改写成没有那个子串了）必须是清晰的
+        # ::error:: 失败，而不是未捕获的 traceback（t309 的 F2）。
+        if label in executed:
+            failures.append(f"夹具名 {label!r} 重复登记")
+        executed.add(label)
+        try:
+            found = fixture(workflow, mutate, inject)
+        except AssertionError as exc:
+            failures.append(f"夹具 {label}（{workflow}）前提失效：{exc}")
+            return
         for needle in needles:
             if not any(needle in failure for failure in found):
                 failures.append(
-                    f"注入未被发现：{workflow} 期望 {needle!r}，实得 {found[:3]}")
+                    f"夹具 {label}：注入未被发现（{workflow} 期望 {needle!r}，实得 {found[:3]}）")
 
     def gate_run_step(doc: dict[str, Any]) -> dict[str, Any]:
         return next(
@@ -803,7 +941,7 @@ def structural_self_check() -> list[str]:
         step["run"] = str(step["run"]).replace(
             "always_on = [", 'always_on = ["__self_test_drift__", ', 1)
 
-    expect("oa4rust-ci.yml", body_drift, ["__self_test_drift__", "always_on"])
+    expect("body-drift", "oa4rust-ci.yml", body_drift, ["__self_test_drift__", "always_on"])
 
     # (2) 反向验证：body 从 argv 取分类（warnings-gate），把静态字面量改一个名字。
     def argv_drift(doc: dict[str, Any]) -> None:
@@ -815,19 +953,20 @@ def structural_self_check() -> list[str]:
         values = json.loads(match.group(1)) + ["__self_test_argv_drift__"]
         step["run"] = run[: match.start(1)] + json.dumps(values) + run[match.end(1):]
 
-    expect("warnings-gate.yml", argv_drift, ["__self_test_argv_drift__"])
+    expect("argv-drift", "warnings-gate.yml", argv_drift, ["__self_test_argv_drift__"])
 
     # (3) always_on 成员带非恒真 if。
     def bad_if(doc: dict[str, Any]) -> None:
         doc["jobs"]["changes"]["if"] = "github.event_name == 'push'"
 
-    expect("supplychain-security.yml", bad_if, ["changes", "always_on"])
+    expect("always-on-bad-if", "supplychain-security.yml", bad_if, ["changes", "always_on"])
 
     # (4) optional 成员没有 if。
     def drop_if(doc: dict[str, Any]) -> None:
         doc["jobs"]["floating-rustsec"].pop("if", None)
 
-    expect("oa4rust-supply-chain.yml", drop_if, ["floating-rustsec", "optional"])
+    expect("optional-drop-if", "oa4rust-supply-chain.yml", drop_if,
+           ["floating-rustsec", "optional"])
 
     # (5) gate body 里的 always_on 断言被删掉：整条链（arg_value 的 always 模式 →
     # audit 的 inject("always") → body 的 skipped 判定）任何一环断掉都会让这里变红。
@@ -840,8 +979,23 @@ def structural_self_check() -> list[str]:
                 f"fixture 前提失效：warnings-gate 没有 always_on skipped 断言（{needle}）")
         step["run"] = run.replace(needle, "if False and name in always_on and state == \"skipped\":")
 
-    expect("warnings-gate.yml", drop_always_assert,
+    expect("always-assert-dropped", "warnings-gate.yml", drop_always_assert,
            ["always_on", "被跳过时 gate 仍通过"], inject=True)
+
+    # 元覆盖：名册与实跑必须一一对应。少了（夹具被删）或多了（名册腐尸）都红。
+    missing = set(STRUCTURAL_FIXTURES) - executed
+    extra = executed - set(STRUCTURAL_FIXTURES)
+    if missing:
+        failures.append(
+            f"structural_self_check 少跑了夹具 {sorted(missing)}："
+            "STRUCTURAL_FIXTURES 登记了它们，但没有任何 expect(...) 执行——"
+            "夹具被删掉时 --self-test 会静默变绿"
+        )
+    if extra:
+        failures.append(
+            f"structural_self_check 跑了未登记的夹具 {sorted(extra)}："
+            "请登记进 STRUCTURAL_FIXTURES，否则删掉它不会被发现"
+        )
 
     return failures
 
@@ -906,10 +1060,19 @@ def main(argv: list[str] | None = None) -> int:
             f"orphan gate OK: {total_ids} CHECKS ids "
             f"({covered} 由 --only 覆盖，{registered} 登记为不在 check-warnings 接线)"
         )
+    # 孤儿测试：scripts/tests 下的测试必须被 workflow 调用或登记理由。
+    test_failures = orphan_test_check()
+    failures.extend(test_failures)
+    if not test_failures and not args.stats:
+        print(
+            f"orphan test OK: {len(test_files())} 个测试文件"
+            f"（{len(UNWIRED_TESTS)} 登记为不接线）"
+        )
     if args.self_test:
         failures.extend(injection_self_check())
         failures.extend(registry_self_check())
         failures.extend(orphan_self_check())
+        failures.extend(orphan_test_self_check())
         failures.extend(structural_self_check())
     if failures:
         for failure in failures:
