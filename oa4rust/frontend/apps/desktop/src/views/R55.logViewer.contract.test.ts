@@ -104,7 +104,14 @@ describe('R55 日志审计页双信封解包修复 + jsdom 活断言', () => {
     expect(src(), '端点字面量').toContain("const listEp = '/log/list'")
     expect(API_TS, 'sdk get 返回 ApiResponse').toContain('get<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>>')
     expect(ROUTES_RS, '唯一注册').toContain('.route("/log/list", get(log_list))')
-    expect(CMS_LIB, 'handler').toContain('pub async fn log_list(pool: Extension<Pool>)')
+    // t272（C4 管理面授权）给这个只读端点加了会话 + 管理员门，签名从单行
+    // `log_list(pool: Extension<Pool>)` 变成多行带 session 参数的形态。
+    // 这里断言「行为契约」而不是「签名怎么写」：handler 存在、且确实过了
+    // require_session + u2_require_admin 两道门——否则前端日志页在无权限
+    // 时仍会拿到全量审计日志。
+    expect(CMS_LIB, 'handler').toContain('pub async fn log_list(')
+    expect(CMS_LIB, '会话必填').toContain('require_session(session)?')
+    expect(CMS_LIB, '管理员门').toContain('u2_require_admin(&pool, &session).await?')
     expect(CMS_LIB, '查真表').toContain('list_from_table_filtered_legacy(&pool, "x_cms_log"')
     expect(CMS_LIB, 'SELECT * 全列').toContain('"SELECT * FROM {}{}{}"')
     expect(CMS_LIB, 'row_to_json 全列序列化').toContain('rows.iter().map(row_to_json).collect()')
