@@ -2494,3 +2494,193 @@ mod b58_gate_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod work_action_shim_tests {
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use tower::ServiceExt;
+
+    /// (method, uri)：四个「兼容面动作」端点。
+    const ACTIONS: [(&str, &str); 4] = [
+        (
+            "PUT",
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+        ),
+        (
+            "PUT",
+            "/processplatform/assemble/surface/work/v2/r413-work/rollback",
+        ),
+        (
+            "POST",
+            "/processplatform/assemble/surface/work/v2/r413-work/terminate",
+        ),
+        (
+            "GET",
+            "/processplatform/assemble/surface/work/v2/terminate/manage/r413-work",
+        ),
+    ];
+
+    async fn call(method: Method, uri: &str, person: Option<&str>) -> (StatusCode, String) {
+        let mut app = crate::router(shared::testing::test_pool());
+        if let Some(p) = person {
+            app = app.layer(axum::Extension(shared::testing::test_session(p)));
+        }
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    /// t413：四个 shim 不得在无会话时假成功。
+    ///
+    /// 旧实现只 SELECT PP_C_WORK 就返回 ActionResult::success(IdTimeRow)：
+    /// 匿名得到 200 + 一行数据，看起来像动作成功但什么都没写。
+    #[tokio::test]
+    async fn work_action_shims_reject_anonymous() {
+        for (method, uri) in ACTIONS {
+            let m = Method::from_bytes(method.as_bytes()).unwrap();
+            let (status, body) = call(m, uri, None).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "{method} {uri}: 匿名必须 401（不得假成功），实际 {status} {body}"
+            );
+        }
+    }
+}
+#[cfg(test)]
+mod work_action_shim_db_tests {
+    //! t413 带库反证：归属者得到**真实写入**（不是 success 却无写），非归属者 403，
+    //! terminate/manage 明确 501。无库时跳过。
+
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn call(method: Method, uri: &str, person: Option<&str>) -> (StatusCode, String) {
+        let mut app = crate::router(shared::testing::test_pool());
+        if let Some(p) = person {
+            app = app.layer(axum::Extension(shared::testing::test_session(p)));
+        }
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    #[tokio::test]
+    async fn work_action_shims_owner_writes_stranger_forbidden_manage_501() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        for sql in [
+            "DELETE FROM x_work WHERE id = 'r413-work'",
+            "DELETE FROM x_task WHERE id = 'r413-task'",
+            "DELETE FROM pp_c_work WHERE id = 'r413-manage'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ('r413-work','t413','p','pending','r413-owner')",
+            &[],
+        )
+        .await
+        .expect("seed work");
+        c.execute(
+            "INSERT INTO x_task (id, work, task_status) VALUES ('r413-task','r413-work','active')",
+            &[],
+        )
+        .await
+        .expect("seed task");
+        c.execute(
+            "INSERT INTO pp_c_work (id, xid, \"xcreatorPerson\") VALUES ('r413-manage','r413-manage','r413-owner')",
+            &[],
+        )
+        .await
+        .expect("seed pp_c_work");
+
+        // 非归属者：403（归属门在读库之后生效，不能假成功）。
+        let (status, body) = call(
+            Method::PUT,
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+            Some("r413-stranger"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非归属者必须 403：{body}");
+
+        // 归属者：真实撤回（work 置 retracted，任务置 cancelled）。
+        let (status, body) = call(
+            Method::PUT,
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+            Some("r413-owner"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "归属者应成功：{body}");
+        let work_status: String = c
+            .query_one("SELECT work_status FROM x_work WHERE id = 'r413-work'", &[])
+            .await
+            .expect("read work")
+            .get("work_status");
+        assert_eq!(
+            work_status, "retracted",
+            "撤回必须真的写库，不得只回 success"
+        );
+        let task_status: String = c
+            .query_one("SELECT task_status FROM x_task WHERE id = 'r413-task'", &[])
+            .await
+            .expect("read task")
+            .get("task_status");
+        assert_eq!(task_status, "cancelled", "撤回必须同时取消该 work 的任务");
+
+        // terminate/manage：没有真实对应物 → 501 NotImplemented（不是 success）。
+        let (status, body) = call(
+            Method::GET,
+            "/processplatform/assemble/surface/work/v2/terminate/manage/r413-manage",
+            Some("r413-owner"),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_IMPLEMENTED,
+            "manage 必须明确未实现：{body}"
+        );
+        assert!(
+            body.contains("NotImplemented"),
+            "响应要能认出未实现：{body}"
+        );
+
+        for sql in [
+            "DELETE FROM x_work WHERE id = 'r413-work'",
+            "DELETE FROM x_task WHERE id = 'r413-task'",
+            "DELETE FROM pp_c_work WHERE id = 'r413-manage'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
+    }
+}

@@ -7,6 +7,9 @@ rust-version.workspace = true
 
 [dependencies]
 shared = { path = "../shared" }
+# t413：/work/v2 的 retract/rollback/terminate 兼容面直接委托 processing 的真实实现，
+# 不再只 SELECT 一行就回 success（依赖图无环：processing 不依赖 surface）。
+processplatform_service_processing = { path = "../processplatform_service_processing" }
 axum = { workspace = true, features = ["multipart"] }
 tokio.workspace = true
 deadpool-postgres.workspace = true

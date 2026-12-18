@@ -183,10 +183,8 @@ mod dto_contract_tests {
             "work_v2_workorworkcompleted_workOrWorkCompleted",
             "work_v2_id_add_split",
             "work_v2_id_reroute",
-            "work_v2_id_retract",
-            "work_v2_id_rollback",
-            "work_v2_id_terminate",
-            "work_v2_id_terminate_manage",
+            // t413：work_v2_id_retract/rollback/terminate/terminate_manage 已改为
+            // 委托 processing 的真实实现 / 明确 501，不再投影 IdTimeRow。
             "work_v2_id_trigger_processing",
             "work_v3_retract",
             "work_v3_retract_stage_job_job",
@@ -242,7 +240,7 @@ mod dto_contract_tests {
             (include_str!("../sign.rs"), 7),
             (include_str!("../task.rs"), 46),
             (include_str!("../taskcompleted.rs"), 31),
-            (include_str!("../work.rs"), 57),
+            (include_str!("../work.rs"), 53),
             (include_str!("../workcompleted.rs"), 23),
         ];
         for (src, expected) in files {

@@ -208,7 +208,15 @@ async fn batch_download_enforces_owner_or_admin_gate() {
 /// 且两个 handler 必须接收 session（无会话 401 由 u4_require_session 在 handler 层完成）。
 #[test]
 fn batch_download_handlers_enforce_ownership_gate() {
-    let src = include_str!("../src/lib.rs");
+    // 2026-12-19（t413 顺手修）：`u2_att_batch_zip` 已被此前的重构搬到
+    // u2_support.rs，两个下载 handler 在 attachment.rs；守卫此前只读 lib.rs，
+    // 搬家后一直红（与 t413 无关）。语义不变，只把读取面跟上代码布局。
+    let src = [
+        include_str!("../src/lib.rs"),
+        include_str!("../src/u2_support.rs"),
+        include_str!("../src/attachment.rs"),
+    ]
+    .join("\n");
 
     let start = src
         .find("async fn u2_att_batch_zip(")

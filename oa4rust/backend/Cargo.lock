@@ -4412,6 +4412,7 @@ dependencies = [
  "deadpool-postgres",
  "image 0.25.10",
  "printpdf",
+ "processplatform_service_processing",
  "serde",
  "serde_json",
  "shared",

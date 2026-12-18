@@ -1095,24 +1095,13 @@ pub async fn work_v2_id_reroute_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn work_v2_id_retract(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t413：委托真实实现（会话门 + 归属门 + 事务：work 置 retracted、任务置 cancelled）。
+    // 旧实现只 SELECT 一行就回 success，等于「假成功」。
+    processplatform_service_processing::work_v2_id_retract(pool, session, axum::extract::Path(id))
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
 }
 
 #[allow(non_snake_case)]
@@ -1155,24 +1144,12 @@ pub async fn work_v2_id_retract_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn work_v2_id_rollback(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t413：委托真实实现（归属门 + 事务回滚）。
+    processplatform_service_processing::work_v2_id_rollback(pool, session, axum::extract::Path(id))
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
 }
 
 #[allow(non_snake_case)]
@@ -1215,47 +1192,24 @@ pub async fn work_v2_id_rollback_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn work_v2_id_terminate(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t413：委托真实实现（会话门 + 归属门 + 状态机判据 + 事务终止）。
+    processplatform_service_processing::work_v2_id_terminate(pool, session, axum::extract::Path(id))
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
 }
 
 #[allow(non_snake_case)]
 pub async fn work_v2_id_terminate_manage(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t413：processing 里没有 terminate/manage 的真实对应物（只有 GET terminate）。
+    // 按「宁可明确失败，绝不假成功」：先过归属门，再回 501 NotImplemented。
+    u4_require_work_actor(&pool.0, session, &id).await?;
+    Err(AppError::NotImplemented)
 }
 
 #[allow(non_snake_case)]
