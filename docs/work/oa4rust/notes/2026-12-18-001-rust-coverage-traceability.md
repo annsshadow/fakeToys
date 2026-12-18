@@ -8,9 +8,10 @@
 
 - shared-coverage 现在在 **PR（仅触及 oa4rust/backend 时）、push 到 main/master、workflow_dispatch** 都跑，
   数字发布为 artifact `shared-coverage` 与 job summary；README 只引用它，不再人工转述。
-- **棘轮地板（92.5%）只在 dispatch 判定**：2026-12-18 实测当前值 **91.86%**，已低于地板，
-  挂到 PR/push 会立刻红。地板是 C7 拆分（shared -> shared_db/shared_http/shared_testkit）
-  之前的旧口径，需要 captain 重新钉基线后才能扩到常态。
+- **棘轮口径已从「单 crate」改成「家族四 crate」，地板沿用 92.5%，并已扩到常态**
+  （PR 触及 `oa4rust/backend` 时、push 到 main/master、workflow_dispatch 都判定）。
+  旧口径在 C7 拆分（shared -> shared_db/shared_http/shared_testkit）后只剩 651 行 facade，
+  实测 91.86% 已低于地板——那是口径失效，不是覆盖回退。
 - 没有为了让门禁绿而改地板或改判据。
 
 ## 实测（rust:1.100-bookworm 容器，本机 postgres）
@@ -24,11 +25,15 @@
 - 单 crate 口径现在只覆盖 facade 自己剩下的代码（`mock_client.rs` / `testing.rs` 等 651 行），
   已不代表整个 shared 系统；家族口径（四 crate）才是 93.07%。
 
-## 为什么暂不设 PR 门禁
+## 为什么家族口径可以当常态门禁（captain 决定，2026-12-18）
 
-- 任务要求：门槛设为硬门禁前必须确认实测值有足够余量。当前 91.86% < 92.5%（单 crate），
-  家族口径 93.07% 也只剩 0.57pt 余量，都不足以直接当 PR 硬门禁。
-- 因此 PR 只产出并记录数字，不设门禁；dispatch 保留既有棘轮。
+- 家族口径实测 93.07%，地板 92.5% ⇒ 余量 0.57pt ≈ 60 行。同 commit 上容器与 CI 的
+  工具链插桩差实测约 0.1pt（原 1.98.1 时期双实测 92.02 / 91.93 也印证同量级），
+  0.57pt 足以吸收噪声，又能在真回退（掉 60 行以上）时变红。
+- 关键前提是**口径必须一致**：CI 与容器都跑同一条
+  `cargo llvm-cov -p shared -p shared_http -p shared_db -p shared_testkit --lib`，
+  不再拿单 crate 的 91.86% 与家族地板比。
+- 因此棘轮不再是 dispatch 专属，已挂到 PR/push；数字仍发布为 artifact + job summary。
 
 ## 复跑方式
 
@@ -42,8 +47,11 @@ docker run --rm -v "$PWD:/work" -w /work/oa4rust/backend rust:1.100-bookworm bas
   cargo llvm-cov -p shared --lib --summary-only'
 ```
 
-## 待 captain 决定
+## 决策记录
 
-1. 棘轮口径选哪个：只 facade（91.86%，现状）还是 shared 家族四 crate（93.07%）？
-2. 选后者的话地板怎么重钉（93.07 只剩 0.57pt，建议先看台账约定再定）。
-3. 在此之前 dispatch 的棘轮会一直红，这是已知状态，不是本任务引入的回归。
+1. 棘轮口径选 **shared 家族四 crate**（93.07%）。单 crate 只剩 651 行 facade，
+   91.86% 已不代表 shared 系统。
+2. 地板**不重钉**，沿用 92.5%：它本来就是按容器口径 93.28% 留 0.78pt 定的；
+   换成家族口径后实测 93.07%，余量 0.57pt，仍是同一量级的保护强度，
+   重钉地板只会变成「把地板降到刚好不红」。
+3. 已扩到 PR/push 常态判定（此前 dispatch 一直红，是口径失效而非覆盖回退）。

@@ -586,8 +586,9 @@ jobs:
       - name: L-REST unbounded / parent_key SELECT scan (ratchet against baseline)
         run: python scripts/limit_scan.py
 
-  # shared 行覆盖棘轮（2026-10-29 落地；push(main/master) 与 workflow_dispatch 触发，
-  # PR 不跑，见文件头说明）。数字发布为 artifact `shared-coverage` + job summary。
+  # shared 行覆盖（2026-10-29 落地；PR 触及 backend 时、push(main/master)、workflow_dispatch
+  # 都跑并发布数字；**棘轮地板只在 dispatch 判定**，见下方两步的 if:）。
+  # 数字发布为 artifact `shared-coverage` + job summary。
   # 台账：docs/plans/2026-10-27-comprehensive-test-coverage.md 的 shared 行
   # （2026-10-29 实测 93.28%（容器）/93.1% 上下（本 job，工具链插桩差 ~0.1pt），地板 93/92.5；本地复跑方式：oa4rust-cov 容器内
   # cargo llvm-cov -p shared --lib --summary-only）。
@@ -627,25 +628,25 @@ jobs:
         env:
           DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
           DATABASE_DIALECT: postgres
-      - name: Shared line coverage (cargo llvm-cov -p shared --lib)
+      - name: Shared family line coverage (cargo llvm-cov -p shared + 3 拆分 crate)
         run: |
           set -euo pipefail
+          # C7 拆分后 `-p shared` 只剩 facade（mock_client/testing 等 651 行），
+          # 已不代表 shared 系统；家族四 crate 才是真实口径。
           DATABASE_URL=postgres://oa4rust:password@localhost:5432/oa4rust \
-            cargo llvm-cov -p shared --lib --summary-only | tee /tmp/cov.txt
-      # 棘轮只在 dispatch 手动门禁上判定：2026-12-18 实测 91.86% 已低于地板
-      # 92.5%（C7 拆分后的口径问题，见 docs/work/oa4rust/notes/2026-12-18-001-
-      # rust-coverage-traceability.md），挂到 PR/push 会立刻红。重钉基线后再扩。
-      - name: Shared line coverage ratchet (>= 92.5, 容器口径 93.28)
-        if: github.event_name == 'workflow_dispatch'
+            cargo llvm-cov -p shared -p shared_http -p shared_db -p shared_testkit \
+              --lib --summary-only | tee /tmp/cov.txt
+      # 棘轮：家族口径地板 92.5%。2026-12-18 实测 93.07%（10622 行），余量 0.57pt
+      # ≈60 行；同 commit 的容器/CI 工具链插桩差实测约 0.1pt，故 0.57pt 足够吸收
+      # 噪声又能在真回退时变红。地板沿用原 92.5，只把口径从「单 crate」改成
+      # 「家族四 crate」——旧口径在 C7 拆分后只剩 651 行，91.86% 已无意义。
+      # 台账与实测见 docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md。
+      - name: Shared family line coverage ratchet (>= 92.5)
         run: |
           set -euo pipefail
           LINE_PCT=$(awk '/^TOTAL/ {gsub(/%/,"",$10); print $10}' /tmp/cov.txt)
-          echo "shared 行覆盖：${LINE_PCT}%"
-          # 台账地板 92 以 oa4rust-cov 容器（cargo 1.99.1）实测为准；本 job 用 1.100.1，
-          # 插桩行数有工具链差异（原 1.98.1 时 2026-10-29 双实测：容器 92.02 / 本 job 91.93），
-          # 故 CI 断言留 0.7pt 工具链余量（92.5）——低于它说明覆盖真回退了。
-          # 与台账地板对撞；抬高地板前先看台账的「下一轮」约定（92 → 94 → 上限 95.6）。
-          awk -v pct="${LINE_PCT}" 'BEGIN { if (pct+0 < 92.5) { print "::error::shared 行覆盖 " pct "% 低于地板 92.5%（容器口径 93.28）"; exit 1 } }'
+          echo "shared 家族行覆盖：${LINE_PCT}%"
+          awk -v pct="${LINE_PCT}" 'BEGIN { if (pct+0 < 92.5) { print "::error::shared 家族行覆盖 " pct "% 低于地板 92.5%"; exit 1 } }'
 
       # 数字出处：job summary + artifact，README 只引用它们（不再人工转述）。
       - name: Publish coverage summary
