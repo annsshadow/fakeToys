@@ -138,13 +138,19 @@ def scan_request_structs():
     模块路径是类型从 crate 根可见的路径（如 control::group）。只收 src 下
     非测试文件中的 `pub struct`（测试件不进库目标，re-export 会失败）。
     """
-    for crate_dir in CRATES_DIR.iterdir():
+    # 遍历顺序必须确定：同名 DTO（如 GroupCreateRequest 同时存在于 control 与
+    # organization_core_entity）靠 setdefault 取先到者，而 iterdir()/rglob() 的
+    # 顺序由文件系统决定 —— ext4 与 NTFS 给出不同顺序 ⇒ 生成物随机器漂移，
+    # check_openapi_up_to_date.py 在 CI 上误报「生成物落后于路由源码」。
+    # 按路径排序后先到者固定为字典序最小者（与已提交产物一致）。
+    duplicates = {}
+    for crate_dir in sorted(CRATES_DIR.iterdir()):
         if not crate_dir.is_dir():
             continue
         src_dir = crate_dir / "src"
         if not src_dir.is_dir():
             continue
-        for rs_file in src_dir.rglob("*.rs"):
+        for rs_file in sorted(src_dir.rglob("*.rs")):
             rel_parts = rs_file.relative_to(src_dir).parts
             if "tests" in rel_parts or any("test" in part.lower() for part in rel_parts):
                 continue
@@ -158,7 +164,26 @@ def scan_request_structs():
                     mod_path = ""
                 else:
                     mod_path = "::".join(str(part) for part in rs_file.relative_to(src_dir).with_suffix("").parts)
+                name = match.group(1)
+                origin = (crate_dir.name, mod_path)
+                if name in REQUEST_STRUCTS and REQUEST_STRUCTS[name] != origin:
+                    duplicates.setdefault(name, [REQUEST_STRUCTS[name]]).append(origin)
                 REQUEST_STRUCTS.setdefault(match.group(1), (crate_dir.name, mod_path))
+    # 同名 DTO 只会有第一条进 re-export 模块，其余不可达：点名提示，别让
+    # 「哪个 crate 的请求体类型被 re-export」变成隐式随机结果。
+    for name, origins in sorted(duplicates.items()):
+        kept = REQUEST_STRUCTS[name]
+        dropped = [o for o in origins if o != kept]
+        print(
+            "WARN: 请求体 DTO 重名 %s，re-export 取 %s::%s，忽略 %s"
+            % (
+                name,
+                kept[0],
+                kept[1] or "(crate root)",
+                ", ".join("%s::%s" % (c, m or "(crate root)") for c, m in dropped),
+            ),
+            file=sys.stderr,
+        )
 
 
 def infer_request_body(path: str, method: str) -> str:
@@ -634,7 +659,9 @@ def main():
         if not src_dir.is_dir():
             continue
         crate_name = crate_dir.name
-        for rs_file in src_dir.rglob("*.rs"):
+        # 同样按路径排序：all_routes 的去重按 (crate, path, method) 取先到者，
+        # 遍历顺序不确定会让「哪个 handler 被记录」随文件系统变化。
+        for rs_file in sorted(src_dir.rglob("*.rs")):
             routes, bad = parse_routes_from_file(rs_file)
             for filepath, expr in bad:
                 unresolved.append((filepath, expr))
