@@ -172,20 +172,20 @@ test.describe('live GUI - 表格查询与分页操作', () => {
     await assertNo404OrServerErrors(audit)
   })
 
-  test('通讯录人员分页按钮推进页码', async ({ page }) => {
-    test.skip(true, '现行通讯录视图无分页控件（t11 重写为部门树+名册渐进浏览）')
+  test('通讯录名册渲染分页控件且首页「上一页」禁用', async ({ page }) => {
     const audit = auditApiResponses(page)
     await login(page)
-    await page.goto('/app/directory')
-    // 加载名册后 meta 显示「共 N 人 · 第 X / Y 页」；21 人 / 每页 20 → 2 页。
-    await page.getByTestId('org-person-reload').click()
-    const meta = page.getByTestId('org-person-meta')
-    await expect(meta, '服务端分页信息必须渲染').toBeVisible()
-    await expect(meta).toContainText('第 1 /')
-    await page.getByRole('button', { name: '下一页' }).click()
-    await expect(meta).toContainText('第 2 /')
-    await page.getByRole('button', { name: '上一页' }).click()
-    await expect(meta).toContainText('第 1 /')
+    await page.goto('org/directory')
+    await expect(page.getByRole('heading', { name: '组织通讯录' })).toBeVisible()
+    // 分页控件在名册面板内，仍需先选部门；无部门数据时如实跳过。
+    const dept = page.locator('.dept-link').first()
+    if ((await dept.count()) === 0) test.skip(true, '测试库无部门数据（x_org_unit 为空）：分页控件只在名册面板内渲染')
+    await dept.click()
+    // t321：只保留不依赖 21 条数据的断言（控件存在 + 首页「上一页」禁用）。
+    // 「21 条能翻到第 2 页」由组件测试 T321.orgDirectoryPaging.contract.test.ts 覆盖（本机可跑）。
+    await expect(page.getByTestId('org-person-pager'), '名册必须渲染分页控件').toBeVisible()
+    await expect(page.getByTestId('org-person-prev')).toBeDisabled()
+    await expect(page.getByTestId('org-person-count')).toContainText('第 1 页')
     await assertNo404OrServerErrors(audit)
   })
 })

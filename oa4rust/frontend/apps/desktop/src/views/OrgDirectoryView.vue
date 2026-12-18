@@ -47,7 +47,7 @@
         <section v-if="selectedUnitId" class="o2-card list-panel" data-testid="org-person-list">
           <div class="o2-panel-head">
             <h2>人员名册</h2>
-            <span class="o2-panel-head__meta">{{ people.length }} 人</span>
+            <span class="o2-panel-head__meta" data-testid="org-person-count">第 {{ page }} 页 · 本页 {{ people.length }} 人<template v-if="peopleTotal !== null"> / 共 {{ peopleTotal }} 人</template></span>
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-create-toggle" :aria-expanded="createOpen" @click="createOpen = !createOpen">{{ createOpen ? '收起' : '新增人员' }}</button>
           </div>
           <form class="o2-searchbar" data-testid="org-person-search" @submit.prevent="onSearch">
@@ -92,6 +92,12 @@
               <span class="person-arrow" aria-hidden="true">›</span>
             </li>
           </ul>
+          <!-- t321：后端本来就是分页端点（page/size，count 在信封里），这里把页控件补回来。 -->
+          <div class="org-person-pager" data-testid="org-person-pager">
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-prev" :disabled="!hasPrevPage" @click="prevPage">上一页</button>
+            <span class="org-person-pager__meta">第 {{ page }} 页</span>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-next" :disabled="!hasNextPage" @click="nextPage">下一页</button>
+          </div>
         </section>
 
         <div v-if="selectedPersonId" class="o2-drawer-backdrop" @click="closeDetail"></div>
@@ -222,6 +228,9 @@ const route = useRoute()
 const keyword = ref('')
 const appliedKeyword = ref('')
 const selectedUnitId = ref('')
+/** 名册分页（t321）：后端 person/list/filter/{page}/size/{size} 本就是分页端点。 */
+const PAGE_SIZE = 20
+const page = ref(1)
 const expandedIds = ref<Set<string>>(new Set())
 const selectedPersonId = ref(String(route.params?.id ?? route.query.person ?? ''))
 
@@ -229,19 +238,48 @@ function asRows(value: unknown): Record<string, unknown>[] {
   const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
   return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
 }
+/**
+ * 名册响应 → 行 + 总数。
+ *
+ * 后端 `person_list_filter_paging`（u2_person.rs:992-1002）返回
+ * `{ count, page, size, data }`；`count` 是同一过滤条件下的总数。
+ * 没有 count 时返回 null，调用方只能用「本页满 size」的弱判据（如实标注）。
+ */
+function asPage(value: unknown): { rows: Record<string, unknown>[]; count: number | null } {
+  const payload = (value as any)?.data ?? value
+  const rows = Array.isArray(payload?.data) ? (payload.data as Record<string, unknown>[]) : Array.isArray(payload) ? (payload as Record<string, unknown>[]) : []
+  const count = typeof payload?.count === 'number' ? payload.count : null
+  return { rows, count }
+}
 const treeQuery = useQuery({ queryKey: ['r6', 'org', 'departments'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
 const departments = computed(() => treeQuery.data.value ?? [])
 const peopleQuery = useQuery({
-  queryKey: computed(() => ['r6', 'org', 'people', appliedKeyword.value, selectedUnitId.value]),
+  queryKey: computed(() => ['r6', 'org', 'people', appliedKeyword.value, selectedUnitId.value, page.value]),
   enabled: computed(() => !!selectedUnitId.value || !!appliedKeyword.value),
   queryFn: async () => {
     const body: Record<string, unknown> = {}
     if (selectedUnitId.value) body.unitId = selectedUnitId.value
     if (appliedKeyword.value) body.name = appliedKeyword.value
-    return asRows(await orgPersonService.searchPeople(body))
+    return asPage(await orgPersonService.searchPeople(body, page.value, PAGE_SIZE))
   },
 })
-const people = computed(() => peopleQuery.data.value ?? [])
+const people = computed(() => peopleQuery.data.value?.rows ?? [])
+const peopleTotal = computed(() => peopleQuery.data.value?.count ?? null)
+const hasPrevPage = computed(() => page.value > 1)
+const hasNextPage = computed(() => {
+  const total = peopleTotal.value
+  if (total !== null) return page.value * PAGE_SIZE < total
+  // 服务端没给总数时的弱判据：本页满 size 就认为可能还有下一页。
+  return people.value.length === PAGE_SIZE
+})
+function prevPage(): void { if (hasPrevPage.value) page.value -= 1 }
+function nextPage(): void { if (hasNextPage.value) page.value += 1 }
+// 页码越界（删除人员 / 总数缩水后）时回退到最后一页，不显示空列表。
+watch(peopleQuery.data, (d) => {
+  if (!d || d.rows.length > 0 || page.value <= 1) return
+  const last = d.count !== null ? Math.max(1, Math.ceil(d.count / PAGE_SIZE)) : page.value - 1
+  if (last < page.value) page.value = last
+})
 const detailQuery = useQuery({
   queryKey: computed(() => ['r6', 'org', 'person', selectedPersonId.value]),
   enabled: computed(() => !!selectedPersonId.value),
@@ -253,8 +291,8 @@ const detailQuery = useQuery({
 const personDetail = computed(() => detailQuery.data.value ?? null)
 const loadError = computed(() => { const e = treeQuery.error.value ?? peopleQuery.error.value; return e instanceof Error ? e.message : '' })
 function reload(): void { void treeQuery.refetch(); void peopleQuery.refetch() }
-function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
-function clearFilters(): void { selectedUnitId.value = ''; appliedKeyword.value = ''; keyword.value = '' }
+function onSearch(): void { page.value = 1; appliedKeyword.value = keyword.value.trim() }
+function clearFilters(): void { page.value = 1; selectedUnitId.value = ''; appliedKeyword.value = ''; keyword.value = '' }
 // 头像首字 / 副标题：仅做展示派生，不参与业务判定。
 function initials(row: Record<string, unknown>): string { const name = String(row.name ?? row.userName ?? row.unique ?? '?').trim(); return name ? name.slice(0, 2) : '?' }
 function personMeta(person: Record<string, unknown>): string {
@@ -263,7 +301,8 @@ function personMeta(person: Record<string, unknown>): string {
     .filter((v) => v !== '' && v !== '—')
   return parts.join(' · ')
 }
-function selectDepartment(dept: Record<string, unknown>): void { selectedUnitId.value = String(dept.id ?? dept.name ?? '') }
+// 切部门必须回到第 1 页：否则新部门的第 N 页可能是空的（旧部门的页码被带过来）。
+function selectDepartment(dept: Record<string, unknown>): void { selectedUnitId.value = String(dept.id ?? dept.name ?? ''); page.value = 1 }
 function selectPerson(person: Record<string, unknown>): void { selectedPersonId.value = String(person.id ?? person.unique ?? '') }
 function closeDetail(): void { selectedPersonId.value = '' }
 // 新增人员：单位取当前选中部门，成功后刷新名册与部门树（后端 person_create 为管理员端点）。
@@ -617,6 +656,9 @@ function toggleDept(id: string): void {
 .dept-list, .person-list { list-style: none; padding: 0; margin: 0; }
 .list-panel .o2-panel-head { flex-wrap: wrap; gap: var(--space-2); }
 .list-panel .o2-panel-head__meta { margin-right: auto; }
+/* t321 名册分页控件 */
+.org-person-pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.org-person-pager__meta { color: var(--ink-muted); font-size: var(--font-size-xs); }
 
 /* 部门树由内联渲染组件生成，scoped 选择器命不中它的节点，必须 :deep 穿透 */
 :deep(.dept-row) { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; padding-right: var(--space-2); border-radius: var(--radius-sm); }
