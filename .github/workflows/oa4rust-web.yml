@@ -75,6 +75,13 @@ jobs:
           git diff --exit-code -- frontend/packages/apis/src/api-coverage-generated.test.ts
       - name: Run Vitest tests
         run: pnpm test
+      # 可访问性门禁（2026-12-18）：jsdom 挂载真实页面组件交给 axe-core 扫
+      # wcag2a/wcag2aa，serious/critical 必须为 0。已知违规登记在
+      # tests/a11y/a11y-exemptions.json 并写理由；登记了但不再出现的条目也会红
+      # （腐尸检查）。选 jsdom 而不是 Playwright：e2e 轨要真后端+种子，只跑
+      # dispatch，做不了「每个 PR 都跑」的秒级门禁。
+      - name: Accessibility gate (axe-core, jsdom)
+        run: pnpm test:a11y
       # 覆盖率门禁（2026-12-15）：全局 97/84 棘轮写在 vitest.config.ts；
       # 线下的覆盖率债回收（12 个 *.contract.test.ts）已把实测推回
       # 97.22/87.69，把「新增实现文件但没补用例」的回归变成 CI 红。
