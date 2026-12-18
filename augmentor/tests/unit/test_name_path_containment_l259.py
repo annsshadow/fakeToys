@@ -137,6 +137,9 @@ MEASURED_RESIDUAL_JOINS = {
     "augmentor/cache.py:273": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性",
     "augmentor/validation.py:1053": "权威自己那一行 `root / candidate`（判完才拼）—— **L326 重量**：那一档改成按 **Windows 形状**取 drive（`PureWindowsPath`）⇒ 本行随注释块一起平移 1037 → **1053**（同一句 `root / candidate`，内容一格未动 ⇒ 判据未松，只是落点续钉）",
     "augmentor/visualizer.py:93": "返回的那句拼接：上一行刚刚用权威判过同一个 `output_file`",
+    "augmentor/dataset_card.py:373": "t362 重量：require_split_dir 上一行刚用白名单判过 split_name（无分隔符/非点），拼 output_dir/split_name —— 惰性，判据未松（行号 +1 因 t364 补 DataValidationError import）",
+    "augmentor/versioning.py:258": "t366 重量：内容寻址对象库路径 objects/<digest>.json，digest 是 sha256 十六进制、形状上不含分隔符与 .. —— 惰性",
+    "augmentor/versioning.py:398": "t366 重量：同 -258，取回路径 objects/<data_sha256>.json，摘要形状安全 —— 惰性",
 }
 
 #: 现量（L259）：`ExportFormat` 全部 13 个成员的值——**无一含 `/`、`\\` 或 `..`**。

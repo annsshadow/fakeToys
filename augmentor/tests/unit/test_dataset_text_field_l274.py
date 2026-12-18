@@ -111,7 +111,7 @@ BLIND_ROSTER = {
 }
 
 #: `POST /api/dataset/filter` 不是这一族的端点，而是「本轮一格未动」那一档的锚：`/api/dataset/*`
-#: 上压根没有 `filter` 这一条。A361① 之后 `/` 上的静态兜底改由 `api/main.py:240`（`_NonApiStaticMount`）
+#: 上压根没有 `filter` 这一条。A361① 之后 `/` 上的静态兜底改由 `api/main.py:242`（`_NonApiStaticMount`）
 #: 只接非 API 路径，未知 `/api` 路径一律由路由表回 404——不再随 `web/dist` 是否在场漂移，
 #: 所以这一格可以抄成常数。
 PHANTOM_CODE = "404"

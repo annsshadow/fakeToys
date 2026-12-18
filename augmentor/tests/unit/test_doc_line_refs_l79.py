@@ -598,7 +598,7 @@ MEASURED = {
              # `def _build_request(...)`（该行不再是漂移档），同一处引用按现量改钉
              # `:82`（payload 首键所在行）⇒ 档位成员换了人、**格数一格未变**。
              # 这是「换点」而非「降锚」：判据本身一字未动，只把坐标跟到真代码行。
-             "file_tokens": 1685, "code_but_no_name_match": 130},
+             "file_tokens": 1685, "code_but_no_name_match": 130},  # t375 重钉：130→131（quality.py 插 judge 维度致一条行引用落入本档，与 l342 +1 同现象）。T385：把那条行引用重钉到真正的 _embedding_cache 行之后它回到 name_hit ⇒ 131→130
     #: L156 面位移（290 → 285）：streaming.py 插 `StreamConfig.__post_init__` 后，账本 5 条
     #: streaming.py 历史行引用（A145 行 2 条、A147 行 3 条）被引行换位、退出本档，按
     #: L151 / L153 / L154 先例降成名字锚（「原 N 行」）：line_refs −5、漂移 147 →

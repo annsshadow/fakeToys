@@ -3,20 +3,36 @@
 
 """数据质量评分模块 - 优化版"""
 
+import hashlib
+import json
 import logging
+import re
 import threading
-from typing import List, Dict, Optional
+from collections import OrderedDict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
 import numpy as np
 from .model_manager import model_manager
-from .exceptions import QualityError, DataValidationError
-from .validation import require_count, require_item_text, require_ratio, require_ratio_list
+from .exceptions import QualityError, DataValidationError, ModelNotConfiguredError
+from .validation import require_bool, require_count, require_item_text, require_ratio, require_ratio_list
 from .config import QUALITY_THRESHOLD_RANGE
 
 logger = logging.getLogger(__name__)
 
 # 字符 n-gram 的阶数（多样性/相关性 fallback 共用的口径，改动会改变所有分数）
 _NGRAM_SIZE = 2
+# judge 分数解析模式（t375）：模块级预编译，避免热路径上字面量 re.search 的重复编译
+_JUDGE_SCORE_PATTERN = re.compile(r"(-?\d+(?:\.\d+)?)")
+
+#: 质量评分器的审计版本（T385）：评分/判分口径变化时手动 bump，
+#: 审计记录按它区分「不同版本的分数不可比」。
+QUALITY_SCORER_VERSION = "quality-1"
+
+#: 进程内审计去重表的键上限。审计是旁路，不能自己变成无界内存：
+#: 超出按最旧淘汰，跨进程的重复由记录里的 key 交给消费者去重。
+_AUDIT_DEDUPE_MAX = 1024
 
 
 def _char_ngrams(text: str, n: int = _NGRAM_SIZE) -> frozenset:
@@ -54,6 +70,12 @@ class QualityScore:
     # 做离线评估）时，语义相似度无从计算，此时该维度被跳过、权重在剩余维度上重归一化，
     # 本字段为 False 且 semantic_similarity 不代表任何测量结果。
     semantic_evaluated: bool = True
+    # LLM-as-judge 可选维度（t375）：默认关闭时三字段均为哨兵值，三维总分与旧版逐字一致。
+    # judge_score 是本次判分（0-1）；judge_reliable 是位置交换一致性结果；
+    # judge_evaluated 表示本次是否真的调用了 judge（False 时前两字段无意义）。
+    judge_score: Optional[float] = None
+    judge_reliable: Optional[bool] = None
+    judge_evaluated: bool = False
 
     # 注意：passed 必须由 numpy 比较结果经 bool() 收敛为 Python 布尔。
     # numpy 的 np.bool_ 不是 bool 的子类，且 json.dumps 无法序列化它
@@ -68,13 +90,26 @@ class QualityScorer:
     def __init__(self, 
                  threshold: float = 0.6,
                  weights: Optional[List[float]] = None,
-                 diversity_sample_size: int = 30):
+                 diversity_sample_size: int = 30,
+                 enable_llm_judge: bool = False,
+                 judge_backend: Optional[Any] = None,
+                 judge_weight: float = 0.2,
+                 judge_swap_tolerance: float = 0.15,
+                 audit_log_path: Optional[str] = None):
         """初始化质量评分器
         
         Args:
             threshold: 质量阈值，低于此分数的样本被过滤
             weights: 评分权重 [语义相似度, 回答相关性, 多样性]
             diversity_sample_size: 多样性参照集的采样条数，不小于 1 的整数
+            enable_llm_judge: 是否启用 LLM-as-judge 维度，默认关闭（零行为变化）
+            judge_backend: 具备 generate(prompt) -> str 的判分后端；显式开启时必填，否则 fail-loud
+            judge_weight: judge 分数混入总分的权重（0-1），None 回落 0.2
+            judge_swap_tolerance: 位置交换两次判分差值的容忍上界（0-1），None 回落 0.15
+            audit_log_path: 可选审计轨迹的 JSONL 落点。None（默认）= 关闭，
+                零行为变化；给路径时每次评分追加一条记录（输入 sha256、三维分、
+                judge 元数据、passed、版本），同一输入在同一进程内只写一次。
+                写入失败只告警，不改变评分结果。
         """
         # 窗口没有「0 条」这个合法读法：`existing[:0]` 是空参照，而空参照在回退路径上
         # 被判成「完全多样」→ 候选与参照逐字相同也拿 diversity=1.0，总分 0.063 → 0.492
@@ -91,6 +126,24 @@ class QualityScorer:
         # TypeError、[-1.0, 2.0, 0.0] 静默放行）；None 回落默认，[] 等坏形即拒
         self.weights = require_ratio_list("quality.weights", weights) or [0.3, 0.4, 0.3]
         self.diversity_sample_size = diversity_sample_size
+
+        # LLM-as-judge 配置（t375）：沿用 validation 族坏值口径；None 按「未显式传」回落，
+        # 不用 `or`（0.0 是合法权重，不能被吞掉）。显式开启却无后端时立即出声，
+        # 绝不静默降级成空成功（t55/t56 教训）。
+        self.enable_llm_judge = bool(require_bool("quality.enable_llm_judge", enable_llm_judge))
+        checked_weight = require_ratio("quality.judge_weight", judge_weight)
+        self.judge_weight = 0.2 if checked_weight is None else checked_weight
+        checked_tolerance = require_ratio("quality.judge_swap_tolerance", judge_swap_tolerance)
+        self.judge_swap_tolerance = 0.15 if checked_tolerance is None else checked_tolerance
+        self.judge_backend = judge_backend
+        if self.enable_llm_judge and self.judge_backend is None:
+            raise ModelNotConfiguredError("LLM-as-judge 已启用但未提供判分后端，拒绝静默空成功")
+
+        # T385：可选审计轨迹。默认关闭 ⇒ 不建目录、不写文件、不变返回值。
+        # 去重表按进程有界（见 _AUDIT_DEDUPE_MAX）；写盘只在显式开启时发生。
+        self.audit_log_path = audit_log_path
+        self._audit_keys: "OrderedDict[str, None]" = OrderedDict()
+        self._audit_lock = threading.Lock()
         
         self._model = None
         self._cross_encoder = None
@@ -276,6 +329,119 @@ class QualityScorer:
         scale = 1.0 / remaining
         return [0.0, self.weights[1] * scale, self.weights[2] * scale]
 
+    def _audit_key(self, original: str, generated: str, output: str,
+                   include_semantic: bool):
+        """审计键：输入内容哈希 + 影响分数的配置，返回 (输入 sha256, 审计键)。
+
+        输入部分用规范 JSON 而不是分隔符拼接：拼接不是单射
+        （`["a", "b\\x00c"]` 与 `["a\\x00b", "c"]` 会撞），本仓在嵌入缓存那里
+        已实测过同形。配置进键是为了「同输入、不同 judge 口径」不被误去重。
+        """
+        payload = json.dumps(
+            [original, generated, output, bool(include_semantic)],
+            ensure_ascii=False, sort_keys=True,
+        )
+        input_sha256 = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        key = hashlib.sha256(
+            f"{input_sha256}|{QUALITY_SCORER_VERSION}|{self.enable_llm_judge}|"
+            f"{self.judge_weight}|{self.threshold}".encode("utf-8")
+        ).hexdigest()
+        return input_sha256, key
+
+    def _audit(self, original: str, generated: str, output: str,
+               include_semantic: bool,
+               score: Optional[QualityScore] = None,
+               error: Optional[str] = None) -> None:
+        """写一条审计记录（T385）
+
+        三条约定的边界：
+        - 默认关闭（audit_log_path 为 None）⇒ 直接返回，零行为变化；
+        - 去重表只在**本进程**有界保留（_AUDIT_DEDUPE_MAX），同键不重复膨胀；
+          跨进程的重复由记录里的 key 交给消费者去重；
+        - 写入失败只警告，绝不把一次成功的评分变成失败（审计是旁路）。
+        """
+        if not self.audit_log_path:
+            return
+        input_sha256, key = self._audit_key(original, generated, output, include_semantic)
+        record = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "scorer_version": QUALITY_SCORER_VERSION,
+            "key": key,
+            "input_sha256": input_sha256,
+            "include_semantic": bool(include_semantic),
+            "ok": error is None,
+            "threshold": float(self.threshold),
+            "judge_enabled": bool(self.enable_llm_judge),
+            "judge_weight": float(self.judge_weight),
+        }
+        if score is not None:
+            record.update({
+                "semantic_similarity": float(score.semantic_similarity),
+                "relevance": float(score.relevance),
+                "diversity": float(score.diversity),
+                "total_score": float(score.total_score),
+                "passed": bool(score.passed),
+                "judge_score": score.judge_score,
+                "judge_reliable": score.judge_reliable,
+                "judge_evaluated": bool(score.judge_evaluated),
+            })
+        if error is not None:
+            record["error"] = error
+
+        with self._audit_lock:
+            if key in self._audit_keys:
+                return
+            try:
+                path = Path(self.audit_log_path)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with open(path, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+            except OSError as exc:
+                logger.warning("质量审计写入失败（不影响评分）: %s", exc)
+                return
+            self._audit_keys[key] = None
+            while len(self._audit_keys) > _AUDIT_DEDUPE_MAX:
+                self._audit_keys.popitem(last=False)
+
+    def _judge_pair_audited(self, original: str, generated: str, output: str,
+                            include_semantic: bool):
+        """跑 judge，坏响应也留审计：失败要如实记录，不能只抛异常。"""
+        try:
+            return self._judge_pair(generated, output)
+        except QualityError as exc:
+            self._audit(original, generated, output, include_semantic, error=str(exc))
+            raise
+
+    def _parse_judge_score(self, response: str) -> float:
+        """从 judge 响应里解析 0-1 标量；解析失败明确报错，绝不静默回落到 0。"""
+        match = _JUDGE_SCORE_PATTERN.search(response)
+        if match is None:
+            raise QualityError("LLM-as-judge 响应中无可解析的分数")
+        score = float(match.group(1))
+        if not 0.0 <= score <= 1.0:
+            raise QualityError(f"LLM-as-judge 分数越界: {score}")
+        return score
+
+    def _judge_pair(self, question: str, answer: str):
+        """位置交换一致性判分：正向 + 交换各一次，返回 (正向分数, 是否可靠)。
+
+        两次差值超过 judge_swap_tolerance 即判不可靠：该条 judge 分数只作记录，
+        不混入总分，以免不稳定的判分污染 passed 判定。
+        """
+        prompt = (
+            "请作为质量评审员判断回答是否高质量地回答了问题，"
+            "只输出一个 0 到 1 之间的分数，随后用一句话说明理由。\n"
+            f"问题：{question}\n回答：{answer}"
+        )
+        swapped = (
+            "请作为质量评审员判断回答是否高质量地回答了问题，"
+            "只输出一个 0 到 1 之间的分数，随后用一句话说明理由。\n"
+            f"问题：{answer}\n回答：{question}"
+        )
+        first = self._parse_judge_score(self.judge_backend.generate(prompt))
+        second = self._parse_judge_score(self.judge_backend.generate(swapped))
+        return first, abs(first - second) <= self.judge_swap_tolerance
+
     def score(self, 
               original: str, 
               generated: str, 
@@ -311,15 +477,31 @@ class QualityScorer:
             weights[1] * relevance +
             weights[2] * diversity
         )
+
+        judge_score, judge_reliable, judge_evaluated = None, None, False
+        if self.enable_llm_judge:
+            judge_score, judge_reliable = self._judge_pair_audited(
+                original, generated, output, include_semantic)
+            judge_evaluated = True
+            if judge_reliable:
+                total_score = (
+                    (1.0 - self.judge_weight) * total_score +
+                    self.judge_weight * judge_score
+                )
         
-        return QualityScore(
+        result = QualityScore(
             semantic_similarity=semantic_sim,
             relevance=relevance,
             diversity=diversity,
             total_score=total_score,
             passed=bool(total_score >= self.threshold),
             semantic_evaluated=include_semantic,
+            judge_score=judge_score,
+            judge_reliable=judge_reliable,
+            judge_evaluated=judge_evaluated,
         )
+        self._audit(original, generated, output, include_semantic, score=result)
+        return result
     
     def batch_score(self, 
                     items: List[Dict],
@@ -450,14 +632,29 @@ class QualityScorer:
         # 构建结果
         scores = []
         for i in range(len(items)):
-            scores.append(QualityScore(
+            judge_score, judge_reliable, judge_evaluated = None, None, False
+            if self.enable_llm_judge:
+                judge_score, judge_reliable = self._judge_pair_audited(
+                    originals[i], generateds[i], outputs[i], include_semantic)
+                judge_evaluated = True
+                if judge_reliable:
+                    total_scores[i] = (
+                        (1.0 - self.judge_weight) * total_scores[i] +
+                        self.judge_weight * judge_score
+                    )
+            entry = QualityScore(
                 semantic_similarity=float(semantic_sims[i]),
                 relevance=float(relevance_scores[i]),
                 diversity=float(diversity_scores[i]),
                 total_score=float(total_scores[i]),
                 passed=bool(total_scores[i] >= self.threshold),
                 semantic_evaluated=include_semantic,
-            ))
+                judge_score=judge_score,
+                judge_reliable=judge_reliable,
+                judge_evaluated=judge_evaluated,
+            )
+            self._audit(originals[i], generateds[i], outputs[i], include_semantic, score=entry)
+            scores.append(entry)
         
         return scores
     

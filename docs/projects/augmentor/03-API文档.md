@@ -1,6 +1,6 @@
 # 03 · API 文档
 
-> **现量复核**：依据 `augmentor/api/main.py`（15 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:105-119`）、`augmentor/api/routes/*.py`（80 个 `@router` 装饰器）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:461,462,480`（81 操作 / 77 路径 / 82 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
+> **现量复核**：依据 `augmentor/api/main.py`（15 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:105-119`）、`augmentor/api/routes/*.py`（80 个 `@router` 装饰器）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:461,462,480`（82 操作 / 78 路径 / 82 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
 
 REST API 由 FastAPI 提供，监听地址与静态目录取自配置的 `web` 节（出厂默认回环 `127.0.0.1:8000`，生产地址由部署环境注入）。交互文档在 `/docs`。
 
@@ -35,13 +35,13 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | router 文件 | 15 | `api/routes/` 下 15 个模块；`routes/__init__.py` 只导出 14 个（缺 `language`，由 `main.py:36` 直接导入） |
 | 前端调用形状 | 82 | 同路径不同封装形态，故大于路径数 |
 
-## 端点总览（共 81 个端点，77 个路径）
+## 端点总览（共 82 个端点，77 个路径）
 
-> 现量（共 81 个）：下表逐条列出全部端点。
+> 现量（共 82 个）：下表逐条列出全部端点。
 
-> 共 **81** 个端点，逐个列在下表。字段取值为 JSON 字面量时写作 `null` / `true` / `false`（不是字段名）。
+> 共 **82** 个端点，逐个列在下表。字段取值为 JSON 字面量时写作 `null` / `true` / `false`（不是字段名）。
 
-> 同一路径多方法分别列出（如 `/api/config` 的 GET/POST、`/api/system/dependency/datasets` 的 GET/POST/DELETE），因此操作 81、唯一路径 77。表中竖线已转义。
+> 同一路径多方法分别列出（如 `/api/config` 的 GET/POST、`/api/system/dependency/datasets` 的 GET/POST/DELETE），因此操作 82、唯一路径 78。表中竖线已转义。
 
 | tag | 方法 | 路径 | 摘要 |
 |-----|------|------|------|
@@ -109,6 +109,7 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | audit | POST | `/api/audit` | 数据集就绪审计 |
 | status | GET | `/api/status` | 服务综合状态 |
 | status | GET | `/api/health` | 健康检查（内联，版本与存活） |
+| status | POST | `/api/cache/response/clear` | 清空磁盘响应缓存（需 `verify_api_key`；返回 `cleared` 条数，未启用缓存时 `success=true`/`cleared=0`） |
 | system | GET | `/api/system/dependencies` | 可选依赖诊断（字段：`all_required_present` / `available_count`） |
 | system | POST | `/api/system/validate-config` | 校验配置文件（只读）。**判决只由 `errors` 那一档决定**：`errors` 非空 ⇒ `is_valid: false`，`errors` 为空 ⇒ `is_valid: true`；**`warnings` 与 `info` 两档不参与判决** —— 出厂那份配置实测 `is_valid: true` 却带着 5 条「环境变量未设置: …_API_KEY」的警告（A318 / L234）⇒ `is_valid` 不等于「没有问题清单」。**不传 `path` 时校验服务自己的 `config.yaml`**；显式传 `path` 仍按数据白名单校验（越界 403）。**不挂 `verify_api_key`**：服务端设了 `AUGMENTOR_API_KEY` 时它照样 200（实测，它是 POST 但只读，门禁只看写操作）；`line` 三档实测恒为 `null`，页面不按行号排序。 |
 | system | POST | `/api/system/monitor` | 质量监控快照（字段：`alert_id` / `alert_type`） |
@@ -160,13 +161,13 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | `vector` | dataset | 2 |
 | `version` | version | 8 |
 | 内联 health | status | 1 |
-| **合计** | 13 tag | **81** |
+| **合计** | 13 tag | **82** |
 
 旧补记里 system 运维面与 dataset 数据集工具的计数均为过时值，已按本表的 17 与 14（`dataset_tools`）+ 2（`language`）+ 2（`vector`）纠正；不要再把旧表搬回来。
 
 ### tag 计数分组（共 13 个 OpenAPI tag，按操作数列示）
 
-下表按 OpenAPI tag 汇总操作数；与 `app.openapi()` 的 tag 现量一致，与上面的 router 表按模块拆分口径不同（dataset 由 3 个 router 合计 18，status 含内联 health 共 2）。
+下表按 OpenAPI tag 汇总操作数；与 `app.openapi()` 的 tag 现量一致，与上面的 router 表按模块拆分口径不同（dataset 由 3 个 router 合计 18，status 含内联 health 与清空缓存共 3）。
 
 ### audit（1）
 
@@ -208,7 +209,7 @@ PII 脱敏 / 模式清单。
 
 评分 / 去重 / 报告 / 清洗 / 标注 / 基准 / 离群点 / 画像 / 健康门禁。
 
-### status（2）
+### status（3）
 
 服务状态与内联健康检查。
 
@@ -232,7 +233,7 @@ PII 脱敏 / 模式清单。
 | multimodal | 3 |
 | privacy | 2 |
 | quality | 9 |
-| status | 2 |
+| status | 3 |
 | system | 17 |
 | version | 8 |
 
@@ -246,7 +247,7 @@ PII 脱敏 / 模式清单。
 - **version（8）**：列表 / 创建 / diff / 历史 / 详情 / 分页数据 / 回滚 / 删除。`page_size=0` 表示全量（兼容旧客户端）。
 - **config（3）**：配置读写与模型清单。模型 type 五类：`baidu / openai / ollama / claude / gemini`（`augmentor/config.py:92`）。
 - **system（17）**：依赖诊断、配置校验、监控、自测、迁移、流式处理、依赖注册表（登记 / 列表 / 图 / 注销 / 建边）、备份（列出 / 创建 / 恢复 / 删除 / 校验 / 清理）。**注销数据集与建立依赖边两条必须计入**，旧表遗漏导致只有 79 行。
-- **multimodal（3）/ privacy（2）/ leakage（1）/ audit（1）/ status（2，含 health）**：各自对应多模态处理与格式、PII 脱敏与模式、训练 / 测试泄漏检测、就绪审计、综合状态与内联健康检查。
+- **multimodal（3）/ privacy（2）/ leakage（1）/ audit（1）/ status（3，含 health 与清空响应缓存）**：各自对应多模态处理与格式、PII 脱敏与模式、训练 / 测试泄漏检测、就绪审计、综合状态与内联健康检查及响应缓存清空。
 
 ### 错误语义（三档）
 

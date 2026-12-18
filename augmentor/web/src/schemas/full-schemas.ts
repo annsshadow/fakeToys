@@ -93,7 +93,7 @@ export const backupVerifyResponseSchema = z.object({
   results: z.array(backupVerifyEntryResponseSchema),
 })
 
-/** `api/routes/export.py:33` → BatchExportResponse */
+/** `api/routes/export.py:41` → BatchExportResponse */
 export const batchExportResponseSchema = z.object({
   success: z.boolean(),
   results: z.record(z.string(), z.record(z.string(), z.string())),
@@ -227,7 +227,7 @@ export const exportFormatsResponseSchema = z.object({
   formats: z.array(z.string()),
 })
 
-/** `api/routes/export.py:27` → ExportResponse */
+/** `api/routes/export.py:35` → ExportResponse */
 export const exportResponseSchema = z.object({
   success: z.boolean(),
   files: z.record(z.string(), z.string()),
@@ -397,7 +397,7 @@ export const piiPatternsResponseSchema = z.object({
   extra: z.array(z.string()),
 })
 
-/** `api/routes/export.py:39` → PreviewResponse */
+/** `api/routes/export.py:47` → PreviewResponse */
 export const previewResponseSchema = z.object({
   format: z.string(),
   original_data: z.array(z.record(z.string(), z.unknown())),

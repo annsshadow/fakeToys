@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .atomic_write import atomic_write_json, atomic_write_text
+from .exceptions import DataValidationError
 from .export_enhanced import ExportFormat
 
 #: manifest 结构版本。消费者据此判断能否解析字段；不随数据版本变化。
@@ -368,7 +369,7 @@ def require_split_dir(output_dir: Path, split_name: str) -> Path:
     会 loud-fail，不需要这里再叠一层事实上不可达的检查。
     """
     if not split_name or split_name in (".", "..") or "/" in split_name or "\\" in split_name:
-        raise ValueError("非法的 split 名称: %r" % split_name)
+        raise DataValidationError("非法的 split 名称: %r" % split_name)
     split_dir = output_dir / split_name
     split_dir.mkdir(parents=True, exist_ok=True)
     return split_dir

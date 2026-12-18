@@ -207,8 +207,23 @@ def test_scanned_corpus_scale():
     #   metrics ⇒ `augmentor/api/routes/metrics.py` + `tests/integration/test_api_metrics.py`。
     # 本轮只新增这四个文件、没删旧文件，故产品面 135→137、测试面 494→496。
     # 两支新测试文件都零 parametrize ⇒ l97 / l98 那两把尺子的量面未动）。
-    assert (n_products, n_tests) == (137, 496), \
-        f"语料规模现量 (137, 496)，实得 {(n_products, n_tests)}（t362 数据集卡 + metrics 路由 各 +1）"
+    # **t366 版本内容寻址**：496 → **497**（新增
+    # `tests/unit/test_version_content_addressing_t366.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮改的是 augmentor/versioning.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t375 LLM-as-judge**：497 → **498**（新增
+    # `tests/unit/test_llm_judge.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/quality.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t385 质量审计轨迹**：498 → **499**（新增
+    # `tests/unit/test_quality_audit_t385.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/quality.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t393 批量导出上限**：499 → **500**（新增
+    # `tests/unit/test_batch_export_dataset_cap_t393.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/api/routes/export.py 的**内容**，没新增产品文件）。
+    assert (n_products, n_tests) == (137, 500), \
+        f"语料规模现量 (137, 500)，实得 {(n_products, n_tests)}（t393 批量导出上限 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
