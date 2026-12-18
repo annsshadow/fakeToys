@@ -365,7 +365,7 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P1-5 e2e-live 实跑验证与种子补齐 | 已落地（首次全绿） | 前置 `14578cfd4`、`fd83c8d18`；`24d874c80`（t347 定案 403=CSRF Origin 不匹配，`APP_PUBLIC_ORIGIN`；t348 待办/待审文档幂等种子）；`e94644797`（修 postgres 镜像 digest 拼写 f1f3→f1c3）。首跑 50258064958 = 44 passed / 2 failed / 17 skipped → 修两处过时断言：`250d09984`（t354 app-coverage：`NConfigProvider` 已在 283bc16d4 有意移除，改断言设计系统挂载）、`6d3c6cb80`（t355 密码不一致用例改 `#newPwd`/`#confirmPwd`）。**复跑 run 50260983637（head 250d09984）= 46 passed / 17 skipped / 0 failed，gate success** |
 | P1-6 OpenAPI operation 级 conformance | 已落地 | `5c5643f66`；`docs/work/oa4rust/audits/2026-12-18-001-openapi-operation-conformance.md` |
 | P2-1 OpenSSF Scorecard 定时轨 | 已落地 | `3cf8c7d96`（t315：`.github/workflows/scorecard.yml`，weekly + dispatch，无 PR 触发） |
-| P2-2 SLSA provenance（镜像/发布物） | 未开始 | — |
+| P2-2 SLSA provenance（镜像/发布物） | 已落地（最小一步，L2 量级） | `2772288c8`（t359：`ai-platform-cd.yml` tag 轨为镜像 digest 出 GitHub 原生 build provenance；非 L3）；note `2026-12-19-009-slsa-provenance.md` |
 | P2-3 嵌套泛型内层类型 | 已落地 | `2e8aa95e9` |
 | P2-4 指标基数门禁 | 已落地 | `06d3140cd`（roadmap 标注 ✅） |
 | P2-5 迁移逃生通道判据 + lock_timeout | 已落地 | `55bc38bad`（roadmap 标注 ✅） |
