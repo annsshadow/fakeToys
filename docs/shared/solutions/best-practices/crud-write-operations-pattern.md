@@ -2,7 +2,7 @@
 title: "CRUD Write Operations Pattern for core_entity Crates"
 date: 2026-08-10
 category: best-practices
-module: oa4rust/crates/*_core_entity
+module: oa4rust/backend/crates/*_core_entity
 problem_type: best_practice
 component: database
 severity: medium
@@ -14,9 +14,9 @@ root_cause: incomplete_setup
 resolution_type: code_fix
 tags: [crud, write-operations, soft-delete, core-entity, program-center]
 related_components:
-  - oa4rust/crates/program_center_core_entity
-  - oa4rust/crates/organization_core_entity
-  - oa4rust/crates/file_core_entity
+  - oa4rust/backend/crates/program_center_core_entity
+  - oa4rust/backend/crates/organization_core_entity
+  - oa4rust/backend/crates/file_core_entity
 applies_when:
   - "Implementing write operations for a new core_entity crate"
   - "Adding CRUD endpoints to an existing read-only core_entity crate"
@@ -160,6 +160,6 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
 - [IDOR Vulnerability in Write Handlers](../security-issues/idor-vulnerability-write-handlers.md)
 - [Input Validation Pattern](input-validation-pattern.md)
 - [Nested Tokio Runtime Panic](../integration-issues/nested-tokio-runtime-panic.md)
-- **Impl:** `oa4rust/crates/program_center_core_entity/src/lib.rs`
+- **Impl:** `oa4rust/backend/crates/program_center_core_entity/src/lib.rs`
 - **Migration:** `oa4rust/migrations/012_add_creator_person.sql`
 - **Plan:** `docs/work/cross/archive/2026-11-08-012-prod-readiness-plan.md` (U2, U3)

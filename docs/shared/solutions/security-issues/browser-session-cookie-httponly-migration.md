@@ -21,9 +21,9 @@ applies_when:
   - "设计登录/刷新/登出的会话生命周期"
 related_components:
   - oa4rust/backend/crates/auth/src/lib.rs
-  - oa4rust/backend/crates/shared/src/middleware/token.rs
-  - oa4rust/backend/crates/shared/src/middleware/csrf.rs
-  - oa4rust/backend/crates/shared/src/middleware/security.rs
+  - oa4rust/backend/crates/shared_http/src/middleware/token.rs
+  - oa4rust/backend/crates/shared_http/src/middleware/security.rs（CSRF 逻辑在此，无独立 csrf.rs）
+  - oa4rust/backend/crates/shared_http/src/middleware/security.rs
   - oa4rust/frontend/packages/sdk/src/session.ts
   - oa4rust/frontend/packages/sdk/src/api.ts
 ---

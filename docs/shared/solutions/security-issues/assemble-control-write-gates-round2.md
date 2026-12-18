@@ -3,7 +3,7 @@ title: "assemble/control 管理写族 handler 内门禁模式（越权收口）"
 date: 2026-10-13
 last_refreshed: 2026-10-13
 category: security-issues
-module: oa4rust/crates/*_assemble_control
+module: oa4rust/backend/crates/*_assemble_control
 problem_type: security_issue
 component: authorization
 severity: high
@@ -15,7 +15,7 @@ root_cause: missing_permission
 resolution_type: code_fix
 tags: [authorization, admin-gate, require-owner, assemble-control, oa4rust, round2]
 related_components:
-  - oa4rust/backend/crates/shared/src/middleware/rbac.rs
+  - oa4rust/backend/crates/shared_http/src/middleware/rbac.rs
   - oa4rust/backend/docs/audits/2026-10-13-security-audit-round2.md
   - docs/shared/solutions/security-issues/idor-vulnerability-write-handlers.md
 ---

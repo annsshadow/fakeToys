@@ -26,6 +26,8 @@ applies_when:
 
 # OA Component Card Generation from Source Metadata
 
+> **状态：superseded（2026-12-19）** — 该工具服务的 `docs/oa4rust/` 文档目录已整体移除，工具本身不再存在于主树；本文仅作历史设计与方法记录。
+
 ## Context
 
 The `docs/oa4rust/` documentation project（已移除）needed 55 module cards and 86 component cards, each with a `Responsibility` field describing what the module/component does. Manually writing these would take days. The solution was a code-driven generation pipeline: extract metadata from source code, generate card skeletons, then fill Responsibility fields programmatically based on component name and API dependencies.

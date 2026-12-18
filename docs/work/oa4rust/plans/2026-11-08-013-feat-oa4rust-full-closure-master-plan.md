@@ -16,7 +16,7 @@ superseded_by:
 > | R9 FAIL 806 → ≤400 | ✅ 超额达成（136 FAIL / 1877 PASS，2026-09-14 干净双栈复验） | `oa4rust/backend/tests/behavior_comparison/fail_baseline`=170 固化门禁（165 过/175 拦实测）；收敛轨迹 193→158→153→136 见 09-11 计划 rev9-rev13 |
 > | R1 生产影子流量切流 | ⛔ 按 09-11 计划 rev15 正式移除（现场无旧系统，无影子/切流前提） | `oa4rust/backend/deploy/` 下 shadow-traffic.sh / rollback-playbook.md 已删；pilot_gate.py 降级为可选离线观测工具 |
 > | R2 「可替代」判定声明 | ✅ 迭代至 2026-09-01 版在档 | `docs/audits/2026-11-08-018-replaceable-oa4rust.md` |
-> | R-test-coverage 15% → ≥95% | ❌ **未达成** | 前端总体 42.97%（`docs/solutions/testing/final-achieve-95-coverage-report.md` 2026-09-18 明确「未达成」）；Rust crate 覆盖率无 95% 证据（三端计划 rev15 记 cargo test 7436 ok，但非覆盖率口径）。**该目标当前无活跃承接计划，如需继续须另立计划** |
+> | R-test-coverage 15% → ≥95% | ❌ **未达成** | 前端总体 42.97%（`docs/shared/solutions/testing/coverage-reports-history-to-current.md` 2026-09-18 明确「未达成」）；Rust crate 覆盖率无 95% 证据（三端计划 rev15 记 cargo test 7436 ok，但非覆盖率口径）。**该目标当前无活跃承接计划，如需继续须另立计划** |
 > | R-bam BAM 深度对齐 | ✅ P0 闭合、差异清单在档 | `docs/audits/2026-11-08-001-bam-alignment-gap.md`；BamApp.vue 持续消费 BAM 路由（三端计划 rev113-115） |
 > | R-attachment 4 端点 | ✅ 已验收 | 09-11 计划 rev8：091 迁移真实 activities/form 种子 + 双侧实跑纳入门禁 |
 > | R-infrastructure 生成器/CI/聚类工具 | ✅ 全部落地 | 根 `.github/workflows/`（oa4rust-ci / oa4rust-supply-chain / oa4rust-web / three-ends-contract）；fail_baseline 门禁；聚类产物入 CI |
