@@ -2966,6 +2966,58 @@ mod security_gate_tests {
         }
     }
 
+    /// t431：撤回必须拒绝终态 work。
+    ///
+    /// 旧实现只校会话 + `u4_require_actor(creator)`，对已完成的 work 也会把
+    /// `work_status` 改回 `retracted` 并把全部 task 置 `cancelled`，直接破坏已办记录。
+    /// 本用例先复现（RED：返回 Ok 且状态被改），修复后必须 403 且零写入。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r7_retract_rejects_terminal_work() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().to_string();
+        let work_id = format!("r431-work-{tag}");
+        let task_id = format!("r431-task-{tag}");
+        let creator = format!("u-r431-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        seed_task(&pool, &task_id, &work_id, &creator, "active").await;
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+                &[&work_id],
+            )
+            .await
+            .unwrap();
+
+        let result = crate::work_v2_id_retract(
+            Extension(pool.clone()),
+            Some(Extension(sess(&creator))),
+            axum::extract::Path(work_id.clone()),
+        )
+        .await
+        .map(|_| ());
+
+        assert!(
+            matches!(result, Err(AppError::Forbidden)),
+            "已完成的 work 必须拒绝撤回（403），实际 {result:?}"
+        );
+        let work_status: String = client
+            .query_one("SELECT work_status FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap()
+            .get("work_status");
+        assert_eq!(work_status, "completed", "拒绝后 work 状态不得被改");
+        let task_status: String = client
+            .query_one("SELECT task_status FROM x_task WHERE id = $1", &[&task_id])
+            .await
+            .unwrap()
+            .get("task_status");
+        assert_eq!(task_status, "active", "拒绝后任务不得被取消");
+    }
     /// DB 臂（workcompleted / snap 键）：完成项与快照行自身没有可用属主，
     /// 必须 hop 到 x_work.creator；放行侧要能看见物理删与状态写真的落库。
     #[tokio::test]

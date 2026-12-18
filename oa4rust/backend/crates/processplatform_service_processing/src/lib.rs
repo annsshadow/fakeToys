@@ -953,15 +953,26 @@ pub async fn work_v2_id_retract(
     // 中途失败会留「流程已撤销但任务仍 active 可继续审批」的矛盾态。
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // t431：终态守卫。此前只校会话+归属，对已完成的 work 也会把状态改回 retracted
+    // 并把全部 task 置 cancelled，直接破坏已办记录。与 terminate 同一判据来源。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Retract,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"retracted", &id],
@@ -4428,7 +4439,7 @@ pub async fn task_transfer(
     let content = format!("transferred from {} to {}", old_person, new_person);
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
-            &[&id2, &work_id, &id, &"transfer", &content, &"system"],
+            &[&id2, &work_id, &id, &"transfer", &content, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
