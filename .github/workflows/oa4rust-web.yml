@@ -167,6 +167,27 @@ jobs:
               ON CONFLICT (id) DO NOTHING;
               INSERT INTO auth_person_role (person_id, role_id, unit_id)
               VALUES ('e2e-person', 'e2e-role', '') ON CONFLICT DO NOTHING;"
+      - name: Seed E2E organization data（幂等；部门 + 名册）
+        # live-gui-expanded 的通讯录用例要先有部门、再有名册（视图是渐进浏览）。
+        # 只写 x_org_unit / x_org_person 两张表的最小行；id 带 e2e- 前缀，
+        # ON CONFLICT DO NOTHING 保证重跑幂等。
+        #
+        # ⚠️ 已知未闭合：这只能解除「无部门 / 无名册」两条 skip。选中部门后
+        # 人员列表接口还会被写方法中间件拦（实测 403「没有权限执行该操作」），
+        # 拒绝层尚未定案（RBAC 的 is_admin 只认 auth_role.name='admin'，
+        # 而上面播种的 e2e-role 正是 admin；剩下最可能是 Origin/CSRF 门）。
+        # 详见 docs/work/oa4rust/notes/2026-12-19-003-e2e-live-business-seed.md。
+        run: |
+          set -euo pipefail
+          docker exec "ci-postgres-${GITHUB_RUN_ID}-${GITHUB_JOB}" \
+            psql -U oa4rust -d oa4rust -v ON_ERROR_STOP=1 -c "
+              INSERT INTO x_org_unit (id, name, parent_id, level, sort, creator)
+              VALUES ('e2e-unit', 'E2E 测试部门', NULL, 0, 0, 'e2e-admin')
+              ON CONFLICT (id) DO NOTHING;
+              INSERT INTO x_org_person (id, name, unit_id, creator, person)
+              SELECT 'e2e-person-' || g, 'E2E 测试成员 ' || g, 'e2e-unit', 'e2e-admin', 'e2e-person'
+                FROM generate_series(1, 3) g
+              ON CONFLICT (id) DO NOTHING;"
       - name: Start backend
         working-directory: oa4rust/backend
         env:
