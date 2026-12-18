@@ -14,6 +14,7 @@ use crate::dto::category_info_row::CategoryInfoRow;
 use crate::dto::commend_row::CommendRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
+use crate::dto::queryview_search_row::QueryviewSearchRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -8034,23 +8035,14 @@ pub async fn queryview_search(
     let design_list: Vec<Value> = design_rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                (
-                    "category".to_string(),
-                    Value::String(row.get::<_, Option<String>>("category").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(QueryviewSearchRow::from_row(row))
+                .expect("QueryviewSearchRow 必须可序列化")
         })
         .collect();
 
     let view_rows = client
         .query(
-            "SELECT id, name, query_type FROM x_query_view \
+            "SELECT id, name, query_type AS category FROM x_query_view \
              WHERE deleted_at IS NULL AND name ILIKE $1 \
              ORDER BY create_time DESC LIMIT $2::bigint",
             &[&pattern, &limit],
@@ -8060,21 +8052,8 @@ pub async fn queryview_search(
     let view_list: Vec<Value> = view_rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                ),
-                // x_query_view 无 category 列；query_type 是真实列，映射到前端期望的 desc 键，不造假。
-                (
-                    "category".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("query_type")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]))
+            serde_json::to_value(QueryviewSearchRow::from_row(row))
+                .expect("QueryviewSearchRow 必须可序列化")
         })
         .collect();
 
@@ -8176,19 +8155,8 @@ pub async fn queryview_search(
             process_list = process_rows
                 .iter()
                 .map(|row| {
-                    Value::Object(serde_json::Map::from_iter([
-                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                        (
-                            "name".to_string(),
-                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                        ),
-                        (
-                            "category".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("category").unwrap_or_default(),
-                            ),
-                        ),
-                    ]))
+                    serde_json::to_value(QueryviewSearchRow::from_row(row))
+                        .expect("QueryviewSearchRow 必须可序列化")
                 })
                 .collect();
 
@@ -8231,20 +8199,12 @@ pub async fn queryview_search(
             person_list = person_rows
                 .iter()
                 .map(|row| {
-                    Value::Object(serde_json::Map::from_iter([
-                        ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                        (
-                            "name".to_string(),
-                            Value::String(row.get::<_, Option<String>>("name").unwrap_or_default()),
-                        ),
-                        (
-                            "category".to_string(),
-                            Value::String(
-                                row.get::<_, Option<String>>("category").unwrap_or_default(),
-                            ),
-                        ),
-                        // unitName：unit_id 批量解析 x_org_unit.name（软删/空 → 空串，t188）。
-                        (
+                    // 基础三键走 DTO（与设计/视图/流程同形），unitName 是计算字段，
+                    // 仍在此处解析后追加（键顺序保持 id/name/category/unitName）。
+                    let mut v = serde_json::to_value(QueryviewSearchRow::from_row(row))
+                        .expect("QueryviewSearchRow 必须可序列化");
+                    if let Value::Object(ref mut m) = v {
+                        m.insert(
                             "unitName".to_string(),
                             Value::String(
                                 unit_names
@@ -8255,8 +8215,9 @@ pub async fn queryview_search(
                                     .cloned()
                                     .unwrap_or_default(),
                             ),
-                        ),
-                    ]))
+                        );
+                    }
+                    v
                 })
                 .collect();
         }

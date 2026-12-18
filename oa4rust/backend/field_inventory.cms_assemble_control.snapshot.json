@@ -25,6 +25,7 @@
     "dto/file_info_basic_row.rs",
     "dto/file_info_row.rs",
     "dto/mod.rs",
+    "dto/queryview_search_row.rs",
     "lib.rs",
     "queryview_u4.rs",
     "routes.rs"
@@ -4719,7 +4720,6 @@
         "category_id",
         "id",
         "name",
-        "query_type",
         "status",
         "title"
       ],
@@ -4728,7 +4728,6 @@
         "category_id",
         "id",
         "name",
-        "query_type",
         "status",
         "title"
       ],

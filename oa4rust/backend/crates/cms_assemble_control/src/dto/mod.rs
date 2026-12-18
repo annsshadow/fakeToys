@@ -9,3 +9,4 @@ pub mod commend_row;
 pub mod contract;
 pub mod file_info_basic_row;
 pub mod file_info_row;
+pub mod queryview_search_row;
