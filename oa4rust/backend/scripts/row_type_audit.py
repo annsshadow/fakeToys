@@ -312,6 +312,63 @@ def families_mismatch(ddl_fam: str, rust_fam: str) -> bool:
     return True
 
 
+# ─────────────────── 嵌套泛型：剥到最内层元素类型 ───────────────────
+
+# 只剥「透明容器」：Option / Vec 的 FromSql 语义就是透传内层元素类型，
+# 所以真正参与解码的是最内层。HashMap<K,V> / Result<T,E> / 元组 / 自定义 DTO
+# 无法确定该看哪个参数，一律返回 None（保守：宁可不报，也不臆断）。
+TRANSPARENT_WRAPPERS = ("option", "vec")
+
+
+def _split_top_level(s: str, sep: str = ",") -> list[str]:
+    """按顶层分隔符切分（忽略 <> () [] 内的分隔符）。"""
+    parts: list[str] = []
+    depth = 0
+    cur: list[str] = []
+    for ch in s:
+        if ch in "<([":
+            depth += 1
+        elif ch in ">)]":
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    parts.append("".join(cur))
+    return parts
+
+
+def _split_outer_option(ty: str) -> tuple[bool, str]:
+    """`Option<T>` → (True, T)；其它 → (False, ty)。只看最外层。"""
+    m = re.fullmatch(r"\s*Option\s*<\s*(.*?)\s*>\s*", ty, re.S)
+    if m:
+        return True, m.group(1).strip()
+    return False, ty.strip()
+
+
+def innermost_element_type(ty: str) -> str | None:
+    """把 Option<T> / Vec<T> / Vec<Option<T>> 逐层剥到最内层元素类型。
+
+    返回 None 表示「形态复杂、不知道」：多参数泛型、非透明容器或超过深度上限。
+    非泛型类型返回去掉路径前缀的最后一段（chrono::NaiveDateTime → NaiveDateTime），
+    与 RUST_FAMILY 的键口径一致。
+    """
+    s = ty.strip()
+    for _ in range(8):  # 病态深度保护
+        m = re.fullmatch(r"(?:[A-Za-z0-9_]+::)*([A-Za-z0-9_]+)\s*<\s*(.*?)\s*>", s, re.S)
+        if not m:
+            return s.split("::")[-1].strip() or None
+        name, args = m.group(1).lower(), m.group(2)
+        if name not in TRANSPARENT_WRAPPERS:
+            return None
+        parts = _split_top_level(args)
+        if len(parts) != 1:
+            return None
+        s = parts[0].strip()
+    return None
+
+
 # ─────────────────────────── Rust 词法 ───────────────────────────
 
 # re.S：Rust 字符串可用 `\` + 换行续行，`.` 必须跨行才算转义对，
@@ -441,6 +498,74 @@ GET_TURBO_RE = re.compile(
 GET_LET_RE = re.compile(
     r'let\s+[A-Za-z0-9_]+\s*:\s*(Option\s*<)?\s*' + TYPE_PATH + r'\s*>?\s*=\s*[^;]{0,160}?\.get\s*\(\s*"([A-Za-z0-9_]+)"\s*\)'
 )
+
+# 简单类型与 Option<简单类型> 已由上面两条正则覆盖；嵌套解析只收其余形态，
+# 避免同一读取被算两次。
+_SIMPLE_TYPE = r"(?:[A-Za-z0-9_]+::)*[A-Za-z0-9_]+"
+_ALREADY_HANDLED = re.compile(
+    r"^(?:" + _SIMPLE_TYPE + r"|Option\s*<\s*" + _SIMPLE_TYPE + r"\s*>)$"
+)
+
+
+def _angle_body(txt: str, start: int) -> tuple[str, int] | None:
+    """start 指向 '<' 之后；返回 (尖括号内原文, 配对 '>' 之后的下标)。"""
+    depth = 1
+    i = start
+    while i < len(txt) and depth:
+        if txt[i] == "<":
+            depth += 1
+        elif txt[i] == ">":
+            depth -= 1
+        i += 1
+    if depth:
+        return None
+    return txt[start : i - 1], i
+
+
+def nested_generic_reads(txt: str) -> list[tuple[int, str, str, str]]:
+    """两条类型正则匹配不到的嵌套泛型读 → [(pos, 完整类型, 列名, 接收者)]。
+
+    `GET_TURBO_RE` 的 TYPE_PATH 只认裸类型名，遇到 `Option<Vec<String>>` 这种
+    带 `<...>` 的参数整体匹配失败（实测 None）—— 生产 6 处 `Option<Vec<String>>`
+    读因此完全不可见。这里按尖括号配对取出**完整类型文本**，再交给
+    `_split_outer_option` / `innermost_element_type` 分层解析。
+    """
+    out: list[tuple[int, str, str, str]] = []
+    for m in re.finditer(r"\.get\s*::<\s*", txt):
+        got = _angle_body(txt, m.end())
+        if not got:
+            continue
+        inner, end = got
+        tm = re.match(r"\s*_\s*,\s*(.*)$", inner, re.S)
+        if not tm:
+            continue
+        full = tm.group(1).strip()
+        if _ALREADY_HANDLED.match(full):
+            continue
+        cm = re.match(r'\s*\(\s*"([A-Za-z0-9_]+)"', txt[end:])
+        # m.start() 就指向 '.'，所以接收者在前缀末尾（不含点）。
+        rm = re.search(r"([A-Za-z_][A-Za-z0-9_]*)\s*$", txt[: m.start()])
+        if not cm or not rm:
+            continue
+        out.append((m.start(), full, cm.group(1), rm.group(1)))
+    for m in re.finditer(r"let\s+[A-Za-z0-9_]+\s*:\s*", txt):
+        eq = txt.find("=", m.end())
+        if eq < 0:
+            continue
+        full = txt[m.end() : eq].strip()
+        if not full or _ALREADY_HANDLED.match(full):
+            continue
+        # 保守：只认 RHS 直接就是 `<接收者>.get("col")` 的形态。
+        # 若放宽成「200 字内出现 .get」，集合类型的注解会被错误归因
+        # （实测：`let events: Vec<CalendarEvent> = rows.iter().map(|r| r.get("calendar_id"))`
+        # 会把整个 Vec 当成 calendar_id 的读取类型，凭空造出 [A] 假阳性）。
+        rm = re.match(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*get\s*\(\s*"([A-Za-z0-9_]+)"', txt[eq + 1 :])
+        if not rm:
+            continue
+        out.append((m.start(), full, rm.group(2), rm.group(1)))
+    return out
+
+
 AGG_RE = re.compile(r'\b(COUNT|SUM|MAX|MIN|AVG|COALESCE|NOW|CURRENT_)\s*\(', re.I)
 # 投影对源列做了任意显式 `::type` / CAST(... AS ...) / to_char 转换，即视为
 # 已转换，跳过 DDL 类型族比对（如 `maintenance_mode::bool` 读 Option<bool>）。
@@ -555,6 +680,11 @@ def _body_reads(body: str, param: str) -> list[tuple[str, str, bool]]:
     for m in GET_LET_RE.finditer(body):
         if getter.search(m.group(0)):
             out.append((m.group(2), m.group(3), m.group(1) is not None))
+    for _pos, full, col, recv in nested_generic_reads(body):
+        if recv != param:
+            continue
+        is_opt, ty = _split_outer_option(full)
+        out.append((ty, col, is_opt))
     for pos, ty, col, is_opt in inferred_reads(body):
         rm = re.match(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*get', body[pos:])
         if rm and rm.group(1) == param:
@@ -688,7 +818,10 @@ def _classify(
         return None
     ddl_ty, not_null, _has_default = ci
     df = ddl_family(ddl_ty)
-    rf = RUST_FAMILY.get(ty.lower())
+    # 嵌套泛型剥到最内层再比类型族（Option<Vec<String>> → String）；
+    # 外层 Option 的 panic 判定仍只看 is_opt，不受这里影响。
+    inner = innermost_element_type(ty)
+    rf = RUST_FAMILY.get(inner.lower()) if inner else None
     # DEFAULT 不再豁免：它只覆盖「INSERT 省略该列」，显式 NULL 仍可写入。
     if not is_opt and not not_null:
         return "A", ddl_ty
@@ -742,6 +875,10 @@ def scan_source(source: Path, tables: dict) -> list[dict]:
             reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
         for m in GET_LET_RE.finditer(txt):
             reads.append((m.start(), m.group(2), m.group(3), m.group(1) is not None))
+        # 盲区②：带嵌套泛型的 turbofish / let 标注（上两条正则整体匹配不到）。
+        for pos, full, col, _recv in nested_generic_reads(txt):
+            is_opt, ty = _split_outer_option(full)
+            reads.append((pos, ty, col, is_opt))
         # 盲区①：无 turbofish、无标注的 get，类型由上下文推断。
         reads.extend(inferred_reads(txt))
         for pos, ty, col, is_opt in reads:
@@ -1079,6 +1216,16 @@ pub async fn dto_from_row_call() {
         &[]).await?;
     let _ = DtoProbe::from_row(&row);
 }
+// 嵌套泛型内层类型：外层 Option 安全（不得判 [A]），
+// 但内层 String 读 INTEGER 列必须命中 [T] —— 只看外层 Vec 时完全不可见。
+pub async fn nested_generic_inner_type() {
+    let rows = client.query(
+        "SELECT id, level FROM x_org_group",
+        &[]).await?;
+    for row in &rows {
+        let _ = row.get::<_, Option<Vec<String>>>("level");
+    }
+}
 """
     post_fix = pre_fix.replace(
         'row.get::<_, i64>("minutes").to_string()',
@@ -1092,6 +1239,10 @@ pub async fn dto_from_row_call() {
     ).replace(
         'minutes AS mins FROM',
         'minutes::text AS mins FROM',
+    ).replace(
+        # 内层从 String 改成 i32：与 INTEGER 列同族，不再命中 [T]。
+        'Option<Vec<String>>>("level")',
+        'Option<Vec<i32>>>("level")',
     ).replace(
         'let level: i64 = row.get("level");',
         'let level: i32 = row.get("level");',
@@ -1271,6 +1422,32 @@ pub async fn fixture() {
                     for k in pre_keys
                 ),
                 "DTO from_row 跨函数关联（x_correlation.target_type）必须命中 [A]",
+            )
+        )
+        checks.append(
+            (
+                any(
+                    k.startswith("T|")
+                    and "|level|x_org_group|INTEGER|Option<Vec<String>>" in k
+                    for k in pre_keys
+                ),
+                "嵌套泛型内层类型：Option<Vec<String>> 读 INTEGER 列必须命中 [T]（只看外层 Vec 会漏）",
+            )
+        )
+        checks.append(
+            (
+                not any(
+                    k.startswith("T|")
+                    and "|level|x_org_group|INTEGER|Option<Vec<i32>>" in k
+                    for k in post_keys
+                ),
+                "嵌套泛型内层类型：内层改为 i32（与 INTEGER 同族）后不应命中 [T]",
+            )
+        )
+        checks.append(
+            (
+                not any(k.startswith("A|") and "|level|x_org_group|" in k for k in pre_keys),
+                "嵌套泛型外层 Option 仍安全：不得因解析内层而判成 [A]",
             )
         )
         checks.append(
