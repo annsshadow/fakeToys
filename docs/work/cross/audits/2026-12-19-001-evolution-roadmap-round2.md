@@ -362,7 +362,7 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 | P1-2 C10 mobile/SDK 运行时拆分 | 未开始 | 仍需拍板（大） |
 | P1-3 SBOM base/head 差异门禁 | 已落地 | `cd1c10f79`（t341：base 侧用 head 生成器重放）、`8d635d8dc`（t343：name 级判据 + `scripts/sbom-accepted-additions.json` 5 条已复核精确清单）；PR 跑 `50253269679` success |
 | P1-4 前端可访问性门禁（axe-core） | 已落地 | `2de61b0d1` |
-| P1-5 e2e-live 实跑验证与种子补齐 | 在途（已首次实跑） | 前置 `14578cfd4`、`fd83c8d18`；`24d874c80`（t347 定案 403=CSRF Origin 不匹配，`APP_PUBLIC_ORIGIN`；t348 待办/待审文档幂等种子）；`e94644797`（修 postgres 镜像 digest 拼写 f1f3→f1c3）。**dispatch run 50258064958（head e94644797）= 44 passed / 2 failed / 17 skipped**；两处失败已派 t354（`app-coverage.spec.ts:192` 断言 `NConfigProvider` 过时）与 t355（`live-gui-expanded.spec.ts:196` 新密码 placeholder 过时） |
+| P1-5 e2e-live 实跑验证与种子补齐 | 已落地（首次全绿） | 前置 `14578cfd4`、`fd83c8d18`；`24d874c80`（t347 定案 403=CSRF Origin 不匹配，`APP_PUBLIC_ORIGIN`；t348 待办/待审文档幂等种子）；`e94644797`（修 postgres 镜像 digest 拼写 f1f3→f1c3）。首跑 50258064958 = 44 passed / 2 failed / 17 skipped → 修两处过时断言：`250d09984`（t354 app-coverage：`NConfigProvider` 已在 283bc16d4 有意移除，改断言设计系统挂载）、`6d3c6cb80`（t355 密码不一致用例改 `#newPwd`/`#confirmPwd`）。**复跑 run 50260983637（head 250d09984）= 46 passed / 17 skipped / 0 failed，gate success** |
 | P1-6 OpenAPI operation 级 conformance | 已落地 | `5c5643f66`；`docs/work/oa4rust/audits/2026-12-18-001-openapi-operation-conformance.md` |
 | P2-1 OpenSSF Scorecard 定时轨 | 已落地 | `3cf8c7d96`（t315：`.github/workflows/scorecard.yml`，weekly + dispatch，无 PR 触发） |
 | P2-2 SLSA provenance（镜像/发布物） | 未开始 | — |
