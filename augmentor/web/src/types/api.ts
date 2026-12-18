@@ -635,6 +635,22 @@ export interface DependencyDiagnostics {
 }
 
 /**
+ * 磁盘响应缓存的只读读数（`GET /api/status` 的 `response_cache`）
+ *
+ * 与后端 `api/routes/status.py` 的 `ResponseCacheStats` 同形：它是
+ * `DiskCache.stats` 的安全子集，**不含缓存目录**（服务端部署路径不回显）。
+ * `hit_rate` 是 0–1 的比例，展示面自己乘 100。
+ */
+export interface ResponseCacheStats {
+  entries: number
+  total_size_bytes: number
+  max_bytes: number | null
+  hits: number
+  misses: number
+  hit_rate: number
+}
+
+/**
  * `GET /api/status`
  *
  * 与 `/api/health` 的区别：health 只报存活（给容器探针用，刻意不含可能失败的
@@ -652,6 +668,11 @@ export interface StatusResponse {
   model_retry_count: number | null
   model_retry_wait_seconds: number | null
   model_generate_seconds: number | null
+  /**
+   * 磁盘响应缓存的命中读数；没有模型后端或没启用缓存时是 `null`
+   * （旧后端可能整个键都不发 ⇒ 渲染面按 `== null` 判，且不能折成 0）。
+   */
+  response_cache: ResponseCacheStats | null
   dependencies: DependencyDiagnostics
 }
 

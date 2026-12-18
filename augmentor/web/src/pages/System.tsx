@@ -131,6 +131,24 @@ const MIGRATION_RULE_OPTIONS = [
  * 两面数据**逐字节相同**（同一次实测），因此它涨的是取法不是数据；首载失败时退回综合状态
  * 里那一份，刷新失败时留着上一次读数——不为了「独立」把已经拿到的东西丢掉。
  */
+/**
+ * 字节数的人类可读形式（B / KB / MB / GB，1024 进制）。
+ *
+ * 只做展示：非有限值与负数回 '-'，不猜单位、不四舍五入成整数。
+ */
+const formatBytes = (n: number): string => {
+  if (!Number.isFinite(n) || n < 0) return '-'
+  if (n < 1024) return `${n} B`
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let value = n / 1024
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  return `${value.toFixed(1)} ${units[unit]}`
+}
+
 export default function System() {
   const [status, setStatus] = useState<StatusResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -498,6 +516,9 @@ export default function System() {
 
   // 依赖诊断的两个来源：自己那条端点优先（不碰管道），首载失败时退回综合状态里那一份
   const diag = deps ?? status?.dependencies ?? null
+  // t342：响应缓存读数。null（后端未启用）与缺键（旧后端）同渲染「未启用缓存」，
+  // 不折成 0 —— 与上面重试读数同一条判据。
+  const cache = status?.response_cache ?? null
 
   const installedRows = Object.entries(diag?.installed || {}).map(([name, available]) => ({
     name,
@@ -583,6 +604,34 @@ export default function System() {
                     ? '无后端'
                     : Number(status.model_generate_seconds.toFixed(1))
                   : '-'
+              }
+            />
+          </Col>
+        </Row>
+        <Row gutter={16} style={{ marginTop: 16 }}>
+          <Col span={6}>
+            <Statistic
+              title="缓存条目"
+              value={status ? (cache ? cache.entries : '未启用缓存') : '-'}
+            />
+          </Col>
+          <Col span={6}>
+            <Statistic
+              title="缓存大小"
+              value={status ? (cache ? formatBytes(cache.total_size_bytes) : '未启用缓存') : '-'}
+            />
+          </Col>
+          <Col span={6}>
+            <Statistic
+              title="缓存命中 / 未命中"
+              value={status ? (cache ? `${cache.hits} / ${cache.misses}` : '未启用缓存') : '-'}
+            />
+          </Col>
+          <Col span={6}>
+            <Statistic
+              title="缓存命中率"
+              value={
+                status ? (cache ? `${(cache.hit_rate * 100).toFixed(1)}%` : '未启用缓存') : '-'
               }
             />
           </Col>

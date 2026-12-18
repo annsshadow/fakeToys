@@ -112,6 +112,14 @@ const HEALTHY: StatusResponse = {
   model_retry_wait_seconds: 0,
   // 12.5 而不是整数：渲染面做 toFixed(1)，用带小数的值才能钉住「没被截成 12」
   model_generate_seconds: 12.5,
+  response_cache: {
+    entries: 3,
+    total_size_bytes: 2048,
+    max_bytes: 1048576,
+    hits: 5,
+    misses: 2,
+    hit_rate: 5 / 7,
+  },
   dependencies: {
     installed: { pandas: true, chromadb: true },
     missing: [],
@@ -129,6 +137,7 @@ const DEGRADED: StatusResponse = {
   model_retry_count: null,
   model_retry_wait_seconds: null,
   model_generate_seconds: null,
+  response_cache: null,
   dependencies: {
     installed: { pandas: true, faiss: false },
     missing: ['faiss'],
@@ -379,5 +388,67 @@ describe('System 向量库状态（L225 接线）', () => {
     })
     expect(screen.getByText('向量库状态未取到')).toBeInTheDocument()
     expect(screen.queryByText('自动建库')).not.toBeInTheDocument()
+  })
+})
+
+describe('System 响应缓存读数（t342）', () => {
+  const statistic = (container: HTMLElement, title: string) =>
+    Array.from(container.querySelectorAll('.ant-statistic'))
+      .find((s) => s.querySelector('.ant-statistic-title')?.textContent === title)
+      ?.querySelector('.ant-statistic-content-value')?.textContent
+
+  it('有数据时四格渲染真实读数：大小人类可读、命中率百分比', async () => {
+    spies.getServiceStatus.mockResolvedValue(HEALTHY)
+
+    const { container } = render(<System />)
+
+    await waitFor(() => expect(statistic(container, '缓存条目')).toBe('3'))
+    expect(statistic(container, '缓存大小')).toBe('2.0 KB')
+    expect(statistic(container, '缓存命中 / 未命中')).toBe('5 / 2')
+    expect(statistic(container, '缓存命中率')).toBe('71.4%')
+  })
+
+  it('response_cache 为 null 时四格都是「未启用缓存」，不是 0', async () => {
+    spies.getServiceStatus.mockResolvedValue(DEGRADED)
+
+    const { container } = render(<System />)
+
+    await waitFor(() => expect(statistic(container, '缓存条目')).toBe('未启用缓存'))
+    for (const title of ['缓存大小', '缓存命中 / 未命中', '缓存命中率']) {
+      expect(statistic(container, title)).toBe('未启用缓存')
+      expect(statistic(container, title)).not.toBe('0')
+    }
+  })
+
+  it('旧后端根本没下发这个键时同样按未启用渲染，不崩', async () => {
+    const LEGACY = {
+      ...HEALTHY,
+      response_cache: undefined,
+    } as unknown as StatusResponse
+    spies.getServiceStatus.mockResolvedValue(LEGACY)
+
+    const { container } = render(<System />)
+
+    await waitFor(() => expect(statistic(container, '缓存条目')).toBe('未启用缓存'))
+  })
+
+  it('大小按 B/KB 分档、命中率保留一位小数', async () => {
+    const TINY = {
+      ...HEALTHY,
+      response_cache: {
+        entries: 1,
+        total_size_bytes: 512,
+        max_bytes: null,
+        hits: 1,
+        misses: 1,
+        hit_rate: 0.5,
+      },
+    }
+    spies.getServiceStatus.mockResolvedValue(TINY)
+
+    const { container } = render(<System />)
+
+    await waitFor(() => expect(statistic(container, '缓存大小')).toBe('512 B'))
+    expect(statistic(container, '缓存命中率')).toBe('50.0%')
   })
 })

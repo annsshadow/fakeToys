@@ -544,6 +544,17 @@ export const statusResponseSchema = z.object({
   model_retry_count: z.number().nullable(),
   model_retry_wait_seconds: z.number().nullable(),
   model_generate_seconds: z.number().nullable(),
+  // t339 的磁盘响应缓存读数；后端在没有后端/没启用缓存时回 null。
+  response_cache: z
+    .object({
+      entries: z.number(),
+      total_size_bytes: z.number(),
+      max_bytes: z.number().nullable(),
+      hits: z.number(),
+      misses: z.number(),
+      hit_rate: z.number(),
+    })
+    .nullable(),
   dependencies: z.record(z.string(), z.unknown()),
 })
 
