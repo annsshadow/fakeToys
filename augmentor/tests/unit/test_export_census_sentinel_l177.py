@@ -222,8 +222,15 @@ def test_scanned_corpus_scale():
     # **t393 批量导出上限**：499 → **500**（新增
     # `tests/unit/test_batch_export_dataset_cap_t393.py` ⇒ 测试面 +1；产品面 137 一格未动
     # —— 本轮只改 augmentor/api/routes/export.py 的**内容**，没新增产品文件）。
-    assert (n_products, n_tests) == (137, 500), \
-        f"语料规模现量 (137, 500)，实得 {(n_products, n_tests)}（t393 批量导出上限 +1）"
+    # **t404 断点产物缺失续传**：500 → **501**（新增
+    # `tests/unit/test_checkpoint_output_loss_t404.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/pipeline.py 的**内容**，没新增产品文件）。
+    # **t416 输入血缘**：501 → **502**（新增
+    # `tests/unit/test_pipeline_input_lineage_l215.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/pipeline.py 的**内容**，没新增产品文件）。
+    # 本条由 t409 收口时按实测最终值重钉（只改数不改判据）。
+    assert (n_products, n_tests) == (137, 502), \
+        f"语料规模现量 (137, 502)，实得 {(n_products, n_tests)}（t416 输入血缘 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():

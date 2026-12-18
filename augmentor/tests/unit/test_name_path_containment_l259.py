@@ -37,7 +37,7 @@ L258 装上了权威（`augmentor/validation.require_within_dir`）并接了十�
   当前请求面与 CLI 都只给目录、不给 `output_file`（`cli/commands/analysis.py` 传 `--output-dir`）
   ⇒ 这一处按现量是**潜在**缺口而不是可利用的洞，补的是那道缺失的闸。
 - `pipeline.export_dataset` 的 `formats` 元素**直接来自 HTTP 请求体**
-  （`api/routes/export.py:56` 的请求模型 + `:92-94` 原样传下去），进
+  （`api/routes/export.py:73` 的请求模型 + `:92-94` 原样传下去），进
   `Path(output_dir) / f"train_data_{name}.json"`。改前实测挡住越界的**不是这一处自己的闸**，
   而是下游的枚举强制（`ValueError: '../../evilfmt' is not a valid ExportFormat`）：
   `ExportFormat` 13 个成员的值**无一含 `/`、`\\` 或 `..`**（本守卫逐档点名），所以名字拼出去
