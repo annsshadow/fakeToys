@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -335,12 +336,46 @@ def lock_check() -> int:
 
 SBOM_PATH = ROOT / "sbom.cdx.json"
 CARGO_LOCK = ROOT / "oa4rust" / "backend" / "Cargo.lock"
-GO_SUM = ROOT / "laiyipao" / "server" / "go.sum"
-PNPM_LOCKS = (
-    ROOT / "pnpm-lock.yaml",
-    ROOT / "oa4rust" / "pnpm-lock.yaml",
-    ROOT / "laiyipao" / "admin" / "pnpm-lock.yaml",
-)
+
+
+def discover_lockfiles(name: str) -> list[Path]:
+    """仓库里所有被 git 跟踪的 `name` 锁文件，按路径排序。
+
+    # 为什么是发现式而不是写死清单
+
+    写死清单时，新增一棵依赖树会**静默**不进 SBOM：t299 实测
+    `docs/site/go.sum`（oink）与 `laiyipao/miniapp/pnpm-lock.yaml`
+    （@dcloudio）都从未被收集。漏掉不会报错，只会让供应链覆盖慢慢失真。
+
+    用 `git ls-files` 而不是文件系统遍历：只看被跟踪的文件，
+    不会被 vendor/、node_modules/ 或本地临时副本混进来。
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "ls-files", "--", name, f"*/{name}"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise RuntimeError(f"git ls-files 失败，无法发现 {name}: {exc}") from exc
+    paths: list[Path] = []
+    for line in completed.stdout.splitlines():
+        rel = line.strip().replace("\\", "/")
+        if not rel:
+            continue
+        # git ls-files 只给被跟踪的文件，这里再防一手显式的 vendor/ 与 node_modules/。
+        parts = rel.split("/")
+        if "vendor" in parts or "node_modules" in parts:
+            continue
+        paths.append(ROOT / rel)
+    return sorted(dict.fromkeys(paths))
+
+
+# 所有被跟踪的 go.sum / pnpm-lock.yaml（发现式，见 discover_lockfiles）。
+GO_SUMS = discover_lockfiles("go.sum")
+PNPM_LOCKS = tuple(discover_lockfiles("pnpm-lock.yaml"))
 
 
 def cargo_sbom_components() -> list[dict[str, Any]]:
@@ -373,21 +408,27 @@ def cargo_sbom_components() -> list[dict[str, Any]]:
 
 
 def go_sbom_components() -> list[dict[str, Any]]:
-    """go.sum：同一 module@version 只出一条（真实模块 hash 优先于 /go.mod hash）。"""
-    if not GO_SUM.is_file():
-        return []
+    """全部 go.sum：同一 module@version 只出一条（真实模块 hash 优先于 /go.mod hash）。
+
+    遍历 GO_SUMS（发现式）：docs/site/go.sum 与 laiyipao/server/go.sum 都算。
+    不同 go.sum 里同名模块的**不同版本**各自成条（bom-ref 带版本），不会互相覆盖；
+    同名同版本只保留一条（本来就是同一个组件）。
+    """
     seen: dict[tuple[str, str], str] = {}
-    for raw in GO_SUM.read_text(encoding="utf-8").splitlines():
-        parts = raw.split()
-        if len(parts) < 2:
+    for go_sum in GO_SUMS:
+        if not go_sum.is_file():
             continue
-        module, version = parts[0], parts[1]
-        mod_only = version.endswith("/go.mod")
-        if mod_only:
-            version = version[: -len("/go.mod")]
-        key = (module, version)
-        if key not in seen or not mod_only:
-            seen[key] = parts[2] if len(parts) > 2 else ""
+        for raw in go_sum.read_text(encoding="utf-8").splitlines():
+            parts = raw.split()
+            if len(parts) < 2:
+                continue
+            module, version = parts[0], parts[1]
+            mod_only = version.endswith("/go.mod")
+            if mod_only:
+                version = version[: -len("/go.mod")]
+            key = (module, version)
+            if key not in seen or not mod_only:
+                seen[key] = parts[2] if len(parts) > 2 else ""
     return [
         {
             "bom-ref": f"go:{module}@{version}",
@@ -400,7 +441,9 @@ def go_sbom_components() -> list[dict[str, Any]]:
 
 
 def pnpm_sbom_components() -> list[dict[str, Any]]:
-    """三份 pnpm-lock.yaml 的 packages 键（name@version）。
+    """全部 pnpm-lock.yaml 的 packages 键（name@version）。
+
+    遍历 PNPM_LOCKS（发现式）：根、oa4rust、laiyipao/admin、laiyipao/miniapp 都算。
 
     用 PyYAML 解析（lock 本身就是 YAML）。若 packages 不是映射（旧/新格式漂移），
     退化为正则提取 `/name@version` 形键并打印提示——这是退化口径，宁可少收也不猜。
@@ -536,6 +579,11 @@ def build_sbom() -> int:
         return 1
     # newline="\n"：固定行尾，Windows 本地生成与 CI（Linux）逐字节一致。
     SBOM_PATH.write_text(first, encoding="utf-8", newline="\n")
+    # 机器可读输出走 stdout、人类摘要走 stderr：
+    # `python ... sbom > sbom.json` 得到的必须是可解析的 SBOM，
+    # 而不是一行摘要（验收/管道消费都是按这个口径写的）。
+    sys.stdout.write(first)
+    sys.stdout.flush()
     components = sbom_components()
     kinds: dict[str, int] = {}
     for component in components:
@@ -546,12 +594,14 @@ def build_sbom() -> int:
     detail = ", ".join(f"{key}={value}" for key, value in sorted(kinds.items()))
     print(
         f"SBOM written: {SBOM_PATH.relative_to(ROOT)} "
-        f"({len(components)} component(s): {detail})"
+        f"({len(components)} component(s): {detail})",
+        file=sys.stderr,
     )
     if any(component["bom-ref"].startswith("pypi:") for component in components):
         print(
             "注：pypi 组件无 version 是口径限制（augmentor/requirements.lock.json "
-            "只记包名与 sha256），不是解析失败。"
+            "只记包名与 sha256），不是解析失败。",
+            file=sys.stderr,
         )
     return 0
 

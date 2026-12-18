@@ -233,7 +233,9 @@ jobs:
         # pnpm-lock.yaml 是 YAML，解析用 PyYAML（与其它 scripts/ 依赖一致，不装新东西）。
         run: python -m pip install --quiet pyyaml
       - name: Generate deterministic CycloneDX SBOM
-        run: python scripts/security-baseline-tools.py sbom
+        # 机器可读的 SBOM 走 stdout（一行摘要走 stderr）；这里丢弃 stdout，
+        # 免得整份 2000 组件的 JSON 刷进 CI 日志。入库件由下一步的 git diff 判定。
+        run: python scripts/security-baseline-tools.py sbom > /dev/null
       - name: SBOM must match the committed artifact
         # 入库件一致性断言：没有它，sbom.cdx.json 下次照样腐烂（它曾经只有 5 个
         # npm application 骨架，却没有任何 CI 会红）。生成器是确定性的（同输入

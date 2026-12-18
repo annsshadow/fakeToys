@@ -7,6 +7,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -90,5 +91,78 @@ class SbomDiffTest(unittest.TestCase):
         self.assertIn("SBOM 文件不存在", result.stderr)
 
 
+class SbomDiscoveryTest(unittest.TestCase):
+    """锁文件是发现式的：新增依赖树不能被静默漏掉（t299 的覆盖缺口）。"""
+
+    def _make_repo(self, tmp: str) -> Path:
+        root = Path(tmp)
+        (root / "scripts").mkdir()
+        shutil.copy2(TOOL, root / "scripts" / TOOL.name)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        return root
+
+    def _run_sbom(self, root: Path) -> subprocess.CompletedProcess:
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        return subprocess.run(
+            [sys.executable, str(root / "scripts" / TOOL.name), "sbom"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+
+    def _components(self, root: Path) -> set[str]:
+        payload = json.loads((root / "sbom.cdx.json").read_text(encoding="utf-8"))
+        return {component["bom-ref"] for component in payload["components"]}
+
+    def test_every_tracked_go_sum_is_parsed(self) -> None:
+        """两份 go.sum 都要进 SBOM；同名模块的不同版本不能互相覆盖。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._make_repo(tmp)
+            (root / "laiyipao" / "server").mkdir(parents=True)
+            (root / "docs" / "site").mkdir(parents=True)
+            (root / "laiyipao" / "server" / "go.sum").write_text(
+                "example.com/shared v1.0.0 h1:aaa\n", encoding="utf-8"
+            )
+            (root / "docs" / "site" / "go.sum").write_text(
+                "example.com/shared v1.1.0 h1:bbb\n"
+                "github.com/pgsty/oink v1.9.0 h1:ccc\n"
+                "github.com/pgsty/oink v1.9.0/go.mod h1:ddd\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+
+            result = self._run_sbom(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            refs = self._components(root)
+            self.assertIn("go:example.com/shared@v1.0.0", refs)
+            # 同一模块的另一个版本必须独立成条（版本不同即不同组件）
+            self.assertIn("go:example.com/shared@v1.1.0", refs)
+            self.assertIn("go:github.com/pgsty/oink@v1.9.0", refs)
+
+    def test_miniapp_pnpm_lock_is_parsed(self) -> None:
+        """所有被跟踪的 pnpm-lock.yaml 都要进 SBOM（含 laiyipao/miniapp）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._make_repo(tmp)
+            (root / "laiyipao" / "miniapp").mkdir(parents=True)
+            (root / "pnpm-lock.yaml").write_text(
+                "packages:\n  /left-pad@1.0.0:\n    resolution: {}\n", encoding="utf-8"
+            )
+            (root / "laiyipao" / "miniapp" / "pnpm-lock.yaml").write_text(
+                "packages:\n  /@dcloudio/uni-app@3.0.0:\n    resolution: {}\n", encoding="utf-8"
+            )
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+
+            result = self._run_sbom(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            refs = self._components(root)
+            self.assertIn("npm:left-pad@1.0.0", refs)
+            self.assertIn("npm:@dcloudio/uni-app@3.0.0", refs)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
