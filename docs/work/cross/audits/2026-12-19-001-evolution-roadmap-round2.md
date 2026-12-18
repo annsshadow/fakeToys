@@ -2,7 +2,7 @@
 
 - 来源：用户「全面看看整个仓库下一步都做什么进化最好，综合线上线下各种信息」（m00001）的第二轮盘点。
 - 上一轮：`docs/work/cross/audits/2026-12-18-002-evolution-roadmap.md`（P0-1..P0-4、P1-1..P1-5、P2-1..P2-4 已全部落地，见 §1.4）。
-- 方法：可复现命令盘点 → 门禁三分类 → 遗留/待拍板项 → 线上对标（本轮尝试逐页取证，但本环境 web_fetch/research 均被 SSRF 拦截，来源一律标注为未核实）→ P0/P1/P2。
+- 方法：可复现命令盘点 → 门禁三分类 → 遗留/待拍板项 → 线上对标（本环境正文不可达，事实只从 `web_search` snippet 提取，可信度分「snippet 直证 / 仅方向」两档）→ P0/P1/P2。
 - 只读任务：本文件未改任何代码，未 git add/commit/push。
 
 ---
@@ -62,51 +62,70 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 
 ## §2 线上对标
 
-> **本轮限制**：本环境的 `web_fetch` 对所有域名被 SSRF 拦截（DNS 解析到 198.18.x.x 私有地址），`research` 也只能拿到搜索摘要（`fetch direct failed … SSRF blocked`），浏览器后端 `bcdp` 为 `backend=none`。因此下表**没有一条是逐页取证**：URL 与要点均来自搜索摘要，可信度标为「未核实」，不得当作已核实事实。每条只作为方向参照。
+> **取证方式**：本环境 `web_fetch` 对全部域名被 SSRF 拦截（`prometheus.io` 实测解析到 198.18.5.141 私有地址；`jagreehal.github.io`、`sre.google`、`docs.rs`、`github.com` 同样被拦），`research` 也只能返回搜索摘要，浏览器后端 `bcdp` 为 `backend=none`。因此下面全部来源**正文不可达，仅 snippet**；事实只从 `web_search` 返回的摘要里提取，可信度只用两档：**snippet 直证**（摘要里写明了具体事实）与**仅方向**（摘要只说明有这回事）。URL 全部来自本轮真实搜索返回，未编造。
 
-### 2.1 Rust+axum 大型后台：DTO/契约测试/覆盖率
+### 2.A 契约测试 / OpenAPI 对撞
 
-| 来源 URL | 页面要点（摘要，未核实） | 本仓库差距 | 可信度 | 适用性 |
+| 来源（标题 / URL / 日期） | snippet 事实 | 本仓库现状（文件:行号） | 差距 | 可信度 |
 |---|---|---|---|---|
-| https://jagreehal.github.io/openapi-axum/guides/ci/ | CI 三类契约检查：快照测试钉住 openapi.json、编译、契约 | oa4rust 已有 openapi-paths（生成物 diff），但没有「按 operation 校验请求/响应体」的层 | 未核实（摘要） | 中 |
-| https://docs.rs/apitest/latest/apitest/contract/index.html | 测试套件绑定已入库 OpenAPI，按 operationId 校验请求体与响应（状态码必须已文档化、body 必须匹配 schema） | parity 有 200 条行为契约 + 字段清单，但未与 OpenAPI 文档对撞 | 未核实（摘要） | 中 |
-| https://codeloopback.dev/articles/axum-service-testing | 契约是接口承诺：路径/方法/状态码/字段名/类型/错误形状，需要契约测试独立于服务自身单测 | 已有 parity、fi002、row_type 三道，但缺「错误形状」统一契约 | 未核实（摘要） | 中 |
+| CI: contract checks · openapi-axum · https://jagreehal.github.io/openapi-axum/guides/ci/ · snippet 无日期 | 「Three checks cover the contract in CI: 1. A snapshot test keeps `openapi.json` in the repository in step with the code.」 | `scripts/check-warnings.mjs` 的 `openapi-paths` 项跑 `check_openapi_up_to_date.py`（生成物 diff） | 已有「文档与代码同步」，但只是生成物 diff | **snippet 直证** |
+| Conformance · openapi-axum · https://jagreehal.github.io/openapi-axum/testing/conformance/ · snippet 无日期 | 「one call sends each documented operation a request built from nothing but the document, then checks each response against the document.」 | parity 有 200 条行为契约（`oa4rust/backend/crates/parity/src/behavior_specs.rs:1587` 断言 200 条），但按 handler 手写，不与 OpenAPI 文档对撞 | 缺「按 operation 校验请求/响应 schema」这一层 | **snippet 直证** |
+| Schemathesis · https://schemathesis.io/ · snippet 无日期；CLI 文档 https://schemathesis.readthedocs.io/en/stable/tutorials/cli/ | 「Property-based testing: Schemathesis checks rules every response must follow and searches for inputs that break them」；CLI「tests in phases: examples, coverage, fuzzing, and stateful」 | e2e-live 轨已存在（`.github/workflows/oa4rust-web.yml` 的 `e2e-live`），有真后端 + PG | Schemathesis 需要活服务，最适合挂到 e2e-live 轨而不是 PR CI | **snippet 直证** |
+| OpenAPI with utoipa · https://www.irurueta.com/backend/axum/openapi-with-utoipa.html · snippet 无日期 | 只说明 utoipa 6 / utoipa-axum 0.3 / axum 0.8 的组合，没有具体校验做法 | 仓库用 utoipa 生成 OpenAPI | 无新增信息 | 仅方向 |
 
-### 2.2 Go 服务端可观测性与 SLO
+**结论 A**：可落地的下一层是「operation 级 conformance」：在 e2e-live 轨上用 schemathesis（或 openapi-axum 的 conformance 思路）对已入库的 OpenAPI 跑一遍请求/响应 schema 校验；PR 只保留现有的生成物 diff。
 
-| 来源 URL | 页面要点（摘要，未核实） | 本仓库差距 | 可信度 | 适用性 |
+### 2.B 指标基数门禁
+
+| 来源（标题 / URL / 日期） | snippet 事实 | 本仓库现状（文件:行号） | 差距 | 可信度 |
 |---|---|---|---|---|
-| https://sre.google/workbook/implementing-slos/ | SLI = 好事件/总事件，预算烧毁率告警 | `scripts/check-slo.mjs` 有基线守卫但无 CI 入口（§1.2） | 未核实（摘要） | 高（接 dispatch） |
-| https://prometheus.io/docs/practices/instrumentation/ | 指标是代码的一部分，按 RED/USE 建模，标签基数有界 | laiyipai 有 metrics，但无「指标覆盖/基数」门禁 | 未核实（摘要） | 中 |
-| https://gohacks.dev/library/go-api-slo | Go API 的 SLO/预算词汇与计算口径 | 仓库有 SLO SOP 文档，但没有产出指标的固定入口 | 未核实（摘要） | 中 |
+| Metrics · OpenTelemetry 概念 · https://opentelemetry.io/docs/concepts/signals/metrics · 2026-07-02 | 「cardinality is the number of unique attribute combinations reported for it … cardinality drives the memory cost」 | laiyipao `/metrics` 是 Prometheus 文本（`laiyipao/server/internal/config/config.go:422`、`internal/httpapi/middleware.go:193`），不走 OTel SDK | 概念同源，但本仓库没有基数度量/上限 | **snippet 直证** |
+| Metric cardinality limits in OpenTelemetry · https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry · 2026-08-06 | 「The default aggregation cardinality limit is 2000 combinations per metric stream.」 | 同上 | 本仓库无任何基数上限/守卫 | **snippet 直证** |
+| Metrics SDK · OpenTelemetry 规范 · https://opentelemetry.io/docs/specs/otel/metrics/sdk · 2026-12-14 | `aggregation_cardinality_limit`：「maximum number of data points allowed to be emitted in a collection cycle by a single instrument」 | 同上 | 无对应配置面 | **snippet 直证** |
+| cardinalitylint · Harbor v1.61.4 · https://pkg.go.dev/github.com/hurtener/Harbor@v1.61.4/internal/telemetry/cardinalitylint · snippet 无日期 | 「Is the Harbor metrics-cardinality enforcement checker … Metric labels only — span attributes are NOT in scope … the Prometheus-gatherer accessor seam」 | 无等价检查 | 可在 laiyipao 里做一个同构的 Go 检查（只扫 metric label） | **snippet 直证** |
+| cardinalint · https://pkg.go.dev/github.com/getsadzeg/cardinalint · snippet 无日期 | 只有「Version: v0.1.0 · Go: 1.26.10」，没有行为描述 | 无 | 可作为 Go analyzer 候选，但事实不足 | 仅方向 |
+| How to manage high cardinality metrics · Grafana · https://grafana.com/blog/how-to-manage-high-cardinality-metrics-in-prometheus-and-kubernetes/ · 2022-10-21 | 「labels that are randomly generated and have no upper limit … the number of time series could spike」 | 无守卫 | 需要 label 白名单/上界判据 | **snippet 直证** |
 
-### 2.3 Python 数据流水线缓存与幂等
+**结论 B**：本仓库是 Go + Prometheus 文本，OTel 的 2000 默认值不能直接搬；可落地的是「静态 label 判据」（禁止 user_id/session_id/trace_id 之类无上界 label）+「测试内抓一次 /metrics 断言序列数上限」。Harbor 的 cardinalitylint 只能借鉴思路（internal 包不能 import）。
 
-| 来源 URL | 页面要点（摘要，未核实） | 本仓库差距 | 可信度 | 适用性 |
+### 2.C 供应链 / 构建溯源
+
+| 来源（标题 / URL / 日期） | snippet 事实 | 本仓库现状（文件:行号） | 差距 | 可信度 |
 |---|---|---|---|---|
-| https://arxiv.org/html/2402.10379v2 | DataDreamer：多级缓存 + 可复现工作流 | augmentor 的 DiskCache 边界已拍板关闭，不再动 | 未核实（摘要） | 低（已关闭） |
-| https://github.com/moeakwak/varve | 内容寻址缓存键（代码+参数+输入哈希），命中/失效可解释 | augmentor 缓存键是否同口径未审计 | 未核实（摘要） | 中 |
-| https://wt.readthedocs.io/en/latest/caching/ | step cache 以代码与输入内容为键，结果按摘要存储 | 同上 | 未核实（摘要） | 中 |
+| Using artifact attestations and reusable workflows to achieve SLSA v1 Build Level 3 · GitHub Docs · https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating · snippet 无日期 | 「Building software with reusable workflows and artifact attestations … help you achieve SLSA v1.0 Build Level 3」 | 已接 Scorecard（`.github/workflows/scorecard.yml`）、SBOM（`supplychain-security.yml:224`）；无 attestation | 缺 provenance/attestation 产出 | **snippet 直证** |
+| actions/attest · https://github.com/actions/attest · snippet 无日期 | 「Generate signed attestations for workflow artifacts.」 | 无 | 可直接用于 release 产物 | **snippet 直证** |
+| Using artifact attestations to establish provenance for builds · GitHub Docs · https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations · snippet 无日期 | 「unfalsifiable provenance and integrity guarantees」 | 无 | 同上 | **snippet 直证** |
+| Enhance build security and reach SLSA Level 3 with GitHub Artifact Attestations · GitHub Blog · https://blog.github.com/enterprise-software/devsecops/enhance-build-security-and-reach-slsa-level-3-with-github-artifact-attestations/ · 2024-12-19 | 分级描述：Level 1 provenance 可追溯但抗篡改弱…… | 无 attestation | 需要 release 轨 | **snippet 直证** |
+| SLSA Level 3 on GitHub Actions · https://www.conceptualise.de/en/blog/slsa-level-3-github-actions · 2026-11-15 | 「Build L3: Provenance strongly resistant to forgery by tenants; signing secrets MUST NOT be……」 | 无 | L3 还要求 reusable workflow，不只是 attest | **snippet 直证** |
 
-### 2.4 供应链与 SBOM 演进（SLSA / OpenSSF Scorecard）
+**结论 C**：`actions/attest` 是 GitHub 原生，不需要 slsa-github-generator 的可复用 workflow；但 GitHub 文档的口径是「reusable workflows + attestations」才到 SLSA v1 Build L3。本仓库的现实成本：需要有 release 产物轨（当前 `ai-platform-cd.yml` 只发布镜像/部署），并给 job 加 `id-token: write` 与 `attestations: write`。
 
-| 来源 URL | 页面要点（摘要，未核实） | 本仓库差距 | 可信度 | 适用性 |
+### 2.D 迁移与零停机（含实查）
+
+**仓库实查（不是搜索）**：
+
+| 证据 | 结论 |
+|---|---|
+| `laiyipao/server/internal/store/store.go:264` `goose.NewProvider(goose.DialectPostgres, sqlDB, fsys, goose.WithSessionLocker(locker))` | 迁移走 goose Provider 的默认单事务，未用 `NoTx` |
+| `grep CONCURRENTLY laiyipao/server/migrations/*.sql` | 只在注释里出现（00019/00020/00021/00022/00023/00034/00035/00036/00037/00038/00039 共 11 个文件），**没有任何一处真的使用 CONCURRENTLY** |
+| `00034_verification_verifier_id_index.sql:24-27`、`00035_admin_audit_target_index.sql:24-27` | 有整节「# 为什么不用 CONCURRENTLY」：单事务 + `CREATE INDEX CONCURRENTLY` 不能进事务块 |
+| `00040_admin_idempotency_created_index.sql:23` `CREATE INDEX IF NOT EXISTS idx_admin_idempotency_created` | 普通建索引（无 CONCURRENTLY）⇒ **没有踩事务坑**；但它是唯一建索引却没有写理由注释的迁移（文档一致性缺口，low） |
+
+| 来源（标题 / URL / 日期） | snippet 事实 | 本仓库现状 | 差距 | 可信度 |
 |---|---|---|---|---|
-| https://slsa.dev/spec/v1.1/levels | SLSA 分级：构建来源、不可伪造、可复现 | 仓库有 SBOM 同步与锁定依赖，但没有 SLSA provenance/attestation 产出 | 未核实（摘要） | 中 |
-| https://github.com/ossf/scorecard/blob/main/docs/checks.md | 20 项自动检查（分支保护、二进制产物、依赖更新、token 权限…） | 未跑 Scorecard，也无可执行判据 | 未核实（摘要） | 中 |
-| https://blog.thestateofme.com/2024/07/22/supply-chain-security-trifecta-sbom-slsa-scorecard/ | SBOM+SLSA+Scorecard 是三件互补的事，不是同一件 | 目前只做了 SBOM | 未核实（摘要） | 中 |
+| Zero-downtime changes · goose · https://pressly.github.io/goose/guides/zero-downtime/ · 2026-12-13 | 「During a deploy, two versions of your application can use the same Postgres database. Keep each migration compatible with both versions and limit how long it locks busy tables. ## Expand, then contract」 | 迁移单事务（store.go:264）；无 expand/contract 规则文档 | 缺「何时 expand/contract」的判据 | **snippet 直证** |
+| `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block · goose issue #292 · https://github.com/pressly/goose/issues/292 · snippet 无日期 | 标题即错误信息；State: closed | 未使用 CONCURRENTLY，因此未踩 | 若将来要 CONCURRENTLY，必须退出事务 | **snippet 直证** |
+| SQL file annotations · goose · https://pressly.github.io/goose/reference/annotations/ · 2026-12-13；NO TRANSACTION annotation is case sensitive · issue #765 · https://github.com/pressly/goose/issues/765 | 存在 `NO TRANSACTION` 注解（大小写敏感，issue #765 标题直证） | 迁移文件里未使用该注解 | 逃生通道存在但未成文 | **snippet 直证** |
+| `CREATE INDEX CONCURRENTLY` with `GoMigrationNoTx` failing · goose issue #794 · https://github.com/pressly/goose/issues/794 · snippet 无日期 | State: open——即使 NoTx，CONCURRENTLY 仍有失败坑 | 不适用（未使用） | 用逃生通道前要读 | **snippet 直证** |
+| Zero-downtime schema changes with expand and contract · https://fenixara.com/zero-downtime-schema-changes-with-expand-and-contract/ · 2026-11-27 | 「lock_timeout first, always」 | 迁移未统一设 `lock_timeout` | 建索引持锁会排队阻塞 | **snippet 直证** |
 
-### 2.5 前端可用性与可访问性门禁
-
-| 来源 URL | 页面要点（摘要，未核实） | 本仓库差距 | 可信度 | 适用性 |
-|---|---|---|---|---|
-| https://playwright.dev/docs/accessibility-testing | Playwright + @axe-core/playwright 可跑 axe 扫描；自动测试只覆盖部分 WCAG | 前端无 axe 门禁；e2e-live 只做功能 | 未核实（摘要） | 高 |
-| https://accessscan.app/guides/accessibility-testing-in-ci | 扫稳定 DOM、交互后再扫；中途扫描是误报主因 | 同上 | 未核实（摘要） | 中 |
-| https://mgifford.github.io/ACCESSIBILITY.md/examples/CI_CD_ACCESSIBILITY_BEST_PRACTICES.html | CI 只能防回归，不能证明 WCAG 合规 | 仓库对 mobile 无障碍已有「负结果」记录，desktop 未建立基线 | 未核实（摘要） | 中 |
+**结论 D**：**没有踩 CONCURRENTLY 事务坑**（00040 与 00034 都是普通 `CREATE INDEX`；惯例在 00034/00035 等处已成文），因此**不升 P0**。真正可做的是把「何时该退出事务 + CONCURRENTLY + lock_timeout」写成判据，并补齐 00040 的注释（P2）。
 
 ---
 
 ## §3 路线图
+
+> **§2 之后的排序调整**：方向 D 实查结论是「没有踩 CONCURRENTLY 事务坑」（00040/00034 都是普通 `CREATE INDEX`，`store.go:264` 单事务），所以**不升 P0**，只把「逃生通道判据」记为 P2-5；方向 A 的 operation 级 conformance 需要活服务，挂到已有 e2e-live 轨（P1-6）；方向 C 的事实更新进 P2-2。
 
 ### P0（下一批就做，≤5）
 
@@ -188,6 +207,14 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 5. **依赖**：需要可用的 Linux CI。
 6. **风险/不做**：接线了但永远没跑过 = 另一种孤儿。
 
+#### P1-6 OpenAPI operation 级 conformance（挂 e2e-live 轨）
+1. **现状**：`openapi-paths` 只比生成物 diff；parity 200 条行为契约是手写的（`behavior_specs.rs:1587`），没有按 OpenAPI operation 校验请求/响应 schema（§2.A：openapi-axum conformance、Schemathesis 均为此类）。
+2. **目标**：在 e2e-live 轨（真后端 + PG）跑一遍 schemathesis（或等价 conformance），只报告不阻塞 PR，逐步把失败收进基线。
+3. **验收**：`cd oa4rust && pnpm exec schemathesis run http://127.0.0.1:5173/oa4rust-api/openapi.json --checks all` → 期望产出可读报告（或 exit 0 且报告入库）；注入一个 schema 不符的响应字段必须出现在报告里。
+4. **工作量**：中。
+5. **依赖**：P1-5（e2e-live 能实跑）。
+6. **风险/不做**：OpenAPI 文档与实现继续各说各话，契约层只有生成物 diff。
+
 ### P2（有余力再看）
 
 #### P2-1 OpenSSF Scorecard 定时轨
@@ -199,12 +226,12 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 6. **风险/不做**：供应链姿态没有外部标准对照。
 
 #### P2-2 SLSA provenance（镜像/发布物）
-1. **现状**：`ai-platform-cd.yml` 构建镜像但无 provenance attestation。
-2. **目标**：buildx 输出 provenance，发布物可验证来源。
-3. **验收**：`docker buildx imagetools inspect <image>` 显示 attestation（CI 上跑）。
-4. **工作量**：中。
-5. **依赖**：P2-1 无关。
-6. **风险/不做**：发布物来源不可证。
+1. **现状**：`ai-platform-cd.yml` 构建镜像但无 provenance attestation；`.github/workflows/scorecard.yml` 已接 Scorecard，SBOM 由 `supplychain-security.yml:224` 产出，但没有签名 attestation。
+2. **目标**：用 GitHub 原生 `actions/attest`（见 §2.C）给 release 产物/镜像出签名 provenance；SLSA v1 Build L3 还要求 reusable workflow（GitHub Docs 口径），分两步走。
+3. **验收**：`gh attestation verify <artifact> --repo <owner>/<repo>` → 期望 `Verification succeeded`（CI 上跑；本机无网络/无 release 产物）。
+4. **工作量**：中（需要 release 轨 + `id-token: write` + `attestations: write`）。
+5. **依赖**：需要先有「release 产物」的固定轨（当前 CD 只部署）。
+6. **风险/不做**：发布物来源不可证，SBOM/Scorecard 也只是旁证。
 
 #### P2-3 嵌套泛型内层类型
 1. **现状**：`row_type_audit.py` 只取外层类型（如 `Option<Vec<String>>` 的 Vec），生产 6 处。
@@ -213,6 +240,22 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 4. **工作量**：小。
 5. **依赖**：无。
 6. **风险/不做**：内层类型错配（如 `Option<Vec<String>>` 读 BYTEA）不可见。
+
+#### P2-4 指标基数门禁（laiyipao）
+1. **现状**：`/metrics` 为 Prometheus 文本（`laiyipao/server/internal/config/config.go:422`、`internal/httpapi/middleware.go:193`），无基数守卫；OTel 默认每 metric stream 上限 2000（§2.B）。
+2. **目标**：静态禁止无上界 label（user_id/session_id/trace_id 等），并在测试内抓一次 `/metrics` 断言序列数上限。
+3. **验收**：`cd laiyipao/server && go test ./internal/httpapi/ -run TestMetricsCardinalityGuard` → 期望 exit 0；注入一个 `prometheus.Labels{"user_id": ...}` 必须红。
+4. **工作量**：中。
+5. **依赖**：无。
+6. **风险/不做**：一次热点请求可能把时序基数打爆，拖垮监控与进程内存。
+
+#### P2-5 迁移逃生通道判据 + lock_timeout
+1. **现状**：迁移单事务（`laiyipao/server/internal/store/store.go:264`），全部建索引迁移都用普通 `CREATE INDEX`；`00040_admin_idempotency_created_index.sql:23` 没写理由注释（§2.D）。
+2. **目标**：文档化「何时用 `-- +goose NO TRANSACTION` + `CREATE INDEX CONCURRENTLY`」，迁移统一 `SET lock_timeout`，并补齐 00040 注释。
+3. **验收**：`grep -rn "NO TRANSACTION\|lock_timeout" laiyipao/server/migrations/ | wc -l` → 期望 ≥ 2；`cd laiyipao/server && go test ./internal/store/...` → 期望 exit 0。
+4. **工作量**：小。
+5. **依赖**：无。
+6. **风险/不做**：大表建索引时长时间持锁阻塞写入，部署窗口变长；逃生通道没有判据时会临场发明。
 
 ---
 
@@ -252,9 +295,38 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 
 ---
 
-## §6 限制
+## §6 来源与限制
 
-- 线上对标**未逐页取证**：本环境 `web_fetch` 被 SSRF 拦截（所有域名解析到 198.18.x.x），`research` 只返回搜索摘要，浏览器后端为 `backend=none`。§2 的 URL/要点均来自摘要，可信度一律标「未核实」，不能当已核实事实。
+### 6.1 本次线上来源（全部来自本轮 `web_search` 真实返回；正文不可达，仅 snippet）
+
+| # | 来源 | URL | snippet 日期 |
+|---|---|---|---|
+| A1 | CI: contract checks · openapi-axum | https://jagreehal.github.io/openapi-axum/guides/ci/ | 无 |
+| A2 | Conformance · openapi-axum | https://jagreehal.github.io/openapi-axum/testing/conformance/ | 无 |
+| A3 | Schemathesis | https://schemathesis.io/ | 无 |
+| A4 | Schemathesis CLI 文档 | https://schemathesis.readthedocs.io/en/stable/tutorials/cli/ | 无 |
+| A5 | OpenAPI with utoipa · Irurueta Docs | https://www.irurueta.com/backend/axum/openapi-with-utoipa.html | 无 |
+| B1 | Metrics · OpenTelemetry | https://opentelemetry.io/docs/concepts/signals/metrics | 2026-07-02 |
+| B2 | Metric cardinality limits in OpenTelemetry | https://opentelemetry.io/blog/2026/cardinality-limits-in-opentelemetry | 2026-08-06 |
+| B3 | Metrics SDK · OpenTelemetry 规范 | https://opentelemetry.io/docs/specs/otel/metrics/sdk | 2026-12-14 |
+| B4 | cardinalitylint · Harbor v1.61.4 | https://pkg.go.dev/github.com/hurtener/Harbor@v1.61.4/internal/telemetry/cardinalitylint | 无 |
+| B5 | cardinalint | https://pkg.go.dev/github.com/getsadzeg/cardinalint | 无 |
+| B6 | How to manage high cardinality metrics · Grafana | https://grafana.com/blog/how-to-manage-high-cardinality-metrics-in-prometheus-and-kubernetes/ | 2022-10-21 |
+| C1 | GitHub Docs · attestations + reusable workflows → SLSA v1 Build L3 | https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating | 无 |
+| C2 | actions/attest | https://github.com/actions/attest | 无 |
+| C3 | GitHub Docs · attestations for provenance | https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations | 无 |
+| C4 | GitHub Blog · SLSA Level 3 with Artifact Attestations | https://blog.github.com/enterprise-software/devsecops/enhance-build-security-and-reach-slsa-level-3-with-github-artifact-attestations/ | 2024-12-19 |
+| C5 | SLSA Level 3 on GitHub Actions · Conceptualise | https://www.conceptualise.de/en/blog/slsa-level-3-github-actions | 2026-11-15 |
+| D1 | Zero-downtime changes · goose | https://pressly.github.io/goose/guides/zero-downtime/ | 2026-12-13 |
+| D2 | goose issue #292 · CONCURRENTLY in transaction | https://github.com/pressly/goose/issues/292 | 无 |
+| D3 | SQL file annotations · goose | https://pressly.github.io/goose/reference/annotations/ | 2026-12-13 |
+| D4 | goose issue #765 · NO TRANSACTION case sensitive | https://github.com/pressly/goose/issues/765 | 无 |
+| D5 | goose issue #794 · CONCURRENTLY with GoMigrationNoTx | https://github.com/pressly/goose/issues/794 | 无 |
+| D6 | Zero-downtime schema changes with expand and contract | https://fenixara.com/zero-downtime-schema-changes-with-expand-and-contract/ | 2026-11-27 |
+
+### 6.2 限制
+
+- **正文不可达**：本环境 `web_fetch` 对全部域名被 SSRF 拦截（`prometheus.io` 实测解析到 198.18.5.141 私有地址，`jagreehal.github.io`、`sre.google`、`docs.rs`、`github.com` 同样被拦），`research` 也只能拿到摘要，浏览器后端 `bcdp` 为 `backend=none`。§2 的事实只来自上表的 snippet，可信度已两档标注（snippet 直证 / 仅方向）。
 - 盘点数字是 2026-12-19 工作树的快照；并发成员仍在提交，行号/计数可能随后漂移。
 - 「待拍板」项来自台账文档，不代表 captain 的最新口径；实际是否解冻以 captain 为准。
-- 覆盖率、SLO、多实例相关命令需要真实 PG/压测输入，本轮只做结构与文档层验证。
+- 覆盖率、SLO、多实例、Actions 实跑相关命令需要真实环境，本轮只做结构、文档与本地可跑的验证。
