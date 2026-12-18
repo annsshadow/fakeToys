@@ -139,8 +139,8 @@ importers:
         specifier: ^0.9.1
         version: 0.9.1(typescript@5.9.3)(vue@3.4.21(typescript@5.9.3))
       axe-core:
-        specifier: 4.11.0
-        version: 4.11.0
+        specifier: 4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -1098,6 +1098,7 @@ packages:
   '@intlify/message-resolver@9.1.11':
     resolution: {integrity: sha512-N16uzYnPGTWjZSKPNVQkI9jezyUVcZnShVoDytexBk5Bvwvs8BGSZDvRXDeNuakdtcg7/HHR7bSBe1sUEPHp/Q==}
     engines: {node: '>= 10'}
+    deprecated: no longer supported. it is only used by vue-i18n 9.0 and 9.1. please migrate to vue-i18n v11. about maintenance status, see https://vue-i18n.intlify.dev/guide/maintenance.html
 
   '@intlify/runtime@9.1.9':
     resolution: {integrity: sha512-XgPw8+UlHCiie3fI41HPVa/VDJb3/aSH7bLhY1hJvlvNV713PFtb4p4Jo+rlE0gAoMsMCGcsiT982fImolSltg==}
@@ -1851,8 +1852,8 @@ packages:
     peerDependencies:
       postcss: 8.5.28
 
-  axe-core@4.11.0:
-    resolution: {integrity: sha512-ilYanEU8vxxBexpJd8cWM4ElSQq4QctCLKih0TSfjIfCQTeyH/6zVrmIJfLPrKTKJRbiG+cfnZbQIjAlJmF1jQ==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   babel-jest@27.5.1:
@@ -6515,7 +6516,7 @@ snapshots:
       postcss: 8.5.28
       postcss-value-parser: 4.2.0
 
-  axe-core@4.11.0: {}
+  axe-core@4.14.1: {}
 
   babel-jest@27.5.1(@babel/core@7.29.6(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:

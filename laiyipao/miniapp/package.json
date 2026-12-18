@@ -50,7 +50,7 @@
     "@vue/runtime-core": "3.4.21",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
-    "axe-core": "4.11.0",
+    "axe-core": "4.14.1",
     "jsdom": "^31.0.1",
     "typescript": "~5.9.3",
     "vite": "6.4.6",
