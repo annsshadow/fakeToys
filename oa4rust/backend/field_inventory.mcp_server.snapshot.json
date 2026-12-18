@@ -3,6 +3,7 @@
   "excluded_test_files": [
     "tests.rs"
   ],
+  "exemptions": {},
   "files": [
     "generated_routes.rs",
     "lib.rs",
@@ -119,11 +120,35 @@
     "selects": 0,
     "serialized_keys": 12,
     "unbacked_keys": 26,
-    "unparsed": 3,
+    "unparsed": 15,
     "unused_columns": 0
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "all_route_defs"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "all_route_defs_for_test"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "build_core_router"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "configured_api_key"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "ct_eq"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "curated_names"
+    },
     {
       "reason": "impl body 内的 SQL/序列化未纳入清单",
       "scope": "impl:HttpMethod"
@@ -133,8 +158,32 @@
       "scope": "impl:JsonRpcResponse"
     },
     {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "is_curated"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "is_loopback_bind"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "parse_args"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "print_catalog_report"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "require_database_url"
+    },
+    {
       "reason": "函数体外的 SQL/序列化未纳入清单",
       "scope": "top-level"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "validate_bind_security"
     }
   ]
 }

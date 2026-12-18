@@ -11050,6 +11050,12 @@
       "version": "4.11.0"
     },
     {
+      "bom-ref": "npm:axe-core@4.14.1",
+      "type": "library",
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    {
       "bom-ref": "npm:babel-jest@27.5.1",
       "type": "library",
       "name": "babel-jest",
