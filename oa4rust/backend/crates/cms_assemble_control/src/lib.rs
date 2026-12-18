@@ -5578,7 +5578,10 @@ pub async fn log_filter_list_id_prev_count(
 #[allow(non_snake_case)]
 pub async fn log_list_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
@@ -5586,7 +5589,10 @@ pub async fn log_list_app_appId(
 #[allow(non_snake_case)]
 pub async fn log_list_category_categoryId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
@@ -5594,7 +5600,10 @@ pub async fn log_list_category_categoryId(
 #[allow(non_snake_case)]
 pub async fn log_list_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
@@ -5610,13 +5619,21 @@ pub async fn log_list_filter_page_size_size(
 #[allow(non_snake_case)]
 pub async fn log_list_level_operationLevel(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn log_id(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn log_id(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 
@@ -5624,7 +5641,12 @@ pub async fn log_id(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, 
 //    运行时由 document 操作日志写入，只读家族，不加写端点）──
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn log_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn log_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_log", "", &[]).await
 }
 

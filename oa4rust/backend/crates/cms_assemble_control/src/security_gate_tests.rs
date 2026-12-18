@@ -857,3 +857,318 @@ mod security_gate_tests {
         );
     }
 }
+
+/// C4 管理面越权读收口（t272）：/log 家族 6 条 GET 的显式授权门 + 前后端路由对照。
+///
+/// 背景：`requires_admin(method, path)` 只覆盖写方法，GET 靠 PermissionRegistry；
+/// `/log/*` 虽已注册为 Admin，但同一 handler 还挂在门面别名 `/audit/logs` 上
+/// （oa4rust/backend/src/facade.rs），该路径不在 Admin 前缀内，会落到
+/// Authenticated 兜底。因此授权必须落在 handler 层，测试也必须直接打 handler。
+#[cfg(test)]
+mod log_family_admin_gate_tests {
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use serde_json::Value;
+    use shared::session::Session;
+    use shared::testing::{is_db_available, mock_pool, test_pool};
+    use tower::util::ServiceExt;
+
+    const ROUTES_SRC: &str = include_str!("routes.rs");
+    const LIB_SRC: &str = include_str!("lib.rs");
+
+    /// 从 routes.rs 实际注册里枚举 /log 家族：[(路径, handler 名)]。
+    ///
+    /// 不手写清单：路由删/改名时本测试跟着变，避免「清单常量腐化 = 假绿」。
+    fn backend_log_routes() -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for line in ROUTES_SRC.lines() {
+            let t = line.trim();
+            let Some(rest) = t.strip_prefix(".route(\"/log/") else {
+                continue;
+            };
+            let path_end = rest.find('"').expect("路由路径必须闭合");
+            let path = format!("/log/{}", &rest[..path_end]);
+            let after = &rest[path_end + 1..];
+            let call = after
+                .split_once('(')
+                .and_then(|(_, tail)| tail.split_once(')'))
+                .map(|(inner, _)| inner.trim().to_string())
+                .unwrap_or_else(|| panic!("{path}: 找不到 handler 调用"));
+            out.push((path, call));
+        }
+        assert!(!out.is_empty(), "routes.rs 里必须能找到 /log 家族路由");
+        out
+    }
+
+    /// 取单个 handler 的源码片段（到下一个 `pub async fn`）。
+    fn handler_body(name: &str) -> &'static str {
+        let needle = format!("async fn {name}(");
+        let start = LIB_SRC
+            .find(&needle)
+            .unwrap_or_else(|| panic!("lib.rs 找不到 handler {name}"));
+        let rest = &LIB_SRC[start..];
+        let end = rest[1..]
+            .find("\npub async fn ")
+            .map(|i| i + 1)
+            .unwrap_or(rest.len());
+        &rest[..end]
+    }
+
+    // ── 前端调用清单：grep 源码得到，不手写 ───────────────────────────────
+
+    fn collect_rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                collect_rs_files(&p, out);
+            } else if matches!(
+                p.extension().and_then(|e| e.to_str()),
+                Some("ts" | "tsx" | "vue" | "js" | "jsx")
+            ) {
+                out.push(p);
+            }
+        }
+    }
+
+    /// 前端实际调用到的 /log 字面量（去重、去测试文件）。
+    fn frontend_log_literals() -> Vec<String> {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../frontend/apps/desktop/src");
+        let mut files = Vec::new();
+        collect_rs_files(&root, &mut files);
+        assert!(!files.is_empty(), "找不到前端源码目录：{}", root.display());
+
+        let mut found = std::collections::BTreeSet::new();
+        for f in files {
+            let rel = f.to_string_lossy().replace('\\', "/");
+            // 测试文件里的字面量是断言用的，不是调用方。
+            if rel.contains(".test.") || rel.contains(".spec.") {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&f) else {
+                continue;
+            };
+            let bytes = text.as_bytes();
+            let mut i = 0;
+            while let Some(pos) = text[i..].find("/log/") {
+                let start = i + pos;
+                let mut end = start + "/log/".len();
+                while end < bytes.len()
+                    && matches!(bytes[end] as char,
+                        'a'..='z' | 'A'..='Z' | '0'..='9' | '/' | '-' | '_' | '{' | '}' | '.')
+                {
+                    end += 1;
+                }
+                let mut lit = text[start..end].to_string();
+                while lit.ends_with('.') || lit.ends_with('/') {
+                    lit.pop();
+                }
+                found.insert(lit);
+                i = end;
+            }
+        }
+        found.into_iter().collect()
+    }
+
+    // ── 请求辅助 ───────────────────────────────────────────────────────
+
+    fn session(person: &str) -> Session {
+        let now = chrono::Utc::now().naive_utc();
+        Session {
+            token: format!("t272-token-{person}"),
+            person_unique: person.to_string(),
+            created_at: now,
+            expires_at: now + chrono::Duration::hours(2),
+        }
+    }
+
+    async fn get(
+        uri: &str,
+        sess: Option<Session>,
+        pool: deadpool_postgres::Pool,
+    ) -> (StatusCode, Value) {
+        let app = crate::router(pool);
+        let mut req = Request::builder()
+            .uri(uri)
+            .method("GET")
+            .body(Body::empty())
+            .expect("build request");
+        if let Some(s) = sess {
+            req.extensions_mut().insert(s);
+        }
+        let resp = app.oneshot(req).await.expect("oneshot dispatch");
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .expect("read body");
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    // ── 1. 授权：无会话 401，非 admin 403 ─────────────────────────────
+
+    #[tokio::test]
+    async fn log_family_requires_session_then_admin() {
+        // 有库时用真库：旧实现下匿名会拿到 200（真实越权证据）；无库时 mock 池
+        // 只会在读库处 503，仍足以证明「没有授权门」。
+        let pool = if is_db_available().await {
+            test_pool()
+        } else {
+            mock_pool()
+        };
+        for (path, _) in backend_log_routes() {
+            let (anon, _) = get(&path, None, pool.clone()).await;
+            assert_eq!(
+                anon,
+                StatusCode::UNAUTHORIZED,
+                "{path}: 无会话必须 401（不是 403/200）"
+            );
+            let (nonadmin, _) = get(&path, Some(session("t272-nonadmin")), pool.clone()).await;
+            assert_eq!(
+                nonadmin,
+                StatusCode::FORBIDDEN,
+                "{path}: 有会话但不是 admin 必须 403（不是 401/200）"
+            );
+        }
+    }
+
+    // ── 2. admin 仍是 200 且响应体形状不变 ────────────────────────────
+
+    #[tokio::test]
+    async fn log_family_admin_gets_200_with_legacy_shape() {
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = test_pool();
+        let c = pool.get().await.expect("db");
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't272-log-admin%'",
+            "DELETE FROM auth_person WHERE id LIKE 't272-log-admin%'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
+        c.execute(
+            "INSERT INTO auth_role (id, name) VALUES ('t272-log-role', 'admin') ON CONFLICT (name) DO NOTHING",
+            &[],
+        )
+        .await
+        .ok();
+        c.execute(
+            "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('t272-log-admin', 't272-log-admin', 'adm', 'x')",
+            &[],
+        )
+        .await
+        .expect("person fixture");
+        let role_id: String = c
+            .query_one(
+                "SELECT id FROM auth_role WHERE name = 'admin' ORDER BY id LIMIT 1",
+                &[],
+            )
+            .await
+            .expect("admin role")
+            .get("id");
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('t272-log-admin', $1, '')",
+            &[&role_id],
+        )
+        .await
+        .expect("role fixture");
+
+        let mut expected_keys = vec![
+            "count", "data", "date", "message", "position", "size", "spent", "type",
+        ];
+        expected_keys.sort();
+        for (path, _) in backend_log_routes() {
+            let (status, body) = get(&path, Some(session("t272-log-admin")), pool.clone()).await;
+            assert_eq!(status, StatusCode::OK, "{path}: admin 必须是 200");
+            let obj = body
+                .as_object()
+                .unwrap_or_else(|| panic!("{path}: 信封必须是对象"));
+            let mut keys: Vec<&str> = obj.keys().map(String::as_str).collect();
+            keys.sort();
+            assert_eq!(keys, expected_keys, "{path}: 响应信封键集不得变化");
+            assert!(obj["data"].is_array(), "{path}: data 必须是数组");
+        }
+
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't272-log-admin%'",
+            "DELETE FROM auth_person WHERE id LIKE 't272-log-admin%'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
+    }
+
+    // ── 3. 前后端路由对照（双向） ─────────────────────────────────────
+
+    /// 有门但前端不调的端点：每一项都要有理由。
+    const NO_FRONTEND_CALLER: [(&str, &str); 5] = [
+        (
+            "/log/list/app/{appId}",
+            "桌面日志页只按客户端筛选，不调应用过滤端点",
+        ),
+        (
+            "/log/list/category/{categoryId}",
+            "桌面日志页只按客户端筛选，不调分类过滤端点",
+        ),
+        (
+            "/log/list/document/{documentId}",
+            "文档过滤走文档详情页，不经日志页",
+        ),
+        (
+            "/log/list/level/{operationLevel}",
+            "级别筛选在客户端做，不调后端",
+        ),
+        ("/log/{id}", "日志详情页未接入前端"),
+    ];
+
+    #[test]
+    fn log_family_frontend_and_backend_routes_are_bidirectionally_covered() {
+        let backend: Vec<String> = backend_log_routes().into_iter().map(|(p, _)| p).collect();
+        let frontend = frontend_log_literals();
+
+        // 方向一：前端调用的每个 /log 端点都必须在后端真实注册。
+        for f in &frontend {
+            assert!(
+                backend.contains(f),
+                "前端调用了后端不存在的端点 {f}（后端: {backend:?}）"
+            );
+        }
+
+        // 方向二：后端每个 /log 端点，要么被前端调用，要么在带理由的清单里。
+        let no_caller: Vec<&str> = backend
+            .iter()
+            .map(String::as_str)
+            .filter(|p| !frontend.iter().any(|f| f == p))
+            .collect();
+        let declared: Vec<&str> = NO_FRONTEND_CALLER.iter().map(|(p, _)| *p).collect();
+        assert_eq!(
+            no_caller, declared,
+            "有门但前端不调的端点清单必须与理由表逐项一致（新增/删除端点时同步理由）"
+        );
+        for (path, reason) in NO_FRONTEND_CALLER {
+            assert!(!reason.trim().is_empty(), "{path}: 必须写理由");
+        }
+
+        // 方向三（安全向）：后端每个 /log handler 都必须同时有 401 与 403 门。
+        for (path, handler) in backend_log_routes() {
+            let body = handler_body(&handler);
+            assert!(
+                body.contains("require_session"),
+                "{path} ({handler}): 缺会话门（401）"
+            );
+            assert!(
+                body.contains("require_admin"),
+                "{path} ({handler}): 缺 admin 门（403）"
+            );
+        }
+
+        // 数字：后端读端点 N = 前端调用 M + 带理由的无调用方 Y。
+        assert_eq!(backend.len(), frontend.len() + NO_FRONTEND_CALLER.len());
+    }
+}

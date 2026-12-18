@@ -1278,6 +1278,45 @@ mod u3_tests {
         let pool = test_pool();
         let client = pool.get().await.unwrap();
 
+        // /log/list 现要求 admin 会话（C4 越权读收口）：本用例要读 x_cms_log 审计面，
+        // 必须先准备一个管理员身份；结束处清理。
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 'u3-log-admin%'",
+            "DELETE FROM auth_person WHERE id LIKE 'u3-log-admin%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('u3-log-role', 'admin') ON CONFLICT (name) DO NOTHING",
+                &[],
+            )
+            .await
+            .ok();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('u3-log-admin', 'u3-log-admin', 'adm', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        let role_id: String = client
+            .query_one(
+                "SELECT id FROM auth_role WHERE name = 'admin' ORDER BY id LIMIT 1",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get("id");
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('u3-log-admin', $1, '')",
+                &[&role_id],
+            )
+            .await
+            .unwrap();
+        let admin = session("u3-log-admin");
+
         // create 走真实写端点，doc id 由后端生成；带 appId/categoryId 才能验证日志列。
         let app_id = "u3-log-app";
         let category_id = "u3-log-cat";
@@ -1297,7 +1336,7 @@ mod u3_tests {
         let doc_id = body["data"]["id"].as_str().unwrap().to_string();
 
         // 读端：/log/list 是 x_cms_log 的只读消费面，信封 shape 不变。
-        let (status, logs) = call("GET", "/log/list", None, None).await;
+        let (status, logs) = call("GET", "/log/list", None, Some(admin.clone())).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(logs["type"], json!("success"));
         let pick = |rows: &[serde_json::Value], ty: &str| -> Vec<serde_json::Value> {
@@ -1346,7 +1385,7 @@ mod u3_tests {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let (_, logs) = call("GET", "/log/list", None, Some(admin.clone())).await;
         let rows = logs["data"].as_array().unwrap();
         let published = pick(rows, "publish");
         assert_eq!(
@@ -1396,7 +1435,7 @@ mod u3_tests {
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
 
-        let (_, logs) = call("GET", "/log/list", None, None).await;
+        let (_, logs) = call("GET", "/log/list", None, Some(admin.clone())).await;
         let rows = logs["data"].as_array().unwrap();
         assert_eq!(pick(rows, "update").len(), 1, "{logs}");
         assert_eq!(pick(rows, "publish_cancel").len(), 1, "{logs}");
@@ -1446,6 +1485,15 @@ mod u3_tests {
             .await;
         let _ = client
             .execute("DELETE FROM x_cms_data_document WHERE id = $1", &[&doc_id])
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM auth_person_role WHERE person_id LIKE 'u3-log-admin%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM auth_person WHERE id LIKE 'u3-log-admin%'", &[])
             .await;
     }
 }
