@@ -26,6 +26,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -151,6 +152,8 @@ def gate_literal_env(step: dict[str, Any]) -> dict[str, Any]:
     第一次赋值就是默认事件（push/PR）的分支；``${{ ... }}`` 动态值不参与。
     用于把 contract 的分类与 workflow 自己的字面量对撞——contract 漂移
     （例如把 optional 的 job 又列回 always_on）会当场变红。
+    除 run 里的内联赋值外，step 的 ``env:`` 里的静态值同样算（如 ai-platform-ci
+    把 ALWAYS_ON_JSON/GATED_JSON 写在 env 里）。
     """
     literals: dict[str, Any] = {}
     for match in GATE_ENV_RE.finditer(str(step.get("run") or "")):
@@ -161,7 +164,73 @@ def gate_literal_env(step: dict[str, Any]) -> dict[str, Any]:
             literals[name] = json.loads(raw)
         except json.JSONDecodeError:
             continue
+    for name, raw in (step.get("env") or {}).items():
+        raw = str(raw).strip()
+        if "${{" in raw or name in literals:
+            continue
+        try:
+            literals[name] = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
     return literals
+
+
+# gate body 里的分类变量名 → 契约字段名。
+GATE_CLASSIFICATION_FIELDS = {
+    "always_on": "always_on",
+    "gated": "gated",
+    # oa4rust-ci 的 body 用 backend_gated 表示「backend 变更才跑」的 gated 子集；
+    # 该 workflow 的 gated 成员全部是 backend 型，集合不一致时下面的比对会红。
+    "backend_gated": "gated",
+    "optional": "optional",
+    "pair": "pair",
+    "filtermap": "filter_map",
+    "filter_map": "filter_map",
+}
+GATE_CLASSIFICATION_ASSIGN_RE = re.compile(
+    r"^\s*(always_on|gated|backend_gated|optional|pair|filtermap|filter_map)\s*=\s*(.*)$"
+)
+GATE_STRING_RE = re.compile(r"\"([^\"]*)\"|'([^']*)'")
+
+
+def gate_body_classifications(code: str) -> dict[str, dict[str, Any]]:
+    """gate body 里分类表的来源（按契约字段归类）。
+
+    - ``{"source": "argv", "positions": [3]}``：值来自 ``sys.argv[N]``，由 gate 步骤
+      的静态字面量（run 里的 NAME='...' 或 env:）校验；
+    - ``{"source": "literal", "members": [...]}``：body 里硬编码的 list/set/dict 字面量；
+    - ``{"source": "unparsed", "raw": ...}``：有赋值但既不是 argv 也抽不出字面量。
+
+    没有出现在返回表里的字段 = body 根本不读它。
+    """
+    result: dict[str, dict[str, Any]] = {}
+    lines = code.split("\n")
+    i = 0
+    while i < len(lines):
+        match = GATE_CLASSIFICATION_ASSIGN_RE.match(lines[i])
+        if not match:
+            i += 1
+            continue
+        name, rhs = match.group(1), match.group(2)
+        while (rhs.count("[") + rhs.count("{") + rhs.count("(")
+               > rhs.count("]") + rhs.count("}") + rhs.count(")")) and i + 1 < len(lines):
+            i += 1
+            rhs += "\n" + lines[i]
+        field_name = GATE_CLASSIFICATION_FIELDS[name]
+        if field_name in result:
+            # 重复赋值不静默取第一个：条件重赋值会让比对失真，统一 fail-loud。
+            result[field_name] = {"source": "unparsed", "raw": "分类表被重复赋值"}
+        elif "sys.argv" in rhs:
+            positions = sorted({int(pos) for pos in re.findall(r"sys\.argv\[(\d+)\]", rhs)})
+            result[field_name] = {"source": "argv", "positions": positions}
+        else:
+            members = [a or b for a, b in GATE_STRING_RE.findall(rhs)]
+            result[field_name] = (
+                {"source": "literal", "members": members}
+                if members else {"source": "unparsed", "raw": rhs.strip()}
+            )
+        i += 1
+    return result
 
 
 def arg_value(name: str, ctx: dict[str, Any]) -> str:
@@ -234,6 +303,70 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
     raise ValueError(
         f"{ctx['workflow']}: 未登记的 gate argv 变量 {name}（注入侧不知道该传什么形状）"
     )
+
+
+def injection_self_check() -> list[str]:
+    """注入模式本身必须有牙。
+
+    为什么单独测这一层：``audit()`` 里的 ``inject("always")`` 是「always_on 成员
+    被跳过必须判红」这条断言的**唯一**触发路径。它一旦被删掉，``--self-test``
+    会全绿——门禁看着有牙，其实没人喂它。所以这里不经过 audit()，直接断言每个
+    注入模式产出的 needs 状态，删掉任何一个模式都会让本函数变红。
+    """
+    failures: list[str] = []
+    ctx: dict[str, Any] = {
+        "workflow": "<self-check>",
+        "mode": "good",
+        "target": "",
+        "needs": ["a", "b", "c"],
+        "always_on": ["a"],
+        "gated": ["b"],
+        "optional": ["c"],
+        "pair": [],
+        "filter_map": {},
+        "backend_gated": ["b"],
+        "frontend_gated": [],
+    }
+
+    def states(**overrides: Any) -> dict[str, str]:
+        local = {**ctx, **overrides}
+        raw = arg_value("NEEDS_JSON", local)
+        return {job: entry["result"] for job, entry in json.loads(raw).items()}
+
+    expectations = (
+        ("good", {}, {"a": "success", "b": "success", "c": "success"},
+         "全 success 模式没把所有 job 置成 success"),
+        ("always", {"mode": "always"}, {"a": "skipped", "b": "success", "c": "success"},
+         "always 模式没把 always_on 成员置成 skipped（这条断言就失去唯一触发路径）"),
+        ("optional", {"mode": "optional"}, {"a": "success", "b": "success", "c": "skipped"},
+         "optional 模式没把 optional 成员置成 skipped"),
+        ("bad", {"mode": "bad", "target": "b"}, {"a": "success", "b": "skipped", "c": "success"},
+         "bad 模式没把 target 置成 skipped"),
+    )
+    for label, overrides, want, message in expectations:
+        got = states(**overrides)
+        if got != want:
+            failures.append(f"注入模式 {label}: {message}（实得 {got}）")
+
+    # pair 模式的语义是「互斥对两个都 skipped」：pair 为空时不该伪造出第三个状态。
+    pair_ctx = {**ctx, "mode": "pair", "needs": ["a", "b"], "gated": [], "optional": [],
+                "pair": ["a", "b"]}
+    pair_states = {
+        job: entry["result"]
+        for job, entry in json.loads(arg_value("NEEDS_JSON", pair_ctx)).items()
+    }
+    if pair_states != {"a": "skipped", "b": "skipped"}:
+        failures.append(f"注入模式 pair: 互斥对没有两个都置成 skipped（实得 {pair_states}）")
+
+    # always_on 为空时 always 模式不得凭空制造 skipped（否则会把空契约测成有牙）。
+    empty = {**ctx, "mode": "always", "needs": ["b", "c"], "always_on": []}
+    empty_states = {
+        job: entry["result"]
+        for job, entry in json.loads(arg_value("NEEDS_JSON", empty)).items()
+    }
+    if any(state != "success" for state in empty_states.values()):
+        failures.append(f"注入模式 always: always_on 为空时不应跳过任何 job（实得 {empty_states}）")
+    return failures
 
 
 def registry_self_check() -> list[str]:
@@ -492,6 +625,82 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
                     f"contract={declared} workflow={literal}"
                 )
 
+    # 分类表来源必须可被契约校验：argv 来源要有静态字面量，硬编码来源要与契约
+    # 集合一致，解析不出就 fail-loud（旧实现只看 argv 字面量，硬编码 body 完全
+    # 跳过校验）。
+    if decision_steps:
+        classifications = gate_body_classifications(code)
+        try:
+            argv_names = gate_argv_names(decision_steps[0], path.name)
+        except ValueError:
+            argv_names = []
+        for field_name, declared in (
+            ("always_on", declared_always),
+            ("gated", declared_gated),
+            ("optional", declared_optional),
+            ("pair", declared_pair),
+            ("filter_map", declared_filter),
+        ):
+            declared_set = set(declared)
+            info = classifications.get(field_name)
+            if info is None:
+                # optional 允许 body 不读（能跳过本来就是它的语义）；其它分类不读
+                # 说明 gate 根本没执行契约里的约束。
+                if declared_set and field_name != "optional":
+                    failures.append(
+                        f"{path.name}: contract 声明了 {field_name}="
+                        f"{sorted(declared_set)}，但 gate body 不读它"
+                        "（分类表与实现脱节）"
+                    )
+                continue
+            if info["source"] == "argv":
+                for position in info["positions"]:
+                    if position - 1 >= len(argv_names):
+                        failures.append(
+                            f"{path.name}: {field_name} 读了 sys.argv[{position}]，"
+                            "但 gate 步骤的 argv 里没有这个位置"
+                        )
+                        continue
+                    variable = argv_names[position - 1]
+                    if variable not in literals:
+                        failures.append(
+                            f"{path.name}: {field_name} 来自 argv 变量 {variable}，"
+                            "但 gate 步骤里没有它的静态字面量（无法被契约校验）"
+                        )
+            elif info["source"] == "unparsed":
+                failures.append(
+                    f"{path.name}: gate body 的 {field_name} 分类表无法静态解析"
+                    f"（{info['raw'][:60]!r}）；请改成从 argv 传入或写成字面量"
+                )
+            else:
+                members = set(info["members"])
+                if members != declared_set:
+                    failures.append(
+                        f"{path.name}: gate body 的 {field_name} 与 contract 不一致："
+                        f"body 多={sorted(members - declared_set)} "
+                        f"contract 多={sorted(declared_set - members)}"
+                    )
+
+    # job 级 if 与契约分类的矛盾：always_on 必须恒真，optional 必须有 if 说明为何可跳过。
+    def job_condition(name: str) -> str:
+        job = jobs.get(name)
+        return str((job or {}).get("if") or "").strip()
+
+    always_true = {"", "always()", "true", "${{ always() }}"}
+    for name in declared_always:
+        condition = job_condition(name)
+        if condition not in always_true:
+            failures.append(
+                f"{path.name}: job {name} 在 contract 的 always_on 里，"
+                f"但它的 if 不是恒真：{condition!r}"
+            )
+    for name in declared_optional:
+        if not job_condition(name):
+            failures.append(
+                f"{path.name}: job {name} 在 contract 的 optional 里，但没有 if；"
+                "optional 的语义是「可合法跳过」，必须用 if 说明为什么"
+            )
+
     if self_test and code and not failures:
         # 注入参数按 gate 步骤自己的 argv 变量名与顺序生成（不再按 workflow 名字
         # 硬编码形状）：gate 加参数时这里自动跟上，未登记的变量 fail-loud。
@@ -558,6 +767,85 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     return failures, config
 
 
+def structural_self_check() -> list[str]:
+    """注入式自检：分类表漂移与 job if 矛盾必须被抓到（拆掉断言则本步变红）。"""
+    failures: list[str] = []
+
+    def fixture(workflow: str, mutate, inject: bool = False) -> list[str]:
+        source = ROOT / ".github" / "workflows" / workflow
+        doc = yaml.safe_load(source.read_text(encoding="utf-8"))
+        mutate(doc)
+        with tempfile.TemporaryDirectory(prefix="gate-fixture-") as tmp:
+            path = Path(tmp) / workflow
+            path.write_text(
+                yaml.safe_dump(doc, allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
+            )
+            return audit(path, inject)[0]
+
+    def expect(workflow: str, mutate, needles: list[str], inject: bool = False) -> None:
+        found = fixture(workflow, mutate, inject)
+        for needle in needles:
+            if not any(needle in failure for failure in found):
+                failures.append(
+                    f"注入未被发现：{workflow} 期望 {needle!r}，实得 {found[:3]}")
+
+    def gate_run_step(doc: dict[str, Any]) -> dict[str, Any]:
+        return next(
+            step
+            for step in doc["jobs"]["gate"]["steps"]
+            if "Decide gate result" in str(step.get("name") or "")
+        )
+
+    # (1) 契约 A / body B：硬编码 always_on 列表多一个 job。
+    def body_drift(doc: dict[str, Any]) -> None:
+        step = gate_run_step(doc)
+        step["run"] = str(step["run"]).replace(
+            "always_on = [", 'always_on = ["__self_test_drift__", ', 1)
+
+    expect("oa4rust-ci.yml", body_drift, ["__self_test_drift__", "always_on"])
+
+    # (2) 反向验证：body 从 argv 取分类（warnings-gate），把静态字面量改一个名字。
+    def argv_drift(doc: dict[str, Any]) -> None:
+        step = gate_run_step(doc)
+        run = str(step["run"])
+        match = re.search(r"ALWAYS_ON_JSON='(\[[^']*\])'", run)
+        if not match:
+            raise AssertionError("fixture 前提失效：warnings-gate 没有 ALWAYS_ON_JSON 字面量")
+        values = json.loads(match.group(1)) + ["__self_test_argv_drift__"]
+        step["run"] = run[: match.start(1)] + json.dumps(values) + run[match.end(1):]
+
+    expect("warnings-gate.yml", argv_drift, ["__self_test_argv_drift__"])
+
+    # (3) always_on 成员带非恒真 if。
+    def bad_if(doc: dict[str, Any]) -> None:
+        doc["jobs"]["changes"]["if"] = "github.event_name == 'push'"
+
+    expect("supplychain-security.yml", bad_if, ["changes", "always_on"])
+
+    # (4) optional 成员没有 if。
+    def drop_if(doc: dict[str, Any]) -> None:
+        doc["jobs"]["floating-rustsec"].pop("if", None)
+
+    expect("oa4rust-supply-chain.yml", drop_if, ["floating-rustsec", "optional"])
+
+    # (5) gate body 里的 always_on 断言被删掉：整条链（arg_value 的 always 模式 →
+    # audit 的 inject("always") → body 的 skipped 判定）任何一环断掉都会让这里变红。
+    def drop_always_assert(doc: dict[str, Any]) -> None:
+        step = gate_run_step(doc)
+        run = str(step["run"])
+        needle = 'if name in always_on and state == "skipped":'
+        if needle not in run:
+            raise AssertionError(
+                f"fixture 前提失效：warnings-gate 没有 always_on skipped 断言（{needle}）")
+        step["run"] = run.replace(needle, "if False and name in always_on and state == \"skipped\":")
+
+    expect("warnings-gate.yml", drop_always_assert,
+           ["always_on", "被跳过时 gate 仍通过"], inject=True)
+
+    return failures
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
@@ -619,8 +907,10 @@ def main(argv: list[str] | None = None) -> int:
             f"({covered} 由 --only 覆盖，{registered} 登记为不在 check-warnings 接线)"
         )
     if args.self_test:
+        failures.extend(injection_self_check())
         failures.extend(registry_self_check())
         failures.extend(orphan_self_check())
+        failures.extend(structural_self_check())
     if failures:
         for failure in failures:
             print(f"::error::{failure}", file=sys.stderr)
