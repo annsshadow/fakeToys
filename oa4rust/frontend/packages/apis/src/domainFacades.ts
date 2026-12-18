@@ -123,6 +123,11 @@ export const approvalTaskService = {
   // 无权限门、无状态变更），故意不包装。只追加，不改既有方法。
   retractTasks: (taskIds: string[]) =>
     guardEnvelope(api.post(`${SURFACE}/work/v3/retract`, { retractTaskList: taskIds })),
+  // t415 终止（我发起）：POST /work/{id}/terminate（processplatform_service_processing routes.rs:52 →
+  // work_v2_id_terminate：会话门 + u4_require_actor(creator) + work_actions 状态机 + 同事务写
+  // x_work.work_status=terminated 与 x_record）。surface 的 POST /work/v2/{id}/terminate 是空壳，故意不用。
+  terminateWork: (workId: string) =>
+    guardEnvelope(api.post(`/work/${encodeURIComponent(workId)}/terminate`)),
   // F-P2-1：改用按 work 精确查询的 GET /processing/get/{id}（x_task 真源、无 LIMIT、带归属门），
   // 避免全局 task/list LIMIT 200 截断早期 work 的任务；tasks[] 新含 taskStatus 支撑 active/processing 优先。
   getProcess: (id: string) =>

@@ -36,6 +36,7 @@
                 <td class="row-actions">
                   <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
+                  <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'终止 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || terminateBusy" :title="isWorkTerminal(w) ? '事项已结束，不能终止' : undefined" @click="askTerminate(w)">终止</button>
                   <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + displayTodoTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
                 </td>
@@ -43,6 +44,7 @@
             </tbody>
           </table>
           <p v-if="retractStatus" class="state" role="status" data-testid="started-work-retract-status">{{ retractStatus }}</p>
+          <p v-if="terminateStatus" class="state" role="status" data-testid="started-work-terminate-status">{{ terminateStatus }}</p>
         </div>
       </section>
       <section class="o2-card node-panel" data-testid="started-work-urge">
@@ -65,6 +67,7 @@
     </div>
     <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" @confirm="doUrge" @cancel="confirmOpen = false" />
     <ConfirmDialog :open="retractOpen" title="确认撤回" :message="retractMessage" confirm-text="确认撤回" tone="danger" @confirm="doRetract" @cancel="retractOpen = false" />
+    <ConfirmDialog :open="terminateOpen" title="确认终止" :message="terminateMessage" confirm-text="确认终止" tone="danger" :busy="terminateBusy" @confirm="doTerminate" @cancel="terminateOpen = false" />
   </div>
 </template>
 <script setup lang="ts">
@@ -145,6 +148,49 @@ async function doRetract(): Promise<void> {
     void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     retractStatus.value = Number.isFinite(retracted) ? `服务端已确认撤回 ${retracted} 条任务` : '服务端已确认撤回'
   } catch (error) { retractStatus.value = describeFailure('撤回失败', error) }
+}
+// 终止：POST /work/{id}/terminate（processing routes.rs:52 → lib.rs work_v2_id_terminate：
+// 会话门 + u4_require_actor(creator) + work_actions 状态机 + 同事务写 x_work 与 x_record）。
+// surface 的 /work/v2/{id}/terminate 是空壳，不用。
+const terminateOpen = ref(false)
+const pendingTerminateWork = ref<StartedRow | null>(null)
+const terminateStatus = ref('')
+const terminateBusy = ref(false)
+const terminateMessage = computed(() => `将终止「${String(pendingTerminateWork.value?.title ?? pendingTerminateWork.value?.name ?? '该事项')}」整个流程；终止后不可恢复，服务端确认前不计为成功。`)
+// 终态（已完成/已终止/已撤回/已取消）只读：与后端 work_actions 同口径。按钮可见性只是 UX，真门在服务端。
+function isWorkTerminal(w: StartedRow): boolean {
+  if (isWorkCompleted(w)) return true
+  return ['terminated', 'retracted', 'cancelled'].includes(workStatusOf(w).trim().toLowerCase())
+}
+function askTerminate(work: StartedRow): void {
+  if (isWorkTerminal(work)) { terminateStatus.value = '该事项已结束，不能终止'; return }
+  pendingTerminateWork.value = work
+  terminateOpen.value = true
+  terminateStatus.value = '终止待确认（服务端未确认）'
+}
+async function doTerminate(): Promise<void> {
+  if (terminateBusy.value) return
+  const work = pendingTerminateWork.value
+  terminateOpen.value = false
+  if (!work) return
+  const id = String(work.id ?? work.workId ?? '')
+  if (!id) { terminateStatus.value = '该事项缺少可终止标识（服务端未确认）'; return }
+  terminateBusy.value = true
+  terminateStatus.value = '终止请求已发出，等待服务端确认...'
+  try {
+    const response = requireSuccess(await approvalTaskService.terminateWork(id)) as { data?: Record<string, unknown> }
+    const payload = (response?.data ?? response) as Record<string, unknown>
+    const nextStatus = String(payload?.workStatus ?? payload?.work_status ?? 'terminated')
+    const target = works.value.find((w) => String(w.id ?? w.workId ?? '') === id)
+    if (target) target.workStatus = nextStatus
+    void qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
+    void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+    terminateStatus.value = `服务端已确认终止：${String(work.title ?? work.name ?? id)}`
+  } catch (error) {
+    terminateStatus.value = describeFailure('终止失败', error)
+  } finally {
+    terminateBusy.value = false
+  }
 }
 function urge(work: StartedRow): void { pendingWork.value = work; confirmOpen.value = true; urgeStatus.value = '催办待确认（服务端未确认）' }
 async function doUrge(): Promise<void> {
