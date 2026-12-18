@@ -179,7 +179,7 @@ class SbomDiffGateTest(unittest.TestCase):
             result = run("sbom-diff-gate", str(base), str(head))
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("+ npm:new@2.0.0", result.stdout)
-        self.assertIn("新增依赖：1", result.stdout)
+        self.assertIn("新引入外部依赖：1", result.stdout)
 
     def test_removed_component_does_not_block(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -188,7 +188,7 @@ class SbomDiffGateTest(unittest.TestCase):
             result = run("sbom-diff-gate", str(base), str(head))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("- npm:old@1.0.0", result.stdout)
-        self.assertIn("仅删除依赖", result.stdout)
+        self.assertIn("删除 1", result.stdout)
 
     def test_identical_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -196,7 +196,7 @@ class SbomDiffGateTest(unittest.TestCase):
             head = self._sbom(tmp, "head.json", ["cargo:a@1.0.0"])
             result = run("sbom-diff-gate", str(base), str(head))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("无变化", result.stdout)
+        self.assertIn("无未复核的新增外部依赖", result.stdout)
 
     def test_missing_file_is_two(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -213,6 +213,87 @@ class SbomDiffGateTest(unittest.TestCase):
             result = run("sbom-diff", str(base), str(head))
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("- npm:old@1.0.0", result.stdout)
+
+    # ── 判据细化：只对「真正新引入的外部依赖」开红 ──────────────────────
+
+    def _components(self, tmp: str, name: str, components: list[dict]) -> Path:
+        return write_sbom(tmp, name, components)
+
+    def test_version_upgrade_does_not_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [
+                {"bom-ref": "npm:pkg@1.0.0", "type": "library", "name": "pkg", "version": "1.0.0"},
+            ])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "npm:pkg@2.0.0", "type": "library", "name": "pkg", "version": "2.0.0"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("版本变化", result.stdout)
+
+    def test_cargo_workspace_crate_without_hashes_does_not_block(self) -> None:
+        """无 checksum = workspace 内部 crate（不是外部依赖）。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "cargo:shared_db@0.1.0", "type": "library", "name": "shared_db", "version": "0.1.0"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_cargo_registry_crate_with_hash_still_blocks(self) -> None:
+        """有 checksum 的 cargo 包是外部依赖，未复核仍必须红。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "cargo:serde@1.0.0", "type": "library", "name": "serde",
+                 "version": "1.0.0", "hashes": [{"alg": "SHA-256", "content": "aa"}]},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("+ cargo:serde@1.0.0", result.stdout)
+
+    def test_application_component_does_not_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "npm/root:fakeToys", "type": "application", "name": "fakeToys", "version": "0.0.0"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_unreviewed_new_name_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "npm:evil-pkg@1.0.0", "type": "library", "name": "evil-pkg", "version": "1.0.0"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("+ npm:evil-pkg@1.0.0", result.stdout)
+
+    def test_accepted_addition_passes_and_is_named(self) -> None:
+        """已复核清单里的精确 name 放行，并打印「已复核接受」。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "npm:@emnapi/core@2.0.0-beta.2", "type": "library",
+                 "name": "@emnapi/core", "version": "2.0.0-beta.2"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("已复核接受", result.stdout)
+
+    def test_accepted_list_is_exact_match_only(self) -> None:
+        """清单只允许精确匹配：同前缀的另一个包不在清单里，仍必须红。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._components(tmp, "base.json", [])
+            head = self._components(tmp, "head.json", [
+                {"bom-ref": "npm:@emnapi/evil@1.0.0", "type": "library",
+                 "name": "@emnapi/evil", "version": "1.0.0"},
+            ])
+            result = run("sbom-diff-gate", str(base), str(head))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

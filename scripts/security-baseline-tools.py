@@ -648,35 +648,125 @@ def sbom_diff(base_path: Path, head_path: Path) -> int:
     return 1
 
 
-def sbom_diff_gate(base_path: Path, head_path: Path) -> int:
-    """base/head SBOM 的**新增依赖门禁**（P1-3，给 PR 轨用）。
+ACCEPTED_ADDITIONS = ROOT / "scripts" / "sbom-accepted-additions.json"
+
+
+def component_identity(component: dict[str, Any]) -> tuple[str, str]:
+    """组件的（生态前缀, name）：`npm:@emnapi/core@2.0.0` → ("npm", "@emnapi/core")。
+
+    判据按它而不是 bom-ref：bom-ref 含版本，同一包升级会被误判成「新增」。
+    """
+    ref = str(component.get("bom-ref") or "")
+    ecosystem = ref.split(":", 1)[0] if ":" in ref else ""
+    return ecosystem, str(component.get("name") or "")
+
+
+def is_external_dependency(component: dict[str, Any]) -> bool:
+    """该组件是不是「外部依赖」。
+
+    两类不算是：
+    - type=application：本仓库自己的 application 产物（如 npm/root:fakeToys）；
+    - cargo 且没有 hashes：workspace 内部 crate（registry 依赖都带 checksum，
+      见 cargo_sbom_components 的 checksum 字段）。
+    """
+    if component.get("type") == "application":
+        return False
+    ecosystem, _ = component_identity(component)
+    if ecosystem == "cargo" and not component.get("hashes"):
+        return False
+    return True
+
+
+def load_accepted_additions(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    """已复核接受的新增外部依赖：{(ecosystem, name): 条目}。
+
+    只做**精确匹配**：name 里出现 `*` / `?` 直接报错，不允许通配豁免。
+    """
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"已复核清单不是合法 JSON: {path}: {exc}") from exc
+    entries = payload.get("accepted") if isinstance(payload, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError(f'{path}: 顶层必须是 {{"accepted": [...]}}')
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError(f"{path}: 条目必须是对象: {entry!r}")
+        missing = [k for k in ("ecosystem", "name", "reason", "source") if not entry.get(k)]
+        if missing:
+            raise ValueError(f"{path}: 条目缺少字段 {missing}: {entry!r}")
+        name = str(entry["name"])
+        if any(ch in name for ch in "*?"):
+            raise ValueError(f"{path}: 不允许通配豁免: {name!r}")
+        out[(str(entry["ecosystem"]), name)] = entry
+    return out
+
+
+def sbom_diff_gate(base_path: Path, head_path: Path,
+                   accepted_path: Path | None = None) -> int:
+    """base/head SBOM 的**新增外部依赖门禁**（P1-3，给 PR 轨用）。
 
     与 sbom_diff 的区别只在「怎么判红」：
 
     - sbom_diff 是给人看的 diff：任何变化都 exit 1；
-    - 本判据只把**新增**当风险：依赖被删/降级不阻塞（exit 0），但删除行仍打印
-      出来供 job summary 记录。参数/文件错误仍是 exit 2。
+    - 本判据只对**真正新引入的外部依赖**开红，其余列出但不阻塞：
+        版本变化（同一生态+name 的另一个版本）、删除/降级、
+        非外部组件（application / cargo 无 checksum 的 workspace crate）、
+        以及 scripts/sbom-accepted-additions.json 里逐条复核过的精确 name。
+    - 参数/文件错误仍是 exit 2。
 
     为什么要分开而不是在 workflow 里 grep `+`：退出码是判据，文本格式不是；
     在 shell 里解析 diff 输出会让「格式一变门禁静默变绿」。
     """
     base = load_sbom_components(base_path)
     head = load_sbom_components(head_path)
+    accepted = load_accepted_additions(accepted_path or ACCEPTED_ADDITIONS)
+    base_names = {component_identity(component) for component in base.values()}
     added = sorted(set(head) - set(base))
     removed = sorted(set(base) - set(head))
+
+    blocking: list[str] = []
+    version_changes: list[str] = []
+    accepted_hits: list[str] = []
     for ref in added:
         component = head[ref]
+        if not is_external_dependency(component):
+            continue
+        key = component_identity(component)
+        if key in base_names:
+            version_changes.append(ref)
+        elif key in accepted:
+            accepted_hits.append(ref)
+        else:
+            blocking.append(ref)
+
+    for ref in blocking:
+        component = head[ref]
         print(f"+ {ref} (type={component.get('type')}, version={component.get('version', '-')})")
+    for ref in accepted_hits:
+        component = head[ref]
+        key = component_identity(component)
+        print(f"= {ref} 已复核接受：{accepted[key]['reason']}（来源 {accepted[key]['source']}）")
+    for ref in version_changes:
+        component = head[ref]
+        print(f"~ {ref} (type={component.get('type')}) 版本变化（不阻塞）")
     for ref in removed:
         component = base[ref]
         print(f"- {ref} (type={component.get('type')}, version={component.get('version', '-')})")
-    if added:
-        print(f"SBOM 新增依赖：{len(added)} 个（必须复核来源），删除 {len(removed)} 个")
+
+    if blocking:
+        print(
+            f"SBOM 新引入外部依赖：{len(blocking)} 个（必须复核；"
+            f"版本变化 {len(version_changes)}、已复核接受 {len(accepted_hits)}、删除 {len(removed)}）"
+        )
         return 1
-    if removed:
-        print(f"SBOM 仅删除依赖：{len(removed)} 个（降级不是新增风险，不阻塞）")
-        return 0
-    print("SBOM 组件无变化（base 与 head 的 bom-ref 集合相同）")
+    print(
+        f"SBOM 无未复核的新增外部依赖（版本变化 {len(version_changes)}、"
+        f"已复核接受 {len(accepted_hits)}、删除 {len(removed)}）"
+    )
     return 0
 
 

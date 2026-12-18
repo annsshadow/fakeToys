@@ -1,0 +1,35 @@
+{
+  "_note": "已复核接受的新增外部依赖（scripts/sbom-diff-gate 用）。只允许 (ecosystem, name) 精确匹配，不支持通配；每条必须写清 reason 与 source。新增条目前必须先复核来源锁文件。",
+  "accepted": [
+    {
+      "ecosystem": "npm",
+      "name": "@emnapi/core",
+      "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
+      "source": "oa4rust/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@emnapi/runtime",
+      "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
+      "source": "oa4rust/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@emnapi/wasi-threads",
+      "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
+      "source": "oa4rust/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@napi-rs/wasm-runtime",
+      "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
+      "source": "oa4rust/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@tybys/wasm-util",
+      "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
+      "source": "oa4rust/pnpm-lock.yaml"
+    }
+  ]
+}
