@@ -1,4 +1,5 @@
 {
+  "_note": "原根目录 .tmp-interface-alignment-report.json（generated_at 2026-08-12 的接口对齐快照）。2026-12-18 t273 转正归档：根目录 .tmp-* 不得入库。注意 oa4rust/backend/scripts/generate_parity_tests.py 曾在主路径 docs/audits/interface-alignment-report.json 缺失时回退读它（该脚本不随 CI 运行；若需本地重生成，请把本文件路径传给该生成器或恢复主路径）。",
   "generated_at": "2026-08-12",
   "overview": {
     "rust_handlers": 2625,

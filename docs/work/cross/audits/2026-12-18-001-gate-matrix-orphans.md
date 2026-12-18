@@ -16,7 +16,8 @@
 ## 结论摘要
 
 - 新增接线 3 项：`check-warnings --only script-paths`、`node --test scripts/tests/check-warnings-only.test.mjs`、`python scripts/ci-workflow-gate.py --self-test`（warnings-gate）；另接 `pnpm sfx:check`（laiyipao-ci miniapp job）。
-- 发现一项**本地即红、但 CI 从不跑**的门禁：`admin-config-drift`（`ACTION_LABEL` 缺服务端 `rebuild_level_waves` / `update_level_waves` 两个 action）。修复属 `laiyipao/admin`，超出本任务范围，本轮**不接线**（接了就当场把 warnings-gate 打红）。
+- **T275 后续接线 2 项**：`admin-config-drift` 加入 warnings-gate `--only`（实测 PASS）；`r7-readonly-cross-check` 的 CHECKS 命令前置 `--self-test`。
+- ~~发现一项本地即红、但 CI 从不跑的门禁：`admin-config-drift`~~ → T275 时该检查已修复并实测 PASS，已接进 `--only`。
 - `continue-on-error` 只有 1 处（llm-lab `torch-observe`），是明确记录在案的观察轨；`|| true` 共 11 处，全部逐条定性为「非门禁绕过」或「失败由后续真实门禁接管」（见 §6）。
 
 ## §1 check-warnings CHECKS 矩阵（20 项）
@@ -26,7 +27,7 @@
 | id | 命令/判据 | CI 调用点 | 真跑？ | 注入自测 |
 |---|---|---|---|---|
 | rust-lints | 全部 crate 继承 `[lints] workspace=true` | warnings-gate:119 `--only` | 是（paths 命中时） | 否；等价硬门：oa4rust-ci:101 `clippy -D warnings` |
-| admin-config-drift | admin 枚举副本 vs 服务端白名单 | **无** | **否** | 否；**当前本地 RED**：`ACTION_LABEL 缺服务端审计 action rebuild_level_waves` / `update_level_waves` |
+| admin-config-drift | admin 枚举副本 vs 服务端白名单 | warnings-gate:122 `--only`（T275） | 是（paths 命中时） | 否；T275 接线时实测 PASS |
 | script-paths | CHECKS 引用的本地脚本存在且被 git 跟踪 | 无 → **本轮接进 warnings-gate:119** | 是（接线后） | 否（本身是静态守卫） |
 | rust | `cargo clippy --workspace --all-targets` | oa4rust-ci:101（等价命令，更严 `-D warnings`） | 是 | 否（`-D warnings` 让告警必红） |
 | desktop | `pnpm build`（oa4rust） | oa4rust-web:101 | 是 | 否（构建失败即红） |
@@ -39,7 +40,7 @@
 | augmentor | `compileall -W error::SyntaxWarning` | ai-platform-ci:110 | 是 | 否 |
 | llm-lab | `compileall -W error::SyntaxWarning` | warnings-gate:119 | 是 | 否 |
 | llm-lab-tests | `pytest -q` | warnings-gate:119 | 是（CI 装 pytest；`requires` 守门） | 否（llm-lab-ci 另有 skip 基线 gate） |
-| r7-readonly-cross-check | `python scripts/cross_check_r7_readonly.py` | warnings-gate:132（t236） | 是 | **脚本有 `--self-test`（t235），但 CHECKS 与 CI 都不带它** |
+| r7-readonly-cross-check | `python scripts/cross_check_r7_readonly.py` | warnings-gate:135（t236） | 是 | **是（T275：CHECKS 命令前置 `--self-test`）** |
 | license | 全仓源码 SPDX 头 | warnings-gate:119 | 是 | 否 |
 | openapi-paths | OpenAPI 产物与路由源码一致 | warnings-gate:132（t236） | 是 | 否（脚本自身 regen diff） |
 | generated-tests | `tests_generated.rs` 与生成器逐字一致 | warnings-gate:132（t236） | 是 | 否 |
@@ -129,7 +130,7 @@
 
 | # | 门禁 | 判据 | 当前本地 | 为什么没进 CI | 处置 |
 |---|---|---|---|---|---|
-| 1 | `admin-config-drift`（CHECKS） | admin 枚举副本 ≠ 服务端白名单 | **红**（2 处 action 缺标签） | 从未进 `--only` | **不接线**：接了当场红；修复在 `laiyipao/admin/src/views/ContentView.vue`，超出本任务 |
+| 1 | `admin-config-drift`（CHECKS） | admin 枚举副本 ≠ 服务端白名单 | 绿（T275 实测 PASS） | 从未进 `--only` | **T275 已接线**（warnings-gate:122） |
 | 2 | `script-paths`（CHECKS） | CHECKS 引用的脚本不存在/未跟踪 | 绿 | 从未进 `--only` | **已接线**（warnings-gate:119 + `scripts/**` 路径） |
 | 3 | `ci-workflow-gate.py`（根 scripts） | 全部 workflow 结构契约 + 注入自测 | 绿（0.4s） | 只被一个从未进 CI 的测试引用 | **已接线**（warnings-gate:143，含 PyYAML 安装） |
 | 4 | `check-warnings-only.test.mjs` | `--only` 参数回归 | 绿（0.5s） | 从未被调用 | **已接线**（warnings-gate:136） |
@@ -139,7 +140,7 @@
 | 8 | `multi-instance-check.mjs` | 多副本六项矩阵 | 需 PG + 双实例 | 无调用点 | **不接线** |
 | 9 | `sfx:check`（miniapp） | 音效生成物逐字节 | 绿 | 无调用点 | **已接线**（laiyipao-ci:318） |
 | 10 | `oa4rust lint` / `format:check` / `test:e2e` | 见 §4 | 未跑 | 有意/缺环境 | **不接线**（理由见 §4） |
-| 11 | `r7-readonly-cross-check --self-test` | 注入 UPDATE 必红 | 未跑 | CHECKS 只跑裸命令 | 记录：脚本已有自测，但 CI 未跑自测；本轮不改 t236 的四项口径 |
+| 11 | `r7-readonly-cross-check --self-test` | 注入 UPDATE 必红 | 绿（0.1s） | CHECKS 只跑裸命令 | **T275 已接线**：CHECKS cmd 前置 `--self-test`（warnings-gate:135 的 step 内自动生效） |
 
 ## §8 本轮接线改动与验证
 
@@ -154,6 +155,13 @@
 
 `laiyipao-ci.yml`：
 6. miniapp job 新步骤 `Generated SFX assets must match the generator` → `pnpm sfx:check`。
+
+T275（后续接线）：
+7. `warnings-gate.yml` 的 `--only` 再增加 `admin-config-drift`（实测 PASS）。
+8. `scripts/check-warnings.mjs` 的 `r7-readonly-cross-check` cmd 改为
+   `python scripts/cross_check_r7_readonly.py --self-test && python scripts/cross_check_r7_readonly.py`。
+   两处接线的「拆掉后能否被发现」实测：`ci-workflow-gate.py`、其 `--self-test`、
+   `check-warnings-only.test.mjs` 在当前结构下都发现不了（留给 P0-3 的结构门禁）。
 
 ### 本地等价验证（全部真跑）
 
@@ -170,11 +178,21 @@
 
 ## §9 不接线清单与理由汇总
 
-- **admin-config-drift**：当前本地红，修复属 laiyipao/admin（不在本任务范围）。接进 CI 会让 warnings-gate 立刻红。
+- **admin-config-drift**：T275 已接线（实测 PASS）；此前本地红时修复落在 laiyipao/admin。
 - **supplychain-contract.test.mjs**：结构契约已被 `ci-workflow-gate.py --self-test` 全量覆盖；基线自测与 supplychain-security.yml 的线上门禁重复；接线需额外依赖与基线文件。
 - **ci-yaml-check.py / ci-gate-body.py / generate-python-lock.py / seed_java.py / add-license-headers.sh / rust-env.sh / trace-pull.mjs**：工具/生成器/修复器，不是门禁。
 - **check-slo.mjs / multi-instance-check.mjs**：需要外部输入（压测结果 / 真实 PG + 双实例），CI 无可复现环境。
 - **oa4rust lint / format:check / test:e2e**：lint 已被仓库明确排除出 CI 门禁；format 是风格项；e2e 需浏览器与后端环境。
+
+## §10 后续（2026-12-18 t276）：孤儿判据已可执行
+
+人工矩阵里最容易腐烂的部分（「有脚本、CI 不跑」）已落成 `scripts/ci-workflow-gate.py` 的断言：
+
+- **判据**：`scripts/check-warnings.mjs` 的 CHECKS 每个 id 必须满足其一：出现在某个 workflow 的 `--only` 白名单；或在脚本内 `UNWIRED_CHECKS` 登记表里带**非空理由**。两条都不满足 → exit 1 并点名。
+- **防腐烂**：登记表条目若已不在 CHECKS 中 → 同样 exit 1（与 `field_inventory` 的 exemptions 同一思路）。
+- **注入自检**（`--self-test`）：三种坏形态（未登记 id / 登记但理由为空 / 登记表腐尸）必须红并点名；正向形态不得误报。把判据改成恒绿时，自检本身会失败（已实测：`::error::注入自检未红/未点名…`）。
+- **当前覆盖**：20 个 CHECKS id，12 个由 `--only` 覆盖，8 个登记为「不在 check-warnings 接线」并写明等价 CI 命令（rust→oa4rust-ci clippy `-D warnings`、desktop/mobile→oa4rust-web 构建、go/admin/miniapp→laiyipao-ci、auto-checkin→auto-checkin-ci、augmentor→ai-platform-ci compileall）。
+- **仍保留人工矩阵的部分**：根 `scripts/` 的「是否接线 / 是否有注入自测」、子项目门禁命令清单、`continue-on-error` / `|| true` 的逐条定性。这些不是「CHECKS id 覆盖」能表达的，变更时仍以本文档为准更新。
 
 ## 限制
 

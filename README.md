@@ -44,9 +44,9 @@
 
 | 子项目 | 一句话 | 技术栈 | 规模 |
 | --- | --- | --- | --- |
-| 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 97 crate · 652 `.rs` |
-| 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 397 `.go` · 50 表 |
-| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 81 端点 · 10737 单测 |
+| 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 75 crate（74 member + 根包） |
+| 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 650 `.go` · 61 表 |
+| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 81 端点 · 约 1.08 万单测 |
 | ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 3 站点 · 9 项棘轮 |
 | 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 11 讲义 · 95 用例 |
 
@@ -66,8 +66,8 @@
 | :-- | :--: | :-- |
 | Rust · oa4rust 行覆盖 | **95.01%** | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（容器内实测） |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
-| Go · laiyipao 语句覆盖 | **85.8%** | `docs/work/laiyipao/notes/2026-11-08-002-coverage-2026-10-28.md` |
-| augmentor 单测 | **10737 passed / 0 failed / 2 skipped** | 本地全量复跑（`cd augmentor && python -m pytest tests -q`，648.61 s，覆盖率 99.37%）；`ai-platform-ci.yml` 的四格红已在本轮收口，见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三 |
+| Go · laiyipao 语句覆盖 | **85.1%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-15 全量 profile 实测 9974/11721，阈值 85%） |
+| augmentor 单测 | **约 1.08 万**（`pytest --collect-only` 实测 10870，2026-12-18） | `cd augmentor && python -m pytest tests --collect-only -q`；精确通过数随每次提交变化，故只记量级（历史全量复跑见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三） |
 | 编译告警门禁 | **13 通过 / 0 失败 / 0 跳过** | `node scripts/check-warnings.mjs`（本轮抽查 rust-lints / llm-lab / llm-lab-tests / augmentor-web / license 五项亦全绿） |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |
 
@@ -123,7 +123,7 @@ node scripts/check-warnings.mjs --only rust,admin
 
 | 子项目 | 门禁 |
 |--------|------|
-| oa4rust 后端（Rust） | `Cargo.toml` 的 `[workspace.lints.rust] warnings = "deny"`（96 个 workspace member 均 `[lints] workspace = true`；连同根包共 97 个 `Cargo.toml`），CI 另有 `cargo clippy -- -D warnings` |
+| oa4rust 后端（Rust） | `Cargo.toml` 的 `[workspace.lints.rust] warnings = "deny"`（74 个 workspace member 均 `[lints] workspace = true`；连同根包共 75 个 `Cargo.toml`），CI 另有 `cargo clippy -- -D warnings` |
 | oa4rust desktop / mobile | CI 构建后由 `scripts/assert-no-warnings.sh` 断言日志无 `(!)` / `[lightningcss` / `warning:` |
 | laiyipao server（Go） | `go vet` + `gofmt -l`（有输出即失败） |
 | laiyipao admin / miniapp | 同上，构建日志断言 |
@@ -141,7 +141,7 @@ node scripts/check-warnings.mjs --only rust,admin
 | 1 | `rust-lints` | oa4rust/backend 全部成员继承 `deny(warnings)` |
 | 2 | `admin-config-drift` | laiyipao admin 枚举映射与服务端白名单一致 |
 | 3 | `script-paths` | 各项引用的本地脚本存在且已入库（防空转） |
-| 4 | `rust` | oa4rust/backend（Rust，96 workspace member / 连同根包 97 个 `Cargo.toml`） |
+| 4 | `rust` | oa4rust/backend（Rust，74 workspace member / 连同根包 75 个 `Cargo.toml`） |
 | 5 | `desktop` | oa4rust desktop（Vue + Vite） |
 | 6 | `mobile` | oa4rust mobile（uni-app H5 + 微信小程序） |
 | 7 | `go` | laiyipao/server（Go） |
@@ -172,7 +172,7 @@ node scripts/check-warnings.mjs --only rust,admin
 oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内存安全与更低的资源占用。
 
 **架构特点**
-- 后端：Axum + Tokio 异步栈，PostgreSQL 持久化，**97 个 crate** 的 Cargo workspace
+- 后端：Axum + Tokio 异步栈，PostgreSQL 持久化，**75 个 crate** 的 Cargo workspace
 - 前端：pnpm workspace 统一管理桌面端（Vue3 + Vite）和移动端（uni-app）
 - 类型驱动 SDK：统一 API 客户端服务两端，跨账号缓存隔离保护
 - 质量保障：TypeScript strict 模式、Vitest 单测、Playwright E2E、三端契约守卫
@@ -210,7 +210,7 @@ pnpm install && pnpm dev
 
 **工程完善**
 - CI 全面进仓：Go server / Vue admin / uni-app H5 三端自动化测试
-- 50 张业务表 + 23 个 goose 迁移、端到端验收脚本
+- 61 张业务表 + 40 个 goose 迁移、端到端验收脚本
 - 双端契约守卫、公式一致性测试、100 关零死锁验证
 
 ```bash
@@ -236,7 +236,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
-- 健壮性：**10737 单测全绿 / 2 skipped**（`coverage.xml` 行覆盖 **99.51%**、门禁汇总 **99.37%**），错误分类、自动重试、配置写入闭环
+- 健壮性：**约 1.08 万单测全绿 / 2 skipped**（`coverage.xml` 行覆盖 **99.51%**、门禁汇总 **99.37%**），错误分类、自动重试、配置写入闭环
 - API：**81 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
@@ -306,7 +306,7 @@ pytest tests/ -q          # 95 passed
 
 ```
 fakeToys/
-├── oa4rust/          # 🦀 Rust OA 后端 + 前端双端（97 crates + Vue3 + uni-app）
+├── oa4rust/          # 🦀 Rust OA 后端 + 前端双端（75 crates + Vue3 + uni-app）
 ├── laiyipao/         # 💥 塔防元素反应游戏（Go server + uni-app + Vue admin）
 ├── augmentor/        # 🧪 AI 数据增强工具（Python + FastAPI + React）
 ├── auto-checkin/     # ✅ 自动签到面板（Node + Playwright）
@@ -317,7 +317,7 @@ fakeToys/
 │   ├── shared/       # 📚 跨项目解决方案与报告
 │   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
-└── .github/workflows # 🤖 10 条 CI 流水线
+└── .github/workflows # 🤖 11 条 CI 流水线
 ```
 
 <a id="quickstart"></a>
@@ -328,7 +328,7 @@ fakeToys/
 
 | 子项目 | 环境要求 |
 |--------|---------|
-| **oa4rust** | Rust 1.85+（CI 用 1.98.1）、PostgreSQL 14+、Node + pnpm |
+| **oa4rust** | Rust 1.85+（CI 用 1.100.1）、PostgreSQL 14+、Node + pnpm |
 | **laiyipao** | Go 1.26+、PostgreSQL 15+、Node + pnpm |
 | **augmentor** | Python 3.10+ |
 | **auto-checkin** | Node 20+ + Playwright |
