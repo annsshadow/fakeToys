@@ -222,7 +222,7 @@ export const evaluateResponseSchema = z.object({
   details: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/export.py:48` → ExportFormatsResponse */
+/** `api/routes/export.py:56` → ExportFormatsResponse */
 export const exportFormatsResponseSchema = z.object({
   formats: z.array(z.string()),
 })
@@ -284,7 +284,7 @@ export const healthGateResponseSchema = z.object({
   skipped_rules: z.array(z.string()),
 })
 
-/** `api/routes/status.py:42` → HealthResponse */
+/** `api/routes/status.py:60` → HealthResponse */
 export const healthResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -535,7 +535,7 @@ export const statisticsResponseSchema = z.object({
   quality_metrics: z.record(z.string(), z.number()),
 })
 
-/** `api/routes/status.py:23` → StatusResponse */
+/** `api/routes/status.py:37` → StatusResponse */
 export const statusResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -558,7 +558,7 @@ export const statusResponseSchema = z.object({
   dependencies: z.record(z.string(), z.unknown()),
 })
 
-/** `POST /api/cache/response/clear` → ClearResponseCacheResponse */
+/** `api/routes/status.py:70` → ClearResponseCacheResponse */
 export const clearResponseCacheResponseSchema = z.object({
   success: z.boolean(),
   cleared: z.number(),

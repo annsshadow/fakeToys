@@ -12,7 +12,7 @@
  * 服务层 `importOriginal` 部分替身（`apiErrorDetail` / `bulkErrorDetail` 留真身）。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -62,9 +62,14 @@ vi.mock('../services/api', async (importOriginal) => {
 // DataList 替身：一个按钮，点了就把 'a.json' 通过 onChange 选进父组件
 vi.mock('../components/DataList', () => ({
   default: (props: { onChange: (v: string) => void }) => (
-    <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
-      pick
-    </button>
+    <>
+      <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
+        pick
+      </button>
+      <button type="button" data-testid="pick-other" onClick={() => props.onChange('b.json')}>
+        pick-b
+      </button>
+    </>
   ),
 }))
 vi.mock('../components/ExportDialog', () => ({
@@ -72,6 +77,29 @@ vi.mock('../components/ExportDialog', () => ({
 }))
 
 import Export from './Export'
+
+/** 手动控制的 Promise：用来把「先发后到」的窗口撑开 */
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((r) => {
+    resolve = r
+  })
+  return { promise, resolve }
+}
+
+const PREVIEW_PAYLOAD = {
+  format: 'jsonl',
+  original_data: [],
+  converted_data: [{ instruction: '旧', output: '答' }],
+  format_info: {
+    format: 'jsonl',
+    total_items: 5,
+    preview_items: 1,
+    fields: ['instruction', 'output'],
+    required_fields: [],
+  },
+  warnings: [],
+}
 
 afterEach(() => {
   cleanup()
@@ -143,5 +171,44 @@ describe('Export 批量导出', () => {
       return acc
     }, {})
     expect(datasets).toEqual({ 'a.json': 'a.json', 'b.data.jsonl': 'b.data.jsonl', c: 'c' })
+  })
+})
+
+describe('Export 交互闭环（t401）', () => {
+  it('预览在飞时换数据集：旧响应不得覆盖新选择的预览', async () => {
+    const pending = deferred<typeof PREVIEW_PAYLOAD>()
+    spies.previewExport.mockReturnValue(pending.promise)
+
+    render(<Export />)
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /预览转换结果/ }))
+    await waitFor(() => expect(spies.previewExport).toHaveBeenCalledWith('a.json', 'jsonl'))
+
+    // 预览还没回来，用户换了一份数据集：旧结论已经作废
+    fireEvent.click(screen.getByTestId('pick-other'))
+    await act(async () => {
+      pending.resolve(PREVIEW_PAYLOAD)
+    })
+
+    expect(screen.queryByText('共 5 条')).toBeNull()
+  })
+
+  it('预览在飞时，批量导出按钮不跟着转圈（两只动作各有各的忙态）', async () => {
+    const pending = deferred<typeof PREVIEW_PAYLOAD>()
+    spies.previewExport.mockReturnValue(pending.promise)
+
+    render(<Export />)
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /预览转换结果/ }))
+    await waitFor(() => expect(spies.previewExport).toHaveBeenCalled())
+
+    const batch = screen.getByRole('button', { name: /批量导出/ })
+    expect(batch.querySelector('.ant-btn-loading-icon')).toBeNull()
+
+    await act(async () => {
+      pending.resolve(PREVIEW_PAYLOAD)
+    })
   })
 })
