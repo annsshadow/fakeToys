@@ -106,9 +106,12 @@ func Render(c fiber.Ctx, err error) error {
 	}
 	switch logAs {
 	case logWarnLevel:
-		logWarn("[http] req=%s %s %s -> %d: %v", reqID, c.Method(), c.OriginalURL(), status, err)
+		// 只打 path，不打 OriginalURL：后者带查询串，会把 ?keyword=<昵称> 这类
+		// 值写进日志，绕过「昵称/令牌不得进日志」的口径（访问日志中间件不是
+		// 唯一出口）。path 足够定位是哪个端点。
+		logWarn("[http] req=%s %s %s -> %d: %v", reqID, c.Method(), c.Path(), status, err)
 	case logErrorLevel:
-		logError("[http] req=%s %s %s -> %d: %v", reqID, c.Method(), c.OriginalURL(), status, err)
+		logError("[http] req=%s %s %s -> %d: %v", reqID, c.Method(), c.Path(), status, err)
 	}
 	return write(c, status, code, message)
 }

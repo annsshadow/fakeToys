@@ -5,18 +5,23 @@ package httperr_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io"
+	"log"
 	"net"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 
@@ -477,4 +482,57 @@ func findServerDir() (string, error) {
 	}
 	dir := filepath.Dir(thisFile)                    // .../server/internal/httpapi/httperr
 	return filepath.Join(dir, "..", "..", ".."), nil // .../server
+}
+
+// TestErrorLogDoesNotLeakQueryValues：错误日志是访问日志之外的**第二个**日志出口。
+//
+// Render 此前打印 c.OriginalURL()，于是 `?keyword=<昵称>` 这类查询值会原样写进
+// 错误日志；仓库对「昵称/令牌不得进日志」有明确口径，而
+// TestAccessLogPrivacyBoundary 只覆盖访问日志中间件，管不到这里。
+//
+// 判据：错误日志仍要能定位请求（保留 path），但不得带查询串/查询值。
+func TestErrorLogDoesNotLeakQueryValues(t *testing.T) {
+	const nickname = "秘密昵称R332"
+
+	var mu sync.Mutex
+	var logged strings.Builder
+	capture := func(format string, args ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		fmt.Fprintf(&logged, format+"\n", args...)
+	}
+	httperr.SetLoggers(capture, capture)
+	// 还原为包默认（log.Printf）：SetLoggers 没有 getter，这是默认行为的等价还原。
+	defer httperr.SetLoggers(log.Printf, log.Printf)
+
+	app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+	app.Use(func(c fiber.Ctx) error {
+		c.Locals("trace_id", "t-332")
+		return c.Next()
+	})
+	// 会失败的 admin 端点：走与真实管理端同一个错误出口 httperr.Render。
+	app.Get("/admin/users", func(c fiber.Ctx) error { return errors.New("boom") })
+
+	resp, err := app.Test(httptest.NewRequest("GET", "/admin/users?keyword="+url.QueryEscape(nickname), nil))
+	if err != nil {
+		t.Fatalf("请求失败：%v", err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 500 {
+		t.Fatalf("期望 500，实际 %d", resp.StatusCode)
+	}
+
+	out := logged.String()
+	if !strings.Contains(out, "/admin/users") {
+		t.Errorf("错误日志应保留 path 以便定位请求：%q", out)
+	}
+	// 查询值会被 URL 编码，所以原文与编码形态都要判。
+	for _, leaked := range []string{nickname, url.QueryEscape(nickname)} {
+		if strings.Contains(out, leaked) {
+			t.Errorf("错误日志泄漏查询值（昵称）%q：%q", leaked, out)
+		}
+	}
+	if strings.Contains(out, "keyword=") {
+		t.Errorf("错误日志不应带查询串：%q", out)
+	}
 }
