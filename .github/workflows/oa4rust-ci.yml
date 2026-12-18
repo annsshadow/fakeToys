@@ -546,6 +546,15 @@ jobs:
         run: python scripts/row_type_audit.py --self-test
       - name: Row type audit (DDL nullability x row.get target type)
         run: python scripts/row_type_audit.py --check
+      # t292：SeaORM 实体侧的可空性对账。row_type_audit 看的是 `row.get::<_, T>`
+      # 的手写解码，看不见 `#[derive(DeriveEntityModel)]` 生成的 `Model`——实体把
+      # `app_id: String` 对上一列 NULLABLE 的 VARCHAR 时，SELECT 到 NULL 行同样 500，
+      # 而 row_type_audit 一条都扫不到。同一份 DDL 口径（复用 parse_migrations），
+      # 基线里 3 条 [A] 是已定性的业务代码，新增即红。
+      - name: Entity nullability self-test (injected fixture)
+        run: python scripts/entity_nullability_audit.py --self-test
+      - name: Entity nullability audit (SeaORM Option<T> x DDL nullability)
+        run: python scripts/entity_nullability_audit.py --check
 
   # L-REST 无界 SELECT 静态扫描（2026-10-27 建立；2026-10-28 修订，§6/§6.5 收口）
   #

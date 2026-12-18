@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "tool": "scripts/entity_nullability_audit.py",
+  "note": "基线：已知不一致的 key 列表；exemptions 只放已人工定性、带理由的项。",
+  "findings": [
+    "nullable_column_non_option|cms_express|Model|xapp_id|app_id",
+    "nullable_column_non_option|file_core_entity|Model|length|length",
+    "nullable_column_non_option|file_core_entity|Model|reference_type|reference_type"
+  ],
+  "exemptions": {}
+}

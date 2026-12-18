@@ -120,6 +120,10 @@ oa4rust/backend/scripts/**
 # panic 候选基线，必须入库否则换 checkout 根就无基线可比。
 !oa4rust/backend/scripts/row_type_audit.py
 !oa4rust/backend/scripts/row_type_audit.snapshot.json
+# t292 SeaORM 实体 Option<T> × DDL 可空性扫描器：与上面同族（门禁直接调用 +
+# 基线文件），不入库则干净克隆/CI 上无基线可比，只会 exit=2 空转。
+!oa4rust/backend/scripts/entity_nullability_audit.py
+!oa4rust/backend/scripts/entity_nullability_audit.snapshot.json
 
 # log
 *.log
