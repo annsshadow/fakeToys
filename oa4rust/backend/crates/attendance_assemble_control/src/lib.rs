@@ -22,7 +22,7 @@ pub mod routes;
 
 use dto::{
     AppealRow, AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow,
-    SelfHolidayRow, SettingRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow,
+    SelfHolidayRow, SettingRow, ShiftRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow,
     StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
 };
 
@@ -5541,8 +5541,7 @@ pub async fn v2_shift_get(
 
     let row = client
         .query_opt(
-            "SELECT id, shift_name, on_duty_time, off_duty_time, work_time, serial_no, properties_json, operator, create_time, update_time \
-             FROM x_attendance_v2_shift WHERE id = $1",
+            "SELECT id, shift_name, on_duty_time, off_duty_time, work_time, serial_no FROM x_attendance_v2_shift WHERE id = $1",
             &[&id],
         )
         .await
@@ -5550,42 +5549,8 @@ pub async fn v2_shift_get(
 
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "shiftName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("shift_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "onDutyTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("on_duty_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "offDutyTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("off_duty_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "workTime".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("work_time").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "serialNo".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("serial_no").unwrap_or(0),
-                    )),
-                ),
-            ]));
+            let result =
+                serde_json::to_value(ShiftRow::from_row(&row)).expect("ShiftRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("shift not found"))),
@@ -5695,8 +5660,7 @@ pub async fn v2_shift_list_page_size(
         .get(0);
 
     let sql = format!(
-        "SELECT id, shift_name, on_duty_time, off_duty_time, work_time, serial_no \
-         FROM x_attendance_v2_shift WHERE ($1 = '' OR shift_name ILIKE ('%' || $1 || '%')) ORDER BY serial_no ASC LIMIT {} OFFSET {}",
+        "SELECT id, shift_name, on_duty_time, off_duty_time, work_time, serial_no FROM x_attendance_v2_shift WHERE ($1 = '' OR shift_name ILIKE ('%' || $1 || '%')) ORDER BY serial_no ASC LIMIT {} OFFSET {}",
         d.cast_bigint_param(2),
         d.cast_bigint_param(3),
     );
@@ -5707,44 +5671,7 @@ pub async fn v2_shift_list_page_size(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                (
-                    "shiftName".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("shift_name")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "onDutyTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("on_duty_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "offDutyTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("off_duty_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "workTime".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i32>>("work_time").unwrap_or(0),
-                    )),
-                ),
-                (
-                    "serialNo".to_string(),
-                    Value::Number(serde_json::Number::from(
-                        row.get::<_, Option<i64>>("serial_no").unwrap_or(0),
-                    )),
-                ),
-            ]))
-        })
+        .map(|row| serde_json::to_value(ShiftRow::from_row(row)).expect("ShiftRow 必须可序列化"))
         .collect();
 
     Ok(Json(ActionResult::legacy_success(
