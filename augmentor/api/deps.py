@@ -875,6 +875,32 @@ async def run_in_thread(func: Callable[..., Any], *args, **kwargs) -> Any:
     return await asyncio.to_thread(func, *args, **kwargs)
 
 
+async def run_in_thread_locked(file_path: Path, func: Callable[..., Any],
+                               *args, **kwargs) -> Any:
+    """在按路径的锁里跑一段同步的整段操作（t427）
+
+    `mutate_json_file` 管的是「读回列表 → 就地改 → 写回」的短段；写盘变换类端点
+    的整段（读输入 → 变换 → 整份写回）同样不能拆成两次原子：输入与输出是同一个
+    文件时，两个请求各自拿着旧快照写回，后写的那一份会把前一次 update / delete
+    抹掉（与 t419 的 translate 同因）。这里与 `mutate_json_file` 共用同一把
+    `path_lock`（可重入的线程锁）⇒ 整段必须放进工作线程，并与并发写者互斥。
+
+    Args:
+        file_path: 被读写的那个文件（锁的键）
+        func: 同步函数，整段在锁内执行
+        *args: 位置参数
+        **kwargs: 关键字参数
+
+    Returns:
+        函数返回值
+    """
+    def _locked():
+        with path_lock(file_path):
+            return func(*args, **kwargs)
+
+    return await asyncio.to_thread(_locked)
+
+
 def require_file(filename: str) -> Path:
     """校验文件存在、位于白名单目录内并返回路径
 

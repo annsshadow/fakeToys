@@ -34,6 +34,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $serverDir = Join-Path $root 'server'
 
+# 跨平台临时目录：Linux pwsh 的 $env:TEMP 为空，且反斜杠不是路径分隔符
+# （实测 "$env:TEMP\lyp-server.exe" 在 Linux 变成坏路径 \lyp-server.exe，
+#  Join-Path $env:TEMP 直接报 null 参数错）。用 .NET GetTempPath() + Join-Path，
+# Windows 返回 …\Temp\，Linux 返回 /tmp/。这里只改路径可移植性，不触碰任何断言。
+$tmpDir = [System.IO.Path]::GetTempPath()
+$serverBin = Join-Path $tmpDir 'lyp-server.exe'
+$apiOut = Join-Path $tmpDir 'lyp-api.out'
+$apiErr = Join-Path $tmpDir 'lyp-api.err'
+
 function Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 function Ok($msg)   { Write-Host "  OK  $msg" -ForegroundColor Green }
 function Bad($msg)  { Write-Host "  !!  $msg" -ForegroundColor Red; $script:failed++ }
@@ -75,7 +84,7 @@ Ok "数据库就绪"
 
 Step "2. 编译并启动服务端"
 Push-Location $serverDir
-& go build -o "$env:TEMP\lyp-server.exe" ./cmd/api
+& go build -o $serverBin ./cmd/api
 if ($LASTEXITCODE -ne 0) { Bad "编译失败"; Pop-Location; exit 1 }
 Pop-Location
 
@@ -84,15 +93,15 @@ $env:ADDR = ':8080'
 # 手搓 replay_hash 首次结算即被判不符 → 422 → 本脚本从第 8 步起连锁失败。
 $env:SETTLE_RECOMPUTE_MODE = 'shadow'
 # DATABASE_URL 已在开头设好（Step 1 的 seed 也要用），服务端直接继承，无需重设。
-$proc = Start-Process -FilePath "$env:TEMP\lyp-server.exe" -PassThru `
-  -RedirectStandardOutput "$env:TEMP\lyp-api.out" -RedirectStandardError "$env:TEMP\lyp-api.err"
+$proc = Start-Process -FilePath $serverBin -PassThru `
+  -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr
 Start-Sleep -Seconds 4
 
 $base = 'http://127.0.0.1:8080'
 try {
   $h = Invoke-RestMethod "$base/healthz" -TimeoutSec 8
   Ok "healthz = $($h.ok)"
-} catch { Bad "服务端未启动：$($_.Exception.Message)"; Get-Content "$env:TEMP\lyp-api.err"; Stop-Process -Id $proc.Id -Force; exit 1 }
+} catch { Bad "服务端未启动：$($_.Exception.Message)"; Get-Content $apiErr; Stop-Process -Id $proc.Id -Force; exit 1 }
 
 Step "3. 游客登录"
 $login = Invoke-RestMethod "$base/api/v1/auth/guest" -Method Post -ContentType 'application/json' `

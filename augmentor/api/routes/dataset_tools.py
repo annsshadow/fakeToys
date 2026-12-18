@@ -37,10 +37,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from ..deps import (
+    read_items,
     read_json_file,
     resolve_data_dir,
     resolve_data_path,
     run_in_thread,
+    run_in_thread_locked,
     to_http_error,
     verify_api_key,
 )
@@ -766,6 +768,13 @@ async def dataset_convert(request: ConvertRequest):
 
         input_path = resolve_data_path(request.input_file)
         output_path = resolve_data_path(request.output_file, for_write=True)
+        if output_path == input_path:
+            # t427：输入与输出是同一个文件时，「读 → 转换 → 整份写回」必须整段持锁，
+            # 否则并发的 update / delete 会被旧快照覆盖（与 t419 的 translate 同因）。
+            return await run_in_thread_locked(
+                input_path, convert_file, str(input_path), str(output_path),
+                request.target_format, source_format=request.source_format,
+            )
         return await run_in_thread(
             convert_file, str(input_path), str(output_path), request.target_format,
             source_format=request.source_format
@@ -802,6 +811,9 @@ async def dataset_merge(request: MergeRequest):
                 MergeConfig(deduplicate=request.deduplicate, dedup_threshold=request.dedup_threshold, preserve_order=request.preserve_order, max_items=request.max_items),  # L334/A290
             )
 
+        if output_path in {Path(p) for p in input_paths}:
+            # t427：输出就是某个输入 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(output_path, run)
         return await run_in_thread(run)
     except HTTPException:
         raise
@@ -837,6 +849,9 @@ async def dataset_sample(request: SampleRequest):
                 ),
             )
 
+        if output_path == input_path:
+            # t427：就地采样 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(input_path, run)
         return await run_in_thread(run)
     except HTTPException:
         raise
@@ -874,6 +889,10 @@ async def dataset_split(request: SplitRequest):
                 ),
             )
 
+        split_outputs = {output_dir / f"{prefix}.json" for prefix in ("train", "val", "test")}
+        if input_path in split_outputs:
+            # t427：输入就是某个分片产物 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(input_path, run)
         return await run_in_thread(run)
     except HTTPException:
         raise
@@ -899,12 +918,12 @@ async def dataset_aggregate(request: AggregateRequest):
 
         # 逐个 await 而不是循环里同步 read：保持原有的「按 datasets 顺序解析、
         # 第一个坏文件先报错」语义，同时不再占着事件循环。
-        datasets: Dict[str, list] = {}
-        for name, source in request.datasets.items():
-            datasets[name] = await read_json_file(resolve_data_path(source))
+        source_paths = {
+            name: resolve_data_path(source) for name, source in request.datasets.items()
+        }
         output_path = resolve_data_path(request.output_file, for_write=True)
 
-        def run():
+        def run(datasets: Dict[str, list]):
             agg = DataAggregator(key_fields=request.key_fields, value_fields=request.value_fields, random_state=request.random_state)  # L334/A293
             result = agg.aggregate(datasets, request.strategy, target_size=request.target_size)
             _dump(result.aggregated, output_path)
@@ -917,7 +936,19 @@ async def dataset_aggregate(request: AggregateRequest):
                 "conflicts": shown, "conflict_count": receipt["conflict_count"], "conflicts_truncated": len(receipt["conflicts"]) - len(shown),
             }
 
-        return await run_in_thread(run)
+        if output_path in source_paths.values():
+            # t427：输出就是某个输入 ⇒ 读也必须进同一把锁，否则旧快照覆盖并发改动。
+            return await run_in_thread_locked(
+                output_path,
+                lambda: run(
+                    {name: read_items(p) for name, p in source_paths.items()}
+                ),
+            )
+
+        datasets: Dict[str, list] = {}
+        for name, path in source_paths.items():
+            datasets[name] = await read_json_file(path)
+        return await run_in_thread(run, datasets)
     except HTTPException:
         raise
     except Exception as e:
@@ -933,9 +964,8 @@ async def dataset_rag(request: RagRequest):
 
         input_path = resolve_data_path(request.input_file)
         output_path = resolve_data_path(request.output_file, for_write=True)
-        items = await read_json_file(input_path)
 
-        def run():
+        def run(items):
             from ..deps import get_pipeline
 
             rag_config = get_pipeline().config.rag
@@ -958,7 +988,12 @@ async def dataset_rag(request: RagRequest):
                 "record_count": len(records),
             }
 
-        return await run_in_thread(run)
+        if output_path == input_path:
+            # t427：就地转换 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(
+                input_path, lambda: run(read_items(input_path)))
+        items = await read_json_file(input_path)
+        return await run_in_thread(run, items)
     except HTTPException:
         raise
     except Exception as e:

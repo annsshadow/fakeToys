@@ -1,0 +1,80 @@
+# laiyipao e2e-live：真实服务端 + 真实 PostgreSQL 的端到端验收（17 步）。
+#
+# ⚠️ 本工作流是 dispatch/nightly 的**可选**门禁，刻意**不**进 PR 必跑：
+#   · 触发只有 workflow_dispatch 与 schedule，没有 pull_request——
+#     它约 3 分钟、要起真库与服务端，且带资源消耗（DG），不适合卡每个 PR。
+#   · 绝不并入 laiyipao-ci.yml 的 gate job。那个 gate 是 required check，
+#     铁律是「带 paths 或把 dispatch-only job 放进 needs 会让 PR 卡在 skipped
+#     而无法合并」（见 laiyipao-ci.yml 文件头注释）。本 job 独立存在，
+#     失败只体现在本工作流自身，不影响任何 required check。
+#
+# 脚本本体：laiyipao/scripts/e2e.ps1（跨平台，2026-12-19 移植见 note 031）。
+# 它自己完成 DROP/CREATE laiyipao、go run seed、go build + 启动服务端、
+# 17 步 HTTP 断言、最后 Stop-Process 清理——所以这里只需给一个空 PG 实例。
+#
+# 动作一律 pin 到 commit SHA（全仓约定）。PG 镜像 pin digest，与
+# laiyipao-ci.yml 的 postgres-service 同源可比对。
+name: laiyipao e2e-live
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每天 16:00 UTC = 次日 00:00 Asia/Shanghai，错开工作日高峰。
+    - cron: '0 16 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laiyipao-e2e-live
+  cancel-in-progress: true
+
+jobs:
+  e2e-live:
+    name: e2e-live (real server + PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        # postgres:16-alpine，pin digest（本机 docker image inspect 取得）。
+        image: postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+        env:
+          # trust 认证：e2e.ps1 以 postgres 无密码连接（见脚本文件头）。
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          # 随机宿主端口，经 job.services.postgres.ports[5432] 传给 PGPORT，
+          # 避免与 runner 上其它服务抢固定 5432。
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Go
+        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00 # v5.3.0
+        with:
+          go-version-file: laiyipao/server/go.mod
+          cache-dependency-path: laiyipao/server/go.sum
+
+      # ubuntu-24.04 镜像自带 psql 客户端与 pwsh（都是 runner-images 预装）。
+      # 这里显式装 postgresql-client 是为了确定性：镜像换版时不会悄悄缺 psql；
+      # 装了也不覆盖自带版本，幂等。pwsh 只做版本打印，证明 runner 具备。
+      - name: Ensure psql client & pwsh present
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          psql --version
+          pwsh --version
+
+      - name: Run e2e-live (17 steps)
+        env:
+          # e2e.ps1 读 PGPORT/PGUSER 拼 DATABASE_URL（脚本 line 54-62）。
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          # 脚本内部固定 SETTLE_RECOMPUTE_MODE=shadow（分工，非放水，见脚本头注释）。
+        working-directory: laiyipao
+        run: pwsh -NoProfile -File scripts/e2e.ps1
