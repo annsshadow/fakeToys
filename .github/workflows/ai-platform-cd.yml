@@ -222,19 +222,24 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           MATCHED_JSON='{}'
-          ALWAYS_ON_JSON='["changes", "publish-image", "deploy", "release-notes"]'
+          # deploy 只在仓库变量 AI_PLATFORM_DEPLOY_ENABLED='true' 时跑；release-notes
+          # 只在 tag 触发时跑。两者都可能合法 skipped，故进 OPTIONAL 而不是 ALWAYS_ON
+          # ——否则每次 tag 发布的 gate 都会因它们 skipped 而红。
+          ALWAYS_ON_JSON='["changes", "publish-image"]'
           GATED_JSON='[]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          OPTIONAL_JSON='["deploy", "release-notes"]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
           always_on = set(json.loads(sys.argv[3]))
           gated = set(json.loads(sys.argv[4]))
+          optional = set(json.loads(sys.argv[5]))
           raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
           # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
           # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按 job 名的映射。
           matched = raw if isinstance(raw, dict) else {name: bool(raw) for name in gated}
-          unknown = set(results) - (always_on | gated)
+          unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)

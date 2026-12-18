@@ -1,8 +1,12 @@
 # C24 gate contract: every job must appear in exactly one of always_on/gated.
 # `gated` jobs must be skipped only when their dorny/paths-filter output is false.
 ai-platform-cd.yml:
-  always_on: [changes, publish-image, deploy, release-notes]
+  always_on: [changes, publish-image]
   gated: []
+  # deploy 只在仓库变量 AI_PLATFORM_DEPLOY_ENABLED='true' 时跑；release-notes 只在
+  # tag 触发时跑（workflow_dispatch 从分支发起时必然 skipped）。两者都是「合法
+  # 可跳过」，算 always_on 会让每次 tag 发布的 gate 必红。
+  optional: [deploy, release-notes]
 ai-platform-ci.yml:
   always_on: [changes]
   gated: [backend-test, frontend-build, docker-build]
@@ -22,8 +26,13 @@ llm-lab-ci.yml:
   always_on: [changes]
   gated: [numpy-gate, torch-observe]
 oa4rust-ci.yml:
-  always_on: [changes, quality, security-regression, openapi-guard, fi002-column-scan, column-nullability-scan, limit-scan, shared-coverage]
-  gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke]
+  always_on: [changes, quality, security-regression, openapi-guard, fi002-column-scan, column-nullability-scan, limit-scan]
+  # shared-coverage 的 if 是 `event_name != 'pull_request' || backend == 'true'`：
+  # push 上必跑、PR 上随 backend 变更。它既不是无条件 always_on（纯前端 PR 会
+  # skipped），也不是「paths 命中必跑」的普通 gated —— 归到 backend_gated，
+  # 只在 backend 变了却 skipped 时判红。
+  gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke, shared-coverage]
+  backend_gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke, shared-coverage]
 oa4rust-supply-chain.yml:
   # floating-rustsec 的 job 条件是 schedule/workflow_dispatch：push/PR 下必然
   # skipped，workflow 把它作为 OPTIONAL_JSON 传入，不能算 always-on。
@@ -35,5 +44,5 @@ oa4rust-web.yml:
   gated: [frontend-qa]
   optional: [e2e-live]
 warnings-gate.yml:
-  always_on: [changes]
+  always_on: [changes, cheap-gates]
   gated: [warnings-gate]

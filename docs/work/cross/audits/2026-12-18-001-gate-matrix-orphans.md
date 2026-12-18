@@ -103,7 +103,7 @@
 
 | 门禁 | 调用点 | 真跑？ | 注入自测 |
 |---|---|---|---|
-| workflow gate 契约（11 个 workflow 的 gate/needs/always_on/gated/pair/optional 分类） | `ci-workflow-gate.py` ← 本轮接线到 warnings-gate | 是 | **是**（`--self-test`：把每个 workflow 自己的 gate Python body 注入 needs 结果真执行，断言 paths 命中时 skipped 必红） |
+| workflow gate 契约（11 个 workflow 的 gate/needs/always_on/gated/pair/optional 分类） | `ci-workflow-gate.py` ← 本轮接线到 warnings-gate | 是 | **是**（`--self-test`：把每个 workflow 自己的 gate Python body 注入 needs 结果真执行，断言 paths 命中时 skipped 必红）。**always 注入**：contract 登记了 `always_on` 的 workflow 会再注一次「always_on 成员全 skipped」，要求 gate 必须判红——删掉 gate body 里的 always_on 断言会被这一条抓到（实测把 `warnings-gate.yml` 的 `if name in always_on and state == "skipped"` 改成 `if False and ...`，`--self-test` 立即 exit 1 并点名该 workflow） |
 | supplychain-security 的 `gitleaks`/`npm`/`pip` paths-filter | supplychain-security:26-60 | 是（按过滤器） | 由 gate 的 matched 注入覆盖（same gate） |
 | `docs.yml` 的 `paths: docs/**` | docs.yml:10 | 只在文档变更时 | workflow 级 paths 与 required check 互斥 —— docs.yml 未设 required，可接受 |
 | `oa4rust-ci.yml` 的 push `paths` | oa4rust-ci:5 | 仅 push；PR 无 paths | 见 :10 注释 |

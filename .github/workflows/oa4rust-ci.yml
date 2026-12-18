@@ -718,11 +718,16 @@ jobs:
               "security-regression",
               "openapi-guard",
               "fi002-column-scan",
+              "column-nullability-scan",
+              "limit-scan",
           ]
           # backend 变更时必须跑的重型 job
-          # （shared-coverage 按 changes.backend 自行判定，不在此列）
+          # shared-coverage 的条件是 `event_name != 'pull_request' || backend == 'true'`：
+          # push 上必跑，PR 上随 backend 变更。它不能进 always_on（纯前端 PR 会
+          # skipped），但 backend 变了还 skipped 就是漏跑，所以放进 backend_gated。
           backend_gated = ["unit-tests", "integration-tests",
-                           "seeded-route-scan", "startup-smoke"]
+                           "seeded-route-scan", "startup-smoke",
+                           "shared-coverage"]
 
           failures = []
           for name, payload in results.items():

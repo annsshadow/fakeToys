@@ -58,34 +58,50 @@ jobs:
               # 的话，只改生成器/产物的 PR 命中不了本过滤器 ⇒ warnings-gate 被 skip，
               # 新接的门禁在最该生效的那类 PR 上静默不跑。
               - 'oa4rust/backend/**'
-              # T237：本 job 现在直接跑 scripts/ 下的门禁与它们自己的测试
-              # （check-warnings 的 script-paths 项、--only 参数回归、
-              # ci-workflow-gate 的结构契约自测）。任何 scripts/ 改动都可能
-              # 让它们失效，所以整棵子树都算输入，不再逐文件列举。
+              # T237/T298：check-warnings.mjs 是 heavy 项的调度器（改它必须重跑
+              # heavy）；它自己的测试与结构契约自测已迁到 cheap-gates。
               - 'scripts/**'
-              # T296：原来只列本文件，但 docs-integrity 的 ⑤ repo-scale 会数
-              # `.github/workflows/*.yml` 的条数（check-docs-integrity.mjs:241），
-              # README 里写着「N 条 CI 流水线」。新增/删除任何一个 workflow 都会
-              # 改这个数字 ⇒ 只改别的 workflow 的 PR 命中不了过滤器，
-              # warnings-gate 被 skip、该断言静默不跑。整棵子树都算输入。
-              - '.github/workflows/**'
-              # T293：admin-config-drift（下方 --only 列表）读的是
-              # laiyipao/server 的 service.go / handlers_admin.go 与
-              # laiyipao/admin 的 EconomyView.vue / ContentView.vue 枚举表。
-              # 不列这两棵树时，只改它们的 PR 命中不了过滤器 ⇒ 整个
-              # warnings-gate 被 skip，恰好是这条检查最该跑的那类 PR。
-              - 'laiyipao/server/**'
-              - 'laiyipao/admin/**'
-              # T293：docs-integrity 扫的是 docs/ 下文档里引用的路径，
-              # 只改文档的 PR 同样必须跑它。
-              - 'docs/**'
-              # T296：docs-integrity 的 ⑤ repo-scale 读的是根 README.md 的规模
-              # 数字（check-docs-integrity.mjs:41 的 README、:250 的五条断言）。
-              # 只改 README 的 PR 命中不了本过滤器 ⇒ warnings-gate 被 skip，
-              # 那五条断言在最该生效的 PR 上静默不跑（与 T293 同一类漏跑）。
-              # 不把 docs/** 收窄成 docs/shared/solutions/**：④ tracked-tmp 读的是
-              # 全仓 `git ls-files`，任何目录下混进 .tmp-* 都要被这条断言发现。
-              - 'README.md'
+              # T298：以下输入只被 cheap-gates 消费（license / docs-integrity /
+              # script-paths / admin-config-drift 都是全仓或跨项目扫描），已由
+              # cheap-gates 无条件覆盖，故不再列进本过滤器（否则纯文档 PR 也会
+              # 触发 clippy 30 分钟的重活）：
+              #   .github/workflows/**（repo-scale 数 workflow 条数）
+              #   docs/**、README.md（docs-integrity / repo-scale）
+              #   laiyipao/server/**、laiyipao/admin/**（admin-config-drift）
+
+  # ── 廉价门禁：扫全仓、秒级，**不带 paths 过滤、无条件运行** ─────────────────
+  # 为什么必须无条件：license 与 docs-integrity（tracked-tmp / repo-scale）扫的是
+  # 全仓 `git ls-files`（scripts/check-license-headers.mjs:26、
+  # scripts/check-docs-integrity.mjs:185），挂在 paths 过滤后面时，过滤器未覆盖的
+  # 树里出现的问题会被静默漏掉。重活（clippy、augmentor/web 构建）不能因此被
+  # 纯前端/纯文档 PR 连带触发，所以拆成独立 job。
+  cheap-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12"
+      # ci-workflow-gate.py 解析 .github/workflows/*.yml，需要 PyYAML。
+      - name: Install PyYAML
+        run: python -m pip install --quiet pyyaml
+      # 全仓扫描项：license（SPDX 头）、docs-integrity（路径/临时产物/规模指标）、
+      # script-paths（CHECKS 引用的脚本存在且已入库）、admin-config-drift。
+      - name: Cross-subproject warning gates (full-repo scans)
+        run: node scripts/check-warnings.mjs --only license,docs-integrity,script-paths,admin-config-drift
+      # --only 白名单机制自身的参数回归。
+      - name: check-warnings --only argument handling
+        run: node --test scripts/tests/check-warnings-only.test.mjs
+      # 全量 workflow 结构契约 + 注入式自测。
+      - name: Workflow gate structural contract (all workflows)
+        run: python scripts/ci-workflow-gate.py --self-test
+      # 注入式自测：证明 docs-integrity 门禁确实会红。
+      - name: docs-integrity gate must actually fail on a dead path
+        run: node --test scripts/tests/docs-integrity.test.mjs
 
   warnings-gate:
     needs: changes
@@ -130,18 +146,10 @@ jobs:
         working-directory: augmentor/web
         run: npm ci
 
-      # 第 64 轮：license 项（全仓源码 SPDX header 扫描，秒级）也纳入 CI 门禁。
-      # 第 86 轮：docs-integrity 项（文档里写的路径必须真实存在，秒级）同样纳入。
-      # ⚠️ 新增检查项必须**同时**加进 scripts/check-warnings.mjs 的 CHECKS 和这里的
-      # --only 列表；只加 CHECKS 不改这里 = CI 静默不跑（本地能跑，CI 永远绿）。
-      # T237：script-paths 守卫「CHECKS 引用的本地脚本必须存在且被 git 跟踪」，
-      # 它此前从未进 CI（有脚本、无调用点）。
-      # T275：admin-config-drift（laiyipao admin 枚举映射 vs 服务端白名单）接线。
-      # 它此前本地红且 CI 从不跑；现在实测 PASS
-      # （`node scripts/check-warnings.mjs --only admin-config-drift` exit 0），
-      # 不再留成「本地能跑、CI 永远绿」的孤儿。
-      - name: Cross-subproject warning gates
-        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web,license,docs-integrity,script-paths,admin-config-drift
+      # T298：本 job 只留 heavy 项（重装依赖才有意义的）。全仓/秒级扫描项已迁到
+      # 无条件运行的 cheap-gates；新增检查项同样必须同时加进 CHECKS 与对应 job。
+      - name: Cross-subproject warning gates (heavy)
+        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web
 
       # T236：oa4rust 生成物/交叉验证四项（此前只在 CHECKS 里、CI 从未跑过）单独
       # 成 step 并设 timeout：与上面的 clippy/Vite 长尾混在一个 step 时，step 级
@@ -156,25 +164,9 @@ jobs:
         timeout-minutes: 5
         run: node scripts/check-warnings.mjs --only generated-tests,openapi-paths,generated-artifacts,r7-readonly-cross-check
 
-      # T237：--only 是「全部检查项」的白名单机制，它自己的参数回归此前没有任何
-      # CI 在跑（scripts/tests/check-warnings-only.test.mjs 是孤儿测试）。
-      - name: check-warnings --only argument handling
-        run: node --test scripts/tests/check-warnings-only.test.mjs
-
-      # T237：全量 workflow 结构契约 + 注入式自测（每个 workflow 的 gate body
-      # 用注入的 needs 结果真执行一遍，证明 paths 命中时 skipped 会让 gate 红）。
-      # 此前它只被 scripts/tests/supplychain-contract.test.mjs 引用，而那个测试
-      # 本身从未进 CI ⇒ 11 个 workflow 的结构契约在 CI 上完全没有被执行过。
-      - name: Workflow gate structural contract (all workflows)
-        run: python scripts/ci-workflow-gate.py --self-test
-
-      # 注入式自测：证明上面那个门禁**确实会红**。只跑绿的门禁等于没门禁。
-      - name: docs-integrity gate must actually fail on a dead path
-        run: node --test scripts/tests/docs-integrity.test.mjs
-
   gate:
     name: warnings gate
-    needs: [changes, warnings-gate]
+    needs: [changes, cheap-gates, warnings-gate]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -183,7 +175,7 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
-          ALWAYS_ON_JSON='["changes"]'
+          ALWAYS_ON_JSON='["changes","cheap-gates"]'
           GATED_JSON='["warnings-gate"]'
           python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
           import json, sys

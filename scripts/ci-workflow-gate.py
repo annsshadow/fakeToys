@@ -169,7 +169,8 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
 
     按变量名注册（不是按 workflow 名字硬编码形状）。ctx 里的 mode 为
     "good"（全 success，pair 恰好跑一个）/ "bad"（target=skipped 且其过滤器命中）/
-    "pair"（pair 两个都 skipped）。未登记的变量名必须 fail-loud 并点名。
+    "pair"（pair 两个都 skipped）/ "optional"（optional 全 skipped）/
+    "always"（always_on 全 skipped）。未登记的变量名必须 fail-loud 并点名。
     """
     mode: str = ctx["mode"]
     target: str = ctx["target"]
@@ -194,6 +195,12 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
             # optional job 在 push/PR 下本来就该 skipped；若 contract 误把它算进
             # always_on，gate 会因此判红，本模式就会失败。
             for job in optional:
+                results[job] = {"result": "skipped"}
+        elif mode == "always":
+            # always_on 的 job 被跳过必须判红。没有这个模式时，把 gate body 里
+            # `if name in always_on and state == "skipped"` 整条删掉也不会让
+            # --self-test 变红（其它模式从不把 always_on 成员置成 skipped）。
+            for job in always_on:
                 results[job] = {"result": "skipped"}
         return json.dumps(results, ensure_ascii=False)
     if name == "MATCHED_JSON":
@@ -538,6 +545,15 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
                 failures.append(
                     f"{path.name}: optional {declared_optional} 被跳过时 gate 未通过"
                     f"（exit {rc}；contract 是否把它算进 always_on？）"
+                )
+        if declared_always:
+            # always_on 成员被跳过必须判红——这一条是 gate body 最容易悄悄丢掉的
+            # 断言：没有本模式时删掉它 --self-test 依然全绿。
+            rc = inject("always")
+            if rc == 0:
+                failures.append(
+                    f"{path.name}: always_on {declared_always} 被跳过时 gate 仍通过"
+                    f"（exit {rc}；gate body 的 always_on 断言是否被删掉了？）"
                 )
     return failures, config
 
