@@ -988,10 +988,23 @@ pub async fn work_v2_id_retract(
 
 async fn work_v2_id_goback_core(
     pool: Extension<Pool>,
+    session: &shared::session::Session,
     id: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    // 归属门进核心：此前两个调用点各自门了，但核心本身无 session，新增调用点
+    // 忘门即可回退他人 work。锁行后按 x_work.creator 判归属（空 creator 仅 admin），
+    // 与 terminate/retract 的 u4_require_actor 同型。
+    let creator: Option<String> = tx
+        .query_opt(
+            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|row| row.get::<_, Option<String>>("creator"));
+    u4_require_actor(&pool.0, session, creator.as_deref().unwrap_or("")).await?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"pending", &id],
@@ -1029,10 +1042,9 @@ pub async fn work_v2_id_goback(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 与同核 `_p2` 别名同锁：工作流回退按 `x_work.creator` 归属
-    // （无会话 401 / 非属主且非 admin 403）。此前短路径薄封装无门，按 id 可回退他人 work。
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_goback_core(pool, id).await
+    // 归属门在核心内（按 x_work.creator；无会话 401 / 非属主且非 admin 403）。
+    let session = u4_session(session)?;
+    work_v2_id_goback_core(pool, &session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1041,8 +1053,8 @@ pub async fn work_v2_id_goback_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_work, id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_goback_core(pool, id).await
+    let session = u4_session(session)?;
+    work_v2_id_goback_core(pool, &session, id).await
 }
 
 async fn work_v2_id_rollback_core(
