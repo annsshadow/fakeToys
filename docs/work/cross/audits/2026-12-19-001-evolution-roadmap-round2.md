@@ -345,3 +345,29 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - 盘点数字是 2026-12-19 工作树的快照；并发成员仍在提交，行号/计数可能随后漂移。
 - 「待拍板」项来自台账文档，不代表 captain 的最新口径；实际是否解冻以 captain 为准。
 - 覆盖率、SLO、多实例、Actions 实跑相关命令需要真实环境，本轮只做结构、文档与本地可跑的验证。
+
+---
+
+## §7 执行追踪（本机时钟 2026-12-18，分支 `opt1000/laiyipao-r660`）
+
+只记录「已落地 / 在途」两类可核对的事实；未列出的条目视为未开始。行号以本工作树为准。
+
+| 条目 | 状态 | 证据 |
+|---|---|---|
+| P0-1 行类型审计纳入 VIEW 列 | 已落地 | `e07f8fc35` |
+| P0-2 孤儿测试接线：test_security_baseline_tools.py | 已落地 | `.github/workflows/warnings-gate.yml:157-159`（`pytest scripts/tests/test_security_baseline_tools.py -q`） |
+| P0-3 SLO / 多实例检查的 dispatch 入口 | 已落地 | `.github/workflows/warnings-gate.yml:235-281`（`ops-checks`，`workflow_dispatch`） |
+| P0-4 覆盖率地板与实测对齐 | 已落地 | `b59a9e881`（理由）、`107f06d97`（依据） |
+| P1-1 C3 字段吞噬 | 在途（分批） | 第一批 `89077e614`（t338：`InvoiceInfoRow`/`DraftRow`，见 `docs/work/oa4rust/notes/2026-12-19-003-dto-json-value-batch1.md`）；第二批 t346 在跑 |
+| P1-2 C10 mobile/SDK 运行时拆分 | 未开始 | 仍需拍板（大） |
+| P1-3 SBOM base/head 差异门禁 | 已落地 | `cd1c10f79`（t341：base 侧用 head 生成器重放）、`8d635d8dc`（t343：name 级判据 + `scripts/sbom-accepted-additions.json` 5 条已复核精确清单）；PR 跑 `50253269679` success |
+| P1-4 前端可访问性门禁（axe-core） | 已落地 | `2de61b0d1` |
+| P1-5 e2e-live 实跑验证与种子补齐 | 在途 | 前置 `14578cfd4`（`/oa4rust-api` 代理 + skip 文案）、`fd83c8d18`（`docs/work/oa4rust/notes/2026-12-19-002-e2e-live-skip-inventory.md`）；t345 补最小业务种子在跑 |
+| P1-6 OpenAPI operation 级 conformance | 已落地 | `5c5643f66`；`docs/work/oa4rust/audits/2026-12-18-001-openapi-operation-conformance.md` |
+| P2-1 OpenSSF Scorecard 定时轨 | 未开始 | — |
+| P2-2 SLSA provenance（镜像/发布物） | 未开始 | — |
+| P2-3 嵌套泛型内层类型 | 已落地 | `2e8aa95e9` |
+| P2-4 指标基数门禁 | 已落地 | `06d3140cd`（roadmap 标注 ✅） |
+| P2-5 迁移逃生通道判据 + lock_timeout | 已落地 | `55bc38bad`（roadmap 标注 ✅） |
+
+在途单（截至本表写入时）：t344 augmentor 清空响应缓存端点、t345 e2e-live 种子、t346 C3 第二批。
