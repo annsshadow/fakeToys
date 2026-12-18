@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::dto::attachment::AttachmentRow;
+use crate::dto::attachment_available::AttachmentAvailableRow;
 use crate::dto::invoice::InvoiceInfoRow;
 
 #[allow(non_snake_case)]
@@ -47,7 +48,7 @@ pub async fn attachment_u2_list_workorworkcompleted_flag(
 pub async fn attachment_u2_id_available(
     pool: Extension<Pool>,
     axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
+) -> Result<Json<ActionResult<AttachmentAvailableRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -58,18 +59,9 @@ pub async fn attachment_u2_id_available(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         None => Ok(Json(ActionResult::error("attachment not found"))),
-        Some(r) => {
-            let storage: Option<String> = r.get("xstorage");
-            let length: Option<i64> = r.get("xlength");
-            let available = storage.as_deref().map(|s| !s.is_empty()).unwrap_or(false)
-                && length.unwrap_or(0) >= 0;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("available".to_string(), Value::Bool(available)),
-                ]),
-            ))))
-        }
+        Some(r) => Ok(Json(ActionResult::success(
+            AttachmentAvailableRow::from_row(&r, &id),
+        ))),
     }
 }
 

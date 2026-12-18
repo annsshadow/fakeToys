@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::filter::FilterAttributeOption;
 
 // ── 第四轮 R4-7：匿名可达的 GET 写 ──────────────────────────────────────────
 //
@@ -220,20 +221,8 @@ pub(crate) async fn filter_attr_options(
     Ok(Value::Array(
         rows.iter()
             .map(|r| {
-                let v: String = r.get::<_, Option<String>>("v").unwrap_or_default();
-                let n: String = r.get::<_, Option<String>>("n").unwrap_or_default();
-                let c: i64 = r.get("c");
-                Value::Object(serde_json::Map::from_iter([
-                    ("value".to_string(), Value::String(v.clone())),
-                    (
-                        "name".to_string(),
-                        Value::String(if n.is_empty() { v } else { n }),
-                    ),
-                    (
-                        "count".to_string(),
-                        Value::Number(serde_json::Number::from(c)),
-                    ),
-                ]))
+                serde_json::to_value(FilterAttributeOption::from_row(r))
+                    .expect("FilterAttributeOption 必须可序列化")
             })
             .collect(),
     ))
