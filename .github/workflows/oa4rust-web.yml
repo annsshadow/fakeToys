@@ -235,6 +235,28 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:5173/oa4rust/
         run: pnpm exec playwright test --project=live-chromium
+      # OpenAPI operation 级 conformance（P1-6）：对真后端逐 GET operation 校验
+      # 状态码/JSON 是否与文档声明一致。只报告不阻塞：continue-on-error，且本 job
+      # 只在 dispatch 跑；报告作为 artifact 下载，失败项逐步收进 --baseline。
+      - name: OpenAPI operation conformance（只报告，不阻塞）
+        if: steps.preflight.outputs.run == 'true'
+        continue-on-error: true
+        working-directory: oa4rust
+        run: |
+          set -euo pipefail
+          python3 frontend/scripts/openapi_operation_conformance.py \
+            --base-url http://127.0.0.1:3000 \
+            --openapi http://127.0.0.1:3000/openapi.json \
+            --out-dir "$GITHUB_WORKSPACE/oa4rust/openapi-conformance" \
+            --max-ops 200
+      - name: Upload OpenAPI conformance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: openapi-conformance
+          path: oa4rust/openapi-conformance/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload Playwright artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

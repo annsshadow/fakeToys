@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""OpenAPI operation 级 conformance（P1-6 最小可跑轨）。
+
+对**运行中的后端**逐 operation 发真实请求，用 OpenAPI 文档声明的响应做校验：
+状态码必须在 documented responses 里；文档声明了 application/json 时响应必须是
+合法 JSON 且通过该 operation 的 JSON Schema（$ref 解析后）。
+
+为什么只做 GET：GET 无副作用，可以安全打真库；POST/PUT/DELETE 需要请求体与
+业务前置条件，不在最小轨范围。
+
+口径（报告里逐项写清）：
+- eligible：OpenAPI 里 method=GET、路径无 `{param}`、无 required query/header 参数、
+  未标 deprecated 的 operation；
+- attempted：实际发出的请求（受 --max-ops 限制）；
+- skipped：eligible 之外的全部 GET（逐条给原因计数）；
+- pass / violation / baselined：校验结果，baselined 是已登记在 --baseline 里的已知失败。
+
+默认**只报告不阻塞**（exit 0）；`--fail-on-new` 时，出现未登记违规才 exit 1。
+CI 里挂在 e2e-live（dispatch 专轨），报告作为 artifact 上传。
+
+依赖：只用 Python 标准库（urllib / http.server / json）。不联网下载任何包。
+"""
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+from collections import Counter
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+HTTP_METHODS = ("get", "post", "put", "delete", "patch", "head", "options")
+
+
+# ─────────────────────────── OpenAPI 读取 ───────────────────────────
+
+
+def load_openapi(src: str) -> dict:
+    """从 URL 或本地文件读 OpenAPI JSON。"""
+    if src.startswith("http://") or src.startswith("https://"):
+        with urllib.request.urlopen(src, timeout=60) as resp:
+            return json.load(resp)
+    return json.loads(Path(src).read_text(encoding="utf-8"))
+
+
+def resolve_ref(doc: dict, schema, depth: int = 0):
+    """把 `$ref` 解析成目标 schema（保留同级兄弟键，兼容 OpenAPI 3.1）。"""
+    if not isinstance(schema, dict) or depth > 32:
+        return schema
+    ref = schema.get("$ref")
+    if not ref:
+        return schema
+    node = doc
+    for part in ref.lstrip("#/").split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        node = node[part]
+    merged = dict(node)
+    for k, v in schema.items():
+        if k != "$ref":
+            merged[k] = v
+    return resolve_ref(doc, merged, depth + 1)
+
+
+def response_schema(doc: dict, op: dict, status: int):
+    """该 operation 对 status 声明的 JSON schema（没有 content 时返回 ("none")）。"""
+    responses = op.get("responses", {})
+    key = str(status)
+    if key not in responses:
+        # OpenAPI 允许范围键 2XX / 默认
+        range_key = f"{status // 100}XX"
+        if range_key in responses:
+            key = range_key
+        elif "default" in responses:
+            key = "default"
+        else:
+            return None, "undocumented"
+    resp = responses[key]
+    if not isinstance(resp, dict):
+        return None, "no_content"
+    content = resp.get("content") or {}
+    if not content:
+        return None, "no_content"
+    media = content.get("application/json") or content.get("*/*")
+    if media is None:
+        # 声明了 content 但都不是 JSON：只要正文为空即可。
+        return None, "non_json_content"
+    return resolve_ref(doc, media.get("schema") or {}), "json"
+
+
+# ─────────────────────────── 最小 JSON Schema 校验器 ───────────────────────────
+
+
+def _type_ok(instance, ty: str) -> bool:
+    if ty == "object":
+        return isinstance(instance, dict)
+    if ty == "array":
+        return isinstance(instance, list)
+    if ty == "string":
+        return isinstance(instance, str)
+    if ty == "boolean":
+        return isinstance(instance, bool)
+    if ty == "null":
+        return instance is None
+    if ty == "integer":
+        return isinstance(instance, int) and not isinstance(instance, bool)
+    if ty == "number":
+        return isinstance(instance, (int, float)) and not isinstance(instance, bool)
+    return True  # 未知 type：不判
+
+
+def validate(instance, schema: dict, path: str = "$", errors: list | None = None) -> list:
+    """返回错误列表。支持 type/required/properties/items/enum/nullable/allOf/anyOf/oneOf。"""
+    if errors is None:
+        errors = []
+    if not isinstance(schema, dict):
+        return errors
+    if "nullable" in schema and schema["nullable"] and instance is None:
+        return errors
+    if "enum" in schema and instance not in schema["enum"]:
+        errors.append(f"{path}: 值 {instance!r} 不在 enum {schema['enum']!r} 中")
+    ty = schema.get("type")
+    types = ty if isinstance(ty, list) else ([ty] if ty else [])
+    if types and not any(_type_ok(instance, t) for t in types):
+        errors.append(f"{path}: 类型不符，期望 {types} 实际 {type(instance).__name__}")
+        return errors
+    if "required" in schema and isinstance(instance, dict):
+        for key in schema["required"]:
+            if key not in instance:
+                errors.append(f"{path}: 缺少 required 字段 {key!r}")
+    props = schema.get("properties") or {}
+    if isinstance(instance, dict):
+        for key, sub in props.items():
+            if key in instance:
+                validate(instance[key], sub, f"{path}.{key}", errors)
+    if isinstance(instance, list) and "items" in schema:
+        for i, item in enumerate(instance):
+            validate(item, schema["items"], f"{path}[{i}]", errors)
+    for sub in schema.get("allOf") or []:
+        validate(instance, sub, path, errors)
+    if "anyOf" in schema:
+        if not any(not validate(instance, sub, path, []) for sub in schema["anyOf"]):
+            errors.append(f"{path}: 不满足 anyOf 任一分支")
+    if "oneOf" in schema:
+        hits = sum(1 for sub in schema["oneOf"] if not validate(instance, sub, path, []))
+        if hits != 1:
+            errors.append(f"{path}: oneOf 命中 {hits} 个分支（需恰好 1 个）")
+    return errors
+
+
+# ─────────────────────────── operation 枚举与请求 ───────────────────────────
+
+
+def classify_operations(doc: dict) -> tuple[list, Counter]:
+    """返回 (eligible operations, 跳过原因计数)。"""
+    eligible = []
+    skipped = Counter()
+    for path, item in (doc.get("paths") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        for method, op in item.items():
+            if method.lower() not in HTTP_METHODS or not isinstance(op, dict):
+                continue
+            if method.lower() != "get":
+                skipped["non_get"] += 1
+                continue
+            if op.get("deprecated"):
+                skipped["deprecated"] += 1
+                continue
+            if "{" in path:
+                skipped["path_param"] += 1
+                continue
+            params = list(item.get("parameters") or []) + list(op.get("parameters") or [])
+            required = [
+                p
+                for p in params
+                if isinstance(p, dict) and p.get("required") and p.get("in") in ("query", "header", "cookie")
+            ]
+            if required:
+                skipped["required_param"] += 1
+                continue
+            eligible.append((path, op))
+    return eligible, skipped
+
+
+def http_get(url: str, timeout: float):
+    """返回 (status, content_type, body bytes)；连接失败返回 (None, "", b"")。"""
+    req = urllib.request.Request(url, method="GET", headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get("Content-Type", ""), exc.read()
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        return None, str(exc), b""
+
+
+def check_operation(doc, base_url, path, op, timeout) -> dict:
+    url = base_url.rstrip("/") + path
+    status, ctype, body = http_get(url, timeout)
+    rec = {"path": path, "url": url, "violations": []}
+    if status is None:
+        rec["violations"].append({"kind": "request_failed", "detail": ctype})
+        return rec
+    rec["status"] = status
+    schema, kind = response_schema(doc, op, status)
+    if kind == "undocumented":
+        rec["violations"].append(
+            {"kind": "undocumented_status", "detail": f"{status} 不在 documented responses 里"}
+        )
+        return rec
+    text = body.decode("utf-8", "replace").strip()
+    if kind == "no_content" or kind == "non_json_content":
+        # 错误状态（4xx/5xx）只校验「状态码已声明」：本仓生成的 OpenAPI 不给错误
+        # 信封写 content，若对每个 401 都报「有正文」，报告会被同一类噪声淹没。
+        # 成功状态（2xx/3xx）则严格要求：声明了 content 才允许有正文。
+        if text and status < 400:
+            rec["violations"].append(
+                {"kind": "unexpected_body", "detail": f"status {status} 未声明 JSON content，却返回了正文"}
+            )
+        return rec
+    if not text:
+        if schema:
+            rec["violations"].append(
+                {"kind": "empty_body", "detail": f"status {status} 声明了 JSON schema，但正文为空"}
+            )
+        return rec
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        rec["violations"].append({"kind": "invalid_json", "detail": str(exc)})
+        return rec
+    for err in validate(payload, schema):
+        rec["violations"].append({"kind": "schema", "detail": err})
+    return rec
+
+
+def operation_key(rec: dict) -> str:
+    return f"GET {rec['path']}"
+
+
+# ─────────────────────────── 报告 ───────────────────────────
+
+
+def write_report(out_dir: Path, doc, base_url: str, records: list, skipped: Counter,
+                 eligible_total: int, baselined: set, max_ops: int) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    violations = [r for r in records if r["violations"] and operation_key(r) not in baselined]
+    known = [r for r in records if r["violations"] and operation_key(r) in baselined]
+    summary = {
+        "base_url": base_url,
+        "openapi_paths": len((doc.get("paths") or {})),
+        "eligible_get_operations": eligible_total,
+        "attempted": len(records),
+        "truncated_by_max_ops": max_ops if eligible_total > max_ops else 0,
+        "skipped_by_reason": dict(sorted(skipped.items())),
+        "passed": len([r for r in records if not r["violations"]]),
+        "violations_new": len(violations),
+        "violations_baselined": len(known),
+    }
+    report = {"summary": summary, "new_violations": violations, "baselined": known,
+              "records": records}
+    (out_dir / "report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    lines = [
+        "# OpenAPI operation conformance 报告",
+        "",
+        f"- 后端：`{base_url}`",
+        f"- OpenAPI path items：{summary['openapi_paths']}",
+        f"- eligible GET operations：{summary['eligible_get_operations']}",
+        f"- 实际请求：{summary['attempted']}（--max-ops 截断：{summary['truncated_by_max_ops'] or '否'}）",
+        f"- 通过：{summary['passed']}；新违规：{summary['violations_new']}；基线内：{summary['violations_baselined']}",
+        "",
+        "## 跳过（原因计数）",
+        "",
+    ]
+    for reason, n in summary["skipped_by_reason"].items():
+        lines.append(f"- `{reason}`：{n}")
+    lines += ["", "## 新违规", ""]
+    if not violations:
+        lines.append("（无）")
+    for rec in violations:
+        for v in rec["violations"]:
+            lines.append(f"- `{operation_key(rec)}` → [{v['kind']}] {v['detail']}")
+    lines += ["", "## 基线内（已知失败）", ""]
+    lines.append(f"{len(known)} 条" if known else "（无）")
+    (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return summary
+
+
+# ─────────────────────────── 自检（含注入反证） ───────────────────────────
+
+
+def self_test(base_url: str = "http://127.0.0.1") -> int:
+    """起本地 fixture 服务，验证「schema 不符 → 报告点名；修好 → 消失」。"""
+    doc = {
+        "openapi": "3.0.0",
+        "paths": {
+            "/conformance/ok": {
+                "get": {
+                    "responses": {
+                        "200": {"content": {"application/json": {
+                            "schema": {"type": "object", "required": ["a"],
+                                       "properties": {"a": {"type": "string"}}}}}}
+                    }
+                }
+            },
+            "/conformance/bad": {
+                "get": {
+                    "responses": {
+                        "200": {"content": {"application/json": {
+                            "schema": {"type": "object", "required": ["a"],
+                                       "properties": {"a": {"type": "string"}}}}}}
+                    }
+                }
+            },
+            "/conformance/wrong-type": {
+                "get": {
+                    "responses": {
+                        "200": {"content": {"application/json": {
+                            "schema": {"type": "object", "required": ["a"],
+                                       "properties": {"a": {"type": "string"}}}}}}
+                    }
+                }
+            },
+            "/conformance/undocumented": {
+                "get": {"responses": {"200": {"description": "ok"}}}
+            },
+        },
+    }
+
+    state = {"bad_is_fixed": False}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            if self.path == "/conformance/ok":
+                payload, status = {"a": "x"}, 200
+            elif self.path == "/conformance/bad":
+                payload = {"a": "x"} if state["bad_is_fixed"] else {"b": 1}
+                status = 200
+            elif self.path == "/conformance/wrong-type":
+                payload, status = {"a": 5}, 200
+            else:
+                payload, status = {}, 500
+            body = json.dumps(payload).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{port}"
+
+    def run_once() -> str:
+        """跑一轮并把报告落盘，返回 report.md 的正文。"""
+        eligible, skipped = classify_operations(doc)
+        recs = [check_operation(doc, url, p, op, 5) for p, op in eligible]
+        out = Path(tempfile.mkdtemp(prefix="openapi_conformance_selftest_"))
+        try:
+            write_report(out, doc, url, recs, skipped, len(eligible), set(), 0)
+            return (out / "report.md").read_text(encoding="utf-8")
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+
+    checks = []
+    try:
+        bad = run_once()
+        checks.append(("注入后：schema 缺 required 字段的 operation 必须出现在报告里",
+                       "GET /conformance/bad" in bad))
+        checks.append(("注入后：类型不符的 operation 必须出现在报告里",
+                       "GET /conformance/wrong-type" in bad))
+        checks.append(("注入后：未声明状态码的 operation 必须出现在报告里",
+                       "GET /conformance/undocumented" in bad))
+        checks.append(("正常 operation 不得误报", "GET /conformance/ok" not in bad))
+        state["bad_is_fixed"] = True
+        after = run_once()
+        checks.append(("还原后：/conformance/bad 从报告里消失",
+                       "GET /conformance/bad" not in after))
+    finally:
+        server.shutdown()
+
+    ok = True
+    for label, passed in checks:
+        print(("  PASS " if passed else "  FAIL ") + label)
+        ok = ok and passed
+    return 0 if ok else 1
+
+
+# ─────────────────────────── CLI ───────────────────────────
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base-url", default="http://127.0.0.1:3000")
+    ap.add_argument("--openapi", default="http://127.0.0.1:3000/openapi.json",
+                    help="OpenAPI JSON 的 URL 或本地路径")
+    ap.add_argument("--out-dir", type=Path, default=Path("openapi-conformance"))
+    ap.add_argument("--max-ops", type=int, default=200,
+                    help="最多请求多少个 operation（0 = 全部）")
+    ap.add_argument("--timeout", type=float, default=10.0)
+    ap.add_argument("--baseline", type=Path, default=None,
+                    help="已知失败的 operation 列表（JSON：{\"operations\": [\"GET /path\"]}）")
+    ap.add_argument("--fail-on-new", action="store_true",
+                    help="出现未登记违规时 exit 1（默认只报告）")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args()
+
+    if args.self_test:
+        return self_test()
+
+    doc = load_openapi(args.openapi)
+    eligible, skipped = classify_operations(doc)
+    limit = len(eligible) if args.max_ops == 0 else min(args.max_ops, len(eligible))
+    baselined = set()
+    if args.baseline and args.baseline.exists():
+        baselined = set(json.loads(args.baseline.read_text(encoding="utf-8")).get("operations", []))
+
+    records = []
+    for path, op in eligible[:limit]:
+        records.append(check_operation(doc, args.base_url, path, op, args.timeout))
+
+    summary = write_report(args.out_dir, doc, args.base_url, records, skipped,
+                           len(eligible), baselined, args.max_ops)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print(f"报告：{args.out_dir / 'report.md'} / {args.out_dir / 'report.json'}")
+    if args.fail_on_new and summary["violations_new"]:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
