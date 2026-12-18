@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from "vitest"
 import { readFileSync } from "node:fs"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 // 真实导入实施模块：模块不存在时整个 suite RED（禁止内嵌参考实现）
 import { speedText, armorText, shieldHpText, attackText, attackRangeText, attackIntervalText, flyHeightText, boolText, MECHANISM_EMPTY, buildEnemyMechanicsAi, ENEMY_AI_CTA } from "../src/enemyMechanicsText"
@@ -170,6 +170,8 @@ describe("R33 enemy mechanics text contract", () => {
 
 describe("R33 零真值审计脚本安全守卫（t263：扫描器不得排除自身）", () => {
   const SCAN = "docs/work/laiyipao/audits/round33-wiki-enemy-mechanics/zero-secret-scan.sh"
+  // 脚本本身是 bash：无 bash 的机器（Windows 未装 WSL/git-bash）显式跳过，而不是假装通过
+  const HAS_BASH = spawnSync("bash", ["-c", "true"]).status === 0
   it("审计脚本不含真实口令/个人路径字面，通用正则天然不自匹配且不得排除扫描器自身", () => {
     const script = read(SCAN)
     expect(script).not.toContain("admin12345")
@@ -179,12 +181,12 @@ describe("R33 零真值审计脚本安全守卫（t263：扫描器不得排除�
     expect(script).toMatch(/\[A-Za-z0-9_-\]/)
     expect(script).not.toContain("--exclude=zero-secret-scan.sh")
   })
-  it("审计脚本自身纳入扫描且实跑 BAD_COUNT=0", () => {
+  it.skipIf(!HAS_BASH)("审计脚本自身纳入扫描且实跑 BAD_COUNT=0", () => {
     const out = execFileSync("bash", [resolve(REPO, SCAN)], { encoding: "utf-8" })
     expect(out).toContain("BAD_COUNT=0")
     expect(out).not.toContain("BAD_FOUND:")
   })
-  it("审计脚本 bash -n 语法检查通过", () => {
+  it.skipIf(!HAS_BASH)("审计脚本 bash -n 语法检查通过", () => {
     expect(() => execFileSync("bash", ["-n", resolve(REPO, SCAN)])).not.toThrow()
   })
 })
