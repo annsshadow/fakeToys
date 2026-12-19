@@ -11,11 +11,12 @@
       <router-link class="o2-btn o2-btn--ghost" :to="backTarget">返回</router-link>
     </header>
 
-    <div v-if="loadError" class="state error-state" role="alert">
-      {{ loadError }}
-      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
-    </div>
-    <div v-else-if="query.isLoading.value" class="state">加载中...</div>
+    <AsyncState
+      v-if="loadError || query.isLoading.value"
+      :loading="query.isLoading.value"
+      :error="loadError"
+      @retry="reload"
+    />
     <template v-else>
       <section class="o2-card detail-section" data-testid="task-basic">
         <h2>任务基本信息</h2>
@@ -50,8 +51,12 @@
 
       <section class="o2-card detail-section" data-testid="task-form-attachments">
         <h2>表单与附件</h2>
-        <div v-if="formLoading" class="state">表单加载中...</div>
-        <div v-else-if="formError" class="state error-state" role="alert">{{ formError }}</div>
+        <AsyncState
+          v-if="formLoading || formError"
+          :loading="formLoading"
+          :error="formError"
+          :retryable="false"
+        />
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
@@ -173,7 +178,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '@oa4rust/sdk/vue'
-import { ConfirmDialog, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
+import { AsyncState, ConfirmDialog, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
 import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'

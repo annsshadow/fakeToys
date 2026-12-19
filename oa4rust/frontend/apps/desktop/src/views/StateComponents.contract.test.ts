@@ -37,6 +37,15 @@ describe('t454 状态组件统一', () => {
     expect(src, '不得保留手写状态类').not.toContain('cc-state')
   })
 
+  it('ApprovalTodo / ApprovalTaskDetail 用共享 AsyncState（t567）', () => {
+    const todo = read('ApprovalTodo.vue')
+    expect(todo, 'ApprovalTodo 必须使用共享 AsyncState').toContain('<AsyncState')
+    expect(todo, 'ApprovalTodo 空态必须用共享 EmptyState').toContain('<EmptyState')
+    expect(todo, 'ApprovalTodo 不得保留手写状态 CSS').not.toContain('.state {')
+    const detail = read('ApprovalTaskDetail.vue')
+    expect(detail, 'ApprovalTaskDetail 必须使用共享 AsyncState').toContain('<AsyncState')
+  })
+
   it('AsyncState 默认契约不变（AccountManagementView 既有用法）', () => {
     const src = readFileSync(
       resolve(VDIR, '../../../../packages/ui/src/components/AsyncState.vue'),
