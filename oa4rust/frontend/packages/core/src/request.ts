@@ -15,6 +15,7 @@
 import { AuthenticationError, FORBIDDEN_MESSAGE, PermissionError } from './errors'
 import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
 import { armRequestTimeout, normalizeFetchFailure, shouldRefreshSession } from './requestPolicy'
+import { applyQueryParams, buildRequestInit } from './requestInit'
 import type { ApiRequestOptions, ApiResponse } from './api'
 
 /** `request()` 需要的宿主能力（由 `ApiClient` 提供，不对外导出）。 */
@@ -51,26 +52,9 @@ export async function requestWithRuntime<T>(
   options?: RequestOptions,
 ): Promise<ApiResponse<T>> {
   const url = runtime.resolveUrl(path)
-  if (options?.params) {
-    for (const [k, v] of Object.entries(options.params)) {
-      url.searchParams.set(k, v)
-    }
-  }
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...options?.headers,
-  }
-
-  const init: RequestInit = {
-    method,
-    headers,
-    credentials: runtime.credentials,
-  }
-
-  if (options?.body !== null && options?.body !== undefined && method !== 'GET') {
-    init.body = JSON.stringify(options.body)
-  }
+  // U8：查询参数写入与 init 组装是纯函数，在 requestInit.ts。
+  applyQueryParams(url, options?.params)
+  const init = buildRequestInit(method, options, runtime.credentials)
 
   const controller = new AbortController()
   const bridge = bridgeAbort(options?.signal, controller)
