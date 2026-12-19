@@ -113,3 +113,125 @@ for (const mode of ['create-ok', 'create-fail'] as const) {
     await expect(page.getByRole('button', { name: '发布公告' })).toBeEnabled()
   })
 }
+
+// ── 第二批（t544）：公告编辑 / 删除 ────────────────────────────────────────
+// 端点（AnnouncementAdmin.vue）：POST /ai/assemble/control/ann/update {id,title,content}（:210，
+// saving 守卫 :208-217）、POST /ai/assemble/control/ann/delete/{id}（:174，deleting 守卫）。
+
+type RowMode = 'edit-ok' | 'edit-fail' | 'delete-ok' | 'delete-fail'
+type RowSeen = { update: unknown[]; delete: string[] }
+
+async function mockRowActions(page: Page, mode: RowMode, seen: RowSeen): Promise<void> {
+  await page.route('**/oa4rust-api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    const method = route.request().method()
+    if (path.endsWith('/authentication/who')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          type: 'success',
+          data: { id: 1, unique: 'e2e-user', name: 'E2E 用户', roles: ['admin'], roleList: ['admin'] },
+        }),
+      })
+    }
+    if (method === 'GET' && path.endsWith('/ai/assemble/control/ann/list')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          type: 'success',
+          data: [{ id: 'ann-1', title: 'E2E 公告', content: '原文' }],
+        }),
+      })
+    }
+    if (method === 'POST' && path.endsWith('/ai/assemble/control/ann/update')) {
+      seen.update.push(route.request().postDataJSON())
+      await new Promise((r) => setTimeout(r, 300))
+      if (mode === 'edit-fail') {
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ type: 'error', message: '标题重复' }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: 'success', data: {} }),
+      })
+    }
+    if (method === 'POST' && path.includes('/ai/assemble/control/ann/delete/')) {
+      seen.delete.push(path)
+      await new Promise((r) => setTimeout(r, 300))
+      if (mode === 'delete-fail') {
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ type: 'error', message: '公告不存在' }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: 'success', data: {} }),
+      })
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'success', data: {} }),
+    })
+  })
+}
+
+for (const mode of ['edit-ok', 'edit-fail'] as const) {
+  test(`公告编辑（${mode}）：载荷正确、在途禁用、失败原文可见`, async ({ page }) => {
+    const seen: RowSeen = { update: [], delete: [] }
+    await bootAndLogin(page)
+    await mockRowActions(page, mode, seen)
+    await page.goto('admin/announcements')
+    await page.getByTestId('announcement-row').first().getByRole('button', { name: '编辑' }).click()
+    await expect(page.getByTestId('announcement-edit')).toBeVisible()
+
+    await page.locator('#ann-edit-title').fill('E2E 公告 改')
+    const save = page.locator('.announcement-edit button[type="submit"]')
+    await save.click()
+
+    await expect(save, '写请求在途时按钮必须禁用').toBeDisabled()
+    await expect.poll(() => seen.update.length, { timeout: 5000 }).toBe(1)
+    expect(seen.update[0]).toMatchObject({ id: 'ann-1', title: 'E2E 公告 改' })
+
+    if (mode === 'edit-fail') {
+      await expect(page.getByTestId('announcement-edit-error')).toContainText('标题重复')
+      await expect(save, '失败后按钮必须恢复').toBeEnabled()
+    } else {
+      // 成功：面板关闭（cancelEdit）并提示「公告已更新」。
+      await expect(page.getByTestId('announcement-edit')).toHaveCount(0)
+      await expect(page.locator('.oa4-toast[role="status"]').first()).toContainText('公告已更新')
+    }
+  })
+}
+
+for (const mode of ['delete-ok', 'delete-fail'] as const) {
+  test(`公告删除（${mode}）：确认前零请求、载荷正确、在途禁用、失败原文可见`, async ({ page }) => {
+    const seen: RowSeen = { update: [], delete: [] }
+    await bootAndLogin(page)
+    await mockRowActions(page, mode, seen)
+    await page.goto('admin/announcements')
+    await page.getByTestId('announcement-row').first().getByRole('button', { name: '删除' }).click()
+    await expect(page.getByTestId('announcement-confirm')).toBeVisible()
+    expect(seen.delete, '确认前不得发请求').toHaveLength(0)
+
+    const confirm = page.getByRole('button', { name: '确认删除' })
+    await confirm.click()
+
+    await expect(confirm, '写请求在途时按钮必须禁用').toBeDisabled()
+    await expect.poll(() => seen.delete.length, { timeout: 5000 }).toBe(1)
+    expect(seen.delete[0]).toContain('/ai/assemble/control/ann/delete/ann-1')
+
+    if (mode === 'delete-fail') {
+      await expect(page.getByTestId('announcement-write-error')).toContainText('公告不存在')
+    }
+  })
+}
