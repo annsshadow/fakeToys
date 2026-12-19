@@ -7,6 +7,7 @@
  * 迁移时要逐个文件改；集中在这里后，后续批次只维护 MOVED_PAGES 一处。
  */
 export const MOVED_PAGES = new Set([
+  'mail',
   'rank',
   'skins',
   'verify',
