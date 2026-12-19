@@ -69,10 +69,18 @@
         </view>
       </view>
       <view v-else-if="items.length === 0" class="r3-empty r4-empty empty-block" aria-live="polite" role="status">
-        <text class="r3-empty-slot empty-glyph">🏆</text>
-        <text class="r3-empty-title">暂无数据 · 还没有榜单数据</text>
-        <text class="r3-empty-reason">{{ noScoreHint }}</text>
-        <view class="r3-empty-action" role="button" @click="r4GoRank()" tabindex="0" @keydown.enter="r4GoRank()">去冲榜关卡 →</view>
+        <text class="r3-empty-slot empty-glyph">{{ loadError ? '⚠️' : '🏆' }}</text>
+        <text class="r3-empty-title">{{ loadError ? '榜单加载失败：' + loadError : '暂无数据 · 还没有榜单数据' }}</text>
+        <text class="r3-empty-reason">{{ loadError ? '可点「重试」重新拉取，或切换榜单标签' : noScoreHint }}</text>
+        <view
+          v-if="loadError"
+          class="r3-empty-action"
+          role="button"
+          @click="load()"
+          tabindex="0"
+          @keydown.enter="load()"
+        >重试 →</view>
+        <view v-else class="r3-empty-action" role="button" @click="r4GoRank()" tabindex="0" @keydown.enter="r4GoRank()">去冲榜关卡 →</view>
       </view>
 
       <view v-else class="card r3-data-grid r4-grid" style="padding: 8rpx 24rpx">
@@ -138,6 +146,14 @@ const store = useGameStore()
 const curType = ref('power')
 const items = ref<any[]>([])
 const loading = ref(false)
+/**
+ * 本次加载的失败文案。空串 = 没有失败。
+ *
+ * 拉取失败时列表被清空，若只保留「暂无数据」空态，玩家看到的是
+ * 「还没有榜单数据」—— 与真正的空榜一模一样，既不知道是网络问题，
+ * 也没有重试入口。失败必须与空区分开，并给一个能重来的按钮。
+ */
+const loadError = ref('')
 /** 我的排名。null 表示还没拿到（加载中或失败）—— 此时不渲染那一块，不显示假名次。 */
 const myRank = ref<MyRank | null>(null)
 // 第 136 轮：请求序号（模块级 let，非 ref —— 无需响应式）。
@@ -285,6 +301,7 @@ async function load() {
   const seq = ++loadSeq
   const type = curType.value
   loading.value = true
+  loadError.value = ''
   try {
     // 两个请求并发：榜单是公开的、我的排名需要鉴权，互不依赖。
     // ⚠️ 我的排名**失败不能连累榜单** —— 榜照样能看，只是少一条「我在哪」。
@@ -297,7 +314,9 @@ async function load() {
     myRank.value = mine
   } catch (e) {
     if (seq !== loadSeq) return
-    uni.showToast({ title: (e as Error).message, icon: 'none' })
+    const msg = (e as Error).message || '榜单加载失败'
+    loadError.value = msg
+    uni.showToast({ title: msg, icon: 'none' })
     items.value = []
     myRank.value = null
   } finally {

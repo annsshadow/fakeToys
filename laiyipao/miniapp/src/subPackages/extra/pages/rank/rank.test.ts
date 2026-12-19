@@ -160,7 +160,24 @@ describe('rank.vue 排行榜', () => {
     const { wrapper } = mountPage(Rank)
     await flushPromises()
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '网络错误', icon: 'none' })
-    expect(wrapper.text()).toContain('暂无数据')
+    // 失败 ≠ 空榜：不能显示「暂无数据」，否则玩家以为榜真的是空的
+    expect(wrapper.text()).not.toContain('暂无数据')
+    expect(wrapper.text()).toContain('榜单加载失败')
+    expect(wrapper.text()).toContain('网络错误')
+  })
+
+  it('加载失败后点「重试」→ 重新请求并渲染榜单', async () => {
+    mockApi.fetchLeaderboard.mockRejectedValueOnce(new Error('网络错误'))
+    const { wrapper } = mountPage(Rank)
+    await flushPromises()
+    expect(wrapper.findAll('.rank-row').length).toBe(0)
+    const retry = wrapper.findAll('.r3-empty-action').find((n) => n.text().includes('重试'))!
+    expect(retry).toBeDefined()
+    await retry.trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('.rank-row').length).toBe(3)
+    expect(wrapper.text()).not.toContain('榜单加载失败')
   })
 
   // ── R18 榜单视觉分层（2026-11-17 100 轮打磨 W 批）─────────────────
