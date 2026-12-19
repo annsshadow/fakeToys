@@ -30,6 +30,13 @@ describe('t454 状态组件统一', () => {
     expect(read('MessageCenterView.vue')).toContain('<EmptyState')
   })
 
+  it('ApprovalCcView 用共享 AsyncState/EmptyState 且无手写状态 CSS（t563）', () => {
+    const src = read('ApprovalCcView.vue')
+    expect(src, '必须使用共享 AsyncState').toContain('<AsyncState')
+    expect(src, '空态必须用共享 EmptyState').toContain('<EmptyState')
+    expect(src, '不得保留手写状态类').not.toContain('cc-state')
+  })
+
   it('AsyncState 默认契约不变（AccountManagementView 既有用法）', () => {
     const src = readFileSync(
       resolve(VDIR, '../../../../packages/ui/src/components/AsyncState.vue'),
