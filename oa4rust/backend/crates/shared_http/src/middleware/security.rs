@@ -1302,3 +1302,88 @@ mod requires_admin_method_matrix_tests {
         ));
     }
 }
+
+// ── 真实路由表对账（t577）────────────────────────────────────────────────────
+// 前面的方法矩阵用的是合成路径；这里读 mcp_server 的生成路由表（3298 条真实
+// method+path），断言 requires_admin 与前缀矩阵逐条一致。生成表由 routes.rs
+// 生成，任何路由增删都会让本测试重新对账。
+#[cfg(test)]
+mod real_route_matrix_tests {
+    use super::*;
+
+    /// 从生成路由表解析 (METHOD, path)。
+    fn real_routes() -> Vec<(String, String)> {
+        let src = include_str!("../../../mcp_server/src/generated_routes.rs");
+        let mut out = Vec::new();
+        for chunk in src.split("path: \"").skip(1) {
+            let path = chunk.split('"').next().unwrap_or("").to_string();
+            let method = chunk
+                .split("method: HttpMethod::")
+                .nth(1)
+                .and_then(|s| s.split(|c: char| !c.is_ascii_alphabetic()).next())
+                .unwrap_or("")
+                .to_uppercase();
+            if !path.is_empty() && !method.is_empty() {
+                out.push((method, path));
+            }
+        }
+        out
+    }
+
+    fn is_write(method: &str) -> bool {
+        matches!(method, "POST" | "PUT" | "PATCH" | "DELETE")
+    }
+
+    /// 自服务豁免（与 requires_admin 里的例外条款逐条同源）。
+    fn is_self_service(path: &str) -> bool {
+        [
+            "/person/password",
+            "/person/icon",
+            "/organization/assemble/personal/password",
+            "/organization/assemble/personal/person/password",
+            "/organization/assemble/personal/person/icon",
+            "/organization/assemble/personal/icon",
+        ]
+        .iter()
+        .any(|p| path_starts_with_segment(path, p))
+    }
+
+    #[test]
+    fn real_route_table_matches_admin_write_matrix() {
+        let routes = real_routes();
+        assert!(
+            routes.len() > 3000,
+            "真实路由表解析失败：只有 {} 条（生成表格式变了？）",
+            routes.len()
+        );
+        let write: Vec<_> = routes.iter().filter(|(m, _)| is_write(m)).collect();
+        assert!(write.len() > 1000, "写路由太少：{}", write.len());
+
+        // ① 每条前缀必须命中至少一条真实写路由（孤儿前缀 = 过宽或过时）。
+        for prefix in ADMIN_WRITE_PREFIXES {
+            assert!(
+                write
+                    .iter()
+                    .any(|(_, p)| path_starts_with_segment(p, prefix)),
+                "ADMIN_WRITE_PREFIXES 里的 {prefix} 没有任何真实写路由（过宽或过时）"
+            );
+        }
+
+        // ② 前缀内：自服务豁免 → false，其余 → true。
+        for (method, path) in &write {
+            if !ADMIN_WRITE_PREFIXES
+                .iter()
+                .any(|p| path_starts_with_segment(path, p))
+            {
+                continue;
+            }
+            let m = axum::http::Method::from_bytes(method.as_bytes()).unwrap();
+            let want = !is_self_service(path);
+            assert_eq!(
+                requires_admin(&m, path),
+                want,
+                "真实路由 {method} {path} 的 admin 判定与矩阵不一致（期望 {want}）"
+            );
+        }
+    }
+}
