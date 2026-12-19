@@ -30,7 +30,7 @@ from ..deps import (
     read_json_file,
     resolve_data_dir,
     resolve_data_path,
-    run_in_thread,
+    run_in_thread, run_in_thread_locked,
     to_http_error,
     verify_api_key,
 )
@@ -420,8 +420,8 @@ async def system_migrate(request: MigrateRequest):
 
         input_path = resolve_data_path(request.input_file)
         output_path = resolve_data_path(request.output_file, for_write=True)
-        result = await run_in_thread(
-            migrate_file, str(input_path), str(output_path), request.rules
+        result = await run_in_thread_locked(
+            output_path, migrate_file, str(input_path), str(output_path), request.rules
         )
         return result.to_dict()
     except HTTPException:

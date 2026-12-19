@@ -599,6 +599,10 @@ class StreamAugmentor:
             chunk_size: 分块大小
             output_format: 输出格式
         """
+        # 就地流式是数据破坏：写入器以 'w' 打开输出，会在读第一块之前截断输入。
+        # 直接拒绝（400），而不是让「处理成功、文件变空」看起来没问题。
+        if Path(input_file).resolve() == Path(output_file).resolve():
+            raise DataValidationError("就地流式处理会先截断输入文件；请给不同的 output_file")
         self.reader = StreamReader(input_file, chunk_size)
         self.writer = StreamWriter(output_file, format=output_format)
         self.processor = StreamProcessor(self.reader, processor, self.writer)
