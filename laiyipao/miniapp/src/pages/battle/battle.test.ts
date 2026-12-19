@@ -570,6 +570,65 @@ describe('battle.vue 战斗页', () => {
     await vi.advanceTimersByTimeAsync(850)
   })
 
+  it('t620：放弃确认在途双击只弹一次框、只发一次请求；服务端拒后可再次发起', async () => {
+    // 审计（t620：提交类操作防重复）：abandon 的 abandoning 守卫若挪到
+    // showModal 之后，双击会弹两个确认框、两次 resolve → 两次 abandonBattle；
+    // 第二发撞服务端 battle_tokens.used_at 已置 → 409「这局已经结束了」，
+    // 玩家看到的是一个莫名其妙的错误。这里把第一个确认框与第一发请求都挂起，
+    // 在「框还没关」与「请求在途」两段窗口各点一次，断言只弹一次框、
+    // 只发一次请求；服务端拒绝并复位守卫后，第二次发起才被允许。
+    mockQueryNode(null)
+    let releaseAbandon: ((ok: boolean) => void) | null = null
+    mockApi.abandonBattle.mockImplementation(
+      (() =>
+        new Promise((res, rej) => {
+          releaseAbandon = (ok: boolean) =>
+            ok ? res({ refunded_energy: 6, abandoned: true } as any) : rej(new Error('这局已经结束了'))
+        })) as any
+    )
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+
+    const pending: Array<(ok: boolean) => void> = []
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pending.push((ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok }))
+    })
+    const abandonBtn = () => wrapper.findAll('.abandon-btn')[0]!
+
+    await abandonBtn().trigger('click')
+    await abandonBtn().trigger('click') // 确认框还挂着，双击的第二下
+    expect(um.mock.showModal, '双击不得弹出第二个确认框').toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+
+    pending[0]!(true)
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    await abandonBtn().trigger('click') // 第一发请求仍在途
+    expect(um.mock.showModal, '请求在途时不得再弹确认框').toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    // 首发被服务端明确拒绝：文案必须原样上屏，守卫在 finally 复位
+    releaseAbandon!(false)
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '这局已经结束了', icon: 'none' })
+
+    // 守卫已复位 → 玩家第二次发起是允许的（不是被永久锁死）
+    await abandonBtn().trigger('click')
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    pending[1]!(true)
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(2)
+
+    releaseAbandon!(true)
+    await flushPromises()
+    // 放弃成功 ⇒ 退出入口消失，兜底窗口内无可再点的按钮
+    expect(wrapper.findAll('.abandon-btn')).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(850)
+  })
+
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
     // 2026-11-22 R5 真浏览器实测：第 1 关结算 stars=0 / score=11646，
     // 1★ 门槛 11941，页面却说「再稳一点，冲 3 星拿满钥匙」。
