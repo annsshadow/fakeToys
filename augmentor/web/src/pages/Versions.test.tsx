@@ -495,3 +495,69 @@ describe('Versions 行内动作并发（忙态）', () => {
     expect(spies.deleteVersion).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Versions 列表刷新并发（乱序响应）', () => {
+  it('迟到的旧列表响应不许覆盖新列表', async () => {
+    // 缺陷形状：loadVersions 没有请求序号，每次刷新都直接 setVersions。
+    // 回滚/删除/创建成功都会触发一次不 await 的刷新，两次刷新重叠时，
+    // 先发出的旧请求后返回，会把新请求的列表盖回旧数据。
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('次版')).toBeInTheDocument())
+
+    let resolveOld!: (value: unknown) => void
+    let resolveNew!: (value: unknown) => void
+    spies.getVersions
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOld = resolve
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveNew = resolve
+        }),
+      )
+
+    const rowButtons = () => {
+      const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+      return Array.from(row.querySelectorAll('button'))
+    }
+    const findBtn = (text: string) =>
+      rowButtons().find((button) => button.textContent?.includes(text)) as HTMLButtonElement
+    const confirmRollback = async () => {
+      const confirm = await screen.findByRole('button', { name: /OK|确定/ })
+      fireEvent.click(confirm)
+    }
+
+    // 第一次回滚 → 刷新请求 A 挂起。
+    fireEvent.click(findBtn('回滚'))
+    await confirmRollback()
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(2))
+
+    // 第二次回滚（A 在途但行内忙态已清）→ 刷新请求 B 挂起。
+    fireEvent.click(findBtn('回滚'))
+    await confirmRollback()
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(3))
+
+    // 后发的新请求先回。
+    await act(async () => {
+      resolveNew({
+        versions: [
+          { version_id: 'v-9', label: '新列表', description: '', created_at: 't9', item_count: 1 },
+        ],
+      })
+    })
+    // 先发的旧请求迟到：不得把旧列表挂回来。
+    await act(async () => {
+      resolveOld({
+        versions: [
+          { version_id: 'v-1', label: '首版', description: 'd', created_at: 't', item_count: 12 },
+          { version_id: 'v-2', label: '次版', description: 'e', created_at: 't2', item_count: 20 },
+        ],
+      })
+    })
+
+    expect(screen.getByText('新列表')).toBeInTheDocument()
+    expect(screen.queryByText('次版')).not.toBeInTheDocument()
+  })
+})

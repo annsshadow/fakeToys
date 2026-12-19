@@ -130,6 +130,9 @@ export default function Versions() {
   const [historyLoading, setHistoryLoading] = useState(false)
   // 对比请求序号：换选择 / 关弹窗 / 重新发起都会推进它，迟到的旧响应不得把结果挂回来
   const diffSeq = useRef(0)
+  // 列表请求序号：回滚 / 删除 / 创建成功都各触发一次刷新，两次重叠时
+  // 先发出的旧请求后返回，不得把新列表盖回旧数据（与 DataList / Export 同一口径）。
+  const listSeq = useRef(0)
 
   useEffect(() => {
     loadVersions()
@@ -147,9 +150,11 @@ export default function Versions() {
   }, [diffVersion1, diffVersion2])
 
   const loadVersions = async () => {
+    const seq = ++listSeq.current
     setTableLoading(true)
     try {
       const result = await getVersions()
+      if (seq !== listSeq.current) return
       setVersions(result.versions)
       // 后端为每个版本回 `current: bool` 时以它为准（唯一权威）；字段缺失的过渡期
       // 旧后端才回退到历史推导。用 `!== undefined` 判「字段在不在」，而不是找
@@ -161,19 +166,20 @@ export default function Versions() {
         // 倒序，create/rollback 是唯一改写 current 的两处 ⇒ 取首条）。
         try {
           const history = await getVersionHistory(20)
+          if (seq !== listSeq.current) return
           const latest = history.history.find(
             (entry) => entry.action === 'create' || entry.action === 'rollback',
           )
           setCurrentVersionId(latest ? latest.version_id : null)
         } catch {
           // 辅助信息，失败不打扰用户：删除时后端仍会给出「不能删除当前版本」
-          setCurrentVersionId(null)
+          if (seq === listSeq.current) setCurrentVersionId(null)
         }
       }
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载版本列表失败'))
+      if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载版本列表失败'))
     } finally {
-      setTableLoading(false)
+      if (seq === listSeq.current) setTableLoading(false)
     }
   }
 
