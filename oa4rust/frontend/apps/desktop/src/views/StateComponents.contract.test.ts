@@ -44,6 +44,12 @@ describe('t454 状态组件统一', () => {
     expect(todo, 'ApprovalTodo 不得保留手写状态 CSS').not.toContain('.state {')
     const detail = read('ApprovalTaskDetail.vue')
     expect(detail, 'ApprovalTaskDetail 必须使用共享 AsyncState').toContain('<AsyncState')
+    expect(detail, '附件空态须用 EmptyState（t570）').toContain(
+      '<EmptyState v-else-if="attachments.length === 0" title="暂无附件" />',
+    )
+    expect(detail, '流转空态须用 EmptyState（t570）').toContain(
+      '<EmptyState v-if="flowLogs.length === 0" title="暂无流转记录" />',
+    )
   })
 
   it('AsyncState 默认契约不变（AccountManagementView 既有用法）', () => {

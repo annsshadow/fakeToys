@@ -67,7 +67,7 @@
         <p v-else class="state">该任务暂无结构化表单字段，审批动作仍可提交处理意见。</p>
         <h3>附件</h3>
         <p v-if="attachmentsQuery.isError.value" class="state error-state" role="alert">附件加载失败，可重试刷新。</p>
-        <p v-else-if="attachments.length === 0" class="state">暂无附件</p>
+        <EmptyState v-else-if="attachments.length === 0" title="暂无附件" />
         <ul v-else class="detail-list">
           <li v-for="(file, i) in attachments" :key="i">
             <a v-if="fileUrl(file)" :href="fileUrl(file)" :download="fileName(file)">{{ fileName(file) }}</a>
@@ -78,7 +78,7 @@
 
       <section class="o2-card detail-section" data-testid="task-flow-log">
         <h2>流转记录</h2>
-        <p v-if="flowLogs.length === 0" class="state">暂无流转记录</p>
+        <EmptyState v-if="flowLogs.length === 0" title="暂无流转记录" />
         <ol v-else class="flow-log">
           <li v-for="(row, i) in flowLogs" :key="i" class="flow-row" data-testid="flow-log-row" :title="flowText(row)">
             <span class="flow-index">{{ i + 1 }}.</span>
@@ -97,7 +97,7 @@
         <h2>审批动作</h2>
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
-        <p v-if="actionError" class="state error-state" role="alert">{{ actionError }}</p>
+        <AsyncState v-if="actionError" :error="actionError" :retryable="false" />
         <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
           <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
@@ -178,7 +178,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '@oa4rust/sdk/vue'
-import { AsyncState, ConfirmDialog, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
+import { AsyncState, ConfirmDialog, EmptyState, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
 import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
