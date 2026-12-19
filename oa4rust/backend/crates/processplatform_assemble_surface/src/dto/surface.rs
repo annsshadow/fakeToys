@@ -85,6 +85,7 @@ impl SurfaceDetail {
 /// 两个字段的来源不同，与 legacy 手写 map 严格一致：
 /// - `id` 取自**行**的 `id` 列；
 /// - `preview_url` 用的是**路径参数** id（`format!("/preview/{}", id)`）。
+///
 /// 在 `WHERE id = $1` 下二者相等，但契约按来源分别断言，不合并成一个来源。
 /// 键名是 legacy 的 snake_case（`preview_url`），不是 camelCase。
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
