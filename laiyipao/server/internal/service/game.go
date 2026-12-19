@@ -62,8 +62,16 @@ type LevelResp struct {
 
 // NewLevelResp 把生成器输出转成可安全下发的结构。
 func NewLevelResp(gl domain.GeneratedLevel) LevelResp {
+	// seed 的权威来源是 levels 表（load() 已在表值为 0 时回退生成器）。
+	// 曾用 levelSeedOf(gl) 按 ID 重推，会丢弃表覆盖值，造成 /config.levels[].seed、
+	// /levels/:id.seed 与 battle token、replay 的 seed_str 三处不一致。
+	// 这里优先用表权威值，仅当为 0 时防御性回退到生成器推导。
+	seed := gl.Seed
+	if seed == 0 {
+		seed = levelSeedOf(gl)
+	}
 	gl.Seed = 0 // 数字形态不再下发，避免被误用
-	return LevelResp{GeneratedLevel: gl, SeedStr: strconv.FormatInt(levelSeedOf(gl), 10)}
+	return LevelResp{GeneratedLevel: gl, SeedStr: strconv.FormatInt(seed, 10)}
 }
 
 // levelSeedOf 从关卡 ID 重新推导出种子（与 domain.GenerateLevel 内部一致）。
