@@ -450,8 +450,14 @@
       </view>
       <!-- 结算失败时 token 仍未 used_at，服务端仍允许放弃退体力；
            不给出入口，玩家会白白损失开战时已扣的体力（或被迫再来一局再扣一次）。 -->
-      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。 -->
-      <view v-if="settleResult.retryable" class="btn" @click="retrySettle">重试上报</view>
+      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。
+           t504 限流：倒计时期间禁用，归零才解禁；文案显示剩余秒数。 -->
+      <view
+        v-if="settleResult.retryable"
+        class="btn"
+        :class="{ disabled: rateLimitRemaining > 0 }"
+        @click="retrySettle"
+      >{{ rateLimitRemaining > 0 ? `重试上报（${rateLimitRemaining}s）` : '重试上报' }}</view>
       <view v-if="settleResult.error" class="btn" @click="abandon">{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
       <view v-if="!settleFailed" class="reward-row">
         <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
@@ -635,6 +641,34 @@ const presentationPlanner = (): PresentationPlanner => {
 const startError = ref('')
 const settleResult = ref<any>(null)
 
+/**
+ * t504：429 rate_limited 的 Retry-After 倒计时。
+ * 客户端 ApiError 只带 status/code/message，不带 Retry-After 响应头，
+ * 所以用服务端默认 60s（httperr/codes.go CodeRateLimited）。倒计时期间
+ * 禁用「重试上报」按钮，归零才解禁；不自动重试（绝无无限重报）。
+ */
+const RETRY_AFTER_DEFAULT_SEC = 60
+const rateLimitRemaining = ref(0)
+let rateLimitTimer: ReturnType<typeof setInterval> | null = null
+function stopRateLimitCountdown() {
+  if (rateLimitTimer) {
+    clearInterval(rateLimitTimer)
+    rateLimitTimer = null
+  }
+}
+function startRateLimitCountdown(seconds: number) {
+  stopRateLimitCountdown()
+  rateLimitRemaining.value = Math.max(1, Math.floor(seconds))
+  rateLimitTimer = setInterval(() => {
+    rateLimitRemaining.value = Math.max(0, rateLimitRemaining.value - 1)
+    if (rateLimitRemaining.value === 0) stopRateLimitCountdown()
+  }, 1000)
+}
+function isRateLimited(e: unknown): boolean {
+  const err = e as { status?: number; code?: string }
+  return Number(err?.status) === 429 || err?.code === 'rate_limited'
+}
+
 /** R10 §1I.2：结算卡上的养成前后视图只认同关两次真实结算的确定性差值。 */
 const growthCompare = ref<GrowthCompareView>(normalizeGrowthCompare([]))
 const growthHashes = computed(() => growthCompare.value.hashes.join(' / ') || '—')
@@ -691,6 +725,10 @@ const settleErrorHint = computed(() => {
   const raw = String(settleResult.value?.error ?? '')
   if (raw.includes('replay_skills') || raw.includes('构筑不符')) {
     return '本地构筑与服务端记录不一致，这一局未计入战绩。可放弃退回体力，或返回关卡重新挑战。'
+  }
+  // t504：429 限流给专门的倒计时文案，明确「N 秒后重试」，不伪装成瞬时错误。
+  if (settleResult.value?.rateLimited) {
+    return `请求过于频繁，服务要求等待后重试，请 ${rateLimitRemaining.value} 秒后重试。倒计时结束前不能重试。`
   }
   if (settleResult.value?.retryable) {
     return '网络或服务暂时不可用，已自动重试一次仍未入账。可点「重试上报」再试，或放弃退回体力。'
@@ -1717,6 +1755,10 @@ async function settle(eng: BattleEngine) {
   } catch (e) {
     // 结算失败也视为一次战斗结束：用引擎终局相位给 result，口径与兜底战报一致。
     track('battle_end', { level_id: String(levelId.value), result: eng.phase === 'won' ? 'win' : 'lose' })
+    // t504：429 走倒计时分支——不自动退避（isRetryableSettleError 对 429 为 false），
+    // 也不给「立即重试」，而是启动 Retry-After 倒计时，归零后才允许手动重试。
+    const limited = isRateLimited(e)
+    if (limited) startRateLimitCountdown(RETRY_AFTER_DEFAULT_SEC)
     settleResult.value = {
       win: eng.phase === 'won',
       stars: 0,
@@ -1730,7 +1772,9 @@ async function settle(eng: BattleEngine) {
       replay_hash: eng.replayHash(),
       // t500：瞬时错误（已自动退避重报仍失败）允许用户手动重试；
       // 明确答复错误（404/422/409…）不给重试入口，避免无意义重复请求。
-      retryable: isRetryableSettleError(e),
+      // t504：429 限流也给出重试入口，但由 rateLimited+倒计时约束（见 retrySettle 守卫）。
+      retryable: isRetryableSettleError(e) || limited,
+      rateLimited: limited,
     }
   }
 }
@@ -1745,6 +1789,9 @@ async function retrySettle() {
   // 与 fallbackTick 同款类型还原：UnwrapRef 把类实例摊成结构映射，运行时仍是原实例。
   const eng = engine.value as BattleEngine | null
   if (!eng || !settleResult.value?.retryable) return
+  // t504：429 限流倒计时未归零，不得重试（按钮也 disabled，这里是行为守卫双保险）。
+  if (rateLimitRemaining.value > 0) return
+  stopRateLimitCountdown()
   settled.value = false // 放开 settle 的单飞守卫
   settleResult.value = null
   await settle(eng)
@@ -1932,6 +1979,8 @@ onUnload(() => {
     clearTimeout(abandonNavTimer)
     abandonNavTimer = null
   }
+  // t504：429 倒计时定时器必须随页面卸载清掉，避免已卸载页面上的无效 tick。
+  stopRateLimitCountdown()
   // 第 137 轮：先置标志，让仍在飞行中的 setup()（各 await 之后）能感知到
   // 「页面已卸载」并停止创建渲染器/定时器。
   pageUnloaded = true

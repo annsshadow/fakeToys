@@ -901,6 +901,70 @@ describe('battle.vue 战斗页', () => {
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
   })
 
+  // ===== t504 结算 429：Retry-After 倒计时禁用重试（note 047）=====
+  const settle429 = () => Object.assign(new Error('请求过于频繁'), { status: 429, code: 'rate_limited' })
+
+  it('t504 结算 429：不自动重试（仅 1 次请求）+ 倒计时文案 + 重试按钮禁用', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 429 绝不自动退避重报：只有开局那 1 次结算请求
+      expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
+      expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+      // 失败卡给出倒计时文案（服务端默认 60s）
+      expect(mounted.wrapper.text(), '429 应展示 Retry-After 倒计时文案').toContain('秒后重试')
+      // 重试按钮存在但倒计时期间禁用
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn, '429 应提供受倒计时约束的重试入口').toBeTruthy()
+      expect(retryBtn!.classes(), '倒计时期间重试按钮必须禁用').toContain('disabled')
+
+      // 倒计时期间点击不得重报
+      await retryBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mockApi.settleBattle, '倒计时未结束点击不得重试').toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t504 结算 429：倒计时结束后重试按钮解禁，手动点击才重报', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 推进到倒计时结束（服务端默认 60s）
+      await vi.advanceTimersByTimeAsync(60_000)
+      await vi.advanceTimersByTimeAsync(0)
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn, '倒计时结束后重试入口应仍在').toBeTruthy()
+      expect(retryBtn!.classes(), '倒计时结束后重试按钮应解禁').not.toContain('disabled')
+
+      // 解禁后点击 → 才重报一次（且成功则展示真实结算）
+      mockApi.settleBattle.mockResolvedValueOnce({
+        win: true, stars: 2, score: 600, loot: {}, clamped: false,
+      } as any)
+      await retryBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+      expect(mounted.wrapper.text()).toContain('通关') // 真实成功才展示，不伪造
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('选牌界面：phase=card_select 时渲染手牌，取卡 / 弃卡 / 跳过', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
