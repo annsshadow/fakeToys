@@ -52,37 +52,9 @@ import {
 // 公开面保持不变：错误族仍从 `./api`（以及 `@oa4rust/core`）导出。
 export * from './errors'
 
+// U3：传输辅助（中止桥/响应解码）在 transport.ts，内部使用、不对外导出。
+import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
 
-/**
- * 非 2xx 响应：读取错误信封并提取真实业务原因，构造带 payload 的 ApiError。
- * 空 body / 非法 JSON / 非错误信封时回退到既有 HTTP 状态文案，不吞错。
- */
-async function errorEnvelopeError(status: number, statusText?: string, resp?: Response): Promise<ApiError> {
-  let payload: unknown
-  if (resp) {
-    try {
-      payload = await resp.json()
-    } catch {
-      // 空 body 或非法 JSON：回退状态码文案
-    }
-  }
-  const realMessage = extractErrorMessage(payload)
-  return realMessage ? new ApiError(realMessage, status, payload) : httpStatusError(status, statusText)
-}
-
-/**
- * R282：2xx 响应体非法 JSON 的错误信封归一化。
- * 网关误插 HTML 错误页 / 代理截断 / 空 body 边缘都会让 2xx body 不是合法 JSON；
- * 原生 SyntaxError 会绕过所有 ApiError 判别分支，并把英文技术串突到页面/toast。
- * 与 XHR 通道 uploadWithProgress 的 `new ApiError('malformed JSON response', status)` 同口径。
- */
-async function parseJsonEnvelope<T>(resp: Response): Promise<ApiResponse<T>> {
-  try {
-    return (await resp.json()) as ApiResponse<T>
-  } catch {
-    throw new ApiError('malformed JSON response', resp.status)
-  }
-}
 
 /** 查询选项（传给 TanStack Query） */
 export interface QueryOptions {
@@ -119,34 +91,6 @@ export interface ApiRequestOptions {
    * UI 不应提示错误。与内部超时（`ApiError('请求超时', 0)`）语义分开。
    */
   signal?: AbortSignal
-}
-
-interface AbortBridge {
-  cancelled(): boolean
-  dispose(): void
-}
-
-/**
- * 把调用方的 signal 桥接到内部 controller：
- * 内部超时只 abort 内部 controller；外部取消会置 `cancelled` 标志，
- * 让 catch 能区分「用户取消」与「超时」。
- */
-function bridgeAbort(signal: AbortSignal | undefined, controller: AbortController): AbortBridge {
-  if (!signal) return { cancelled: () => false, dispose: () => {} }
-  let cancelled = false
-  const onAbort = () => {
-    cancelled = true
-    controller.abort()
-  }
-  if (signal.aborted) {
-    onAbort()
-    return { cancelled: () => true, dispose: () => {} }
-  }
-  signal.addEventListener('abort', onAbort, { once: true })
-  return {
-    cancelled: () => cancelled,
-    dispose: () => signal.removeEventListener('abort', onAbort),
-  }
 }
 
 export class ApiClient {
@@ -286,7 +230,7 @@ export class ApiClient {
     if (options?.discardResponse || resp.status === 204) {
       return { success: true, data: undefined as T }
     }
-    return parseJsonEnvelope<T>(resp)
+    return parseJsonBody<ApiResponse<T>>(resp)
   }
 
   get<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
@@ -355,7 +299,7 @@ export class ApiClient {
       if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
       throw await errorEnvelopeError(resp.status, undefined, resp)
     }
-    return parseJsonEnvelope<T>(resp)
+    return parseJsonBody<ApiResponse<T>>(resp)
   }
 
   /** 文件上传（带真实进度回调；fetch 拿不到上传字节流，走 XHR）。 */
@@ -505,7 +449,7 @@ export class ApiClient {
       if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
       throw await errorEnvelopeError(resp.status, undefined, resp)
     }
-    return parseJsonEnvelope<T>(resp)
+    return parseJsonBody<ApiResponse<T>>(resp)
   }
 
   /**
