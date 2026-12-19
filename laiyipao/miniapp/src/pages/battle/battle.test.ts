@@ -171,6 +171,10 @@ class FakeRenderer {
   resume() {
     this.paused = false
   }
+  /** 真实渲染器有此方法（onShow 对账用）；替身补齐以覆盖该分支。 */
+  isPaused() {
+    return this.paused
+  }
   handleEvents(_events: unknown[]) {}
 }
 
@@ -1011,6 +1015,64 @@ describe('battle.vue 战斗页', () => {
       await vi.advanceTimersByTimeAsync(0)
 
       expect(mounted.wrapper.text(), '无 Retry-After 时应回退 60 秒').toContain('60 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // ===== t511：倒计时改截止时间派生，后台节流回来不偏多（note 049）=====
+  // 旧实现 rateLimitRemaining 每秒递减；小程序 onHide 后 setInterval 被节流/暂停，
+  // 回前台时剩余秒数停在离开时的值（偏多），按钮被多锁。新实现用 expiresAt 派生，
+  // onShow 立即按墙钟重算。用 setSystemTime 推进墙钟但不触发定时器以模拟后台节流。
+  it('t511 结算 429：后台节流后 onShow 按墙钟重算剩余秒数（旧实现偏多）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '起始显示 15 秒').toContain('15 秒后重试')
+
+      // 模拟后台 5s：墙钟前进但 setInterval 被节流不触发
+      vi.setSystemTime(new Date('2026-01-01T00:00:05Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '回前台应按墙钟重算为 10 秒，而非停在 15 秒').toContain('10 秒后重试')
+      expect(mounted.wrapper.text(), '不应仍显示 15 秒').not.toContain('15 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t511 结算 429：后台超过整个窗口回前台立即解禁（旧实现仍锁）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      const btn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn!.classes(), '起始倒计时期间禁用').toContain('disabled')
+
+      // 后台 20s（超过 15s 窗口），墙钟前进但定时器不触发
+      vi.setSystemTime(new Date('2026-01-01T00:00:20Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+
+      const btn2 = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn2!.classes(), '回前台窗口已过应立即解禁').not.toContain('disabled')
+      expect(mounted.wrapper.text(), '解禁后不应仍显示 15 秒').not.toContain('15 秒后重试')
     } finally {
       vi.useRealTimers()
     }

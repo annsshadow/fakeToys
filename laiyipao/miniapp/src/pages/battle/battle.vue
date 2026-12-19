@@ -646,23 +646,33 @@ const settleResult = ref<any>(null)
  * t508：倒计时优先用服务端 Retry-After 头（client 层 ApiError.retryAfterSec 已解析），
  * 缺失 / 非法时回退服务端默认 60s（httperr/codes.go CodeRateLimited）。倒计时期间
  * 禁用「重试上报」按钮，归零才解禁；不自动重试（绝无无限重报）。
+ * t511：改为截止时间戳（expiresAt）派生剩余秒数。旧实现每秒递减 rateLimitRemaining，
+ * 小程序 onHide 后 setInterval 被节流/暂停，回前台时剩余值停在离开时（偏多），按钮被多锁。
+ * 新实现只存 expiresAt，tick 与 onShow 都按墙钟重算，后台回来不偏多；前台正常使用行为不变。
  */
 const RETRY_AFTER_DEFAULT_SEC = 60
 const rateLimitRemaining = ref(0)
 let rateLimitTimer: ReturnType<typeof setInterval> | null = null
+/** 截止时间戳（Date.now() 毫秒）；0 表示当前无倒计时。 */
+let rateLimitExpiresAt = 0
+/** 按墙钟重算剩余秒数（t511）：tick 与 onShow 共用，唯一剩余值来源。 */
+function recalcRateLimitRemaining() {
+  if (!rateLimitExpiresAt) return
+  rateLimitRemaining.value = Math.max(0, Math.ceil((rateLimitExpiresAt - Date.now()) / 1000))
+  if (rateLimitRemaining.value === 0) stopRateLimitCountdown()
+}
 function stopRateLimitCountdown() {
   if (rateLimitTimer) {
     clearInterval(rateLimitTimer)
     rateLimitTimer = null
   }
+  rateLimitExpiresAt = 0
 }
 function startRateLimitCountdown(seconds: number) {
   stopRateLimitCountdown()
-  rateLimitRemaining.value = Math.max(1, Math.floor(seconds))
-  rateLimitTimer = setInterval(() => {
-    rateLimitRemaining.value = Math.max(0, rateLimitRemaining.value - 1)
-    if (rateLimitRemaining.value === 0) stopRateLimitCountdown()
-  }, 1000)
+  rateLimitExpiresAt = Date.now() + Math.max(1, Math.floor(seconds)) * 1000
+  recalcRateLimitRemaining()
+  if (rateLimitExpiresAt) rateLimitTimer = setInterval(recalcRateLimitRemaining, 1000)
 }
 function isRateLimited(e: unknown): boolean {
   const err = e as { status?: number; code?: string }
@@ -2093,6 +2103,10 @@ onHide(() => {
 })
 
 onShow(() => {
+  // t511：回前台立即按墙钟重算 429 倒计时。后台 setInterval 被节流时剩余值停
+  // 在离开时的旧值（偏多），这里用 expiresAt 派生把窗口已过的部分扣掉，不多锁按钮。
+  // recalcRateLimitRemaining 在 expiresAt=0（无倒计时）时直接返回，无副作用。
+  recalcRateLimitRemaining()
   // 不自动恢复：回来就继续，玩家会发现自己离开的几秒里防线被打掉一半。
   //
   // 这里做一次**对账**：`paused` 是 UI 状态，`renderer.pause()` 是时钟状态，
