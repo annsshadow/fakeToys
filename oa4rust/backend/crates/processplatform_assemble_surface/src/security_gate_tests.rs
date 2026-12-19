@@ -2393,6 +2393,108 @@ mod surface_gate_tests {
         .unwrap();
     }
 
+    /// t446：v2/list/create 分页族 10 个 handler 都必须有会话门（匿名 401）。
+    ///
+    /// 它们是真查询（不是假成功），但此前 handler 只取 pool+Path，匿名可按 id 读到别人的行。
+    /// 会话门在碰库之前判定，所以 mock_pool 足够，不需要真库。
+    #[tokio::test]
+    async fn surface_v2_list_create_family_requires_session() {
+        let dead = mock_pool();
+        let p = || Path(("t446".to_string(), 10i64));
+        assert!(
+            matches!(
+                crate::read_v2_list_create_id_next_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "read_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::read_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "read_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::readcompleted_v2_list_create_id_next_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "readcompleted_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::readcompleted_v2_list_create_id_prev_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "readcompleted_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::review_v2_list_create_id_next_count(Extension(dead.clone()), p(), None)
+                    .await,
+                Err(AppError::Unauthorized)
+            ),
+            "review_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::review_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None)
+                    .await,
+                Err(AppError::Unauthorized)
+            ),
+            "review_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::task_v2_list_create_id_next_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "task_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::task_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "task_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::taskcompleted_v2_list_create_id_next_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "taskcompleted_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::taskcompleted_v2_list_create_id_prev_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "taskcompleted_v2_list_create_id_prev_count 无会话必须 401"
+        );
+    }
+
     #[tokio::test]
     async fn surface_and_mode_writes_require_gate() {
         let dead = mock_pool();
