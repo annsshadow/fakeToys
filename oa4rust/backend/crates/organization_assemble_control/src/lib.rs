@@ -4,6 +4,7 @@
 use crate::dto::group_row::GroupRow;
 use crate::dto::identity::IdentityRow;
 use crate::dto::import_result_row::ImportResultRow;
+use crate::dto::org_person_brief_row::OrgPersonBriefRow;
 use crate::dto::person_attribute_row::PersonAttributeRow;
 use crate::dto::person_card_row::PersonCardRow;
 use crate::dto::role::RoleRow;
@@ -2935,22 +2936,8 @@ pub async fn personcard_listVCf_idList(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(OrgPersonBriefRow::from_row(row))
+                .expect("OrgPersonBriefRow 必须可序列化")
         })
         .collect();
 
@@ -2984,22 +2971,8 @@ pub async fn personcard_listPersonalVCf_idList(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("name".to_string(), Value::String(row.get("name"))),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(OrgPersonBriefRow::from_row(row))
+                .expect("OrgPersonBriefRow 必须可序列化")
         })
         .collect();
 
