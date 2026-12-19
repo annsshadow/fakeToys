@@ -25,6 +25,14 @@ const pages = {
   battle: read('../pages/battle/battle.vue'),
 }
 
+// 第二期（t456）：剩余高频页复用同一套 .polish-*，不另造体系。
+const phaseTwo = {
+  shop: read('../pages/shop/shop.vue'),
+  rank: read('../pages/rank/rank.vue'),
+  bag: read('../pages/bag/bag.vue'),
+  me: read('../pages/me/me.vue'),
+}
+
 /** 取出所有 reduced-motion 媒体块的内容（括号配对，不按正则偷懒）。 */
 function reducedMotionBlocks(css: string): string[] {
   const blocks: string[] = []
@@ -103,4 +111,24 @@ describe('t448 视觉 polish：reducedMotion 关断', () => {
       expect(rule).toMatch(/transition:\s*none/)
     })
   }
+})
+
+describe('t456 视觉 polish 第二期：高频页复用同一体系', () => {
+  for (const [name, source] of Object.entries(phaseTwo)) {
+    it(`${name}：KPI 头有表面 + 抬升 + 入场`, () => {
+      expect(source, name).toMatch(/class="r3-kpi[^"]*polish-surface/)
+      expect(source, name).toMatch(/class="r3-kpi[^"]*polish-lift/)
+      expect(source, name).toMatch(/class="r3-kpi[^"]*polish-rise/)
+    })
+
+    it(`${name}：AI 卡复用同一套`, () => {
+      expect(source, name).toMatch(/class="r3-ai[^"]*polish-surface/)
+      expect(source, name).toMatch(/class="r3-ai[^"]*polish-rise/)
+    })
+  }
+
+  it('排行榜奖牌用星标高光、商城可点行有按压反馈', () => {
+    expect(phaseTwo.rank).toContain('class="medal polish-star"')
+    expect(phaseTwo.shop).toContain('class="shop-row list-row polish-press"')
+  })
 })

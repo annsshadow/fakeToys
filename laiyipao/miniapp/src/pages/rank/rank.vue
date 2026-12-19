@@ -1,7 +1,7 @@
 <template>
   <view class="page-root">
     <view class="pad safe-bottom">
-      <view v-if="!loading && myRank" class="r3-kpi r4-kpi r4-enter">
+      <view v-if="!loading && myRank" class="r3-kpi r4-kpi r4-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ myRank.rank > 0 ? '第 ' + myRank.rank + ' 名' : '暂无成绩' }}</text>
           <text class="r3-kpi-label">{{ curLabel }} · 共 {{ myRank.total }} 人</text>
@@ -10,7 +10,7 @@
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ myRank.rank > 0 ? myRank.rank : '—' }}</text><text class="r3-kpi-label">当前名次</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ scoreBuckets.length }}</text><text class="r3-kpi-label">分数区间数</text></view>
       </view>
-      <view v-if="!loading && r4AiRank" class="r3-ai r4-ai r4-enter" aria-label="AI 冲榜提示">
+      <view v-if="!loading && r4AiRank" class="r3-ai r4-ai r4-enter polish-surface polish-rise" aria-label="AI 冲榜提示">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 冲榜提示</text>
@@ -87,7 +87,7 @@
           <!-- R49 我的行给「我」标记：榜单很长时不用找高亮在哪 -->
           <text v-if="it.user_id === store.userId" class="me-chip">我</text>
           <!-- R18 前三名奖牌：名次徽章之外再给一枚一眼可辨的贵金属标记 -->
-          <text v-if="i < 3" class="medal">{{ MEDALS[i] }}</text>
+          <text v-if="i < 3" class="medal polish-star">{{ MEDALS[i] }}</text>
           <text class="rank-score mono">{{ formatScore(it.score) }}</text>
         </view>
       </view>

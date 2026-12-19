@@ -28,7 +28,7 @@
         <text class="section-kicker-cn">商城决策台</text>
         <text class="section-kicker-en">SHOP INTELLIGENCE</text>
       </view>
-      <view class="r3-kpi r3-enter">
+      <view class="r3-kpi r3-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r3AiShop ? r3AiShop.name : '暂无推荐' }}</text>
           <text class="r3-kpi-label">AI 推荐 · 当前最高性价比</text>
@@ -49,7 +49,7 @@
           {{ g.label }} {{ g.items.length }}
         </text>
       </view>
-      <view v-if="r3AiShop" class="r3-ai r3-enter">
+      <view v-if="r3AiShop" class="r3-ai r3-enter polish-surface polish-rise">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 建议 · 买什么最划算</text>
@@ -98,7 +98,7 @@
           v-for="it in g.items"
           :key="it.id"
           :id="'shop-' + it.id"
-          class="shop-row list-row"
+          class="shop-row list-row polish-press"
           :class="{ 'bought-flash': justBoughtId === it.id, 'buy-failed': justFailedId === it.id }"
         >
           <view class="icon-badge">

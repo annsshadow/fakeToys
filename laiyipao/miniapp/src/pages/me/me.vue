@@ -15,7 +15,7 @@
         <text class="section-kicker-cn">指挥官档案</text>
         <text class="section-kicker-en">COMMANDER PROFILE / R4</text>
       </view>
-      <view v-if="store.buildRating" class="r3-kpi r4-kpi r4-enter">
+      <view v-if="store.buildRating" class="r3-kpi r4-kpi r4-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ store.buildRating.total ?? 0 }} 分</text>
           <text class="r3-kpi-label">{{ store.nickname || '玩家' }} · 第 {{ store.maxStage || 1 }} 关</text>
@@ -24,7 +24,7 @@
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.maxStage || 1 }}</text><text class="r3-kpi-label">最高关卡</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.power }}</text><text class="r3-kpi-label">战力</text></view>
       </view>
-      <view v-if="r4AiMe" class="r3-ai r4-ai r4-enter" aria-label="AI 养成诊断">
+      <view v-if="r4AiMe" class="r3-ai r4-ai r4-enter polish-surface polish-rise" aria-label="AI 养成诊断">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 养成诊断</text>
@@ -58,7 +58,7 @@
           </svg>
           <text class="r51-radar-honesty">非权威战斗数据；权威以 replay_hash 为准</text>
         </view>
-        <view class="r3-ai-cta" @click="r4GoMe()" role="button" tabindex="0" @keydown.enter="r4GoMe()">{{ r4AiMe.cta }} →</view>
+      <view class="r3-ai-cta" @click="r4GoMe()" role="button" tabindex="0" @keydown.enter="r4GoMe()">{{ r4AiMe.cta }} →</view>
       </view>
       <view v-if="r4AiMe" class="r3-data-grid r4-grid">
         <view class="list-row"><view class="r3-row-main"><text class="r3-row-label">当前关卡</text><text class="r3-row-meta">服务端权威进度</text></view><text class="r3-row-value">第 {{ r4AiMe.level }} 关</text></view>

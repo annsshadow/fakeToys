@@ -13,7 +13,7 @@
       </view>
 
       <!-- R4：指标带 → 筛选 → 数据格 → 智能空态（复用 §1B 组件） -->
-      <view v-if="!loading && r4AiBag" class="r3-kpi r4-kpi r4-enter">
+      <view v-if="!loading && r4AiBag" class="r3-kpi r4-kpi r4-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r4AiBag.elementCount }} 种元素</text>
           <text class="r3-kpi-label">出战槽 {{ r4AiBag.slotCount }}/4 · 构筑侦察</text>
@@ -22,7 +22,7 @@
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ gemsLoadError ? '—' : ownedGems.length }}</text><text class="r3-kpi-label">已拥有宝石</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ heatBudget.pct }}%</text><text class="r3-kpi-label">出战热量</text></view>
       </view>
-      <view v-if="!loading && r4AiBag" class="r3-ai r4-ai r4-enter" aria-label="AI 构筑诊断">
+      <view v-if="!loading && r4AiBag" class="r3-ai r4-ai r4-enter polish-surface polish-rise" aria-label="AI 构筑诊断">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 构筑诊断</text>
