@@ -14,6 +14,7 @@ JSON（JSONDecodeError / UnicodeDecodeError）。
 
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -45,12 +46,18 @@ def test_reader_never_sees_half_written_conversion_output(tmp_path):
                 payload = json.loads(out.read_text(encoding="utf-8"))
             except (FileNotFoundError, PermissionError):
                 # Windows 替换瞬间的瞬时占用/消失，不是半读；下一轮再看。
+                time.sleep(0.001)
                 continue
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
                 problems.append(repr(exc))
+                time.sleep(0.001)
                 continue
             if payload != old and len(payload) != len(items):
                 problems.append(f"torn snapshot: {len(payload)} items")
+            # 真实读者是 HTTP 轮询，不是紧循环：留一点缝隙，否则 Windows 上
+            # 读者持续占着目标文件会让 os.replace 的有界重试耗尽（那是写失败，
+            # 不是半读；本用例要证的是「不许半读」）。
+            time.sleep(0.001)
 
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()

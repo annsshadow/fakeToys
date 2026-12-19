@@ -124,7 +124,7 @@ export const compareResponseSchema = z.object({
   overlap_comparison: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/config.py:28` → ConfigResponse */
+/** `api/routes/config.py:30` → ConfigResponse */
 export const configResponseSchema = z.object({
   default_model: z.string(),
   augmentation: z.record(z.string(), z.unknown()),
@@ -140,7 +140,7 @@ export const configResponseSchema = z.object({
   multilingual: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/config.py:86` → ConfigUpdateResponse */
+/** `api/routes/config.py:88` → ConfigUpdateResponse */
 export const configUpdateResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -343,7 +343,7 @@ export const migrationResponseSchema = z.object({
   timestamp: z.string(),
 })
 
-/** `api/routes/config.py:57` → ModelsResponse */
+/** `api/routes/config.py:59` → ModelsResponse */
 export const modelsResponseSchema = z.object({
   models: z.array(z.string()),
   default: z.string(),
