@@ -19,6 +19,7 @@ import {
   networkFailure,
 } from './errors'
 import { bridgeAbort, errorEnvelopeError } from './transport'
+import { drainSseEvents, parseSseEvent } from './sse'
 import type { TransportContext } from './upload'
 import type { ApiRequestOptions } from './api'
 
@@ -94,38 +95,23 @@ export async function stream(
     const reader = resp.body.getReader()
     const decoder = new TextDecoder()
     let buf = ''
-    const emitEvent = (raw: string): void => {
-      let event = 'message'
-      const dataLines: string[] = []
-      for (const line of raw.split(/\r?\n/)) {
-        if (line.startsWith('event:')) event = line.slice(6).trim()
-        else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart())
-      }
-      if (dataLines.length) onEvent(event, dataLines.join('\n'))
-    }
-    // 解析所有以空行分隔的完整事件，返回未闭合的尾部缓冲。
-    const drainEvents = (): string => {
-      for (;;) {
-        const m = buf.match(/(?:\r?\n){2}/)
-        if (!m || m.index === undefined) return buf
-        emitEvent(buf.slice(0, m.index))
-        buf = buf.slice(m.index + m[0].length)
-      }
-    }
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
       armIdle()
       buf += decoder.decode(value, { stream: true })
       // SSE 事件以空行分隔（容忍 \r\n）
-      drainEvents()
+      buf = drainSseEvents(buf, onEvent)
     }
     // 流结束时缓冲区可能还留着最后一条事件（服务端未补终止空行），
     // 且解码器内部可能还有未输出的多字节字符；flush 后一并处理，避免
     // 丢失结束事件 / 最后一段 token。
-    buf = drainEvents()
+    buf = drainSseEvents(buf, onEvent)
     buf += decoder.decode()
-    if (buf.trim()) emitEvent(buf)
+    if (buf.trim()) {
+      const tail = parseSseEvent(buf)
+      if (tail) onEvent(tail.event, tail.data)
+    }
   } catch (err) {
     // 用户取消优先：切换会话/离开页面时应静默结束，不报「流式响应超时」。
     if (bridge.cancelled()) throw new RequestCancelledError()

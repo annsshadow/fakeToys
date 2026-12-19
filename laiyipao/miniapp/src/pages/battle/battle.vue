@@ -450,6 +450,8 @@
       </view>
       <!-- 结算失败时 token 仍未 used_at，服务端仍允许放弃退体力；
            不给出入口，玩家会白白损失开战时已扣的体力（或被迫再来一局再扣一次）。 -->
+      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。 -->
+      <view v-if="settleResult.retryable" class="btn" @click="retrySettle">重试上报</view>
       <view v-if="settleResult.error" class="btn" @click="abandon">{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
       <view v-if="!settleFailed" class="reward-row">
         <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
@@ -690,7 +692,10 @@ const settleErrorHint = computed(() => {
   if (raw.includes('replay_skills') || raw.includes('构筑不符')) {
     return '本地构筑与服务端记录不一致，这一局未计入战绩。可放弃退回体力，或返回关卡重新挑战。'
   }
-  return '战绩上报失败，这一局未计入战绩。可放弃退回体力，或稍后重试。'
+  if (settleResult.value?.retryable) {
+    return '网络或服务暂时不可用，已自动重试一次仍未入账。可点「重试上报」再试，或放弃退回体力。'
+  }
+  return '战绩上报失败，这一局未计入战绩。可放弃退回体力，或返回关卡重新挑战。'
 })
 
 /** R7：星级门槛只认服务端下发的关卡配置；拿不到就不显示差额，绝不硬编码。 */
@@ -1610,6 +1615,30 @@ function isInvalidBattleToken(e: unknown): boolean {
   return err?.status === 404 && err?.code === 'not_found'
 }
 
+/**
+ * t500：结算的「瞬时错误」判据 —— 只对这类错误做一次退避重报。
+ *
+ * 服务端幂等权威是 battle_tokens.used_at（game.go SettleBattle）：同一 token
+ * 重复结算会被 422 settle_rejected 挡住，不会重复发奖/重复扣体力。所以：
+ *   - 可重试的是「这次请求没到/服务端暂时不可用」：网络错误(status 0)、
+ *     5xx（internal_error / service_unavailable / db_unavailable / export_busy）。
+ *   - 不可重试的是明确答复：400/401/403/404(走重取)/409/413/422/429。
+ *     429 rate_limited 的退避窗口是 60s，超出「一次短退避」范围，如实提示。
+ *
+ * 为什么重报不伪造成功：若首次请求其实已在服务端落账、只是响应丢失，
+ * 重报会撞 422 → 落兜底战报（settleFailed），绝不把未确认的一局渲染成通关。
+ */
+function isRetryableSettleError(e: unknown): boolean {
+  const err = e as { status?: number; code?: string }
+  const status = Number(err?.status)
+  if (status === 0) return true // 网络错误/超时（uni.request fail → network_error）
+  if (status >= 500 && status < 600) return true
+  return false
+}
+
+/** 退避时长：短到不伤体验，长到让瞬时故障（连接重建/依赖恢复）有机会恢复。 */
+const SETTLE_RETRY_DELAY_MS = 20
+
 async function settle(eng: BattleEngine) {
   if (settled.value) return
   settled.value = true
@@ -1634,13 +1663,21 @@ async function settle(eng: BattleEngine) {
     try {
       res = await api.settleBattle(payload)
     } catch (e) {
-      if (!isInvalidBattleToken(e)) throw e
-      // 只重试一次：网络故障也可能表现为 404 之外的错误，
-      // 但 404 若持续存在，再开局只会多扣一次体力，不会多拿奖励。
-      const bt = await api.startBattle(levelId.value)
-      tokenId.value = bt.token_id
-      payload = { ...payload, token_id: bt.token_id }
-      res = await api.settleBattle(payload)
+      if (isRetryableSettleError(e)) {
+        // t500 瞬时错误：退避一次，用同一 token/同一 payload 重报（服务端 used_at
+        // 幂等保证不会重复发奖；若首报其实已落账只是响应丢失，重报撞 422 → 落兜底）。
+        await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
+        res = await api.settleBattle(payload)
+      } else if (isInvalidBattleToken(e)) {
+        // 只重取一次凭证：404 not_found 表示 token 行不存在（罕见崩溃丢行），
+        // 重取用新 token 重报；若新 token 仍 404 则不再重取，落兜底。
+        const bt = await api.startBattle(levelId.value)
+        tokenId.value = bt.token_id
+        payload = { ...payload, token_id: bt.token_id }
+        res = await api.settleBattle(payload)
+      } else {
+        throw e // 400/409/422/429 等明确答复：不重试，如实落兜底
+      }
     }
     // 结算成功 → 这枚 token 已终结，清掉快照，避免下次进页面二次恢复。
     clearTokenSnapshot()
@@ -1691,8 +1728,26 @@ async function settle(eng: BattleEngine) {
       clamped: false,
       error: (e as Error).message,
       replay_hash: eng.replayHash(),
+      // t500：瞬时错误（已自动退避重报仍失败）允许用户手动重试；
+      // 明确答复错误（404/422/409…）不给重试入口，避免无意义重复请求。
+      retryable: isRetryableSettleError(e),
     }
   }
+}
+
+
+/**
+ * t500：结算失败后的手动「重试上报」。
+ * 复用同一枚 token 与同一引擎（不动 settled 之外的战斗态），不重新申请凭证，
+ * 因此不会重复扣体力；服务端 used_at 幂等保证不会重复发奖（重复结算只会被拒）。
+ */
+async function retrySettle() {
+  // 与 fallbackTick 同款类型还原：UnwrapRef 把类实例摊成结构映射，运行时仍是原实例。
+  const eng = engine.value as BattleEngine | null
+  if (!eng || !settleResult.value?.retryable) return
+  settled.value = false // 放开 settle 的单飞守卫
+  settleResult.value = null
+  await settle(eng)
 }
 
 function takeCard(id: string) {
@@ -1716,8 +1771,26 @@ function skipCards() {
   cardChoiceVersion.value++
 }
 
+/**
+ * t500 导航单飞：结算面板的战报/下一关/终局/再来一局/返回关卡都是跳转类按钮。
+ * 快速连点会触发重复 navigateTo/redirectTo（页面栈叠加或双请求）。统一走一个
+ * 短时 busy 窗口：窗口内的后续点击被忽略，窗口过后恢复。不碰任何战斗数值。
+ */
+const navBusy = ref(false)
+let navBusyTimer: ReturnType<typeof setTimeout> | null = null
+function guardedNav(action: () => void) {
+  if (navBusy.value) return
+  navBusy.value = true
+  action()
+  if (navBusyTimer) clearTimeout(navBusyTimer)
+  navBusyTimer = setTimeout(() => {
+    navBusy.value = false
+    navBusyTimer = null
+  }, 600)
+}
+
 function backToStage() {
-  uni.navigateBack()
+  guardedNav(() => uni.navigateBack())
 }
 
 /**
@@ -1729,7 +1802,7 @@ function backToStage() {
  * 这里用 navigateTo 保留战斗页栈，「返回关卡」仍可回到选关流程。
  */
 function goEndgame() {
-  uni.navigateTo({ url: '/pages/endgame/endgame' })
+  guardedNav(() => uni.navigateTo({ url: '/pages/endgame/endgame' }))
 }
 
 /**
@@ -1742,7 +1815,7 @@ function goEndgame() {
 function goBattleReport() {
   const id = Number(settleResult.value?.battle_id)
   if (Number.isInteger(id) && id > 0) {
-    uni.navigateTo({ url: `/pages/battles/battles?battle_id=${id}` })
+    guardedNav(() => uni.navigateTo({ url: `/pages/battles/battles?battle_id=${id}` }))
   }
 }
 
@@ -1752,7 +1825,7 @@ function goBattleReport() {
  * 不用 navigateTo：否则每次重开都会叠加一个战斗页，页面栈无限增长。
  */
 function retryLevel() {
-  uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` })
+  guardedNav(() => uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` }))
 }
 
 /** R9 通关后的下一关入口：只认服务端解锁进度与真实存在的关卡配置。 */
@@ -1767,7 +1840,7 @@ const canGoNextLevel = computed(() => {
 })
 function goNextLevel() {
   if (!canGoNextLevel.value) return
-  uni.redirectTo({ url: `/pages/stage/stage?level=${nextLevelId.value}` })
+  guardedNav(() => uni.redirectTo({ url: `/pages/stage/stage?level=${nextLevelId.value}` }))
 }
 
 /**

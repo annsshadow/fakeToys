@@ -812,6 +812,95 @@ describe('battle.vue 战斗页', () => {
     expect(wrapper.text()).toContain('校验失败')
   })
 
+  // ===== t500 结算失败恢复：非 404 瞬时错误退避重试 + 导航单飞（note 046）=====
+  const settle503 = () => Object.assign(new Error('依赖暂不可用'), { status: 503, code: 'service_unavailable' })
+  const settleNetwork = () => Object.assign(new Error('无法连接服务器'), { status: 0, code: 'network_error' })
+  const settle500 = () => Object.assign(new Error('内部错误'), { status: 500, code: 'internal_error' })
+
+  async function settleOnceWithEngine(winAt = 1) {
+    const Battle = await loadPage()
+    const mounted = mountPage(Battle)
+    await setupDone(mounted.wrapper)
+    FakeEngine.instances[0]!.winAtStep = winAt
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    return mounted
+  }
+
+  it('t500 结算 503 瞬时错误：退避后重报同一 token 成功，不重取凭证、不重复扣体力', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(settle503())
+      .mockResolvedValueOnce({
+        win: true, stars: 3, score: 777, loot: { coin: 12 }, clamped: false,
+      } as any)
+    await settleOnceWithEngine()
+    await new Promise((r) => setTimeout(r, 60)) // 等退避后的重报
+    await flushPromises()
+
+    // 重报 = 2 次结算；但 startBattle 只有开局 1 次（503 不重取凭证 → 不重复扣体力）
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    // 退避重报用同一 payload（同一 token），不重取凭证 → 不重复扣体力
+    expect(mockApi.settleBattle.mock.calls[1]![0]).toEqual(mockApi.settleBattle.mock.calls[0]![0])
+  })
+
+  it('t500 结算网络错误(status 0)：同样退避重报一次', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(settleNetwork())
+      .mockResolvedValueOnce({
+        win: true, stars: 2, score: 600, loot: {}, clamped: false,
+      } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    await new Promise((r) => setTimeout(r, 60))
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('通关') // 重报成功 → 真实结算展示，不伪造
+  })
+
+  it('t500 退避重报仍失败：落可重试兜底 + 明确文案 + 重试入口（不得伪造成功）', async () => {
+    mockApi.settleBattle.mockRejectedValue(settle500())
+    const { wrapper } = await settleOnceWithEngine()
+    await new Promise((r) => setTimeout(r, 60))
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2) // 首报 + 退避重报
+    expect(wrapper.text()).toContain('未入账')
+    expect(wrapper.text()).toContain('内部错误')
+    // 失败卡必须给出「重试上报」入口，而不是让玩家白白损失体力
+    const retryBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+    expect(retryBtn, '瞬时错误失败后应提供重试上报入口').toBeTruthy()
+    // 点重试 → 再走一次结算流程（仍可退避），不重取凭证
+    mockApi.settleBattle.mockRejectedValueOnce(settle500()).mockResolvedValueOnce({
+      win: true, stars: 1, score: 400, loot: {}, clamped: false,
+    } as any)
+    await retryBtn!.trigger('click')
+    await new Promise((r) => setTimeout(r, 60))
+    await flushPromises()
+    expect(mockApi.startBattle, '重试上报不得重复申请凭证（不重复扣体力）').toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('通关')
+  })
+
+  it('t500 导航按钮单飞：连点战报/返回关卡不重复跳转', async () => {
+    mockApi.settleBattle.mockResolvedValue({
+      win: true, stars: 3, score: 555, battle_id: 99, loot: {}, clamped: false,
+    } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    const reportBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('查看本局战报'))
+    expect(reportBtn, '成功结算应有战报入口').toBeTruthy()
+    await reportBtn!.trigger('click')
+    await reportBtn!.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(1) // 单飞：第二次点被拦
+
+    // 等导航单飞窗口过后，再测另一个按钮（避免被上一次的 navBusy 连坐）
+    await new Promise((r) => setTimeout(r, 650))
+    const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
+    await backBtn!.trigger('click')
+    await backBtn!.trigger('click')
+    expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
+  })
+
   it('选牌界面：phase=card_select 时渲染手牌，取卡 / 弃卡 / 跳过', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
