@@ -23,7 +23,7 @@
  * 服务层用 `importOriginal` 做部分替身，`apiErrorDetail` 留真身，理由同前两份用例。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -307,6 +307,44 @@ describe('System 创建备份', () => {
     fireEvent.click(screen.getByRole('button', { name: '创建备份' }))
 
     await waitFor(() => expect(document.body.textContent).toContain('路径超出允许的数据目录范围'))
+  })
+
+  it('两只备份动作并发：先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状：busy 是单个字符串，四个 handler 的 finally 都 setBusy('')。
+    // 创建在飞时点校验，两只都进 busy；创建先回就把校验的 loading 一起清掉 ⇒ 校验可重复提交。
+    let resolveCreate!: (value: unknown) => void
+    let resolveVerify!: (value: unknown) => void
+    spies.createBackup.mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = resolve
+      }),
+    )
+    spies.verifyBackups.mockReturnValue(
+      new Promise((resolve) => {
+        resolveVerify = resolve
+      }),
+    )
+    render(<System />)
+    await waitBackups()
+    fireEvent.change(sourceInput(), { target: { value: 'data/p.json' } })
+    fireEvent.change(screen.getByLabelText('备份名称'), { target: { value: 'mybak' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '创建备份' }))
+    await waitFor(() => expect(spies.createBackup).toHaveBeenCalledTimes(1))
+    const verifyBtn = screen.getByRole('button', { name: '校验备份完整性' })
+    fireEvent.click(verifyBtn)
+    await waitFor(() => expect(spies.verifyBackups).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      resolveCreate(fx.CREATE_OK)
+    })
+
+    expect(verifyBtn.className).toContain('ant-btn-loading')
+    fireEvent.click(verifyBtn)
+    await act(async () => {
+      resolveVerify(fx.VERIFY_OK)
+    })
+    expect(spies.verifyBackups).toHaveBeenCalledTimes(1)
   })
 })
 

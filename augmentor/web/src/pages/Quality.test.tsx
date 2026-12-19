@@ -352,8 +352,16 @@ describe('Quality 并发防重（busy 状态）', () => {
     // A、B 同时在飞时，A 先回就把 B 的 loading 一起清掉 ⇒ B 按钮提前可点、可重复提交。
     let resolveEval!: (value: unknown) => void
     let resolveDedup!: (value: unknown) => void
-    spies.evaluateQuality.mockReturnValue(new Promise((resolve) => { resolveEval = resolve }))
-    spies.dedupData.mockReturnValue(new Promise((resolve) => { resolveDedup = resolve }))
+    spies.evaluateQuality.mockReturnValue(
+      new Promise((resolve) => {
+        resolveEval = resolve
+      }),
+    )
+    spies.dedupData.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDedup = resolve
+      }),
+    )
 
     render(<Quality />)
     fireEvent.click(screen.getByTestId('pick-file'))

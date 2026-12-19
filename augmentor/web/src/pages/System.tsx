@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   AutoComplete,
@@ -163,8 +163,12 @@ export default function System() {
   const [restoreTarget, setRestoreTarget] = useState('')
   const [verifyRows, setVerifyRows] = useState<BackupVerifyEntry[] | null>(null)
   const [keepCount, setKeepCount] = useState(10)
-  // 一格 busy 同时管三只写操作：'create' 或某个 backup_id，避免同一行被点两次
-  const [busy, setBusy] = useState('')
+  // 备份写动作的忙态按动作记账（t488）：单字符串会被先完成的那只清空，
+  // 把仍在飞的动作的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   const [datasets, setDatasets] = useState<DatasetRegistryEntry[] | null>(null)
   const [datasetsLoading, setDatasetsLoading] = useState(false)
   const [graph, setGraph] = useState<DependencyGraphResponse | null>(null)
@@ -174,8 +178,10 @@ export default function System() {
   const [dsDesc, setDsDesc] = useState('')
   const [dsTags, setDsTags] = useState('')
   const [dsBusy, setDsBusy] = useState(false)
-  // 第五、六张卡（监控/自测 与 迁移/流式）共用一格 busy：'monitor' | 'auto-test' | 'migrate' | 'stream'
-  const [opsBusy, setOpsBusy] = useState('')
+  // 第五、六张卡（监控/自测 与 迁移/流式）的动作忙态同样按动作记账（t488）。
+  const opsBusyRef = useRef<Set<string>>(new Set())
+  const [opsBusyActions, setOpsBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncOpsBusy = () => setOpsBusyActions(new Set(opsBusyRef.current))
   const [edgeLoading, setEdgeLoading] = useState(false)
   const [qaFile, setQaFile] = useState('')
   const [snapshot, setSnapshot] = useState<QualitySnapshotResponse | null>(null)
@@ -291,7 +297,8 @@ export default function System() {
       message.warning('先填要备份的那份服务端数据文件')
       return
     }
-    setBusy('create')
+    busyRef.current.add('create')
+    syncBusy()
     try {
       const info = await createBackup(sourceFile, { name: backupName })
       message.success(`已备份 ${info.item_count} 条 ⇒ ${info.backup_id}`)
@@ -300,7 +307,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '创建备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('create')
+      syncBusy()
     }
   }
 
@@ -309,19 +317,22 @@ export default function System() {
       message.warning('先填恢复目标文件名')
       return
     }
-    setBusy(row.backup_id)
+    busyRef.current.add(row.backup_id)
+    syncBusy()
     try {
       const result = await restoreBackup(row.backup_id, restoreTarget)
       message.success(`已恢复 ${result.item_count} 条 ⇒ ${result.output_path}`)
     } catch (err) {
       message.error(apiErrorDetail(err, '恢复备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete(row.backup_id)
+      syncBusy()
     }
   }
 
   const handleDelete = async (row: BackupInfo) => {
-    setBusy(row.backup_id)
+    busyRef.current.add(row.backup_id)
+    syncBusy()
     try {
       await deleteBackup(row.backup_id)
       message.success(`已删除备份 ${row.backup_id}`)
@@ -329,7 +340,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '删除备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete(row.backup_id)
+      syncBusy()
     }
   }
 
@@ -339,7 +351,8 @@ export default function System() {
    * `verifyRows` 里，直到下一次刷新列表或清理动作把它清掉——留着旧读数比假装它在动更好。
    */
   const handleVerify = async () => {
-    setBusy('verify')
+    busyRef.current.add('verify')
+    syncBusy()
     try {
       const result = await verifyBackups()
       setVerifyRows(result.results)
@@ -353,12 +366,14 @@ export default function System() {
       setVerifyRows(null)
       message.error(apiErrorDetail(err, '校验备份完整性失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('verify')
+      syncBusy()
     }
   }
 
   const handleCleanup = async () => {
-    setBusy('cleanup')
+    busyRef.current.add('cleanup')
+    syncBusy()
     try {
       const result = await cleanupBackups({ maxBackups: keepCount })
       message.success(`已删除 ${result.deleted_count} 只旧备份，保留最新 ${result.max_backups} 只`)
@@ -367,7 +382,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '清理旧备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('cleanup')
+      syncBusy()
     }
   }
 
@@ -435,14 +451,16 @@ export default function System() {
       message.warning('先填要做质量监控的那份服务端数据文件')
       return
     }
-    setOpsBusy('monitor')
+    opsBusyRef.current.add('monitor')
+    syncOpsBusy()
     try {
       setSnapshot(await runQualityMonitor(qaFile))
     } catch (err) {
       setSnapshot(null)
       message.error(apiErrorDetail(err, '质量监控失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('monitor')
+      syncOpsBusy()
     }
   }
 
@@ -451,7 +469,8 @@ export default function System() {
       message.warning('先填要跑自动化测试的那份服务端数据文件')
       return
     }
-    setOpsBusy('auto-test')
+    opsBusyRef.current.add('auto-test')
+    syncOpsBusy()
     try {
       const result = await runDatasetAutoTest(qaFile)
       setSuiteResult(result)
@@ -462,7 +481,8 @@ export default function System() {
       setSuiteResult(null)
       message.error(apiErrorDetail(err, '自动化测试失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('auto-test')
+      syncOpsBusy()
     }
   }
 
@@ -490,7 +510,8 @@ export default function System() {
   const handleMigrate = async () => {
     setMigrateConfirmOpen(false)
     if (!checkMigrateInput()) return
-    setOpsBusy('migrate')
+    opsBusyRef.current.add('migrate')
+    syncOpsBusy()
     try {
       const result = await migrateDataset(wsIn, migOut, { rules: migRules })
       setMigration(result)
@@ -501,7 +522,8 @@ export default function System() {
       setMigration(null)
       message.error(apiErrorDetail(err, '迁移数据集失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('migrate')
+      syncOpsBusy()
     }
   }
 
@@ -514,7 +536,8 @@ export default function System() {
       message.warning('先填流式产物的文件名')
       return
     }
-    setOpsBusy('stream')
+    opsBusyRef.current.add('stream')
+    syncOpsBusy()
     try {
       const report = await streamProcess(wsIn, stOut, {
         operation: stOp,
@@ -527,7 +550,8 @@ export default function System() {
       setStreamReport(null)
       message.error(apiErrorDetail(err, '流式处理失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('stream')
+      syncOpsBusy()
     }
   }
 
@@ -833,7 +857,7 @@ export default function System() {
           <Button
             type="primary"
             aria-label="创建备份"
-            loading={busy === 'create'}
+            loading={busyActions.has('create')}
             onClick={handleCreateBackup}
           >
             创建备份
@@ -854,7 +878,11 @@ export default function System() {
         </Space>
 
         <Space wrap style={{ marginTop: 12 }}>
-          <Button aria-label="校验备份完整性" loading={busy === 'verify'} onClick={handleVerify}>
+          <Button
+            aria-label="校验备份完整性"
+            loading={busyActions.has('verify')}
+            onClick={handleVerify}
+          >
             校验完整性
           </Button>
           <InputNumber
@@ -870,7 +898,7 @@ export default function System() {
             description="按索引里的时间戳从新到旧排，多出来的那些会连文件一起删掉"
             onConfirm={handleCleanup}
           >
-            <Button danger aria-label="清理旧备份" loading={busy === 'cleanup'}>
+            <Button danger aria-label="清理旧备份" loading={busyActions.has('cleanup')}>
               清理旧备份
             </Button>
           </Popconfirm>
@@ -925,7 +953,7 @@ export default function System() {
                       <Button
                         size="small"
                         aria-label={`恢复备份 ${row.backup_id}`}
-                        loading={busy === row.backup_id}
+                        loading={busyActions.has(row.backup_id)}
                       >
                         恢复
                       </Button>
@@ -1253,12 +1281,16 @@ export default function System() {
             onChange={(value) => setQaFile(value)}
             options={dataFiles.map((path) => ({ value: path }))}
           />
-          <Button aria-label="生成质量快照" loading={opsBusy === 'monitor'} onClick={handleMonitor}>
+          <Button
+            aria-label="生成质量快照"
+            loading={opsBusyActions.has('monitor')}
+            onClick={handleMonitor}
+          >
             质量监控快照
           </Button>
           <Button
             aria-label="运行自动化测试"
-            loading={opsBusy === 'auto-test'}
+            loading={opsBusyActions.has('auto-test')}
             onClick={handleAutoTest}
           >
             运行自动化测试
@@ -1438,7 +1470,7 @@ export default function System() {
               type="primary"
               danger
               aria-label="迁移数据集结构"
-              loading={opsBusy === 'migrate'}
+              loading={opsBusyActions.has('migrate')}
             >
               迁移结构
             </Button>
@@ -1511,7 +1543,7 @@ export default function System() {
           <Button
             type="primary"
             aria-label="流式处理"
-            loading={opsBusy === 'stream'}
+            loading={opsBusyActions.has('stream')}
             onClick={handleStream}
           >
             流式处理

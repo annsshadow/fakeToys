@@ -167,6 +167,9 @@ export default function DataManagement() {
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
+  // 列表读自己的忙态（t488）：与写动作共用一只时，翻页/搜索的列表重取先回会把
+  // 仍在飞的写动作的 loading 一起清掉（写按钮提前可点 ⇒ 可重复提交）。
+  const [listLoading, setListLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadFormat, setUploadFormat] = useState('')
   const [editModalVisible, setEditModalVisible] = useState(false)
@@ -198,7 +201,7 @@ export default function DataManagement() {
 
   const loadDataList = useCallback(async () => {
     const seq = ++listSeq.current
-    setLoading(true)
+    setListLoading(true)
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
       if (seq !== listSeq.current) return
@@ -208,7 +211,7 @@ export default function DataManagement() {
     } catch (err) {
       if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载数据失败'))
     } finally {
-      if (seq === listSeq.current) setLoading(false)
+      if (seq === listSeq.current) setListLoading(false)
     }
   }, [selectedFile, page, pageSize, search])
 
@@ -781,7 +784,7 @@ export default function DataManagement() {
         // WeakMap 按对象身份取值：内容重复的行也是不同对象，因此不会撞键；
         // 兜底下标取负数，保证与真实下标不撞。
         rowKey={rowKeyOf}
-        loading={loading}
+        loading={listLoading}
         pagination={false}
       />
 
