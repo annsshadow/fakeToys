@@ -136,6 +136,18 @@
 
 本次未修改任何产品/测试代码，只更新本审计结论并留 note（`2026-12-20-068`）。
 
+## 2026-12-20 复核（t642）：R10 100 关难度/死锁基线重跑
+
+主表 R10（`:37`）的「真缺陷 P2（未做/无证据）」与 89/7/4 是 2026-12-15 的历史快照。本次按任务重跑并登记实测（原条目保留不动，以本段为准）：
+
+- 命令与结果：`cd laiyipao/miniapp && npx vitest run src/game/difficulty.test.ts src/game/no_deadlock.test.ts` → `Test Files 2 passed (2)`、`Tests 16 passed (16)`。
+- 实测：**3 星 96 / 2 星 3 / 1 星 1**；won 99 / lost 1；唯一 lost = 关 96（单点墙：关 95 与关 97 均 won）；`INTENTIONAL_WALLS = Set([96])`。2 星关 68/96/99，1 星关 82。
+- 对比：主表 89/7/4 → 现 96/3/1。判定为**文档过期**，不是生成器回归：
+  `cd laiyipao/server && go run ./cmd/vectors -check` 三份导出全部 OK（`reaction_specs.json` 7 条反应、`smoke_levels.json`、`level_seeds.json` 100 关种子表）；
+  `reaction_contract.test.ts` 73 条全绿；`docs/projects/laiyipao/05-已知限制.md:96` 已记 96/3/1，并说明 89/7/4 是 burn_cloud 火区（2026-12-15）实施前的旧口径。
+- 基线守卫：`difficulty.test.ts` 与 `no_deadlock.test.ts` 均已把 96/3/1、lost `[96]` 钉死，后续漂移会显式变红。
+- 本次未改产品/测试代码；证据 note：`docs/work/laiyipao/notes/2026-12-20-083-r10-100-level-baseline-rerun.md`。
+
 ## 脱敏声明
 
 本审计只含仓库相对路径与行号，不含任何密钥、令牌、口令、真实域名/IP、主机名、SSH 端口、个人姓名/邮箱/手机、本机绝对路径或私人目录。符合 AGENTS.md「Secrets & Environment Data」约束。
