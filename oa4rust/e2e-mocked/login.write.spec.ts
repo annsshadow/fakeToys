@@ -83,3 +83,40 @@ for (const mode of ['business-error', 'conflict', 'timeout'] as const) {
     await expect.poll(() => seen.loginPayloads.length).toBe(2)
   })
 }
+
+test('登录成功：who 返回用户 → 跳转工作台并渲染 AppShell', async ({ page }) => {
+  const seen: Seen = { loginPayloads: [] }
+  await page.route('**/oa4rust-api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/authentication/login')) {
+      seen.loginPayloads.push(route.request().postDataJSON())
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: 'success', data: null }),
+      })
+    }
+    if (path.endsWith('/authentication/who')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          type: 'success',
+          data: { id: 1, unique: 'e2e-user', name: 'E2E 用户', roles: ['admin'] },
+        }),
+      })
+    }
+    // AppShell / 工作台启动依赖的其余端点：宽松成功（本用例只证“能进工作台”）。
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'success', data: {} }),
+    })
+  })
+
+  await page.goto('login')
+  await fillAndSubmit(page)
+  await expect(page).toHaveURL(/\/workbench\//)
+  await expect(page.getByTestId('workbench-today-view')).toBeVisible()
+})
+
