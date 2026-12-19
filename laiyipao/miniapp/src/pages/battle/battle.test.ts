@@ -965,6 +965,57 @@ describe('battle.vue 战斗页', () => {
     }
   })
 
+  // ===== t508：结算 429 优先用服务端 Retry-After（note 048）=====
+  // 服务端下发 retryAfterSec=15（client 层 ApiError 从 Retry-After 头解析而来），
+  // 倒计时必须按 15s 走，不再固定默认 60s。
+  const settle429With = (sec: number) =>
+    Object.assign(new Error('请求过于频繁'), { status: 429, code: 'rate_limited', retryAfterSec: sec })
+
+  it('t508 结算 429：用服务端 Retry-After=15s 倒计时（非默认 60s）', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 文案应显示服务端下发的 15 秒，而非默认 60 秒
+      expect(mounted.wrapper.text(), '应显示服务端 Retry-After 的 15 秒').toContain('15 秒后重试')
+      expect(mounted.wrapper.text(), '不应再是默认 60 秒').not.toContain('60 秒后重试')
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn!.classes(), '倒计时期间禁用').toContain('disabled')
+
+      // 推进 15s 后解禁（而非 60s）
+      await vi.advanceTimersByTimeAsync(15_000)
+      await vi.advanceTimersByTimeAsync(0)
+      const retryBtn2 = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn2!.classes(), '服务端 15s 后应解禁').not.toContain('disabled')
+      expect(mockApi.settleBattle, '429 全程不自动重报').toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t508 结算 429：Retry-After 缺失时回退默认 60s（t504 行为不变）', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '无 Retry-After 时应回退 60 秒').toContain('60 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('选牌界面：phase=card_select 时渲染手牌，取卡 / 弃卡 / 跳过', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)

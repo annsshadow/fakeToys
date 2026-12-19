@@ -53,12 +53,14 @@ import {
 import { installUniMock } from '../test/uni-mock'
 
 /** 预排好的 uni.request 响应队列：按调用顺序弹出并同步回调 success/fail */
-function queueResponses(resps: Array<{ statusCode?: number; data?: unknown; errMsg?: string }>) {
+function queueResponses(
+  resps: Array<{ statusCode?: number; data?: unknown; errMsg?: string; header?: Record<string, unknown> }>,
+) {
   um.mock.request.mockImplementation((opts: any) => {
     const r = resps.shift()
     expect(r, 'uni.request 调用次数超出队列长度').toBeTruthy()
     if (r!.errMsg !== undefined) opts.fail({ errMsg: r!.errMsg })
-    else opts.success({ statusCode: r!.statusCode, data: r!.data })
+    else opts.success({ statusCode: r!.statusCode, data: r!.data, header: r!.header ?? {} })
   })
 }
 
@@ -229,6 +231,63 @@ describe('request：基础分支', () => {
     expect(err.status).toBe(500)
     expect(err.code).toBe('http_error')
     expect(err.message).toBe('请求失败 HTTP 500')
+  })
+
+  // ===== t508：429 Retry-After 响应头 → ApiError.retryAfterSec（note 048）=====
+  describe('429 Retry-After 响应头（t508）', () => {
+    it('数字秒：Retry-After: 15 → retryAfterSec=15，且不改变 status/code/message 判定', async () => {
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited', message: '请求过于频繁' } },
+          header: { 'Retry-After': '15' },
+        },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      expect(err.status).toBe(429)
+      expect(err.code).toBe('rate_limited')
+      expect(err.message).toBe('请求过于频繁')
+      expect((err as any).retryAfterSec, '应把服务端 Retry-After 秒数带到错误对象').toBe(15)
+    })
+
+    it('小写键 retry-after 同样解析（uni-app 两端 header 键大小写不一致）', async () => {
+      queueResponses([
+        { statusCode: 429, data: { error: { code: 'rate_limited' } }, header: { 'retry-after': '7' } },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      expect((err as any).retryAfterSec).toBe(7)
+    })
+
+    it('HTTP-date 格式：按与当前时刻的差值折算成剩余秒数', async () => {
+      const target = new Date(Date.now() + 25_000)
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited' } },
+          header: { 'Retry-After': target.toUTCString() },
+        },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      const sec = (err as any).retryAfterSec
+      expect(sec, 'HTTP-date 应折算为剩余秒数（约 25s）').toBeGreaterThanOrEqual(24)
+      expect(sec, 'HTTP-date 不应超过给定值').toBeLessThanOrEqual(25)
+    })
+
+    it('缺失 / 非法 Retry-After：retryAfterSec 保持 undefined（由 battle 层回退默认）', async () => {
+      queueResponses([{ statusCode: 429, data: { error: { code: 'rate_limited' } } }])
+      const e1 = (await request('/x').catch((e) => e)) as ApiError
+      expect((e1 as any).retryAfterSec).toBeUndefined()
+
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited' } },
+          header: { 'Retry-After': 'garbage' },
+        },
+      ])
+      const e2 = (await request('/x').catch((e) => e)) as ApiError
+      expect((e2 as any).retryAfterSec, '非法值不应被当成秒数').toBeUndefined()
+    })
   })
 
   it('网络失败（fail 回调）：ApiError(0, network_error)', async () => {

@@ -231,10 +231,39 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** 服务端 Retry-After 头解析出的秒数；无头/非法值均为 undefined。错误码与文案判定不受影响。 */
+    readonly retryAfterSec?: number,
   ) {
     super(message)
     this.name = 'ApiError'
   }
+}
+
+/**
+ * 解析 HTTP `Retry-After` 头为「还需等待多少秒」（t508）。
+ *
+ * 两种合法形态（RFC 9110 §10.2.3）：
+ *  - delay-seconds：非负整数秒，如 `60`；
+ *  - HTTP-date：绝对时间，折算成与当前时刻的差值（向上取整，至少 0）。
+ *
+ * 键大小写两路都试 —— uni-app 在 H5 与小程序两端对 header 键的处理不一致
+ * （与 headerTimeMs 同理）。非法 / 缺失 / 非有限值一律返回 undefined，
+ * 让调用方（battle 层）回退到默认等待，不在这里硬编码策略。
+ */
+function parseRetryAfter(headers: Record<string, unknown>, nowMs = Date.now()): number | undefined {
+  const raw = headers['Retry-After'] ?? headers['retry-after']
+  if (typeof raw !== 'string') return undefined
+  const v = raw.trim()
+  if (!v) return undefined
+  // delay-seconds：纯数字（整数或小数都接受，最后统一向上取整）
+  if (/^\d+(?:\.\d+)?$/.test(v)) {
+    const n = Number(v)
+    return Number.isFinite(n) ? Math.max(0, Math.ceil(n)) : undefined
+  }
+  // HTTP-date
+  const t = Date.parse(v)
+  if (!Number.isFinite(t)) return undefined
+  return Math.max(0, Math.ceil((t - nowMs) / 1000))
 }
 
 /**
@@ -505,6 +534,7 @@ export function request<T>(path: string, opts: RequestOptions = {}): Promise<T> 
                 status,
                 data.error?.code ?? 'http_error',
                 data.error?.message ?? `请求失败 HTTP ${status}`,
+                parseRetryAfter((res.header ?? {}) as Record<string, unknown>),
               ),
             )
           },

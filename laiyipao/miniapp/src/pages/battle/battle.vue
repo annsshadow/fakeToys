@@ -643,8 +643,8 @@ const settleResult = ref<any>(null)
 
 /**
  * t504：429 rate_limited 的 Retry-After 倒计时。
- * 客户端 ApiError 只带 status/code/message，不带 Retry-After 响应头，
- * 所以用服务端默认 60s（httperr/codes.go CodeRateLimited）。倒计时期间
+ * t508：倒计时优先用服务端 Retry-After 头（client 层 ApiError.retryAfterSec 已解析），
+ * 缺失 / 非法时回退服务端默认 60s（httperr/codes.go CodeRateLimited）。倒计时期间
  * 禁用「重试上报」按钮，归零才解禁；不自动重试（绝无无限重报）。
  */
 const RETRY_AFTER_DEFAULT_SEC = 60
@@ -667,6 +667,11 @@ function startRateLimitCountdown(seconds: number) {
 function isRateLimited(e: unknown): boolean {
   const err = e as { status?: number; code?: string }
   return Number(err?.status) === 429 || err?.code === 'rate_limited'
+}
+/** t508：从 ApiError 取服务端下发的 Retry-After 秒数；缺失 / 非法回退默认 60s。 */
+function retryAfterSecondsOf(e: unknown): number {
+  const sec = (e as { retryAfterSec?: unknown } | null)?.retryAfterSec
+  return typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? sec : RETRY_AFTER_DEFAULT_SEC
 }
 
 /** R10 §1I.2：结算卡上的养成前后视图只认同关两次真实结算的确定性差值。 */
@@ -1758,7 +1763,7 @@ async function settle(eng: BattleEngine) {
     // t504：429 走倒计时分支——不自动退避（isRetryableSettleError 对 429 为 false），
     // 也不给「立即重试」，而是启动 Retry-After 倒计时，归零后才允许手动重试。
     const limited = isRateLimited(e)
-    if (limited) startRateLimitCountdown(RETRY_AFTER_DEFAULT_SEC)
+    if (limited) startRateLimitCountdown(retryAfterSecondsOf(e))
     settleResult.value = {
       win: eng.phase === 'won',
       stars: 0,
