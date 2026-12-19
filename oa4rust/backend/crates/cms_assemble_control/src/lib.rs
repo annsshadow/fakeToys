@@ -13,6 +13,7 @@ use crate::dto::app_dict_row::AppDictRow;
 use crate::dto::application_info_row::AppInfoRow;
 use crate::dto::category_info_row::CategoryInfoRow;
 use crate::dto::commend_row::CommendRow;
+use crate::dto::document_cipher_row::DocumentCipherRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
 use crate::dto::queryview_search_row::QueryviewSearchRow;
@@ -3537,31 +3538,8 @@ pub async fn document_cipher_publish_content(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("docId".to_string(), Value::String(row.get("doc_id"))),
-                (
-                    "cipherText".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cipher_text")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(DocumentCipherRow::from_row(&row))
+                .expect("DocumentCipherRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("permission not found"))),
@@ -3597,31 +3575,8 @@ pub async fn document_cipher_publish_content_mockputtopost(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("docId".to_string(), Value::String(row.get("doc_id"))),
-                (
-                    "cipherText".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cipher_text")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(DocumentCipherRow::from_row(&row))
+                .expect("DocumentCipherRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("permission not found"))),
@@ -3644,31 +3599,8 @@ pub async fn document_cipher_id_permission_read_person_person(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            let result = Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get("id"))),
-                ("docId".to_string(), Value::String(row.get("doc_id"))),
-                (
-                    "cipherText".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("cipher_text")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "personId".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("person_id")
-                            .unwrap_or_default(),
-                    ),
-                ),
-                (
-                    "createTime".to_string(),
-                    Value::String(
-                        row.get::<_, Option<String>>("create_time")
-                            .unwrap_or_default(),
-                    ),
-                ),
-            ]));
+            let result = serde_json::to_value(DocumentCipherRow::from_row(&row))
+                .expect("DocumentCipherRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
         }
         None => Ok(Json(ActionResult::error("permission not found"))),
