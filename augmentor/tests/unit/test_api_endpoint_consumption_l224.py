@@ -298,30 +298,70 @@ def params_bindings():
     ]
 
 
+FRONT_SOURCE_SUFFIXES = {".ts", ".tsx", ".vue", ".js"}
+
+
+def is_front_test_double(rel: Path) -> bool:
+    """相对 `web/src` 的路径是不是测试替身
+
+    两种命名：`*.test.*`，以及 `web/src/test/` 下的共享夹具
+    （`setup.ts` / `valid-response.ts`）。只按 `.test.` 过滤会把夹具算成产品文件，
+    让「产品语料规模」这个 ratchet 虚涨 —— Z-FULL 加 `test/valid-response.ts` 时
+    就出现过这种假位移。
+    """
+    return ".test." in rel.name or "test" in rel.parts or "__tests__" in rel.parts
+
+
+def all_front_source_files(root=None):
+    """前端全部源码文件（产品 + 测试替身），不做任何排除"""
+    base = root or FRONT_SRC
+    return [
+        path for path in sorted(base.rglob("*"))
+        if path.is_file() and path.suffix in FRONT_SOURCE_SUFFIXES
+        and "__pycache__" not in path.parts
+    ]
+
+
 def front_source_files(root=None):
     """前端源码语料（不含测试替身）——接线判据不吃测试替身，L211 的教训
 
     `root` 这一格是自查之后添的：排除档若只能读 `web/src`，「测试替身被排掉了」这件事就
     永远只有空读数。注入臂⑤拿它读一份临时目录（`Panel.tsx` 收、`Panel.test.tsx` 排），
     当场证明这道过滤真的在排东西。
-
-    测试替身有两种命名：`*.test.*`，以及 `web/src/test/` 下的共享夹具
-    （`setup.ts` / `valid-response.ts`）。只按 `.test.` 过滤会把夹具算成产品文件，
-    让「产品语料规模」这个 ratchet 虚涨 —— Z-FULL 加 `test/valid-response.ts` 时
-    就出现过这种假位移。
     """
-    out = []
     base = root or FRONT_SRC
-    for path in sorted(base.rglob("*")):
-        if not path.is_file() or path.suffix not in {".ts", ".tsx", ".vue", ".js"}:
-            continue
-        rel = path.relative_to(base)
-        if "__pycache__" in path.parts or "test" in rel.parts or "__tests__" in rel.parts:
-            continue
-        if ".test." in path.name:
-            continue
-        out.append(path)
-    return out
+    return [path for path in all_front_source_files(root)
+            if not is_front_test_double(path.relative_to(base))]
+
+
+def front_corpus_problems(files, is_double=is_front_test_double):
+    """产品集 / 替身集作为一份**划分**的全部问题（空清单 = 合格）
+
+    判据是集合关系而不是绝对计数：新增一支测试替身只会让它落进替身集，
+    不会让这里红；而「真实端点被误判成替身」会当场点名。
+
+    Args:
+        files: 前端源码文件（绝对路径，都在 FRONT_SRC 下）
+        is_double: 替身判定，默认就是产品用的那一份（注入臂可换）
+
+    Returns:
+        问题描述清单
+    """
+    products = [p for p in files if not is_double(p.relative_to(FRONT_SRC))]
+    doubles = [p for p in files if is_double(p.relative_to(FRONT_SRC))]
+    problems = []
+    if not products:
+        problems.append("产品集为空：判据把全部文件都当成了测试替身")
+    if not doubles:
+        problems.append("替身集为空：判据一个测试文件都没认出来")
+    overlap = set(products) & set(doubles)
+    if overlap:
+        problems.append(f"同一文件既算产品又算替身：{sorted(overlap)[:3]}")
+    if set(products) | set(doubles) != set(files):
+        problems.append("产品/替身没有覆盖全部语料")
+    if any(is_double(API_TS.relative_to(FRONT_SRC)) for p in files if p == API_TS):
+        problems.append("服务层 api.ts 被当成测试替身排除")
+    return problems
 
 
 def cli_subcommands():
@@ -542,15 +582,22 @@ class TestRulerSeesTheRealSurface:
         assert len(front_source_files()) == 26, \
             f"前端产品语料现量 26 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
-        excluded = [p for p in FRONT_SRC.rglob("*")
-                    if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
-                    and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        # t528 按现量重钉 45 → 48：t495/t497 之后新增的三支 web 测试文件已入库
-        # （web 工作树干净，不是在途），排除口径本身未变。
-        # t546 再按现量重钉 48 → 50；t566 收尾按当前真实值重钉到 52，
-        # 随后 t569 又新增一支（T569.labelAssociation.contract.test.tsx）⇒ 现量 53。
-        # 只改计数，排除口径一个字没改。
-        assert len(excluded) == 53, f"被排除的测试替身现量 53 只，实得 {len(excluded)} 只"
+        # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
+        # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、
+        # 服务层不被排除。新增替身只会落进替身集，判据不为它红。
+        problems = front_corpus_problems(all_front_source_files())
+        assert problems == [], problems
+
+    def test_a_new_test_double_does_not_turn_it_red(self):
+        """新增一支 web 测试替身：集合判据仍绿（不再是「计数变了就红」）"""
+        files = all_front_source_files() + [FRONT_SRC / "pages" / "BrandNew.test.tsx"]
+        assert front_corpus_problems(files) == []
+
+    def test_a_real_endpoint_misclassified_as_double_turns_it_red(self):
+        """注入反证：把服务层 api.ts 误判成替身，判据必须当场点名"""
+        problems = front_corpus_problems(
+            all_front_source_files(), is_double=lambda rel: rel.name == "api.ts")
+        assert any("api.ts" in problem for problem in problems), problems
 
 
 class TestNoGhostCalls:
