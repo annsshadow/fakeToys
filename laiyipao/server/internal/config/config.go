@@ -241,6 +241,10 @@ type Config struct {
 	// 真值只从 SHARE_SIGN_KEY 环境注入，仓库内不保存任何实际值（AGENTS.md）。
 	ShareSignKey string
 
+	// ShareCodeTTLDays 是分享码有效期天数（t517），默认 domain.ShareCodeTTLDefaultDays=30。
+	// <=0 关闭过期判断（兼容旧码/测试档）；从 SHARE_CODE_TTL_DAYS 注入。
+	ShareCodeTTLDays int
+
 	// 微信登录：AppID / AppSecret 未配置时登录走游客通道，
 	// /api/v1/auth/wechat 返回 501 而不是静默失败（fail loud）。
 	WechatAppID     string
@@ -600,6 +604,8 @@ func Load() Config {
 		AccessTTL:    envDuration("ACCESS_TTL", 2*time.Hour),
 		RefreshTTL:   envDuration("REFRESH_TTL", 30*24*time.Hour),
 		ShareSignKey: env("SHARE_SIGN_KEY", ""),
+		// 默认 30 天 = domain.ShareCodeTTLDefaultDays；一致性由 config 测试钉住。
+		ShareCodeTTLDays: envInt("SHARE_CODE_TTL_DAYS", 30),
 
 		WechatAppID:     env("WECHAT_APP_ID", ""),
 		WechatAppSecret: env("WECHAT_APP_SECRET", ""),

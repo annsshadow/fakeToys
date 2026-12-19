@@ -44,6 +44,11 @@ const (
 	// 404：资源不存在或不属于调用方（两者刻意同码，避免 id 预言机）。
 	CodeNotFound = "not_found"
 
+	// 410：分享码已过期（t517）。码合法但生成距今超过 TTL，
+	// 与 400「无效码」区分开：客户端据此提示「链接已过期」而非「无效」，
+	// 用户可让分享者重新生成，而不是以为收到坏链接。
+	CodeShareExpired = "share_expired"
+
 	// 409：幂等键冲突 —— 同一个 Idempotency-Key 换了请求体（R86）。
 	// 客户端必须知道「这不是第一次执行的结果」，
 	// 所以与 400（输入坏）分开：key 与输入各自合法，只是组合冲突。
@@ -97,6 +102,8 @@ var errorContracts = map[string]errorContract{
 	CodeLoginRequired:   {Status: fiber.StatusForbidden},
 
 	CodeNotFound: {Status: fiber.StatusNotFound},
+
+	CodeShareExpired: {Status: fiber.StatusGone},
 
 	CodeIdempotencyConflict: {Status: fiber.StatusConflict},
 

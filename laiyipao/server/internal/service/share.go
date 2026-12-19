@@ -83,6 +83,15 @@ func (s *Service) ResolveShareCard(ctx context.Context, userID int64, code strin
 	if p.LevelID < 1 || p.LevelID > domain.TotalLevels {
 		return ShareCard{}, fmt.Errorf("%w: %s", ErrBadInput, domain.ErrInvalidShareCode)
 	}
+	// t517：过期判断复用 payload 里已有的 business_day（旧码天然兼容，无需新字段）。
+	// 时钟走注入点 nowFunc，边界可证伪；business_day 畸形时 fail-loud 归为无效码。
+	expired, err := domain.ShareCodeExpired(p.BusinessDay, nowFunc(), s.Cfg().ShareCodeTTLDays)
+	if err != nil {
+		return ShareCard{}, fmt.Errorf("%w: %s", ErrBadInput, domain.ErrInvalidShareCode)
+	}
+	if expired {
+		return ShareCard{}, domain.ErrShareCodeExpired
+	}
 	gl, err := s.PlayerLevel(ctx, p.LevelID)
 	if err != nil {
 		return ShareCard{}, err

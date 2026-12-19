@@ -178,6 +178,10 @@ func classify(err error) (status int, code, message string, logAs int) {
 		// 分享码格式/签名无效：客户端输入问题 → 400。
 		// service 层通常已包成 ErrBadInput，这里兜住直连哨兵的路径，绝不落 500。
 		return fiber.StatusBadRequest, CodeBadInput, err.Error(), logNone
+	case errors.Is(err, domain.ErrShareCodeExpired):
+		// 分享码已过期（t517）：码合法但超过 TTL → 410 Gone + 专属码，
+		// 与 400「无效码」区分，客户端提示「链接已过期」让分享者重新生成。
+		return fiber.StatusGone, CodeShareExpired, "分享链接已过期", logNone
 	}
 
 	// 结算拒绝类错误统一 422：请求格式对，但内容不可信。

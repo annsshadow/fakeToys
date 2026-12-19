@@ -68,8 +68,13 @@ onLoad(async (query?: Record<string, string>) => {
     tip.value = `已定位关卡：${card.title || levelId}`
     uni.redirectTo({ url: `/pages/stage/stage?level=${levelId}` })
   } catch (e) {
-    const status = (e as { status?: number })?.status
-    if (status === 400) {
+    const err = e as { status?: number; code?: string }
+    // t517：过期码是 410 + code=share_expired，与「无效码」对用户是不同处置：
+    // 过期可让分享者重新生成，无效码则是链接本身坏了。优先按 code 判定，
+    // 兼容只拿到 status 的旧客户端路径（status 410 同样归到过期）。
+    if (err.code === 'share_expired' || err.status === 410) {
+      tip.value = '分享链接已过期'
+    } else if (err.status === 400) {
       // 无效 / 篡改码：service 统一 ErrBadInput，不泄漏内部信息。
       tip.value = '无效分享码'
     } else {

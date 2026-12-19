@@ -115,6 +115,20 @@ describe('pages/share/share.vue 分享码落地闭环', () => {
     expect(um.mock.redirectTo).not.toHaveBeenCalled()
   })
 
+  // t517：过期码（410 share_expired）→ 专属「链接已过期」提示，不跳转。
+  // 旧实现把它归到「网络异常」分支，断言「过期」文案必须红。
+  it('过期码（410 share_expired）→ 「分享链接已过期」提示，不跳转', async () => {
+    mockApi.resolveShareCard.mockRejectedValue(new api.ApiError(410, 'share_expired', '分享链接已过期'))
+    const { wrapper } = mountShare()
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '分享链接已过期', icon: 'none' }),
+    )
+    expect(um.mock.redirectTo).not.toHaveBeenCalled()
+  })
+
   it('畸形码（形状不符）→ 无效分享码提示，不请求、不跳转', async () => {
     const { wrapper } = mountShare()
     await flushPromises()

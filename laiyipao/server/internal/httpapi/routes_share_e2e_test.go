@@ -23,6 +23,7 @@ package httpapi
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -219,18 +220,36 @@ func TestE2EShareMissingKeyFailLoud(t *testing.T) {
 
 // TestE2EShareOldBusinessDayStillValid 固定「分享码无 TTL」口径：
 // 很久以前的业务日签发的合法签名码仍应解析成功。
-func TestE2EShareOldBusinessDayStillValid(t *testing.T) {
+// TestE2EShareTTLPolicy 钉住 t517 的过期口径：
+//   - 旧业务日（远超 TTL）的合法签名码 → 410 share_expired（不再是 200）；
+//   - 今天的业务日 → 仍在 TTL 内，200 且解析出 level_id。
+func TestE2EShareTTLPolicy(t *testing.T) {
 	e := newShareE2E(t)
-	_, tok := e.newPlayer(t, "shareoldday")
+	_, tok := e.newPlayer(t, "sharettl")
+
 	old, err := domain.EncodeShareCode(t405ShareKey, domain.ShareCodePayload{
 		LevelID: 9, UserID: 42, BusinessDay: "2020-01-01",
 	})
 	if err != nil {
 		t.Fatalf("构造旧业务日码失败：%v", err)
 	}
-	st, resolved := e.post(t, "/api/v1/share/resolve", tok, map[string]any{"code": old})
+	st, body := e.post(t, "/api/v1/share/resolve", tok, map[string]any{"code": old})
+	if st != fiber.StatusGone {
+		t.Fatalf("过期分享码 status=%d body=%v，期望 410", st, body)
+	}
+	if errCode(body) != "share_expired" {
+		t.Fatalf("过期分享码 code=%q，期望 share_expired", errCode(body))
+	}
+
+	fresh, err := domain.EncodeShareCode(t405ShareKey, domain.ShareCodePayload{
+		LevelID: 9, UserID: 42, BusinessDay: domain.ShareBusinessDay(time.Now()),
+	})
+	if err != nil {
+		t.Fatalf("构造当天码失败：%v", err)
+	}
+	st, resolved := e.post(t, "/api/v1/share/resolve", tok, map[string]any{"code": fresh})
 	if st != fiber.StatusOK {
-		t.Fatalf("旧业务日码 status=%d body=%v（设计应无过期语义）", st, resolved)
+		t.Fatalf("TTL 内分享码 status=%d body=%v，期望 200", st, resolved)
 	}
 	if num(resolved, "level_id") != 9 {
 		t.Fatalf("解析 level_id=%v，期望 9", resolved["level_id"])

@@ -88,6 +88,8 @@ func TestEverySentinelErrorIsClassified(t *testing.T) {
 		// 密钥缺失 → 503（部署配置缺失）；分享码无效 → 400（客户端输入）。
 		domain.ErrShareSignKeyMissing,
 		domain.ErrInvalidShareCode,
+		// t517：分享码过期 → 410（4xx，明确语义），与无效码同属「有明确 HTTP 语义」。
+		domain.ErrShareCodeExpired,
 	}
 
 	// 具名豁免。理由为空也会红 —— 那等于没表态。
@@ -204,6 +206,7 @@ var sentinelNames = map[error]string{
 	domain.ErrHPLeftExceedsBase:     "domain.ErrHPLeftExceedsBase",
 	domain.ErrShareSignKeyMissing:   "domain.ErrShareSignKeyMissing",
 	domain.ErrInvalidShareCode:      "domain.ErrInvalidShareCode",
+	domain.ErrShareCodeExpired:      "domain.ErrShareCodeExpired",
 	service.ErrSlotBudgetExceeded:   "service.ErrSlotBudgetExceeded",
 	service.ErrReplaySkillsMismatch: "service.ErrReplaySkillsMismatch",
 	service.ErrUnauthorized:         "service.ErrUnauthorized",

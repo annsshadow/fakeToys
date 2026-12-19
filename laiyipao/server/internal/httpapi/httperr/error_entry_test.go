@@ -28,6 +28,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/laiyipao/server/internal/domain"
 	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
 )
@@ -333,6 +334,7 @@ func TestRenderBehaviorMatrix(t *testing.T) {
 		{"forbidden", service.ErrForbidden, 403, "forbidden", ""},
 		{"not_found", service.ErrNotFound, 404, "not_found", ""},
 		{"bad_input", service.ErrBadInput, 400, "bad_input", ""},
+		{"share_expired", domain.ErrShareCodeExpired, 410, "share_expired", ""},
 		{"export_too_large", service.ErrExportTooLarge, 413, "export_too_large", ""},
 		{"export_busy", httperr.ErrExportBusy, 503, "export_busy", "3"},
 		// 依赖瞬时故障
