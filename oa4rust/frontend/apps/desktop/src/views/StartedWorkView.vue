@@ -66,7 +66,7 @@
       </div>
     </div>
     <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" @confirm="doUrge" @cancel="confirmOpen = false" />
-    <ConfirmDialog :open="retractOpen" title="确认撤回" :message="retractMessage" confirm-text="确认撤回" tone="danger" @confirm="doRetract" @cancel="retractOpen = false" />
+    <ConfirmDialog :open="retractOpen" title="确认撤回" :message="retractMessage" confirm-text="确认撤回" tone="danger" :busy="retractBusy" @confirm="doRetract" @cancel="retractOpen = false" />
     <ConfirmDialog :open="terminateOpen" title="确认终止" :message="terminateMessage" confirm-text="确认终止" tone="danger" :busy="terminateBusy" @confirm="doTerminate" @cancel="terminateOpen = false" />
   </div>
 </template>
@@ -120,6 +120,9 @@ function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
 // docs/work/cross/notes/2026-12-19-013-approval-actions-batch1.md）。
 // v2 的 retract/rollback/terminate 是空壳，不给它们做按钮。
 const retractOpen = ref(false)
+// 防重（t485）：确认框在首个 await 前关闭，但同一 tick 内连点仍会重入（DOM 未重渲染）
+// → 会重复 POST retract。busy 旗标挡住重入。
+const retractBusy = ref(false)
 const pendingRetractWork = ref<StartedRow | null>(null)
 const retractStatus = ref('')
 const retractMessage = computed(() => '将撤回「' + String(pendingRetractWork.value?.title ?? pendingRetractWork.value?.name ?? '该事项') + '」当前的活动任务；服务端确认前不计为成功。')
@@ -130,9 +133,11 @@ function askRetract(work: StartedRow): void {
   retractStatus.value = '撤回待确认（服务端未确认）'
 }
 async function doRetract(): Promise<void> {
+  if (retractBusy.value) return
   const work = pendingRetractWork.value
   retractOpen.value = false
   if (!work) return
+  retractBusy.value = true
   const id = String(work.id ?? work.workId ?? '')
   if (!id) { retractStatus.value = '该事项缺少可撤回标识（服务端未确认）'; return }
   try {
@@ -147,7 +152,7 @@ async function doRetract(): Promise<void> {
     void qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
     void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     retractStatus.value = Number.isFinite(retracted) ? `服务端已确认撤回 ${retracted} 条任务` : '服务端已确认撤回'
-  } catch (error) { retractStatus.value = describeFailure('撤回失败', error) }
+  } catch (error) { retractStatus.value = describeFailure('撤回失败', error) } finally { retractBusy.value = false }
 }
 // 终止：POST /work/{id}/terminate（processing routes.rs:52 → lib.rs work_v2_id_terminate：
 // 会话门 + u4_require_actor(creator) + work_actions 状态机 + 同事务写 x_work 与 x_record）。

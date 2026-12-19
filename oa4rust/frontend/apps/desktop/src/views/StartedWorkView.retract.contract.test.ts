@@ -166,4 +166,19 @@ describe('撤回：只接真实的 /work/v3/retract', () => {
     app.unmount()
     host.remove()
   })
+
+  it('⑤ 连点确认撤回只发一次撤回请求（防重）', async () => {
+    const { host, app } = await mountView()
+    await settle(host)
+    buttonByText(rowList(host)[0]!, '撤回')!.click()
+    await settle(host)
+    const confirm = buttonByText(host.querySelector('[role="dialog"]')!, '确认撤回')!
+    // 同一 tick 内连点：DOM 还没重渲染，旧实现会重入并发两次请求。
+    confirm.click()
+    confirm.click()
+    await settle(host)
+    expect(retractCalls()).toHaveLength(1)
+    app.unmount()
+    host.remove()
+  })
 })
