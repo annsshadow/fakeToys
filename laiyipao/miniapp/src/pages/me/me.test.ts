@@ -103,6 +103,8 @@ function outcome(over: Partial<ChallengeOutcome> = {}): ChallengeOutcome {
 }
 
 beforeEach(() => {
+  // T601：只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   um = installUniMock()
   isMutedMock.mockReturnValue(false)
   setMutedMock.mockClear()
@@ -157,6 +159,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -340,7 +343,7 @@ describe('me.vue 我的页', () => {
     const { wrapper, store } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60)) // setTimeout(30) 让按钮先进"模拟中"
+    await vi.advanceTimersByTimeAsync(30) // setTimeout(30) 让按钮先进"模拟中"
     await flushPromises()
     expect(runChallengeMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 5 }),
@@ -377,7 +380,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
 
     const myEq = runChallengeMock.mock.calls[0]![1].myEquipped as any[]
@@ -408,7 +411,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     const args = runChallengeMock.mock.calls[0]!
     expect(args.length).toBe(3)
@@ -425,7 +428,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(mockApi.challengeDefense).toHaveBeenCalledWith(
       5,
@@ -440,7 +443,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(mockApi.challengeDefense).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('对方护盾尚未过期')
@@ -452,7 +455,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('未能攻破')
     expect(wrapper.text()).toContain('上报失败')
@@ -471,7 +474,7 @@ describe('me.vue 我的页', () => {
 
     // 无出战技能（关卡已加载）
     await btn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '请先到「背包」页装备出战技能', icon: 'none' })
 
@@ -481,7 +484,7 @@ describe('me.vue 我的页', () => {
     // 等价的新断言是「战场一律来自端点」，已由上面那三个用例覆盖。
     store.equippedSkillIds = [1]
     await btn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(mockApi.fetchLevel).toHaveBeenCalledTimes(1)
     expect(runChallengeMock).toHaveBeenCalled()
@@ -559,7 +562,7 @@ describe('me.vue 我的页', () => {
     // 关卡来自 GET /levels/1，而不是 /config 里的摘要
     expect(mockApi.fetchLevel).not.toHaveBeenCalled()
     await btn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(mockApi.fetchLevel).toHaveBeenCalledWith(1)
     expect(runChallengeMock).toHaveBeenCalledWith(
@@ -579,7 +582,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(runChallengeMock).not.toHaveBeenCalled()
     expect(um.mock.showToast).toHaveBeenCalledWith({
@@ -593,10 +596,10 @@ describe('me.vue 我的页', () => {
     await flushPromises()
     const btn = () => wrapper.findAll('.cand .btn')[0]!
     await btn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     await btn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(mockApi.fetchLevel).toHaveBeenCalledTimes(1)
   })
@@ -606,7 +609,7 @@ describe('me.vue 我的页', () => {
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).not.toContain('窃取成功')
   })

@@ -57,6 +57,10 @@ beforeEach(() => {
   mockApi.fetchMe.mockResolvedValue({ user_id: 7, build: null, build_rating: null, power: 123 } as any)
   mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
   mockApi.saveLoadout.mockResolvedValue({ skill_ids: [1, 2] })
+  // T601：个别用例会把这两个 mock 改成常驻实现（账号登录闸门用例），
+  // 不显式复位就会按执行顺序泄漏到 login 单飞用例，导致顺序相关。
+  mockApi.hasUsableToken.mockReturnValue(false)
+  mockApi.loadProfile.mockReturnValue(null)
 })
 
 afterEach(() => {

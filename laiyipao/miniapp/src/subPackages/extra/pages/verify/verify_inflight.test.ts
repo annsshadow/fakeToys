@@ -114,16 +114,26 @@ describe('verify.vue doReplay 在途守卫（R285）', () => {
 
     const replayBtn = () => wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!
 
-    // 第一次点击：等 30ms 延迟回调跑完，verifyReplay 已进入在途（挂起）
-    await replayBtn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    // 第一次点击：用可控时钟推进 30ms 延迟回调，verifyReplay 已进入在途（挂起）
+    vi.useFakeTimers()
+    try {
+      await replayBtn().trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
     expect(mockApi.verifyReplay).toHaveBeenCalledTimes(1)
     expect(releaseVerify).not.toBeNull()
 
     // 在途期间再点：无守卫时会启动新 timer 并发第二次 verifyReplay
-    await replayBtn().trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    vi.useFakeTimers()
+    try {
+      await replayBtn().trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
     expect(mockApi.verifyReplay).toHaveBeenCalledTimes(1)
   })

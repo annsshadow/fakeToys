@@ -241,6 +241,8 @@ async function loadPage() {
 }
 
 beforeEach(() => {
+  // T601：只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   um = installUniMock()
   ;(um.mock as any).redirectTo = vi.fn()
   __resetSfxForTest() // 音效解锁态是模块级单例
@@ -273,6 +275,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -398,7 +401,7 @@ describe('battle.vue 战斗页', () => {
     expect(FakeRenderer.instances.length).toBe(0)
 
     // 定时器推进 → 引擎 won → settle
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('通关')
@@ -408,7 +411,7 @@ describe('battle.vue 战斗页', () => {
     const eng = FakeEngine.instances[0]!
     triggerUniHook(wrapper.vm, 'onUnload')
     const steps = eng.stepCount
-    await new Promise((r) => setTimeout(r, TICK * 3))
+    await vi.advanceTimersByTimeAsync(TICK * 3)
     expect(eng.stepCount).toBe(steps)
   })
 
@@ -417,7 +420,7 @@ describe('battle.vue 战斗页', () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
     expect(wrapper.text()).toContain('AI · 养成前后（同一关可信差值）')
     expect(wrapper.text()).toContain('还缺养成前那局战报，先打一局同关')
@@ -463,7 +466,7 @@ describe('battle.vue 战斗页', () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
 
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
@@ -485,7 +488,7 @@ describe('battle.vue 战斗页', () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
 
     const stars = wrapper.find('.stars-big')
@@ -530,7 +533,7 @@ describe('battle.vue 战斗页', () => {
     await flushPromises()
     expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
     expect(refreshWalletSpy).toHaveBeenCalled()
-    await new Promise((resolve) => setTimeout(resolve, 850))
+    await vi.advanceTimersByTimeAsync(850)
   })
 
   it('放弃成功后立即收起结算兜底面板：800ms 跳转窗口内不得二次放弃（t498 可用性审计）', async () => {
@@ -564,7 +567,7 @@ describe('battle.vue 战斗页', () => {
       wrapper.findAll('.btn').some((b: any) => b.text().includes('放弃并退回体力')),
       '放弃后不该再保留二次放弃入口',
     ).toBe(false)
-    await new Promise((resolve) => setTimeout(resolve, 850))
+    await vi.advanceTimersByTimeAsync(850)
   })
 
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
@@ -878,7 +881,7 @@ describe('battle.vue 战斗页', () => {
         win: true, stars: 3, score: 777, loot: { coin: 12 }, clamped: false,
       } as any)
     await settleOnceWithEngine()
-    await new Promise((r) => setTimeout(r, 60)) // 等退避后的重报
+    await vi.advanceTimersByTimeAsync(60) // 等退避后的重报
     await flushPromises()
 
     // 重报 = 2 次结算；但 startBattle 只有开局 1 次（503 不重取凭证 → 不重复扣体力）
@@ -895,7 +898,7 @@ describe('battle.vue 战斗页', () => {
         win: true, stars: 2, score: 600, loot: {}, clamped: false,
       } as any)
     const { wrapper } = await settleOnceWithEngine()
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(60)
     await flushPromises()
 
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
@@ -906,7 +909,7 @@ describe('battle.vue 战斗页', () => {
   it('t500 退避重报仍失败：落可重试兜底 + 明确文案 + 重试入口（不得伪造成功）', async () => {
     mockApi.settleBattle.mockRejectedValue(settle500())
     const { wrapper } = await settleOnceWithEngine()
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(60)
     await flushPromises()
 
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2) // 首报 + 退避重报
@@ -920,7 +923,7 @@ describe('battle.vue 战斗页', () => {
       win: true, stars: 1, score: 400, loot: {}, clamped: false,
     } as any)
     await retryBtn!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(60)
     await flushPromises()
     expect(mockApi.startBattle, '重试上报不得重复申请凭证（不重复扣体力）').toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('通关')
@@ -938,7 +941,7 @@ describe('battle.vue 战斗页', () => {
     expect(um.mock.navigateTo).toHaveBeenCalledTimes(1) // 单飞：第二次点被拦
 
     // 等导航单飞窗口过后，再测另一个按钮（避免被上一次的 navBusy 连坐）
-    await new Promise((r) => setTimeout(r, 650))
+    await vi.advanceTimersByTimeAsync(650)
     const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
     await backBtn!.trigger('click')
     await backBtn!.trigger('click')
@@ -1397,17 +1400,17 @@ describe('battle.vue 暂停（2026-10-23）', () => {
     const eng = FakeEngine.instances[0]!
     eng.winAtStep = Infinity // 别让它自己结束，否则表就停了
 
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     const before = eng.stepCount
     expect(before).toBeGreaterThan(0)
 
     triggerUniHook(wrapper.vm, 'onHide')
     await flushPromises()
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     expect(eng.stepCount).toBe(before) // 定时器已停，一步都不走
 
     await wrapper.find('.pause-go').trigger('click')
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     expect(eng.stepCount).toBeGreaterThan(before) // 恢复后继续
   })
 

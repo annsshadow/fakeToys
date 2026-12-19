@@ -70,6 +70,8 @@ const replayInfoFixture = {
 }
 
 beforeEach(() => {
+  // T601：只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   installUniMock()
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
@@ -95,6 +97,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -175,7 +178,7 @@ describe('verify.vue 验真页', () => {
     await flushPromises()
     await fetchInfo(wrapper)
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('不一致 — 该分数无法被复现')
     expect(wrapper.text()).toContain('验真失败 — 分数被判定为不可复现')
@@ -195,7 +198,7 @@ describe('verify.vue 验真页', () => {
     await fetchInfo(wrapper)
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
     // doReplay 内部 setTimeout(30) 后同步重放
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(runReplayMock).toHaveBeenCalledWith(replayInfoFixture, {
       level: replayInfoFixture.level,
@@ -218,7 +221,7 @@ describe('verify.vue 验真页', () => {
     await flushPromises()
     await fetchInfo(wrapper)
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('无法重放：快照不完整')
     expect(mockApi.verifyReplay).not.toHaveBeenCalled()
@@ -230,7 +233,7 @@ describe('verify.vue 验真页', () => {
     await flushPromises()
     await fetchInfo(wrapper)
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('重放异常：引擎崩溃')
   })
@@ -241,7 +244,7 @@ describe('verify.vue 验真页', () => {
     await flushPromises()
     await fetchInfo(wrapper)
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('验真接口失败')
   })
@@ -252,7 +255,7 @@ describe('verify.vue 验真页', () => {
     await fetchInfo(wrapper)
     // 先制造一个 outcome，再伪造 → outcome 被清空、提交全零哈希
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.text()).toContain('一致 — 分数可复现')
 
@@ -304,7 +307,7 @@ describe('verify.vue 验真页', () => {
 
     // 本地重放 + 提交 → 第 3 步点亮
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.findAll('.step')[2]!.classes()).toContain('on')
   })
@@ -318,7 +321,7 @@ describe('verify.vue 验真页', () => {
     expect(wrapper.find('.verdict-box').exists()).toBe(false)
 
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
     expect(wrapper.find('.verdict-box').classes()).toContain('pop-in')
 

@@ -18,6 +18,15 @@ import { defaultAttacker } from '../game/damage'
 import type { Enemy, EnemyDef, FloatText, GeneratedLevel, SkillDef } from '../game/types'
 import { ELEMENT_COLOR, REACTION_ORDER, type Element } from '../game/elements'
 
+// T601：逻辑时钟与降级绘制定时器统一用可控时钟推进，测试不再真实等待。
+// 只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 /** 打桩的 2D 上下文：记录调用，不做任何实际绘制。 */
 class StubContext {
   calls: string[] = []
@@ -282,7 +291,7 @@ describe('BattleRenderer 无头渲染', () => {
     let steps = 0
     r.start(() => { steps++ })
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 5))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 5)
     const afterStart = steps
     expect(afterStart).toBeGreaterThan(0)
     // 5 个 tick 窗口内不应因叠加而异常高频
@@ -290,7 +299,7 @@ describe('BattleRenderer 无头渲染', () => {
 
     r.stop()
     const afterStop = steps
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBe(afterStop) // stop 后不再推进
   })
 
@@ -305,18 +314,18 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     let steps = 0
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBeGreaterThan(0)
 
     r.pause()
     expect(r.isPaused()).toBe(true)
     const afterPause = steps
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBe(afterPause) // 暂停期间一步都不走
 
     r.resume()
     expect(r.isPaused()).toBe(false)
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBeGreaterThan(afterPause) // 恢复后继续
     r.stop()
   })
@@ -327,19 +336,19 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     let steps = 0
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 2))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 2)
 
     r.pause()
     const afterPause = steps
     // 暂停中换挡：只记档位
     r.setSpeed(4)
     expect(r.getSpeed()).toBe(4)
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBe(afterPause) // 换挡没有把时钟偷偷重启
 
     // 恢复后按新档位跑（间隔更短，同样墙钟内步数更多）
     r.resume()
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBeGreaterThan(afterPause)
     r.stop()
   })
@@ -356,18 +365,18 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     r.start(() => { e.step() })
 
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     const t1 = e.tick
     expect(t1).toBeGreaterThan(0)
     expect(e.elapsedMs).toBe(t1 * TICK_MS)
 
     r.pause()
-    await new Promise((res) => setTimeout(res, TICK_MS * 5))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 5)
     expect(e.tick).toBe(t1) // 暂停期间一步都不走
     expect(e.elapsedMs).toBe(t1 * TICK_MS) // 时长也没被补进去
 
     r.resume()
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(e.tick).toBeGreaterThan(t1)
     expect(e.elapsedMs).toBe(e.tick * TICK_MS) // 恢复后仍严格同步
     r.stop()
@@ -434,7 +443,7 @@ describe('BattleRenderer 无头渲染', () => {
     expect(r.isPaused()).toBe(true)
     r.resume()
     r.resume() // 重复恢复：不该起两个时钟
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     const after = steps
     // 两个时钟叠加会让步数翻倍；这里只要求「正常频率」，不精确断言
     expect(after).toBeGreaterThan(0)
@@ -1098,12 +1107,12 @@ describe('BattleRenderer 分支覆盖（假引擎直驱绘制分支）', () => {
     r.start(() => {
       ticks++
     })
-    await new Promise((res) => setTimeout(res, TICK_MS * 2 + 20))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 2 + 20)
     expect(ticks).toBeGreaterThan(0)
 
     ;(r as unknown as { running: boolean }).running = false
     const before = ticks
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(ticks).toBe(before)
     r.stop() // 清掉两个定时器，避免污染下一个用例
   })

@@ -81,8 +81,14 @@ async function fetchInfo(wrapper: any) {
 }
 
 async function doReplay(wrapper: any) {
-  await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
-  await new Promise((r) => setTimeout(r, 60))
+  // 重放走 30ms 的 schedulePending 延迟；用可控时钟推进，不靠真实等待。
+  vi.useFakeTimers()
+  try {
+    await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+  } finally {
+    vi.useRealTimers()
+  }
   await flushPromises()
 }
 

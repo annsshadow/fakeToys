@@ -74,7 +74,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.clearAllMocks()
+  // T601：用 reset 而不是 clear —— 个别用例会留下常驻的 mockImplementation /
+  // mockResolvedValueOnce 队列，clear 不会清掉它们，打乱执行顺序就会串味。
+  vi.resetAllMocks()
 })
 
 describe('signin.vue 签到页', () => {
