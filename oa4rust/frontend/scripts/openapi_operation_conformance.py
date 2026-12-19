@@ -38,6 +38,11 @@ from pathlib import Path
 
 HTTP_METHODS = ("get", "post", "put", "delete", "patch", "head", "options")
 
+# t449：op 级一致性只覆盖「与会话/写入相关」的四族。族名按路径里的模块段匹配，
+# 不按任务里的口述名字猜。
+WRITE_FAMILIES = ("read", "task", "taskcompleted", "review")
+WRITE_PATH_HINT = "/v2/list/create/"
+
 
 # ─────────────────────────── OpenAPI 读取 ───────────────────────────
 
@@ -245,6 +250,112 @@ def operation_key(rec: dict) -> str:
     return f"GET {rec['path']}"
 
 
+# ─────────────────── t449：写 operation 的 op 级一致性 ───────────────────
+
+
+def classify_write_operations(doc: dict) -> tuple[list, Counter]:
+    """四族里 method=POST、路径含 `/v2/list/create/` 的 operation。
+
+    返回 ([(path, op, operationId)], 跳过原因计数)。operationId 用规范原文。
+    """
+    picked = []
+    skipped = Counter()
+    for path, item in (doc.get("paths") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        for method, op in item.items():
+            if method.lower() not in HTTP_METHODS or not isinstance(op, dict):
+                continue
+            if method.lower() != "post":
+                continue
+            if not any(f"/{family}/" in path for family in WRITE_FAMILIES):
+                skipped["other_family"] += 1
+                continue
+            if WRITE_PATH_HINT not in path:
+                skipped["not_v2_list_create"] += 1
+                continue
+            picked.append((path, op, str(op.get("operationId") or "")))
+    return picked, skipped
+
+
+def fill_path(path: str, params: dict) -> str | None:
+    """把 `{id}` / `{count}` 之类填成真实值；缺值返回 None（不造 id）。"""
+    names = re.findall(r"\{([^}]+)\}", path)
+    if any(name not in params for name in names):
+        return None
+    out = path
+    for name in names:
+        out = out.replace("{" + name + "}", str(params[name]))
+    return out
+
+
+def http_post(url: str, token: str | None, timeout: float):
+    """POST（空 JSON 体）。返回 (status, content_type, body bytes)。"""
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=b"{}", method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.headers.get("Content-Type", ""), resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get("Content-Type", ""), exc.read()
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        return None, str(exc), b""
+
+
+def check_write_operation(doc, base_url, path, op, timeout, params,
+                          auth_token=None, forbidden_token=None) -> dict:
+    """op 级一致性：匿名必须 401；带 token 必领文档化状态并校验 schema；
+    给了 forbidden_token 且文档声明 403 时必须 403。"""
+    real = fill_path(path, params)
+    rec = {"operation_id": op.get("operationId"), "path": path, "violations": []}
+    if real is None:
+        rec["skipped"] = "path_param_missing"
+        return rec
+    url = base_url.rstrip("/") + real
+    rec["url"] = url
+
+    status, ctype, body = http_post(url, None, timeout)
+    if status is None:
+        rec["violations"].append({"kind": "request_failed", "detail": ctype})
+        return rec
+    rec["anonymous_status"] = status
+    if status != 401:
+        rec["violations"].append({
+            "kind": "anonymous_write_not_rejected",
+            "detail": f"匿名 POST 期望 401，实际 {status}（写端点必须要求会话）",
+        })
+
+    if auth_token:
+        status, ctype, body = http_post(url, auth_token, timeout)
+        rec["authorized_status"] = status
+        schema, kind = response_schema(doc, op, status)
+        if kind == "undocumented":
+            rec["violations"].append({
+                "kind": "undocumented_status",
+                "detail": f"{status} 不在 documented responses 里",
+            })
+        elif kind == "json":
+            try:
+                payload = json.loads(body.decode("utf-8", "replace") or "null")
+            except json.JSONDecodeError as exc:
+                rec["violations"].append({"kind": "invalid_json", "detail": str(exc)})
+            else:
+                for err in validate(payload, schema):
+                    rec["violations"].append({"kind": "schema", "detail": err})
+
+    if forbidden_token and "403" in (op.get("responses") or {}):
+        status, _, _ = http_post(url, forbidden_token, timeout)
+        rec["forbidden_status"] = status
+        if status != 403:
+            rec["violations"].append({
+                "kind": "forbidden_not_enforced",
+                "detail": f"无权限 token 期望 403，实际 {status}",
+            })
+    return rec
+
+
 # ─────────────────────────── 报告 ───────────────────────────
 
 
@@ -399,6 +510,113 @@ def self_test(base_url: str = "http://127.0.0.1") -> int:
     return 0 if ok else 1
 
 
+def self_test_write_ops() -> int:
+    """四族写 operation 的 op 级一致性自测（离线，不依赖真后端）。
+
+    假服务对四族 POST 的行为：匿名 401；`bad` token 403；`good` token 200 + 合法 schema。
+    注入 state["anonymous_succeeds"]=True 让匿名也 200 → 四条断言必须变红，再还原。
+    """
+    families = {
+        "read": "/processplatform/assemble/surface/read/v2/list/create/{id}/next/{count}",
+        "task": "/processplatform/assemble/surface/task/v2/list/create/{id}/next/{count}",
+        "taskcompleted": "/processplatform/assemble/surface/taskcompleted/v2/list/create/{id}/next/{count}",
+        "review": "/processplatform/assemble/surface/review/v2/list/create/{id}/next/{count}",
+    }
+    ok_schema = {
+        "type": "object",
+        "required": ["data", "count"],
+        "properties": {
+            "data": {"type": "array", "items": {"type": "object"}},
+            "count": {"type": "integer"},
+        },
+    }
+    doc = {"openapi": "3.0.0", "paths": {}}
+    for family, path in families.items():
+        doc["paths"][path] = {
+            "post": {
+                "operationId": f"{family}_v2_list_create_next",
+                "responses": {
+                    "200": {"content": {"application/json": {"schema": ok_schema}}},
+                    "401": {"description": "unauthorized"},
+                    "403": {"description": "forbidden"},
+                },
+            }
+        }
+
+    state = {"anonymous_succeeds": False}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            auth = self.headers.get("Authorization") or ""
+            if auth == "Bearer bad":
+                status, payload = 403, {}
+            elif auth == "Bearer good":
+                status, payload = 200, {"data": [{"id": "x"}], "count": 1}
+            elif not auth and state["anonymous_succeeds"]:
+                # 注入：匿名也写成功，断言必须变红。
+                status, payload = 200, {"data": [], "count": 0}
+            else:
+                status, payload = 401, {}
+            body = json.dumps(payload).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    def run_once() -> list:
+        picked, _ = classify_write_operations(doc)
+        return [
+            check_write_operation(doc, url, p, op, 5, {"id": "1", "count": "10"},
+                                  auth_token="good", forbidden_token="bad")
+            for p, op, _ in picked
+        ]
+
+    checks = []
+    try:
+        clean = run_once()
+        checks.append(("四族都被枚举出来", len(clean) == 4))
+        checks.append((
+            "operationId 用规范原文",
+            {r["operation_id"] for r in clean} == {f"{f}_v2_list_create_next" for f in families},
+        ))
+        checks.append((
+            "干净实现：四族全部通过（匿名 401 / 授权 200+schema / 无权限 403）",
+            all(not r["violations"] for r in clean),
+        ))
+        if any(r["violations"] for r in clean):
+            print("    干净档违规：", [r for r in clean if r["violations"]][:2])
+
+        state["anonymous_succeeds"] = True
+        injected = run_once()
+        checks.append((
+            "注入匿名写成功：四族都必须点名 anonymous_write_not_rejected",
+            all(
+                any(v["kind"] == "anonymous_write_not_rejected" for v in r["violations"])
+                for r in injected
+            ),
+        ))
+        state["anonymous_succeeds"] = False
+        restored = run_once()
+        checks.append(("还原后：四族重新通过", all(not r["violations"] for r in restored)))
+    finally:
+        server.shutdown()
+
+    ok = True
+    for label, passed in checks:
+        print(("  PASS " if passed else "  FAIL ") + label)
+        ok = ok and passed
+    return 0 if ok else 1
+
+
 # ─────────────────────────── CLI ───────────────────────────
 
 
@@ -416,11 +634,22 @@ def main() -> int:
                     help="已知失败的 operation 列表（JSON：{\"operations\": [\"GET /path\"]}）")
     ap.add_argument("--fail-on-new", action="store_true",
                     help="出现未登记违规时 exit 1（默认只报告）")
+    ap.add_argument("--write-families", action="store_true",
+                    help="额外跑四族写 operation 的 op 级一致性（需 --auth-token）")
+    ap.add_argument("--auth-token", default=None,
+                    help="写 operation 一致性用的会话 token（Bearer）")
+    ap.add_argument("--forbidden-token", default=None,
+                    help="无权限会话 token：规范声明了 403 时断言必须 403")
+    ap.add_argument("--path-param", action="append", default=[],
+                    metavar="NAME=VALUE",
+                    help="填充路径参数（如 --path-param id=1 --path-param count=10）")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
 
     if args.self_test:
-        return self_test()
+        rc_get = self_test()
+        rc_write = self_test_write_ops()
+        return 0 if rc_get == 0 and rc_write == 0 else 1
 
     doc = load_openapi(args.openapi)
     eligible, skipped = classify_operations(doc)
@@ -437,6 +666,38 @@ def main() -> int:
                            len(eligible), baselined, args.max_ops)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"报告：{args.out_dir / 'report.md'} / {args.out_dir / 'report.json'}")
+
+    if args.write_families:
+        params = {}
+        for raw in args.path_param:
+            name, _, value = raw.partition("=")
+            params[name] = value
+        picked, write_skipped = classify_write_operations(doc)
+        write_records = [
+            check_write_operation(doc, args.base_url, path, op, args.timeout, params,
+                                  args.auth_token, args.forbidden_token)
+            for path, op, _ in picked
+        ]
+        attempted = [r for r in write_records if "skipped" not in r]
+        violated = [r for r in attempted if r["violations"]]
+        write_summary = {
+            "write_family_operations": len(picked),
+            "attempted": len(attempted),
+            "skipped_by_reason": {
+                "path_param_missing": len(write_records) - len(attempted),
+                **dict(sorted(write_skipped.items())),
+            },
+            "passed": len(attempted) - len(violated),
+            "violations": len(violated),
+        }
+        print(json.dumps(write_summary, ensure_ascii=False, indent=2))
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        (args.out_dir / "write_ops_report.json").write_text(
+            json.dumps({"summary": write_summary, "records": write_records},
+                       ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        if args.fail_on_new and violated:
+            return 1
     if args.fail_on_new and summary["violations_new"]:
         return 1
     return 0
