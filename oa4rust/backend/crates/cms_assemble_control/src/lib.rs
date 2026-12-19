@@ -9,6 +9,7 @@ use deadpool_postgres::tokio_postgres::types::ToSql;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
+use crate::dto::app_dict_row::AppDictRow;
 use crate::dto::application_info_row::AppInfoRow;
 use crate::dto::category_info_row::CategoryInfoRow;
 use crate::dto::commend_row::CommendRow;
@@ -6415,42 +6416,7 @@ pub async fn searchfilter_list_publish_filter_category_categoryId(
 // 复用同一 Action 的做法一致。
 
 fn appdict_row_to_value(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    let path_levels: Vec<String> = row
-        .get::<_, Option<Vec<String>>>("path_levels")
-        .unwrap_or_default();
-    Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(row.get("id"))),
-        (
-            "appInfoFlag".to_string(),
-            Value::String(row.get("app_info_flag")),
-        ),
-        (
-            "appDictFlag".to_string(),
-            Value::String(row.get("app_dict_flag")),
-        ),
-        (
-            "pathLevels".to_string(),
-            serde_json::to_value(path_levels).unwrap_or(Value::Array(vec![])),
-        ),
-        (
-            "dataValue".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("data_value")
-                    .unwrap_or_default(),
-            ),
-        ),
-        (
-            "creator".to_string(),
-            Value::String(row.get::<_, Option<String>>("creator").unwrap_or_default()),
-        ),
-        (
-            "createTime".to_string(),
-            Value::String(
-                row.get::<_, Option<String>>("create_time")
-                    .unwrap_or_default(),
-            ),
-        ),
-    ]))
+    serde_json::to_value(AppDictRow::from_row(row)).expect("AppDictRow 必须可序列化")
 }
 
 async fn appdict_data_get(

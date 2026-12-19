@@ -3,6 +3,7 @@
 
 //! cms_assemble_control 的强类型行 DTO。
 
+pub mod app_dict_row;
 pub mod application_info_row;
 pub mod category_info_row;
 pub mod commend_row;
