@@ -13,6 +13,7 @@ import {
   type AdminLevelView,
   type AdminLevelWaveView,
   type Spawn,
+  type TerrainPlacement,
 } from '@/api'
 import { useAdminRole } from '@/utils/adminRole'
 
@@ -201,6 +202,9 @@ const editSaving = ref(false)
 const editRow = ref<AdminLevelView | null>(null)
 const editForm = ref({
   name: '',
+  // seed 是 64 位 LCG 值：后台契约与玩家侧 seed_str 都用字符串，
+  // 用 number 会在 JS 侧失精（实测可到 -7046029255919282421）。
+  seed: '',
   base_hp: 0,
   wave_count: 0,
   difficulty: 0,
@@ -212,10 +216,14 @@ const editForm = ref({
 /** 星级门槛的输入（逗号分隔的三个分数）。 */
 const starTargetsText = ref('0, 0, 0')
 
+/** 地形配置的输入（JSON 数组文本）。 */
+const terrainEditText = ref('[]')
+
 function openEdit(row: AdminLevelView) {
   editRow.value = row
   editForm.value = {
     name: row.name,
+    seed: row.seed,
     base_hp: row.base_hp,
     wave_count: row.wave_count,
     difficulty: row.difficulty,
@@ -224,6 +232,7 @@ function openEdit(row: AdminLevelView) {
     is_boss: row.is_boss,
   }
   starTargetsText.value = (row.star_targets ?? []).join(', ')
+  terrainEditText.value = JSON.stringify(row.terrain_config ?? [], null, 2)
   editOpen.value = true
 }
 
@@ -248,12 +257,57 @@ function parseStarTargets(text: string): number[] | null {
   return nums
 }
 
+/**
+ * 解析种子输入：必须是十进制 int64 字符串。
+ *
+ * 不做 Number(s) 再回写：64 位 LCG 值超过 2^53，Number 会静默改写最后几位，
+ * 运营看到「保存成功」而库里是另一个种子。所以用 BigInt 只做范围校验，
+ * 原字符串原样提交。
+ */
+function parseSeed(text: string): string | null {
+  const s = text.trim()
+  if (!/^-?\d+$/.test(s)) return null
+  const n = BigInt(s)
+  if (n < -(1n << 63n) || n > (1n << 63n) - 1n) return null
+  return s
+}
+
+/** 解析地形配置输入：必须是对象数组（与服务端形状校验一致）。 */
+function parseTerrainConfig(text: string): TerrainPlacement[] | null {
+  let v: unknown
+  try {
+    v = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(v)) return null
+  for (const e of v) {
+    if (e === null || typeof e !== 'object' || Array.isArray(e)) return null
+    const o = e as Record<string, unknown>
+    if (typeof o.kind !== 'string' || o.kind === '') return null
+    for (const k of ['x', 'y', 'param']) {
+      if (typeof o[k] !== 'number' || !Number.isFinite(o[k] as number)) return null
+    }
+  }
+  return v as TerrainPlacement[]
+}
+
 async function submitEdit() {
   if (isReadonly.value) return
   if (editSaving.value || !editRow.value) return
   const stars = parseStarTargets(starTargetsText.value)
   if (!stars) {
     ElMessage.error('星级门槛格式应为三个非负整数（如 1000, 5000, 12000）')
+    return
+  }
+  const seed = parseSeed(editForm.value.seed)
+  if (seed === null) {
+    ElMessage.error('种子必须是十进制 int64 字符串（-9223372036854775808..9223372036854775807）')
+    return
+  }
+  const terrain = parseTerrainConfig(terrainEditText.value)
+  if (terrain === null) {
+    ElMessage.error('地形配置必须是 JSON 对象数组，例如 [{"kind":"oil_drum","x":600,"y":600}]')
     return
   }
   if (editForm.value.base_hp <= 0) {
@@ -276,11 +330,13 @@ async function submitEdit() {
   try {
     const res = await updateLevel(editRow.value.id, {
       name: editForm.value.name.trim() || editRow.value.name,
+      seed,
       base_hp: editForm.value.base_hp,
       wave_count: editForm.value.wave_count,
       difficulty: editForm.value.difficulty,
       energy_cost: editForm.value.energy_cost,
       star_targets: stars,
+      terrain_config: terrain,
       is_boss: editForm.value.is_boss,
     })
     Object.assign(editRow.value, res.level)
@@ -632,13 +688,20 @@ const asRow = (r: unknown) => r as AdminLevelView
 
     <!--
       完整的关卡编辑对话框（2026-10-21 P5-3）。
-      服务端白名单有 9 个键，此前界面只有 2 个入口 ——
-      另 7 个字段在后台**根本不存在**。
+      服务端白名单有 10 个键（t483 起含 seed）：
+      此前界面只有 2 个入口，另 7 个字段在后台**根本不存在**；
+      t483 又补上 seed 与地形配置编辑。
     -->
     <el-dialog v-model="editOpen" title="编辑关卡" width="520px">
       <el-form label-width="110px" size="small">
         <el-form-item label="名称">
           <el-input v-model="editForm.name" placeholder="关卡名" />
+        </el-form-item>
+        <el-form-item label="种子">
+          <el-input v-model="editForm.seed" placeholder="十进制 int64，如 1234567890123456789" />
+          <div class="muted" style="font-size: 12px; margin-top: 4px">
+            64 位 LCG 值，必须用字符串（JS number 会失精）。0 表示回退生成器值。
+          </div>
         </el-form-item>
         <el-form-item label="防线血量">
           <el-input-number v-model="editForm.base_hp" :min="1" :max="9999999" />
@@ -656,6 +719,17 @@ const asRow = (r: unknown) => r as AdminLevelView
           <el-input v-model="starTargetsText" placeholder="1★, 2★, 3★ 的分数门槛" />
           <div class="muted" style="font-size: 12px; margin-top: 4px">
             三个非负整数，逗号分隔。例如 <code>1000, 5000, 12000</code>
+          </div>
+        </el-form-item>
+        <el-form-item label="地形配置">
+          <el-input
+            v-model="terrainEditText"
+            type="textarea"
+            :rows="4"
+            placeholder='[{"kind":"oil_drum","x":600,"y":600,"param":50}]'
+          />
+          <div class="muted" style="font-size: 12px; margin-top: 4px">
+            JSON 对象数组；空数组表示无地形（保存前会校验）。
           </div>
         </el-form-item>
         <el-form-item label="BOSS 关">

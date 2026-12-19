@@ -76,6 +76,7 @@ import type {
   SeedRecipe,
   SeedSkin,
   Spawn,
+  TerrainPlacement,
 } from './types.gen'
 
 export type {
@@ -136,13 +137,15 @@ export type {
   SeedRecipe,
   SeedSkin,
   Spawn,
+  TerrainPlacement,
 }
 
-/** 后台可写字段白名单（服务端 `PUT /admin/levels/:id` 的 9 个键）。 */
+/** 后台可写字段白名单（服务端 `PUT /admin/levels/:id` 的 10 个键，t483 起含 seed）。 */
 export type AdminLevelPatch = Partial<
   Pick<
     AdminLevelView,
     | 'name'
+    | 'seed'
     | 'base_hp'
     | 'wave_count'
     | 'difficulty'

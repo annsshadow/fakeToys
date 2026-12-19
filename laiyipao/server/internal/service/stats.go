@@ -1535,6 +1535,24 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 				continue
 			}
 			set("name", v)
+		case "seed":
+			// seed 是 64 位 LCG 值（实测可到 -7046029255919282421），
+			// 超出 JS 安全整数：后台契约与玩家侧 seed_str 都用**字符串**。
+			// 因此这里只接受十进制字符串（或服务端内部传的 json.Number），
+			// 拒绝 HTTP body 里解出来的 float64 —— 那个值在到达服务端前已失精。
+			var n int64
+			ok := false
+			switch v := val.(type) {
+			case string:
+				n, ok = toInt64(json.Number(v))
+			case json.Number:
+				n, ok = toInt64(v)
+			}
+			if !ok {
+				reject(key, "必须是十进制 int64 字符串（64 位种子超出 JS 安全整数）")
+				continue
+			}
+			set("seed", n)
 		case "base_hp":
 			v, ok := toInt64(val)
 			if !ok || v <= 0 {

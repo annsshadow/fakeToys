@@ -36,7 +36,8 @@ function levelFixture(overrides: Partial<AdminLevelView> = {}): AdminLevelView {
     id: 1,
     chapter: 1,
     name: '第1关',
-    seed: 's1',
+    // seed 是 64 位 LCG 值的十进制字符串（t483 起可在编辑弹窗里改）。
+    seed: '123456789',
     base_hp: 1000,
     wave_count: 5,
     difficulty: 1200,
@@ -231,11 +232,13 @@ describe('LevelsView 完整编辑（P5-3）', () => {
     // 判据：提交的是**整行**，不是单个字段
     expect(updateLevel).toHaveBeenCalledWith(1, {
       name: row.name,
+      seed: row.seed,
       base_hp: 500,
       wave_count: 7,
       difficulty: row.difficulty,
       energy_cost: row.energy_cost,
       star_targets: [1000, 5000, 12000],
+      terrain_config: row.terrain_config,
       is_boss: row.is_boss,
     })
     expect(row.base_hp).toBe(500)
@@ -289,6 +292,93 @@ describe('LevelsView 完整编辑（P5-3）', () => {
     await vm.submitEdit()
     await flushPromises()
     expect(document.body.textContent).toContain('并发冲突')
+    wrapper.unmount()
+  })
+})
+
+// t483：后台逐关 override 交互补齐 —— seed 与 terrain_config 此前没有编辑入口。
+// seed 是 64 位 LCG 值，必须按字符串传输；地形是 JSON 数组，必须在本地先校验，
+// 否则服务端整单拒绝时运营看到的是一句与输入无关的 400。
+describe('LevelsView 完整编辑：seed 与地形配置（t483）', () => {
+  type EditVM = {
+    openEdit: (r: AdminLevelView) => void
+    submitEdit: () => Promise<void>
+    editForm: { seed: string }
+    terrainEditText: string
+    starTargetsText: string
+  }
+
+  it('打开编辑回填 seed 与地形 JSON；保存时按字符串 seed + 解析后的地形提交', async () => {
+    const row = levelFixture({
+      seed: '-7046029255919282421',
+      terrain_config: [{ kind: 'oil_drum', x: 1, y: 2, param: 3 }],
+    })
+    updateLevel.mockResolvedValueOnce({ level: { ...row, seed: '42', terrain_config: [] } })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as EditVM
+
+    vm.openEdit(row)
+    expect(vm.editForm.seed).toBe('-7046029255919282421')
+    expect(JSON.parse(vm.terrainEditText)).toEqual([{ kind: 'oil_drum', x: 1, y: 2, param: 3 }])
+
+    vm.editForm.seed = '42'
+    vm.terrainEditText = '[{"kind":"mystery_terrain","x":9,"y":8,"param":0}]'
+    vm.starTargetsText = '60, 120, 180'
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).toHaveBeenCalledWith(1, expect.objectContaining({
+      seed: '42',
+      terrain_config: [{ kind: 'mystery_terrain', x: 9, y: 8, param: 0 }],
+    }))
+    // 成功回显：行被服务端返回值覆盖
+    expect(row.seed).toBe('42')
+    expect(row.terrain_config).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('地形不是合法 JSON：本地拦下、不提交且说清原因', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.terrainEditText = '[{"kind": "oil_drum",'
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('地形配置')
+    wrapper.unmount()
+  })
+
+  it('地形不是对象数组：本地拦下、不提交', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.terrainEditText = '42'
+    await vm.submitEdit()
+    await flushPromises()
+    expect(updateLevel).not.toHaveBeenCalled()
+
+    vm.terrainEditText = '[1, 2]'
+    await vm.submitEdit()
+    await flushPromises()
+    expect(updateLevel).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('种子不是 int64 十进制字符串：本地拦下、不提交', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.starTargetsText = '60, 120, 180'
+
+    for (const bad of ['12x', '', '9223372036854775808', '-9223372036854775809']) {
+      vm.editForm.seed = bad
+      await vm.submitEdit()
+      await flushPromises()
+    }
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('种子')
     wrapper.unmount()
   })
 })
