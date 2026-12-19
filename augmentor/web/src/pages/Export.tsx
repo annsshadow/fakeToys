@@ -128,6 +128,9 @@ export default function Export() {
       setBatchResult(result.results)
       message.success('批量导出完成')
     } catch (err) {
+      // 失败时清掉上一次成功留下的结果列表：否则失败后仍显示旧「导出结果」，
+      // 看起来像本次也成功了（与 stale preview 同族）。
+      setBatchResult(null)
       message.error(bulkErrorDetail(err, '批量导出失败'))
     } finally {
       setBusy(null)
