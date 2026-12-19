@@ -661,8 +661,11 @@ class TestRulerSeesTheRealSurface:
         # 26 → 27（2026-12-20 按现量重钉）：新增 components/VersionTimeline.tsx 与
         # components/QualityChart.tsx，都是随版本时间线回滚确认、忙态 Set 记账等
         # 可用性修复落地的产品组件（不是测试替身），按 ratchet 规矩人工确认后续钉。
-        assert len(front_source_files()) == 27, \
-            f"前端产品语料现量 27 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 27 → 28（2026-12-20 按现量重钉）：t621 新增 RouteErrorBoundary.tsx（路由级
+        # 错误边界组件）、t626 新增 globalErrorGuard.ts（全局异步错误兜底），两者都是
+        # 产品代码不是测试替身；同期新增的 *.test.tsx 均落进替身集，未借测试抬数。
+        assert len(front_source_files()) == 28, \
+            f"前端产品语料现量 28 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
         # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、
