@@ -42,7 +42,7 @@ describe('R51 me 页 AI 诊断口径统一 R12（真实源码守卫）', () => {
     expect(body, 'r4AiMe 未用服务端 rating_weights').toContain('rating_weights')
     expect(body, 'r4AiMe 未调用 resolveR12Cta').toContain('resolveR12Cta(')
     expect(body, 'r4AiMe 仍有本地 mastery hint 三元').not.toContain("weak.key === 'mastery_done'")
-    expect(body, 'r4AiMe 仍把元素/机制短板导向商店').not.toContain('/pages/shop/shop')
+    expect(body, 'r4AiMe 仍把元素/机制短板导向商店').not.toContain('/subPackages/extra/pages/shop/shop')
   })
 
   it('真实 helper 在两组权重、两组真实存档下短板均为装备契合（R4 旧结论相反）', async () => {

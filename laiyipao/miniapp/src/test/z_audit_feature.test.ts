@@ -113,7 +113,17 @@ describe('Z 批收尾审计守卫', () => {
   })
 })
 
-const MOVED_PAGES = new Set(['rank', 'skins', 'verify', 'share', 'endgame', 'signin'])
+const MOVED_PAGES = new Set([
+  'rank',
+  'skins',
+  'verify',
+  'share',
+  'endgame',
+  'signin',
+  'mastery',
+  'shop',
+  'announcements',
+])
 function readPages(name: string): string {
   // t539：rank/skins/verify 已迁入 subPackages/extra。
   const rel = MOVED_PAGES.has(name)

@@ -12,9 +12,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import Mastery from './mastery.vue'
 import * as api from '@/api/client'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
 import type { MasteryFamily } from '@/game/types'
 
 vi.mock('@/api/client', () => ({

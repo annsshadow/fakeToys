@@ -47,7 +47,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   it('G133 被动元素映射 + G134 章节里程碑 + G135 点数规划 + G136 预设元素指纹 + G137 追赶分差 + G138 装备贡献 + G139 全属性快照 + G140 连胜连败 + G141 构筑评级 + G142 消费总账', () => {
     expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('passiveElementMap')
     expect(read('../pages/index/index.vue')).toContain('chapterMilestone')
-    expect(read('../pages/mastery/mastery.vue')).toContain('pointPlanner')
+    expect(read('../subPackages/extra/pages/mastery/mastery.vue')).toContain('pointPlanner')
     expect(read('../pages/bag/bag.vue')).toContain('presetElements')
     expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('chaseGap')
     expect(read('../pages/bag/bag.vue')).toContain('equippedContribution')
@@ -59,17 +59,17 @@ describe('第七批 其它页面实质功能守卫', () => {
 
   it('G127 边际收益 + G128 全系矩阵 + G129 地形索引 + G130 词条区间 + G131 月份分组 + G132 效率卡', () => {
     expect(read('../pages/index/index.vue')).toContain('marginalGain')
-    expect(read('../pages/mastery/mastery.vue')).toContain('familyMatrix')
+    expect(read('../subPackages/extra/pages/mastery/mastery.vue')).toContain('familyMatrix')
     expect(read('../pages/stage/stage.vue')).toContain('terrainIndex')
     expect(read('../pages/gems/gems.vue')).toContain('affixRange')
-    expect(read('../pages/announcements/announcements.vue')).toContain('groupedByMonth')
+    expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('groupedByMonth')
     expect(read('../pages/battles/battles.vue')).toContain('efficiencyStats')
   })
 
   it('G124 战力差 + G125 会话验真记录 + G126 性价比对照', () => {
     expect(read('../pages/me/me.vue')).toContain('powerDiff')
     expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('verifyHistory')
-    expect(read('../pages/shop/shop.vue')).toContain('valueTable')
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain('valueTable')
   })
 
   it('G122 出战热量预算 + G123 反应强度排行', () => {
@@ -90,7 +90,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G113 清空成本 + G114 损失排行 + G115 体力预算', () => {
-    expect(read('../pages/shop/shop.vue')).toContain('clearCost')
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain('clearCost')
     expect(read('../pages/me/me.vue')).toContain('topLooters')
     expect(read('../pages/stage/stage.vue')).toContain('energyBudget')
   })
@@ -98,7 +98,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   it('G110 统一时间轴 + G111 BOSS清单 + G112 公告搜索', () => {
     expect(read('../pages/me/me.vue')).toContain('unifiedTimeline')
     expect(read('../pages/stage/stage.vue')).toContain('bossLevels')
-    expect(read('../pages/announcements/announcements.vue')).toContain('annKeyword')
+    expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('annKeyword')
   })
 
   it('G107 品质分布环 + G108 部位×阶成长表 + G109 技能效率榜', () => {
@@ -116,7 +116,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   it('G101 攻方全属性面板 + G102 漏怪率走势 + G103 专精收益汇总', () => {
     expect(read('../pages/index/index.vue')).toContain('attackerRows')
     expect(read('../pages/battles/battles.vue')).toContain('leakRateTrend')
-    expect(read('../pages/mastery/mastery.vue')).toContain('investedValue')
+    expect(read('../subPackages/extra/pages/mastery/mastery.vue')).toContain('investedValue')
   })
 
   it('G98 技能图鉴合成技能专区（补齐图鉴最大内容缺口）', () => {
@@ -170,7 +170,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G86 公告时间筛选', () => {
-    const src = read('../pages/announcements/announcements.vue')
+    const src = read('../subPackages/extra/pages/announcements/announcements.vue')
     expect(src).toContain('annFilters')
     expect(src).toContain('filteredItems')
     expect(src).toContain('近 7 天')
@@ -184,7 +184,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G82 商城今日产出总览', () => {
-    const src = read('../pages/shop/shop.vue')
+    const src = read('../subPackages/extra/pages/shop/shop.vue')
     expect(src).toContain('todaySupply')
     expect(src).toContain('supply-chip')
     expect(src).toContain('今日还可获取')
@@ -233,7 +233,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G71 专精投入总览', () => {
-    const src = read('../pages/mastery/mastery.vue')
+    const src = read('../subPackages/extra/pages/mastery/mastery.vue')
     expect(src).toContain('familyOverview')
     expect(src).toContain('totalInvested')
     expect(src).toContain('fo-fill')

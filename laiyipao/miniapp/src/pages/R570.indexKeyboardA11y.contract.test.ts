@@ -127,7 +127,7 @@ describe('R570 守卫（业务/数据/样式/对照零改）', () => {
     expect(source).toContain('url: path,')
     expect(source).toMatch(/fail: \(\) => \{\s*uni\.showToast/)
     expect(source).toContain('function goAnnouncements() {')
-    expect(source).toContain('/pages/announcements/announcements')
+    expect(source).toContain('/subPackages/extra/pages/announcements/announcements')
     expect(source).toContain('function goStage() {')
     expect(source).toContain('stage?level=')
     expect(source).toContain('async function retry() {')

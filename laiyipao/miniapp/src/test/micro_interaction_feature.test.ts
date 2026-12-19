@@ -14,7 +14,17 @@ import { join } from 'node:path'
 const read = (rel: string) => readFileSync(join(__dirname, rel), 'utf-8')
 const CSS = () => read('../styles/common.css')
 
-const MOVED_PAGES = new Set(['rank', 'skins', 'verify', 'share', 'endgame', 'signin'])
+const MOVED_PAGES = new Set([
+  'rank',
+  'skins',
+  'verify',
+  'share',
+  'endgame',
+  'signin',
+  'mastery',
+  'shop',
+  'announcements',
+])
 // t539：rank/skins/verify 已迁入 subPackages/extra，读源码时按实际位置取。
 const pageSource = (p: string) =>
   read(MOVED_PAGES.has(p) ? `../subPackages/extra/pages/${p}/${p}.vue` : `../pages/${p}/${p}.vue`)
@@ -57,7 +67,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R35 商城购买成功行高亮', () => {
-    const src = read('../pages/shop/shop.vue')
+    const src = read('../subPackages/extra/pages/shop/shop.vue')
     expect(src).toContain('bought-flash')
     expect(src).toContain('justBoughtId')
   })
@@ -81,7 +91,7 @@ describe('微交互与加载反馈守卫', () => {
 
   it('R38 进度完成态脉冲', () => {
     expect(CSS()).toContain('@keyframes ok-pulse')
-    expect(read('../pages/shop/shop.vue')).toContain("'ok-pulse': soldOut(it)")
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain("'ok-pulse': soldOut(it)")
     expect(read('../subPackages/extra/pages/signin/signin.vue')).toContain("'ok-pulse': t.done")
   })
 
@@ -113,7 +123,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R43 专精可选节点加号脉冲', () => {
-    const src = read('../pages/mastery/mastery.vue')
+    const src = read('../subPackages/extra/pages/mastery/mastery.vue')
     expect(src).toContain('node-plus')
     expect(src).toContain('@keyframes node-plus-pulse')
   })

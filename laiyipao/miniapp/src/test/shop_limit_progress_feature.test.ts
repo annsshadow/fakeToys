@@ -18,7 +18,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SHOP_VUE = join(__dirname, '../pages/shop/shop.vue')
+const SHOP_VUE = join(__dirname, '../subPackages/extra/pages/shop/shop.vue')
 
 describe('商城每日限购进度守卫', () => {
   it('shop.vue 必须计算限购进度文案（已购 x/y）', () => {

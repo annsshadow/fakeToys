@@ -396,7 +396,10 @@ const r3AiGem = computed(() => {
   }
 })
 function r3GoShop() {
-  uni.navigateTo({ url: '/pages/shop/shop' })
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/shop/shop',
+    fail: () => uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' }),
+  })
 }
 function r3GoBag() {
   // 宝石图鉴只做收集线索；真正的镶嵌入口在背包宝石页签。

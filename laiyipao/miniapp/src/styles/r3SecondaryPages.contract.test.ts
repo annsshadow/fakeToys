@@ -7,6 +7,10 @@ import { join } from 'node:path'
 
 const root = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf-8')
+// 分包迁移（t568）：源码不在 src/pages 下的页面按实际位置读。
+const MOVED = new Set(['mastery', 'shop', 'announcements'])
+const readPage = (page: string) =>
+  read(MOVED.has(page) ? `subPackages/extra/pages/${page}/${page}.vue` : `pages/${page}/${page}.vue`)
 
 const PAGES = {
   gems: 'r3AiGem',
@@ -47,7 +51,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
     const aiComputed = PAGES[page]
 
     it(page + ' 有眉题/指标带、数据容器与可朗读 AI 线索', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = readPage(page)
       expect(src, page + ' 必须有分区眉题或指标带').toMatch(/section-kicker|kpi-strip|r3-kpi/)
       expect(src, page + ' 必须有数据容器').toMatch(/data-grid|progress-tree|list-row|r3-data-grid|r3-progress/)
       expect(src, page + ' 必须有可见 AI + 依据线索').toMatch(/AI[\s\S]{0,40}(依据|建议|提示|诊断)/)
@@ -58,7 +62,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
     })
 
     it(page + ' 的 AI 结论绑定现有数据且 CTA 可点击', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = readPage(page)
       const start = src.indexOf('const ' + aiComputed + ' = computed')
       expect(start, page + ' 缺少专用 AI computed 声明').toBeGreaterThan(-1)
       const block = src.slice(start, start + 1200)
@@ -71,7 +75,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
 
   it('专精/宝石的 ProgressTree 同时给出轨道与数字文本', () => {
     for (const page of ['mastery', 'gems'] as PageName[]) {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = readPage(page)
       expect(src, page + ' 必须有进度树').toMatch(/progress-tree|r3-progress/)
       expect(src, page + ' 必须有数字进度文案').toMatch(/(已点亮|已拥有|共)[^<]{0,24}\{\{/)
     }
@@ -79,7 +83,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
 
   it('专精/商城/宝石的智能空态含动作与可访问状态', () => {
     for (const page of ['mastery', 'shop', 'gems'] as PageName[]) {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = readPage(page)
       expect(src, page + ' 缺少智能空态').toMatch(/r3-empty|empty-state--ai/)
       expect(src, page + ' 空态缺少可访问状态').toMatch(/aria-live|role="status"/)
       expect(src, page + ' 空态缺少动作按钮').toMatch(/@click="[^"]*"/)
@@ -94,7 +98,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
     // login/loadConfig 的缺口由 backend 后续任务单独修；skills/equipment 在基线中
     // 本就没有 onMounted/onLoad，因此这里只守「配置数据源 + 现有加载态模板」不被视觉改造覆盖。
     for (const page of ['skills', 'equipment'] as PageName[]) {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = readPage(page)
       expect(src, page + ' 的配置数据源不得丢失').toContain('store.config')
       expect(src, page + ' 的加载态模板不得丢失').toContain('store.configLoading')
     }

@@ -97,7 +97,7 @@ describe('R100 可点击交互行键盘可达性契约', () => {
   })
 
   it('排除项不被误改：mastery .node 锁定态 + enemies .rxn-name 防双入口（不变量）', () => {
-    const mastery = read('pages/mastery/mastery.vue')
+    const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const nodeBlocks = blocksFor(mastery, { name: '', file: '', cls: 'node', handler: 'toggle(n)', tag: '<view' })
     expect(nodeBlocks.length, '须能定位 mastery .node').toBeGreaterThan(0)
     for (const b of nodeBlocks) {

@@ -65,9 +65,9 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
 
   it('不变量3：同类 text 版 r3-ai-cta 三件套仍在（9 页）', () => {
     const pages = [
-      'pages/announcements/announcements.vue', 'pages/equipment/equipment.vue',
-      'pages/gems/gems.vue', 'pages/mastery/mastery.vue', 'pages/reactions/reactions.vue',
-      'pages/shop/shop.vue', 'subPackages/extra/pages/signin/signin.vue', 'pages/skills/skills.vue',
+      'subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue',
+      'pages/gems/gems.vue', 'subPackages/extra/pages/mastery/mastery.vue', 'pages/reactions/reactions.vue',
+      'subPackages/extra/pages/shop/shop.vue', 'subPackages/extra/pages/signin/signin.vue', 'pages/skills/skills.vue',
       'pages/stage/stage.vue',
     ]
     let n = 0
@@ -99,7 +99,7 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
       { rel: 'pages/me/me.vue', anchor: '@click="goBack" @keydown.enter="goBack"' },
       { rel: 'pages/bag/bag.vue', anchor: 'class="r3-empty-action" role="button"' },
       { rel: 'pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
-      { rel: 'pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
+      { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
     ]
     for (const c of cases) expect(read(c.rel), c.rel + ' ' + c.anchor).toContain(c.anchor)
   })

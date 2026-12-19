@@ -941,7 +941,9 @@ describe('bag.vue 背包可用性（100 轮打磨）', () => {
     const goShop = wrapper.findAll('.link').find((l) => l.text().includes('去商城买一颗'))
     expect(goShop).toBeDefined()
     await goShop!.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/shop/shop' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/subPackages/extra/pages/shop/shop' }),
+    )
   })
 
   it('R52 没有预设时空态可一键聚焦输入框', async () => {

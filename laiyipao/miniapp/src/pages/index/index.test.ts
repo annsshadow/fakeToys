@@ -232,7 +232,7 @@ describe('index.vue 首页', () => {
     await flushPromises()
     const item = wrapper.findAll('.grid-item').find((el) => el.text().includes('专精'))!
     await item.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/mastery/mastery' }))
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/subPackages/extra/pages/mastery/mastery' }))
   })
 
   it('R7 新玩家首屏给出明确目标与下一步：引导卡指向第 1 关', async () => {

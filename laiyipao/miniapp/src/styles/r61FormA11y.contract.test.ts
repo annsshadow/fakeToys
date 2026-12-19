@@ -41,7 +41,7 @@ function tagBefore(src: string, needle: string): string | null {
 
 // [相对路径, v-model, 期望 aria-label] —— 稳定身份，不依赖行号
 const INPUTS: [string, string, string][] = [
-  ['pages/announcements/announcements.vue', 'annKeyword', '搜索公告标题 / 正文'],
+  ['subPackages/extra/pages/announcements/announcements.vue', 'annKeyword', '搜索公告标题 / 正文'],
   ['pages/bag/bag.vue', 'presetName', '预设名（最多 20 字）'],
   ['pages/equipment/equipment.vue', 'keyword', '搜索装备名称 / 部位 / 元素'],
   ['pages/enemies/enemies.vue', 'keyword', '搜索敌人名称 / 类别（如 Boss、飞行）'],

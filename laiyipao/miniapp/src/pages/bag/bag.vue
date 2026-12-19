@@ -1284,7 +1284,10 @@ function focusPreset() {
   presetFocus.value = true
 }
 function goShop() {
-  uni.navigateTo({ url: '/pages/shop/shop' })
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/shop/shop',
+    fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+  })
 }
 const presetBusyId = ref(0)
 /** 保存预设在途标志：与 apply/delete/setCurrent 一样防连点（同名连发会造出多套预设）。 */

@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
-const SRC = fileURLToPath(new URL('./mastery/mastery.vue', import.meta.url))
+const SRC = fileURLToPath(new URL('../subPackages/extra/pages/mastery/mastery.vue', import.meta.url))
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const CLIENT = fileURLToPath(new URL('../api/client.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))

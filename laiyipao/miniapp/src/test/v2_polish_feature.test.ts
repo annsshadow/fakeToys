@@ -94,14 +94,14 @@ describe('第六批重新全面优化结构守卫', () => {
   it('R96 用户点名缺陷修复标记齐全（洗练反馈/空态引导/钥匙/取信息/排名/记录空态）', () => {
     expect(read('../pages/bag/bag.vue')).toContain('washingId === g.id')
     expect(read('../pages/battles/battles.vue')).toContain('function goStage()')
-    expect(read('../pages/shop/shop.vue')).toContain('wallet.keys ?? 0')
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain('wallet.keys ?? 0')
     expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('fetching.value = true')
     expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('排名暂不可用')
     expect(read('../pages/me/me.vue')).toContain('noRecordsYet')
   })
 
   it('R97 图鉴与核心页信息缺口修复标记齐全', () => {
-    expect(read('../pages/announcements/announcements.vue')).toContain('loadFailed')
+    expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('loadFailed')
     expect(read('../pages/gems/gems.vue')).toContain('bestQualityOf')
     expect(read('../pages/skills/skills.vue')).toContain('需 Lv.')
     expect(read('../pages/equipment/equipment.vue')).toContain('（T{{ e.tier }}）')
@@ -147,9 +147,9 @@ describe('第六批重新全面优化结构守卫', () => {
       ['../styles/common.css', '.hand-card:hover'],
       ['../pages/bag/bag.vue', 'washingId === g.id'],
       ['../pages/battles/battles.vue', 'function goStage()'],
-      ['../pages/shop/shop.vue', 'affordHint'],
+      ['../subPackages/extra/pages/shop/shop.vue', 'affordHint'],
       ['../subPackages/extra/pages/verify/verify.vue', 'falsifying'],
-      ['../pages/mastery/mastery.vue', 'tab-invest'],
+      ['../subPackages/extra/pages/mastery/mastery.vue', 'tab-invest'],
       ['../pages/login/login.vue', 'usernamePrefilled'],
       ['../test/v2_polish_feature.test.ts', 'R100 第六批全量关键标记扫描'],
     ]

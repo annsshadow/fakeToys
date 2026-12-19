@@ -15,7 +15,17 @@ import { join } from 'node:path'
 
 const SRC = join(__dirname, '..')
 const ROOT = 'subPackages/extra'
-const MOVED = ['rank', 'skins', 'verify', 'share', 'endgame', 'signin'] as const
+const MOVED = [
+  'rank',
+  'skins',
+  'verify',
+  'share',
+  'endgame',
+  'signin',
+  'mastery',
+  'shop',
+  'announcements',
+] as const
 const pages = JSON.parse(readFileSync(join(SRC, 'pages.json'), 'utf-8'))
 
 function collectSources(dir: string, out: string[] = []): string[] {

@@ -10,12 +10,6 @@
       }
     },
     {
-      "path": "pages/announcements/announcements",
-      "style": {
-        "navigationBarTitleText": "公告"
-      }
-    },
-    {
       "path": "pages/stage/stage",
       "style": {
         "navigationBarTitleText": "关卡"
@@ -31,12 +25,6 @@
       "path": "pages/bag/bag",
       "style": {
         "navigationBarTitleText": "背包"
-      }
-    },
-    {
-      "path": "pages/mastery/mastery",
-      "style": {
-        "navigationBarTitleText": "专精"
       }
     },
     {
@@ -73,12 +61,6 @@
       "path": "pages/battles/battles",
       "style": {
         "navigationBarTitleText": "我的战报"
-      }
-    },
-    {
-      "path": "pages/shop/shop",
-      "style": {
-        "navigationBarTitleText": "商城"
       }
     },
     {
@@ -138,6 +120,24 @@
           "path": "pages/signin/signin",
           "style": {
             "navigationBarTitleText": "签到"
+          }
+        },
+        {
+          "path": "pages/mastery/mastery",
+          "style": {
+            "navigationBarTitleText": "专精"
+          }
+        },
+        {
+          "path": "pages/shop/shop",
+          "style": {
+            "navigationBarTitleText": "商城"
+          }
+        },
+        {
+          "path": "pages/announcements/announcements",
+          "style": {
+            "navigationBarTitleText": "公告"
           }
         }
       ]

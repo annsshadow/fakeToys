@@ -27,7 +27,7 @@ type ChipCase = {
 }
 
 const CASES: ChipCase[] = [
-  { name: 'announcements 公告时间筛选', file: 'pages/announcements/announcements.vue', cls: 'class="filter-chip"', handler: ['annFilter = f.key'], pressed: ['annFilter === f.key'], stateKey: 'active', scope: 'full' },
+  { name: 'announcements 公告时间筛选', file: 'subPackages/extra/pages/announcements/announcements.vue', cls: 'class="filter-chip"', handler: ['annFilter = f.key'], pressed: ['annFilter === f.key'], stateKey: 'active', scope: 'full' },
   { name: 'stage 章节切换', file: 'pages/stage/stage.vue', cls: 'class="chapter-chip"', handler: ['switchChapter(ch.id)'], pressed: ['curChapter === ch.id'], stateKey: 'active', scope: 'pressed-only' },
   { name: 'reactions 贡献视图切换', file: 'pages/reactions/reactions.vue', cls: 'class="r19-toggle-btn"', handler: ["rdiView = 'count'", "rdiView = 'damage'"], pressed: ["rdiView === 'count'", "rdiView === 'damage'"], stateKey: 'active', scope: 'full' },
   { name: 'bag 技能元素筛选', file: 'pages/bag/bag.vue', cls: 'class="chip tap"', handler: ['skillFilterEl = f.key'], pressed: ['skillFilterEl === f.key'], stateKey: 'hit', scope: 'full' },

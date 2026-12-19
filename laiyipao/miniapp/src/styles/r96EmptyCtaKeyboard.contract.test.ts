@@ -123,7 +123,7 @@ describe('R96 六页空态 CTA 键盘可达契约', () => {
   })
 
   it('it8 R60 既有键盘 CTA 范式不回退（抽查≥2处，不变量）', () => {
-    const spots = ['pages/announcements/announcements.vue', 'pages/equipment/equipment.vue', 'pages/skills/skills.vue']
+    const spots = ['subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue', 'pages/skills/skills.vue']
     let ok = 0
     for (const rel of spots) {
       const hit = read(rel).split(NL).some((l) =>

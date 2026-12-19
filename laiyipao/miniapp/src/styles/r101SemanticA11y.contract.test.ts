@@ -109,7 +109,7 @@ describe('R101 语义可访问性补全契约', () => {
   })
 
   it('不变量：排除项不被误改（导航/选择态/dialog/link 详情/双入口）', () => {
-    const mastery = read('pages/mastery/mastery.vue')
+    const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const bag = read('pages/bag/bag.vue')
     const battle = read('pages/battle/battle.vue')
     expect(mastery, 'mastery 选择态不补 aria-expanded').not.toContain('aria-expanded')

@@ -444,8 +444,8 @@ const playMenus = [
   { path: '/pages/bag/bag', label: '背包', icon: 'bag' },
   // 商城（第 151 轮）。此前三种道具唯一的发放途径就是商城，
   // 而这里没有入口 —— 服务端扣减逻辑齐全，玩家却拿不到道具。
-  { path: '/pages/shop/shop', label: '商城', icon: 'cart' },
-  { path: '/pages/mastery/mastery', label: '专精', icon: 'mastery' },
+  { path: '/subPackages/extra/pages/shop/shop', label: '商城', icon: 'cart' },
+  { path: '/subPackages/extra/pages/mastery/mastery', label: '专精', icon: 'mastery' },
   { path: '/subPackages/extra/pages/signin/signin', label: '签到', icon: 'calendar' },
   // 我的战报（2026-11-01 新一轮第 41 轮）：`/me/battles` 端点早已存在，
   // 客户端却没有任何战报历史入口 —— 打完就再也找不到那一局的记录。
@@ -687,7 +687,7 @@ const radarPolygonActual = computed(() =>
 const DIM_HINT: Record<string, { path: string; label: string }> = {
   元素覆盖: { path: '/pages/bag/bag', label: '去背包配元素' },
   反应链: { path: '/pages/reactions/reactions', label: '看反应搭配' },
-  专精投入: { path: '/pages/mastery/mastery', label: '去点亮专精' },
+  专精投入: { path: '/subPackages/extra/pages/mastery/mastery', label: '去点亮专精' },
   装备契合: { path: '/pages/equipment/equipment', label: '去配装备' },
   机制深度: { path: '/pages/bag/bag', label: '去装机制卡' },
 }
@@ -704,7 +704,10 @@ function go(path: string) {
 
 /** 公告列表页（2026-11-01 新一轮第 42 轮）。 */
 function goAnnouncements() {
-  uni.navigateTo({ url: '/pages/announcements/announcements' })
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/announcements/announcements',
+    fail: () => uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' }),
+  })
 }
 
 function goStage() {

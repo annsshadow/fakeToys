@@ -19,7 +19,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const ANN_VUE = join(__dirname, '../pages/announcements/announcements.vue')
+const ANN_VUE = join(__dirname, '../subPackages/extra/pages/announcements/announcements.vue')
 const PAGES_JSON = join(__dirname, '../pages.json')
 const INDEX_VUE = join(__dirname, '../pages/index/index.vue')
 
@@ -48,12 +48,13 @@ describe('公告列表页守卫', () => {
 
   it('pages.json 注册路由', () => {
     const pages = readFileSync(PAGES_JSON, 'utf-8')
-    expect(pages).toContain('pages/announcements/announcements')
+    expect(pages).toContain('"root": "subPackages/extra"')
+    expect(pages).toContain('"path": "pages/announcements/announcements"')
   })
 
   it('首页公告卡片必须提供「全部 N 条 →」入口并跳转公告页', () => {
     const index = readFileSync(INDEX_VUE, 'utf-8')
     expect(index).toContain('全部 {{ announcements.length }} 条 →')
-    expect(index).toContain("'/pages/announcements/announcements'")
+    expect(index).toContain("'/subPackages/extra/pages/announcements/announcements'")
   })
 })

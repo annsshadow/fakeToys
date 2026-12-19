@@ -111,7 +111,7 @@ describe('R104 骨架屏加载态 a11y 语义契约', () => {
     const battles = read('pages/battles/battles.vue')
     expect(enemies).toContain(':aria-expanded="String(expandedEnemy === en.id)"')
     expect(battles).toContain(':aria-expanded="String(expandedId === it.id)"')
-    expect(read('pages/announcements/announcements.vue')).toContain('aria-live="polite"')
+    expect(read('subPackages/extra/pages/announcements/announcements.vue')).toContain('aria-live="polite"')
     expect(read('pages/bag/bag.vue')).toContain('role="status"')
   })
 })

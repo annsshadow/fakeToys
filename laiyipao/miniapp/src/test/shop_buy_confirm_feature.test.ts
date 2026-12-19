@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SHOP_VUE = join(__dirname, '../pages/shop/shop.vue')
+const SHOP_VUE = join(__dirname, '../subPackages/extra/pages/shop/shop.vue')
 
 describe('商店购买二次确认守卫', () => {
   it('shop.vue 购买前必须弹确认框（uni.showModal）', () => {

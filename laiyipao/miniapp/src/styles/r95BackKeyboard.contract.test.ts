@@ -59,7 +59,7 @@ describe('R95 我的页返回按钮键盘可达契约', () => {
   })
 
   it('it5 R60 既有键盘 CTA 范式不回退（抽查≥2处）', () => {
-    const spots = ['pages/announcements/announcements.vue', 'pages/equipment/equipment.vue']
+    const spots = ['subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue']
     let ok = 0
     for (const rel of spots) {
       const hit = read(rel).split(NL).some((l) =>

@@ -34,7 +34,7 @@ interface PageSpec { name: string; path: string; token: string }
 const PAGES: PageSpec[] = [
   { name: 'skills', path: 'pages/skills/skills.vue', token: '{{ keyword }}' },
   { name: 'skins', path: 'subPackages/extra/pages/skins/skins.vue', token: '{{ keyword }}' },
-  { name: 'announcements', path: 'pages/announcements/announcements.vue', token: '{{ annKeyword }}' },
+  { name: 'announcements', path: 'subPackages/extra/pages/announcements/announcements.vue', token: '{{ annKeyword }}' },
   { name: 'enemies', path: 'pages/enemies/enemies.vue', token: '{{ keyword }}' },
   { name: 'equipment', path: 'pages/equipment/equipment.vue', token: '{{ keyword }}' },
   { name: 'gems', path: 'pages/gems/gems.vue', token: '{{ keyword }}' },
