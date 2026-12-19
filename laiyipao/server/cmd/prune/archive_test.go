@@ -53,7 +53,7 @@ func openPruneScratchDB(t *testing.T) *store.DB {
 
 	db, err := store.Open(ctx, cfg)
 	if err != nil {
-		t.Skipf("scratch 库连不上，跳过：%v", err)
+		t.Fatalf("scratch 库连不上（dsn 由 scratchdb.DSN 建好，连不上是真故障）：%v", err)
 	}
 	t.Cleanup(db.Close)
 	if err := db.Migrate(ctx); err != nil {

@@ -90,11 +90,11 @@ func TestRunMigrateUpFails(t *testing.T) {
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Skipf("scratch 库连不上，跳过：%v", err)
+		t.Fatalf("scratch 库连不上（dsn 由 scratchDSN 建好，连不上是真故障）：%v", err)
 	}
 	if _, err := pool.Exec(ctx, `CREATE TABLE users (id int)`); err != nil {
 		pool.Close()
-		t.Skipf("预建冲突表失败：%v", err)
+		t.Fatalf("预建冲突表失败：%v", err)
 	}
 	pool.Close()
 
@@ -117,12 +117,12 @@ func TestRunMigrateDownFails(t *testing.T) {
 	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Skipf("scratch 库连不上，跳过：%v", err)
+		t.Fatalf("scratch 库连不上（dsn 由 scratchDSN 建好，连不上是真故障）：%v", err)
 	}
 	// 删掉最新迁移（00009）Down SQL 依赖的表 → 回滚必失败
 	if _, err := pool.Exec(ctx, `DROP TABLE redeem_codes CASCADE`); err != nil {
 		pool.Close()
-		t.Skipf("删表失败：%v", err)
+		t.Fatalf("删表失败：%v", err)
 	}
 	pool.Close()
 

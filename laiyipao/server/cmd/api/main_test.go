@@ -36,6 +36,9 @@ func testService(t *testing.T) *service.Service {
 	defer cancel()
 	db, err := store.Open(ctx, cfg)
 	if err != nil {
+		// [SKIP 分类：环境守卫] 基础测试库 TEST_DATABASE_URL 不可用时跳过；
+		// 这与 scratchdb.DSN 前置的一次性库不同——这里没有「已建好库」的前提，
+		// 无库是本机没条件跑 DB 用例，不是故障。带库时必然不跳过（已实测）。
 		t.Skipf("无可用测试数据库，跳过：%v", err)
 	}
 	t.Cleanup(db.Close)

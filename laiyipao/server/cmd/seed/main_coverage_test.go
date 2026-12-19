@@ -27,6 +27,8 @@ import (
 // seedMainHelper 是子进程入口：环境变量置位时执行真正的 main()。
 func TestSeedMainHelper(t *testing.T) {
 	if os.Getenv("T285_SEED_MAIN") != "1" {
+		// [SKIP 分类：真不支持] 这是测试二进制的子进程入口（main() 有 os.Exit），
+		// 只能由 TestSeedMainSubprocess 以 T285_SEED_MAIN=1 拉起；父进程直接跑必然跳过。
 		t.Skip("仅作为 TestSeedMainSubprocess 的子进程入口")
 	}
 	main()
@@ -59,10 +61,13 @@ func baseTestDSN(t *testing.T) string {
 	defer cancel()
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
+		// [SKIP 分类：环境守卫] 基础测试库 TEST_DATABASE_URL 不可用时跳过；
+		// 无「已建好库」前提，无库=本机没条件跑 DB 用例。带库时必然不跳过（已实测）。
 		t.Skipf("无可用测试数据库，跳过：%v", err)
 	}
 	defer pool.Close()
 	if err := pool.Ping(ctx); err != nil {
+		// [SKIP 分类：环境守卫] 同上：基础测试库 Ping 失败=环境不具备。
 		t.Skipf("测试数据库不可达，跳过：%v", err)
 	}
 	return dsn

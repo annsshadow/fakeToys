@@ -37,10 +37,13 @@ func requireTestDSN(t *testing.T) string {
 	defer cancel()
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
+		// [SKIP 分类：环境守卫] 基础测试库 TEST_DATABASE_URL 不可用时跳过；
+		// 无「已建好库」前提，无库=本机没条件跑 DB 用例。带库时必然不跳过（已实测）。
 		t.Skipf("无可用测试数据库，跳过：%v", err)
 	}
 	defer pool.Close()
 	if err := pool.Ping(ctx); err != nil {
+		// [SKIP 分类：环境守卫] 同上：基础测试库 Ping 失败=环境不具备。
 		t.Skipf("测试数据库不可达，跳过：%v", err)
 	}
 	return dsn
@@ -172,6 +175,8 @@ func TestRunRejectsRelativeInstanceLock(t *testing.T) {
 // 对应路径由 single_instance_test.go（!windows）覆盖。
 func TestRunRejectsInstanceLockOnWindows(t *testing.T) {
 	if runtime.GOOS != "windows" {
+		// [SKIP 分类：真不支持] 该分支依赖 Windows 无 flock 的实现差异；
+		// 当前平台行为不同，Linux 侧由 single_instance_test.go(!windows) 覆盖等价不变量。
 		t.Skip("Windows 专属分支；Linux 的加锁行为由 single_instance_test.go 覆盖")
 	}
 	t.Setenv("CONFIG_FILE", "")
