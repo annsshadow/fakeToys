@@ -54,6 +54,13 @@ export * from './errors'
 
 // U3：传输辅助（中止桥/响应解码）在 transport.ts，内部使用、不对外导出。
 import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
+// U4：上传传输在 upload.ts，经 transportContext() 适配器取所需的三项。
+import {
+  upload,
+  uploadBytes,
+  uploadWithProgress,
+  type TransportContext,
+} from './upload'
 
 
 /** 查询选项（传给 TanStack Query） */
@@ -256,50 +263,7 @@ export class ApiClient {
     options?: ApiRequestOptions & { timeoutMs?: number; method?: 'POST' | 'PUT' },
     retried = false,
   ): Promise<ApiResponse<T>> {
-    const url = this.resolveUrl(path)
-    const controller = new AbortController()
-    const bridge = bridgeAbort(options?.signal, controller)
-    let timeoutId: ReturnType<typeof setTimeout> | null = null
-    let timeoutElapsed = false
-    if (options?.timeoutMs) {
-      timeoutId = setTimeout(() => {
-        timeoutElapsed = true
-        controller.abort()
-      }, options.timeoutMs)
-    }
-    let resp: Response
-    try {
-      resp = await fetch(url.toString(), {
-        method: options?.method ?? 'POST',
-        headers: {
-          ...options?.headers,
-        },
-        body: formData,
-        credentials: 'include',
-        signal: controller.signal,
-      })
-    } catch {
-      if (bridge.cancelled()) throw new RequestCancelledError()
-      if (timeoutElapsed) throw networkFailure(UPLOAD_TIMEOUT_MESSAGE)
-      throw networkFailure(UPLOAD_FAILURE_MESSAGE)
-    } finally {
-      if (timeoutId !== null) clearTimeout(timeoutId)
-      bridge.dispose()
-    }
-    if (!resp.ok) {
-      if (resp.status === 401 && options?.requireAuth !== false && !retried) {
-        try {
-          await this.refreshSession()
-        } catch (err) {
-          throw this.authenticationFailed(err)
-        }
-        return this.upload<T>(path, formData, options, true)
-      }
-      if (resp.status === 401) throw this.authenticationFailed()
-      if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
-      throw await errorEnvelopeError(resp.status, undefined, resp)
-    }
-    return parseJsonBody<ApiResponse<T>>(resp)
+    return upload(this.transportContext(), path, formData, options, retried)
   }
 
   /** 文件上传（带真实进度回调；fetch 拿不到上传字节流，走 XHR）。 */
@@ -309,147 +273,30 @@ export class ApiClient {
     onProgress?: (percent: number) => void,
     options?: ApiRequestOptions & { timeoutMs?: number },
   ): Promise<ApiResponse<T>> {
-    return this.uploadWithProgressOnce<T>(path, formData, onProgress, options, false)
+    return uploadWithProgress(this.transportContext(), path, formData, onProgress, options)
   }
 
-  private uploadWithProgressOnce<T>(
-    path: string,
-    formData: FormData,
-    onProgress: ((percent: number) => void) | undefined,
-    options: (ApiRequestOptions & { timeoutMs?: number }) | undefined,
-    retried: boolean,
-  ): Promise<ApiResponse<T>> {
-    return new Promise((resolve, reject) => {
-      const url = this.resolveUrl(path)
-      const xhr = new XMLHttpRequest()
-      let cancelled = false
-      const onAbort = () => {
-        cancelled = true
-        xhr.abort()
-      }
-      const settleResolve = (value: ApiResponse<T>) => {
-        options?.signal?.removeEventListener('abort', onAbort)
-        resolve(value)
-      }
-      const settleReject = (error: unknown) => {
-        options?.signal?.removeEventListener('abort', onAbort)
-        reject(error)
-      }
-      if (options?.signal) {
-        if (options.signal.aborted) {
-          settleReject(new RequestCancelledError())
-          return
-        }
-        options.signal.addEventListener('abort', onAbort, { once: true })
-      }
-      xhr.open('POST', url.toString())
-      xhr.withCredentials = true
-      for (const [k, v] of Object.entries(options?.headers ?? {})) {
-        xhr.setRequestHeader(k, String(v))
-      }
-      if (options?.timeoutMs) xhr.timeout = options.timeoutMs
-      xhr.upload.onprogress = (e) => {
-        if (onProgress && e.lengthComputable) {
-          onProgress(Math.round((e.loaded / e.total) * 100))
-        }
-      }
-      xhr.onload = () => {
-        if (xhr.status === 401 && options?.requireAuth !== false && !retried) {
-          this.refreshSession()
-            .then(() =>
-              this.uploadWithProgressOnce<T>(path, formData, onProgress, options, true).then(
-                settleResolve,
-                settleReject,
-              ),
-            )
-            .catch((err) => settleReject(this.authenticationFailed(err)))
-          return
-        }
-        if (xhr.status === 401) {
-          settleReject(this.authenticationFailed())
-          return
-        }
-        if (xhr.status === 403) {
-          settleReject(new PermissionError(FORBIDDEN_MESSAGE))
-          return
-        }
-        if (xhr.status < 200 || xhr.status >= 300) {
-          let errorPayload: unknown
-          try {
-            errorPayload = JSON.parse(xhr.responseText)
-          } catch {
-            // 空 body 或非法 JSON：回退状态码文案
-          }
-          const realMessage = extractErrorMessage(errorPayload)
-          settleReject(realMessage ? new ApiError(realMessage, xhr.status, errorPayload) : httpStatusError(xhr.status))
-          return
-        }
-        try {
-          settleResolve(JSON.parse(xhr.responseText) as ApiResponse<T>)
-        } catch {
-          settleReject(new ApiError('malformed JSON response', xhr.status))
-        }
-      }
-      xhr.onerror = () => settleReject(networkFailure(UPLOAD_FAILURE_MESSAGE))
-      xhr.onabort = () => settleReject(cancelled ? new RequestCancelledError() : networkFailure(UPLOAD_FAILURE_MESSAGE))
-      xhr.ontimeout = () => settleReject(networkFailure(UPLOAD_TIMEOUT_MESSAGE))
-      xhr.send(formData)
-    })
-  }
-
-  /**
-   * 原始字节流上传（application/octet-stream；o2 文件 API 的 octet 形态，
-   * 文件名经 ?fileName= 查询参数传递）。
-   */
   async uploadBytes<T>(
     path: string,
     bytes: Blob | ArrayBuffer | Uint8Array,
     options?: ApiRequestOptions & { timeoutMs?: number; fileName?: string },
     retried = false,
   ): Promise<ApiResponse<T>> {
-    const url = this.resolveUrl(path)
-    if (options?.fileName) url.searchParams.set('fileName', options.fileName)
-    const controller = new AbortController()
-    const bridge = bridgeAbort(options?.signal, controller)
-    let timeoutId: ReturnType<typeof setTimeout> | null = null
-    let timeoutElapsed = false
-    if (options?.timeoutMs) {
-      timeoutId = setTimeout(() => {
-        timeoutElapsed = true
-        controller.abort()
-      }, options.timeoutMs)
+    return uploadBytes(this.transportContext(), path, bytes, options, retried)
+  }
+
+  /**
+   * 上传/传输函数需要的最小上下文（C10 U4）。
+   *
+   * 用适配器而不是把 resolveUrl / refreshSession / authenticationFailed 改成 public：
+   * 那会扩大 ApiClient 的公开 API，而本轮的约束是导出面零变化。
+   */
+  private transportContext(): TransportContext {
+    return {
+      resolveUrl: (path) => this.resolveUrl(path),
+      refreshSession: () => this.refreshSession(),
+      authenticationFailed: (cause, path) => this.authenticationFailed(cause, path),
     }
-    let resp: Response
-    try {
-      resp = await fetch(url.toString(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream', ...options?.headers },
-        body: bytes as Blob,
-        credentials: 'include',
-        signal: controller.signal,
-      })
-    } catch {
-      if (bridge.cancelled()) throw new RequestCancelledError()
-      if (timeoutElapsed) throw networkFailure(UPLOAD_TIMEOUT_MESSAGE)
-      throw networkFailure(UPLOAD_FAILURE_MESSAGE)
-    } finally {
-      if (timeoutId !== null) clearTimeout(timeoutId)
-      bridge.dispose()
-    }
-    if (!resp.ok) {
-      if (resp.status === 401 && options?.requireAuth !== false && !retried) {
-        try {
-          await this.refreshSession()
-        } catch (err) {
-          throw this.authenticationFailed(err)
-        }
-        return this.uploadBytes<T>(path, bytes, options, true)
-      }
-      if (resp.status === 401) throw this.authenticationFailed()
-      if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
-      throw await errorEnvelopeError(resp.status, undefined, resp)
-    }
-    return parseJsonBody<ApiResponse<T>>(resp)
   }
 
   /**
