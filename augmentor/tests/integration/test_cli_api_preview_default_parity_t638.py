@@ -5,7 +5,7 @@
 
 t635 遗留的唯一未确证项。现状取证：
 
-* CLI `parser.py:160` 把 `--format` 写死 `default="jsonl"`，命令体
+* CLI `parser.py:166` 把 `--format` 写死 `default="jsonl"`，命令体
   `cli/commands/export.py:14-22 run_preview` 直接把 `args.format` 交给
   `PreviewGenerator.preview`，**完全不读 config**（尽管 `main()` 已把 config 传进来）。
 * API `api/routes/export.py:190` 在没有 format 时读

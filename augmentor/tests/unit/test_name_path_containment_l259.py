@@ -105,7 +105,7 @@ MEASURED_CALL_SITES = {
     "augmentor/checkpoint.py": 3,
     "augmentor/dataset_ops.py": 1,
     "augmentor/export.py": 2,
-    "augmentor/pipeline.py": 1,  # L259：`export_dataset` 的 `formats` 元素
+    "augmentor/pipeline.py": 2,  # L259：`export_dataset` 的 `formats` 元素 + t631 默认全格式循环
     "augmentor/tracker.py": 1,  # L259：`_get_experiment_path`
     "augmentor/vector/faiss.py": 4,  # L259：`persist` 两份 + `load` 两份
     "augmentor/version_control.py": 3,
@@ -218,8 +218,9 @@ class TestTheFamilyCensusIsClosed:
         measured = {rel: _call_count(rel) for rel in MEASURED_CALL_SITES}
         assert measured == MEASURED_CALL_SITES, measured
 
-    def test_total_is_seventeen_across_nine_files(self):
-        assert sum(MEASURED_CALL_SITES.values()) == 17
+    def test_total_is_eighteen_across_nine_files(self):
+        # t631：pipeline 的默认全格式导出循环多了一处 require_within_dir（1 → 2），总数 17 → 18。
+        assert sum(MEASURED_CALL_SITES.values()) == 18
         assert len(MEASURED_CALL_SITES) == 9
 
     def test_the_residual_joins_are_the_named_four(self):
@@ -650,7 +651,7 @@ class TestTheRulerHasTeeth:
     def test_pipeline_without_the_gate_hands_the_escape_to_the_writer(self, tmp_path, monkeypatch):
         """闸在位时写手**收不到**路径；闸摘掉后写手收到的就是那句裸拼接的落点
 
-        今天真正挡住「越界格式名写出去」的是 `Exporter.export` 里的枚举强制（第 5 组那一支），
+        今天真正挡住「越界格式名写出去」的是 `Exporter.export_stream` 里的枚举强制（第 5 组那一支），
         所以这一支量的是「调用点在读这把权威」，不是「没有权威就能写到目录外」。
         """
         import augmentor.pipeline as pipeline_mod
@@ -661,7 +662,7 @@ class TestTheRulerHasTeeth:
         seen = []
         pl = AugmentorPipeline()
         monkeypatch.setattr(
-            pl.exporter, "export", lambda data, path, fmt: seen.append(path)
+            pl.exporter, "export_stream", lambda data, path, fmt: seen.append(path)
         )
         with pytest.raises(DataValidationError):
             pl.export_dataset(str(items), str(out), ["../../evilfmt"])

@@ -24,7 +24,6 @@ import pathlib
 
 import pytest
 
-from augmentor import export as export_mod
 from augmentor.export import Exporter
 
 _EXPORT = pathlib.Path(__file__).resolve().parents[2] / "augmentor" / "export.py"
@@ -39,26 +38,21 @@ def _write_out(tmp_path, fmt):
 
 
 @pytest.mark.parametrize("fmt", ["jsonl", "llama_factory", "alpaca", "sharegpt", "chatml"])
-def test_export_survives_a_serialization_failure_with_the_old_file_intact(tmp_path, monkeypatch, fmt):
+def test_export_survives_a_serialization_failure_with_the_old_file_intact(tmp_path, fmt):
     """写中断（序列化在临时件上抛）：目标保持原样、临时件清掉、异常上抛。
 
     旧写法 `open('w')` 在第一行就截断目标——这就是导出物交付面的缺陷本体。
+    t631 起写边是逐条流式写：第一条已落临时件、第二条序列化失败，正好覆盖
+    「写窗口中途炸掉」这条真实路径（不再靠 monkeypatch 原子写工具来制造中断）。
     """
     out, _ = _write_out(tmp_path, fmt)
     before = out.read_bytes()
 
-    if fmt == "jsonl":
-        def boom(*args, **kwargs):
-            raise RuntimeError("写中断")
-        monkeypatch.setattr(export_mod, "atomic_write_text", boom)
-    else:
-        def boom(*args, **kwargs):
-            raise RuntimeError("写中断")
-        monkeypatch.setattr(export_mod, "atomic_write_json", boom)
+    with pytest.raises(TypeError):
+        Exporter().export(
+            [{"instruction": "q"}, {"instruction": "q", "output": object()}],
+            str(out), fmt)
 
-    with pytest.raises(RuntimeError):
-        Exporter().export([{"x": 1}], str(out), fmt)
-    monkeypatch.undo()
     assert out.read_bytes() == before, "旧内容必须完好"
     assert not [p for p in tmp_path.iterdir() if ".tmp-" in p.name], "临时件必须清掉"
 
@@ -85,9 +79,14 @@ def test_atomic_write_text_exists_and_never_names_a_json_like_temp():
 
 
 def test_the_export_edges_are_no_longer_open_w_plus_dump_pairs():
-    """静态面：export() 的五个写边不再命中 l99 棘轮与截断写形状。"""
+    """静态面：导出写边不再命中 l99 棘轮与截断写形状。
+
+    t631 起写边是流式的：先写同目录临时件、再 `atomic_replace`，目标文件从不被
+    直接 `open(..., 'w')` 截断，也不再 `json.dump` 整份数据。
+    """
     src = _EXPORT.read_text(encoding="utf-8")
-    body = src.split("def export(", 1)[1].split("def export_all_formats", 1)[0]
+    body = src.split("def export_stream(", 1)[1].split("def _convert_json_item", 1)[0]
     assert "json.dump(" not in body
-    assert body.count("atomic_write_json(output_path, data)") == 4
-    assert "atomic_write_text(output_path" in body
+    assert "atomic_replace(tmp, output_path)" in body, "写边必须原子替换"
+    assert "open(output_path" not in body, "目标文件不得被直接打开写入"
+    assert ".tmp-{secrets.token_hex(4)}" in body, "临时件沿用 atomic_write 的命名口径"

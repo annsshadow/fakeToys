@@ -67,7 +67,8 @@ def _peek_first_non_space(stream, read_size: int = 4096) -> Optional[str]:
                 return ch
 
 
-def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE) -> Iterator[Any]:
+def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE,
+                           strict: bool = False) -> Iterator[Any]:
     """增量解析 JSON 数组 `[...]`，逐条产出元素
 
     这是本模块「真流式」的核心：任何时刻内存里只有约一个 `read_size` 的缓冲
@@ -80,12 +81,17 @@ def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE) -> Itera
     Args:
         stream: 已打开并定位到数组起始处的文本流
         read_size: 每次从流中读取的字符数
+        strict: 严格模式（t631）。默认 False 保持既有「尽力而为」语义：数组未闭合
+            （文件被截断）、尾随逗号、`]` 之后的多余内容都被容忍。True 时三者都抛
+            `DataFormatError`，与 `json.load` 的判据对齐——导出路径用它，因为
+            「读到一半的文件」不能被当成一份完整数据集静默导出。
 
     Yields:
         数组中的每个元素
 
     Raises:
-        DataFormatError: 内容不是合法 JSON 数组（如元素间缺少逗号、非法 JSON）
+        DataFormatError: 内容不是合法 JSON 数组（如元素间缺少逗号、非法 JSON）；
+            strict 模式下另有数组未闭合 / 尾随逗号 / 结束后还有多余内容
     """
     decoder = json.JSONDecoder()
     buf = ""
@@ -127,8 +133,21 @@ def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE) -> Itera
 
     while True:
         if not skip_ws():
+            if strict:
+                raise DataFormatError("JSON 数组未闭合（文件在数组结束前结束）")
             return  # 数组未闭合（文件被截断）：按已读到的元素结束
         if buf[pos] == "]":
+            if strict:
+                # `]` 之后只允许空白：json.load 对多余内容报 Extra data，
+                # 这里同一判据，避免把「数组 + 垃圾」当成完整数据集。
+                if buf[pos + 1:].strip():
+                    raise DataFormatError("JSON 数组结束后还有多余内容")
+                while True:
+                    chunk = stream.read(read_size)
+                    if not chunk:
+                        break
+                    if chunk.strip():
+                        raise DataFormatError("JSON 数组结束后还有多余内容")
             return
         if not first:
             if buf[pos] != ",":
@@ -139,6 +158,8 @@ def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE) -> Itera
             if not skip_ws():
                 raise DataFormatError("JSON 数组在逗号之后意外结束")
             if buf[pos] == "]":
+                if strict:
+                    raise DataFormatError("JSON 数组不允许尾随逗号")
                 return  # 容忍尾随逗号
 
         gap = read_size

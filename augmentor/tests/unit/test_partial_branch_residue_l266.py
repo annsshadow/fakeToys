@@ -566,15 +566,20 @@ class TestChainTailFences:
     def test_every_fence_handler_has_exactly_one_dispatch_chain_and_it_ends_in_else(self):
         """栅栏在场：分派链只有一条（判据没飘到别的 if 上），链尾收在 `else`（栅栏接上了）"""
         for name, handler in (("run_version", run_version), ("run_backup", run_backup),
-                              ("run_dependency", run_dependency), ("export", Exporter.export),
+                              ("run_dependency", run_dependency),
+                              ("export", Exporter._convert_json_item),
                               ("recommend_seeds", ActiveSampler.recommend_seeds)):
             chains = _dispatch_chains(_src(handler))
             assert len(chains) == 1, (name, chains)
             assert chains[0][3] is True, (name, chains)
 
     def test_export_and_sampler_fence_branch_counts_match_the_closed_lists(self):
-        """栅栏前面的分支数：export 六个原生成员、sampler 两类覆盖不足——各就各位"""
-        assert len(_dispatch_chains(_src(Exporter.export))[0][2]) == 6
+        """栅栏前面的分支数：export 的 JSON 数组族四个成员、sampler 两类覆盖不足——各就各位
+
+        t631 起写边流式化：CSV / JSONL 在 `export_stream` 里按各自形状写，JSON 数组族
+        的四个成员仍由 `_convert_json_item` 一条 if/elif 链分派（链尾 else 出声）。
+        """
+        assert len(_dispatch_chains(_src(Exporter._convert_json_item))[0][2]) == 4
         assert _dispatch_chains(_src(ActiveSampler.recommend_seeds))[0][2] == \
             sorted(["length", "question_type"])
 

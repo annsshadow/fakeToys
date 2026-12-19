@@ -55,7 +55,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/base.py:304', '@staticmethod'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/claude.py:78', '"top_p": self.config.top_p,'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/factory.py:83-94', '# 判「是 None」而不是判真假 —— `or` 会把用户显式写的 0 读成「没写」，'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:101', 'self.model_backend = create_model_backend('),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:125', 'self.model_backend = create_model_backend('),
     ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:213-218', 'result.append({'),
     # **t375 逐格重钉**（quality.py 插 judge 维度致被引行漂移，文档不在 in-scope 故只动名册）：
     # :175-179 原 'Args:' → 今 ''（空行）；另 :347-359 现落 'original: 原始种子问题' 一格。

@@ -249,8 +249,10 @@ def test_scanned_corpus_scale():
     # **t528 契约漂移扫描**：507 → **508**（新增
     # `tests/unit/test_web_api_contract_l528.py` ⇒ 测试面 +1；产品面 137 未动
     # —— `scripts/check_web_api_contract.py` 不在产品语料的口径里）。
-    assert (n_products, n_tests) == (137, 508), \
-        f"语料规模现量 (137, 508)，实得 {(n_products, n_tests)}（t528 契约漂移扫描 +1）"
+    # **t631 导出流式化**：508 → **509**（新增
+    # `tests/unit/test_export_stream_memory_t631.py` ⇒ 测试面 +1；产品面 137 未动）。
+    assert (n_products, n_tests) == (137, 510), \
+        f"语料规模现量 (137, 510)，实得 {(n_products, n_tests)}（t528 +1、t631 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
