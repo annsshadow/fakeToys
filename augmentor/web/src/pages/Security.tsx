@@ -133,6 +133,7 @@ export default function Security() {
             min={0}
             max={1}
             step={0.05}
+            aria-label="泄漏模糊阈值"
             value={fuzzyThreshold}
             onChange={(value) => setFuzzyThreshold(Number(value ?? 0.8))}
           />

@@ -153,6 +153,7 @@ export default function Export() {
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 220 }}
+            aria-label="预览格式"
             value={previewFormat}
             onChange={handleFormatChange}
             options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
@@ -253,7 +254,9 @@ export default function Export() {
                 items={Object.entries(batchResult)}
                 rowKey={(entry) => entry[0]}
                 itemRender={([name, files]: [string, Record<string, string>]) => (
-                  <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}>
+                  <div
+                    style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}
+                  >
                     <Space wrap>
                       <Tag color="blue">{name}</Tag>
                       {Object.entries(files).map(([fmt, path]) => (

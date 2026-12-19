@@ -873,6 +873,7 @@ export default function Analysis() {
               />
               <Select
                 style={{ width: 180 }}
+                aria-label="检索方法"
                 value={searchMethod}
                 onChange={setSearchMethod}
                 options={SEARCH_METHOD_OPTIONS}
@@ -944,6 +945,7 @@ export default function Analysis() {
               <InputNumber
                 min={0}
                 max={50}
+                aria-label="语义检索前 K 条"
                 value={semanticTopK}
                 onChange={(value) => setSemanticTopK(value ?? 5)}
               />
@@ -951,6 +953,7 @@ export default function Analysis() {
                   实测只影响回显的 `text`，排序与 `backend`/`dimension` 的回显口径不变。 */}
               <Select
                 style={{ width: 170 }}
+                aria-label="编码字段"
                 value={semanticTextKey}
                 onChange={setSemanticTextKey}
                 options={[
@@ -1008,6 +1011,7 @@ export default function Analysis() {
               />
               <Select
                 style={{ width: 180 }}
+                aria-label="影响评估字段"
                 value={impactField}
                 onChange={setImpactField}
                 options={[
@@ -1021,6 +1025,7 @@ export default function Analysis() {
               <span>规模增益门槛</span>
               <InputNumber
                 step={0.05}
+                aria-label="规模增益门槛"
                 value={minScaleGain}
                 onChange={(value) => setMinScaleGain(value ?? 0)}
               />
