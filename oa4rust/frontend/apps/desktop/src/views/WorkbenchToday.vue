@@ -11,10 +11,8 @@
       <span class="o2-btn o2-btn--ghost">{{ roleLabel }}</span>
     </header>
 
-    <div v-if="loadError" class="mc-error-banner" role="alert">
-      <span>{{ loadError }}</span>
-      <button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button>
-    </div>
+    <!-- t454：统一用共享 AsyncState（错误 + 重试），不再本页手写 banner。 -->
+    <AsyncState v-if="loadError" :error="loadError" retry-label="重新加载" @retry="reload" />
 
     <section class="today-cards" aria-label="今日任务卡片" data-testid="workbench-today-cards">
       <article v-for="card in cards" :key="card.key" class="today-card o2-card" :data-testid="'today-card-' + card.key">
@@ -40,7 +38,7 @@
 
 <script setup lang="ts">
 import { useSession } from '@oa4rust/sdk/vue'
-import { NoticeBar } from '@oa4rust/ui'
+import { AsyncState, NoticeBar } from '@oa4rust/ui'
 import { workbenchService, contentCenterService, approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
@@ -135,7 +133,6 @@ const noticeItems = computed(() => (notices.data.value ?? []).slice(0, 3).map((r
 /* 与全站 .view-header h1 同档：20px/700，不再单独放大到 2xl */
 .today-hero h1 { margin: 0 0 var(--space-2); font-size: 20px; font-weight: 700; }
 .today-subtitle { margin: 0; color: var(--text-secondary); }
-.mc-error-banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); }
 .today-card { min-height: 130px; }
 .today-card h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }

@@ -6,8 +6,9 @@
     <PageHeader title="消息中心" subtitle="未读消息与近期消息集中在这一屏。">
       <template #actions><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></template>
     </PageHeader>
-    <div v-if="loadError" class="mc-error-banner" role="alert">{{ loadError }}</div>
-    <div v-if="markReadError" class="mc-error-banner" role="alert">{{ markReadError }}</div>
+    <!-- t454：页面级错误统一用共享 AsyncState（原文案；标记已读失败原本无重试按钮）。 -->
+    <AsyncState v-if="loadError" :error="loadError" retry-label="重新加载" @retry="reload" />
+    <AsyncState v-if="markReadError" :error="markReadError" :retryable="false" />
     <NoticeBar tone="info" text="消息内容与发送人按真实信息展示" />
     <section class="o2-card unread-section" role="region" aria-label="待阅概览">
       <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">未读 {{ unreadValue ?? '—' }} 条</span></div>
@@ -20,12 +21,17 @@
         <h2>近期消息</h2>
         <span class="panel-tools"><span class="o2-panel-head__meta">共 {{ rows.length }} 条</span><label class="size-label">展示条数 <select v-model.number="size"><option :value="5">5</option><option :value="10">10</option><option :value="20">20</option></select></label></span>
       </div>
-      <p v-if="messages.isLoading.value" role="status" class="mc-state">加载中…</p>
-      <div v-else-if="messages.isError.value" role="alert" class="mc-state"><span>近期消息加载失败，请重试。</span><button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button></div>
-      <p v-else-if="!rows.length" role="status" class="mc-state">暂无近期消息</p>
-      <ul v-else class="o2-list message-rows">
-        <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="isUnread(row)" class="o2-pill o2-pill--danger">●未读</span><span v-else class="o2-pill">已读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>会话 {{ conversationLabel(row) }}</span><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ timeText(row.createTime) }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ timeText(row.createTime) }}</p></div></li>
-      </ul>
+      <AsyncState
+        :loading="messages.isLoading.value"
+        :error="messages.isError.value ? '近期消息加载失败，请重试。' : ''"
+        retry-label="重新加载"
+        @retry="reload"
+      >
+        <EmptyState v-if="!rows.length" title="暂无近期消息" />
+        <ul v-else class="o2-list message-rows">
+          <li v-for="(row, i) in rows" :key="i" class="o2-list-row"><div class="o2-row-main"><span v-if="isUnread(row)" class="o2-pill o2-pill--danger">●未读</span><span v-else class="o2-pill">已读</span><span class="o2-row-title">{{ noticeText(row) }}</span></div><div class="o2-row-sub"><span>会话 {{ conversationLabel(row) }}</span><span>{{ row.sender ?? row.from ?? '—' }}</span><span>{{ timeText(row.createTime) }}</span></div><div class="o2-row-actions"><button type="button" class="o2-cta-link" @click="openDetail(row)">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></button></div><div v-if="expandedRowId === String(row.id ?? i)" class="mc-row-detail" role="region" aria-label="消息详情"><p class="mc-detail-content">{{ row.content ?? row.text ?? noticeText(row) }}</p><p class="mc-detail-meta">发送人 {{ row.sender ?? row.from ?? '—' }} · {{ timeText(row.createTime) }}</p></div></li>
+        </ul>
+      </AsyncState>
     </section>
   </div>
 </template>
@@ -33,7 +39,7 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar } from '@oa4rust/ui'
+import { AsyncState, EmptyState, PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { formatBusinessDateTime, parseServerDate } from '../utils/date'
 import { describeListError } from './listQuery'
@@ -87,11 +93,9 @@ async function markRead(row: any): Promise<void> {
 </script>
 <style scoped>
 .message-center { max-width: 1180px; margin: 0 auto; }
-.mc-error-banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); color: var(--color-error); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
 .unread-section, .list-section { margin-bottom: var(--space-4); }
 .panel-tools { display: inline-flex; align-items: center; gap: var(--space-2); }
 .size-label { color: var(--ink-muted); font-size: var(--font-size-xs); }
-.mc-state { padding: var(--space-3); color: var(--ink-muted); }
 .o2-row-title { overflow: visible; white-space: normal; text-overflow: clip; }
 .mc-row-detail { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hairline); }
 .mc-detail-content { margin: 0 0 var(--space-2); white-space: pre-wrap; }

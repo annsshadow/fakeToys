@@ -106,31 +106,19 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(calls[1]).toEqual({ verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' })
   })
 
-  it('5 消息列表四态严格相邻链 + 错误态重试 + 正常态 v-for（R24-F1）', () => {
+  it('5 消息列表四态交给共享 AsyncState/EmptyState + 错误态重试 + 正常态 v-for（R24-F1）', () => {
     expect(has()).toBe(true)
     const text = src()
     const b = listing()
-    const openings: Array<{ line: string; idx: number }> = []
-    b.split('\n').forEach((line, idx) => {
-      if (/v-if=|v-else-if=|v-else/.test(line)) openings.push({ line, idx })
-    })
-    expect(openings.length, '四态链条数不足').toBeGreaterThanOrEqual(4)
-    expect(openings[0].line, '首态须 loading v-if').toContain('v-if=')
-    expect(openings[0].line, 'loading 须 role=status').toContain('role="status"')
-    expect(openings[1].line, '第二态须 error v-else-if').toContain('v-else-if=')
-    expect(openings[1].line, 'error 须 role=alert').toContain('role="alert"')
-    expect(openings[2].line, '第三态须 empty v-else-if').toContain('v-else-if=')
-    expect(openings[2].line, 'empty 须 role=status').toContain('role="status"')
-    expect(openings[3].line, '第四态须正常 v-else').toContain('v-else')
-    expect(openings[1].idx, 'error 未紧随 loading').toBe(openings[0].idx + 1)
-    expect(openings[2].idx, 'empty 未紧随 error').toBe(openings[1].idx + 1)
-    expect(openings[3].idx, '正常态未紧随 empty').toBe(openings[2].idx + 1)
-    expect(b, '缺加载态文案').toContain('加载中')
-    expect(b, '缺空态文案').toMatch(/暂无/)
+    // t454：四态收敛到共享 AsyncState（loading/error/retry）+ EmptyState（空态），
+    // 不再由本页手写 v-if/v-else-if 链。role=status/alert 由共享组件提供。
+    expect(b, '加载/错误态须用共享 AsyncState').toContain('<AsyncState')
+    expect(b, 'AsyncState 须消费 loading').toMatch(/:loading="messages\.isLoading\.value"/)
+    expect(b, 'AsyncState 须消费 error').toMatch(/:error="messages\.isError\.value/)
+    expect(b, '错误态须可重试').toMatch(/@retry="reload"/)
+    expect(b, '空态须用共享 EmptyState').toMatch(/<EmptyState v-if="!rows\.length" title="暂无近期消息"/)
     expect(b, '正常态缺列表渲染').toContain('v-for')
-    const errStart = b.indexOf('role="alert"')
-    const errBlock = b.slice(errStart, b.indexOf('</div>', errStart))
-    expect(errBlock, '错误态缺重试按钮').toMatch(/@click="reload"/)
+    expect(b, '正常态须是空态的 v-else').toMatch(/<ul v-else/)
     expect(text, 'reload 未真调用 invalidateQueries').toMatch(/function reload\(\)[^}]*invalidateQueries/)
     expect(text, '不得造假成功').not.toMatch(/操作成功|保存成功/)
   })
@@ -150,7 +138,8 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(text, '未调用门面 markMessageRead').toMatch(/workbenchService\.markMessageRead\(/)
     expect(text, '查看不得指向未注册详情路由').not.toMatch(/markReadPath|workbench\/messages\//)
     expect(tpl(), '查看应为就地按钮').toMatch(/<button[^>]*@click="openDetail\(row\)"/)
-    expect(tpl(), '失败须 role=alert 真实错误').toMatch(/v-if="markReadError"[^>]*role="alert"/)
+    // t454：错误态用共享 AsyncState（role=alert 在组件内）；标记已读失败原本无重试按钮。
+    expect(tpl(), '失败须由共享 AsyncState 呈现').toMatch(/<AsyncState v-if="markReadError"/)
     const facade = await import(FACADE)
     await (facade.workbenchService as any).markMessageRead('m-7')
     expect(calls[0]).toEqual({ verb: 'post', path: '/message/assemble/communicate/message/inbox/read' })
