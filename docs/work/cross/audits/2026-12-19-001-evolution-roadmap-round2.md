@@ -435,3 +435,59 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 - **llm-lab**：`2e209b461` README 测试数 95→167、torch 口径对齐实测（2.14.1+cpu）。
 - **在途**：t434 PRD 遗留 R5/R10/R11 复核收口（版本化 / 100 关基线 / 决策记录）。
 - **下一步候选**：oa4rust 审批「退回/指派」语义拍板（后端 2–4 天 + 前端 1 天）；e2e-live CI 首次 workflow_dispatch 需推送后验证；交叉项目共享方案（docs/shared/solutions）消费面盘点。
+
+### §7.8 执行回填（2026-12-19 12:08 本机时钟）— 本轮提交 / 前提判定 / 重审 / 阻断同步
+
+> **依据**：仅 `git log`（2026-12-19 提交）与已提交 note；不推断、不把未验证项写成完成。§7.7 记录止于 `667965ce1`（roadmap §7.6 回填），本节回填其后的全部提交与判定；§7 主表（P0–P2）状态本轮无变化，故不改写历史判定段。
+> **编号顺延**：任务书要求标题「§7.2」，但 §7.2–§7.7 已占用（§7.2 为 2026-12-18 17:12 追加），故用 §7.8，不覆盖任何历史段落。
+> **状态列取值**：**已做** = 代码/note 已提交且本地门禁绿；**部分** = 本轮完成一段，余项待拍板或下轮；**待拍板** = 纯产品决策，未动代码。
+> **note 路径前缀**：下表 `note …-0XX-slug.md` 均指 `docs/work/{oa4rust|laiyipao|cross}/notes/`。
+
+#### ① 本轮已提交（commit + 一句话 + 状态）
+
+| 条目 | 状态 | commit | 一句话 / 证据 |
+|---|---|---|---|
+| t434 PRD R5/R10/R11 复核收口 | 已做 | `55b9af5ef` | 版本化 / 100 关基线 / 决策记录；note `…-032-prd-remaining-r5-r10-r11-recon.md`（§7.7 记为在途，此处收口） |
+| 共享方案落地盘点（63 份） | 已做 | `d7ddf42d2` | 已落地 51、13 处失效引用 |
+| 共享方案失效引用修复 | 已做 | `3d9d0c279` | 修 13 处失效引用；6 份覆盖率文档合并 history-to-current、3 份标 superseded |
+| 写方法路由分类审计（1592 条） | 已做 | `0c0c9b75e` | 356 条只读假成功、30 条 S 级候选；note `…-030-write-method-routes-audit.md` |
+| laiyipao 服务端写端点审计 | 已做 | `74acdb962` | 零缺口；同提交含审批退回/指派拍板选项（note `…-031-approval-return-assign-options.md`） |
+| 7 个只读假成功端点收口 | 已做 | `4fce26256` | 委托真实实现 / 501，配带库 401-403-效果测试 |
+| t441 转办扩成指派 | 部分 | `856308dec` | 发起人/上游可指派、人员目录选人、结构化审计；真「退回」语义仍待拍 |
+| dependabot 裁定 / 美术盘点 / v2 核对 | 已做 | `746d2d061` | 两告警 tolerable_risk；miniapp 程序化 canvas 盘点；v2 分页族写方法核对 |
+| t446 v2/list/create 会话门（10 条） | 部分 | `c34e15b68`、`afcc48d1d` | 10 条补 `u4_require_session`（401）；归属收窄 / 路由形状待拍；note `…-032-v2-list-create-family-precheck.md`、`…-033-v2-list-create-session-gate.md` |
+| t443 战斗表现层第一批 | 已做 | `5240c163a` | 伤害数字对象池 / 顿帧 / 反应闪屏 / 死亡淡出 |
+| t445 augmentor 就地迁移 / 流式 | 已做 | `0a1efc913` | system/migrate 持锁、system/stream 拒绝 |
+| t448 UI 视觉 polish 第一期 | 已做 | `7211c7783` | 首页/关卡选择/结算三页，动效尊重 reducedMotion |
+| t447 战斗表现第二批 | 已做 | `84a0f5f55` | 页面级集成测试、反应三档、受击爆点、连击可视化 |
+| t454 桌面端状态组件统一 | 已做 | `240c9bb17` | WorkbenchToday/MessageCenter 迁 AsyncState/EmptyState；note `…-035-desktop-state-components-unified.md`；注入反证绿 |
+| t449 openapi 写 operation 断言 | 已做 | `ad5ae2c80` | 四族写 operation 级（匿名 401 / 授权 schema / 403）+ 离线自测 |
+| t450 workcompleted delete 修复 | 已做 | `8e09eeeca` | 别名重复 DELETE 致「已删却报错」；账本投影计数重钉 |
+| t455 admin 硬编码色收敛 | 已做 | `7923c5957` | 13 处未锁定色收敛到语义令牌 + 守卫；note `laiyipao/…-039-hardcoded-colors-tokens.md` |
+| t456 UI polish 第二期 | 已做 | `1ce79db8e` | 个人中心/背包/商店/排行榜四页，契约测试 8→17 |
+| t460 e2e-live 聚合 gate | 部分 | `c48965fbc` | 补 `if:always()` gate + 分类契约；本地 gate/yaml/注入自证绿，**GitHub 首次 dispatch 实跑未验证**（note `cross/…-038-laiyipao-e2e-live-gate.md`） |
+
+#### ② 前提过时 / 无可执行缺口判定（附理由）
+
+| 条目 | 状态 | commit | 判定与理由 |
+|---|---|---|---|
+| t451 桌面端视觉一致性前置核查 | 已做（判定） | `529ca6fa6` | **前提过时**：桌面端用 naive-ui + 自研 o2-design.css，无 antd/arco/ConfigProvider；token 已集中、三页无十六进制魔法值 ⇒ 无可验证改动（note `…-034-desktop-visual-consistency-precheck.md`） |
+| t451 → t454 | 已做 | `240c9bb17` | t451 §2 指出的真实缺口（两页手写状态块）由 t454 落地，非绕过 |
+| t452 admin 视觉一致性核查 | 已做（判定） | `4c3752ea5` | **无可执行缺口**：token 唯一真源、Element Plus 映射、三页收口、微交互均已落地；任务前提「管理端仍无 token」过时（note `laiyipao/…-038-admin-visual-consistency-audit.md`） |
+| t452 → t455 | 已做 | `7923c5957` | t452 §5 指出的范围外真实缺口（BattlesView/WikiView 硬编码色）由 t455 落地 |
+
+#### ③ 陈旧 review 重审（无真缺陷）
+
+| 条目 | 状态 | commit | 结果 |
+|---|---|---|---|
+| t457 parity 簇三笔（t274/t283/t295） | 已做 | `fd15610ee` | 无真缺陷：t274 唯一 low finding 已修；generated_tests 差异经生成器幂等证明合法；容器 + 一次性 PG 2877 passed（note `…-035-parity-stale-reviews-recheck.md`） |
+| t458 CI 工作流门禁五笔（t233/t282/t294/t297/t309） | 已做 | `981c47235` | 五笔主题在当前字节仍成立；发现新增 workflow 缺 gate 导致 gate 红（非旧 finding 回归）→ 由 t460 修复（note `cross/…-037-ci-workflow-gate-rereview.md`） |
+| t459 字段快照 + SBOM 两笔（t336/t281/t284） | 已做 | `8263a7d90` | 无真缺陷：判据仍成立，**制品身份已重绑**（snapshot `a94ef689…`；SBOM 旧 `4D43A5D2…` → 现 `fcb6c35e…`）（note `…-036-field-inventory-snapshot-recheck.md`） |
+| t460 CI gate 阻断修复 | 部分 | `c48965fbc` | 见 ①：本地门禁绿，GitHub 实跑未验证 |
+
+#### ④ 仍未解决的阻断（待拍板，显式列出）
+
+| 阻断 | 状态 | 证据 | 待拍内容 |
+|---|---|---|---|
+| v2/list/create 路由形状 | 待拍板 | `oa4rust/notes/…-032-v2-list-create-family-precheck.md`、`…-033-v2-list-create-session-gate.md` | 10 个 handler 已加会话门（匿名 401），但「归属收窄（只看自己）/ 改 501 / 保持 POST 分页兼容」三选一未定；属行为变更，硬改会打断 SDK 直连兼容面 |
+| 审批退回 / 指派语义 | 待拍板 | `oa4rust/notes/…-031-approval-return-assign-options.md`、`…-028-approval-actions-decision-memo.md` | `goback` 是整单打回、`rollback` 只写记录不回滚、`assignment` 仅只读 stub；选项 A（补前端入口）/ B（真退回状态机，M/L）/ C（转办扩指派）互斥，需产品拍板 |
