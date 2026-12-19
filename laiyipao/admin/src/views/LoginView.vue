@@ -138,7 +138,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   padding: 24px 20px;
-  background: radial-gradient(1200px 600px at 50% -10%, #1a2330 0%, var(--lyp-bg) 60%);
+  background: radial-gradient(1200px 600px at 50% -10%, var(--lyp-login-glow) 0%, var(--lyp-bg) 60%);
 }
 .login-card {
   width: min(368px, 100%);
@@ -164,7 +164,7 @@ onMounted(async () => {
   justify-content: center;
   font-weight: 700;
   font-size: 19px;
-  color: #fff;
+  color: var(--lyp-on-accent);
 }
 .brand-name {
   font-weight: 600;

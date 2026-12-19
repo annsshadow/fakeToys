@@ -754,13 +754,13 @@ const asRow = (r: unknown) => r as AdminBattleView
   padding: 3px 8px;
 }
 .chip.reaction {
-  background: rgba(126, 231, 135, 0.14);
-  color: #7ee787;
+  background: var(--lyp-reaction-soft);
+  color: var(--lyp-success);
 }
 /* R16：逐次反应时间线（复用现有令牌，无新增视觉变量） */
 .r16-reaction-timeline { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--lyp-border); border-radius: 6px; background: var(--lyp-panel-2); }
 .r16-timeline-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-.r16-timeline-title { font-weight: 600; color: #7ee787; }
+.r16-timeline-title { font-weight: 600; color: var(--lyp-success); }
 .r16-timeline-summary { font-size: 12px; }
 .r16-timeline-basis { margin: 6px 0; font-size: 11px; opacity: 0.75; line-height: 1.5; }
 .r16-timeline-cta { font: inherit; font-size: 12px; color: var(--el-color-primary, #409eff); margin-bottom: 4px; cursor: pointer; background: none; border: 0; padding: 0; }

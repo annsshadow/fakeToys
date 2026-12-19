@@ -554,7 +554,7 @@ onMounted(loadIdentity)
   justify-content: center;
   font-weight: 700;
   font-size: 17px;
-  color: #fff;
+  color: var(--lyp-on-accent);
 }
 
 .brand-text {
@@ -621,7 +621,7 @@ onMounted(loadIdentity)
 
 .nav-item.active {
   background: var(--lyp-panel-3);
-  color: #ff9d6b;
+  color: var(--lyp-accent-ink);
   border-left-color: var(--lyp-accent);
 }
 
@@ -780,7 +780,7 @@ onMounted(loadIdentity)
   justify-content: center;
   align-items: flex-start;
   padding-top: 15vh;
-  background: rgba(5, 8, 12, 0.62);
+  background: var(--lyp-overlay);
   animation: cmd-fade var(--lyp-motion-fast) ease-out;
 }
 .cmd-panel {

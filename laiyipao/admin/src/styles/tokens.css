@@ -100,4 +100,17 @@
   --lyp-z-popover: 100;
   --lyp-z-command: 1000;
   --lyp-z-toast: 2000;
+
+  /* t455：未锁定硬编码色收敛。值保持替换前原样，只把来源从字面量改为语义令牌，
+     不改变任何像素值 / 对比度；与五元素双端同值令牌分开，以下为 admin 专属。 */
+  --lyp-reaction-soft: rgba(126, 231, 135, 0.14);        /* BattlesView 反应 chip 底 */
+  --lyp-on-accent: #ffffff;                               /* 强调渐变底上的图标字 */
+  --lyp-accent-ink: #ff9d6b;                              /* 侧栏激活项文字 */
+  --lyp-overlay: rgba(5, 8, 12, 0.62);                    /* 命令面板遮罩 */
+  --lyp-login-glow: #1a2330;                              /* 登录页渐变起色 */
+  --lyp-shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.45);       /* 搜索浮层大阴影 */
+  --lyp-info-border: #1f6feb55;                           /* 命中类别描边 */
+  --lyp-info-soft: #1f6feb26;                             /*  wiki 导航选中底 */
+  --lyp-info-ink: #79c0ff;                                /* wiki 导航选中字 */
+  --lyp-info-focus: #1f6feb33;                            /* 搜索跳转行高亮 */
 }
