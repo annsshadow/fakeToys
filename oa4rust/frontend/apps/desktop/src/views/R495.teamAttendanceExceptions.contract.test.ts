@@ -35,6 +35,7 @@ describe('R495 我的团队出勤异常摘要', () => {
     expect(VIEW_SRC).toContain("s !== 'normal'")
     expect(VIEW_SRC).toContain('.filter(isAttendanceException)')
     expect(VIEW_SRC).toContain('<StatusTag')
+    expect(VIEW_SRC, 't585: prop 级注入证明裸标签断言不够').toContain(':tone-map="ATTENDANCE_TONES"')
     expect(VIEW_SRC).toContain(':status="attendanceStatusKey(row)"')
     expect(VIEW_SRC).not.toContain(':status="row.status"')
     expect(VIEW_SRC).toContain(':label-map="ATTENDANCE_LABELS"')
