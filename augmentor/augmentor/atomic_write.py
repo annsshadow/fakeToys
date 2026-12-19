@@ -196,10 +196,19 @@ def _ensure_lock_file_byte(fd: int) -> None:
 
     `msvcrt.locking` 锁的是「当前位置起的 n 字节」区间，区间越过 EOF 在部分
     Windows 版本上直接报错；先补一个字节，之后的加锁总是锁同一字节。
-    两个进程同时补写也无害：各自在 offset 0 写 1 字节，结果仍是 1 字节。
+
+    ⚠️ t583：这里的「先看 size==0 再写」是 check-then-act。两个进程**首次**
+    打开同一只空锁文件时：等待者读到 0，持有者补上字节并对它上了 msvcrt 字节锁，
+    等待者随后那次 `os.write` 就撞上强制锁 ⇒ `PermissionError`，进程当场崩，
+    而不是排队等锁（全量下偶发失败的真因）。写失败时再读一次 size：已经有字节
+    就说明是「别人补好了并锁住」，放过；仍为空才是真的权限问题，原样上抛。
     """
     if _IS_WINDOWS and os.fstat(fd).st_size == 0:
-        os.write(fd, b"\0")
+        try:
+            os.write(fd, b"\0")
+        except PermissionError:
+            if os.fstat(fd).st_size == 0:
+                raise
 
 
 def _lock_file_for(key: str) -> str:

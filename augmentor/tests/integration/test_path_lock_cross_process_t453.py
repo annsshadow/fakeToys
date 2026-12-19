@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -387,3 +388,56 @@ def test_open_lock_file_without_parent_dir(tmp_path, monkeypatch):
         assert (tmp_path / "bare.lock").exists()
     finally:
         os.close(fd)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="msvcrt 只在 Windows 上存在")
+def test_first_use_byte_race_does_not_crash_the_waiter(tmp_path, monkeypatch):
+    """两个进程同时首次打开空锁文件：后到者补字节时撞上前者的字节锁
+
+    旧实现 `_ensure_lock_file_byte` 是「看 size==0 再写」的 check-then-act：
+    等待者读到 0 之后，持有者补上字节并把它锁住，等待者的 `os.write` 就撞上
+    msvcrt 的字节区间锁 ⇒ `PermissionError`，进程直接崩而不是排队等锁。
+    全量下偶发失败就是这个窗口（单跑很难撞上）。
+    """
+    from augmentor import atomic_write as aw
+
+    lock_path = str(tmp_path / "first-use.lock")
+    waiter_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)  # 空文件
+    reached = threading.Event()
+    release = threading.Event()
+    real_write = os.write
+
+    def gated_write(fd, data):
+        if fd == waiter_fd:
+            reached.set()
+            assert release.wait(5), "主线程没有放行"
+        return real_write(fd, data)
+
+    monkeypatch.setattr(aw.os, "write", gated_write)
+    outcome = {}
+
+    def waiter():
+        try:
+            aw._ensure_lock_file_byte(waiter_fd)
+            outcome["ok"] = True
+        except BaseException as exc:  # noqa: BLE001 - 把旧实现的崩带回主线程
+            outcome["exc"] = exc
+
+    thread = threading.Thread(target=waiter)
+    thread.start()
+    holder_fd = None
+    try:
+        assert reached.wait(5), "等待者没走到写字节那一步"
+        # 此刻等待者已读过 size=0 并停在 write 前；持有者补字节并锁住它
+        holder_fd = aw._open_lock_file(lock_path)
+        assert aw._try_lock_fd(holder_fd), "持有者没拿到字节锁，这一臂没牙"
+        release.set()
+        thread.join(timeout=5)
+    finally:
+        release.set()
+        thread.join(timeout=5)
+        os.close(waiter_fd)
+        if holder_fd is not None:
+            aw._release_file_lock(holder_fd)
+
+    assert "exc" not in outcome, f"等待者被字节锁撞崩了：{outcome.get('exc')!r}"
