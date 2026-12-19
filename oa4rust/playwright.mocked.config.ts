@@ -22,6 +22,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   // 刻意没有 globalSetup：不登录真实服务。
   reporter: 'list',
+  // 并发跑（多个 agent / 重复运行）会共用 test-results 时，trace 工件在
+  // browserContext.close 阶段互相踩踏（ENOENT，t556 实测复现）。每次运行用独立目录。
+  outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR ?? `test-results/run-${process.pid}`,
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
