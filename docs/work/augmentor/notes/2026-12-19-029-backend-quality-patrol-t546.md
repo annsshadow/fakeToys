@@ -103,3 +103,15 @@ FAILED tests/unit/test_api_endpoint_consumption_l224.py::TestRulerSeesTheRealSur
 - 只改了配置写面这一处产品代码；没有扩大成「所有端点都包快照」。
 - 没有改路由状态码语义、没有改 `save_config` 本身。
 - 未碰 `.local.keys`，未 git add/commit/push。
+
+## 7. t566 收尾（2026-12-20）
+
+- 并行 web 工作落定后，l224 的「被排除的 web 测试替身」按**当前真实值**重钉：
+  50 → 52 → **53**（t559 的 Export 两支 + t569 的 labelAssociation 一支）。
+  **只改计数，判据一字未动。**
+- 连带重钉复核一致：`test_name_path_containment` 的 `api/routes/config.py:111`、
+  `full-schemas.ts` 的 `config.py:30/59/88`、`OPTIMIZATION_LOOP_2.md` 的 `111/264/118`
+  都与实际落点一致（六份守卫合计 **151 passed**）。
+- 全量：`cd augmentor && python -m pytest -q` → **10985 passed / 2 skipped**；
+  覆盖率 **99.34%**（门槛 99%）；**EXIT=0**。
+- `node scripts/check-docs-integrity.mjs` → 失效 0，EXIT=0。

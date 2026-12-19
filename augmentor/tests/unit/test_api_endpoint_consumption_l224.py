@@ -547,7 +547,10 @@ class TestRulerSeesTheRealSurface:
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
         # t528 按现量重钉 45 → 48：t495/t497 之后新增的三支 web 测试文件已入库
         # （web 工作树干净，不是在途），排除口径本身未变。
-        assert len(excluded) == 48, f"被排除的测试替身现量 48 只，实得 {len(excluded)} 只"
+        # t546 再按现量重钉 48 → 50；t566 收尾按当前真实值重钉到 52，
+        # 随后 t569 又新增一支（T569.labelAssociation.contract.test.tsx）⇒ 现量 53。
+        # 只改计数，排除口径一个字没改。
+        assert len(excluded) == 53, f"被排除的测试替身现量 53 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:
