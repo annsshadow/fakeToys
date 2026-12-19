@@ -284,6 +284,9 @@ export default function DataManagement() {
    * 喂给 `uploadData`（上传端点只吃 multipart，不能直接收 JSON body）。
    */
   const handleLoadDemo = async () => {
+    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，此前既没绑 loading 也没有
+    // 入口守卫，连点两下就是两份上传。与同页其它写按钮共用同一只 loading。
+    if (loading) return
     setLoading(true)
     try {
       const items = await getDemoData()
@@ -724,7 +727,7 @@ export default function DataManagement() {
               上传数据
             </Button>
           </Upload>
-          <Button icon={<PlayCircleOutlined />} onClick={handleLoadDemo}>
+          <Button icon={<PlayCircleOutlined />} loading={loading} onClick={handleLoadDemo}>
             加载演示数据
           </Button>
           <FileGuard blocked={noFileSelected}>
