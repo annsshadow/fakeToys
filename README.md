@@ -210,7 +210,7 @@ pnpm install && pnpm dev
 
 **工程完善**
 - CI 全面进仓：Go server / Vue admin / uni-app H5 三端自动化测试
-- 61 张业务表 + 40 个 goose 迁移、端到端验收脚本
+- 61 张业务表 + 42 个 goose 迁移、端到端验收脚本
 - 双端契约守卫、公式一致性测试、100 关零死锁验证
 
 ```bash

@@ -478,6 +478,7 @@ export interface GameConfig {
   score_rules: ScoreRules
   drop_rates: { coin_base: number; coin_per_star: number; coin_per_kill: number; reaction_bonus: number; keys_on_three_star: number; energy_on_win: number }
   skill_rules: SkillRules
+  season?:  | null
   server_time: string
 }
 

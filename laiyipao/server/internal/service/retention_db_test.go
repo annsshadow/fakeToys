@@ -56,7 +56,7 @@ func TestAdminRetentionCohortsDedupAndBusinessDay(t *testing.T) {
 	ctx := context.Background()
 	d := domain.TelemetryDay(time.Now()).AddDate(0, 0, -10) // 足够久之前，D1/D7 都可判定
 	at := func(day time.Time, hh, mm int) time.Time {
-		return time.Date(day.Year(), day.Month(), day.Day(), hh, mm, 0, 0, day.Location())
+		return time.Date(day.Year(), day.Month(), day.Day(), hh, mm, 0, 0, businessLocation)
 	}
 
 	uid1 := ts.newUser(t, ctx)
