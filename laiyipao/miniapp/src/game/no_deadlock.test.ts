@@ -270,4 +270,20 @@ describe('全关卡：基线数据（供人工核对量级）', () => {
     )
     expect(won + lost).toBe(100)
   }, 300000)
+
+  it('R10 基线：默认构筑的星分布与胜负口径（漂移须显式更新，不许静默掩盖）', () => {
+    // R10（2026-12-15 审计）要求把 100 关基线的 3 星分布 / [96] 墙 / 99-100
+    // 结论显式登记并留证据。此断言把实测口径钉住：任何平衡改动引发的
+    // 分布漂移都会显式变红，逼迫维护者同步文档，不允许静默掩盖。
+    // 2026-12-20 重跑（`difficulty.test.ts` 与 `no_deadlock.test.ts` 逐关一致）：
+    // 3 星 96 / 2 星 3 / 1 星 1，唯一 lost 是关 96（INTENTIONAL_WALLS，单点墙）。
+    // 历史：89/7/4 是 burn_cloud 火区（2026-12-15）实施之前的口径；
+    // 火区引入的伤害分整体上移使分布确定性变为 96/3/1，不是随机漂移。
+    const dist = [0, 0, 0, 0]
+    for (const r of runs) dist[r.stars]++
+    expect({ s1: dist[1], s2: dist[2], s3: dist[3] }).toEqual({ s1: 1, s2: 3, s3: 96 })
+    const lost = runs.filter((r) => r.phase === 'lost').map((r) => r.id)
+    expect(lost).toEqual([96])
+    expect(runs.filter((r) => r.phase === 'won').length).toBe(99)
+  }, 300000)
 })
