@@ -127,6 +127,24 @@ describe('pages/share/share.vue 分享码落地闭环', () => {
     expect(um.mock.redirectTo).not.toHaveBeenCalled()
   })
 
+  // t515：接口 200 但 payload 畸形（level_id 非正整数）—— 端到端核对发现的边界缺口。
+  // 旧实现无条件 redirectTo → 跳到坏关卡，断言「不跳转 + 提示」必须红。
+  for (const badLevel of [0, -3, undefined, '7', 1.5]) {
+    it(`resolve 返回非法 level_id=${String(badLevel)} → 不跳坏关 + 可读提示`, async () => {
+      mockApi.resolveShareCard.mockResolvedValue({
+        code: WELL_SHAPED, level_id: badLevel, title: '第 x 关', difficulty: 2, cover: '',
+      } as any)
+      const { wrapper } = mountShare()
+      await flushPromises()
+      triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+      await flushPromises()
+      expect(um.mock.redirectTo).not.toHaveBeenCalled()
+      expect(um.mock.showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: expect.stringContaining('关卡'), icon: 'none' }),
+      )
+    })
+  }
+
   it('同一页面 onLoad 重复触发 → 只解析/跳转一次（状态不重复消费）', async () => {
     const { wrapper } = mountShare()
     await flushPromises()

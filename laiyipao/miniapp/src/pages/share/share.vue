@@ -54,9 +54,19 @@ onLoad(async (query?: Record<string, string>) => {
 
   try {
     const card = await api.resolveShareCard(parsed.code)
-    // 只信服务端返回的 level_id，绝不从前端 payload 猜关卡 —— 防止跳错关。
-    tip.value = `已定位关卡：${card.title || card.level_id}`
-    uni.redirectTo({ url: `/pages/stage/stage?level=${card.level_id}` })
+    // t515：只信服务端返回的 level_id，绝不从前端 payload 猜关卡 —— 防止跳错关。
+    // 但「信」不等于「无条件跳」：接口 200 却返回畸形 level_id（缺失/0/负数/
+    // 小数/字符串）时若直接 redirectTo 会跳到坏关卡（?level=undefined）。这是
+    // 数据完整性缺口，不是 400/网络，必须单独挡下给可读提示，不猜默认关卡。
+    const raw = card?.level_id
+    const levelId = typeof raw === 'number' ? raw : NaN
+    if (!Number.isInteger(levelId) || levelId <= 0) {
+      tip.value = '分享码对应的关卡无效'
+      toast(tip.value)
+      return
+    }
+    tip.value = `已定位关卡：${card.title || levelId}`
+    uni.redirectTo({ url: `/pages/stage/stage?level=${levelId}` })
   } catch (e) {
     const status = (e as { status?: number })?.status
     if (status === 400) {
