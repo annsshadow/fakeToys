@@ -113,6 +113,29 @@
 
 仍未动：D5 按波次轮换地形（PRD Deferred，正常 0）、override 后台交互与细粒度字段。
 
+## 2026-12-20 再复核（t571）：R5/I-11 状态确认 + v3 之后算法变更的版本化判定
+
+上面「重点发现 A」与主表 R5（`:32`）、I-11（`:54`）仍标「真缺陷 P1（未做）」是 2026-12-15 当时的历史快照；12-16 复核表（`:110`）已记「已修 `82a9a8486`」。本次再确认并补齐「v3 之后算法是否又发生未版本化变更」这一前两轮未覆盖的问题，结论如下（原条目保留不动，以本段为准）：
+
+1. **当前真实状态**：`laiyipao/server/internal/service/recompute_engine.go:54` 为 `RecomputeEngineVersionWholeBattle = "whole-battle/v3"`（非主表所记 v2）；`recompute_engine_version_test.go:19` 的 `TestRecomputeEngineVersionIsV3` 用**字面量** `"whole-battle/v3"` 钉死（非同义反复），版本回退或凑提交升 v4 都会使其变红。`recompute_engine.go:160` 台账写入 `EngineVersion` 取该常量。故主表 R5/I-11 的「未做」口径已过时，实测判定为**已修复、无待办**。
+
+2. **v3 之后（82a9a8486 之后）影响重算的算法变更逐条判定**——均不满足「双端口径演进改变合法 replay_hash」的升版本条件，故**不升 v4**：
+
+   | 提交 | 变更 | 判定 |
+   |---|---|---|
+   | `91a6d36c1` | 削甲夹取 `domain/engine_combat.go` effectiveArmor | 服务端向客户端 `engine.ts` 对齐的 bug 修复；修复前服务端算错导致合法战报被误拒，客户端口径一直正确，合法 hash 值未变 |
+   | `866783409` | seed 表权威下发链路 `game.go` | 修 `/config`、`/levels/:id`、battle token、replay 四处 seed 不一致（下发链路 bug），同为向表权威对齐，非重算口径演进 |
+   | `9a1dbbfdc` | 最短时长/通关判据 `domain/battle.go` ValidateSettle | 改的是结算校验（enemiesResolved），不进重算引擎输入（`domain.ReplayWithExtraBaseHp` 入参为 gl/build/seed/cardpicks），不影响 replay_hash |
+   | `db8b835b2` / `4c3d523ad` | CodeQL 整数窄化 / 技能升级读路径性能 | 边界防护与性能优化，正常输入下结果不变 |
+
+   先例：`12f4a9845` 复活局 replay_hash 重算同口径修复亦未升版本，处理一致。
+
+3. **反证**：临时把常量改为 `"whole-battle/v4"` 后 `TestRecomputeEngineVersionIsV3` 实测 FAIL（报告期望字面量 v3），还原后文件 SHA256 前后一致（`AE4760A6...`）。证明「为凑提交强行升版本」会被守卫挡住，与本次「不升版本」判定互为印证。
+
+4. **文档同步**：`docs/projects/laiyipao/04-决策记录.md` 无 v2/v3 版本推荐；D1 推荐已在 `:44-49` 追加 2026-12-15 推翻说明（改走 (a) 表权威），无因本次判定而过时的推荐需更正。
+
+本次未修改任何产品/测试代码，只更新本审计结论并留 note（`2026-12-20-068`）。
+
 ## 脱敏声明
 
 本审计只含仓库相对路径与行号，不含任何密钥、令牌、口令、真实域名/IP、主机名、SSH 端口、个人姓名/邮箱/手机、本机绝对路径或私人目录。符合 AGENTS.md「Secrets & Environment Data」约束。
