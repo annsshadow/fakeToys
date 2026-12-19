@@ -23,12 +23,17 @@ import { parseShareLanding } from './shareLanding'
 
 const store = useGameStore()
 const tip = ref('分享解析中…')
+// onLoad 在同一页面实例上可能重复触发（返回再进 / 重定向回退）：
+// 分享码只消费一次，避免重复解析与重复 redirectTo。
+let handled = false
 
 function toast(title: string): void {
   uni.showToast({ title, icon: 'none' })
 }
 
 onLoad(async (query?: Record<string, string>) => {
+  if (handled) return
+  handled = true
   const parsed = parseShareLanding(query)
   if (!parsed.ok) {
     tip.value = parsed.message

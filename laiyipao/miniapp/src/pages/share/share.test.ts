@@ -114,4 +114,27 @@ describe('pages/share/share.vue 分享码落地闭环', () => {
     )
     expect(um.mock.redirectTo).not.toHaveBeenCalled()
   })
+
+  it('畸形码（形状不符）→ 无效分享码提示，不请求、不跳转', async () => {
+    const { wrapper } = mountShare()
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: 'not-a-share-code' })
+    await flushPromises()
+    expect(mockApi.resolveShareCard).not.toHaveBeenCalled()
+    expect(um.mock.showToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '无效分享码', icon: 'none' }),
+    )
+    expect(um.mock.redirectTo).not.toHaveBeenCalled()
+  })
+
+  it('同一页面 onLoad 重复触发 → 只解析/跳转一次（状态不重复消费）', async () => {
+    const { wrapper } = mountShare()
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+    await flushPromises()
+    expect(mockApi.resolveShareCard).toHaveBeenCalledTimes(1)
+    expect(um.mock.redirectTo).toHaveBeenCalledTimes(1)
+  })
 })
