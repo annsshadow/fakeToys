@@ -2135,6 +2135,88 @@ mod security_gate_tests {
             c.execute(sql, &[arg]).await.unwrap();
         }
     }
+    /// t595：GET 带写异味（application/list/complex/manage/{person}）。
+    /// UPDATE 只 touch xupdateTime，必须只在 admin 通过之后发生：
+    /// 匿名 401、非 admin 403 且 xupdateTime 不变、admin 200 且 xupdateTime 被改写。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_application_manage_person_write_only_after_admin_gate() {
+        use axum::extract::Extension;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let xid = format!("app595-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            // PP_E_APPLICATION 是 pp_e_application 的视图（112 迁移），基表才有 id 列。
+            "INSERT INTO pp_e_application (id, xid, \"xcreateTime\", \"xupdateTime\") \
+             VALUES ($1, $1, '2020-01-01', '2020-01-01')",
+            &[&xid],
+        )
+        .await
+        .unwrap();
+        async fn read_time(c: &deadpool_postgres::Client, xid: &str) -> String {
+            c.query_one(
+                "SELECT \"xupdateTime\" AS u FROM \"PP_E_APPLICATION\" WHERE xid = $1",
+                &[&xid],
+            )
+            .await
+            .unwrap()
+            .get::<_, String>("u")
+        }
+
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            None,
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(res, Err(shared::error::AppError::Unauthorized)),
+            "匿名必须 401（实际 {res:?}）"
+        );
+
+        let nonadmin = format!("u-nonadmin-{tag}");
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            Some(Extension(shared::testing::test_session(&nonadmin))),
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(res, Err(shared::error::AppError::Forbidden)),
+            "非 admin 必须 403（实际 {res:?}）"
+        );
+        assert_eq!(
+            read_time(&c, &xid).await,
+            "2020-01-01",
+            "403 路径不得改写 xupdateTime"
+        );
+
+        let admin = seed_admin(&pool, &tag).await;
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            Some(Extension(shared::testing::test_session(&admin))),
+        )
+        .await
+        .map(|_| ());
+        assert!(res.is_ok(), "admin 应放行（实际 {res:?}）");
+        assert_ne!(
+            read_time(&c, &xid).await,
+            "2020-01-01",
+            "admin 路径应真的改写 xupdateTime"
+        );
+
+        c.execute("DELETE FROM pp_e_application WHERE xid = $1", &[&xid])
+            .await
+            .unwrap();
+    }
 }
 
 /// 第十九批：GET 面上「按 ID touch 他人流程条目行」的 16 把归属门。
