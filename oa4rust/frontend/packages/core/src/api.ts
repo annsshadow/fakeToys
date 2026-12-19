@@ -17,35 +17,15 @@ export interface PagedResponse<T> {
   size: number
 }
 
-/**
- * 默认请求超时（R133）。与移动端 `uni.request` 的 30s 对齐：
- * 服务端/网络一直不响应时，前端不能无限等（否则列表永远停在 loading，表现为白屏）。
- * 上传接口仍按需显式传 `timeoutMs`：大文件上传不该被 30s 误杀。
- */
-const DEFAULT_TIMEOUT_MS = 30_000
-
-
 import {
-  ApiError,
   AuthenticationError,
-  FORBIDDEN_MESSAGE,
   LOGIN_FAILED_MESSAGE,
-  NETWORK_FAILURE_MESSAGE,
-  PermissionError,
-  RequestCancelledError,
   SESSION_EXPIRED_MESSAGE,
-  UPLOAD_FAILURE_MESSAGE,
-  UPLOAD_TIMEOUT_MESSAGE,
-  extractErrorMessage,
-  httpStatusError,
-  networkFailure,
 } from './errors'
 
 // 公开面保持不变：错误族仍从 `./api`（以及 `@oa4rust/core`）导出。
 export * from './errors'
 
-// U3：传输辅助（中止桥/响应解码）在 transport.ts，内部使用、不对外导出。
-import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
 // U4：上传传输在 upload.ts，经 transportContext() 适配器取所需的三项。
 import {
   upload,
@@ -55,6 +35,8 @@ import {
 } from './upload'
 // U5：流式读取在 stream.ts；命名与类方法同名，导入时加别名。
 import { stream as streamTransport } from './stream'
+// U6：request() 的编排在 request.ts，经 requestRuntime() 适配器取所需能力。
+import { requestWithRuntime, type RequestRuntime } from './request'
 
 
 /** 查询选项（传给 TanStack Query） */
@@ -170,68 +152,25 @@ export class ApiClient {
     path: string,
     options?: ApiRequestOptions & { body?: unknown; retried?: boolean },
   ): Promise<ApiResponse<T>> {
-    const url = this.resolveUrl(path)
-    if (options?.params) {
-      for (const [k, v] of Object.entries(options.params)) {
-        url.searchParams.set(k, v)
-      }
-    }
+    return requestWithRuntime<T>(this.requestRuntime(), method, path, options)
+  }
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    }
-
-    const init: RequestInit = {
-      method,
-      headers,
+  /**
+   * request() 需要的宿主能力（C10 U6）。
+   *
+   * 与 `transportContext()` 同一口径：用适配器而不是把
+   * `resolveUrl` / `refreshSession` / `authenticationFailed` 改成 public
+   * —— 那会扩大 ApiClient 的公开 API，而本轮的约束是导出面零变化。
+   */
+  private requestRuntime(): RequestRuntime {
+    return {
+      resolveUrl: (path) => this.resolveUrl(path),
+      refreshSession: () => this.refreshSession(),
+      authenticationFailed: (cause, path) => this.authenticationFailed(cause, path),
+      isRefreshRequest: (path) => this.isRefreshRequest(path),
+      // 浏览器会话凭据策略由客户端声明（cookie-only）；request.ts 只负责携带。
       credentials: 'include',
     }
-
-    if (options?.body !== null && options?.body !== undefined && method !== 'GET') {
-      init.body = JSON.stringify(options.body)
-    }
-
-    const controller = new AbortController()
-    const bridge = bridgeAbort(options?.signal, controller)
-    const timeoutId = setTimeout(() => controller.abort(), options?.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-
-    let resp: Response
-    try {
-      resp = await fetch(url.toString(), { ...init, signal: controller.signal })
-    } catch (err) {
-      // 用户取消优先判定：此时内部 controller 也被桥接 abort，不能再报「超时」。
-      if (bridge.cancelled()) throw new RequestCancelledError()
-      // 超时映射成 status 0：上层（vue-query 重试策略）据此识别「不会自己好」的失败并停止重试。
-      if ((err as { name?: string } | null)?.name === 'AbortError') throw new ApiError('请求超时', 0)
-      throw networkFailure(NETWORK_FAILURE_MESSAGE)
-    } finally {
-      clearTimeout(timeoutId)
-      bridge.dispose()
-    }
-
-    if (!resp.ok) {
-      if (resp.status === 401) {
-        if (options?.requireAuth !== false && !options?.retried && !this.isRefreshRequest(path)) {
-          try {
-            await this.refreshSession()
-          } catch (err) {
-            throw this.authenticationFailed(err)
-          }
-          return this.request<T>(method, path, { ...options, retried: true })
-        }
-        throw this.authenticationFailed(undefined, path)
-      }
-      if (resp.status === 403) {
-        throw new PermissionError(FORBIDDEN_MESSAGE)
-      }
-      throw await errorEnvelopeError(resp.status, resp.statusText, resp)
-    }
-
-    if (options?.discardResponse || resp.status === 204) {
-      return { success: true, data: undefined as T }
-    }
-    return parseJsonBody<ApiResponse<T>>(resp)
   }
 
   get<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {

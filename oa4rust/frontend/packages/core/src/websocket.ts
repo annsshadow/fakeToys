@@ -6,6 +6,8 @@
  * 实时消息通道封装
  */
 
+import { WebSocketLifecycle } from './websocketLifecycle'
+
 /** 子路径部署时的 WebSocket 前缀（如 '/oa4rust-ws'）；默认空串保持根路径兼容。 */
 let wsBasePath = ''
 
@@ -49,11 +51,6 @@ export interface WebSocketMessage {
 }
 
 export class OAWebSocketClient {
-  /** 重连退避起点（R135）：第一次意外断开后 3s 重连。 */
-  private static readonly RECONNECT_BASE_MS = 3_000
-  /** 重连退避上限：长断网时不再拉长等待，保证恢复后能及时重连。 */
-  private static readonly RECONNECT_MAX_MS = 30_000
-
   private ws: WebSocket | null = null
   private url: string
   private handlers = new Map<string, Set<MessageHandler>>()
@@ -63,13 +60,11 @@ export class OAWebSocketClient {
    * 仅在 onopen 成功时重放，失败/未连接时不会发送，避免半连接状态。
    */
   private reconnectStates: OAReconnectState[] = []
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  private heartbeatTimer: ReturnType<typeof setInterval> | null = null
+  /** 心跳/重连状态机（C10 U6；行为与原实例字段逐条相同）。 */
+  private lifecycle = new WebSocketLifecycle()
   private _connected = false
   /** 主动关闭标记：close() 后 onclose 异步触发，不得再排重连（否则按退避间隔永远重连）。 */
   private intentionalClose = false
-  /** 连续重连次数：成功打开即清零（R135）。 */
-  private reconnectAttempts = 0
 
   constructor(url: string = '/ws/realtime') {
     this.url = url
@@ -95,8 +90,11 @@ export class OAWebSocketClient {
 
       this.ws.onopen = () => {
         this._connected = true
-        this.reconnectAttempts = 0
-        this.startHeartbeat()
+        this.lifecycle.resetAttempts()
+        this.lifecycle.startHeartbeat(
+          () => this.ws?.readyState === WebSocket.OPEN,
+          () => this.ws?.send(JSON.stringify({ type: 'ping' })),
+        )
         this.replayReconnectState()
         resolve()
       }
@@ -126,7 +124,7 @@ export class OAWebSocketClient {
 
       this.ws.onclose = () => {
         this._connected = false
-        this.stopHeartbeat()
+        this.lifecycle.stopHeartbeat()
         if (!this.intentionalClose) this.scheduleReconnect()
       }
     })
@@ -198,12 +196,9 @@ export class OAWebSocketClient {
   /** 断开连接 */
   close(): void {
     this.intentionalClose = true
-    this.reconnectAttempts = 0
-    this.stopHeartbeat()
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = null
-    }
+    this.lifecycle.resetAttempts()
+    this.lifecycle.stopHeartbeat()
+    this.lifecycle.cancelReconnect()
     this.ws?.close()
     this.ws = null
     this._connected = false
@@ -223,41 +218,10 @@ export class OAWebSocketClient {
     })
   }
 
-  private startHeartbeat(): void {
-    this.heartbeatTimer = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'ping' }))
-      }
-    }, 30000)
-  }
-
-  private stopHeartbeat(): void {
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer)
-      this.heartbeatTimer = null
-    }
-  }
-
-  /**
-   * 下一次重连等待（R135）：3s 起步指数退避，30s 封顶；
-   * 再叠加 [50%, 100%] 抖动，避免服务端重启后大量客户端在同一毫秒重连。
-   * 抖动区间取半宽而非 [0, exp]：保证仍有下限进度，不会出现「几乎立刻重连」。
-   */
-  private nextReconnectDelay(): number {
-    const backoff = Math.min(
-      OAWebSocketClient.RECONNECT_BASE_MS * 2 ** this.reconnectAttempts,
-      OAWebSocketClient.RECONNECT_MAX_MS,
-    )
-    this.reconnectAttempts += 1
-    return backoff * (0.5 + Math.random() * 0.5)
-  }
-
   private scheduleReconnect(): void {
-    if (this.reconnectTimer) return
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null
+    this.lifecycle.scheduleReconnect(() => {
       this.connect().catch(() => this.scheduleReconnect())
-    }, this.nextReconnectDelay())
+    })
   }
 }
 
