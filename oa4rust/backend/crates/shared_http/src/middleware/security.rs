@@ -183,12 +183,14 @@ pub(crate) fn requires_admin(method: &axum::http::Method, path: &str) -> bool {
         // 自服务写豁免：旧路径两支 + 契约别名同权形态（2026-10-24 R1）。
         // 别名漏豁免的后果：契约客户端改自己的密码/传头像要被 admin 权——
         // 与旧路径行为不一致（旧径这两支登录即可）。
+        // t582：删掉了 /organization/assemble/personal/icon 这条豁免 —— 真实路由表里
+        // 没有任何路由命中它（t577 对账），而保留它会让将来加入该路径的路由**默认绕过
+        // admin**。删除后该路径默认走 admin；若将来确有自服务路由，应显式加回并配测试。
         if path_starts_with_segment(path, "/person/password")
             || path_starts_with_segment(path, "/person/icon")
             || path_starts_with_segment(path, "/organization/assemble/personal/password")
             || path_starts_with_segment(path, "/organization/assemble/personal/person/password")
             || path_starts_with_segment(path, "/organization/assemble/personal/person/icon")
-            || path_starts_with_segment(path, "/organization/assemble/personal/icon")
         {
             return false;
         }
@@ -1259,7 +1261,6 @@ mod requires_admin_method_matrix_tests {
             "/organization/assemble/personal/password",
             "/organization/assemble/personal/person/password",
             "/organization/assemble/personal/person/icon",
-            "/organization/assemble/personal/icon",
         ] {
             assert!(
                 !requires_admin(&Method::PATCH, path),
@@ -1268,6 +1269,11 @@ mod requires_admin_method_matrix_tests {
         }
         assert!(!requires_admin(&Method::PATCH, SELF_SERVICE));
         assert!(!requires_admin(&Method::PATCH, SELF_SERVICE_ALIAS));
+        // t582：无真实路由的过时豁免已删除，该路径默认按 admin 处理。
+        assert!(
+            requires_admin(&Method::PATCH, "/organization/assemble/personal/icon"),
+            "过时豁免已删：该路径必须回到 admin 判定"
+        );
     }
 
     #[test]
@@ -1342,10 +1348,40 @@ mod real_route_matrix_tests {
             "/organization/assemble/personal/password",
             "/organization/assemble/personal/person/password",
             "/organization/assemble/personal/person/icon",
-            "/organization/assemble/personal/icon",
         ]
         .iter()
         .any(|p| path_starts_with_segment(path, p))
+    }
+
+    /// CSRF 写方法集（token.rs 的 csrf_middleware）与 CORS allow_methods 必须覆盖
+    /// 真实路由表里出现的所有方法（t582）。
+    #[test]
+    fn csrf_and_cors_cover_real_route_methods() {
+        let routes = real_routes();
+        let methods: std::collections::BTreeSet<String> =
+            routes.iter().map(|(m, _)| m.clone()).collect();
+        assert!(methods.len() >= 3, "真实路由方法太少：{methods:?}");
+
+        // CSRF：非安全方法必须在 token.rs 的写方法集里（source-grep 守卫，同仓先例）。
+        let token_src = include_str!("token.rs");
+        for method in &methods {
+            if matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS") {
+                continue;
+            }
+            assert!(
+                token_src.contains(&format!("Method::{method}")),
+                "CSRF 写方法集缺 {method}（csrf_middleware 不拦它）"
+            );
+        }
+
+        // CORS：allow_methods 必须覆盖真实表出现的方法。
+        let security_src = include_str!("security.rs");
+        for method in &methods {
+            assert!(
+                security_src.contains(&format!("axum::http::Method::{method}")),
+                "CORS allow_methods 缺 {method}"
+            );
+        }
     }
 
     #[test]
