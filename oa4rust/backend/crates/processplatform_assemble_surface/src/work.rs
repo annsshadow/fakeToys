@@ -1146,10 +1146,16 @@ pub async fn work_v2_id_rollback(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // t413：委托真实实现（归属门 + 事务回滚）。
-    processplatform_service_processing::work_v2_id_rollback(pool, session, axum::extract::Path(id))
-        .await
+    // t413：委托真实实现（归属门 + 事务回滚）；t474：透传退回原因。
+    processplatform_service_processing::work_v2_id_rollback(
+        pool,
+        session,
+        axum::extract::Path(id),
+        body,
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
