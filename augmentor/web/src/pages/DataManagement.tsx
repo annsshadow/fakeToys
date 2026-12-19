@@ -236,17 +236,26 @@ export default function DataManagement() {
     if (page > maxPage) setPage(maxPage)
   }, [page, maxPage])
 
-  const [exportingFormat, setExportingFormat] = useState('')
+  // 正在导出的「格式:动作」键集合：ref 权威 + state 渲染派生。
+  // 交叉导出时先回的一只只删自己那格，不清掉另一格式的 loading。
+  const exportingRef = useRef<Set<string>>(new Set())
+  const [exportingActions, setExportingActions] = useState<ReadonlySet<string>>(new Set())
+  const syncExporting = () => setExportingActions(new Set(exportingRef.current))
+  const exportKey = (format: string) => `${format}:export`
 
   const handleExport = async (format: string) => {
-    setExportingFormat(format)
+    const key = exportKey(format)
+    if (exportingRef.current.has(key)) return
+    exportingRef.current.add(key)
+    syncExporting()
     try {
       await exportData(selectedFile, './exports', [format])
       message.success(`导出为 ${format} 格式成功`)
     } catch (err) {
       message.error(bulkErrorDetail(err, '导出失败'))
     } finally {
-      setExportingFormat('')
+      exportingRef.current.delete(key)
+      syncExporting()
     }
   }
 
@@ -736,7 +745,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'jsonl'}
+              loading={exportingActions.has(exportKey('jsonl'))}
               onClick={() => handleExport('jsonl')}
               disabled={noFileSelected}
             >
@@ -746,7 +755,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'llama_factory'}
+              loading={exportingActions.has(exportKey('llama_factory'))}
               onClick={() => handleExport('llama_factory')}
               disabled={noFileSelected}
             >
@@ -756,7 +765,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'alpaca'}
+              loading={exportingActions.has(exportKey('alpaca'))}
               onClick={() => handleExport('alpaca')}
               disabled={noFileSelected}
             >
@@ -766,7 +775,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'sharegpt'}
+              loading={exportingActions.has(exportKey('sharegpt'))}
               onClick={() => handleExport('sharegpt')}
               disabled={noFileSelected}
             >
