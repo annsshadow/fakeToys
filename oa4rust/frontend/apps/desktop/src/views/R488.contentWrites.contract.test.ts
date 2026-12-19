@@ -69,6 +69,7 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
     expect(CHANNELS).toContain('columnAdminService.updateColumn(')
     expect(CHANNELS).toContain('columnAdminService.deleteColumn(')
     expect(CHANNELS, '缺二次确认').toContain('<ConfirmDialog')
+    expect(CHANNELS, 't581: prop 级注入证明裸标签断言不够').toContain('@cancel="cancelWrite"')
     expect(CHANNELS, '缺 busy 防重入').toContain('if (busy.value) return')
     expect(CHANNELS, '失败未保留后端原文').toContain("describeFailure('栏目写入失败', error)")
     expect(CHANNELS, '成功后未刷新服务器权威态').toContain("qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] })")

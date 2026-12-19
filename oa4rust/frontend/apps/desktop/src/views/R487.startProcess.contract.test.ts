@@ -83,6 +83,7 @@ describe('R44/R487 发起流程：路由 + 导航 + 门面 + 视图四态 + 我�
     expect(text.indexOf('.startWork('), 'startWork 必须先于 saveWorkData').toBeLessThan(text.indexOf('.saveWorkData('))
     expect(text, '成功跳转我发起的').toContain("router.push('/approval/started')")
     expect(text, '复用统一表单渲染器').toContain('<XformRuntime')
+    expect(text, 't581: prop 级注入证明裸标签断言不够').toContain(':errors="errors"')
     expect(text, '表单值未双向绑定').toContain('v-model="values"')
     expect(text, '附件上传未走门面').toContain('contentCenterService.uploadFile(')
     expect(text, '附件落点未明示根目录').toContain('根目录')

@@ -131,6 +131,7 @@ describe('R515 桌面收藏页（/content/collect）', () => {
     expect(viewSrc).toContain('<AsyncState')
     expect(viewSrc).toContain('<EmptyState v-if="rows.length === 0" title="还没有收藏任何内容" description="在浏览页或内容详情点收藏后会出现在这里" />')
     expect(viewSrc).toContain('<DataTable')
+    expect(viewSrc, 't581: prop 级注入证明裸标签断言不够').toContain(':rows="pagedRows"')
     expect(viewSrc).toContain('const total = computed(() => rows.value.length)')
     expect(viewSrc).toContain(':total="total"')
     expect(viewSrc).toContain('<ConfirmDialog')

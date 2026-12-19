@@ -217,6 +217,7 @@ describe('R486 内容中心文档域门面与文档页契约', () => {
     expect(view, '分页器必须消费 total').toContain(':total="total"')
     expect(view, '不得本地 slice 假分页').not.toMatch(/\.slice\(\s*\(?page/)
     expect(view, '写操作必须二次确认').toContain('<ConfirmDialog')
+    expect(view, 't581: prop 级注入证明裸标签断言不够').toContain('@cancel="cancelWrite"')
     expect(view, '确认后才能执行写操作').toContain('@confirm="confirmWrite"')
     expect(view, '必须有 busy 防重复提交').toContain('busyKey')
     expect(view, '失败必须展示服务端原文').toContain('服务端原文')
