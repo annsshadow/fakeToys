@@ -14,7 +14,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+use crate::dto::file_summary_row::FileSummaryRow;
 use crate::entities::{file_file, file_folder};
+
+pub mod dto;
 
 /// 安全审计（round4-b78）：file entity 3 把 sea_orm CRUD 真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
@@ -221,23 +224,8 @@ pub async fn file_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("person".to_string(), Value::String(m.person.clone())),
-                (
-                    "referenceType".to_string(),
-                    Value::String(m.reference_type.clone()),
-                ),
-                (
-                    "extension".to_string(),
-                    serde_json::Value::String(m.extension.clone().unwrap_or_default()),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(m.length)),
-                ),
-            ]))
+            serde_json::to_value(FileSummaryRow::from_model(m))
+                .expect("FileSummaryRow 必须可序列化")
         })
         .collect();
 
@@ -307,23 +295,8 @@ pub async fn complex_top(
     let attachment_list: Vec<Value> = file_models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("person".to_string(), Value::String(m.person.clone())),
-                (
-                    "referenceType".to_string(),
-                    Value::String(m.reference_type.clone()),
-                ),
-                (
-                    "extension".to_string(),
-                    serde_json::Value::String(m.extension.clone().unwrap_or_default()),
-                ),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(m.length)),
-                ),
-            ]))
+            serde_json::to_value(FileSummaryRow::from_model(m))
+                .expect("FileSummaryRow 必须可序列化")
         })
         .collect();
 
@@ -444,23 +417,8 @@ pub async fn file_create(
     };
     let model = active.insert(&db).await?;
 
-    let result = Value::Object(serde_json::Map::from_iter([
-        ("id".to_string(), Value::String(model.id.clone())),
-        ("name".to_string(), Value::String(model.name.clone())),
-        ("person".to_string(), Value::String(model.person.clone())),
-        (
-            "referenceType".to_string(),
-            Value::String(model.reference_type.clone()),
-        ),
-        (
-            "extension".to_string(),
-            serde_json::Value::String(model.extension.clone().unwrap_or_default()),
-        ),
-        (
-            "length".to_string(),
-            Value::Number(serde_json::Number::from(model.length)),
-        ),
-    ]));
+    let result = serde_json::to_value(FileSummaryRow::from_model(&model))
+        .expect("FileSummaryRow 必须可序列化");
 
     Ok(Json(ActionResult::success(result)))
 }
