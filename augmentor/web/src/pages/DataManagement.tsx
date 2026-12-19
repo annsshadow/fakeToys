@@ -134,6 +134,18 @@ const AGGREGATE_STRATEGIES = ['union', 'intersection', 'weighted', 'consistent']
 const RAG_FORMATS = ['llamaindex', 'langchain', 'custom']
 
 /**
+ * 列表单页的渲染窗口硬上限（t627）。
+ *
+ * 正常路径靠服务端分页（本页 pageSize 默认 20、分页器选项上限 100，后端
+ * `/api/data/load` clamp 1000）把一次渲染压在百级；但 `dataSource` 完全信任后端
+ * 返回的 `items` 条数，一旦后端异常回传超大列表（clamp 失效 / 内部直调 / 未来 bug），
+ * antd Table 会一次渲染全部行——实测 10 万行直接打爆 4GB 堆（vitest worker exit 134）。
+ * 这里给一次渲染套一个硬窗口：超出部分不进 DOM，避免不可恢复的卡死。
+ * 200 > UI 可选上限 100，正常分页翻页不受影响。
+ */
+const LIST_RENDER_WINDOW = 200
+
+/**
  * 文件类动作的统一闸：未选中文件时按钮禁用，并用 tooltip 说明为什么点不了
  *
  * 禁用态的按钮收不到鼠标事件（antd 的 Tooltip 因此不会触发），必须由这层
@@ -811,7 +823,10 @@ export default function DataManagement() {
 
       <Table
         columns={columns}
-        dataSource={data}
+        // 渲染窗口硬上限（t627）：正常分页下 data 就是当前页（≤100 条），slice 不改变
+        // 任何东西；只有后端异常回传超大列表时才截断到 200 行，避免一次渲染打爆堆。
+        // 编辑/删除用的 rowIndices 与 data 平行，取的是同一批对象的前 200 项，下标仍对齐。
+        dataSource={data.slice(0, LIST_RENDER_WINDOW)}
         // 行的身份用「该行在盘上文件里的下标」（rowIndices 与 data 平行；写端点只认这一格，
         // 分页/搜索后与渲染行号不等），不用渲染下标：换页会把不同记录认成同一行。
         // WeakMap 按对象身份取值：内容重复的行也是不同对象，因此不会撞键；
