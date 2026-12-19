@@ -164,6 +164,10 @@ export default function Export() {
           <Button
             type="primary"
             loading={busy === 'preview'}
+            // antd6 的 loading 按钮 DOM 上 disabled=false 且无忙碌语义，屏幕阅读器
+            // 会误判按钮可操作（t579）。显式补 aria-busy/aria-disabled。
+            aria-busy={busy === 'preview'}
+            aria-disabled={busy !== null}
             disabled={busy === 'batch'}
             onClick={handlePreview}
           >
@@ -239,6 +243,8 @@ export default function Export() {
               type="primary"
               htmlType="submit"
               loading={busy === 'batch'}
+              aria-busy={busy === 'batch'}
+              aria-disabled={busy !== null}
               disabled={busy === 'preview'}
             >
               批量导出
