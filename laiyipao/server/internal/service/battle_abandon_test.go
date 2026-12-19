@@ -106,6 +106,16 @@ func TestAbandonBattleRefundsTableEnergyCost(t *testing.T) {
 	ctx := context.Background()
 
 	const wantCost = 7 // 生成器第 1 关是 6，必须取不同的值才能区分来源
+	// 必须还原：本测试与 TestEnergyPacingTableMatchesDatabase 共用整包 scratch 库，
+	// 改了 levels.energy_cost 不还原会让后者读到 7 而误判生成器与库不一致
+	// （全量串行跑时稳定复现，见 note 054 §7）。t.Cleanup 保证失败路径也还原。
+	var origCost int
+	if err := ts.pool.QueryRow(ctx, `SELECT energy_cost FROM levels WHERE id=1`).Scan(&origCost); err != nil {
+		t.Fatalf("读原始 energy_cost 失败：%v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = ts.pool.Exec(context.Background(), `UPDATE levels SET energy_cost=$1 WHERE id=1`, origCost)
+	})
 	if _, err := ts.AdminUpdateLevel(ctx, 1, map[string]any{"energy_cost": wantCost}); err != nil {
 		t.Fatalf("AdminUpdateLevel 失败：%v", err)
 	}

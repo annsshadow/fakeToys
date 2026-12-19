@@ -145,7 +145,14 @@ jobs:
         #
         # ⚠️ 这里仍然跑 `./...`（含被排除出覆盖率的 cmd/* 工具）：被排除的包
         # 照样要编译、要跑测试。排除的只是**统计口径**，不是构建与静态检查。
-        run: go test ./... -count=1 -timeout 1200s -coverprofile=coverage.out -covermode=atomic
+        #
+        # -p 1 是必须的（2026-12-19，t520）：一批 e2e 包（cmd/api、
+        # httpapi/handlers_error、routes_e2e、routes_share_e2e、service 并发用例）
+        # 故意直连同一个已 migrate+seed 的共享库 TEST_DATABASE_URL，而 scratchdb
+        # 独立库只覆盖了另一批包。go test 默认包间并行 → 多个包同时对共享库做
+        # 写初始化 → PostgreSQL 40P01 deadlock / closed pool（隔离运行均通过，
+        # 见 note 053 §2.1）。-p 1 让包串行执行，根治抢锁；不是放宽断言。
+        run: go test ./... -p 1 -count=1 -timeout 1200s -coverprofile=coverage.out -covermode=atomic
         env:
           TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable
       - name: Coverage gate (total statements >= 85%)

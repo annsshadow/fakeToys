@@ -43,7 +43,9 @@ go run ./cmd/migrate
 go run ./cmd/seed
 
 # 4. 全量测试（各包串行时套件本身就要 10 分钟上下，务必放宽超时）
-TEST_DATABASE_URL="$DATABASE_URL" go test ./... -count=1 -timeout 30m
+# -p 1 必加：cmd/api、httpapi 的 e2e、service 并发用例直连同一个共享库，
+# 包间并行会触发 40P01 deadlock / closed pool（见 note 053 §2.1、t520 note 054）。
+TEST_DATABASE_URL="$DATABASE_URL" go test ./... -p 1 -count=1 -timeout 30m
 ```
 
 ## 2026-12-16 的实测结果（正确口径下）
