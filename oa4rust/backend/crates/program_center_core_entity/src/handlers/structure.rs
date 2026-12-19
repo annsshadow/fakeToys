@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, middleware::is_admin, response::ActionResult, session::Session};
 
+use crate::dto::structure_row::StructureRow;
 use crate::{MAX_LONG_TEXT_LEN, MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 
 #[derive(Debug, Deserialize)]
@@ -46,23 +47,7 @@ pub async fn structure_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                (
-                    "type".to_string(),
-                    Value::String(m.extension.clone().unwrap_or_default()),
-                ),
-                ("storage".to_string(), Value::String(m.storage.clone())),
-                (
-                    "length".to_string(),
-                    Value::Number(serde_json::Number::from(m.length.unwrap_or(0))),
-                ),
-                (
-                    "description".to_string(),
-                    Value::String(m.description.clone()),
-                ),
-            ]))
+            serde_json::to_value(StructureRow::from_model(m)).expect("StructureRow 必须可序列化")
         })
         .collect();
 
@@ -114,25 +99,9 @@ pub async fn structure_create(
     };
     let model = active.insert(&db.0).await?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(model.id.clone())),
-            ("name".to_string(), Value::String(model.name.clone())),
-            (
-                "type".to_string(),
-                Value::String(model.extension.clone().unwrap_or_default()),
-            ),
-            ("storage".to_string(), Value::String(model.storage.clone())),
-            (
-                "length".to_string(),
-                Value::Number(serde_json::Number::from(model.length.unwrap_or(0))),
-            ),
-            (
-                "description".to_string(),
-                Value::String(model.description.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(StructureRow::from_model(&model)).expect("StructureRow 必须可序列化"),
+    )))
 }
 
 pub async fn structure_update(
@@ -190,28 +159,10 @@ pub async fn structure_update(
     }
 
     let updated = active.update(&db.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(updated.id.clone())),
-            ("name".to_string(), Value::String(updated.name.clone())),
-            (
-                "type".to_string(),
-                Value::String(updated.extension.clone().unwrap_or_default()),
-            ),
-            (
-                "storage".to_string(),
-                Value::String(updated.storage.clone()),
-            ),
-            (
-                "length".to_string(),
-                Value::Number(serde_json::Number::from(updated.length.unwrap_or(0))),
-            ),
-            (
-                "description".to_string(),
-                Value::String(updated.description.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(StructureRow::from_model(&updated))
+            .expect("StructureRow 必须可序列化"),
+    )))
 }
 
 pub async fn structure_delete(

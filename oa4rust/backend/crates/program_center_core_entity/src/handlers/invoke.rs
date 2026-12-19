@@ -16,6 +16,7 @@ use shared::{
     error::AppError, middleware::require_owner, response::ActionResult, session::Session,
 };
 
+use crate::dto::invoke_row::InvokeRow;
 use crate::{MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 #[derive(utoipa::ToSchema, Debug, Deserialize)]
 pub struct InvokeCreateRequest {
@@ -43,19 +44,7 @@ pub async fn invoke_list(
 
     let data: Vec<Value> = models
         .iter()
-        .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("alias".to_string(), Value::String(m.alias.clone())),
-                ("category".to_string(), Value::String(m.category.clone())),
-                ("validated".to_string(), Value::Bool(m.validated)),
-                (
-                    "creatorPerson".to_string(),
-                    Value::String(m.creator_person.clone()),
-                ),
-            ]))
-        })
+        .map(|m| serde_json::to_value(InvokeRow::from_model(m)).expect("InvokeRow 必须可序列化"))
         .collect();
 
     Ok(Json(ActionResult::success(Value::Object(
@@ -94,22 +83,9 @@ pub async fn invoke_create(
     };
     let model = active.insert(&db.0).await?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(model.id.clone())),
-            ("name".to_string(), Value::String(model.name.clone())),
-            ("alias".to_string(), Value::String(model.alias.clone())),
-            (
-                "category".to_string(),
-                Value::String(model.category.clone()),
-            ),
-            ("validated".to_string(), Value::Bool(model.validated)),
-            (
-                "creatorPerson".to_string(),
-                Value::String(model.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(InvokeRow::from_model(&model)).expect("InvokeRow 必须可序列化"),
+    )))
 }
 
 pub async fn invoke_update(
@@ -157,22 +133,9 @@ pub async fn invoke_update(
     }
 
     let updated = active.update(&db.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(updated.id.clone())),
-            ("name".to_string(), Value::String(updated.name.clone())),
-            ("alias".to_string(), Value::String(updated.alias.clone())),
-            (
-                "category".to_string(),
-                Value::String(updated.category.clone()),
-            ),
-            ("validated".to_string(), Value::Bool(updated.validated)),
-            (
-                "creatorPerson".to_string(),
-                Value::String(updated.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(InvokeRow::from_model(&updated)).expect("InvokeRow 必须可序列化"),
+    )))
 }
 
 pub async fn invoke_delete(
