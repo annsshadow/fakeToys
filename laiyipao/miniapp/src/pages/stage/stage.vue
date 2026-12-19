@@ -214,13 +214,15 @@
         <view
           v-for="lv in chapterLevels"
           :key="lv.id"
-          class="level-cell"
+          class="level-cell polish-surface polish-press"
           :class="{
             locked: lv.id > store.unlockedLevel,
             cleared: starOf(lv.id) > 0,
             current: lv.id === activeLevelId,
             terrain: lv.terrain && lv.terrain.length > 0,
             boss: lv.is_boss,
+            'polish-locked': lv.id > store.unlockedLevel,
+            'polish-lift-gold': lv.is_boss,
           }"
           @click="enter(lv.id)"
           role="button"
@@ -253,7 +255,7 @@
           >地形</text>
           <!-- R41 「可以打」提示保留在最新关：那是下一个该推进的目标 -->
           <text v-if="lv.id === store.unlockedLevel" class="play-glyph">▶</text>
-          <view v-if="starOf(lv.id) > 0" class="stars">
+          <view v-if="starOf(lv.id) > 0" class="stars polish-star">
             <text v-for="i in 3" :key="i" class="star" :class="{ off: i > starOf(lv.id) }">★</text>
           </view>
         </view>

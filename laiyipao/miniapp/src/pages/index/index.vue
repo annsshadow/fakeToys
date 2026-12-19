@@ -244,7 +244,7 @@
       </view>
 
       <!-- 主行动（v2 hero）：页面唯一的渐变强调块，一眼看到「该点哪里」 -->
-      <view class="action-card card-hero tap" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
+      <view class="action-card card-hero tap polish-surface polish-sheen polish-lift polish-press" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
         <view class="flex-1">
           <text class="action-kicker">当前关卡</text>
           <text class="action-title">第 {{ store.unlockedLevel }} 关</text>

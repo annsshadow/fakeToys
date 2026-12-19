@@ -371,7 +371,7 @@
     </view>
 
     <!-- 结算界面 -->
-    <view v-if="settleResult" class="sheet">
+    <view v-if="settleResult" class="sheet polish-surface polish-rise">
       <text class="result-title" :style="settleFailed ? { color: 'var(--bad)' } : undefined">{{ settleFailed ? (settleResult.win ? '战绩未入账' : '防线失守 · 战绩未入账') : (settleResult.win ? '通关' : '防线失守') }}</text>
       <!-- G91 战斗评级徽章：一个可追求的综合目标 -->
       <view v-if="battleGrade && !settleFailed" class="grade-badge" :style="{ borderColor: battleGrade.color, color: battleGrade.color }">
@@ -380,7 +380,7 @@
       </view>
       <!-- G92 下次目标：一句可执行的改进方向 -->
       <text v-if="nextGoal && !settleFailed" class="next-goal">下一步：{{ nextGoal }}</text>
-      <view v-if="!settleFailed" class="stars-big">
+      <view v-if="!settleFailed" class="stars-big polish-star">
         <text
           v-for="i in 3"
           :key="i"

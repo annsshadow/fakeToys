@@ -86,7 +86,8 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.space.prevent="m.hint && go(m.hint)"')
   })
   it('6 actionCard 补 role=button/动态 aria-label/keydown 复用 goStage', () => {
-    const b = lineWith('class="action-card card-hero tap"')
+    // 只认类名前缀：t448 给 hero 追加了视觉 polish 类，本条判据是键盘可达性。
+    const b = lineWith('class="action-card card-hero tap')
     expect(b).toContain('@click="goStage"')
     hasA11y(b, 'button', (s) => s.includes('store.unlockedLevel'))
     expect(b).toContain('@keydown.enter="goStage"')
