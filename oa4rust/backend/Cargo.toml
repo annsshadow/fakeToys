@@ -94,7 +94,6 @@ organization_assemble_personal = { path = "crates/organization_assemble_personal
   openapi = { path = "crates/openapi" }
   query_service_processing = { path = "crates/query_service_processing" }
   realtime = { path = "crates/realtime" }
-  oa4rust_signature = { path = "crates/signature" }
 
 
 [workspace]
@@ -262,7 +261,6 @@ urlencoding = "2"
   reqwest = { version = "0.13", features = ["json", "query", "form", "rustls", "multipart"] }
  async-trait = "0.1"
   utoipa = { version = "6", features = ["axum_extras"] }
-  utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
   futures-util = "0.3"
   lopdf = "0.48"
   printpdf = { version = "0.13.1", default-features = false, features = ["images", "png"] }
