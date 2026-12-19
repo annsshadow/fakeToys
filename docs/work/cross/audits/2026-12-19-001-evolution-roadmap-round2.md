@@ -491,3 +491,15 @@ P0-1（`warnings-gate.yml` 的 `--only` 含 admin-config-drift）、P0-2（`chec
 |---|---|---|---|
 | v2/list/create 路由形状 | 待拍板 | `oa4rust/notes/…-032-v2-list-create-family-precheck.md`、`…-033-v2-list-create-session-gate.md` | 10 个 handler 已加会话门（匿名 401），但「归属收窄（只看自己）/ 改 501 / 保持 POST 分页兼容」三选一未定；属行为变更，硬改会打断 SDK 直连兼容面 |
 | 审批退回 / 指派语义 | 待拍板 | `oa4rust/notes/…-031-approval-return-assign-options.md`、`…-028-approval-actions-decision-memo.md` | `goback` 是整单打回、`rollback` 只写记录不回滚、`assignment` 仅只读 stub；选项 A（补前端入口）/ B（真退回状态机，M/L）/ C（转办扩指派）互斥，需产品拍板 |
+
+### §7.9 追加（2026-12-20 07:05 本机时钟）— 蜂群收口批次（均已独立复核并推送）
+
+- **augmentor**：
+  - `73f0a49b2`（t631）导出/预览流式化：17.85MB 数据集写边额外峰值 47.71MB→33KB，JSON 数组读边 71.40MB→1.26MB；产物逐字节一致。captain 重跑全量：11019 passed / 2 skipped / 3 failed，覆盖率 99.33%（达标）；3 条失败在 HEAD 干净 worktree 同样红，属既有基线。
+  - `cb299f69c`（t635）CLI/API 一致性审计：`search` 不传 `--field` 时 CLI 只搜 instruction/output，而 API/SDK 默认含 input → CLI 默认改 `None` 共用 SDK 权威。captain 注入反证精确红、还原 SHA 一致。
+  - `864b46ae5`（t638）`preview` 默认格式：CLI 改读 `config.export.default_format`，与 API 同一权威序（参数 > 配置 > 内置）。captain 注入反证 2 failed、还原 SHA 一致。
+  - t637（上传大小上限/临时文件）判定无缺陷、零改动：路由外全局请求体上限默认 2 MiB 可配，生产路径无临时文件。
+- **oa4rust**：
+  - `0c3551242`（t639）`idx_x_task_person` 不删：`COUNT(*) WHERE person` 删后 1.665→2.841ms（+70.6%），部分索引 121 不服务无 `deleted_at` 谓词的查询（`processplatform_core_express/src/lib.rs:222/:249`）。
+  - `ddb1fee9b` t612 死锁面审计证据 note（ABBA `work_delete`↔`task_complete` 已修）。
+- **在途（本轮派单）**：t640 augmentor 3 条既有红测试清理、t641 5 条冗余索引建议逐条实测、t642 laiyipao R10 100 关基线重跑、t643 SLSA provenance 扩展（§7.1 记 t359 已落地最小一步）。
