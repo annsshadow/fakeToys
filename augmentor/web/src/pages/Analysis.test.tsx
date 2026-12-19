@@ -1362,3 +1362,92 @@ describe('Analysis 双集对比（L228 接线）', () => {
     expect(screen.queryByText('质量面指标')).not.toBeInTheDocument()
   })
 })
+
+/**
+ * 忙态并发防重（T501）
+ *
+ * `loading` 是单个 boolean，被本页 11 个 handler 共用；按钮之间靠 antd 的 loading
+ * 互斥，但 Input 的 `onPressEnter`（检索词 / 查询文本）直调 handler，绕过按钮。
+ * 于是：字段统计在飞时回车发起检索，两只都在飞；字段统计先回时旧 `finally`
+ * 无条件 `setLoading(false)`，检索按钮的 loading 被摘掉，再回车就发第二次。
+ *
+ * 断言顺序按「危害」排：先钉重复提交（第二次请求数），再钉 loading 不被清掉。
+ * 旧实现第一条就红：`expected 2 to be 1`。
+ */
+describe('Analysis 并发防重（loading 状态）', () => {
+  const deferred = () => {
+    let resolve!: (value: unknown) => void
+    const promise = new Promise<unknown>((r) => {
+      resolve = r
+    })
+    return { promise, resolve }
+  }
+
+  const EMPTY_STATS = {
+    dataset_name: 'e',
+    total_items: 0,
+    summary: '',
+    field_statistics: {},
+    content_statistics: {},
+    quality_metrics: {},
+  }
+
+  const EMPTY_HITS = {
+    query: '向量',
+    method: 'contains',
+    total_matches: 0,
+    query_time_ms: 0,
+    items: [],
+    highlights: [],
+    fuzzy_threshold: null,
+    ngram_n: null,
+    applied_filters: null,
+    matches_before_filters: null,
+  }
+
+  // rc-input 用 keyLockRef 给 Enter 上锁、在 keyup 才解锁：只发 keydown 的话第二次回车会被它吞掉
+  const pressEnter = (input: Element) => {
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 })
+    fireEvent.keyUp(input, { key: 'Enter', code: 'Enter', keyCode: 13 })
+  }
+
+  it('两只动作交叉：先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    spies.analyzeData.mockResolvedValue(ANALYSIS)
+    const stats = deferred()
+    const search = deferred()
+    spies.datasetStats.mockReturnValue(stats.promise)
+    spies.searchDataset.mockReturnValue(search.promise)
+
+    const container = await selectFileAndWait()
+    const queryInput = container.querySelector('input[placeholder="检索词"]')!
+    fireEvent.change(queryInput, { target: { value: '向量' } })
+
+    // 第一只：点按钮
+    fireEvent.click(screen.getByRole('button', { name: /运行字段统计/ }))
+    await waitFor(() => expect(spies.datasetStats).toHaveBeenCalledTimes(1))
+    // 第二只：回车（绕过按钮的 loading 互斥）
+    pressEnter(queryInput)
+    await waitFor(() => expect(spies.searchDataset).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: /运行检索/ }).className).toContain('ant-btn-loading')
+
+    // 先回的是字段统计：检索那只仍在飞
+    stats.resolve(EMPTY_STATS)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /运行字段统计/ }).className).not.toContain(
+        'ant-btn-loading',
+      ),
+    )
+
+    // 检索仍在飞：再回车必须被入口挡住
+    pressEnter(container.querySelector('input[placeholder="检索词"]')!)
+    expect(spies.searchDataset).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /运行检索/ }).className).toContain('ant-btn-loading')
+
+    search.resolve(EMPTY_HITS)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /运行检索/ }).className).not.toContain(
+        'ant-btn-loading',
+      ),
+    )
+  })
+})
