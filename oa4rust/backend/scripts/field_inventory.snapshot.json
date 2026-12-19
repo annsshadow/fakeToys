@@ -1202,6 +1202,7 @@
     "attachment_u2_list_job_job": {
       "route_handler": true,
       "row_columns": [
+        "work_id",
         "xapplication",
         "xcompleted",
         "xcreateTime",
@@ -1219,39 +1220,29 @@
         "xwork",
         "xworkCompleted"
       ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_columns": [
+        "work_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_job"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
     },
-    "attachment_u2_list_work_work_id": {
+    "attachment_u2_list_workcompleted_work_completed_id": {
       "route_handler": true,
       "row_columns": [
-        "data",
-        "id",
-        "size",
-        "xapplication",
-        "xcompleted",
-        "xcreateTime",
-        "xextension",
-        "xid",
-        "xjob",
-        "xlastUpdatePerson",
-        "xlength",
-        "xname",
-        "xperson",
-        "xprocess",
-        "xsite",
-        "xtype",
-        "xupdateTime",
-        "xwork",
-        "xworkCompleted"
+        "work_id"
       ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_columns": [
+        "work_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_workcompleted"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
@@ -1259,6 +1250,7 @@
     "attachment_u2_list_workorworkcompleted_flag": {
       "route_handler": true,
       "row_columns": [
+        "work_id",
         "xapplication",
         "xcompleted",
         "xcreateTime",
@@ -1276,9 +1268,15 @@
         "xwork",
         "xworkCompleted"
       ],
-      "select_columns": [],
-      "select_count": 0,
-      "select_tables": [],
+      "select_columns": [
+        "id",
+        "work_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_work",
+        "x_workcompleted"
+      ],
       "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
@@ -16555,16 +16553,16 @@
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
     "handlers": 685,
-    "handlers_with_select": 514,
+    "handlers_with_select": 517,
     "handlers_with_serialized_keys": 518,
     "handlers_with_unbacked_keys": 41,
     "routes_registered": 649,
     "routes_resolved": 584,
     "routes_unresolved": 65,
-    "selects": 536,
+    "selects": 539,
     "serialized_keys": 81,
     "unbacked_keys": 97,
-    "unparsed": 173,
+    "unparsed": 174,
     "unused_columns": 65
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -16603,11 +16601,11 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "attachment_u2_list_workcompleted_work_completed_id"
+      "scope": "attachment_u2_list_work_work_id"
     },
     {
       "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "attachment_u2_list_workcompleted_work_completed_id"
+      "scope": "attachment_u2_list_work_work_id"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -17220,6 +17218,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "u4_require_session"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u4_require_work_of"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
