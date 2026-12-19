@@ -64,8 +64,8 @@
               <button class="eb" @click="attV2Write('appealEnd')">申诉结流程</button>
               <button class="eb" @click="attV2Write('selfHolidayDelete')">删自定义假期</button>
               <button class="eb" @click="attV2Write('holidaySimpleDelete')">删简易假期</button>
-              <button class="eb" @click="attWrite3('appealAudit')">申诉审核</button>
-              <button class="eb" @click="attWrite3('appealCheck')">申诉校验</button>
+              <button class="eb" :disabled="attWriteBusy" @click="attWrite3('appealAudit')">申诉审核</button>
+              <button class="eb" :disabled="attWriteBusy" @click="attWrite3('appealCheck')">申诉校验</button>
               <button class="eb" @click="attWrite3('appealDo')">申诉处理</button>
               <button class="eb" @click="attWrite3('appealArchive')">申诉归档</button>
               <button class="eb" @click="attWrite3('appealDelete')">删申诉</button>
@@ -1114,7 +1114,11 @@ async function attCoreEntity(op: string) {
   }
 }
 // rev368：考勤 管理员/员工/排班/工作日/统计要求日志/统计周期/导入文件 建删 + 申诉审核/校验/归档 + 明细分析/归档 + 规则开关/统计执行/v2配置 真实写读（避 POST/PUT 方法孪生择一；避 dingding/qywx 外部同步）
+// 写操作在途旗标（t525）：同一 tick 连点会重复提交，按钮同时禁用。
+const attWriteBusy = ref(false)
 async function attWrite3(op: string) {
+  if (attWriteBusy.value) return
+  attWriteBusy.value = true
   try {
     if (op === 'adminCreate') await guardedWrite(api.post('/attendance/assemble/control/attendanceadmin', {}))
     else if (op === 'adminDelete') {
@@ -1210,6 +1214,8 @@ async function attWrite3(op: string) {
     toast.success('考勤操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
+  } finally {
+    attWriteBusy.value = false
   }
 }
 // rev383：考勤 v2 申诉管理/重置状态、明细/群组按人重建、群组刷新参与、按人删记录、明细分析(GET)/周期核对(GET)/过滤游标(GET)、申诉归档、规则开关、移动明细删 真实路由（Path-only 读 + 已核体写，用户触发）

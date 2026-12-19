@@ -134,6 +134,8 @@ function makeCtx(resp: any, opts: Opts = {}) {
       loadRules = () => {}, loadWorkplaces = () => {}, loadSettings = () => {},
       switchMore = () => { __calls.switchMore++ },
       records = __rows, moreItems = __moreItems, moreTab = __moreTab, configForm = __configForm,
+      // t525：attWrite3 新增模块级在途旗标（防重复提交），切片 harness 需同形 stub。
+      attWriteBusy = { value: false },
       businessTodayYMD = () => '2026-11-22',
       qc = { invalidateQueries() {} }, am = { mutate() {} };
   `
