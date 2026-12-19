@@ -518,6 +518,20 @@ class TestConvertCommand:
 
 
 class TestSearchCommand:
+    def test_default_fields_match_the_searcher_defaults(self, tmp_path):
+        """不传 --field 时与 API/SDK 同口径：SDK 默认含 input，CLI 不许私自收窄"""
+        path = tmp_path / "default_fields.json"
+        path.write_text(json.dumps(
+            [{"instruction": "问题", "input": "独有的检索词 zebra", "output": "回答"}],
+            ensure_ascii=False,
+        ), encoding="utf-8")
+
+        out, _parsed, code = run_cli(["cli", "search", "--input", str(path), "--query", "zebra"])
+
+        assert code is None
+        items = json.loads(out[out.index("["):])
+        assert len(items) == 1, "默认字段漏了 input：CLI 与 API/SDK 的默认不一致"
+
     def test_search_contains_limit(self, dataset, tmp_path):
         """contains 搜索需按 limit 截断返回条目，且条目以 JSON 列表打在 stdout
 

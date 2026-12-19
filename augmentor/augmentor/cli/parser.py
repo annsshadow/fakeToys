@@ -358,7 +358,8 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--input", type=str, required=True, help="输入文件路径")
     search_parser.add_argument("--query", type=str, required=True, help="搜索查询")
     search_parser.add_argument("--field", type=str, nargs="+",
-                               default=["instruction", "output"], help="搜索字段")
+                               default=None,
+                               help="搜索字段（缺省与 API/SDK 同口径：instruction/output/input）")
     search_parser.add_argument("--method", type=str, default="contains",
                                choices=["exact", "contains", "ngram", "fuzzy", "regex"],
                                help="搜索方法")
