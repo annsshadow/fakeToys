@@ -9,12 +9,15 @@
 import hashlib
 import json
 import logging
+import os
+import uuid
 from pathlib import Path
 from typing import List, Dict, Optional, Any
 
 import numpy as np
 
 from .base import VectorDB, normalize_vectors
+from ..atomic_write import atomic_write_json, path_lock
 from ..cache import MemoryCache
 from ..exceptions import VectorError
 from ..validation import require_count, require_within_dir
@@ -308,12 +311,26 @@ class FAISSDB(VectorDB):
 
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
-        np.save(vectors_path, self._vectors)
-        with open(meta_path, 'w', encoding='utf-8') as f:
-            json.dump(
-                {"ids": self._ids, "metadata": self._metadata, "dimension": self.dimension},
-                f, ensure_ascii=False
+        # T466：向量与 meta 是**一对快照**，读者（/api/dataset/vector-status）可能同时在读。
+        # 旧写法 np.save + open('w') 都不是原子替换，两文件之间也没有互斥 ⇒ 读者会拿到
+        # 半份 npy（EOFError「No data left in file」）或半份 meta（JSONDecodeError），
+        # 甚至新向量配旧 meta 的撕裂快照。写侧在同一把按路径的锁内：
+        # 先原子替换向量，再原子替换 meta。读侧 load() 取同一把锁（跨进程，t453）。
+        with path_lock(meta_path):
+            tmp_vectors = vectors_path.with_name(
+                f".{vectors_path.name}.tmp-{uuid.uuid4().hex}"
             )
+            try:
+                with open(tmp_vectors, "wb") as handle:
+                    np.save(handle, self._vectors)
+                os.replace(tmp_vectors, vectors_path)
+            finally:
+                tmp_vectors.unlink(missing_ok=True)
+            atomic_write_json(meta_path, {
+                "ids": self._ids,
+                "metadata": self._metadata,
+                "dimension": self.dimension,
+            })
 
         logger.info(f"持久化 {len(self._ids)} 个向量到 {self.storage_dir}")
 
@@ -334,36 +351,39 @@ class FAISSDB(VectorDB):
         meta_path = require_within_dir(
             "集合名称", f"{self.collection}_meta.json", self.storage_dir)
 
-        if not vectors_path.exists() or not meta_path.exists():
-            return False
+        # T466：与 persist() 同一把按路径的锁（跨进程）。锁内一次读全「向量 + meta」，
+        # 读者因此只会看到旧完整快照或新完整快照，不会半读，也不会两文件错配。
+        with path_lock(meta_path):
+            if not vectors_path.exists() or not meta_path.exists():
+                return False
 
-        with open(meta_path, 'r', encoding='utf-8') as f:
-            payload = json.load(f)
+            with open(meta_path, 'r', encoding='utf-8') as f:
+                payload = json.load(f)
 
-        vectors = np.load(vectors_path).astype(np.float32)
-        if vectors.ndim == 1:
-            vectors = vectors.reshape(-1, self.dimension)
+            vectors = np.load(vectors_path).astype(np.float32)
+            if vectors.ndim == 1:
+                vectors = vectors.reshape(-1, self.dimension)
 
-        self._ids = payload.get("ids", [])
-        self._metadata = payload.get("metadata", [])
-        self._vectors = vectors
-        self._id_set = set(self._ids)
+            self._ids = payload.get("ids", [])
+            self._metadata = payload.get("metadata", [])
+            self._vectors = vectors
+            self._id_set = set(self._ids)
 
-        if self._faiss is not None:
-            self._index = self._faiss.IndexFlatIP(self.dimension)
-            if len(vectors) and vectors.shape[1] == self.dimension:
-                self._index.add(vectors)
-            elif len(vectors):
-                # load 的判据是「维度不匹配的数据也要能加载」（见
-                # test_load_with_wrong_dimension），但不该拿它去喂 faiss：
-                # 低维数据入不了 d 维索引，faiss 的 add 会直接 assert。
-                # 跳过入索引，数据仍留在 `_vectors` 里。
-                logger.warning(
-                    f"加载的向量维度 {vectors.shape[1]} 与索引维度 {self.dimension} "
-                    f"不匹配，跳过 faiss 索引重建（本次仅 numpy 检索可用）"
-                )
+            if self._faiss is not None:
+                self._index = self._faiss.IndexFlatIP(self.dimension)
+                if len(vectors) and vectors.shape[1] == self.dimension:
+                    self._index.add(vectors)
+                elif len(vectors):
+                    # load 的判据是「维度不匹配的数据也要能加载」（见
+                    # test_load_with_wrong_dimension），但不该拿它去喂 faiss：
+                    # 低维数据入不了 d 维索引，faiss 的 add 会直接 assert。
+                    # 跳过入索引，数据仍留在 `_vectors` 里。
+                    logger.warning(
+                        f"加载的向量维度 {vectors.shape[1]} 与索引维度 {self.dimension} "
+                        f"不匹配，跳过 faiss 索引重建（本次仅 numpy 检索可用）"
+                    )
 
-        self._invalidate_query_cache()
+            self._invalidate_query_cache()
 
         logger.info(f"从 {self.storage_dir} 加载 {len(self._ids)} 个向量")
         return True
