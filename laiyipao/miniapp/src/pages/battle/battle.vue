@@ -50,13 +50,27 @@
           </view>
         </view>
       </view>
-      <!-- R27 AI 波次推进解读：同源只读快照；只读展示不拦截点击 -->
-      <view v-if="r27Progress && !r27Progress.empty" class="r27-ai-note">
-        <text class="r27-ai-title">AI · 波次推进</text>
-        <text class="r27-ai-conclusion">{{ r27Progress.ai }}</text>
-        <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
-        <text class="r27-ai-cta">继续清理场上敌人 →</text>
-        <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
+      <!-- R27 AI 波次推进解读：同源只读快照；默认折叠成一行摘要，点按展开（t494） -->
+      <view v-if="r27Progress && !r27Progress.empty" class="r27-ai-note" :data-r27-ai-open="r27AiOpen ? '1' : '0'">
+        <view
+          class="r27-ai-summary"
+          role="button"
+          tabindex="0"
+          :aria-label="r27AiOpen ? '收起 AI 波次推进解读' : '展开 AI 波次推进解读'"
+          @click.stop="r27AiOpen = !r27AiOpen"
+          @keydown.enter="r27AiOpen = !r27AiOpen"
+        >
+          <text class="r27-ai-title">AI</text>
+          <text class="r27-ai-one-line">{{ r27Progress.ai }}</text>
+          <text class="r27-ai-toggle">{{ r27AiOpen ? '收起 ▴' : '展开 ▾' }}</text>
+        </view>
+        <view v-if="r27AiOpen" class="r27-ai-body">
+          <text class="r27-ai-conclusion">{{ r27Progress.ai }}</text>
+          <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
+          <text class="r27-ai-cta">继续清理场上敌人 →</text>
+          <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
+          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false">关闭 ×</text>
+        </view>
       </view>
       <!-- R9：最近反应记录。与星级/钳分胶囊同属顶部浮层，不拦截点击。 -->
       <view v-if="recentReactions.length" class="reaction-feed" aria-live="polite">
@@ -560,6 +574,8 @@ function refreshWaveProgress(eng: BattleEngine): void {
   r27ProgressRaw.value = typeof eng.waveProgressHud === 'function' ? eng.waveProgressHud() : null
 }
 const r27Progress = computed(() => r27ProgressRaw.value ? buildWaveProgress(r27ProgressRaw.value) : null)
+// t494：AI 解读默认折叠，只留一行摘要；点开关展开完整依据/红线。
+const r27AiOpen = ref(false)
 
 const r24ElementRows = computed(() => r24ElementHud.value.map(row => {
   const elements = (Object.keys(row.stacks) as Element[]).filter(el => (row.stacks[el] ?? 0) > 0)
@@ -3032,7 +3048,12 @@ onShareAppMessage(() =>
 .r27-progress-fill { height: 100%; background: var(--accent); }
 .r27-progress-text, .r27-progress-empty { color: var(--text); font-size: 19rpx; flex-shrink: 0; }
 .r27-progress-empty { color: var(--text-2); }
-.r27-ai-note { display: flex; flex-direction: column; gap: 2rpx; margin-top: 6rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; font-size: 18rpx; line-height: 1.35; pointer-events: none; }
+.r27-ai-note { display: flex; flex-direction: column; gap: 2rpx; margin-top: 6rpx; max-width: 100%; font-size: 18rpx; line-height: 1.35; pointer-events: none; }
+      .r27-ai-summary { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6rpx; max-width: 100%; padding: 2rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; pointer-events: auto; }
+      .r27-ai-one-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
+      .r27-ai-toggle { flex-shrink: 0; color: var(--accent); font-weight: 700; font-size: 18rpx; white-space: nowrap; }
+      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 40vh; overflow-y: auto; pointer-events: auto; }
+      .r27-ai-close { color: var(--text-2); font-size: 17rpx; text-decoration: underline; pointer-events: auto; }
 .r27-ai-title { color: var(--accent); font-weight: 700; font-size: 19rpx; }
 .r27-ai-conclusion { color: var(--text); font-size: 18rpx; }
 .r27-ai-basis, .r27-ai-honesty { color: var(--text-2); font-size: 17rpx; }
