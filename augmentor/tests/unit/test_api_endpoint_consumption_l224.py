@@ -249,6 +249,84 @@ def normalize(raw):
     return "/api" + path if not path.startswith("/api/") else path, keys
 
 
+def strip_ts_comments(text: str) -> str:
+    """把 TS 的 `//` 与 `/* */` 注释换成空格（**保持长度与偏移不变**）
+
+    字符串里的 `//` 不算注释：状态机先认引号（' " `），再认注释。
+    只抹注释、不抹字符串，因为调用的路径实参本身就是字符串。
+    """
+    out = list(text)
+    i, quote = 0, None
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "'\"`":
+            quote = ch
+            i += 1
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            for k in range(i, end):
+                out[k] = " "
+            i = end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = len(text) if end < 0 else end + 2
+            for k in range(i, end):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = end
+            continue
+        i += 1
+    return "".join(out)
+
+
+def string_spans(text: str):
+    """字符串字面量的 `(起点, 终点)` 区间（含引号）"""
+    spans, i, quote, start = [], 0, None, 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                spans.append((start, i))
+                quote = None
+        elif ch in "'\"`":
+            quote, start = ch, i
+        i += 1
+    return spans
+
+
+def code_call_matches(text: str):
+    """真正的调用匹配：注释里的不算，**字符串里出现的调用字样**也不算
+
+    判据：先抹注释（保偏移），再算字符串区间；匹配起点落在字符串内部就丢弃。
+    真调用的 `api.` 在代码里，路径实参才在随后的字符串里。
+    """
+    clean = strip_ts_comments(text)
+    spans = string_spans(clean)
+    return [
+        m for m in CALL.finditer(clean)
+        if not any(lo < m.start() < hi for lo, hi in spans)
+    ]
+
+
+def extract_calls(text: str):
+    """`[(方法, 原始路径)]`，只含真正的调用"""
+    return [(m.group(1).upper(), m.group(2)) for m in code_call_matches(text)]
+
+
 def call_shapes():
     """服务层发出的调用：`{(方法, 路径, query 键)}`
 
@@ -259,10 +337,10 @@ def call_shapes():
     text = API_TS.read_text(encoding="utf-8")
     extra = {(m, p): keys for m, p, keys, _ in params_bindings()}
     out = set()
-    for verb, raw in CALL.findall(text):
+    for verb, raw in extract_calls(text):
         path, keys = normalize(raw)
-        merged = set(keys) | extra.get((verb.upper(), path), set())
-        out.add((verb.upper(), path, tuple(sorted(merged))))
+        merged = set(keys) | extra.get((verb, path), set())
+        out.add((verb, path, tuple(sorted(merged))))
     return out
 
 
@@ -275,7 +353,7 @@ def params_bindings():
     换成「最近的前一个调用」之后实测收回 4 条，间隔 4~14 字符。
     """
     text = API_TS.read_text(encoding="utf-8")
-    calls = list(CALL.finditer(text))
+    calls = code_call_matches(text)
     merged = {}
     for block in PARAMS_BLOCK.finditer(text):
         prev = [c for c in calls if c.end() <= block.start()]
@@ -396,7 +474,7 @@ def query_keys_of(method, path):
 def raw_matches(method, path):
     """逐段匹配命中的全部契约操作（不做去歧义）—— 只给歧义判据用"""
     return {(om, op) for om, op in operations()
-            if om == method and match_operation(op, path)}
+        if om == method and match_operation(op, path)}
 
 
 def bind(method, path):
@@ -954,3 +1032,43 @@ class TestRulerIsNotBlind:
             "`.test.` 那一档没被排除 ⇒ 语料口径退化，接线判据会吃到测试替身（L211 的教训）"
         # 另一半牙齿：没被排除的那只文件确实会被读出来（不是靠「什么都读不到」绿的）
         assert CALL.findall((tmp_path / "Panel.tsx").read_text(encoding="utf-8"))
+
+
+class TestTheMatchingRulerHasTeethForRealDrift:
+    """真实漂移四场景：匹配尺必须红（t607）
+
+    判据是「精确路径 + 方法」：`match_operation` 逐段相等（契约的 `{param}` 那一段
+    才允许任意实段），`raw_matches` 再要求方法相同。
+    """
+
+    def test_a_a_call_to_an_undeclared_path_does_not_bind(self):
+        """a) 前端调用契约里不存在的路径 ⇒ 绑不到任何操作（ghost）"""
+        assert match_operation("/api/status", "/api/__drifted__") is False
+        assert bind("GET", "/api/__drifted__") == set()
+
+    def test_b_the_contract_losing_a_consumed_operation_turns_it_into_a_ghost(self, monkeypatch):
+        """b) 契约删掉一条被前端调用的操作 ⇒ 该调用当场成 ghost"""
+        target = ("GET", "/api/status")
+        real = operations()
+        assert target in real, "前提：/api/status 确实在契约里"
+        assert not [g for g in ghosts() if (g[0], g[1]) == target], "前提：现在它不是幽灵"
+
+        monkeypatch.setattr(sys.modules[__name__], "operations", lambda: real - {target})
+
+        assert [g for g in ghosts() if (g[0], g[1]) == target], \
+            "契约删了这条操作，调用却没被点名"
+
+    def test_c_same_path_different_method_does_not_bind(self):
+        """c) 路径在、方法不同 ⇒ 不许算命中（方法参与匹配）"""
+        assert ("GET", "/api/status") in operations()
+        assert bind("POST", "/api/status") == set()
+
+    def test_d_commented_or_quoted_calls_are_not_calls(self):
+        """d) 注释里的、字符串里的调用字样都不算调用"""
+        text = (
+            "// api.get('/ghost_line')\n"
+            "/* api.post('/ghost_block') */\n"
+            "const label = \"api.put('/ghost_string')\"\n"
+            "const real = () => api.get('/status')\n"
+        )
+        assert extract_calls(text) == [("GET", "/status")]
