@@ -35,7 +35,7 @@ const emit = defineEmits<{ retry: [] }>()
   margin-bottom: 8px;
 }
 .list-error-text {
-  color: var(--color-error, #c0392b);
+  color: var(--color-danger);
   margin: 0 0 12px;
   line-height: 1.5;
   word-break: break-word;
@@ -43,9 +43,9 @@ const emit = defineEmits<{ retry: [] }>()
 .list-error-retry {
   padding: 6px 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-error, #c0392b);
+  border: 1px solid var(--color-danger);
   background: transparent;
-  color: var(--color-error, #c0392b);
+  color: var(--color-danger);
   cursor: pointer;
 }
 .list-error-banner {
@@ -56,7 +56,7 @@ const emit = defineEmits<{ retry: [] }>()
   padding: 10px 14px;
   margin-bottom: 12px;
   background: var(--surface-2);
-  border: 1px solid var(--color-error, #c0392b);
+  border: 1px solid var(--color-danger);
   border-radius: var(--radius-md);
 }
 .list-error-banner .list-error-text {
