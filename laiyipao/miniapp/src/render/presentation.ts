@@ -16,7 +16,9 @@
  *    本层不触发第二次播放，避免漏播/重复播放两种反向缺陷。
  *
  * 视觉层只做薄接入：读取 damageNumber / hitstop / reactionFlash / deathFade /
- * summonFade 这些 cue 增强已有画面，不改战斗规则、不改数值、不改逻辑时钟。
+ * summonFade / impactBurst / combo 这些 cue 增强已有画面，不改战斗规则、不改数值、
+ * 不改逻辑时钟。三档反应（普通/抗性/免疫）与连击数全部从现有事件字段推导：
+ * BattleEvent 没有 combo / immune 字段，本层绝不反向要求引擎加字段（零规则改动）。
  */
 import type { BattleEvent } from '../game/engine'
 
@@ -28,6 +30,14 @@ export type PresentationKind =
   | 'reactionFlash'
   | 'deathFade'
   | 'summonFade'
+  | 'impactBurst'
+  | 'combo'
+
+/**
+ * 反应视觉档位：0=免疫（resisted 且伤害为 0）、1=抗性（resisted 且伤害>0）、
+ * 2=普通（未抵抗）。颜色与衰减曲线由 canvas 按 tier 区分，本层只给档位。
+ */
+export type ReactionTier = 0 | 1 | 2
 
 /**
  * 扁平 cue 结构：字段语义由 kind 决定，结构统一便于对象池复用。
@@ -35,21 +45,23 @@ export type PresentationKind =
  */
 export interface PresentationCue {
   kind: PresentationKind
-  /** damageNumber: 伤害数值；hitstop: 时长 ms；reactionFlash: 0..1 强度 */
+  /** damageNumber: 伤害数值；hitstop: 时长 ms；reactionFlash: 0..1 强度；impactBurst: 伤害；combo: 连击数 */
   value: number
-  /** damageNumber: 暴击（影响样式） */
+  /** damageNumber: 暴击（影响样式）；impactBurst: 暴击（爆点更大） */
   crit: boolean
-  /** damageNumber: 克制/反应（影响样式） */
+  /** damageNumber: 克制/反应（影响样式）；reactionFlash: !resisted */
   advantage: boolean
-  /** reactionFlash: 反应 key（决定边缘色） */
+  /** reactionFlash: 反应 key（决定边缘色兜底） */
   element: string
   /** sound: 音效名（与 sfx.ts 的 SfxName 对齐） */
   sound: string
+  /** reactionFlash: 视觉档位（颜色/衰减曲线）；其余 cue 不填，canvas 侧有兜底 */
+  tier?: ReactionTier
 }
 
 export interface PresentationOptions {
   /**
-   * 低动效开关：关闭顿帧与屏幕边缘闪，保留伤害数字与音效。
+   * 低动效开关：关闭顿帧、屏幕边缘闪、受击爆点、连击动画，保留伤害数字与音效。
    * 默认 false（与既有表现一致）；可由 setStorage('lyp_reduced_motion') 驱动。
    */
   reducedMotion?: boolean
@@ -58,8 +70,19 @@ export interface PresentationOptions {
 /** 单次 tick 的表现槽上限：超出即丢弃并计入 overflow，绝不临时分配。 */
 const DEFAULT_CAPACITY = 128
 
+/** 反应强度三档：普通 > 抗性 > 免疫（免疫本就该「看起来无效」）。 */
+const REACTION_INTENSITY: Record<ReactionTier, number> = { 2: 0.6, 1: 0.28, 0: 0.12 }
+
 function makeCue(): PresentationCue {
-  return { kind: 'damageNumber', value: 0, crit: false, advantage: false, element: '', sound: '' }
+  return {
+    kind: 'damageNumber', value: 0, crit: false, advantage: false, element: '', sound: '', tier: 0,
+  }
+}
+
+/** 从一份 reaction 事件推导视觉档位（零规则改动，只看现有字段）。 */
+export function reactionTier(e: Extract<BattleEvent, { type: 'reaction' }>): ReactionTier {
+  if (!e.resisted) return 2
+  return e.damage === 0n ? 0 : 1
 }
 
 /**
@@ -74,6 +97,8 @@ export class PresentationPlanner {
   private readonly out: PresentationCue[] = []
   private reducedMotion: boolean
   private overflow = 0
+  /** 连续命中数（跨 tick 累积；被中断事件清零），用于连击微交互。 */
+  private comboCount = 0
 
   constructor(capacity = DEFAULT_CAPACITY, options: PresentationOptions = {}) {
     this.pool = Array.from({ length: capacity }, makeCue)
@@ -91,6 +116,16 @@ export class PresentationPlanner {
   /** 上一次 ingest 因超出池容量而丢弃的 cue 数（性能护栏可观测）。 */
   getOverflow(): number {
     return this.overflow
+  }
+
+  /** dropped 语义别名：性能护栏断言「池容量内不新增分配」时可直读。 */
+  get dropped(): number {
+    return this.overflow
+  }
+
+  /** 当前连续命中数（连击微交互的可观测状态；纯表现，不进引擎）。 */
+  get combo(): number {
+    return this.comboCount
   }
 
   /** 编排一批事件；返回复用数组，调用方不得长期持有。 */
@@ -120,6 +155,7 @@ export class PresentationPlanner {
     advantage = false,
     element = '',
     sound = '',
+    tier: ReactionTier = 0,
   ): void {
     cue.kind = kind
     cue.value = value
@@ -127,6 +163,7 @@ export class PresentationPlanner {
     cue.advantage = advantage
     cue.element = element
     cue.sound = sound
+    cue.tier = tier
   }
 
   private emit(e: BattleEvent): void {
@@ -141,19 +178,28 @@ export class PresentationPlanner {
         if (!this.reducedMotion) {
           const h = this.take()
           if (h) PresentationPlanner.fill(h, 'hitstop', e.crit ? 96 : 56, e.crit)
+          // 受击爆点：命中帧的像素层反馈（canvas 画 fillRect+阴影），低动效关闭。
+          const b = this.take()
+          if (b) PresentationPlanner.fill(b, 'impactBurst', Number(e.damage), e.crit)
+        }
+        // 连击：连续命中 +1，低动效下不产动画 cue（但 combo 计数仍维护，便于恢复时对齐）。
+        this.comboCount++
+        if (!this.reducedMotion && this.comboCount >= 2) {
+          const cb = this.take()
+          if (cb) PresentationPlanner.fill(cb, 'combo', this.comboCount)
         }
         break
       }
       case 'reaction': {
+        const tier = reactionTier(e)
         const c = this.take()
         if (c) {
-          PresentationPlanner.fill(c, 'damageNumber', Number(e.damage), false, !e.resisted, e.reaction)
+          PresentationPlanner.fill(c, 'damageNumber', Number(e.damage), false, !e.resisted, e.reaction, '', tier)
         }
         if (!this.reducedMotion) {
           const f = this.take()
-          // 抗性反应强度更低：抗性本就该「看起来无效」，闪屏过强会误导玩家。
           if (f) {
-            PresentationPlanner.fill(f, 'reactionFlash', e.resisted ? 0.28 : 0.6, false, !e.resisted, e.reaction)
+            PresentationPlanner.fill(f, 'reactionFlash', REACTION_INTENSITY[tier], false, !e.resisted, e.reaction, '', tier)
           }
         }
         const s = this.take()
@@ -161,27 +207,36 @@ export class PresentationPlanner {
         break
       }
       case 'kill': {
+        this.comboCount = 0
         const c = this.take()
         if (c) PresentationPlanner.fill(c, 'deathFade', e.boss ? 1 : 0, false, false, '', '')
         break
       }
       case 'wave_start': {
+        this.comboCount = 0
         const c = this.take()
         if (c) PresentationPlanner.fill(c, 'summonFade', e.index, false, false, '', '')
         break
       }
+      case 'leak': {
+        // 防线掉血打断连击（纯表现，不改引擎的 leak 事件语义）。
+        this.comboCount = 0
+        break
+      }
       case 'won': {
+        this.comboCount = 0
         const s = this.take()
         if (s) PresentationPlanner.fill(s, 'sound', 0, false, false, '', 'win')
         break
       }
       case 'lost': {
+        this.comboCount = 0
         const s = this.take()
         if (s) PresentationPlanner.fill(s, 'sound', 0, false, false, '', 'lose')
         break
       }
       default:
-        // fire/leak/terrain/card_* 等：视觉与音效已由既有层各自消费，本层不重复声明。
+        // fire/terrain/card_* 等：视觉与音效已由既有层各自消费，本层不重复声明。
         break
     }
   }

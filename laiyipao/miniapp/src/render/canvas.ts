@@ -35,6 +35,14 @@ import type { PresentationCue } from './presentation'
 const GRID_DIVISIONS = 10
 
 /**
+ * 反应边缘闪三档（t447，无贴图纯 fillRect）。
+ * 颜色：普通绿 / 抗性灰 / 免疫蓝（冷色表示「被护盾挡下」）。
+ * 时长：普通最长、抗性居中、免疫最短（越强越持久，衰减曲线在 draw 里按 tier 区分）。
+ */
+const REACTION_FLASH_COLOR: Record<number, string> = { 2: '#7ee787', 1: '#8b949e', 0: '#58a6ff' }
+const REACTION_FLASH_LIFE: Record<number, number> = { 2: 180, 1: 120, 0: 70 }
+
+/**
  * 敌人类型的视觉身份表（第六批 R3）。
  *
  * ## 为什么需要它
@@ -370,8 +378,12 @@ export class BattleRenderer {
    */
   /** 命中顿帧白闪剩余时长（ms）；由 hitstop cue 写入，按 dtMs 衰减 */
   private hitstopMs = 0
-  /** 元素反应屏幕边缘闪：颜色 + 强度(0..1) + 剩余时长(ms) */
-  private edgeFlash: { color: string; intensity: number; lifeMs: number } | null = null
+  /** 元素反应屏幕边缘闪：颜色 + 强度(0..1) + 剩余时长(ms) + 档位(衰减曲线) */
+  private edgeFlash: { color: string; intensity: number; lifeMs: number; tier: number } | null = null
+  /** 受击爆点：命中帧像素层反馈（中心方环 + 四角碎点），低动效关闭 */
+  private impactBurst: { power: number; crit: boolean; lifeMs: number } | null = null
+  /** 连击数微交互：数字淡入淡出，低动效关闭 */
+  private comboState: { value: number; lifeMs: number } | null = null
   /** 反应文字弹窗 */
   private popups: Array<{ text: string; color: string; lifeMs: number; x: number; y: number }> = []
   /** 呈现层特效（命中环/反应爆散/电弧/防线受击闪光） */
@@ -827,10 +839,16 @@ export class BattleRenderer {
       if (c.kind === 'hitstop') {
         this.hitstopMs = Math.max(this.hitstopMs, c.value)
       } else if (c.kind === 'reactionFlash') {
-        // 与 handleEvents 的反应弹窗判据同源：抗性灰、非抗性绿。
-        // cue.element 是 reaction key（非元素键），不用于取色。
-        const color = c.advantage ? '#7ee787' : '#8b949e'
-        this.edgeFlash = { color, intensity: c.value, lifeMs: 180 }
+        // 三档颜色与衰减曲线：普通绿(慢衰减) / 抗性灰(中) / 免疫蓝(快)。
+        // cue.element 是 reaction key（非元素键），不用于取色；tier 才是档位判据。
+        const tier = c.tier ?? 2
+        const color = REACTION_FLASH_COLOR[tier] ?? '#8b949e'
+        const lifeMs = REACTION_FLASH_LIFE[tier] ?? 100
+        this.edgeFlash = { color, intensity: c.value, lifeMs, tier }
+      } else if (c.kind === 'impactBurst') {
+        this.impactBurst = { power: c.value, crit: c.crit, lifeMs: c.crit ? 220 : 140 }
+      } else if (c.kind === 'combo') {
+        this.comboState = { value: c.value, lifeMs: 600 }
       }
     }
   }
@@ -852,13 +870,19 @@ export class BattleRenderer {
       }
     }
     if (this.edgeFlash) {
-      this.edgeFlash.lifeMs -= dtMs
-      if (this.edgeFlash.lifeMs <= 0) {
+      const flash = this.edgeFlash
+      flash.lifeMs -= dtMs
+      if (flash.lifeMs <= 0) {
         this.edgeFlash = null
       } else {
-        const a = this.edgeFlash.intensity * (this.edgeFlash.lifeMs / 180) * 0.5
+        const maxLife = REACTION_FLASH_LIFE[flash.tier] ?? 180
+        const t = flash.lifeMs / maxLife
+        // 衰减曲线按档位区分：普通线性(t)、抗性二次(t²)、免疫三次(t³)——
+        // 免疫档消失得更快， visually 传达「几乎无效」，与低强度叠加。
+        const curve = flash.tier === 2 ? t : flash.tier === 1 ? t * t : t * t * t
+        const a = flash.intensity * curve * 0.5
         ctx.globalAlpha = a
-        ctx.fillStyle = this.edgeFlash.color
+        ctx.fillStyle = flash.color
         const w = this.vp.width
         const h = this.vp.height
         const band = 6
@@ -866,6 +890,51 @@ export class BattleRenderer {
         ctx.fillRect(0, h - band, w, band)
         ctx.fillRect(0, 0, band, h)
         ctx.fillRect(w - band, 0, band, h)
+        drew = true
+      }
+    }
+    if (this.impactBurst) {
+      const burst = this.impactBurst
+      burst.lifeMs -= dtMs
+      if (burst.lifeMs <= 0) {
+        this.impactBurst = null
+      } else {
+        // 命中帧像素爆点：以画布中心为锚，4 层同心方环由外向内收拢（纯 fillRect，
+        // 零 arc/closePath → 不碰既有形状计数断言）。暴击多 2 层、亮度更高。
+        const maxLife = burst.crit ? 220 : 140
+        const t = burst.lifeMs / maxLife
+        const layers = burst.crit ? 6 : 4
+        const cx = this.vp.width / 2
+        const cy = this.vp.height / 2
+        ctx.fillStyle = burst.crit ? '#ffd33d' : '#ffffff'
+        for (let i = 0; i < layers; i++) {
+          ctx.globalAlpha = Math.max(0, (1 - i / layers)) * t * 0.28
+          const r = (i + 1) * (6 + Math.min(20, burst.power / 100)) * (1 - t * 0.5)
+          ctx.fillRect(cx - r, cy - 1.5, r * 2, 3)
+          ctx.fillRect(cx - 1.5, cy - r, 3, r * 2)
+        }
+        drew = true
+      }
+    }
+    if (this.comboState) {
+      const combo = this.comboState
+      combo.lifeMs -= dtMs
+      if (combo.lifeMs <= 0 || combo.value < 2) {
+        this.comboState = null
+      } else {
+        // 连击数：4 段式淡入淡出（前 20% 淡入、后 30% 淡出），纯 fillRect 画
+        // 数字下方的计数条，条数 = min(连击数, 8)，给「连击越高条越长」的直觉。
+        const t = combo.lifeMs / 600
+        const fade = t > 0.8 ? (1 - t) / 0.2 : t < 0.3 ? t / 0.3 : 1
+        ctx.globalAlpha = Math.max(0, fade) * 0.55
+        ctx.fillStyle = '#ffd33d'
+        const bars = Math.min(8, combo.value)
+        const barW = 10
+        const gap = 3
+        const startX = this.vp.width / 2 - (bars * (barW + gap)) / 2
+        for (let i = 0; i < bars; i++) {
+          ctx.fillRect(startX + i * (barW + gap), this.vp.height - 26, barW, 4)
+        }
         drew = true
       }
     }
