@@ -18,7 +18,7 @@
 const SHARE_CODE_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 
 /** 分享码落地页路径（H5 / 小程序 route 通用，带 query）。 */
-export const SHARE_LANDING_PATH = '/pages/share/share'
+export const SHARE_LANDING_PATH = '/subPackages/extra/pages/share/share'
 
 /**
  * 从服务端分享卡片响应里取合法分享码。

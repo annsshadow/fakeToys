@@ -6,7 +6,7 @@
  * 分包迁移后页面不再都在 `src/pages/`。测试如果硬编码 `pages/<name>/<name>.vue`，
  * 迁移时要逐个文件改；集中在这里后，后续批次只维护 MOVED_PAGES 一处。
  */
-export const MOVED_PAGES = new Set(['rank', 'skins', 'verify'])
+export const MOVED_PAGES = new Set(['rank', 'skins', 'verify', 'share'])
 
 /** 相对 `src` 的页面源码路径，例如 `pages/rank/rank.vue`。 */
 export function pageSourcePath(name: string): string {

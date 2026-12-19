@@ -4,7 +4,7 @@
 /**
  * t539 分包第二批闭环守卫。
  *
- * rank / skins / verify 已从主包迁入 subPackages/extra。迁移的失效方式都是
+ * rank / skins / verify / share 已从主包迁入 subPackages/extra。迁移的失效方式都是
  * 「结构对但引用旧」：pages.json 还注册主包路径、某个跳转点还写老地址、
  * 分包下载失败时静默无响应。这些都不会让构建报错，只会让用户点不开页面。
  * 这里把它们变成结构约束。
@@ -15,7 +15,7 @@ import { join } from 'node:path'
 
 const SRC = join(__dirname, '..')
 const ROOT = 'subPackages/extra'
-const MOVED = ['rank', 'skins', 'verify'] as const
+const MOVED = ['rank', 'skins', 'verify', 'share'] as const
 const pages = JSON.parse(readFileSync(join(SRC, 'pages.json'), 'utf-8'))
 
 function collectSources(dir: string, out: string[] = []): string[] {
@@ -23,6 +23,18 @@ function collectSources(dir: string, out: string[] = []): string[] {
     const full = join(dir, name.name)
     if (name.isDirectory()) collectSources(full, out)
     else if (/\.(vue|ts)$/.test(name.name) && !name.name.endsWith('.test.ts')) out.push(full)
+  }
+  return out
+}
+
+/** 主包源码（排除 subPackages 自身与测试文件）。 */
+function collectMainSources(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, name.name)
+    if (name.isDirectory()) {
+      if (full === join(SRC, 'subPackages')) continue
+      collectMainSources(full, out)
+    } else if (/\.(vue|ts)$/.test(name.name) && !name.name.endsWith('.test.ts')) out.push(full)
   }
   return out
 }
@@ -66,6 +78,8 @@ describe('t539 分包第二批闭环', () => {
     const rule = pages.preloadRule?.['pages/index/index']
     expect(rule).toBeTruthy()
     expect(rule.packages).toContain(ROOT)
+    // 口径：只 index → 分包，不给其它页面加预载。
+    expect(Object.keys(pages.preloadRule ?? {})).toEqual(['pages/index/index'])
   })
 
   it('页面文件只在分包路径存在，旧主包目录已删除', () => {
@@ -97,5 +111,21 @@ describe('t539 分包第二批闭环', () => {
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('主包源码不得反向 import 分包页面', () => {
+    const offenders: string[] = []
+    for (const file of collectMainSources(SRC)) {
+      const src = readFileSync(file, 'utf-8')
+      if (/(?:from|import)\s*\(?\s*['"][^'"]*subPackages\//.test(src)) offenders.push(file)
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('ShareChallengeCard 留在主包共享位置，battle 从共享处引用', () => {
+    expect(existsSync(join(SRC, 'components', 'share', 'ShareChallengeCard.vue'))).toBe(true)
+    const battle = readFileSync(join(SRC, 'pages', 'battle', 'battle.vue'), 'utf-8')
+    expect(battle).toContain("from '@/components/share/ShareChallengeCard.vue'")
+    expect(battle).not.toContain('pages/share/ShareChallengeCard')
   })
 })

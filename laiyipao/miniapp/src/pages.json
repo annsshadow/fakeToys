@@ -104,12 +104,6 @@
       "style": {
         "navigationBarTitleText": "终局"
       }
-    },
-    {
-      "path": "pages/share/share",
-      "style": {
-        "navigationBarTitleText": "分享落地"
-      }
     }
   ],
   "subPackages": [
@@ -138,6 +132,12 @@
           "path": "pages/verify/verify",
           "style": {
             "navigationBarTitleText": "战绩验真"
+          }
+        },
+        {
+          "path": "pages/share/share",
+          "style": {
+            "navigationBarTitleText": "分享落地"
           }
         }
       ]

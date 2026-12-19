@@ -528,7 +528,7 @@ import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/
 import { BattleEngine, type ElementLayerHudRow } from '@/game/engine'
 import { equippedFromSnapshot } from '@/game/replay'
 import { buildNextWaveBrief } from './nextWaveBrief'
-import ShareChallengeCard from '@/pages/share/ShareChallengeCard.vue'
+import ShareChallengeCard from '@/components/share/ShareChallengeCard.vue'
 import { buildWaveProgress } from './waveProgressHud'
 import { attributeLiveReactions, attributionText, buildLiveFeedAi } from './liveReactionFeed'
 import { buildReactionTimelineView } from './reactionTimelineView'

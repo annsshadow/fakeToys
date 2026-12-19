@@ -12,7 +12,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
-const BATTLE = fileURLToPath(new URL('../battle/battle.vue', import.meta.url))
+const BATTLE = fileURLToPath(new URL('../../pages/battle/battle.vue', import.meta.url))
 const CLIENT = fileURLToPath(new URL('../../api/client.ts', import.meta.url))
 const CARD = fileURLToPath(new URL('./ShareChallengeCard.vue', import.meta.url))
 const battle = readFileSync(BATTLE, 'utf8')
