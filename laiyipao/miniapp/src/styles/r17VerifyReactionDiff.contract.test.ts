@@ -61,7 +61,7 @@ describe('R17 §验真页逐次反应序列对照 契约', () => {
     for (const k of ['AI', '真实数据结论', '依据行', '可执行']) {
       expect(s, 'SPEC AI 四判据缺少 ' + k).toContain(k)
     }
-    const verify = readSrc('pages/verify/verify.vue')
+    const verify = readSrc('subPackages/extra/pages/verify/verify.vue')
     expect(verify).toContain('outcome.matched')
     expect(verify).toContain('result.matched')
     expect(verify).toContain('验真通过')

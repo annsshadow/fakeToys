@@ -450,8 +450,8 @@ const playMenus = [
   // 我的战报（2026-11-01 新一轮第 41 轮）：`/me/battles` 端点早已存在，
   // 客户端却没有任何战报历史入口 —— 打完就再也找不到那一局的记录。
   { path: '/pages/battles/battles', label: '战报', icon: 'scroll' },
-  { path: '/pages/rank/rank', label: '排行', icon: 'trophy' },
-  { path: '/pages/verify/verify', label: '验真', icon: 'verify' },
+  { path: '/subPackages/extra/pages/rank/rank', label: '排行', icon: 'trophy' },
+  { path: '/subPackages/extra/pages/verify/verify', label: '验真', icon: 'verify' },
   { path: '/pages/me/me', label: '我的', icon: 'user' },
 ]
 
@@ -465,7 +465,7 @@ const codexMenus = [
   { path: '/pages/skills/skills', label: '技能', icon: 'sword' },
   { path: '/pages/equipment/equipment', label: '装备', icon: 'shield' },
   { path: '/pages/gems/gems', label: '宝石', icon: 'gem' },
-  { path: '/pages/skins/skins', label: '皮肤', icon: 'palette' },
+  { path: '/subPackages/extra/pages/skins/skins', label: '皮肤', icon: 'palette' },
 ]
 
 /**
@@ -693,7 +693,13 @@ const DIM_HINT: Record<string, { path: string; label: string }> = {
 }
 
 function go(path: string) {
-  uni.navigateTo({ url: path })
+  // t539：rank/skins/verify 在分包里，下载失败时要有提示，不能静默无响应。
+  uni.navigateTo({
+    url: path,
+    fail: () => {
+      uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 /** 公告列表页（2026-11-01 新一轮第 42 轮）。 */

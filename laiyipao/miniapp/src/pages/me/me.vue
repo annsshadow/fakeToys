@@ -1019,8 +1019,12 @@ async function loadBattleHistory() {
  * verify 页读取 query 参数自动填充 battle_id。
  */
 function goVerify(b: api.BattleHistoryItem) {
+  // t539：verify 在分包里，下载失败时提示并留在当前页（不白屏）。
   uni.navigateTo({
-    url: `/pages/verify/verify?battle_id=${b.id}&hash=${encodeURIComponent(b.replay_hash ?? '')}`,
+    url: `/subPackages/extra/pages/verify/verify?battle_id=${b.id}&hash=${encodeURIComponent(b.replay_hash ?? '')}`,
+    fail: () => {
+      uni.showToast({ title: '验真页加载失败，请检查网络后重试', icon: 'none' })
+    },
   })
 }
 

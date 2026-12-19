@@ -12,7 +12,7 @@ import { fileURLToPath, URL } from 'node:url'
 const SRC = fileURLToPath(new URL('./stage/stage.vue', import.meta.url))
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
-const RANK = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const RANK = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
 const main = readFileSync(MAIN, 'utf8')
 const battles = readFileSync(BATTLES, 'utf8')

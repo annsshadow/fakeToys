@@ -51,7 +51,7 @@ function attrValue(block: string, attr: string): string | null {
 }
 
 const LOGIN = 'pages/login/login.vue'
-const VERIFY = 'pages/verify/verify.vue'
+const VERIFY = 'subPackages/extra/pages/verify/verify.vue'
 const SIGNIN = 'pages/signin/signin.vue'
 const MAIN = 'main.ts'
 // R662：桥接实现从 main.ts 抽到独立模块（main.ts 只注册，测试 setup 注册同一份）。

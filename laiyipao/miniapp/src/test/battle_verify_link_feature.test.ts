@@ -19,13 +19,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const BATTLES_VUE = join(__dirname, '../pages/battles/battles.vue')
-const VERIFY_VUE = join(__dirname, '../pages/verify/verify.vue')
+const VERIFY_VUE = join(__dirname, '../subPackages/extra/pages/verify/verify.vue')
 
 describe('战报详情直达验真守卫', () => {
   it('battles.vue 战报详情必须提供「去验真此局」入口并携带 battle_id 跳转', () => {
     const src = readFileSync(BATTLES_VUE, 'utf-8')
     expect(src).toContain('去验真此局')
-    expect(src).toContain("`/pages/verify/verify?battle_id=${battleId}`")
+    expect(src).toContain("`/subPackages/extra/pages/verify/verify?battle_id=${battleId}`")
   })
 
   it('verify.vue 深链必须自动填充并自动拉取复现信息', () => {

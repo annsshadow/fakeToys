@@ -10,9 +10,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import Rank from './rank.vue'
 import * as api from '@/api/client'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { triggerUniHook } from '../../test/uni-app-stub'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { triggerUniHook } from '../../../../test/uni-app-stub'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -266,7 +266,7 @@ describe('rank.vue 排行榜', () => {
     await flushPromises()
     const payload = captureShare(wrapper)
     expect(payload.title).toBe('我在战力榜排第 12')
-    expect(payload.path).toBe('/pages/rank/rank?type=power')
+    expect(payload.path).toBe('/subPackages/extra/pages/rank/rank?type=power')
   })
 
   it('分享（无名次）→ 不出现「第 0」', async () => {

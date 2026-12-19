@@ -15,9 +15,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import Verify from './verify.vue'
 import * as api from '@/api/client'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(), fetchConfigIfVersion: vi.fn(), fetchWallet: vi.fn(), fetchMe: vi.fn(),

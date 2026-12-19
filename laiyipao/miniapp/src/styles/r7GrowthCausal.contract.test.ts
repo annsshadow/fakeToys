@@ -136,7 +136,7 @@ describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后�
       expect(src).toContain('收益数据不可用')
       expect(src).toContain('r6-rec')
     }
-    const rank = readSrc('pages/rank/rank.vue')
+    const rank = readSrc('subPackages/extra/pages/rank/rank.vue')
     expect(rank).toContain('{{ it.nickname || \'玩家\' }}')
   })
 })

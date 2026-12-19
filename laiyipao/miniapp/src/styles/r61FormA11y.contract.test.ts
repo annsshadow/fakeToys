@@ -56,15 +56,15 @@ const INPUTS: [string, string, string][] = [
   ['pages/reactions/reactions.vue', 'keyword', '搜索反应名称'],
   ['pages/skills/skills.vue', 'keyword', '搜索技能名称 / 元素 / 主动被动'],
   ['pages/signin/signin.vue', 'code', '输入兑换码'],
-  ['pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
-  ['pages/verify/verify.vue', 'battleId', 'battle_id'],
+  ['subPackages/extra/pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
+  ['subPackages/extra/pages/verify/verify.vue', 'battleId', 'battle_id'],
 ]
 
 // [相对路径, needle, 类型(error|state), 说明]
 const NODES: [string, string, string, string][] = [
   ['pages/login/login.vue', 'form-hint', 'state', 'form-hint 空字段提示'],
   ['pages/login/login.vue', '{{ errMsg }}', 'error', 'login errMsg'],
-  ['pages/verify/verify.vue', '{{ errMsg }}', 'error', 'verify errMsg'],
+  ['subPackages/extra/pages/verify/verify.vue', '{{ errMsg }}', 'error', 'verify errMsg'],
   ['pages/signin/signin.vue', '{{ redeemMsg }}', 'state', 'signin redeemMsg'],
   ['pages/me/me.vue', '{{ passwordMsg }}', 'state', 'me passwordMsg'],
   ['pages/bag/bag.vue', 'v-if="presetSaving"', 'state', 'bag presetSaving'],

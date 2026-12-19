@@ -18,7 +18,7 @@ const SQ = String.fromCharCode(39)
 const rx = (parts: string[]): RegExp => new RegExp(parts.join(''), 'i')
 
 const LOGIN = 'pages/login/login.vue'
-const VERIFY = 'pages/verify/verify.vue'
+const VERIFY = 'subPackages/extra/pages/verify/verify.vue'
 const SIGNIN = 'pages/signin/signin.vue'
 const TOKENS = 'styles/tokens.css'
 

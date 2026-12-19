@@ -30,7 +30,7 @@ function inputBlock(src: string, vmodel: string): string | null {
 
 describe('R98 表单 Enter 提交键盘入口契约', () => {
   const signin = read('pages/signin/signin.vue')
-  const verify = read('pages/verify/verify.vue')
+  const verify = read('subPackages/extra/pages/verify/verify.vue')
   const bag = read('pages/bag/bag.vue')
   const me = read('pages/me/me.vue')
   const login = read('pages/login/login.vue')

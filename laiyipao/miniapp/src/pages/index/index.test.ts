@@ -232,7 +232,7 @@ describe('index.vue 首页', () => {
     await flushPromises()
     const item = wrapper.findAll('.grid-item').find((el) => el.text().includes('专精'))!
     await item.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/mastery/mastery' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/mastery/mastery' }))
   })
 
   it('R7 新玩家首屏给出明确目标与下一步：引导卡指向第 1 关', async () => {
@@ -422,7 +422,7 @@ describe('index.vue 首页', () => {
     const chip = wrapper.findAll('.elem-chip')[0]!
     expect(chip.classes()).toContain('tap')
     await chip.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/reactions/reactions' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/reactions/reactions' }))
   })
 
   it('R62 已通关关数有进度提示', async () => {
@@ -475,7 +475,7 @@ describe('index.vue 构筑评分空维补导（R14）', () => {
 
     // 点第 1 条 → 导航到背包
     await hints[0]!.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/bag/bag' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/bag/bag' }))
   })
 
   it('五维全满时不出任何补导入口', async () => {

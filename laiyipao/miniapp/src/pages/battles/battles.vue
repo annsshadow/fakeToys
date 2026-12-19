@@ -928,7 +928,13 @@ async function loadDetail(it: BattleHistoryItem): Promise<void> {
  * 玩家从战报详情一键跳转即可验真，无需手动复制哈希。
  */
 function goVerify(battleId: number) {
-  uni.navigateTo({ url: `/pages/verify/verify?battle_id=${battleId}` })
+  // t539：verify 在分包里，下载失败时提示并留在当前页（不白屏）。
+  uni.navigateTo({
+    url: `/subPackages/extra/pages/verify/verify?battle_id=${battleId}`,
+    fail: () => {
+      uni.showToast({ title: '验真页加载失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 /** R4：把总账与连胜状态翻译成一条防守质量结论；无战报时返回 null。 */

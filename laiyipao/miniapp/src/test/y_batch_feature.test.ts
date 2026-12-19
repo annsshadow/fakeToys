@@ -79,7 +79,7 @@ describe('Y 批结构守卫', () => {
     expect(read('../pages/enemies/enemies.vue')).toContain("v > 0 ? 'res-up' : 'res-down'")
     expect(read('../pages/reactions/reactions.vue')).toContain('reachable-pulse')
     expect(read('../pages/skills/skills.vue')).toContain('kind-active')
-    expect(read('../pages/skins/skins.vue')).toContain('rarity-shine')
+    expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('rarity-shine')
   })
 
   it('R69/R70 关卡页章节与详情强化', () => {

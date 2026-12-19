@@ -14,7 +14,7 @@ const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const CLIENT = fileURLToPath(new URL('../api/client.ts', import.meta.url))
 const GAME = fileURLToPath(new URL('../store/game.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
-const RANK = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const RANK = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const STAGE = fileURLToPath(new URL('./stage/stage.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
 const main = readFileSync(MAIN, 'utf8')
@@ -123,7 +123,9 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
 describe('R570 守卫（业务/数据/样式/对照零改）', () => {
   it('10 业务 handler 函数体零改：go/goAnnouncements/goStage/retry/toggleAnn', () => {
     expect(source).toContain('function go(path: string) {')
-    expect(source).toContain('uni.navigateTo({ url: path })')
+    // t539：rank/skins/verify 迁入分包后，go 必须保留原跳转并补下载失败提示。
+    expect(source).toContain('url: path,')
+    expect(source).toMatch(/fail: \(\) => \{\s*uni\.showToast/)
     expect(source).toContain('function goAnnouncements() {')
     expect(source).toContain('/pages/announcements/announcements')
     expect(source).toContain('function goStage() {')

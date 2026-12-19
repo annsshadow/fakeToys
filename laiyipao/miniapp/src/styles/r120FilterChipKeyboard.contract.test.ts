@@ -26,7 +26,7 @@ type ChipCase = {
 }
 
 const CASES: ChipCase[] = [
-  { name: 'rank 榜单切换', file: 'pages/rank/rank.vue', cls: 'class="tab r3-chip"', handler: 'switchTab(t.key)', pressed: 'curType === t.key', stateKey: 'active' },
+  { name: 'rank 榜单切换', file: 'subPackages/extra/pages/rank/rank.vue', cls: 'class="tab r3-chip"', handler: 'switchTab(t.key)', pressed: 'curType === t.key', stateKey: 'active' },
   { name: 'bag 页签', file: 'pages/bag/bag.vue', cls: 'class="chip r3-chip tap"', handler: 'bagTab = t.key', pressed: 'bagTab === t.key', stateKey: 'active' },
   { name: 'enemies 类别筛选', file: 'pages/enemies/enemies.vue', cls: 'class="chip r3-chip tap"', handler: 'categoryFilter = c.key', pressed: 'categoryFilter === c.key', stateKey: 'active' },
   { name: 'enemies 元素克制行', file: 'pages/enemies/enemies.vue', cls: 'class="chip tap"', handler: 'counterElement = el', pressed: 'counterElement === el', stateKey: 'hit' },
@@ -38,8 +38,8 @@ const CASES: ChipCase[] = [
   { name: 'shop 分组', file: 'pages/shop/shop.vue', cls: 'class="r3-chip"', handler: 'r3Group = g.key', pressed: 'r3Group === g.key', stateKey: 'active' },
   { name: 'skills 全部', file: 'pages/skills/skills.vue', cls: 'class="r3-chip"', handler: "r3Element = ''", pressed: "r3Element === ''", stateKey: 'active' },
   { name: 'skills 元素', file: 'pages/skills/skills.vue', cls: 'class="r3-chip"', handler: 'r3Element = el', pressed: 'r3Element === el', stateKey: 'active' },
-  { name: 'skins 全部', file: 'pages/skins/skins.vue', cls: 'class="r3-chip"', handler: "keyword = ''", pressed: '!keyword', stateKey: 'active' },
-  { name: 'skins 稀有度', file: 'pages/skins/skins.vue', cls: 'class="r3-chip"', handler: 'keyword = rarityLabel(r)', pressed: 'keyword === rarityLabel(r)', stateKey: 'active' },
+  { name: 'skins 全部', file: 'subPackages/extra/pages/skins/skins.vue', cls: 'class="r3-chip"', handler: "keyword = ''", pressed: '!keyword', stateKey: 'active' },
+  { name: 'skins 稀有度', file: 'subPackages/extra/pages/skins/skins.vue', cls: 'class="r3-chip"', handler: 'keyword = rarityLabel(r)', pressed: 'keyword === rarityLabel(r)', stateKey: 'active' },
   { name: 'battles 结果筛选', file: 'pages/battles/battles.vue', cls: 'class="filter-chip r3-chip"', handler: 'filter = f.key', pressed: 'filter === f.key', stateKey: 'active' },
   { name: 'mastery 流派页签', file: 'pages/mastery/mastery.vue', cls: 'class="tab-chip"', handler: 'curFamily = f.family', pressed: 'curFamily === f.family', stateKey: 'active' }
 ]

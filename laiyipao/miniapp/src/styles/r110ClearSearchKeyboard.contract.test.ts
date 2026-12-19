@@ -24,7 +24,7 @@ const SIX: Case[] = [
   { rel: 'pages/gems/gems.vue' },
   { rel: 'pages/reactions/reactions.vue' },
   { rel: 'pages/skills/skills.vue' },
-  { rel: 'pages/skins/skins.vue' },
+  { rel: 'subPackages/extra/pages/skins/skins.vue' },
 ]
 
 function clearSearchLine(c: Case): string {
@@ -66,7 +66,7 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
       { rel: 'pages/gems/gems.vue', token: '{{ keyword }}' },
       { rel: 'pages/reactions/reactions.vue', token: '{{ keyword }}' },
       { rel: 'pages/skills/skills.vue', token: '{{ keyword }}' },
-      { rel: 'pages/skins/skins.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/skins/skins.vue', token: '{{ keyword }}' },
     ]
     for (const p of pages) {
       const src = read(p.rel)

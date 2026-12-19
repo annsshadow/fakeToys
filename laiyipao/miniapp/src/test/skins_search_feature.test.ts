@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SKINS_VUE = join(__dirname, '../pages/skins/skins.vue')
+const SKINS_VUE = join(__dirname, '../subPackages/extra/pages/skins/skins.vue')
 
 describe('皮肤图鉴搜索守卫', () => {
   it('skins.vue 必须提供搜索输入框', () => {

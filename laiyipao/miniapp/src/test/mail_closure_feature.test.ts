@@ -14,7 +14,7 @@ describe('C15 邮件闭环与每日/周常复用', () => {
 
     const index = readFileSync(resolve(root, 'pages/index/index.vue'), 'utf8')
     // 首页 9+6 入口由 a11y 契约守卫；C15 不改它们。
-    expect(index).toContain("path: '/pages/verify/verify', label: '验真'")
+    expect(index).toContain("path: '/subPackages/extra/pages/verify/verify', label: '验真'")
     expect(index).not.toContain("path: '/subPackages/extra/pages/mail/mail'")
   })
 

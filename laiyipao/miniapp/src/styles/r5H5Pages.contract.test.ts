@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pageSourcePath } from '../test/pageSourcePath'
 
 const root = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf-8')
@@ -68,7 +69,7 @@ describe('R5 H5 五页视觉与可见 AI 契约', () => {
     const cfg = HEAVY[page]
 
     it(page + ' 具备 R5 指定结构、可见 AI 徽章与可行动 CTA', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = read(pageSourcePath(page))
       const markup = tpl(src)
       for (const cls of cfg.structs) expect(markup, page + ' 缺少 ' + cls).toContain(cls)
       expect(markup, page + ' 缺眉题').toContain(cfg.kicker)
@@ -83,7 +84,7 @@ describe('R5 H5 五页视觉与可见 AI 契约', () => {
     })
 
     it(page + ' 的 AI 结论来自真实数据且无低透明度伪智能', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = read(pageSourcePath(page))
       const block = aiBlock(src, cfg.ai)
       expect(block, page + ' 必须引用页面真实字段').toMatch(cfg.source)
       expect(block, page + ' 低透明度网格不算 AI').not.toMatch(/0?\.022|0?\.06\b/)
@@ -114,7 +115,7 @@ describe('R5 H5 五页视觉与可见 AI 契约', () => {
   })
 
   it('verify 使用轻量 AI 复核行，只复用既有重放按钮且不插入步骤', () => {
-    const src = read('pages/verify/verify.vue')
+    const src = read('subPackages/extra/pages/verify/verify.vue')
     const markup = tpl(src)
     expect(markup).toContain('section-kicker r5-section')
     expect(markup).toContain('战斗验真')
@@ -144,13 +145,13 @@ describe('R5 H5 五页视觉与可见 AI 契约', () => {
 
   it('五页共同的 AI 反模式与既有数据入口守卫', () => {
     for (const p of ['announcements', 'login', 'signin', 'stage', 'verify']) {
-      const markup = tpl(read('pages/' + p + '/' + p + '.vue'))
+      const markup = tpl(read(pageSourcePath(p)))
       expect(markup, p + ' 禁止假思考动画').not.toMatch(/AI 思考中|AI思考中|思考中\.\.\./)
       expect(markup, p + ' 禁止裸暂无数据').not.toMatch(/>\s*暂无数据\s*</)
     }
     expect(read('pages/announcements/announcements.vue')).toContain('fetchAnnouncements(20)')
     expect(read('pages/signin/signin.vue')).toContain('switchScope(s.key)')
     expect(read('pages/stage/stage.vue')).toContain('switchChapter(ch.id)')
-    expect(read('pages/verify/verify.vue')).toContain('fetchReplay()')
+    expect(read('subPackages/extra/pages/verify/verify.vue')).toContain('fetchReplay()')
   })
 })

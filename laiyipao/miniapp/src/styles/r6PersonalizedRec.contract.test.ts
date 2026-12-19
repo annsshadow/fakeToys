@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pageSourcePath } from '../test/pageSourcePath'
 
 const srcRoot = join(__dirname, '..')
 const repoRoot = join(__dirname, '..', '..', '..', '..')
@@ -131,7 +132,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     const cfg = FOCUS[page]
 
     it(page + ' 接推荐接口、保留本地兜底且四区推荐卡可朗读可行动', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       const markup = tpl(src)
       expect(src, '缺少 context 参数').toContain("fetchRecommendations('" + cfg.context + "')")
       expect(src, '旧规则引擎 computed 必须保留').toContain('const ' + cfg.legacy + ' = computed')
@@ -157,7 +158,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     })
 
     it(page + ' 的本地兜底结论来自本页真实派生数据且路由可用', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       const block = src.slice(src.indexOf('function loadR6Recommendation'))
       expect(block, '缺少本地兜底函数').toBeTruthy()
       expect(block).toContain('localFallbackCard')
@@ -171,7 +172,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
 
   it('login/verify 只保留轻量 AI 提示，不伪装个性化推荐', () => {
     for (const page of ['login', 'verify']) {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       expect(src).toContain('r5-ai-note')
       expect(src).toMatch(/AI/)
       expect(src).not.toContain('fetchRecommendations')
@@ -182,7 +183,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
 
   it('三页不复用 .022 网格/.06 辉光充当 AI，也不触碰战斗脚本', () => {
     for (const page of Object.keys(FOCUS) as FocusPage[]) {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       expect(src).not.toContain('rgba(255,255,255,.022)')
       expect(src).not.toContain('rgba(255,107,53,.06)')
     }

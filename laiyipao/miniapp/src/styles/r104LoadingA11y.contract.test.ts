@@ -10,6 +10,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { pageSourcePath } from '../test/pageSourcePath'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 const srcRoot = join(dir, '..')
@@ -55,7 +56,7 @@ const SKELETON = [
 describe('R104 骨架屏加载态 a11y 语义契约', () => {
   for (const c of LOADING) {
     it('A ' + c.file + ' 加载根补 status/busy/label 三属性', () => {
-      const src = read('pages/' + c.file)
+      const src = read(pageSourcePath(c.file.split('/')[0] ?? ''))
       const b = tagBefore(src, c.anchor, '<view')
       expect(b, c.file + ' 须能定位加载根开标签').not.toBeNull()
       for (const a of ATTRS) {
@@ -66,7 +67,7 @@ describe('R104 骨架屏加载态 a11y 语义契约', () => {
 
   for (const c of SKELETON) {
     it('B ' + c.file + ' 骨架根去 aria-hidden 并补 status/busy/label 三属性', () => {
-      const src = read('pages/' + c.file)
+      const src = read(pageSourcePath(c.file.split('/')[0] ?? ''))
       const b = tagBefore(src, c.anchor, '<view')
       expect(b, c.file + ' 须能定位骨架根开标签').not.toBeNull()
       expect(b || '', c.file + ' 骨架根须去掉 aria-hidden="true"').not.toContain('aria-hidden="true"')
@@ -83,7 +84,7 @@ describe('R104 骨架屏加载态 a11y 语义契约', () => {
     expect(tokens).toContain('--lyp-r6-version: lyp-tokens-r6')
     expect(tokens).not.toContain('--r104-')
     for (const c of [...LOADING, ...SKELETON]) {
-      const src = read('pages/' + c.file)
+      const src = read(pageSourcePath(c.file.split('/')[0] ?? ''))
       expect(src, c.file + ' 零 --r104-').not.toContain('--r104-')
     }
   })
@@ -95,7 +96,7 @@ describe('R104 骨架屏加载态 a11y 语义契约', () => {
       { file: 'enemies/enemies.vue', anchor: 'class="resist-toggle"', handler: 'toggleEnemy(en.id)' },
     ]
     for (const c of CASES) {
-      const src = read('pages/' + c.file)
+      const src = read(pageSourcePath(c.file.split('/')[0] ?? ''))
       const b = tagBefore(src, c.anchor, '<')
       expect(b, c.file + ' 键盘入口须能定位').not.toBeNull()
       expect(b || '', c.file + ' 须保留 role="button"').toContain('role="button"')

@@ -70,12 +70,6 @@
       }
     },
     {
-      "path": "pages/skins/skins",
-      "style": {
-        "navigationBarTitleText": "皮肤图鉴"
-      }
-    },
-    {
       "path": "pages/battles/battles",
       "style": {
         "navigationBarTitleText": "我的战报"
@@ -91,18 +85,6 @@
       "path": "pages/signin/signin",
       "style": {
         "navigationBarTitleText": "签到"
-      }
-    },
-    {
-      "path": "pages/rank/rank",
-      "style": {
-        "navigationBarTitleText": "排行榜"
-      }
-    },
-    {
-      "path": "pages/verify/verify",
-      "style": {
-        "navigationBarTitleText": "战绩验真"
       }
     },
     {
@@ -138,6 +120,24 @@
           "path": "pages/mail/mail",
           "style": {
             "navigationBarTitleText": "邮件"
+          }
+        },
+        {
+          "path": "pages/rank/rank",
+          "style": {
+            "navigationBarTitleText": "排行榜"
+          }
+        },
+        {
+          "path": "pages/skins/skins",
+          "style": {
+            "navigationBarTitleText": "皮肤图鉴"
+          }
+        },
+        {
+          "path": "pages/verify/verify",
+          "style": {
+            "navigationBarTitleText": "战绩验真"
           }
         }
       ]

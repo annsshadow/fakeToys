@@ -113,6 +113,11 @@ describe('Z 批收尾审计守卫', () => {
   })
 })
 
+const MOVED_PAGES = new Set(['rank', 'skins', 'verify'])
 function readPages(name: string): string {
-  return readFileSync(join(__dirname, `../pages/${name}/${name}.vue`), 'utf-8')
+  // t539：rank/skins/verify 已迁入 subPackages/extra。
+  const rel = MOVED_PAGES.has(name)
+    ? `../subPackages/extra/pages/${name}/${name}.vue`
+    : `../pages/${name}/${name}.vue`
+  return readFileSync(join(__dirname, rel), 'utf-8')
 }

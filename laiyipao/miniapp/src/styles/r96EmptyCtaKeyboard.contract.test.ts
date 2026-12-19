@@ -24,8 +24,8 @@ const SIX = [
   { rel: 'pages/battles/battles.vue', fn: 'r4GoBattle', click: 'r4GoBattle()', label: '去关卡页挑一关开打 →' },
   { rel: 'pages/enemies/enemies.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
   { rel: 'pages/me/me.vue', fn: 'r4GoMe', click: 'r4GoMe()', label: '去专精页 →' },
-  { rel: 'pages/rank/rank.vue', fn: 'r4GoRank', click: 'r4GoRank()', label: '去冲榜关卡 →' },
-  { rel: 'pages/skins/skins.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
+  { rel: 'subPackages/extra/pages/rank/rank.vue', fn: 'r4GoRank', click: 'r4GoRank()', label: '去冲榜关卡 →' },
+  { rel: 'subPackages/extra/pages/skins/skins.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
 ] as const
 
 type Cta = (typeof SIX)[number]

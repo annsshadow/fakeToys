@@ -45,7 +45,7 @@ export function indexShare(): SharePayload {
 export function rankShare(opts: { label: string; rank: number; type: string }): SharePayload {
   const { label, rank, type } = opts
   const title = rank > 0 ? `我在${label}排第 ${rank}` : `${label} · 来看看你排第几`
-  return { title, path: `/pages/rank/rank?type=${encodeURIComponent(type)}` }
+  return { title, path: `/subPackages/extra/pages/rank/rank?type=${encodeURIComponent(type)}` }
 }
 
 /**

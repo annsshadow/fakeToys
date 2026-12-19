@@ -27,8 +27,8 @@ const TEN: Cta[] = [
   { rel: 'pages/bag/bag.vue', cls: 'r3-ai-cta', handler: 'r4GoBag()' },
   { rel: 'pages/battles/battles.vue', cls: 'r3-ai-cta', handler: 'r4GoBattle()' },
   { rel: 'pages/enemies/enemies.vue', cls: 'r3-ai-cta', handler: 'r4FocusEnemy()' },
-  { rel: 'pages/rank/rank.vue', cls: 'r3-ai-cta', handler: 'r4GoRank()' },
-  { rel: 'pages/skins/skins.vue', cls: 'r3-ai-cta', handler: 'r4FocusSkin()' },
+  { rel: 'subPackages/extra/pages/rank/rank.vue', cls: 'r3-ai-cta', handler: 'r4GoRank()' },
+  { rel: 'subPackages/extra/pages/skins/skins.vue', cls: 'r3-ai-cta', handler: 'r4FocusSkin()' },
 ]
 
 function ctaLine(c: Cta): string {

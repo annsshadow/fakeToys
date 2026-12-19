@@ -45,13 +45,13 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G133 被动元素映射 + G134 章节里程碑 + G135 点数规划 + G136 预设元素指纹 + G137 追赶分差 + G138 装备贡献 + G139 全属性快照 + G140 连胜连败 + G141 构筑评级 + G142 消费总账', () => {
-    expect(read('../pages/skins/skins.vue')).toContain('passiveElementMap')
+    expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('passiveElementMap')
     expect(read('../pages/index/index.vue')).toContain('chapterMilestone')
     expect(read('../pages/mastery/mastery.vue')).toContain('pointPlanner')
     expect(read('../pages/bag/bag.vue')).toContain('presetElements')
-    expect(read('../pages/rank/rank.vue')).toContain('chaseGap')
+    expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('chaseGap')
     expect(read('../pages/bag/bag.vue')).toContain('equippedContribution')
-    expect(read('../pages/verify/verify.vue')).toContain('attackerFullRows')
+    expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('attackerFullRows')
     expect(read('../pages/battles/battles.vue')).toContain('streak')
     expect(read('../pages/index/index.vue')).toContain('ratingGrade')
     expect(read('../pages/me/me.vue')).toContain('orderSummary')
@@ -68,7 +68,7 @@ describe('第七批 其它页面实质功能守卫', () => {
 
   it('G124 战力差 + G125 会话验真记录 + G126 性价比对照', () => {
     expect(read('../pages/me/me.vue')).toContain('powerDiff')
-    expect(read('../pages/verify/verify.vue')).toContain('verifyHistory')
+    expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('verifyHistory')
     expect(read('../pages/shop/shop.vue')).toContain('valueTable')
   })
 
@@ -80,12 +80,12 @@ describe('第七批 其它页面实质功能守卫', () => {
   it('G119 血量分布 + G120 解锁分布 + G121 稀有度被动矩阵', () => {
     expect(read('../pages/enemies/enemies.vue')).toContain('hpDistribution')
     expect(read('../pages/equipment/equipment.vue')).toContain('unlockDist')
-    expect(read('../pages/skins/skins.vue')).toContain('rarityPassiveMatrix')
+    expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('rarityPassiveMatrix')
   })
 
   it('G116 输入状态清单 + G117 哈希逐段对照 + G118 交战热度', () => {
     expect(read('../pages/login/login.vue')).toContain('inputChecks')
-    expect(read('../pages/verify/verify.vue')).toContain('hashSegments')
+    expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('hashSegments')
     expect(read('../pages/battles/battles.vue')).toContain('battleHeat')
   })
 
@@ -110,7 +110,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   it('G104 元素克制排行 + G105 机制对照表 + G106 分数区间直方图', () => {
     expect(read('../pages/enemies/enemies.vue')).toContain('counterRanking')
     expect(read('../pages/reactions/reactions.vue')).toContain('mechanismTable')
-    expect(read('../pages/rank/rank.vue')).toContain('scoreBuckets')
+    expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('scoreBuckets')
   })
 
   it('G101 攻方全属性面板 + G102 漏怪率走势 + G103 专精收益汇总', () => {
@@ -128,7 +128,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G99 验真冻结构筑分区快照', () => {
-    const src = read('../pages/verify/verify.vue')
+    const src = read('../subPackages/extra/pages/verify/verify.vue')
     expect(src).toContain('buildSnapshotCard')
     expect(src).toContain('build-snapshot')
     expect(src).toContain('主动槽位')
@@ -156,7 +156,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G90 皮肤被动机制分类', () => {
-    const src = read('../pages/skins/skins.vue')
+    const src = read('../subPackages/extra/pages/skins/skins.vue')
     expect(src).toContain('passiveGroups')
     expect(src).toContain('passive-chip')
     expect(src).toContain('被动机制分类')
@@ -226,7 +226,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G76 榜单分数分布柱状图', () => {
-    const src = read('../pages/rank/rank.vue')
+    const src = read('../subPackages/extra/pages/rank/rank.vue')
     expect(src).toContain('scoreDistribution')
     expect(src).toContain('dist-bar')
     expect(src).toContain('分数分布')
@@ -262,7 +262,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G75 皮肤稀有度分布环图', () => {
-    const src = read('../pages/skins/skins.vue')
+    const src = read('../subPackages/extra/pages/skins/skins.vue')
     expect(src).toContain('rarityDonut')
     expect(src).toContain('stroke-dasharray')
     expect(src).toContain('donut-seg')

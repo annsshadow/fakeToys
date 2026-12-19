@@ -28,7 +28,7 @@ const CASES: PageCase[] = [
   { name: '宝石图鉴', file: 'pages/gems/gems.vue' },
   { name: '反应图鉴', file: 'pages/reactions/reactions.vue' },
   { name: '技能图鉴', file: 'pages/skills/skills.vue' },
-  { name: '皮肤图鉴', file: 'pages/skins/skins.vue' },
+  { name: '皮肤图鉴', file: 'subPackages/extra/pages/skins/skins.vue' },
 ]
 
 const ADMIN: string[] = [

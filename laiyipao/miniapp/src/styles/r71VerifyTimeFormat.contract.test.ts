@@ -30,7 +30,7 @@ function blockAfter(text: string, keyword: string): { start: number; end: number
 }
 
 describe('R71 验真页记录时间本地化契约', () => {
-  const verify = readSrc('pages/verify/verify.vue')
+  const verify = readSrc('subPackages/extra/pages/verify/verify.vue')
 
   it('fmtVerifyTime 存在：本地日历 y-mm-dd hh:mi + 非法 ISO 回退原串', () => {
     const fn = blockAfter(verify, 'function fmtVerifyTime')

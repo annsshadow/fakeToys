@@ -28,7 +28,7 @@ const pages = {
 // 第二期（t456）：剩余高频页复用同一套 .polish-*，不另造体系。
 const phaseTwo = {
   shop: read('../pages/shop/shop.vue'),
-  rank: read('../pages/rank/rank.vue'),
+  rank: read('../subPackages/extra/pages/rank/rank.vue'),
   bag: read('../pages/bag/bag.vue'),
   me: read('../pages/me/me.vue'),
 }

@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
 import Skins from './skins.vue'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
 
 const fetchConfigIfVersion = vi.hoisted(() => vi.fn())
 
@@ -44,7 +44,7 @@ afterEach(() => {
 })
 
 describe('皮肤图鉴冷启动加载（R3 遗留）', () => {
-  it('直接打开 /pages/skins/skins 时页面自行拉 /config 并渲染皮肤表', async () => {
+  it('直接打开 /subPackages/extra/pages/skins/skins 时页面自行拉 /config 并渲染皮肤表', async () => {
     const cfg = makeConfig({
       skins: [
         { id: 1, code: 'skin_ember', name: '焰纹战甲', rarity: 'epic', passive: 'fire_burn', descr: '焰系皮肤' },
