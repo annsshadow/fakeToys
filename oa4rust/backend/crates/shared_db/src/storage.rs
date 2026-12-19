@@ -78,11 +78,35 @@ impl FsBlobStorage {
             return Err(format!("invalid blob key: {key:?}"));
         }
         for comp in rel.components() {
-            if matches!(
-                comp,
-                std::path::Component::ParentDir | std::path::Component::CurDir
-            ) {
-                return Err(format!("invalid blob key component in {key:?}"));
+            match comp {
+                std::path::Component::ParentDir | std::path::Component::CurDir => {
+                    return Err(format!("invalid blob key component in {key:?}"));
+                }
+                std::path::Component::Normal(part) => {
+                    let name = part.to_string_lossy();
+                    // Windows 语义：尾点/尾空格会被文件系统规范化（写 `a.` 实际落 `a`），
+                    // 设备名（CON/NUL/COM1…）会打开设备而不是普通文件。
+                    if name.trim_end_matches(['.', ' ']) != name {
+                        return Err(format!(
+                            "invalid blob key segment (trailing dot/space) in {key:?}"
+                        ));
+                    }
+                    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+                    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+                        || (stem.len() == 4
+                            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+                            && stem.as_bytes()[3].is_ascii_digit());
+                    if reserved {
+                        return Err(format!("reserved device name in blob key: {key:?}"));
+                    }
+                    if name
+                        .chars()
+                        .any(|c| matches!(c, '<' | '>' | '"' | '|' | '?' | '*') || c.is_control())
+                    {
+                        return Err(format!("invalid character in blob key: {key:?}"));
+                    }
+                }
+                _ => return Err(format!("invalid blob key component in {key:?}")),
             }
         }
         Ok(self.root.join(rel))
@@ -420,6 +444,27 @@ mod tests {
             ".. 组件拒绝（目录穿越）"
         );
         assert!(storage.delete("C:\\evil").await.is_err(), "盘符 key 拒绝");
+    }
+
+    /// t636：Windows 语义下的敌意 key（保留设备名 / 尾点 / 尾空格 / 非法字符）。
+    /// 这些在 Windows 上会被文件系统规范化或打开设备，必须在 resolve 阶段拒绝。
+    #[tokio::test]
+    async fn fs_blob_rejects_windows_hostile_keys() {
+        let storage = FsBlobStorage::new(std::env::temp_dir().join("cov-fs-blob-root3"));
+        for key in [
+            "CON", "a/NUL", "aux/x", "COM1", "lpt9", "foo.", "foo ", "dir./x", "a<b", "a|b",
+            "a?.txt",
+        ] {
+            assert!(
+                storage.put(key, b"x").await.is_err(),
+                "敌意 key 必须拒绝：{key:?}"
+            );
+        }
+        assert!(
+            storage.put("attachment/abc-123.bin", b"x").await.is_ok(),
+            "正常 key 必须放行"
+        );
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("cov-fs-blob-root3"));
     }
 
     #[tokio::test]
