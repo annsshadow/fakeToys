@@ -15,7 +15,19 @@ describe('C15 邮件闭环与每日/周常复用', () => {
     const index = readFileSync(resolve(root, 'pages/index/index.vue'), 'utf8')
     // 首页 9+6 入口由 a11y 契约守卫；C15 不改它们。
     expect(index).toContain("path: '/pages/verify/verify', label: '验真'")
-    expect(index).not.toContain("path: '/pages/mail/mail'")
+    expect(index).not.toContain("path: '/subPackages/extra/pages/mail/mail'")
+  })
+
+  it('邮件页在分包里，且首页 preloadRule 预载该分包', () => {
+    // t537：mail 移入 subPackages/extra；首页预载避免首进邮件页白屏。
+    // 没有 preloadRule 时分包仍可打开，只是首次进入要等下载——这里断言的是意图。
+    const pages = JSON.parse(readFileSync(resolve(root, 'pages.json'), 'utf8'))
+    const extra = (pages.subPackages ?? []).find((p: { root: string }) => p.root === 'subPackages/extra')
+    expect(extra).toBeTruthy()
+    expect(extra.pages.map((p: { path: string }) => p.path)).toContain('pages/mail/mail')
+    const rule = pages.preloadRule?.['pages/index/index']
+    expect(rule).toBeTruthy()
+    expect(rule.packages).toContain('subPackages/extra')
   })
 
   it('客户端只有一条邮件 API 出口且都带用户鉴权上下文', () => {
@@ -27,7 +39,7 @@ describe('C15 邮件闭环与每日/周常复用', () => {
   })
 
   it('邮件页使用 C13 事件白名单上报且失败静默', () => {
-    const mail = readFileSync(resolve(root, 'pages/mail/mail.vue'), 'utf8')
+    const mail = readFileSync(resolve(root, 'subPackages/extra/pages/mail/mail.vue'), 'utf8')
     expect(mail).toContain("track('page_view', { page: 'mail' })")
     expect(mail).toContain("track('signin', {")
     expect(mail).toContain('} catch {')

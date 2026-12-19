@@ -10,7 +10,7 @@
     <view class="card endgame-card">
       <text class="endgame-title">邮件</text>
       <text class="muted">领取每日/周常奖励邮件。</text>
-      <button class="btn-primary" @click="go('/pages/mail/mail')">打开邮件</button>
+      <button class="btn-primary" @click="go('/subPackages/extra/pages/mail/mail')">打开邮件</button>
     </view>
   </view>
 </template>

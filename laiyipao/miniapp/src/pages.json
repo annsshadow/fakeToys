@@ -118,12 +118,6 @@
       }
     },
     {
-      "path": "pages/mail/mail",
-      "style": {
-        "navigationBarTitleText": "邮件"
-      }
-    },
-    {
       "path": "pages/endgame/endgame",
       "style": {
         "navigationBarTitleText": "终局"
@@ -136,6 +130,25 @@
       }
     }
   ],
+  "subPackages": [
+    {
+      "root": "subPackages/extra",
+      "pages": [
+        {
+          "path": "pages/mail/mail",
+          "style": {
+            "navigationBarTitleText": "邮件"
+          }
+        }
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["subPackages/extra"]
+    }
+  },
   "globalStyle": {
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "来一炮",

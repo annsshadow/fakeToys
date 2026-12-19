@@ -43,7 +43,7 @@ describe('结算 → 终局与日常 → 邮件领取 可达性守卫', () => {
 
   it('endgame 页必须提供通往 mail 页的入口', () => {
     const src = readFileSync(ENDGAME_VUE, 'utf-8')
-    expect(src).toContain("'/pages/mail/mail'")
+    expect(src).toContain("'/subPackages/extra/pages/mail/mail'")
     expect(src).toContain('打开邮件')
   })
 
