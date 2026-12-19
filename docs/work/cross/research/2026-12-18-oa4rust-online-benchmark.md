@@ -79,6 +79,7 @@
 > 冲突标注：round3 清单的 oa4rust 项是 #5 worktime 420、#6 serialnumber 空壳、#7 a11y 扩面、#9 requires_admin PATCH；在途单 t375（augmentor judge）、t376（laiyipao 赛季 UI）、t379（round3 #5/#6/#7 前提核实，已完成）。以下候选与它们均不同题，只在文件级与 t373（前后端契约对账，已完成/可能仍在收尾）有同目录风险。
 
 ### 候选 1：审批动作面补齐（退回 / 撤回 / 终止 / 转办）
+> **2026-12-19 复核（t540）**：该候选已过时 —— 前端入口齐全，无需改动。待办侧：通过/驳回、指派/转办（t418）、退回（t474）；我发起侧：催办、撤回、终止、抄送。撤回/终止按 `x_work.creator` 鉴权，放在办理人页对普通办理人只会 403，故不应新增。取证表见 `docs/work/oa4rust/notes/2026-12-19-060-approval-actions-frontend-complete.md`。
 - **用户价值**：现在玩家/员工在 PC 详情页只能「通过/驳回」；「我发起的」只能催办，不能撤回或终止；处理人不能退回上一步或转办。这些是 OA 审批最高频的纠错动作。
 - **仓库差距**：后端已有路由（`processplatform_assemble_surface/src/routes.rs:223-224` 的 retract/terminate、`:702-703`、`:1144-1145` 的 rollback；`:184` 的 urge），前端只有通过/驳回（`ApprovalTaskDetail.vue:98-99`）与催办（`StartedWorkView.vue:37`），SDK 门面也只接了催办（`domainFacades.ts:113`）。
 - **工作量**：M（前端服务层 3–5 个方法 + 详情/我发起两处入口 + 确认框 + 测试；后端不改）。
