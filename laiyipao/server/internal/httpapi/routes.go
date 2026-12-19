@@ -717,11 +717,10 @@ func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	afterBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
-	if err != nil {
-		return err
-	}
-	afterPower := s.Svc.ComputePowerFor(afterBuild)
+	// 升级只改一个技能的 level（+钱包），构筑其余战力输入在单次请求内不变，
+	// 因此在升级前快照上覆盖该 level 即可得到与「再查一次构筑」相同的战力，
+	// 省掉一趟六表查询。before/after 同源快照也更自洽（见 t538 note）。
+	afterPower := service.ComputePowerAfterSkillUpgrade(beforeBuild, int64(id), level)
 	// 余额一并回给客户端：升级必然花钱，让前端再发一次 /wallet 才能刷新余额
 	// 是个可避免的竞态（玩家连点两次会看到中间态）。
 	// 这里的钱包必须在 UpgradeSkill 之后读（扣费已入账），不能复用升级前的值；

@@ -1042,6 +1042,46 @@ func computePower(build map[string]any) int64 {
 	return domain.ComputePower(in)
 }
 
+// ComputePowerAfterSkillUpgrade 在升级前的构筑快照基础上，把单个技能的等级
+// 覆盖为 newLevel 后重算战力，省掉「升级后再 LoadMeProfile 一次」的六表查询。
+//
+// 依据：升级事务（UpgradeSkill）只改一个技能的 level 与钱包余额；构筑的其余
+// 战力输入（其它技能等级、专精节点）在单次请求内不变，且 computePower 不读
+// 装备。因此本函数与「升级后重新 LoadMeProfile + ComputePowerFor」得到完全
+// 相同的战力，而且 before/after 天然来自同一份快照 —— 消除了两次独立查询
+// 之间被并发升级插入而改变读数的窗口（一致性语义反而更强）。
+//
+// 不修改入参 build：skills 子 map 与目标技能条目都先克隆再覆盖 level，
+// 调用方仍可放心用 beforeBuild 计算 power_before 及其它字段。
+func ComputePowerAfterSkillUpgrade(build map[string]any, skillID int64, newLevel int) int64 {
+	patched := build
+	if skills, ok := build["skills"].(map[string]any); ok {
+		key := fmt.Sprintf("%d", skillID)
+		entry, exists := skills[key].(map[string]any)
+		if !exists {
+			entry = map[string]any{}
+		}
+		clonedSkills := make(map[string]any, len(skills)+1)
+		for k, v := range skills {
+			clonedSkills[k] = v
+		}
+		clonedEntry := make(map[string]any, len(entry))
+		for k, v := range entry {
+			clonedEntry[k] = v
+		}
+		clonedEntry["level"] = newLevel
+		clonedSkills[key] = clonedEntry
+
+		cloned := make(map[string]any, len(build))
+		for k, v := range build {
+			cloned[k] = v
+		}
+		cloned["skills"] = clonedSkills
+		patched = cloned
+	}
+	return computePower(patched)
+}
+
 // --- 任务 ---
 
 // TaskView 是任务展示对象。

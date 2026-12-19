@@ -144,6 +144,17 @@ func TestE2EUpgradeSkillPowerSnapshot(t *testing.T) {
 	if !strings.Contains(fmt.Sprint(body["power_method"]), "ComputePower") {
 		t.Fatalf("契约字段 power_method 必须说明计算口径：%v", body["power_method"])
 	}
+	// t538 #5 快路径的核心不变量：升级响应里用「升级前快照 + 覆盖一个 level」
+	// 算出的 power_after，必须与「升级后重查一次构筑」算出的 power 严格相等。
+	// 若快路径覆盖错 level、漏算专精/装备，这条会红 —— 是不可省略的证伪点。
+	status, afterMe := e.get(t, "/api/v1/me/", token)
+	if status != fiber.StatusOK {
+		t.Fatalf("升级后 me profile = %d %v", status, afterMe)
+	}
+	if want := int64(num(afterMe, "power")); int64(num(body, "power_after")) != want {
+		t.Fatalf("power_after(%d) 应等于升级后重查构筑的 power(%d)",
+			int64(num(body, "power_after")), want)
+	}
 }
 
 func TestE2ECosmeticUpgradePowerNotApplicable(t *testing.T) {
