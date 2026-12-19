@@ -270,7 +270,7 @@ function reloadAttendance(): void { void attendanceQuery.refetch() }
 .mt-confirm { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--hairline); border-radius: 8px; }
 .mt-confirm p { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); }
 .mt-confirm__actions { display: flex; gap: var(--space-2); }
-.mt-write-error { margin: 0 0 var(--space-3); color: #b42318; font-size: var(--font-size-xs); }
+.mt-write-error { margin: 0 0 var(--space-3); color: var(--color-danger); font-size: var(--font-size-xs); }
 .mt-write-notice { margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--font-size-xs); }
 .mt-write-raw { color: var(--ink-muted); }
 .mt-write-link { margin: 0 0 var(--space-3); font-size: var(--font-size-xs); }
