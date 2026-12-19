@@ -1,0 +1,22 @@
+-- 122_x_task_status_start_time_index.sql
+-- 维护扫描的复合部分索引（只加索引，不改任何查询语义）。
+--
+-- 查询与调用点：processplatform_service_processing/src/lib.rs 的维护批次
+--   SELECT t.id, t.work, t.person, t.task_status, t.start_time
+--     FROM x_task t JOIN x_work w ON t.work = w.id
+--    WHERE t.task_status = 'active'
+--      AND t.start_time < NOW() - INTERVAL '24 hours'
+--      AND t.end_time IS NULL
+-- 由后台维护任务每小时跑一次（全表扫描的代价随 x_task 增长）。
+--
+-- 现有 idx_x_task_task_status_pending 是 (task_status) WHERE deleted_at IS NULL 的**部分**索引，
+-- 本查询没有 deleted_at 谓词 ⇒ 用不上，只能顺序扫全表。
+--
+-- 实测（一次性 PG，30 000 行，EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)）：
+--   均匀分布（各状态 25%）：Seq Scan 5.04 ms / 390 buffers
+--     → (task_status, start_time)：3.14 ms   → 部分索引 WHERE end_time IS NULL：2.53 ms
+--   真实分布（active 2% / completed 84% 等）：Seq Scan 2.46 ms / 1396 buffers
+--     → (task_status, start_time)：1.12 ms   → 部分索引 WHERE end_time IS NULL：0.94 ms
+-- 取实测更好的部分索引形态；end_time IS NULL 正是「未办结」的定义，与查询谓词一致。
+CREATE INDEX IF NOT EXISTS idx_x_task_task_status_start_time
+  ON x_task (task_status, start_time) WHERE end_time IS NULL;
