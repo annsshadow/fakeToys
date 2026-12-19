@@ -122,9 +122,9 @@ export default function Settings() {
     try {
       const result = await getDataFiles()
       setFiles(result.files.map((f) => f.name))
-    } catch {
-      // 只影响「按数据推荐配置」这一张卡：配置表单本身走的是 loadConfig，不受牵连
-      console.error('加载文件列表失败')
+    } catch (err) {
+      // 只影响推荐卡（配置表单走 loadConfig）；但不能只 console：运营看不到控制台。
+      message.warning(apiErrorDetail(err, '文件列表加载失败，暂无法按数据推荐配置'))
     }
   }
 

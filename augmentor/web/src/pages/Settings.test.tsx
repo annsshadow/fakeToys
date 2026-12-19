@@ -288,6 +288,19 @@ describe('Settings 按数据推荐配置', () => {
     expect(spies.autoConfigRecommend).not.toHaveBeenCalled()
   })
 
+  it('文件列表加载失败：给出可见提示，而不是只往控制台打一句', async () => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    spies.getDataFiles.mockRejectedValueOnce(new Error('boom'))
+
+    render(<Settings />)
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    // 运营看不到浏览器控制台：只 console 的话「加载失败」与「没有可推荐的数据」无法区分。
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('文件列表加载失败，暂无法按数据推荐配置'),
+    )
+  })
+
   it('推荐失败时专属文案出声，推荐面回落到「还没有推荐值」', async () => {
     spies.getConfig.mockResolvedValue(CONFIG)
     spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
