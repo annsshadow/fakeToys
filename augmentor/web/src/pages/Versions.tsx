@@ -478,16 +478,18 @@ export default function Versions() {
             </select>
           </div>
           <div>
-            <label>版本标签：</label>
+            <label htmlFor="version-label">版本标签：</label>
             <Input
+              id="version-label"
               value={newVersionLabel}
               onChange={(e) => setNewVersionLabel(e.target.value)}
               placeholder="例如: v1.0"
             />
           </div>
           <div>
-            <label>版本描述：</label>
+            <label htmlFor="version-desc">版本描述：</label>
             <Input.TextArea
+              id="version-desc"
               rows={3}
               value={newVersionDesc}
               onChange={(e) => setNewVersionDesc(e.target.value)}
