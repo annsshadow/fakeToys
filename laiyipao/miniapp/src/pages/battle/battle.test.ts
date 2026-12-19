@@ -489,6 +489,40 @@ describe('battle.vue 战斗页', () => {
     await new Promise((resolve) => setTimeout(resolve, 850))
   })
 
+  it('放弃成功后立即收起结算兜底面板：800ms 跳转窗口内不得二次放弃（t498 可用性审计）', async () => {
+    // 缺口：结算失败 → 兜底战报 → 点「放弃并退回体力」成功后，abandon() 只清了 token
+    // 快照，没清 settleResult。结算面板（v-if=settleResult）与两个放弃入口
+    // （依赖 settleResult.error）在 800ms navigateBack 窗口内全部残留；玩家再点一次
+    // → 第二次 abandonBattle（token 已 used）→ 服务端 409 → 弹一个莫名其妙的错误 toast。
+    // 语义上也错：已经放弃这局，却仍显示「战绩未入账」的兜底战报。
+    mockApi.settleBattle.mockRejectedValue(new Error('服务器忙'))
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: true }))
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+
+    // 结算失败兜底战报可见，且带「放弃并退回体力」入口
+    expect(wrapper.text()).toContain('服务器忙')
+    const abandonBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('放弃并退回体力'))
+    expect(abandonBtn, '结算失败兜底卡必须保留退体力入口').toBeTruthy()
+    await abandonBtn!.trigger('click')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    // 放弃成功 ⇒ 这局作废：兜底战报与二次放弃入口必须立即消失，
+    // 否则跳转窗口内可再点一次 → 重复 abandonBattle。
+    expect(wrapper.text(), '放弃后不该再显示「服务器忙」兜底战报').not.toContain('服务器忙')
+    expect(
+      wrapper.findAll('.btn').some((b: any) => b.text().includes('放弃并退回体力')),
+      '放弃后不该再保留二次放弃入口',
+    ).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 850))
+  })
+
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
     // 2026-11-22 R5 真浏览器实测：第 1 关结算 stars=0 / score=11646，
     // 1★ 门槛 11941，页面却说「再稳一点，冲 3 星拿满钥匙」。

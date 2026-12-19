@@ -1816,6 +1816,9 @@ async function abandon() {
     // 停掉引擎：画面继续跑 800ms 与「已放弃」矛盾，
     // 而且引擎终局会触发 settle() —— 与 abandon() 并发。
     stopLoop()
+    // 放弃成功 → 这局作废：清掉结算快照，避免 800ms 跳转窗口内结算面板残留、
+    // 二次点击放弃（token 已 used → 服务端 409 → 误导性错误 toast）。
+    settleResult.value = null
     // 放弃成功 → 服务端已退体力并标记 used，清掉快照避免二次恢复。
     clearTokenSnapshot()
     // 战斗埋点：提前退出上报一次 battle_abandon，outcome 语义由 reason 承载，
