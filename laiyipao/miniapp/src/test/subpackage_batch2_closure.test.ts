@@ -16,6 +16,7 @@ import { join } from 'node:path'
 const SRC = join(__dirname, '..')
 const ROOT = 'subPackages/extra'
 const MOVED = [
+  'mail',
   'rank',
   'skins',
   'verify',
