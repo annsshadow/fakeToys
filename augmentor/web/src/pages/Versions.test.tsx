@@ -114,6 +114,57 @@ describe('Versions 列表渲染', () => {
   })
 })
 
+describe('Versions 详情并发（t522）', () => {
+  it('同一行的详情与数据乱序返回：后发的数据响应不许被先发的详情响应清掉', async () => {
+    // 同一行的两只动作键不同 ⇒ 忙态不互斥（disabled 只挡「别的行」）。
+    // 详情后回时，旧实现 setDetailItems([]) 会把已经拿到的数据条目清空。
+    let resolveDetail!: (value: unknown) => void
+    spies.getVersion
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveDetail = resolve
+        }),
+      )
+      .mockResolvedValueOnce({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+      })
+    let resolveData!: (value: unknown) => void
+    spies.getVersionData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveData = resolve
+      }),
+    )
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getAllByRole('button', { name: /详\s*情/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /数\s*据/ })[0])
+
+    // 后发的「数据」先回，先发的「详情」后回
+    await act(async () => {
+      resolveData({ items: [{ instruction: '租房押金多少', input: '', output: '押金一个月' }] })
+    })
+    expect(await screen.findByText('租房押金多少')).toBeInTheDocument()
+    await act(async () => {
+      resolveDetail({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+      })
+    })
+
+    expect(screen.queryByText('租房押金多少')).toBeInTheDocument()
+  })
+})
+
 describe('Versions 当前版本', () => {
   it('历史里最新一条 create/rollback 指向的版本打「当前版本」标并禁用删除', async () => {
     render(<Versions />)

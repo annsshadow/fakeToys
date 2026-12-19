@@ -130,6 +130,8 @@ export default function Versions() {
   const [historyLoading, setHistoryLoading] = useState(false)
   // 对比请求序号：换选择 / 关弹窗 / 重新发起都会推进它，迟到的旧响应不得把结果挂回来
   const diffSeq = useRef(0)
+  // 详情/数据共用同一份 detail 状态：序号作废旧响应（t522，理由见 handleShowDetail）。
+  const detailSeq = useRef(0)
   // 列表请求序号：回滚 / 删除 / 创建成功都各触发一次刷新，两次重叠时
   // 先发出的旧请求后返回，不得把新列表盖回旧数据（与 DataList / Export 同一口径）。
   const listSeq = useRef(0)
@@ -257,27 +259,35 @@ export default function Versions() {
   // `GET /api/versions/{id}/data` 要整份加载版本文件——点开一行不该默认付后者的代价。
   const handleShowDetail = (versionId: string) =>
     runRowAction(versionId, 'detail', async () => {
+      // 详情与数据两路写同一份 detail/detailItems，且同一行两只按钮不互斥
+      // （disabled 只挡别的行）⇒ 必须按请求序号作废旧响应（t522）。
+      const seq = ++detailSeq.current
       try {
         const result = await getVersion(versionId)
+        if (seq !== detailSeq.current) return
         setDetail(result)
         setDetailItems([])
         setDetailModalVisible(true)
       } catch (err) {
-        message.error(apiErrorDetail(err, '加载版本详情失败'))
+        if (seq === detailSeq.current) message.error(apiErrorDetail(err, '加载版本详情失败'))
       }
     })
 
   const handleShowData = (versionId: string) =>
     runRowAction(versionId, 'data', async () => {
+      const seq = ++detailSeq.current
       try {
         const result = await getVersionData(versionId)
+        if (seq !== detailSeq.current) return
         setDetailItems(result.items)
         if (!detail || detail.version_id !== versionId) {
-          setDetail(await getVersion(versionId))
+          const info = await getVersion(versionId)
+          if (seq !== detailSeq.current) return
+          setDetail(info)
         }
         setDetailModalVisible(true)
       } catch (err) {
-        message.error(apiErrorDetail(err, '加载版本数据失败'))
+        if (seq === detailSeq.current) message.error(apiErrorDetail(err, '加载版本数据失败'))
       }
     })
 
