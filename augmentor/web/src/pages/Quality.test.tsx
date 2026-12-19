@@ -13,7 +13,7 @@
  * DataList / QualityChart 用替身（后者内含 echarts），服务层 `importOriginal` 部分替身。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -343,5 +343,46 @@ describe('Quality 结构校验', () => {
     })
     fireEvent.click(screen.getByRole('tab', { name: /结构校验/ }))
     expect(screen.queryByText('条目总数')).not.toBeInTheDocument()
+  })
+})
+
+describe('Quality 并发防重（busy 状态）', () => {
+  it('两只动作并发时，先回的那只不许清掉另一只的忙态，也不许被重复提交', async () => {
+    // 缺陷形状：busy 是单个字符串，run() 的 finally 无条件 setBusy(null)。
+    // A、B 同时在飞时，A 先回就把 B 的 loading 一起清掉 ⇒ B 按钮提前可点、可重复提交。
+    let resolveEval!: (value: unknown) => void
+    let resolveDedup!: (value: unknown) => void
+    spies.evaluateQuality.mockReturnValue(new Promise((resolve) => { resolveEval = resolve }))
+    spies.dedupData.mockReturnValue(new Promise((resolve) => { resolveDedup = resolve }))
+
+    render(<Quality />)
+    fireEvent.click(screen.getByTestId('pick-file'))
+    const evalBtn = screen.getByRole('button', { name: /质量评估/ })
+    const dedupBtn = screen.getByRole('button', { name: /智能去重/ })
+
+    fireEvent.click(evalBtn)
+    await waitFor(() => expect(spies.evaluateQuality).toHaveBeenCalledTimes(1))
+    fireEvent.click(dedupBtn)
+    await waitFor(() => expect(spies.dedupData).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      resolveEval({
+        total_samples: 1,
+        passed_samples: 1,
+        filtered_samples: 0,
+        pass_rate: 1,
+        avg_score: 1,
+        threshold: 0.6,
+        semantic_evaluated: false,
+        effective_weights: [1, 0, 0, 0],
+      })
+    })
+
+    expect(dedupBtn.className).toContain('ant-btn-loading')
+    fireEvent.click(dedupBtn)
+    await act(async () => {
+      resolveDedup({})
+    })
+    expect(spies.dedupData).toHaveBeenCalledTimes(1)
   })
 })

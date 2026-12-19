@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Alert,
   Card,
@@ -107,7 +107,12 @@ export default function Quality() {
   const [outlierMethod, setOutlierMethod] = useState('zscore')
   const [outlierThreshold, setOutlierThreshold] = useState(3)
   // 每个动作各自一只 loading：一只请求在跑时，其它按钮不该跟着转圈
-  const [busy, setBusy] = useState<string | null>(null)
+  // 同一页有十只写动作，忙态必须按动作分别记账：单字符串 busy 会被先完成的那只
+  // 无条件清空，把另一只的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   const [evaluation, setEvaluation] = useState<QualityEvaluationResponse | null>(null)
   const [dedup, setDedup] = useState<DedupResponse | null>(null)
   const [report, setReport] = useState<QualityReportResponse | null>(null)
@@ -153,13 +158,17 @@ export default function Quality() {
       message.warning('请先选择数据集')
       return
     }
-    setBusy(action)
+    if (busyRef.current.has(action)) return
+    busyRef.current.add(action)
+    syncBusy()
     try {
       onDone(await task())
     } catch (err) {
       message.error(apiErrorDetail(err, failText))
     } finally {
-      setBusy(null)
+      // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
+      busyRef.current.delete(action)
+      syncBusy()
     }
   }
 
@@ -314,7 +323,7 @@ export default function Quality() {
           />
           <Button
             type="primary"
-            loading={busy === 'evaluate'}
+            loading={busyActions.has('evaluate')}
             onClick={() =>
               run(() => evaluateQuality(file, threshold), setEvaluation, '质量评估失败', 'evaluate')
             }
@@ -322,13 +331,13 @@ export default function Quality() {
             质量评估
           </Button>
           <Button
-            loading={busy === 'dedup'}
+            loading={busyActions.has('dedup')}
             onClick={() => run(() => dedupData(file), setDedup, '去重分析失败', 'dedup')}
           >
             智能去重
           </Button>
           <Button
-            loading={busy === 'report'}
+            loading={busyActions.has('report')}
             onClick={() =>
               run(() => qualityReport(file, threshold), setReport, '生成报告失败', 'report')
             }
@@ -336,19 +345,19 @@ export default function Quality() {
             生成报告
           </Button>
           <Button
-            loading={busy === 'clean'}
+            loading={busyActions.has('clean')}
             onClick={() => run(() => cleanData(file), setCleaning, '数据清洗失败', 'clean')}
           >
             数据清洗
           </Button>
           <Button
-            loading={busy === 'annotate'}
+            loading={busyActions.has('annotate')}
             onClick={() => run(() => annotateData(file), setAnnotation, '自动标注失败', 'annotate')}
           >
             自动标注
           </Button>
           <Button
-            loading={busy === 'benchmark'}
+            loading={busyActions.has('benchmark')}
             onClick={() =>
               run(() => runBenchmark(file, threshold), setBenchmark, '基准测试失败', 'benchmark')
             }
@@ -372,7 +381,7 @@ export default function Quality() {
             onChange={(value) => setOutlierThreshold(Number(value ?? 3))}
           />
           <Button
-            loading={busy === 'outliers'}
+            loading={busyActions.has('outliers')}
             onClick={() =>
               run(
                 () => detectOutliers(file, outlierMethod, outlierThreshold),
@@ -385,7 +394,7 @@ export default function Quality() {
             离群点检测
           </Button>
           <Button
-            loading={busy === 'profile'}
+            loading={busyActions.has('profile')}
             onClick={() => run(() => profileDataset(file), setProfiling, '数据画像失败', 'profile')}
           >
             数据画像
@@ -398,7 +407,7 @@ export default function Quality() {
             style={{ width: 260 }}
           />
           <Button
-            loading={busy === 'validate'}
+            loading={busyActions.has('validate')}
             onClick={() =>
               run(
                 () => validateDataset(file, validationPreset),
@@ -477,7 +486,7 @@ export default function Quality() {
           </Button>
           <Button
             type="primary"
-            loading={busy === 'gate'}
+            loading={busyActions.has('gate')}
             disabled={gateWeightsPartial}
             onClick={() =>
               run(
