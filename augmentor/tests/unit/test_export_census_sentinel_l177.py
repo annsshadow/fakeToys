@@ -236,9 +236,13 @@ def test_scanned_corpus_scale():
     # `tests/integration/test_transform_inplace_rmw_t427.py` ⇒ 测试面 +1；产品面 137 一格未动
     # —— 本轮只改 augmentor/api/routes/dataset_tools.py 与 deps.py 的**内容**，没新增产品文件。
     # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t453 path_lock 跨进程**：504 → **505**（新增
+    # `tests/integration/test_path_lock_cross_process_t453.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/atomic_write.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
     # 本条由 t409 收口时按实测最终值重钉（只改数不改判据）。
-    assert (n_products, n_tests) == (137, 504), \
-        f"语料规模现量 (137, 504)，实得 {(n_products, n_tests)}（t427 写盘变换就地 RMW +1）"
+    assert (n_products, n_tests) == (137, 505), \
+        f"语料规模现量 (137, 505)，实得 {(n_products, n_tests)}（t453 path_lock 跨进程 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():
