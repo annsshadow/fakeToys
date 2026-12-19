@@ -646,6 +646,28 @@ describe('BattleRenderer 分支覆盖（假引擎直驱绘制分支）', () => {
     expect(canvas.__ctx.textStyles).toContain('#8b949e')
   })
 
+  it('applyPresentationCues：hitstop 白闪 + 反应边缘闪只增覆盖层，不改形状计数', () => {
+    const r = makeRenderer(mkEngine())
+    // 基线帧：无 cue，记录引擎自身绘制的 arc 数
+    r.draw(16)
+    const baseArc = canvas.__ctx.calls.filter((c) => c === 'arc').length
+    canvas.__ctx.calls.length = 0
+    canvas.__ctx.fillStyles.length = 0
+    // 注入顿帧与反应闪两种 cue
+    r.applyPresentationCues([
+      { kind: 'hitstop', value: 96, crit: true, advantage: false, element: '', sound: '' },
+      { kind: 'reactionFlash', value: 0.6, crit: false, advantage: true, element: 'steam_burst', sound: '' },
+    ])
+    r.draw(16)
+
+    // 覆盖层只走 fillRect，arc 数与基线相同（不污染既有形状断言）
+    expect(canvas.__ctx.calls.filter((c) => c === 'arc').length).toBe(baseArc)
+    expect(canvas.__ctx.calls.some((c) => c.startsWith('fillRect'))).toBe(true)
+    // 反应边缘闪用反应强调色（非抗性绿），白闪用纯白
+    expect(canvas.__ctx.fillStyles).toContain('#ffffff')
+    expect(canvas.__ctx.fillStyles).toContain('#7ee787')
+  })
+
   it('弹窗上限 8 条：最旧的被丢弃，超限不崩', () => {
     const r = makeRenderer(mkEngine())
     const events = Array.from({ length: 12 }, () => ({

@@ -19,6 +19,7 @@ import { ELEMENT_COLOR, ELEMENT_ORDER, REACTIONS, type Element, type ReactionKey
 import { TERRAIN_NAME } from '../game/terrain'
 import { BASE_X, BASE_Y, FIELD_H, FIELD_W } from '../game/terrain'
 import type { Enemy, Projectile } from '../game/types'
+import type { PresentationCue } from './presentation'
 
 /**
  * 性能常量（第 158 轮渲染性能整改）。
@@ -362,6 +363,15 @@ export class BattleRenderer {
   private engine: BattleEngine
   /** 屏幕震动（BOSS 登场、爆炸） */
   private shake = 0
+  /**
+   * 表现编排层注入的瞬时视觉状态（2026-12-19）。
+   * 默认全 0：既有测试不调用 applyPresentationCues → 零新增 draw call，
+   * 因此不触碰任何 closePath / arc / fillRect 的精确计数断言。
+   */
+  /** 命中顿帧白闪剩余时长（ms）；由 hitstop cue 写入，按 dtMs 衰减 */
+  private hitstopMs = 0
+  /** 元素反应屏幕边缘闪：颜色 + 强度(0..1) + 剩余时长(ms) */
+  private edgeFlash: { color: string; intensity: number; lifeMs: number } | null = null
   /** 反应文字弹窗 */
   private popups: Array<{ text: string; color: string; lifeMs: number; x: number; y: number }> = []
   /** 呈现层特效（命中环/反应爆散/电弧/防线受击闪光） */
@@ -797,6 +807,69 @@ export class BattleRenderer {
     this.drawHud(ctx)
 
     ctx.restore()
+    this.drawPresentationOverlay(ctx, dtMs)
+  }
+
+  /**
+   * 消费表现编排层的 cue，只写瞬时视觉状态，不立即绘制（2026-12-19）。
+   *
+   * 由调用方（battle.vue）在每 tick 拿到 cue 后显式传入。既有测试不调用
+   * 本方法 → 状态恒为 0/null → drawPresentationOverlay 直接返回，
+   * 因此完全不改变既有绘制指令序列与精确计数断言。
+   *
+   * 只处理「既有渲染层还没有」的两种表现：hitstop 白闪、反应边缘闪。
+   * 伤害数字（floats）、死亡碎裂、召唤横幅已有专职绘制，cue 里保留它们
+   * 仅供编排层的可测语义，此处不重复画。
+   */
+  applyPresentationCues(cues: readonly PresentationCue[]): void {
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i]
+      if (c.kind === 'hitstop') {
+        this.hitstopMs = Math.max(this.hitstopMs, c.value)
+      } else if (c.kind === 'reactionFlash') {
+        // 与 handleEvents 的反应弹窗判据同源：抗性灰、非抗性绿。
+        // cue.element 是 reaction key（非元素键），不用于取色。
+        const color = c.advantage ? '#7ee787' : '#8b949e'
+        this.edgeFlash = { color, intensity: c.value, lifeMs: 180 }
+      }
+    }
+  }
+
+  /**
+   * 在屏幕坐标（ctx.restore 之后）叠加顿帧白闪与反应边缘闪。
+   * 只用 fillRect + globalAlpha，零 closePath / arc，不污染既有形状计数。
+   */
+  private drawPresentationOverlay(ctx: CanvasRenderingContext2D, dtMs: number): void {
+    let drew = false
+    if (this.hitstopMs > 0) {
+      this.hitstopMs = Math.max(0, this.hitstopMs - dtMs)
+      const a = Math.min(0.22, (this.hitstopMs / 96) * 0.22)
+      if (a > 0) {
+        ctx.globalAlpha = a
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, this.vp.width, this.vp.height)
+        drew = true
+      }
+    }
+    if (this.edgeFlash) {
+      this.edgeFlash.lifeMs -= dtMs
+      if (this.edgeFlash.lifeMs <= 0) {
+        this.edgeFlash = null
+      } else {
+        const a = this.edgeFlash.intensity * (this.edgeFlash.lifeMs / 180) * 0.5
+        ctx.globalAlpha = a
+        ctx.fillStyle = this.edgeFlash.color
+        const w = this.vp.width
+        const h = this.vp.height
+        const band = 6
+        ctx.fillRect(0, 0, w, band)
+        ctx.fillRect(0, h - band, w, band)
+        ctx.fillRect(0, 0, band, h)
+        ctx.fillRect(w - band, 0, band, h)
+        drew = true
+      }
+    }
+    if (drew) ctx.globalAlpha = 1
   }
 
   /** 该画布坐标点是否可能可见（含 CULL_MARGIN 的余量） */

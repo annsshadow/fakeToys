@@ -512,6 +512,7 @@ import { buildReactionTimelineView } from './reactionTimelineView'
 import { battleShare } from '@/utils/share'
 import { track } from '@/utils/telemetry'
 import { playBattleEvents } from '@/audio/battle-sfx'
+import { PresentationPlanner } from '@/render/presentation'
 // 音效解锁（2026-10-23）：模板根节点的 `@touchstart="unlockSfx()"` 是**第二道保险**。
 //
 // 主入口在 `stage.vue` 的「开始战斗」——那是一次真实的用户手势，且发生在
@@ -598,6 +599,21 @@ const r24Conclusion = computed(() => {
   return 'AI 提示：' + first.name + '已附着' + ELEMENT_NAME[first.hints[0]!.existing] + '，' + actions
 })
 const renderer = ref<BattleRenderer | null>(null)
+// 表现编排层：把每 tick 的事件编排为 cue（对象池复用，零稳定帧分配）。
+// reducedMotion 跟随持久化开关；无设置时默认 false（与既有表现一致）。
+let presentation: PresentationPlanner | null = null
+const presentationPlanner = (): PresentationPlanner => {
+  if (!presentation) {
+    let reduced = false
+    try {
+      reduced = uni.getStorageSync('lyp_reduced_motion') === true
+    } catch (_) {
+      reduced = false
+    }
+    presentation = new PresentationPlanner(128, { reducedMotion: reduced })
+  }
+  return presentation
+}
 const startError = ref('')
 const settleResult = ref<any>(null)
 
@@ -1361,6 +1377,8 @@ function fallbackTick(): void {
   // 同上：step() 的内部写不走响应式代理，需手动触发
   triggerRef(engine)
   if (renderer.value) renderer.value.handleEvents(events)
+  // 表现层是纯视觉增强：测试替身/旧渲染器无此方法时静默跳过，不影响战斗推进。
+  if (renderer.value) renderer.value.applyPresentationCues?.(presentationPlanner().ingest(events))
   if (eng.phase === 'card_select') hand.value = [...eng.deck.hand]
   if (eng.phase === 'won' || eng.phase === 'lost') {
     if (timerId) {
@@ -1539,6 +1557,7 @@ async function setup() {
         // （HP/波次/选牌界面）感知不到 —— 必须手动触发一次 ref。
         triggerRef(engine)
         r.handleEvents(events)
+        r.applyPresentationCues?.(presentationPlanner().ingest(events))
         if (eng.phase === 'card_select') {
           hand.value = [...eng.deck.hand]
         }
