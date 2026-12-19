@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -54,8 +54,12 @@ export default function Security() {
   const [sanitized, setSanitized] = useState<SanitizeResponse | null>(null)
   const [leakage, setLeakage] = useState<LeakageResponse | null>(null)
   const [audit, setAudit] = useState<AuditResponse | null>(null)
-  // 三只动作按钮各用各的令牌：一个在跑时其余按钮不跟着转圈
-  const [busy, setBusy] = useState('')
+  // 三只动作按钮各用各的令牌：一个在跑时其余按钮不跟着转圈。
+  // 忙态按动作分别记账：单字符串会被先完成的那只无条件清空，把另一只的 loading
+  // 一起摘掉（按钮提前可点 ⇒ 可重复提交）。ref 是并发下的权威，state 只为渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
 
   /**
    * 换数据集时清掉上一份的结论
@@ -93,13 +97,17 @@ export default function Security() {
     failText: string,
     token: string,
   ) => {
-    setBusy(token)
+    if (busyRef.current.has(token)) return
+    busyRef.current.add(token)
+    syncBusy()
     try {
       onDone(await task())
     } catch (err) {
       message.error(apiErrorDetail(err, failText))
     } finally {
-      setBusy('')
+      // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
+      busyRef.current.delete(token)
+      syncBusy()
     }
   }
 
@@ -139,7 +147,7 @@ export default function Security() {
           <Space wrap>
             <Button
               type="primary"
-              loading={busy === 'sanitize'}
+              loading={busyActions.has('sanitize')}
               onClick={() =>
                 run(
                   () => sanitizeData(file, undefined, includeExtra),
@@ -152,7 +160,7 @@ export default function Security() {
               隐私脱敏
             </Button>
             <Button
-              loading={busy === 'audit'}
+              loading={busyActions.has('audit')}
               onClick={() =>
                 run(
                   () => auditDataset(file, referenceFile || undefined),
@@ -286,7 +294,7 @@ export default function Security() {
                     />
                     <Button
                       type="primary"
-                      loading={busy === 'leakage'}
+                      loading={busyActions.has('leakage')}
                       onClick={() =>
                         run(
                           () => checkLeakage(trainFile, testFile, fuzzyThreshold),
