@@ -2091,6 +2091,13 @@ function doResume(): void {
 }
 
 onHide(() => {
+  // t513：清掉 429 倒计时 tick，但**保留 expiresAt**（墙钟剩余不重置）。
+  // 放在早退判断之前 —— 即使已结算/出错也要清，避免后台残留定时器。
+  // 回前台由 onShow 的 recalc 按墙钟重算后决定是否重启。
+  if (rateLimitTimer) {
+    clearInterval(rateLimitTimer)
+    rateLimitTimer = null
+  }
   // 判据不是 `engine.value` —— 而是「战斗已开始、尚未结算」。
   //
   // 用 `engine.value` 会漏掉一个真实窗口：`eng.start()` 之后、`r.start()` 之前
@@ -2107,6 +2114,12 @@ onShow(() => {
   // 在离开时的旧值（偏多），这里用 expiresAt 派生把窗口已过的部分扣掉，不多锁按钮。
   // recalcRateLimitRemaining 在 expiresAt=0（无倒计时）时直接返回，无副作用。
   recalcRateLimitRemaining()
+  // t513：onHide 清掉了 tick 但保留了 expiresAt；回前台若仍有剩余且 tick 未运行，
+  // 这里重启一个（仅在 rateLimitTimer 为 null 时建，绝不叠加）。归零时 recalc 已
+  // 调 stopRateLimitCountdown 清掉 expiresAt，此处不会误启。
+  if (rateLimitExpiresAt && !rateLimitTimer) {
+    rateLimitTimer = setInterval(recalcRateLimitRemaining, 1000)
+  }
   // 不自动恢复：回来就继续，玩家会发现自己离开的几秒里防线被打掉一半。
   //
   // 这里做一次**对账**：`paused` 是 UI 状态，`renderer.pause()` 是时钟状态，

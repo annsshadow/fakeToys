@@ -1078,6 +1078,75 @@ describe('battle.vue 战斗页', () => {
     }
   })
 
+  // ===== t513：倒计时 timer 随 onHide/onShow 暂停/重启，不叠加（note 050）=====
+  // 旧实现 onHide 只做 doPause（停引擎降级循环），不清 rateLimitTimer；onShow
+  // 只 recalc 不重启。t511 已让剩余值按墙钟派生正确，但 timer 生命周期没管。
+  // 用 vi.getTimerCount() 观察相对数量：429 启动后多 1 个倒计时 timer。
+  it('t513 结算 429：onHide 清倒计时 timer（保留墙钟剩余），onShow 重启（旧实现 onHide 不清）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '起始显示 15 秒').toContain('15 秒后重试')
+      const withCountdown = vi.getTimerCount()
+
+      // onHide：应清掉倒计时 timer，但保留 expiresAt（墙钟剩余不重置）
+      triggerUniHook(mounted.wrapper.vm, 'onHide')
+      expect(vi.getTimerCount(), 'onHide 应清掉 429 倒计时 timer（旧实现仍留着）').toBe(withCountdown - 1)
+
+      // 后台墙钟 +5s（timer 已清，不会触发）；onShow 应重算 + 重启 1 个
+      vi.setSystemTime(new Date('2026-01-01T00:00:05Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mounted.wrapper.text(), '回前台按墙钟重算为 10 秒').toContain('10 秒后重试')
+      expect(vi.getTimerCount(), 'onShow 应重启恰好 1 个 timer').toBe(withCountdown)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t513 结算 429：反复 onHide/onShow 不叠加 timer，窗口过后不再重启', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      const withCountdown = vi.getTimerCount()
+
+      // 连续 3 轮切换：每轮 onHide 清、onShow 重启恰好 1 个，绝不叠加
+      for (let i = 0; i < 3; i++) {
+        triggerUniHook(mounted.wrapper.vm, 'onHide')
+        expect(vi.getTimerCount(), `第 ${i + 1} 轮 onHide 后 timer 应清`).toBe(withCountdown - 1)
+        triggerUniHook(mounted.wrapper.vm, 'onShow')
+        expect(vi.getTimerCount(), `第 ${i + 1} 轮 onShow 后 timer 恰好 1 个，不叠加`).toBe(withCountdown)
+      }
+
+      // 墙钟超过窗口：onShow 重算归零后不再重启 timer
+      vi.setSystemTime(new Date('2026-01-01T00:00:20Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onHide')
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0) // 让 Vue 刷新 DOM 后再断言按钮
+      expect(vi.getTimerCount(), '倒计时结束后 onShow 不应再重启 timer').toBe(withCountdown - 1)
+      const btn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn!.classes(), '窗口已过应解禁').not.toContain('disabled')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('选牌界面：phase=card_select 时渲染手牌，取卡 / 弃卡 / 跳过', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
