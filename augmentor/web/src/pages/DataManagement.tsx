@@ -159,6 +159,12 @@ function FileGuard({
 export default function DataManagement() {
   const [files, setFiles] = useState<DataFileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<string>('')
+  // 刷新文件列表时按稳定键（文件名）保留用户的选择：loadFiles 也被上传成功复用，
+  // 旧实现无条件 setSelectedFile(files[0]) 会把选择静默跳走（t516）。
+  const selectedFileRef = useRef(selectedFile)
+  useEffect(() => {
+    selectedFileRef.current = selectedFile
+  }, [selectedFile])
   const [data, setData] = useState<DataItem[]>([])
   /** `items` 每一行在盘上文件里的下标，写端点只认这一格（分页/搜索后与行号不等） */
   const [rowIndices, setRowIndices] = useState<number[]>([])
@@ -187,9 +193,20 @@ export default function DataManagement() {
       // 默认档（只列 train_data*.json）会让刚上传成功的文件在表格里消失。
       const result = await getDataFiles()
       setFiles(result.files)
-      if (result.files.length > 0) {
-        setSelectedFile(result.files[0].name)
+      const current = selectedFileRef.current
+      if (!current) {
+        // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
+        if (result.files.length > 0) setSelectedFile(result.files[0].name)
+        return
       }
+      // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
+      if (result.files.some((file) => file.name === current)) return
+      // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
+      message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
+      setSelectedFile('')
+      setData([])
+      setRowIndices([])
+      setTotal(0)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载文件列表失败'))
     }
@@ -416,6 +433,7 @@ export default function DataManagement() {
           sourceFormat: convertSource,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '格式转换失败'))
     } finally {
@@ -431,6 +449,7 @@ export default function DataManagement() {
     setLoading(true)
     try {
       setMergeResult(await mergeDatasets(mergeInputs, mergeOut, { deduplicate: mergeDedup }))
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '合并失败'))
     } finally {
@@ -458,6 +477,7 @@ export default function DataManagement() {
           shuffle: splitShuffle,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '分割失败'))
     } finally {
@@ -523,6 +543,7 @@ export default function DataManagement() {
           stratifyKey: sampleKey,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '采样失败'))
     } finally {
@@ -568,6 +589,7 @@ export default function DataManagement() {
           targetSize: aggTargetSize ?? undefined,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '聚合失败'))
     } finally {
@@ -583,6 +605,7 @@ export default function DataManagement() {
     setLoading(true)
     try {
       setRagResult(await convertToRag(selectedFile, ragOut, { format: ragFormat }))
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, 'RAG 转换失败'))
     } finally {
@@ -621,6 +644,7 @@ export default function DataManagement() {
           keepOriginal: trKeep,
         }),
       )
+      loadFiles()
     } catch (err) {
       setTrResult(null)
       message.error(apiErrorDetail(err, '翻译失败'))
