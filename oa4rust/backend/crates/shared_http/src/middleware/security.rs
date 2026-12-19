@@ -1318,6 +1318,11 @@ mod real_route_matrix_tests {
     use super::*;
 
     /// 从生成路由表解析 (METHOD, path)。
+    ///
+    /// ⚠️ 限制（t588/t593）：本模块只断言**中间件层**能看到的性质（admin 前缀、
+    /// 豁免前缀、CSRF/CORS 方法集）。「handler 内是否另有门」只能靠源码启发式
+    /// 扫描（正则 + 最多 2 跳调用闭包），**不是**类型检查的完整调用图，
+    /// 也不覆盖宏生成的 handler 体。别把它当作「全部路由都被鉴权过」的证明。
     fn real_routes() -> Vec<(String, String)> {
         let src = include_str!("../../../mcp_server/src/generated_routes.rs");
         let mut out = Vec::new();
