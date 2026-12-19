@@ -34,6 +34,11 @@ vi.mock('@tanstack/vue-query', () => ({
   useQueryClient: () => ({ invalidateQueries: () => {} }),
 }))
 
+// t441：视图新增 useSession（指派/转办可见性），给一个普通员工会话。
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'u-contract', roles: [] } } }),
+}))
+
 vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: () => Promise.resolve({ type: 'success', data: H.detail }),

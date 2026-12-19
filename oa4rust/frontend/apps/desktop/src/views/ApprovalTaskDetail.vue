@@ -98,39 +98,55 @@
           <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
           <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
         </div>
-        <div class="transfer-row">
-          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || !actionable" @click="transferOpen = !transferOpen">转办</button>
+        <!-- t441（选项 C）：指派/转办。可见性按角色（当前办理人 / 发起人 / admin），
+             目标人从人员目录选，二次确认后才发请求。 -->
+        <div v-if="canAssign" class="transfer-row">
+          <p class="transfer-current" data-testid="transfer-current-person">
+            当前处理人：{{ currentPersonName || currentPersonId || '—' }}
+          </p>
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="transferOpen = !transferOpen">指派/转办</button>
           <div v-if="transferOpen" class="transfer-panel" data-testid="task-transfer">
-            <label class="opinion-label" for="transfer-person">转办给（人员标识）</label>
-            <input
+            <label class="opinion-label" for="transfer-person">指派/转办给（从人员目录选择）</label>
+            <OrganizationSelector
               id="transfer-person"
-              v-model="transferPerson"
-              class="transfer-person"
+              v-model="transferSelected"
+              :types="['person']"
+              :searcher="searchAssignPersons"
               :disabled="submitting"
-              placeholder="接收人账号 / 人员标识"
+              placeholder="搜索姓名后选择目标人员"
             />
             <button
               type="button"
               class="o2-btn o2-btn--primary"
               :disabled="submitting || !transferPerson.trim()"
-              @click="submitTransfer"
+              @click="askTransfer"
             >
-              确认转办
+              提交指派
             </button>
             <p v-if="transferNotice" class="state success-state" role="status">{{ transferNotice }}</p>
           </div>
         </div>
+        <ConfirmDialog
+          :open="transferConfirmOpen"
+          title="确认指派/转办"
+          :message="transferConfirmMessage"
+          confirm-text="确认指派"
+          :busy="submitting"
+          @confirm="submitTransfer"
+          @cancel="transferConfirmOpen = false"
+        />
       </section>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
+import { approvalTaskService, orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { StatusTag } from '@oa4rust/ui'
+import { useSession } from '@oa4rust/sdk/vue'
+import { ConfirmDialog, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
 import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
@@ -323,23 +339,78 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
  * （会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）；
  * 失败时把服务端 message 原文回显，不吞成通用文案。
  */
-const transferPerson = ref('')
+// t441（选项 C）：指派/转办的可见性与目标人选择。
+// 后端授权面 = 当前办理人 ∪ 发起人 ∪ 上游办理人 ∪ admin（见 task_transfer）；
+// 前端只据此决定可见性，真正的判定在服务端。
+const session = useSession()
+const me = computed(() => String(session.state.user?.unique ?? session.state.user?.id ?? ''))
+const isAdminRole = computed(() =>
+  (session.state.user?.roles ?? []).some((r: unknown) => String(r).toLowerCase() === 'admin'),
+)
+const initiator = computed(() => String(basic.value.creator ?? basic.value.creatorPerson ?? ''))
+const canAssign = computed(
+  () => actionable.value || isAdminRole.value || (me.value !== '' && initiator.value === me.value),
+)
+const currentPersonId = computed(() => String(basic.value.person ?? ''))
+const currentPersonName = ref('')
+const transferSelected = ref<OrganizationSelectorItem[]>([])
 const transferOpen = ref(false)
+const transferConfirmOpen = ref(false)
 const transferNotice = ref('')
-async function submitTransfer(): Promise<void> {
-  const person = transferPerson.value.trim()
-  if (!taskId.value || submitting.value || !person) return
-  if (!actionable.value) {
-    actionError.value = blockReason.value
-    return
+const transferPerson = computed(() => String(transferSelected.value[0]?.id ?? ''))
+const transferConfirmMessage = computed(
+  () =>
+    `将把「${String(basic.value.title ?? taskId.value)}」指派/转办给 ` +
+    `${String(transferSelected.value[0]?.name ?? '')}（${transferPerson.value}）。` +
+    '这会改变当前处理人。',
+)
+// 当前处理人姓名：复用组织人员详情端点（id → name），失败时退回显示 id。
+watch([currentPersonId, transferOpen], async () => {
+  const id = currentPersonId.value
+  if (!id || !transferOpen.value) return
+  try {
+    const response: any = requireSuccess(await orgPersonService.getPersonDetail(id))
+    const row = (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+    currentPersonName.value = String(row.name ?? '')
+  } catch {
+    currentPersonName.value = ''
   }
+})
+/** 目标人候选：真实人员目录搜索；过滤自己与当前处理人。 */
+async function searchAssignPersons(
+  _type: string,
+  keyword: string,
+): Promise<OrganizationSelectorItem[]> {
+  const response: any = requireSuccess(
+    await orgPersonService.searchPeople({ name: keyword.trim() }, 1, 20),
+  )
+  const list = response?.data?.data ?? response?.data ?? []
+  const rows = Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+  return rows.flatMap((row) => {
+    const id = String(row.id ?? row.unique ?? '')
+    if (!id || id === currentPersonId.value || (me.value !== '' && id === me.value)) return []
+    return [{ id, name: String(row.name ?? row.userName ?? '未命名人员'), type: 'person' as const }]
+  })
+}
+function askTransfer(): void {
+  if (submitting.value || !transferPerson.value) return
+  transferConfirmOpen.value = true
+}
+async function submitTransfer(): Promise<void> {
+  const person = transferPerson.value
+  transferConfirmOpen.value = false
+  if (!taskId.value || submitting.value || !person) return
   submitting.value = true
   actionError.value = ''
   transferNotice.value = ''
   try {
-    requireSuccess(await approvalTaskService.transferTask(taskId.value, person))
-    transferPerson.value = ''
-    transferNotice.value = `已转办给 ${person}`
+    const response: any = requireSuccess(
+      await approvalTaskService.transferTask(taskId.value, person),
+    )
+    const payload = (response?.data ?? response ?? {}) as Record<string, unknown>
+    const to = String(payload.toPerson ?? payload.person ?? person)
+    transferSelected.value = []
+    transferNotice.value = `已指派/转办给 ${to}`
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })

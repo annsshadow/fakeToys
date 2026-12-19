@@ -47,6 +47,11 @@ vi.mock('@oa4rust/sdk', () => ({
   extractErrorMessage: (response: any) => response?.message ?? '',
 }))
 
+// t441：视图新增 useSession（指派/转办可见性），这里给一个普通员工会话。
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'u-r538', roles: [] } } }),
+}))
+
 const VIEW = resolve(import.meta.dirname, '../views/ApprovalTaskDetail.vue')
 const SRC = readFileSync(VIEW, 'utf8')
 const EMPTY_TEXT = '该任务暂无结构化表单字段，审批动作仍可提交处理意见。'

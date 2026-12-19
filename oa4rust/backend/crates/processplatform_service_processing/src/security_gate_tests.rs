@@ -3251,6 +3251,100 @@ mod security_gate_tests {
             .await
             .unwrap();
     }
+    /// t441（选项 C）：指派/转办的授权面与审计内容。
+    /// ① 陌生人 403；② 发起人可指派；③ 上游办理人（有本 work 已办记录）可指派；
+    /// ④ x_record 内容含 action/fromPerson/toPerson/operator 且 operator 是会话人；
+    /// ⑤ 终态 4xx 明确文案。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r441_assign_authorization_and_record() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u441-creator-{tag}");
+        let handler = format!("u441-handler-{tag}");
+        let upstream = format!("u441-upstream-{tag}");
+        let stranger = format!("u441-stranger-{tag}");
+        let target = format!("u441-target-{tag}");
+        let work_id = format!("w441-{tag}");
+        let task_id = format!("t441-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        seed_task(&pool, &task_id, &work_id, &handler, "active").await;
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+                &[&format!("wc441-{tag}"), &work_id, &upstream],
+            )
+            .await
+            .unwrap();
+
+        let call = |person: String, target: String| {
+            let pool = pool.clone();
+            let task_id = task_id.clone();
+            async move {
+                crate::task_transfer(
+                    Extension(pool),
+                    Some(Extension(sess(&person))),
+                    axum::extract::Path((task_id, target)),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+
+        let res = call(stranger.clone(), target.clone()).await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "非发起人、非办理人、非上游必须 403（实际 {res:?}）"
+        );
+
+        let res = call(creator.clone(), target.clone()).await;
+        assert!(res.is_ok(), "发起人应可指派（实际 {res:?}）");
+
+        let res = call(upstream.clone(), target.clone()).await;
+        assert!(res.is_ok(), "上游办理人应可指派（实际 {res:?}）");
+
+        let rec = client
+            .query_one(
+                "SELECT content, creator FROM x_record WHERE task_id = $1 ORDER BY create_time DESC LIMIT 1",
+                &[&task_id],
+            )
+            .await
+            .unwrap();
+        let content: String = rec.get("content");
+        let creator_col: String = rec.get("creator");
+        let v: serde_json::Value = serde_json::from_str(&content).expect("content 必须是 JSON");
+        assert_eq!(v["action"], "assign", "record 必须带 action=assign");
+        assert_eq!(v["toPerson"], target.as_str(), "record 必须带 toPerson");
+        assert_eq!(
+            v["operator"],
+            upstream.as_str(),
+            "record 的 operator 必须是会话人"
+        );
+        assert_eq!(
+            creator_col, upstream,
+            "x_record.creator 必须是会话人，不是 system"
+        );
+        assert!(!content.contains("system"), "不得残留 system");
+
+        client
+            .execute(
+                "UPDATE x_task SET task_status = 'completed' WHERE id = $1",
+                &[&task_id],
+            )
+            .await
+            .unwrap();
+        let res = call(target.clone(), stranger.clone()).await;
+        match res {
+            Err(AppError::BadRequest(msg)) => {
+                assert!(msg.contains("无法指派"), "终态文案必须明确（实际 {msg}）")
+            }
+            other => panic!("终态必须 4xx，实际 {other:?}"),
+        }
+    }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

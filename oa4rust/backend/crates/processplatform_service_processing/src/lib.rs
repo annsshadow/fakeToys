@@ -4411,19 +4411,44 @@ pub async fn task_transfer(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
-    u4_require_actor(
-        &pool.0,
-        &session,
-        &row.get::<_, Option<String>>("person").unwrap_or_default(),
-    )
-    .await?;
+    let task_person: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+    let work_id: String = row.get("work");
+    // t441（选项 C）：指派/转办的授权面 = 当前办理人 ∪ 发起人 ∪ 上游办理人 ∪ admin。
+    // - 发起人：x_work.creator；
+    // - 上游办理人：本 work 的 x_workcompleted 里有以本人为 creator 的已办记录
+    //   （即本人处理过该流程的更早环节）；
+    // - admin 走既有 is_admin（auth 角色），不放宽成任何登录用户。
+    let work_creator: Option<String> = tx
+        .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&work_id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("creator"))
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty());
+    let is_upstream = tx
+        .query_opt(
+            "SELECT 1 FROM x_workcompleted WHERE work_id = $1 AND creator = $2 LIMIT 1",
+            &[&work_id, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .is_some();
+    let is_admin = shared::middleware::is_admin(&pool.0, &session.person_unique).await;
+    let authorized = is_admin
+        || session.person_unique == task_person
+        || work_creator.as_deref() == Some(session.person_unique.as_str())
+        || is_upstream;
+    if !authorized {
+        tx.rollback().await?;
+        return Err(AppError::Forbidden);
+    }
     let task_status: String = row
         .get::<_, Option<String>>("task_status")
         .unwrap_or_default();
     if task_status != "active" && task_status != "pending" && task_status != "processing" {
         tx.commit().await?;
         return Err(AppError::BadRequest(format!(
-            "task status is {}，无法转办",
+            "task status is {}，无法指派/转办",
             task_status
         )));
     }
@@ -4434,19 +4459,29 @@ pub async fn task_transfer(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let work_id: String = row.get("work");
     let id2 = Uuid::new_v4().to_string();
-    let content = format!("transferred from {} to {}", old_person, new_person);
+    // 审计内容带结构化四元组，creator 记真实操作人（不再写 'system'）。
+    let content = serde_json::json!({
+        "action": "assign",
+        "fromPerson": old_person,
+        "toPerson": new_person,
+        "operator": session.person_unique,
+    })
+    .to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
             &[&id2, &work_id, &id, &"transfer", &content, &session.person_unique],
         )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.commit().await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
+            ("fromPerson".to_string(), Value::String(old_person)),
+            ("toPerson".to_string(), Value::String(new_person.clone())),
+            ("person".to_string(), Value::String(new_person.clone())),
+            // 兼容既有调用方（t418 面板不读响应，但保留旧键）。
             ("newPerson".to_string(), Value::String(new_person)),
         ]),
     ))))
