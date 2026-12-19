@@ -12,24 +12,10 @@
  * 改成 public：那会扩大 `ApiClient` 的公开 API，而 C10 的约束是导出面零变化。
  */
 
-import {
-  ApiError,
-  AuthenticationError,
-  FORBIDDEN_MESSAGE,
-  NETWORK_FAILURE_MESSAGE,
-  PermissionError,
-  RequestCancelledError,
-  networkFailure,
-} from './errors'
+import { AuthenticationError, FORBIDDEN_MESSAGE, PermissionError } from './errors'
 import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
+import { armRequestTimeout, normalizeFetchFailure, shouldRefreshSession } from './requestPolicy'
 import type { ApiRequestOptions, ApiResponse } from './api'
-
-/**
- * 默认请求超时（R133）。与移动端 `uni.request` 的 30s 对齐：
- * 服务端/网络一直不响应时，前端不能无限等（否则列表永远停在 loading，表现为白屏）。
- * 上传接口仍按需显式传 `timeoutMs`：大文件上传不该被 30s 误杀。
- */
-const DEFAULT_TIMEOUT_MS = 30_000
 
 /** `request()` 需要的宿主能力（由 `ApiClient` 提供，不对外导出）。 */
 export interface RequestRuntime {
@@ -88,25 +74,24 @@ export async function requestWithRuntime<T>(
 
   const controller = new AbortController()
   const bridge = bridgeAbort(options?.signal, controller)
-  const timeoutId = setTimeout(() => controller.abort(), options?.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+  // U7：超时武装/清理在 requestPolicy.ts。
+  const clearRequestTimeout = armRequestTimeout(controller, options?.timeoutMs)
 
   let resp: Response
   try {
     resp = await fetch(url.toString(), { ...init, signal: controller.signal })
   } catch (err) {
-    // 用户取消优先判定：此时内部 controller 也被桥接 abort，不能再报「超时」。
-    if (bridge.cancelled()) throw new RequestCancelledError()
-    // 超时映射成 status 0：上层（vue-query 重试策略）据此识别「不会自己好」的失败并停止重试。
-    if ((err as { name?: string } | null)?.name === 'AbortError') throw new ApiError('请求超时', 0)
-    throw networkFailure(NETWORK_FAILURE_MESSAGE)
+    // U7：失败归一化（取消优先于超时）在 requestPolicy.ts。
+    throw normalizeFetchFailure(err, bridge.cancelled())
   } finally {
-    clearTimeout(timeoutId)
+    clearRequestTimeout()
     bridge.dispose()
   }
 
   if (!resp.ok) {
     if (resp.status === 401) {
-      if (options?.requireAuth !== false && !options?.retried && !runtime.isRefreshRequest(path)) {
+      // U7：刷新+重放一次的判定在 requestPolicy.ts。
+      if (shouldRefreshSession(options?.requireAuth, options?.retried, runtime.isRefreshRequest(path))) {
         try {
           await runtime.refreshSession()
         } catch (err) {
