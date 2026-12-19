@@ -66,6 +66,24 @@ def _replace_with_retry(src: Path, dst: Path):
     os.replace(src, dst)
 
 
+def atomic_replace(src: Path, dst: Path) -> None:
+    """把已经写好的临时件原子替换到目标路径（带 Windows 占用重试）
+
+    给「自己渲染非 JSON 格式、但仍要求读者只看见旧或新完整文件」的写边复用：
+    与 `atomic_write_json` / `atomic_write_text` 同一套替换语义，不另抄一份重试策略。
+
+    调用方负责在 `finally` 里清理临时件（替换成功后它已不存在，`missing_ok` 即可）。
+
+    Args:
+        src: 已写完的临时文件（必须与目标同卷，否则 `os.replace` 会退化成复制）
+        dst: 目标文件
+
+    Raises:
+        OSError: 重试上限内仍无法替换（目标被独占等）
+    """
+    _replace_with_retry(Path(src), Path(dst))
+
+
 def _discard_tmp(tmp: Path) -> None:
     """尽力清掉临时件，任何清理失败都不许顶替调用方正在抛的那个异常
 
@@ -427,4 +445,3 @@ def path_lock(file_path: Any) -> "_PathLock":
             lock = _PathLock(_lock_file_for(key))
             _PATH_LOCKS[key] = lock
         return lock
-

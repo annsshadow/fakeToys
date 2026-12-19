@@ -243,8 +243,11 @@ def test_scanned_corpus_scale():
     # **t466 向量索引读写一致性**：505 → **506**（新增
     # `tests/integration/test_vector_status_concurrent_persist_t466.py` ⇒ 测试面 +1；
     # 产品面 137 一格未动 —— 本轮只改 augmentor/vector/faiss.py 的**内容**）。
-    assert (n_products, n_tests) == (137, 506), \
-        f"语料规模现量 (137, 506)，实得 {(n_products, n_tests)}（t466 向量索引读写一致性 +1）"
+    # **t479 非原子持久化收尾**：506 → **507**（新增
+    # `tests/integration/test_converter_output_atomic_t479.py` ⇒ 测试面 +1；
+    # 产品面 137 一格未动 —— 本轮只改 augmentor/converter.py 与 atomic_write.py 的**内容**）。
+    assert (n_products, n_tests) == (137, 507), \
+        f"语料规模现量 (137, 507)，实得 {(n_products, n_tests)}（t479 非原子持久化收尾 +1）"
 
 
 def test_every_all_symbol_has_a_consumer():

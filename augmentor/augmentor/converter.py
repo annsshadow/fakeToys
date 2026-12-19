@@ -11,10 +11,12 @@ import csv
 import io
 import logging
 import math
+import uuid
 from typing import List, Dict, Optional, Any, Tuple
 from pathlib import Path
 from enum import Enum
 from .exceptions import DataFormatError, DataLoadError, DataValidationError, UnsupportedFormatError
+from .atomic_write import atomic_replace
 
 logger = logging.getLogger(__name__)
 
@@ -987,9 +989,24 @@ class DatasetConverter:
         `excel` 是唯一走 `pandas` 的分支，也是唯一**不接受**「扩展名与声明不符」的
         分支：文本容器写错名字仍是可读的文本，zip 写错名字则什么都打不开，所以门口
         站了 `_reject_unwritable_output`（判在 `mkdir` 之前 —— 拒绝一次不该留下目录）。
+
+        T479：整份产物**原子落盘**。读侧（`/api/data/load`、导出、二次转换）可能在
+        写的同时打开同一路径；旧写法 `open(path, 'w')` 当场截断 ⇒ 读者拿到空文件或
+        半份 JSON（实测 JSONDecodeError / UnicodeDecodeError）。临时件与目标同目录
+        （`os.replace` 同卷），写完一次替换；失败时目标保持原样、临时件清掉。
         """
         self._reject_unwritable_output(path, format)
         path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".{path.stem}.tmp-{uuid.uuid4().hex}{path.suffix}")
+        try:
+            self._write_file_at(tmp, data, format)
+            # 同卷原子替换 + Windows「目标正被读」重试（与 atomic_write_json/text 同一权威）。
+            atomic_replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def _write_file_at(self, path: Path, data: Any, format: str) -> None:
+        """把一份完整产物写进 `path`（`_write_file` 已在同目录的临时件上调用它）"""
         if format == EXCEL_FORMAT:
             self._write_excel(path, data)
             return

@@ -1217,7 +1217,7 @@ export interface CompareResponse {
  * `input_file` / `output_file` 回的是解析后的**绝对路径**（与导出类端点同一口径，
  * `docs/augmentor/API.md` 的 dataset 分组说明里已把「落盘后的绝对路径」当成对外形状写明）。
  * 读写两侧的合法拼法**不是同一份清单**：读边十三项含 `xls`，写边十二项不含
- * （`augmentor/converter.py:56` 明确拒写老 BIFF 容器），所以两个下拉各用各的清单。
+ * （`augmentor/converter.py:58` 明确拒写老 BIFF 容器），所以两个下拉各用各的清单。
  */
 export interface ConvertResponse {
   input_file: string
