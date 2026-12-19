@@ -282,3 +282,36 @@ describe('request() 403 文案（t523）', () => {
     expect(fallback.message).toBe('没有权限执行该操作')
   })
 })
+
+describe('403 保留服务端原因（t524：stream / upload / uploadBytes）', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { location: { origin: 'https://web.example.test' } })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('stream：信封 message 透传，类型与 status 不变', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ type: 'error', message: '文档已锁定' }, 403)))
+    const err = await new ApiClient().stream('/api/ai/stream', {}, () => {}).catch((e) => e)
+    expect(err).toBeInstanceOf(PermissionError)
+    expect(err.status).toBe(403)
+    expect(err.message).toBe('文档已锁定')
+  })
+
+  it('upload（multipart）：信封 message 透传', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ type: 'error', message: '文件已被删除' }, 403)))
+    const err = await new ApiClient().upload('/api/file/upload', new FormData()).catch((e) => e)
+    expect(err).toBeInstanceOf(PermissionError)
+    expect(err.message).toBe('文件已被删除')
+  })
+
+  it('uploadBytes：信封 message 透传', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ type: 'error', message: '附件不存在' }, 403)))
+    const err = await new ApiClient().uploadBytes('/api/x', new Uint8Array([1])).catch((e) => e)
+    expect(err).toBeInstanceOf(PermissionError)
+    expect(err.message).toBe('附件不存在')
+  })
+})

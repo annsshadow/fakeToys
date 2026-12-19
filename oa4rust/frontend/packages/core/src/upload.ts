@@ -82,13 +82,22 @@ export async function upload<T>(
       return upload<T>(ctx, path, formData, options, true)
     }
     if (resp.status === 401) throw ctx.authenticationFailed()
-    if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
+    if (resp.status === 403) throw new PermissionError(await forbiddenDetail(resp))
     throw await errorEnvelopeError(resp.status, undefined, resp)
   }
   return parseJsonBody<ApiResponse<T>>(resp)
 }
 
 /** 文件上传（带真实进度回调；fetch 拿不到上传字节流，走 XHR）。 */
+/** t524：403 的可展示原因 = 信封 message，缺失/非法时回退通用文案（错误类型/状态不变）。 */
+async function forbiddenDetail(resp: Response): Promise<string> {
+  try {
+    return extractErrorMessage(await resp.json()) || FORBIDDEN_MESSAGE
+  } catch {
+    return FORBIDDEN_MESSAGE
+  }
+}
+
 export function uploadWithProgress<T>(
   ctx: TransportContext,
   path: string,
@@ -158,7 +167,14 @@ function uploadWithProgressOnce<T>(
         return
       }
       if (xhr.status === 403) {
-        settleReject(new PermissionError(FORBIDDEN_MESSAGE))
+        // t524：XHR 也读了 responseText，保留服务端信封原因，缺失时回退通用文案。
+        let detail = ''
+        try {
+          detail = extractErrorMessage(JSON.parse(xhr.responseText))
+        } catch {
+          // 空 body 或非法 JSON：用通用文案
+        }
+        settleReject(new PermissionError(detail || FORBIDDEN_MESSAGE))
         return
       }
       if (xhr.status < 200 || xhr.status >= 300) {
@@ -235,7 +251,7 @@ export async function uploadBytes<T>(
       return uploadBytes<T>(ctx, path, bytes, options, true)
     }
     if (resp.status === 401) throw ctx.authenticationFailed()
-    if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
+    if (resp.status === 403) throw new PermissionError(await forbiddenDetail(resp))
     throw await errorEnvelopeError(resp.status, undefined, resp)
   }
   return parseJsonBody<ApiResponse<T>>(resp)

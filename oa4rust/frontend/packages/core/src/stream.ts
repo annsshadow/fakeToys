@@ -16,6 +16,7 @@ import {
   NETWORK_FAILURE_MESSAGE,
   PermissionError,
   RequestCancelledError,
+  extractErrorMessage,
   networkFailure,
 } from './errors'
 import { bridgeAbort, errorEnvelopeError } from './transport'
@@ -88,7 +89,16 @@ export async function stream(
         return stream(ctx, path, body, onEvent, options, true)
       }
       if (resp.status === 401) throw ctx.authenticationFailed()
-      if (resp.status === 403) throw new PermissionError(FORBIDDEN_MESSAGE)
+      if (resp.status === 403) {
+      // t524：与 request() 同口径，保留服务端信封的可展示原因；缺失/非法时回退通用文案。
+      let detail = ''
+      try {
+        detail = extractErrorMessage(await resp.json())
+      } catch {
+        // 空 body 或非法 JSON：用通用文案
+      }
+      throw new PermissionError(detail || FORBIDDEN_MESSAGE)
+    }
       throw await errorEnvelopeError(resp.status, resp.statusText, resp)
     }
     if (!resp.body) throw new ApiError('no response body stream', resp.status)

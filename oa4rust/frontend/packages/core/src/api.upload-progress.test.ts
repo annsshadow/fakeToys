@@ -80,6 +80,16 @@ describe('uploadWithProgress（XHR 真实上传进度）', () => {
     await expect(p).rejects.toMatchObject({ status: 500 })
   })
 
+  it('403 保留服务端信封原因，空 body 回退通用文案（t524）', async () => {
+    const p = client.uploadWithProgress('/api/file/upload', new FormData())
+    FakeXHR.instances[0].complete(403, JSON.stringify({ type: 'error', message: '附件不存在' }))
+    await expect(p).rejects.toMatchObject({ status: 403, message: '附件不存在' })
+
+    const p2 = client.uploadWithProgress('/api/file/upload', new FormData())
+    FakeXHR.instances[1].complete(403, '')
+    await expect(p2).rejects.toMatchObject({ status: 403, message: '没有权限执行该操作' })
+  })
+
   it('不带进度回调也可用（onProgress 可选）', async () => {
     const p = client.uploadWithProgress('/api/file/upload', new FormData())
     const xhr = FakeXHR.instances[0]
