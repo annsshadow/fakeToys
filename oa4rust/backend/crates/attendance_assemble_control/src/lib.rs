@@ -22,8 +22,9 @@ pub mod routes;
 
 use dto::{
     AppealRow, AttendanceAdminRow, AttendanceDetailRow, GroupRow, ScheduleSettingRow,
-    SelfHolidayRow, SettingRow, ShiftRow, StatisticDayRow, StatisticMonthRow, StatisticShowUnitRow,
-    StatisticalCycleRow, UnitDayRow, WorkdayConfigRow,
+    SelfHolidayRow, SettingRow, ShiftRow, StatisticDayRow, StatisticMonthRow,
+    StatisticShowTopUnitRow, StatisticShowUnitRow, StatisticalCycleRow, UnitDayRow,
+    WorkdayConfigRow,
 };
 
 // ── O33：keyset 分页的复合排序键 ───────────────────────────────────────────
@@ -3407,24 +3408,8 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_next_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowTopUnitRow::from_row(row))
+                .expect("StatisticShowTopUnitRow 必须可序列化")
         })
         .collect();
 
@@ -3464,24 +3449,8 @@ pub async fn statisticshow_filter_topUnitMonth_list_id_prev_count(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowTopUnitRow::from_row(row))
+                .expect("StatisticShowTopUnitRow 必须可序列化")
         })
         .collect();
 
@@ -3830,24 +3799,8 @@ pub async fn statisticshow_topUnit_name_year_month(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "year".to_string(),
-                    Value::String(row.get::<_, Option<String>>("year").unwrap_or_default()),
-                ),
-                (
-                    "month".to_string(),
-                    Value::String(row.get::<_, Option<String>>("month").unwrap_or_default()),
-                ),
-                (
-                    "status".to_string(),
-                    Value::String(row.get::<_, Option<String>>("status").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(StatisticShowTopUnitRow::from_row(row))
+                .expect("StatisticShowTopUnitRow 必须可序列化")
         })
         .collect();
 
