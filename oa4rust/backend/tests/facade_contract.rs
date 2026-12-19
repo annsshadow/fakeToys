@@ -4,7 +4,7 @@
 //! R4 只读领域门面契约测试（源码级断言，与 console/tests/*.rs 风格一致）。
 //!
 //! 锁定三件事：
-//! 1. 五个 canonical 只读路径已注册；
+//! 1. canonical 只读资源（`/api/v2/{resource}`）已注册，旧门面路径无别名残留；
 //! 2. 门面层零写端点（只导入 axum::routing::get）；
 //! 3. 权威日志端点字面保留，非权威日志/控制台旧端点按裁剪清单删除（不保留新旧两套）。
 //! 4. C4：管理面前端直连的后端端点必须在 RBAC 注册表要求 Admin —— 前端
@@ -24,21 +24,49 @@ fn frontend_src(rel: &str) -> String {
 }
 
 #[test]
-fn facade_registers_five_canonical_read_only_routes() {
+fn facade_registers_canonical_read_only_routes() {
     let src = repo_src("src/facade.rs");
     let canonical = [
-        "/workbench/todos/{page}/{size}",
-        "/org/directory",
-        "/content/reviews",
-        "/audit/logs",
+        "/api/v2/workbench/todos",
+        "/api/v2/org/directory",
+        "/api/v2/content/reviews",
+        "/api/v2/audit/logs",
     ];
     for path in canonical {
         assert!(
             src.contains(&format!("\"{}\"", path)),
-            "facade 缺少 canonical 只读路由: {}",
+            "facade 缺少 canonical 只读资源: {}",
             path
         );
     }
+}
+
+#[test]
+fn facade_removed_legacy_paths_without_aliases() {
+    let src = repo_src("src/facade.rs");
+    // 旧门面路径直接移除，不做别名过渡（captain 口径）。
+    for legacy in [
+        "/workbench/todos/{page}/{size}",
+        "/org/directory",
+        "/content/reviews",
+        "/audit/logs",
+    ] {
+        assert!(
+            !src.contains(&format!("\"{}\"", legacy)),
+            "facade 仍保留旧门面路径别名: {}",
+            legacy
+        );
+    }
+}
+
+#[test]
+fn workbench_todos_is_resource_collection_with_query_paging() {
+    let src = repo_src("src/facade.rs");
+    assert!(
+        src.contains("Query<PagingQuery>"),
+        "资源式列表必须从查询参数取分页"
+    );
+    assert!(!src.contains("{page}"), "分页不得再放在路径段里");
 }
 
 #[test]
@@ -53,7 +81,7 @@ fn facade_has_no_write_endpoints() {
     ] {
         assert!(!src.contains(verb), "门面禁止出现写动词注册: {}", verb);
     }
-    // /audit/logs 只读门面不得引入 x_cms_log 写路径。
+    // /api/v2/audit/logs 只读门面不得引入 x_cms_log 写路径。
     for write in [
         "insert into x_cms_log",
         "INSERT INTO x_cms_log",
@@ -88,7 +116,7 @@ fn authoritative_log_endpoints_are_preserved() {
         );
     }
     // 非权威日志端点（/log/list/filter、/console/logs/{type}）随裁剪删除，
-    // 由上方 /log/list 权威变体 + /audit/logs 门面承担审计读取。
+    // 由上方 /log/list 权威变体 + /api/v2/audit/logs 门面承担审计读取。
 }
 
 #[test]

@@ -30,6 +30,7 @@ shared = { path = "crates/shared", features = ["testing"] }
 search = { path = "crates/search" }
 base_core_project = { path = "crates/base_core_project" }
 mcp_server = { path = "crates/mcp_server" }
+serde.workspace = true
 serde_json = "1"
  auth = { path = "crates/auth" }
  ldap = { path = "crates/ldap" }
