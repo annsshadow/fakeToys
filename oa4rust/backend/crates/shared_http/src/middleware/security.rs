@@ -1353,6 +1353,44 @@ mod real_route_matrix_tests {
         .any(|p| path_starts_with_segment(path, p))
     }
 
+    /// 当前没有真实路由命中的豁免前缀（历史裁剪后遗留）。
+    ///
+    /// 它们不是「在保护什么」，而是外部调用方/后续路由可能重新用到的保留项。
+    /// 新增路由让某一项重新生效时，必须从本清单删除（下面的测试会红）。
+    const RESERVED_EXEMPT: &[&str] = &[
+        "/program/datastructure",
+        "/program/dingding/get/callback",
+        "/program/market/cloud/unit/is/vip",
+        "/program/market/installed/version",
+        "/calendar/assemble/control/calendar/follow",
+        "/meeting/assemble/control/config/system",
+    ];
+
+    /// 每条 AUTH_EXEMPT_PREFIXES 要么命中真实路由，要么在保留清单里写明（t588）。
+    ///
+    /// 豁免前缀是「免会话公开」的授权面：孤儿条目 = 过宽（将来该路径的路由会
+    /// 静默公开），所以既不允许无理由的孤儿，也不允许保留清单腐烂。
+    #[test]
+    fn auth_exempt_prefixes_are_live_or_documented() {
+        use crate::middleware::constants::AUTH_EXEMPT_PREFIXES;
+
+        let routes = real_routes();
+        for prefix in AUTH_EXEMPT_PREFIXES {
+            let live = routes
+                .iter()
+                .any(|(_, p)| path_starts_with_segment(p, prefix));
+            let reserved = RESERVED_EXEMPT.contains(prefix);
+            assert!(
+                live || reserved,
+                "豁免前缀 {prefix} 既没有真实路由，也未登记为保留项（过宽豁免）"
+            );
+            assert!(
+                !(live && reserved),
+                "豁免前缀 {prefix} 已经有真实路由，请从 RESERVED_EXEMPT 删除"
+            );
+        }
+    }
+
     /// CSRF 写方法集（token.rs 的 csrf_middleware）与 CORS allow_methods 必须覆盖
     /// 真实路由表里出现的所有方法（t582）。
     #[test]
