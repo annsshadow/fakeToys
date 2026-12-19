@@ -13,6 +13,7 @@ use shared::{
     error::AppError, middleware::require_owner, response::ActionResult, session::Session,
 };
 
+use crate::dto::application_row::ApplicationRow;
 use crate::{MAX_NAME_LEN, entities};
 
 #[derive(Debug, Deserialize)]
@@ -46,21 +47,8 @@ pub async fn application_list(
     let data: Vec<Value> = models
         .iter()
         .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("category".to_string(), Value::String(m.category.clone())),
-                (
-                    "subCategory".to_string(),
-                    Value::String(m.sub_category.clone()),
-                ),
-                ("version".to_string(), Value::String(m.version.clone())),
-                ("publisher".to_string(), Value::String(m.publisher.clone())),
-                (
-                    "creatorPerson".to_string(),
-                    Value::String(m.creator_person.clone()),
-                ),
-            ]))
+            serde_json::to_value(ApplicationRow::from_model(m))
+                .expect("ApplicationRow 必须可序列化")
         })
         .collect();
 
@@ -101,29 +89,10 @@ pub async fn application_create(
     };
     let model = active.insert(&db.0).await?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(model.id.clone())),
-            ("name".to_string(), Value::String(model.name.clone())),
-            (
-                "category".to_string(),
-                Value::String(model.category.clone()),
-            ),
-            (
-                "subCategory".to_string(),
-                Value::String(model.sub_category.clone()),
-            ),
-            ("version".to_string(), Value::String(model.version.clone())),
-            (
-                "publisher".to_string(),
-                Value::String(model.publisher.clone()),
-            ),
-            (
-                "creatorPerson".to_string(),
-                Value::String(model.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(ApplicationRow::from_model(&model))
+            .expect("ApplicationRow 必须可序列化"),
+    )))
 }
 
 pub async fn application_update(
@@ -167,32 +136,10 @@ pub async fn application_update(
     }
 
     let updated = active.update(&db.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(updated.id.clone())),
-            ("name".to_string(), Value::String(updated.name.clone())),
-            (
-                "category".to_string(),
-                Value::String(updated.category.clone()),
-            ),
-            (
-                "subCategory".to_string(),
-                Value::String(updated.sub_category.clone()),
-            ),
-            (
-                "version".to_string(),
-                Value::String(updated.version.clone()),
-            ),
-            (
-                "publisher".to_string(),
-                Value::String(updated.publisher.clone()),
-            ),
-            (
-                "creatorPerson".to_string(),
-                Value::String(updated.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(ApplicationRow::from_model(&updated))
+            .expect("ApplicationRow 必须可序列化"),
+    )))
 }
 
 pub async fn application_delete(

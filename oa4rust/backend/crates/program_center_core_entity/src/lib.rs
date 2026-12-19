@@ -4,6 +4,7 @@
 use axum::Router;
 use deadpool_postgres::Pool;
 
+pub mod dto;
 pub mod entities;
 pub mod handlers;
 pub mod routes;
