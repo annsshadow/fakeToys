@@ -622,11 +622,12 @@ class TestRulerSeesTheRealSurface:
         assert not outside, f"这些文件绕过服务层直接拼路径：{outside}"
 
     def test_corpus_excludes_test_files(self):
-        """语料口径本身：25 只产品文件在场（含 `api.ts`），40 只测试替身被排除在外
+        """语料口径本身：产品文件（含 `api.ts`）全部在场，测试替身全部被排除
 
         旧写法里的第二支 `assert not any(p == API_TS for p in tests)` 是构造式恒真 ——
         `tests` 是按 `.test.` 筛出来的，而 `API_TS` 叫 `api.ts`，两条名单永不相交。
-        改成读**排除是否真的排掉了东西**：两侧规模各自钉住，且在场判据直接点名服务层。
+        t600 起两侧不再是「各自规模钉死」：产品侧留规模 ratchet（新增产品文件需人工
+        确认），替身侧改判**划分关系**（产品集 + 替身集覆盖全量、互不相交）。
 
         22 → **23** 是 Z 批次（zod 运行时校验）的连带位移：产品侧多一只
         `web/src/schemas/main-schemas.ts`。Z-FULL 又添了 `schemas/full-schemas.ts`
@@ -657,8 +658,11 @@ class TestRulerSeesTheRealSurface:
         # 不是测试替身，按现量续钉。
         # 25 → 26：新增 lib/qualityMode.ts（质量闸四键的档位标签与英文 key 映射），
         # 同样是产品代码不是测试替身，按现量续钉。
-        assert len(front_source_files()) == 26, \
-            f"前端产品语料现量 26 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 26 → 27（2026-12-20 按现量重钉）：新增 components/VersionTimeline.tsx 与
+        # components/QualityChart.tsx，都是随版本时间线回滚确认、忙态 Set 记账等
+        # 可用性修复落地的产品组件（不是测试替身），按 ratchet 规矩人工确认后续钉。
+        assert len(front_source_files()) == 27, \
+            f"前端产品语料现量 27 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
         # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、
@@ -1072,3 +1076,37 @@ class TestTheMatchingRulerHasTeethForRealDrift:
             "const real = () => api.get('/status')\n"
         )
         assert extract_calls(text) == [("GET", "/status")]
+
+
+class TestTheReverseDirectionAndParameters:
+    """反向与参数漂移（t617）：路径参数名、契约新增无人调用、未声明 query"""
+
+    def test_a_path_parameter_name_is_positional_and_need_not_match(self):
+        """a) 前端 `${workId}` vs 契约 `{work_id}`：名字不同不算漂移（HTTP 路径参数按位置）"""
+        assert match_operation("/api/versions/{version_id}", "/api/versions/{}") is True
+        assert bind("GET", "/api/versions/{}") == {("GET", "/api/versions/{version_id}")}
+
+    def test_b_a_new_contract_operation_without_a_caller_is_reported(self, monkeypatch):
+        """b) 契约新增一条没人调用的操作 ⇒ 必须进缺口账（除非名单显式声明）"""
+        real = operations()
+        fake = ("GET", "/api/__new_unconsumed__")
+        monkeypatch.setattr(sys.modules[__name__], "operations", lambda: real | {fake})
+
+        measured = unconsumed_operations()
+
+        assert "GET /api/__new_unconsumed__" in measured
+        assert roster_partition_problems(measured, CLI_ENTRY, NO_ENTRY), \
+            "新增未消费操作必须落进缺口账，除非名单显式声明"
+
+    def test_c_an_undeclared_query_key_is_reported(self, monkeypatch):
+        """c) 前端多发一个契约没声明的 query 键 ⇒ 必须点名"""
+        real = call_shapes()
+        target = next(iter(real))
+        drifted = (target[0], target[1],
+                   tuple(sorted(set(target[2]) | {"__drifted__"})))
+        monkeypatch.setattr(sys.modules[__name__], "call_shapes",
+                            lambda: (real - {target}) | {drifted})
+
+        problems = undeclared_queries()
+
+        assert any("__drifted__" in str(problem) for problem in problems), problems
