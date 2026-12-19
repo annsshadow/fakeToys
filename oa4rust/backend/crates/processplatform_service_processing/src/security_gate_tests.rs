@@ -3507,6 +3507,165 @@ mod security_gate_tests {
             c.execute(sql, &[&work2]).await.unwrap();
         }
     }
+    /// t612：work_delete 与 task_complete 的加锁顺序必须一致（子表行先、x_work 后），
+    /// 否则 ABBA 死锁。先锁 x_task 的并发事务与 work_delete 同时跑：
+    /// 修复前 PG 必报 40P01，修复后两者都成功。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_work_delete_does_not_deadlock_with_task_locks() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let owner = format!("u612-owner-{tag}");
+        let work_id = format!("w612-{tag}");
+        let task_id = format!("t612-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) \
+             VALUES ($1, 't612', 'p612', 'processing', $2)",
+            &[&work_id, &owner],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, person, task_status) \
+             VALUES ($1, 't612', $2, $3, 'active')",
+            &[&task_id, &work_id, &owner],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        // A：模仿 task_complete 的锁序（先锁 x_task → 稍后写 x_work）。
+        let pool_a = pool.clone();
+        let (wid, tid) = (work_id.clone(), task_id.clone());
+        let a = tokio::spawn(async move {
+            let mut client = pool_a.get().await.unwrap();
+            let tx = client.transaction().await.unwrap();
+            tx.query_opt("SELECT id FROM x_task WHERE id = $1 FOR UPDATE", &[&tid])
+                .await
+                .unwrap();
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            tx.execute(
+                "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+                &[&wid],
+            )
+            .await
+            .unwrap();
+            tx.commit().await.unwrap();
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        // B：真实 work_delete（修复前它会先锁 x_work 再删 x_task）。
+        let res = crate::u2::work_delete(
+            Extension(pool.clone()),
+            Some(Extension(sess(&owner))),
+            axum::extract::Path(work_id.clone()),
+        )
+        .await
+        .map(|_| ());
+        a.await.expect("并发事务 A 不得失败（死锁会返回 40P01）");
+        assert!(
+            res.is_ok(),
+            "work_delete 不得与 task 锁构成死锁（实际 {res:?}）"
+        );
+    }
+    /// t625：workcompleted_flag_merge 的 UPDATE + DELETE 必须同事务。
+    /// 用触发器让第二步 DELETE 必然失败：第一步（UPDATE）不得落库。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_workcompleted_merge_is_atomic() {
+        use axum::Json;
+        use axum::extract::Extension;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let person = format!("u625-{tag}");
+        let work_id = format!("w625-{tag}");
+        let id1 = format!("wc625-a-{tag}");
+        let id2 = format!("wc625-b-{tag}");
+        let work2 = format!("w625-b-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) \
+             VALUES ($1, 't625', 'p625', 'processing', $2)",
+            &[&work_id, &person],
+        )
+        .await
+        .unwrap();
+        for (id, wid) in [(&id1, &work_id), (&id2, &work2)] {
+            c.execute(
+                "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+                &[id, wid, &person],
+            )
+            .await
+            .unwrap();
+        }
+        // 让第二步 DELETE 只对 id2 必然失败（先清掉可能残留的同名对象，保证可重跑）。
+        c.execute("DROP TRIGGER IF EXISTS t625_block ON x_workcompleted", &[])
+            .await
+            .unwrap();
+        c.execute("DROP FUNCTION IF EXISTS t625_block_delete()", &[])
+            .await
+            .unwrap();
+        c.execute(
+            &format!(
+                "CREATE OR REPLACE FUNCTION t625_block_delete() RETURNS trigger AS $$ \
+                 BEGIN IF OLD.id = '{id2}' THEN RAISE EXCEPTION 't625 injected delete failure'; END IF; \
+                 RETURN OLD; END; $$ LANGUAGE plpgsql"
+            ),
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "CREATE TRIGGER t625_block BEFORE DELETE ON x_workcompleted \
+             FOR EACH ROW EXECUTE FUNCTION t625_block_delete()",
+            &[],
+        )
+        .await
+        .unwrap();
+
+        let res = crate::workcompleted_flag_merge(
+            Extension(pool.clone()),
+            Some(Extension(sess(&person))),
+            axum::extract::Path(id1.clone()),
+            Json(serde_json::json!({ "targetId": id2 })),
+        )
+        .await
+        .map(|_| ());
+        assert!(res.is_err(), "第二步失败必须返回错误（实际 {res:?}）");
+
+        let merged: String = c
+            .query_one("SELECT work_id FROM x_workcompleted WHERE id = $1", &[&id2])
+            .await
+            .unwrap()
+            .get("work_id");
+        assert_eq!(
+            merged, work2,
+            "第二步失败时第一步必须回滚（不得改写 id2 的 work_id）"
+        );
+
+        c.execute("DROP TRIGGER t625_block ON x_workcompleted", &[])
+            .await
+            .unwrap();
+        c.execute("DROP FUNCTION t625_block_delete()", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_workcompleted WHERE id = ANY($1)",
+            &[&vec![id1, id2]],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap();
+    }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

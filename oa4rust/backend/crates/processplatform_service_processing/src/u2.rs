@@ -210,27 +210,26 @@ pub async fn dict_edit(
     if id.is_empty() {
         return biz_err("id is required");
     }
-    let client = shared::db::acquire(&pool).await?;
-    client
-        .execute(
-            "INSERT INTO x_application_dict (id, data) VALUES ($1, '{}'::jsonb) \
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    tx.execute(
+        "INSERT INTO x_application_dict (id, data) VALUES ($1, '{}'::jsonb) \
              ON CONFLICT (id) DO NOTHING",
-            &[&id],
+        &[&id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(name) = body.get("name").and_then(|v| v.as_str()) {
+        tx.execute(
+            "UPDATE x_application_dict SET name = $2, update_time = NOW() WHERE id = $1",
+            &[&id, &name.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if let Some(name) = body.get("name").and_then(|v| v.as_str()) {
-        client
-            .execute(
-                "UPDATE x_application_dict SET name = $2, update_time = NOW() WHERE id = $1",
-                &[&id, &name.to_string()],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
     if let Some(data) = body.get("data") {
         if !data.is_null() {
-            client
+            tx
                 .execute(
                     "UPDATE x_application_dict SET data = ($2::text)::jsonb, update_time = NOW() WHERE id = $1",
                     &[&id, &data.to_string()],
@@ -239,7 +238,7 @@ pub async fn dict_edit(
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         }
     }
-    let row = client
+    let row = tx
         .query_opt(
             "SELECT id, name, category, COALESCE(data::text, '{}') AS data FROM x_application_dict WHERE id = $1",
             &[&id],
@@ -251,6 +250,7 @@ pub async fn dict_edit(
         .get::<_, Option<String>>("data")
         .unwrap_or_else(|| "{}".to_string());
     let data: Value = serde_json::from_str(&raw).unwrap_or(json!({}));
+    tx.commit().await?;
     ok(json!({
         "id": row.get::<_, String>("id"),
         "name": opt_str(&row, "name"),
@@ -2404,13 +2404,12 @@ pub async fn work_delete(
     let session = crate::u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    // 级联物理删 x_work / x_task / x_draft 之前先锁行取发起人，
-    // 非发起人 / 非 admin 退回时事务不进入任何 DELETE
+    // 级联物理删 x_work / x_task / x_draft 之前先取发起人做归属门，**这里不加行锁**：
+    // 锁序必须与 task_complete（先锁 x_task、最后写 x_work）一致，否则 ABBA 死锁
+    // （t612 已用两条并发事务复现 40P01：A 锁 x_task→等 x_work，B 锁 x_work→等 x_task）。
+    // x_work 的行锁由最后那条 DELETE 自然获得（子表先、父表后）。
     let row = tx
-        .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
-            &[&id],
-        )
+        .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let Some(creator) = row.map(|r| opt_str(&r, "creator")) else {

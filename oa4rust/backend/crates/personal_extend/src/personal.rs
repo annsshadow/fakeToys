@@ -194,7 +194,8 @@ pub async fn save_signature(
         .validate_session(&token)
         .await
         .ok_or(AppError::Unauthorized)?;
-    let client = shared::db::acquire(&pool).await?;
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
 
     let signature = payload
         .get("signature")
@@ -207,7 +208,7 @@ pub async fn save_signature(
         .unwrap_or("image/png")
         .to_string();
 
-    let existing = client
+    let existing = tx
         .query_opt(
             "SELECT id FROM x_person_signature WHERE person_id = $1 AND deleted_at IS NULL LIMIT 1",
             &[&session.person_unique],
@@ -217,7 +218,7 @@ pub async fn save_signature(
 
     let final_id = if let Some(row) = existing {
         let eid: String = row.get("id");
-        client
+        tx
             .execute(
                 "UPDATE x_person_signature SET signature = $1, mime_type = $2, update_time = NOW() WHERE id = $3",
                 &[&signature, &mime, &eid],
@@ -227,7 +228,7 @@ pub async fn save_signature(
         eid
     } else {
         let id = uuid::Uuid::new_v4().to_string();
-        client
+        tx
             .execute(
                 "INSERT INTO x_person_signature (id, person_id, signature, mime_type, creator, create_time, update_time) \
                  VALUES ($1, $2, $3, $4, $5, NOW(), NOW())",
@@ -242,13 +243,13 @@ pub async fn save_signature(
     // 归属 session.person_unique 与 personal::resolve_current_person_unique 同源；
     // 命名 SIGNATURE_{final_id} 与 upload 的 SIGNATURE_{uuid} 同族且重复保存稳定，UPDATE 不膨胀。
     let bridge_name = format!("SIGNATURE_{}", final_id);
-    let bridge_exists = client
+    let bridge_exists = tx
         .query_opt("SELECT id FROM x_custom WHERE id = $1", &[&bridge_name])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .is_some();
     if bridge_exists {
-        client
+        tx
             .execute(
                 "UPDATE x_custom SET value = $1, person = $2, deleted_at = NULL, created_at = NOW(), updated_at = NOW() WHERE id = $3",
                 &[&signature, &session.person_unique, &bridge_name],
@@ -256,7 +257,7 @@ pub async fn save_signature(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     } else {
-        client
+        tx
             .execute(
                 "INSERT INTO x_custom (id, name, person, value, created_at, updated_at) VALUES ($1, $2, $3, $4, NOW(), NOW())",
                 &[&bridge_name, &bridge_name, &session.person_unique, &signature],
@@ -265,6 +266,7 @@ pub async fn save_signature(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
 
+    tx.commit().await?;
     Ok(Json(ActionResult::success(serde_json::Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), serde_json::Value::String(final_id)),

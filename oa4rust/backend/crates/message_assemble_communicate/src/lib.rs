@@ -2877,7 +2877,8 @@ pub async fn connector_create(
     axum::extract::Json(req): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
-    let client = shared::db::acquire(&pool).await?;
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
 
     // R620a: person 身份绑定会话人, body.person 不再自证。
     let person = sess.person_unique.clone();
@@ -2897,7 +2898,7 @@ pub async fn connector_create(
     };
 
     let instant_id = Uuid::new_v4().to_string();
-    client
+    tx
         .execute(
             "INSERT INTO x_message_instant (id, body, type, person, title, consumed, create_time) VALUES ($1, $2, $3, $4, $5, false, NOW())",
             &[&instant_id, &body, &msg_type, &person, &title],
@@ -2906,7 +2907,7 @@ pub async fn connector_create(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     // 启用的 consumer 渠道来自消息配置；无配置时仅保留 Instant 落库。
-    let consumers = client
+    let consumers = tx
         .query(
             "SELECT DISTINCT consume FROM x_message_config WHERE enabled = true AND consume IS NOT NULL",
             &[],
@@ -2921,7 +2922,7 @@ pub async fn connector_create(
             continue;
         }
         let message_id = Uuid::new_v4().to_string();
-        dispatched += client
+        dispatched += tx
             .execute(
                 "INSERT INTO x_message (id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, NOW())",
                 &[&message_id, &body, &person, &consumer],
@@ -2930,6 +2931,7 @@ pub async fn connector_create(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
 
+    tx.commit().await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("value".to_string(), Value::Bool(true)),

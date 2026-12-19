@@ -3933,8 +3933,10 @@ pub async fn workcompleted_flag_merge(
     if !id2.is_empty() {
         u4_require_actors(&pool.0, &session, U4ActorKey::WorkCompleted, &id2).await?;
     }
-    let client = shared::db::acquire(&pool).await?;
-    let row1 = match client
+    // t625：UPDATE + DELETE 必须同事务，否则取消/第二步失败会留下「已合并但未删除」的重复已办行。
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    let row1 = match tx
         .query_opt(
             "SELECT id, work_id, completed_time, creator FROM x_workcompleted WHERE id = $1",
             &[&id1],
@@ -3950,17 +3952,16 @@ pub async fn workcompleted_flag_merge(
             "target workcompleted id required",
         )));
     }
-    client
-        .execute(
-            "UPDATE x_workcompleted SET work_id = $1 WHERE id = $2",
-            &[&row1.get::<_, String>("work_id"), &id2],
-        )
+    tx.execute(
+        "UPDATE x_workcompleted SET work_id = $1 WHERE id = $2",
+        &[&row1.get::<_, String>("work_id"), &id2],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute("DELETE FROM x_workcompleted WHERE id = $1", &[&id2])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    client
-        .execute("DELETE FROM x_workcompleted WHERE id = $1", &[&id2])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
     Ok(Json(ActionResult::success(row_to_json(&row1))))
 }
 
