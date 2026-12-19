@@ -139,25 +139,42 @@ impl SessionManager {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
             loop {
                 interval.tick().await;
-                if let Some(pool) = &scanner.pool {
-                    if let Ok(client) = pool.get().await {
-                        if let Ok(rows) = client
-                            .query(
-                                "SELECT DISTINCT person_unique FROM auth_token_threshold",
-                                &[],
-                            )
-                            .await
-                        {
-                            for row in rows {
-                                let person_unique: String = row.get("person_unique");
-                                scanner.broadcast_logout(&person_unique).await;
-                            }
-                        }
-                    }
+                // t618：错误必须可见。此前两层 `if let Ok(..)` 把取连接/查询失败全部吞掉，
+                // DB 故障时阈值失效传播（改密/封禁后的会话吊销）会永久停摆且零信号。
+                if let Err(error) = scanner.scan_threshold_once().await {
+                    tracing::warn!(error = %error, "threshold scan failed; retry next tick");
                 }
             }
         });
         self
+    }
+
+    /// 跑一轮阈值扫描：把 `auth_token_threshold` 里登记的人全部广播登出。
+    ///
+    /// 抽成独立方法是为了可验证「失败会浮上来而不是被吞掉」（t618）：
+    /// 返回 `Err` 时调用方只记录并下轮重试，不改变既有注销语义。
+    pub(crate) async fn scan_threshold_once(&self) -> Result<usize, AppError> {
+        let Some(pool) = &self.pool else {
+            return Ok(0);
+        };
+        let client = pool
+            .get()
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let rows = client
+            .query(
+                "SELECT DISTINCT person_unique FROM auth_token_threshold",
+                &[],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let mut n = 0usize;
+        for row in rows {
+            let person_unique: String = row.get("person_unique");
+            self.broadcast_logout(&person_unique).await;
+            n += 1;
+        }
+        Ok(n)
     }
 
     fn sign_token(&self, token: &str) -> String {
@@ -1521,6 +1538,27 @@ mod tests {
             count(&manager).await,
             1,
             "池失败时广播登出降级为 no-op，内存清理由 remove_sessions_by_person 负责"
+        );
+    }
+    /// t618：DB 不可用时阈值扫描必须返回 Err（上层据此 warn + 下轮重试），
+    /// 而不是像旧实现那样被 `if let Ok(..)` 静默吞掉。
+    #[tokio::test]
+    async fn threshold_scan_surfaces_db_failure() {
+        let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
+        cfg.host("127.0.0.1");
+        cfg.port(1); // 无人监听：get() 必然失败
+        let mgr = deadpool_postgres::Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
+        let pool = deadpool_postgres::Pool::builder(mgr)
+            .runtime(deadpool_postgres::Runtime::Tokio1)
+            .create_timeout(Some(std::time::Duration::from_millis(300)))
+            .max_size(1)
+            .build()
+            .unwrap();
+        let manager = SessionManager::with_pool(pool);
+        let result = manager.scan_threshold_once().await;
+        assert!(
+            result.is_err(),
+            "DB 不可用时必须返回错误而不是静默空转（实际 {result:?}）"
         );
     }
 }
