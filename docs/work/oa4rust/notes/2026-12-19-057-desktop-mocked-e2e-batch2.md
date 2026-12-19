@@ -56,3 +56,21 @@ sha256_equal=True；还原后 4 passed   RESTORED=0
 | `pnpm typecheck` | 0 | 全包通过 |
 | `pnpm exec vitest run`（全量） | 0 | 2659 passed |
 | `node scripts/check-docs-integrity.mjs` | 0 | 失效 0 |
+
+
+## 6. attempt 3 补记：改密流程（先红后绿）+ 真实缺陷修复
+
+- 上一轮超时的原因：`Personal.vue` 并没有「安全设置」导航项，密码表单就在
+  `data-testid="personal-password"` 区块里（`Personal.vue:54-75`，`#oldPwd/#newPwd/#confirmPwd`）。
+  用例改为登录后直接 `goto('personal')` 并等 `#oldPwd` 可见。
+- 新增两条 mocked 用例：改密成功（载荷 `{oldPassword,newPassword}`、成功后字段清空、按钮恢复可点）
+  与业务失败（400 + 服务端文案、字段保留、错误可见）。
+- **真实缺陷**：`Personal.vue` 的 `onError: () => { pwdError.value = '修改失败' }` 把错误对象整个吞掉，
+  400 的具体原因（服务端文案）永远看不到。最小修复：
+  `onError: (err) => { pwdError.value = err?.message ?? '修改失败'; toast.error(pwdError.value) }`。
+- RED→GREEN：修前 `改密（business-error）` 红，原文 `Expected substring: "旧密码错误"` / `unexpected value "修改失败"`；
+  修后 2 passed。
+- 注入反证（把 onError 改回恒写「修改失败」）：`before 2640782E2398D7765F7547F16FEB5C862EB81D3F31AA02AF7311B8ED8AE3E886`
+  → `1 failed | 1 passed`（`Expected substring: "旧密码错误"`）→ 还原后 SHA256 一致，整套 `6 passed`。
+- 门禁：mocked e2e = 0（6 passed）、`pnpm typecheck` = 0、全量 vitest = 0（2659 passed）、docs-integrity = 0。
+- 仍未做：审批通过/驳回。

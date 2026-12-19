@@ -120,3 +120,81 @@ test('登录成功：who 返回用户 → 跳转工作台并渲染 AppShell', as
   await expect(page.getByTestId('workbench-today-view')).toBeVisible()
 })
 
+type PwdSeen = { passwordPayloads: unknown[] }
+
+async function mockPersonalApi(
+  page: Page,
+  mode: 'success' | 'business-error',
+  seen: PwdSeen,
+): Promise<void> {
+  await page.route('**/oa4rust-api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/person/password')) {
+      seen.passwordPayloads.push(route.request().postDataJSON())
+      if (mode === 'business-error') {
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ type: 'error', message: '旧密码错误' }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: 'success', data: {} }),
+      })
+    }
+    if (path.endsWith('/authentication/who')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          type: 'success',
+          data: { id: 1, unique: 'e2e-user', name: 'E2E 用户', roles: ['admin'] },
+        }),
+      })
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ type: 'success', data: {} }),
+    })
+  })
+}
+
+async function openPasswordForm(page: Page): Promise<void> {
+  // 先走一次 mocked 登录，保证会话已初始化（直接 goto 会被 requiresAuth 守卫重定向）。
+  await page.goto('login')
+  await fillAndSubmit(page)
+  await expect(page).toHaveURL(/\/workbench\//)
+  // Personal.vue 没有「安全设置」导航：密码表单就在 data-testid="personal-password"
+  // 区块里（#oldPwd/#newPwd/#confirmPwd，Personal.vue:54-75），直接进页面即可。
+  await page.goto('personal')
+  await expect(page.locator('#oldPwd')).toBeVisible()
+}
+
+for (const mode of ['success', 'business-error'] as const) {
+  test(`改密（${mode}）：载荷正确、成功清空/失败保留并显示服务端文案`, async ({ page }) => {
+    const seen: PwdSeen = { passwordPayloads: [] }
+    await mockPersonalApi(page, mode, seen)
+    await openPasswordForm(page)
+
+    await page.locator('#oldPwd').fill('old-pass-1')
+    await page.locator('#newPwd').fill('new-pass-1')
+    await page.locator('#confirmPwd').fill('new-pass-1')
+    await page.getByRole('button', { name: '保存修改' }).click()
+
+    expect(seen.passwordPayloads).toHaveLength(1)
+    expect(seen.passwordPayloads[0]).toMatchObject({
+      oldPassword: 'old-pass-1',
+      newPassword: 'new-pass-1',
+    })
+    if (mode === 'success') {
+      await expect(page.locator('#oldPwd')).toHaveValue('')
+    } else {
+      await expect(page.locator('.error-msg')).toContainText('旧密码错误')
+      await expect(page.locator('#oldPwd')).toHaveValue('old-pass-1')
+    }
+    await expect(page.getByRole('button', { name: '保存修改' })).toBeEnabled()
+  })
+}

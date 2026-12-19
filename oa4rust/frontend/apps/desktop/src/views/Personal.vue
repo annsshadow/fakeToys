@@ -319,8 +319,11 @@ function savePassword(): void {
         toast.success('密码修改成功')
         pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
       },
-      onError: () => {
-        pwdError.value = '修改失败'
+      onError: (err: any) => {
+        // 服务端文案优先（ApiError.message 来自错误信封），否则可读兜底；
+        // 旧实现恒写「修改失败」，把 400 的具体原因吞掉了。
+        pwdError.value = err?.message ?? '修改失败'
+        toast.error(pwdError.value)
       },
     },
   )
