@@ -630,15 +630,8 @@ pub async fn workcompleted_id_delete_manage_mockdeletetoget(
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &id).await?;
     let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORKCOMPLETED WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("workcompleted not found")));
-    }
-
+    // 先取行、再删一次：旧实现 DELETE 写了两遍且 SELECT 夹在中间，
+    // 第一次删成功后第二次必然 0 行 ⇒ 数据已删却回 error 信封。
     let row = client
         .query_opt(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE xid = $1",
@@ -647,22 +640,17 @@ pub async fn workcompleted_id_delete_manage_mockdeletetoget(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let result = client
+    let Some(row) = row else {
+        return Ok(Json(ActionResult::error("workcompleted not found")));
+    };
+
+    client
         .execute("DELETE FROM PP_C_WORKCOMPLETED WHERE xid = $1", &[&id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    if result == 0 {
-        return Ok(Json(ActionResult::error("workcompleted not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("workcompleted not found"))),
-    }
+    let data = IdTimeRow::from_row(&row);
+    Ok(Json(ActionResult::success(data)))
 }
 
 #[allow(non_snake_case)]
