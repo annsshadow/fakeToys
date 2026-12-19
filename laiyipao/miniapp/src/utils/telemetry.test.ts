@@ -125,7 +125,10 @@ describe('C13 隐私白名单', () => {
     } as any)
     const q = t.telemetryEvents()
     expect(q).toHaveLength(1)
-    const serialized = JSON.stringify(q)
+    // 隐私检查只针对用户可控数据入口 props：event_id（含 Math.random 后缀）与
+    // ts 是系统生成元数据，不携带调用方传入的敏感值。对整段序列化串做子串匹配
+    // 会让随机 event_id 偶然命中短禁词（如 'fp'）而假红（见 t555/t561）。
+    const serialized = JSON.stringify(q.map((e) => e.props))
     for (const secret of [
       'GUEST_SECRET',
       'Bearer SECRET',
@@ -141,8 +144,9 @@ describe('C13 隐私白名单', () => {
     ]) {
       expect(serialized).not.toContain(secret)
     }
-    // 合法属性保留
-    expect(q[0].props.level_id).toBe('7')
+    // 合法属性保留，且 props 精确只剩白名单键 —— 语义比「敏感词不出现」更强：
+    // 任何被误放进 props 的敏感键/值都会让这条精确断言变红。
+    expect(q[0].props).toEqual({ level_id: '7' })
   })
 
   it('未知属性键与超长值被裁剪', async () => {
