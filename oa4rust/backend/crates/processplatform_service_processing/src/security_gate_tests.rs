@@ -2253,7 +2253,7 @@ mod security_gate_tests {
             ),
             (
                 "work_v2_id_rollback_p2",
-                crate::work_v2_id_rollback_p2(Extension(pool.clone()), None, p2("w", "w"))
+                crate::work_v2_id_rollback_p2(Extension(pool.clone()), None, p2("w", "w"), None)
                     .await
                     .map(|_| ()),
             ),
@@ -2732,7 +2732,7 @@ mod security_gate_tests {
             ),
             (
                 "work_v2_id_rollback",
-                crate::work_v2_id_rollback(Extension(pool.clone()), None, p1("w"))
+                crate::work_v2_id_rollback(Extension(pool.clone()), None, p1("w"), None)
                     .await
                     .map(|_| ()),
             ),
@@ -3343,6 +3343,168 @@ mod security_gate_tests {
                 assert!(msg.contains("无法指派"), "终态文案必须明确（实际 {msg}）")
             }
             other => panic!("终态必须 4xx，实际 {other:?}"),
+        }
+    }
+    /// t474：退回（rollback）真实语义。
+    /// 合法退回后：当前 task=returned、上一节点新 task=active（原办理人）、work 仍 processing、
+    /// x_record(return) 含 operator/reason/目标节点；越权 403；终态 403；无上一节点 400。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r474_rollback_returns_to_previous_node() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u474-creator-{tag}");
+        let approver = format!("u474-approver-{tag}");
+        let stranger = format!("u474-stranger-{tag}");
+        let work_id = format!("w474-{tag}");
+        let prev_task = format!("t474-prev-{tag}");
+        let cur_task = format!("t474-cur-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'prev', $2, 'submit', 'node-prev', $3, 'completed')",
+            &[&prev_task, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'cur', $2, 'approve', 'node-cur', $3, 'active')",
+            &[&cur_task, &work_id, &approver],
+        )
+        .await
+        .unwrap();
+        // 已办投影：上一节点（xactivityUnique = 上一节点 token）。
+        c.execute(
+            "INSERT INTO pp_c_taskcompleted (xid, xjob, xperson, \"xactivityUnique\", id, create_time) \
+             VALUES ($1, $2, $3, 'node-prev', $1, NOW())",
+            &[&prev_task, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+
+        let rollback = |person: String, reason: &str| {
+            let pool = pool.clone();
+            let work_id = work_id.clone();
+            let reason = reason.to_string();
+            async move {
+                crate::work_v2_id_rollback(
+                    Extension(pool),
+                    Some(Extension(sess(&person))),
+                    axum::extract::Path(work_id),
+                    Some(Json(serde_json::json!({ "reason": reason }))),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+
+        // ① 非审批人 → 403
+        let res = rollback(stranger.clone(), "越权").await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "非审批人退回必须 403（实际 {res:?}）"
+        );
+
+        // ② 合法退回
+        let res = rollback(approver.clone(), "材料不全，请补充").await;
+        assert!(res.is_ok(), "当前审批人退回应成功（实际 {res:?}）");
+        let cur_status: String = c
+            .query_one("SELECT task_status FROM x_task WHERE id = $1", &[&cur_task])
+            .await
+            .unwrap()
+            .get("task_status");
+        assert_eq!(cur_status, "returned", "当前任务必须置 returned（不删除）");
+        let new_task: (String, String) = {
+            let row = c
+                .query_one(
+                    "SELECT person, activity_token FROM x_task WHERE work = $1 AND task_status = 'active' AND activity_token = 'node-prev'",
+                    &[&work_id],
+                )
+                .await
+                .expect("上一节点必须有新的 active 任务");
+            (row.get("person"), row.get("activity_token"))
+        };
+        assert_eq!(new_task.0, creator, "上一节点任务应回到原办理人");
+        let work_status: String = c
+            .query_one("SELECT work_status FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap()
+            .get("work_status");
+        assert_eq!(work_status, "processing", "退回后 work 仍是进行中");
+        let content: String = c
+            .query_one(
+                "SELECT content FROM x_record WHERE work_id = $1 AND record_type = 'return' ORDER BY create_time DESC LIMIT 1",
+                &[&work_id],
+            )
+            .await
+            .unwrap()
+            .get("content");
+        let v: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(v["operator"], approver.as_str(), "记录必须含退回人");
+        assert_eq!(v["reason"], "材料不全，请补充", "记录必须含原因");
+        assert_eq!(v["toActivityToken"], "node-prev", "记录必须含目标节点");
+
+        // ③ 终态 → 403（不得把已结束的单据退回成活跃）
+        c.execute(
+            "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+            &[&work_id],
+        )
+        .await
+        .unwrap();
+        // 终态用例必须由当前任务办理人调用：否则会先被归属门 403，掩盖状态机守卫失效。
+        let res = rollback(creator.clone(), "终态").await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "终态 work 退回必须 403（实际 {res:?}）"
+        );
+
+        // ④ 无上一节点 → 400
+        let work2 = format!("w474b-{tag}");
+        let task2 = format!("t474b-{tag}");
+        seed_work(&pool, &work2, &creator).await;
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'cur', $2, 'approve', 'node-x', $3, 'active')",
+            &[&task2, &work2, &approver],
+        )
+        .await
+        .unwrap();
+        let res = crate::work_v2_id_rollback(
+            Extension(pool.clone()),
+            Some(Extension(sess(&approver))),
+            axum::extract::Path(work2.clone()),
+            None,
+        )
+        .await
+        .map(|_| ());
+        match res {
+            Err(AppError::BadRequest(msg)) => assert!(
+                msg.contains("上一节点"),
+                "文案应说明无可退回节点（实际 {msg}）"
+            ),
+            other => panic!("无上一节点必须 400（实际 {other:?}）"),
+        }
+
+        // 清理
+        for sql in [
+            "DELETE FROM x_record WHERE work_id = $1",
+            "DELETE FROM pp_c_taskcompleted WHERE xjob = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            c.execute(sql, &[&work_id]).await.unwrap();
+        }
+        for sql in [
+            "DELETE FROM pp_c_taskcompleted WHERE xjob = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            c.execute(sql, &[&work2]).await.unwrap();
         }
     }
 }

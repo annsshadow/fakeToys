@@ -132,6 +132,10 @@ export const approvalTaskService = {
   // x_work.work_status=terminated 与 x_record）。surface 的 POST /work/v2/{id}/terminate 是空壳，故意不用。
   terminateWork: (workId: string) =>
     guardEnvelope(api.post(`/work/${encodeURIComponent(workId)}/terminate`)),
+  // t474 退回（当前办理人）：PUT /work/v2/{id}/rollback，body {reason}。后端有状态机守卫 +
+  // 归属门，恢复到上一节点重新审批并追加 x_record(return)（历史意见保留）。
+  rollbackTask: (workId: string, reason: string) =>
+    guardEnvelope(api.put(`/processplatform/service/processing/work/v2/${encodeURIComponent(workId)}/rollback`, { reason })),
   // F-P2-1：改用按 work 精确查询的 GET /processing/get/{id}（x_task 真源、无 LIMIT、带归属门），
   // 避免全局 task/list LIMIT 200 截断早期 work 的任务；tasks[] 新含 taskStatus 支撑 active/processing 优先。
   getProcess: (id: string) =>

@@ -1068,41 +1068,144 @@ pub async fn work_v2_id_goback_p2(
     work_v2_id_goback_core(pool, &session, id).await
 }
 
+/// 退回：回到上一节点重新审批（t474，用户 2026-12-19 拍板）。
+///
+/// 守卫：work 非终态（work_actions 状态机）；当前节点存在审批中的任务且调用者
+/// 是该任务办理人（或 admin）。恢复：上一节点取自已办投影（pp_c_taskcompleted，
+/// 排除当前任务）的 xactivityUnique + xperson；当前任务置 returned（保留行与意见），
+/// 在上一节点新开 active 任务（原办理人），work 保持 processing，并追加
+/// x_record(return)（含退回人/原因/目标节点）。历史审批与意见只增不删。
 async fn work_v2_id_rollback_core(
     pool: Extension<Pool>,
+    session: &shared::session::Session,
     id: String,
+    reason: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let mut client = shared::db::acquire(&pool).await?;
-    let snap_row = client
+    let tx = client.transaction().await?;
+    let work = tx
         .query_opt(
-            "SELECT id, work_id, snap_type, snap_data::text AS snap_data FROM x_snap WHERE work_id = $1 ORDER BY create_time DESC LIMIT 1",
+            "SELECT id, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if let Some(snap) = snap_row {
-        let tx = client.transaction().await?;
-        // snap_data 可空 JSONB（::text 不改变 NULL）：非 Option 解码遇 NULL 会 panic。
-        let snap_data_raw: Option<String> = snap.get("snap_data");
-        let snap_data: Value = snap_data_raw
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or(serde_json::json!({}));
-        let id2 = Uuid::new_v4().to_string();
-        tx.execute(
-                "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-                &[&id2, &id, &"rollback", &snap_data.to_string(), &"system"],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        tx.commit().await?;
-        return Ok(Json(ActionResult::success(snap_data)));
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    let work_status: String = work
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
+    // 终态（completed/terminated/retracted/cancelled）一律拒绝：退回会把已结束的
+    // 单据重新变成活跃，破坏已办与统计。
+    work_actions::validate_work_action(work_actions::WorkAction::Rollback, &work_status)?;
+
+    let cur = tx
+        .query_opt(
+            "SELECT id, person, activity, activity_token FROM x_task \
+             WHERE work = $1 AND task_status IN ('active','processing') \
+             ORDER BY start_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| AppError::BadRequest("当前没有审批中的任务，无法退回".to_string()))?;
+    let cur_id: String = cur.get("id");
+    let cur_person: String = cur.get::<_, Option<String>>("person").unwrap_or_default();
+    let cur_activity: String = cur.get::<_, Option<String>>("activity").unwrap_or_default();
+    let cur_token: String = cur
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
+    u4_require_actor(&pool.0, session, &cur_person).await?;
+
+    // 上一节点 = 最近一条已办投影（排除当前任务）：它记了节点 token 与当时办理人。
+    let prev = tx
+        .query_opt(
+            "SELECT xperson, \"xactivityUnique\" FROM pp_c_taskcompleted \
+             WHERE xjob = $1 AND xid <> $2 ORDER BY create_time DESC, xid DESC LIMIT 1",
+            &[&id, &cur_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| {
+            AppError::BadRequest("没有可退回的上一节点（无历史审批记录）".to_string())
+        })?;
+    let prev_person: String = prev.get::<_, Option<String>>("xperson").unwrap_or_default();
+    let prev_token: String = prev
+        .get::<_, Option<String>>("xactivityUnique")
+        .unwrap_or_default();
+    if prev_token.is_empty() || prev_token == cur_token {
+        return Err(AppError::BadRequest(
+            "上一节点标识缺失或与当前节点相同，无法退回".to_string(),
+        ));
     }
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("rolled_back".to_string(), Value::Bool(false)),
-        ]),
-    ))))
+    // 上一节点的 activity 与标题：从同 token 的历史任务行取（不臆造）。
+    let prev_task = tx
+        .query_opt(
+            "SELECT activity, title, application_name FROM x_task WHERE work = $1 AND activity_token = $2 \
+             ORDER BY create_time DESC NULLS LAST LIMIT 1",
+            &[&id, &prev_token],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| AppError::BadRequest("找不到上一节点的任务定义，无法退回".to_string()))?;
+    let prev_activity: String = prev_task
+        .get::<_, Option<String>>("activity")
+        .unwrap_or_default();
+    let prev_title: String = prev_task
+        .get::<_, Option<String>>("title")
+        .unwrap_or_default();
+
+    tx.execute(
+        "UPDATE x_task SET task_status = $1, end_time = NOW() WHERE id = $2",
+        &[&"returned", &cur_id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let new_task_id = Uuid::new_v4().to_string();
+    let prev_app: Option<String> = prev_task.get::<_, Option<String>>("application_name");
+    tx.execute(
+        "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, create_time, application_name) \
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', NOW(), NOW(), $7)",
+        &[&new_task_id, &prev_title, &id, &prev_activity, &prev_token, &prev_person, &prev_app],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let record_id = Uuid::new_v4().to_string();
+    let content = serde_json::json!({
+        "action": "return",
+        "operator": session.person_unique,
+        "reason": reason,
+        "fromTask": cur_id,
+        "fromActivity": cur_activity,
+        "fromActivityToken": cur_token,
+        "toTask": new_task_id,
+        "toActivity": prev_activity,
+        "toActivityToken": prev_token,
+        "toPerson": prev_person,
+    })
+    .to_string();
+    tx.execute(
+        "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())",
+        &[
+            &record_id,
+            &id,
+            &cur_id,
+            &"return",
+            &content,
+            &session.person_unique,
+        ],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
+    Ok(Json(ActionResult::success(serde_json::json!({
+        "id": id,
+        "returned": true,
+        "newTaskId": new_task_id,
+        "toActivity": prev_activity,
+        "toActivityToken": prev_token,
+        "toPerson": prev_person,
+    }))))
 }
 
 #[allow(non_snake_case)]
@@ -1110,10 +1213,17 @@ pub async fn work_v2_id_rollback(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 与同核 `_p2` 别名同锁：工作流回滚按 `x_work.creator` 归属。
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_rollback_core(pool, id).await
+    let session = u4_session(session)?;
+    let reason = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    work_v2_id_rollback_core(pool, &session, id, reason).await
 }
 
 #[allow(non_snake_case)]
@@ -1121,9 +1231,17 @@ pub async fn work_v2_id_rollback_p2(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_work, id)): axum::extract::Path<(String, String)>,
+    body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_rollback_core(pool, id).await
+    let session = u4_session(session)?;
+    let reason = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    work_v2_id_rollback_core(pool, &session, id, reason).await
 }
 
 async fn work_v2_id_add_split_core(

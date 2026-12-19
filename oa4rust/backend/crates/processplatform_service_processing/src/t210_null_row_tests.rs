@@ -84,33 +84,6 @@ fn admin_session() -> Extension<shared::session::Session> {
     })
 }
 
-async fn seed_snap(pool: &Pool, id: &str, work_id: &str) {
-    let c = pool.get().await.expect("scratch 连接");
-    c.execute(
-        "INSERT INTO x_snap (id, work_id, snap_type, snap_data) VALUES ($1, $2, 't', NULL)",
-        &[&id.to_string(), &work_id.to_string()],
-    )
-    .await
-    .expect("seed snap_data IS NULL");
-}
-
-#[tokio::test]
-async fn rollback_null_snap_data_does_not_panic() {
-    let db = "oa_t210_pp_rollback";
-    let pool = fresh_scratch(db).await;
-    seed_snap(&pool, "s1", "w1").await;
-    // 旧实现 panic at lib.rs:1040。
-    let res = work_v2_id_rollback_core(Extension(pool), "w1".to_string())
-        .await
-        .expect("work_v2_id_rollback_core 不得 panic");
-    assert_eq!(
-        res.0.data,
-        Some(serde_json::json!({})),
-        "NULL snap_data 必须按空对象降级"
-    );
-    drop_scratch(db).await;
-}
-
 #[tokio::test]
 async fn add_split_null_creator_does_not_panic() {
     let db = "oa_t210_pp_add_split";
@@ -130,6 +103,16 @@ async fn add_split_null_creator_does_not_panic() {
         .expect("work_v2_id_add_split_core 不得 panic");
     assert!(res.0.data.is_some());
     drop_scratch(db).await;
+}
+
+async fn seed_snap(pool: &Pool, id: &str, work_id: &str) {
+    let c = pool.get().await.expect("scratch 连接");
+    c.execute(
+        "INSERT INTO x_snap (id, work_id, snap_type, snap_data) VALUES ($1, $2, 't', NULL)",
+        &[&id.to_string(), &work_id.to_string()],
+    )
+    .await
+    .expect("seed snap_data IS NULL");
 }
 
 #[tokio::test]

@@ -135,6 +135,33 @@
           @confirm="submitTransfer"
           @cancel="transferConfirmOpen = false"
         />
+        <!-- t474：退回（回到上一节点重新审批，原意见保留）。只在可办理态显示。 -->
+        <div v-if="actionable" class="rollback-row" data-testid="task-rollback">
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="rollbackOpen = !rollbackOpen">退回</button>
+          <div v-if="rollbackOpen" class="rollback-panel">
+            <label class="opinion-label" for="rollback-reason">退回原因（必填）</label>
+            <textarea id="rollback-reason" v-model="rollbackReason" rows="2" aria-label="退回原因" />
+            <button
+              type="button"
+              class="o2-btn o2-btn--danger"
+              :disabled="submitting || !rollbackReason.trim()"
+              @click="askRollback"
+            >
+              提交退回
+            </button>
+            <p v-if="rollbackNotice" class="state success-state" role="status">{{ rollbackNotice }}</p>
+          </div>
+        </div>
+        <ConfirmDialog
+          :open="rollbackConfirmOpen"
+          title="确认退回"
+          :message="rollbackConfirmMessage"
+          confirm-text="确认退回"
+          tone="warning"
+          :busy="submitting"
+          @confirm="submitRollback"
+          @cancel="rollbackConfirmOpen = false"
+        />
       </section>
     </template>
   </div>
@@ -416,6 +443,44 @@ async function submitTransfer(): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
   } catch (error: any) {
     actionError.value = describeFailure('转办失败', error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+// t474：退回（回到上一节点重新审批）。后端 PUT /work/v2/{id}/rollback 有状态机守卫
+// 与归属门；前端要求必填原因、二次确认、busy 防重，失败回显服务端原文。
+const rollbackOpen = ref(false)
+const rollbackReason = ref('')
+const rollbackConfirmOpen = ref(false)
+const rollbackNotice = ref('')
+const rollbackConfirmMessage = computed(
+  () =>
+    `将把「${String(basic.value.title ?? taskId.value)}」退回到上一节点重新审批。` +
+    `原因：${rollbackReason.value.trim()}。原审批意见会保留。`,
+)
+function askRollback(): void {
+  if (submitting.value || !rollbackReason.value.trim()) return
+  rollbackConfirmOpen.value = true
+}
+async function submitRollback(): Promise<void> {
+  const reason = rollbackReason.value.trim()
+  rollbackConfirmOpen.value = false
+  if (!workId.value || submitting.value || !reason) return
+  submitting.value = true
+  actionError.value = ''
+  rollbackNotice.value = ''
+  try {
+    requireSuccess(await approvalTaskService.rollbackTask(workId.value, reason))
+    rollbackReason.value = ''
+    rollbackOpen.value = false
+    rollbackNotice.value = '已退回上一节点'
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+    void router.push(backTarget.value)
+  } catch (error: any) {
+    actionError.value = describeFailure('退回失败', error)
   } finally {
     submitting.value = false
   }
