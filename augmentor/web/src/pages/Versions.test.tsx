@@ -433,3 +433,65 @@ describe('Versions 详情/数据/操作历史（L211 接线）', () => {
     expect(reversedKeys).toEqual([...keys].reverse())
   })
 })
+
+describe('Versions 行内动作并发（忙态）', () => {
+  it('同一行两只动作并发：先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状：rowBusy 是单个字符串，四只行内动作的 finally 都 setRowBusy(null)。
+    // 删除确认框的「确定」不受行按钮 loading 约束 ⇒ 删除与详情可同时在飞；
+    // 详情先回就把删除的 loading 一起清掉 ⇒ 删除按钮提前可点、可重复提交。
+    let resolveDetail!: (value: unknown) => void
+    let resolveDelete!: (value: unknown) => void
+    spies.getVersion.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDetail = resolve
+      }),
+    )
+    spies.deleteVersion.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDelete = resolve
+      }),
+    )
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('次版')).toBeInTheDocument())
+
+    // 每次重新查 DOM：表格重渲染后不能拿旧节点。
+    const rowButtons = () => {
+      const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+      return Array.from(row.querySelectorAll('button'))
+    }
+    const findBtn = (text: string) =>
+      rowButtons().find((button) => button.textContent?.includes(text)) as HTMLButtonElement
+
+    // 先打开删除确认，再点同行的详情：两只动作同时在飞。
+    fireEvent.click(findBtn('删除'))
+    const firstConfirm = await screen.findByRole('button', { name: /OK|确定/ })
+    fireEvent.click(findBtn('详情'))
+    await waitFor(() => expect(spies.getVersion).toHaveBeenCalledWith('v-2'))
+    fireEvent.click(firstConfirm)
+    await waitFor(() => expect(spies.deleteVersion).toHaveBeenCalledWith('v-2'))
+
+    // 详情先回：删除仍在飞。
+    await act(async () => {
+      resolveDetail({
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        metadata: {},
+      })
+    })
+
+    // 删除按钮必须还带着 loading（旧实现已被详情的 finally 清掉）。
+    expect(findBtn('删除').className).toContain('ant-btn-loading')
+    // 再点也不能发出第二次删除请求。
+    fireEvent.click(findBtn('删除'))
+    const confirms = screen.queryAllByRole('button', { name: /OK|确定/ })
+    if (confirms.length > 0) fireEvent.click(confirms[confirms.length - 1])
+    await act(async () => {
+      resolveDelete({ success: true })
+    })
+    expect(spies.deleteVersion).toHaveBeenCalledTimes(1)
+  })
+})

@@ -94,7 +94,37 @@ export default function Versions() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
   // 加载/执行态：表格、行内动作与两个 Modal 各自独立，避免一个请求把所有按钮都转圈
   const [tableLoading, setTableLoading] = useState(false)
-  const [rowBusy, setRowBusy] = useState<string | null>(null)
+  // 行内四只动作（详情/数据/回滚/删除）按「版本 + 动作」分别记账：单字符串 busy 会被
+  // 先完成的那只无条件清空，把另一只的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
+  const rowActionKey = (versionId: string, action: string) => `${versionId}:${action}`
+  const isRowActionBusy = (versionId: string, action: string) =>
+    busyActions.has(rowActionKey(versionId, action))
+  const rowHasBusy = (versionId: string) =>
+    Array.from(busyActions).some((key) => key.startsWith(`${versionId}:`))
+
+  /**
+   * 行内动作的统一包装
+   *
+   * 只占自己那一格：先完成的那只不许清掉仍在飞的动作（finally 只 delete 自己的 key）。
+   * 同一动作在飞时重复点击直接忽略——并发窗口里按钮的 loading 未必拦得住，
+   * 例如 Popconfirm 的「确定」不是行内按钮。
+   */
+  const runRowAction = async (versionId: string, action: string, task: () => Promise<void>) => {
+    const key = rowActionKey(versionId, action)
+    if (busyRef.current.has(key)) return
+    busyRef.current.add(key)
+    syncBusy()
+    try {
+      await task()
+    } finally {
+      busyRef.current.delete(key)
+      syncBusy()
+    }
+  }
   const [creating, setCreating] = useState(false)
   const [diffing, setDiffing] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -177,31 +207,27 @@ export default function Versions() {
     }
   }
 
-  const handleRollback = async (versionId: string) => {
-    setRowBusy(versionId)
-    try {
-      await rollbackVersion(versionId)
-      message.success('回滚成功')
-      loadVersions()
-    } catch (err) {
-      message.error(apiErrorDetail(err, '回滚失败'))
-    } finally {
-      setRowBusy(null)
-    }
-  }
+  const handleRollback = (versionId: string) =>
+    runRowAction(versionId, 'rollback', async () => {
+      try {
+        await rollbackVersion(versionId)
+        message.success('回滚成功')
+        loadVersions()
+      } catch (err) {
+        message.error(apiErrorDetail(err, '回滚失败'))
+      }
+    })
 
-  const handleDelete = async (versionId: string) => {
-    setRowBusy(versionId)
-    try {
-      await deleteVersion(versionId)
-      message.success('删除成功')
-      loadVersions()
-    } catch (err) {
-      message.error(apiErrorDetail(err, '删除失败'))
-    } finally {
-      setRowBusy(null)
-    }
-  }
+  const handleDelete = (versionId: string) =>
+    runRowAction(versionId, 'delete', async () => {
+      try {
+        await deleteVersion(versionId)
+        message.success('删除成功')
+        loadVersions()
+      } catch (err) {
+        message.error(apiErrorDetail(err, '删除失败'))
+      }
+    })
 
   const handleDiff = async () => {
     if (!diffVersion1 || !diffVersion2) {
@@ -223,35 +249,31 @@ export default function Versions() {
 
   // 详情与数据分两个按钮、两个端点：`GET /api/versions/{id}` 只回元数据，
   // `GET /api/versions/{id}/data` 要整份加载版本文件——点开一行不该默认付后者的代价。
-  const handleShowDetail = async (versionId: string) => {
-    setRowBusy(versionId)
-    try {
-      const result = await getVersion(versionId)
-      setDetail(result)
-      setDetailItems([])
-      setDetailModalVisible(true)
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载版本详情失败'))
-    } finally {
-      setRowBusy(null)
-    }
-  }
-
-  const handleShowData = async (versionId: string) => {
-    setRowBusy(versionId)
-    try {
-      const result = await getVersionData(versionId)
-      setDetailItems(result.items)
-      if (!detail || detail.version_id !== versionId) {
-        setDetail(await getVersion(versionId))
+  const handleShowDetail = (versionId: string) =>
+    runRowAction(versionId, 'detail', async () => {
+      try {
+        const result = await getVersion(versionId)
+        setDetail(result)
+        setDetailItems([])
+        setDetailModalVisible(true)
+      } catch (err) {
+        message.error(apiErrorDetail(err, '加载版本详情失败'))
       }
-      setDetailModalVisible(true)
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载版本数据失败'))
-    } finally {
-      setRowBusy(null)
-    }
-  }
+    })
+
+  const handleShowData = (versionId: string) =>
+    runRowAction(versionId, 'data', async () => {
+      try {
+        const result = await getVersionData(versionId)
+        setDetailItems(result.items)
+        if (!detail || detail.version_id !== versionId) {
+          setDetail(await getVersion(versionId))
+        }
+        setDetailModalVisible(true)
+      } catch (err) {
+        message.error(apiErrorDetail(err, '加载版本数据失败'))
+      }
+    })
 
   const handleShowHistory = async () => {
     setHistoryLoading(true)
@@ -309,8 +331,8 @@ export default function Versions() {
             type="link"
             size="small"
             icon={<EyeOutlined />}
-            loading={rowBusy === record.version_id}
-            disabled={rowBusy !== null && rowBusy !== record.version_id}
+            loading={isRowActionBusy(record.version_id, 'detail')}
+            disabled={busyActions.size > 0 && !rowHasBusy(record.version_id)}
             onClick={() => handleShowDetail(record.version_id)}
           >
             详情
@@ -319,8 +341,8 @@ export default function Versions() {
             type="link"
             size="small"
             icon={<DatabaseOutlined />}
-            loading={rowBusy === record.version_id}
-            disabled={rowBusy !== null && rowBusy !== record.version_id}
+            loading={isRowActionBusy(record.version_id, 'data')}
+            disabled={busyActions.size > 0 && !rowHasBusy(record.version_id)}
             onClick={() => handleShowData(record.version_id)}
           >
             数据
@@ -333,8 +355,8 @@ export default function Versions() {
               type="link"
               size="small"
               icon={<RollbackOutlined />}
-              loading={rowBusy === record.version_id}
-              disabled={rowBusy !== null && rowBusy !== record.version_id}
+              loading={isRowActionBusy(record.version_id, 'rollback')}
+              disabled={busyActions.size > 0 && !rowHasBusy(record.version_id)}
             >
               回滚
             </Button>
@@ -357,8 +379,8 @@ export default function Versions() {
                 size="small"
                 danger
                 icon={<DeleteOutlined />}
-                loading={rowBusy === record.version_id}
-                disabled={rowBusy !== null && rowBusy !== record.version_id}
+                loading={isRowActionBusy(record.version_id, 'delete')}
+                disabled={busyActions.size > 0 && !rowHasBusy(record.version_id)}
               >
                 删除
               </Button>
