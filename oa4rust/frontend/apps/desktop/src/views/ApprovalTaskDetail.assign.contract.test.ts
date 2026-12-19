@@ -43,7 +43,10 @@ describe('t441 指派/转办', () => {
     // 二次确认：按钮只打开确认框，真正提交由 ConfirmDialog 触发
     expect(SRC).toMatch(/function askTransfer\(\)/)
     expect(SRC).toMatch(/transferConfirmOpen\.value = true/)
-    expect(SRC).toContain('<ConfirmDialog')
+    // t578：本页有两个 ConfirmDialog，裸标签断言在删掉其中一个时仍绿（已注入实证）。
+    // 逐字钉住转办那一个的关键绑定，而不是「存在某个确认框」。
+    expect(SRC).toContain(':open="transferConfirmOpen"')
+    expect(SRC).toContain('confirm-text="确认指派"')
     expect(SRC).toMatch(/@confirm="submitTransfer"/)
     // 提交走门面的真实端点（路径参数 person）
     expect(SRC).toContain('approvalTaskService.transferTask(taskId.value, person)')
