@@ -44,8 +44,12 @@ function selectReview(row: Record<string, unknown>): void {
   reviewMessage.value = ''; reviewError.value = ''; reviewComment.value = ''; drawerOpen.value = true
 }
 function closeDrawer(): void { drawerOpen.value = false }
+// 防重（t486）：确认框关闭后请求仍在飞，连点确认会重复提交；busy 旗标挡住重入。
+const reviewBusy = ref(false)
 async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
+  if (reviewBusy.value) return
   reviewMessage.value = ''; reviewError.value = ''
+  reviewBusy.value = true
   if (!id) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
   const comment = reviewComment.value.trim()
   if (!comment) { reviewError.value = '请填写审核意见后再提交（审核意见必填）'; return }
@@ -58,7 +62,7 @@ async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
     reviewMessage.value += '；审核意见：' + comment + '（已提交）'
     reviewComment.value = ''
     await listQuery.refetch()
-  } catch (error) { reviewError.value = describeFailure('审核失败', error) }
+  } catch (error) { reviewError.value = describeFailure('审核失败', error) } finally { reviewBusy.value = false }
 }
 function doReview(action: 'approve' | 'reject'): void {
   if (!selectedReviewId.value) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
@@ -137,7 +141,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
         <p v-if="reviewError" class="state error-state" role="alert">{{ reviewError }}</p>
       </section>
     </AsyncState>
-    <ConfirmDialog :open="confirmOpen" title="确认审核操作" :message="confirmText()" confirm-text="确认执行" tone="warning" @confirm="confirmReview" @cancel="cancelReview" />
+    <ConfirmDialog :open="confirmOpen" title="确认审核操作" :message="confirmText()" confirm-text="确认执行" tone="warning" :busy="reviewBusy" @confirm="confirmReview" @cancel="cancelReview" />
   </div>
 </template>
 <style scoped>
