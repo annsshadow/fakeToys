@@ -62,4 +62,17 @@ describe('t454 状态组件统一', () => {
     expect(src).toContain('role="alert"')
     expect(src).toContain('role="status"')
   })
+
+  it('AttendanceApp / CalendarApp 状态块用共享组件且保留原文案（t572）', () => {
+    const att = read('AttendanceApp.vue')
+    expect(att, '请假错误态须用 AsyncState').toContain('<AsyncState v-if="leaveError"')
+    expect(att, '请假空态须用 EmptyState 且保留原文案').toContain(
+      '<EmptyState v-else-if="appeals.length===0" title="暂无请假申请" />',
+    )
+    const cal = read('CalendarApp.vue')
+    expect(cal, '留言加载/错误态须用 AsyncState').toContain('<AsyncState')
+    expect(cal, '留言空态须用 EmptyState 且保留原文案').toContain(
+      '<EmptyState v-else-if="calMessages.length === 0" title="暂无留言。选中日历后可以写下第一条留言。" />',
+    )
+  })
 })

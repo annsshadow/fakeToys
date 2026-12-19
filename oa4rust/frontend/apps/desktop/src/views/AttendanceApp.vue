@@ -140,7 +140,7 @@
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
-    <p v-if="leaveError" class="state error-state" role="alert" data-testid="attendance-leave-error">{{ leaveError }}</p>
+    <AsyncState v-if="leaveError" :error="leaveError" :retryable="false" data-testid="attendance-leave-error" />
     <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
@@ -173,7 +173,7 @@
       <div class="pt">请假申请</div>
       <ListLoadError v-if="appeals.length > 0 && appealsError" mode="banner" :message="appealsError" @retry="loadAppeals" />
       <ListLoadError v-else-if="appeals.length===0 && appealsError" mode="empty" :message="appealsError" @retry="loadAppeals" />
-      <div v-else-if="appeals.length===0" class="es-sm"><p>暂无请假申请</p></div>
+      <EmptyState v-else-if="appeals.length===0" title="暂无请假申请" />
       <div v-else class="al">
         <div v-for="a in appeals" :key="a.id" class="ai">
           <div class="ai-info"><span class="an">{{a.personName}}</span><span class="at">{{a.typeName||a.type}}</span><span class="ad">{{fmtDate(a.startDate)}}~{{fmtDate(a.endDate)}}</span></div>
@@ -473,6 +473,7 @@ import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { EndpointFold } from '../components/admin'
+import { AsyncState, EmptyState } from '@oa4rust/ui'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'

@@ -166,12 +166,13 @@
         <span v-if="activeCal" class="cll-note">留言到：{{ activeCal.name || '未命名日历' }}</span>
         <span v-else class="cll-note">先在上方选择一个日历</span>
       </div>
-      <div v-if="messagesLoading" class="empty-events" role="status">留言加载中…</div>
-      <div v-else-if="messagesError" class="cll-error" role="alert">
-        {{ messagesError }}
-        <button type="button" class="today-btn" @click="loadMessages">重试</button>
-      </div>
-      <div v-else-if="calMessages.length === 0" class="empty-events"><p>暂无留言。选中日历后可以写下第一条留言。</p></div>
+      <AsyncState
+        v-if="messagesLoading || messagesError"
+        :loading="messagesLoading"
+        :error="messagesError"
+        @retry="loadMessages"
+      />
+      <EmptyState v-else-if="calMessages.length === 0" title="暂无留言。选中日历后可以写下第一条留言。" />
       <div v-else class="event-list">
         <div v-for="m in calMessages" :key="m.id" class="event-card" data-testid="calendar-message-item">
           <div class="event-info">
@@ -202,6 +203,7 @@ import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
+import { AsyncState, EmptyState } from '@oa4rust/ui'
 import { describeListError } from './listQuery'
 
 interface CalendarEvent {
