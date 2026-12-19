@@ -82,12 +82,6 @@
       }
     },
     {
-      "path": "pages/signin/signin",
-      "style": {
-        "navigationBarTitleText": "签到"
-      }
-    },
-    {
       "path": "pages/me/me",
       "style": {
         "navigationStyle": "custom"
@@ -97,12 +91,6 @@
       "path": "pages/login/login",
       "style": {
         "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages/endgame/endgame",
-      "style": {
-        "navigationBarTitleText": "终局"
       }
     }
   ],
@@ -138,6 +126,18 @@
           "path": "pages/share/share",
           "style": {
             "navigationBarTitleText": "分享落地"
+          }
+        },
+        {
+          "path": "pages/endgame/endgame",
+          "style": {
+            "navigationBarTitleText": "终局"
+          }
+        },
+        {
+          "path": "pages/signin/signin",
+          "style": {
+            "navigationBarTitleText": "签到"
           }
         }
       ]

@@ -5,7 +5,7 @@
     <view class="card endgame-card">
       <text class="endgame-title">每日 / 周常</text>
       <text class="muted">任务 scope 由服务端按 Asia/Shanghai 自然日与周自动重置，复用「签到」页的任务列表。</text>
-      <button class="btn-primary" @click="go('/pages/signin/signin')">前往签到/任务</button>
+      <button class="btn-primary" @click="go('/subPackages/extra/pages/signin/signin')">前往签到/任务</button>
     </view>
     <view class="card endgame-card">
       <text class="endgame-title">邮件</text>

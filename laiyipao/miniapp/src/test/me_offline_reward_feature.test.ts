@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const CLIENT_TS = join(__dirname, '../api/client.ts')
-const SIGNIN_VUE = join(__dirname, '../pages/signin/signin.vue')
+const SIGNIN_VUE = join(__dirname, '../subPackages/extra/pages/signin/signin.vue')
 const ME_VUE = join(__dirname, '../pages/me/me.vue')
 
 describe('离线收益功能守卫', () => {

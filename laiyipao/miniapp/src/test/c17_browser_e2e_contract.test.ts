@@ -17,7 +17,7 @@ describe('C17 浏览器级 E2E 脚本契约', () => {
     expect(config).toContain('BASE_URL')
     expect(spec).toContain("test('登录 → 关卡 → 战斗 → 结算 → 终局 → 邮件领取'")
     expect(spec).toContain('/pages\\/mail\\/mail')
-    expect(spec).toContain('/pages/endgame/endgame')
+    expect(spec).toContain('/subPackages/extra/pages/endgame/endgame')
     expect(spec).toContain("input[placeholder='账号']")
     expect(spec).toContain("getByText('登录', { exact: true })")
     expect(spec).toContain("getByText('打开邮件', { exact: true })")

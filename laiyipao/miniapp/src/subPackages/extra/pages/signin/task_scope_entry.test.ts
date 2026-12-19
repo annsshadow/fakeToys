@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { stripTsComments } from '../../testkit/stripComments'
+import { stripTsComments } from '../../../../testkit/stripComments'
 
 /**
  * 三种任务周期（daily / weekly / achievement）**都必须**在客户端有入口（第 94 轮）。
@@ -103,7 +103,7 @@ describe('三种任务周期都要有客户端入口（第 94 轮）', () => {
 describe('客户端 SCOPES 与服务端 seed 的 scope 集合一致', () => {
   it('服务端 seed 用到的 scope 恰好是这三个', () => {
     const seed = readFileSync(
-      resolve(__dirname, '../../../../server/internal/seeder/seed.go'),
+      resolve(__dirname, '../../../../../../server/internal/seeder/seed.go'),
       'utf-8',
     )
     const found = new Set(

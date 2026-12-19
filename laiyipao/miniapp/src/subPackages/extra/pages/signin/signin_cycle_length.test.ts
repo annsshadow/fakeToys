@@ -15,8 +15,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import Signin from './signin.vue'
 import * as api from '@/api/client'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),

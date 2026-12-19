@@ -55,7 +55,7 @@ const INPUTS: [string, string, string][] = [
   ['pages/me/me.vue', 'upgradePassword', '密码（至少 10 位）'],
   ['pages/reactions/reactions.vue', 'keyword', '搜索反应名称'],
   ['pages/skills/skills.vue', 'keyword', '搜索技能名称 / 元素 / 主动被动'],
-  ['pages/signin/signin.vue', 'code', '输入兑换码'],
+  ['subPackages/extra/pages/signin/signin.vue', 'code', '输入兑换码'],
   ['subPackages/extra/pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
   ['subPackages/extra/pages/verify/verify.vue', 'battleId', 'battle_id'],
 ]
@@ -65,7 +65,7 @@ const NODES: [string, string, string, string][] = [
   ['pages/login/login.vue', 'form-hint', 'state', 'form-hint 空字段提示'],
   ['pages/login/login.vue', '{{ errMsg }}', 'error', 'login errMsg'],
   ['subPackages/extra/pages/verify/verify.vue', '{{ errMsg }}', 'error', 'verify errMsg'],
-  ['pages/signin/signin.vue', '{{ redeemMsg }}', 'state', 'signin redeemMsg'],
+  ['subPackages/extra/pages/signin/signin.vue', '{{ redeemMsg }}', 'state', 'signin redeemMsg'],
   ['pages/me/me.vue', '{{ passwordMsg }}', 'state', 'me passwordMsg'],
   ['pages/bag/bag.vue', 'v-if="presetSaving"', 'state', 'bag presetSaving'],
   ['pages/me/me.vue', '{{ nicknameMsg }}', 'state', 'me nicknameMsg'],

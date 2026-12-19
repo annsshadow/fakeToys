@@ -32,7 +32,7 @@ describe('第六批重新全面优化结构守卫', () => {
   })
 
   it('R6 离线收益按钮必须区分「领取 / 已领完」', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain("offlineReward.coin > 0 ? '领取' : '已领完'")
   })
 
@@ -115,7 +115,7 @@ describe('第六批重新全面优化结构守卫', () => {
     const login = read('../pages/login/login.vue')
     expect(login).toContain('input-error')
     expect(login).toContain('usernamePrefilled')
-    expect(read('../pages/signin/signin.vue')).toContain('claimableCount')
+    expect(read('../subPackages/extra/pages/signin/signin.vue')).toContain('claimableCount')
     expect(read('../pages/stage/stage.vue')).toContain('starsLoaded')
     expect(read('../pages/battle/battle.vue')).toContain('牌堆剩 {{ deck.size }} 张')
     expect(read('../pages/battle/battle.vue')).toContain('helpSeen')
@@ -139,7 +139,7 @@ describe('第六批重新全面优化结构守卫', () => {
 
   it('R100 第六批全量关键标记扫描（任一被删即红）', () => {
     const markers: Array<[string, string]> = [
-      ['../pages/signin/signin.vue', 'offlineRewardStatus'],
+      ['../subPackages/extra/pages/signin/signin.vue', 'offlineRewardStatus'],
       ['../pages/stage/stage.vue', 'activeLevelId'],
       ['../render/canvas.ts', 'ENEMY_TYPE_VISUAL'],
       ['../render/canvas.ts', 'paintEnemyTrait'],
@@ -159,7 +159,7 @@ describe('第六批重新全面优化结构守卫', () => {
   })
 
   it('R1–R3 的关键实现标记仍齐全（防止被迁移/清理误删）', () => {
-    const signin = read('../pages/signin/signin.vue')
+    const signin = read('../subPackages/extra/pages/signin/signin.vue')
     const me = read('../pages/me/me.vue')
     const stage = read('../pages/stage/stage.vue')
     const canvas = read('../render/canvas.ts')

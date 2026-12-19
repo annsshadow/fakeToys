@@ -67,7 +67,7 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
     const pages = [
       'pages/announcements/announcements.vue', 'pages/equipment/equipment.vue',
       'pages/gems/gems.vue', 'pages/mastery/mastery.vue', 'pages/reactions/reactions.vue',
-      'pages/shop/shop.vue', 'pages/signin/signin.vue', 'pages/skills/skills.vue',
+      'pages/shop/shop.vue', 'subPackages/extra/pages/signin/signin.vue', 'pages/skills/skills.vue',
       'pages/stage/stage.vue',
     ]
     let n = 0

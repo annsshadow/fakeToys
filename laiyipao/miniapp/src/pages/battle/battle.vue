@@ -1885,7 +1885,12 @@ function backToStage() {
  * 这里用 navigateTo 保留战斗页栈，「返回关卡」仍可回到选关流程。
  */
 function goEndgame() {
-  guardedNav(() => uni.navigateTo({ url: '/pages/endgame/endgame' }))
+  guardedNav(() =>
+    uni.navigateTo({
+      url: '/subPackages/extra/pages/endgame/endgame',
+      fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+    }),
+  )
 }
 
 /**

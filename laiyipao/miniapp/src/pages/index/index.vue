@@ -446,7 +446,7 @@ const playMenus = [
   // 而这里没有入口 —— 服务端扣减逻辑齐全，玩家却拿不到道具。
   { path: '/pages/shop/shop', label: '商城', icon: 'cart' },
   { path: '/pages/mastery/mastery', label: '专精', icon: 'mastery' },
-  { path: '/pages/signin/signin', label: '签到', icon: 'calendar' },
+  { path: '/subPackages/extra/pages/signin/signin', label: '签到', icon: 'calendar' },
   // 我的战报（2026-11-01 新一轮第 41 轮）：`/me/battles` 端点早已存在，
   // 客户端却没有任何战报历史入口 —— 打完就再也找不到那一局的记录。
   { path: '/pages/battles/battles', label: '战报', icon: 'scroll' },

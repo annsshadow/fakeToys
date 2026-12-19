@@ -14,7 +14,7 @@ import { join } from 'node:path'
 const read = (rel: string) => readFileSync(join(__dirname, rel), 'utf-8')
 const CSS = () => read('../styles/common.css')
 
-const MOVED_PAGES = new Set(['rank', 'skins', 'verify'])
+const MOVED_PAGES = new Set(['rank', 'skins', 'verify', 'share', 'endgame', 'signin'])
 // t539：rank/skins/verify 已迁入 subPackages/extra，读源码时按实际位置取。
 const pageSource = (p: string) =>
   read(MOVED_PAGES.has(p) ? `../subPackages/extra/pages/${p}/${p}.vue` : `../pages/${p}/${p}.vue`)
@@ -50,7 +50,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R34 签到/领奖成功高亮动效', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain('claim-pop')
     expect(src).toContain('flashFeedback')
     expect(CSS()).toContain('@keyframes claim-pop')
@@ -82,7 +82,7 @@ describe('微交互与加载反馈守卫', () => {
   it('R38 进度完成态脉冲', () => {
     expect(CSS()).toContain('@keyframes ok-pulse')
     expect(read('../pages/shop/shop.vue')).toContain("'ok-pulse': soldOut(it)")
-    expect(read('../pages/signin/signin.vue')).toContain("'ok-pulse': t.done")
+    expect(read('../subPackages/extra/pages/signin/signin.vue')).toContain("'ok-pulse': t.done")
   })
 
   it('R39 加载态转圈 spinner', () => {
@@ -93,7 +93,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R40 签到连续进度条', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain('streak-track')
     expect(src).toContain('streak-fill')
     expect(src).toContain('streakPct')

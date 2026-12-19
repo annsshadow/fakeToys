@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SIGNIN_VUE = join(__dirname, '../pages/signin/signin.vue')
+const SIGNIN_VUE = join(__dirname, '../subPackages/extra/pages/signin/signin.vue')
 
 describe('任务进度条功能守卫', () => {
   it('signin.vue 必须计算任务完成度', () => {

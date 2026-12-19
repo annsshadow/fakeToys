@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const BATTLE_VUE = join(__dirname, '../pages/battle/battle.vue')
-const ENDGAME_VUE = join(__dirname, '../pages/endgame/endgame.vue')
+const ENDGAME_VUE = join(__dirname, '../subPackages/extra/pages/endgame/endgame.vue')
 const PAGES_JSON = join(__dirname, '../pages.json')
 
 describe('结算 → 终局与日常 → 邮件领取 可达性守卫', () => {
@@ -30,7 +30,7 @@ describe('结算 → 终局与日常 → 邮件领取 可达性守卫', () => {
     const src = readFileSync(BATTLE_VUE, 'utf-8')
     // 入口文案与跳转目标
     expect(src).toContain('终局与日常')
-    expect(src).toContain("'/pages/endgame/endgame'")
+    expect(src).toContain("'/subPackages/extra/pages/endgame/endgame'")
     expect(src).toContain('function goEndgame()')
     // 只在成功结算时给入口（失败局无可分享战绩，同样无终局奖励入口）。
     // 模板里 @click / v-if / 文案分属多行，取按钮所在 view 块做断言。

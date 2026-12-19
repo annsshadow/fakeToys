@@ -150,7 +150,7 @@ describe('R5 H5 五页视觉与可见 AI 契约', () => {
       expect(markup, p + ' 禁止裸暂无数据').not.toMatch(/>\s*暂无数据\s*</)
     }
     expect(read('pages/announcements/announcements.vue')).toContain('fetchAnnouncements(20)')
-    expect(read('pages/signin/signin.vue')).toContain('switchScope(s.key)')
+    expect(read('subPackages/extra/pages/signin/signin.vue')).toContain('switchScope(s.key)')
     expect(read('pages/stage/stage.vue')).toContain('switchChapter(ch.id)')
     expect(read('subPackages/extra/pages/verify/verify.vue')).toContain('fetchReplay()')
   })

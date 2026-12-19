@@ -24,10 +24,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import Signin from './signin.vue'
 import * as api from '@/api/client'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
-import { stripTsComments } from '../../testkit/stripComments'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
+import { stripTsComments } from '../../../../testkit/stripComments'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
