@@ -142,7 +142,7 @@
         <input v-model="evtForm.startTime" class="evt-input" type="datetime-local" aria-label="开始时间" required />
         <input v-model="evtForm.endTime" class="evt-input" type="datetime-local" aria-label="结束时间" required />
         <input v-model="evtForm.location" class="evt-input" placeholder="地点（可选）" aria-label="地点" />
-        <button type="submit" class="today-btn">新建日程</button>
+        <button type="submit" class="today-btn" :disabled="creatingEvent">新建日程</button>
       </form>
 
       <ListLoadError v-if="calEvents.length > 0 && calEventsError" mode="banner" :message="calEventsError" @retry="loadCalEvents" />
@@ -500,8 +500,11 @@ async function loadCalEvents(): Promise<void> {
   }
 }
 
+// 在途守卫（t529）：无它则连点重复创建日程。按钮同时禁用。
+const creatingEvent = ref(false)
 async function createEvent(): Promise<void> {
-  if (!activeCal.value) return
+  if (!activeCal.value || creatingEvent.value) return
+  creatingEvent.value = true
   const f = evtForm.value
   if (!f.title || !f.startTime || !f.endTime) {
     toast.error('标题与起止时间必填')
@@ -521,6 +524,8 @@ async function createEvent(): Promise<void> {
     await loadCalEvents()
   } catch (e: any) {
     toast.error(`创建事件失败: ${e?.message ?? ''}`)
+  } finally {
+    creatingEvent.value = false
   }
 }
 
