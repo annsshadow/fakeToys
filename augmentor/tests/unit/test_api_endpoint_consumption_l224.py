@@ -545,7 +545,9 @@ class TestRulerSeesTheRealSurface:
         excluded = [p for p in FRONT_SRC.rglob("*")
                     if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
                     and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 45, f"被排除的测试替身现量 45 只，实得 {len(excluded)} 只"
+        # t528 按现量重钉 45 → 48：t495/t497 之后新增的三支 web 测试文件已入库
+        # （web 工作树干净，不是在途），排除口径本身未变。
+        assert len(excluded) == 48, f"被排除的测试替身现量 48 只，实得 {len(excluded)} 只"
 
 
 class TestNoGhostCalls:
