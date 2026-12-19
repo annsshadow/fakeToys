@@ -300,16 +300,22 @@ export default function Analysis() {
     }
   }, [])
 
+  // 请求序号：切换文件时旧的 analyzeData 响应若晚于新的到达，不能覆盖新文件的分析读数
+  // （与 Versions/DataList/DataManagement 同款；t616）。
+  const analysisSeq = useRef(0)
+
   const loadAnalysis = useCallback(async () => {
+    const seq = ++analysisSeq.current
     setLoadError('')
     setAnalysisLoading(true)
     try {
       const result = await analyzeData(selectedFile)
+      if (seq !== analysisSeq.current) return
       setAnalysis(result)
     } catch (err) {
-      setLoadError(apiErrorDetail(err, '分析数据失败'))
+      if (seq === analysisSeq.current) setLoadError(apiErrorDetail(err, '分析数据失败'))
     } finally {
-      setAnalysisLoading(false)
+      if (seq === analysisSeq.current) setAnalysisLoading(false)
     }
   }, [selectedFile])
 
