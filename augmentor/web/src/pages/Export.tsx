@@ -12,7 +12,7 @@ import {
   Form,
   Select,
   Input,
-  List,
+  Listy,
   type TableColumnsType,
 } from 'antd'
 import DataList from '../components/DataList'
@@ -242,28 +242,31 @@ export default function Export() {
           </Form.Item>
         </Form>
 
-        {/* List→Listy 只记录、不迁移：理由同 Quality.tsx（v6 里 List 仍可用，只是弃用警告，
-            迁移要重审 props 并改测试的 DOM 断言，收益仅消警告）。 */}
+        {/* t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，
+            这几份回执都很小，virtual={false} 保持「全部渲染」的既有语义。 */}
         {batchResult && (
-          <List
-            style={{ marginTop: 16 }}
-            size="small"
-            bordered
-            header={<strong>导出结果</strong>}
-            dataSource={Object.entries(batchResult)}
-            renderItem={([name, files]: [string, Record<string, string>]) => (
-              <List.Item>
-                <Space wrap>
-                  <Tag color="blue">{name}</Tag>
-                  {Object.entries(files).map(([fmt, path]) => (
-                    <Tag key={fmt} color="green">
-                      {fmt}: {String(path)}
-                    </Tag>
-                  ))}
-                </Space>
-              </List.Item>
-            )}
-          />
+          <div style={{ marginTop: 16 }}>
+            <strong>导出结果</strong>
+            <div style={{ marginTop: 8, border: '1px solid var(--border)', borderRadius: 8 }}>
+              <Listy
+                virtual={false}
+                items={Object.entries(batchResult)}
+                rowKey={(entry) => entry[0]}
+                itemRender={([name, files]: [string, Record<string, string>]) => (
+                  <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}>
+                    <Space wrap>
+                      <Tag color="blue">{name}</Tag>
+                      {Object.entries(files).map(([fmt, path]) => (
+                        <Tag key={fmt} color="green">
+                          {fmt}: {String(path)}
+                        </Tag>
+                      ))}
+                    </Space>
+                  </div>
+                )}
+              />
+            </div>
+          </div>
         )}
       </Card>
 

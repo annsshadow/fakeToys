@@ -16,7 +16,7 @@ import {
   Table,
   Tabs,
   message,
-  List,
+  Listy,
   Tag,
 } from 'antd'
 import DataList from '../components/DataList'
@@ -193,17 +193,22 @@ export default function Quality() {
     setGate(null)
   }
 
-  // List→Listy 只记录、不在本轮迁移：List 在 antd v6 仍可用，只是一句弃用警告；
-  // Listy 是另一套组件，dataSource/renderItem 的 props 面要逐处重审，且本页测试
-  // 按 .ant-list-item 取行（Quality.healthgate.test.tsx），迁移得连测试一起改。
-  // 等 antd 真移除 List 的那次升级一并做，眼下收益只有消警告。
+  // t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，本页两份名单都很小，
+  // virtual={false} 保持「全部渲染」的既有语义；rowKey 用内容键（建议文本可重复时退化为
+  // 下标复合键，见下）。
   const suggestionList = (
-    <List
-      size="small"
-      bordered
-      dataSource={report?.improvement_suggestions || []}
-      renderItem={(item: string) => <List.Item>{item}</List.Item>}
-    />
+    <div style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
+      <Listy
+        virtual={false}
+        items={report?.improvement_suggestions || []}
+        rowKey={(item: string, index: number) => `${index}:${item}`}
+        itemRender={(item: string) => (
+          <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}>
+            {item}
+          </div>
+        )}
+      />
+    </div>
   )
 
   const intentData = Object.entries(annotation?.intent_distribution || {}).map(
@@ -977,12 +982,12 @@ export default function Quality() {
                     />
                   </Card>
                   <Card title="规则名单（四个名单是四种不同的坏，不合并）">
-                    <List
-                      size="small"
-                      bordered
-                      dataSource={gateRuleRows}
-                      renderItem={(row) => (
-                        <List.Item>
+                    <Listy
+                      virtual={false}
+                      items={gateRuleRows}
+                      rowKey={(row) => row.key}
+                      itemRender={(row) => (
+                        <div style={{ padding: '8px 16px' }}>
                           <Space wrap>
                             <Tag color={row.color}>{row.label}</Tag>
                             {row.names.length > 0 ? (
@@ -991,7 +996,7 @@ export default function Quality() {
                               <span>（无）</span>
                             )}
                           </Space>
-                        </List.Item>
+                        </div>
                       )}
                     />
                   </Card>
