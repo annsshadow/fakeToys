@@ -254,3 +254,31 @@ describe('ApiClient error mapping', () => {
     })
   })
 })
+
+describe('request() 403 文案（t523）', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { location: { origin: 'https://web.example.test' } })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('保留服务端错误信封的 message，缺失时回退通用文案', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ type: 'error', message: 'work 已结束，不能退回' }, 403)),
+    )
+    const err = await new ApiClient()
+      .get('/processplatform/service/processing/work/v2/work-1/rollback')
+      .catch((e) => e)
+    expect(err).toBeInstanceOf(PermissionError)
+    expect(err.status).toBe(403)
+    expect(err.message).toBe('work 已结束，不能退回')
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(emptyResponse(403)))
+    const fallback = await new ApiClient().get('/api/x').catch((e) => e)
+    expect(fallback.message).toBe('没有权限执行该操作')
+  })
+})

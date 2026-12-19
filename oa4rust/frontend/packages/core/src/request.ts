@@ -12,7 +12,7 @@
  * 改成 public：那会扩大 `ApiClient` 的公开 API，而 C10 的约束是导出面零变化。
  */
 
-import { AuthenticationError, FORBIDDEN_MESSAGE, PermissionError } from './errors'
+import { AuthenticationError, FORBIDDEN_MESSAGE, PermissionError, extractErrorMessage } from './errors'
 import { bridgeAbort, errorEnvelopeError, parseJsonBody } from './transport'
 import { armRequestTimeout, normalizeFetchFailure, shouldRefreshSession } from './requestPolicy'
 import { applyQueryParams, buildRequestInit } from './requestInit'
@@ -86,7 +86,16 @@ export async function requestWithRuntime<T>(
       throw runtime.authenticationFailed(undefined, path)
     }
     if (resp.status === 403) {
-      throw new PermissionError(FORBIDDEN_MESSAGE)
+      // t523：403 也读错误信封，保留服务端可展示的原因（如「work 已结束，不能退回」）。
+      // 此前无条件用通用文案，把用户可行动的业务原因覆盖掉了；空 body / 非信封
+      // 仍回退通用文案。类型与 status 不变（PermissionError / 403）。
+      let detail = ''
+      try {
+        detail = extractErrorMessage(await resp.json())
+      } catch {
+        // 空 body 或非法 JSON：用通用文案
+      }
+      throw new PermissionError(detail || FORBIDDEN_MESSAGE)
     }
     throw await errorEnvelopeError(resp.status, resp.statusText, resp)
   }
