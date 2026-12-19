@@ -209,7 +209,7 @@ func TestConcurrentBuyRespectsDailyLimit(t *testing.T) {
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id FROM shop_items WHERE enabled AND limit_per_day > 0 ORDER BY id LIMIT 1`).
 		Scan(&itemID); err != nil {
-		t.Skipf("无限购商品：%v", err)
+		t.Fatalf("无限购商品：%v", err)
 	}
 	limit := ts.scalar(t, ctx, `SELECT limit_per_day FROM shop_items WHERE id = $1`, itemID)
 	ts.grant(t, ctx, userID, map[string]int64{"coin": 50_000_000, "gem": 50_000_000})
@@ -244,7 +244,7 @@ func TestConcurrentClaimTaskOnlyOnce(t *testing.T) {
 	var taskID int
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id FROM tasks WHERE enabled AND scope = 'daily' ORDER BY id LIMIT 1`).Scan(&taskID); err != nil {
-		t.Skipf("无 daily 任务：%v", err)
+		t.Fatalf("无 daily 任务：%v", err)
 	}
 	ts.scalar(t, ctx, `SELECT target FROM tasks WHERE id = $1`, taskID) // 确认存在
 	target := ts.scalar(t, ctx, `SELECT target FROM tasks WHERE id = $1`, taskID)
@@ -316,7 +316,7 @@ func TestConcurrentSettleSameTokenOnlyOnce(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, userID, 1)
 	if err != nil {
-		t.Skipf("开局失败（可能体力不足）：%v", err)
+		t.Fatalf("开局失败（可能体力不足）：%v", err)
 	}
 	before := ts.wallet(t, ctx, userID)
 	gl := domain.GenerateLevel(1)

@@ -598,7 +598,7 @@ func TestAdminListBattles(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	// 本关被改成只有 1 波：玩家侧 wave_count 以真实波次为准
 	// （见 level_authority.go），所以选牌序列最多 1 项。
@@ -739,7 +739,7 @@ func TestAdminUpdateSkill(t *testing.T) {
 
 	var origName string
 	if err := ts.pool.QueryRow(ctx, `SELECT name FROM skills WHERE id = 1`).Scan(&origName); err != nil {
-		t.Skipf("无技能种子：%v", err)
+		t.Fatalf("无技能种子：%v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = ts.pool.Exec(ctx, `UPDATE skills SET name = $1 WHERE id = 2`, origName)
@@ -761,7 +761,7 @@ func TestAdminUpdateSkill(t *testing.T) {
 	// 判据：**整个请求被拒、什么都没写**。
 	var dmgBefore int64
 	if err := ts.pool.QueryRow(ctx, `SELECT base_damage FROM skills WHERE id = 1`).Scan(&dmgBefore); err != nil {
-		t.Skipf("无 base_damage 列：%v", err)
+		t.Fatalf("无 base_damage 列：%v", err)
 	}
 	_, err = ts.AdminUpdateSkill(ctx, 1, map[string]any{
 		"name": "x", "base_damage": float64(33), "heat_cost": float64(5), "kind": "passive",
@@ -939,7 +939,7 @@ func TestAdminUpdateShopItem(t *testing.T) {
 	var origLimit int
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT name, limit_per_day FROM shop_items WHERE id = 1`).Scan(&origName, &origLimit); err != nil {
-		t.Skipf("无商城种子：%v", err)
+		t.Fatalf("无商城种子：%v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = ts.pool.Exec(ctx, `UPDATE shop_items SET name = $1, limit_per_day = $2 WHERE id = 1`,

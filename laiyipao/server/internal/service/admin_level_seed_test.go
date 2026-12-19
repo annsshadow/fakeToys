@@ -20,7 +20,7 @@ func TestAdminUpdateLevelSeedStringAccepted(t *testing.T) {
 
 	var orig int64
 	if err := ts.pool.QueryRow(ctx, `SELECT seed FROM levels WHERE id = 1`).Scan(&orig); err != nil {
-		t.Skipf("读不到关卡种子：%v", err)
+		t.Fatalf("读不到关卡种子：%v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = ts.pool.Exec(ctx, `UPDATE levels SET seed = $1 WHERE id = 1`, orig)
@@ -46,7 +46,7 @@ func TestAdminUpdateLevelSeedRejectsJSONNumber(t *testing.T) {
 
 	var before int64
 	if err := ts.pool.QueryRow(ctx, `SELECT seed FROM levels WHERE id = 1`).Scan(&before); err != nil {
-		t.Skipf("读不到关卡种子：%v", err)
+		t.Fatalf("读不到关卡种子：%v", err)
 	}
 	// HTTP handler 把 body 解成 map[string]any 时数字就是 float64：
 	// 64 位种子在 JS 侧已失精，服务端不能再把它当可信值。

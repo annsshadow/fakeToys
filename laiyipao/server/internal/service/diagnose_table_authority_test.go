@@ -41,7 +41,7 @@ func TestDiagnoseUsesTableAuthority(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	in := loseSettleInput()
 	in.CardPicks = []int{0}

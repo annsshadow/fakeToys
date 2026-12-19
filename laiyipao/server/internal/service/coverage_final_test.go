@@ -289,7 +289,7 @@ func TestEconomyMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		sr, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
 		if err != nil {
@@ -315,7 +315,7 @@ func TestSettleApplyProgressError(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	// 开局后删进度行：LoadBuildSnapshot 仍能过（读法容错），applyProgress 必炸
 	ts.exec(t, `DELETE FROM user_progress WHERE user_id = $1`, uid)
@@ -349,7 +349,7 @@ func TestBumpTasksAchievementInsertError(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	ts.exec(t, `UPDATE tasks SET enabled = false WHERE scope <> 'achievement'`)
 	ts.renameTable(t, "user_tasks", "user_tasks_bak")
@@ -379,7 +379,7 @@ func TestClaimTaskRewardJSONError(t *testing.T) {
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id, target FROM tasks WHERE enabled AND scope='daily' ORDER BY id LIMIT 1`).
 		Scan(&taskID, &target); err != nil {
-		t.Skipf("无 daily 任务：%v", err)
+		t.Fatalf("无 daily 任务：%v", err)
 	}
 	ts.exec(t, `UPDATE tasks SET reward = '"boom"'::jsonb WHERE id = $1`, taskID)
 	// 日期用服务端口径（periodStart），不用 CURRENT_DATE——两者在
@@ -401,7 +401,7 @@ func TestSettleConcurrentClaimGuard(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	in := loseSettleInput()
 	ok, errs, peak := runParallel(8, func(int) error {

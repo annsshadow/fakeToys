@@ -37,7 +37,7 @@ func TestAbandonBattleRefundsEnergy(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	gl := domain.GenerateLevel(1)
 	mid, err := ts.LoadWallet(ctx, uid)
@@ -85,7 +85,7 @@ func TestAbandonBattleRefundsEnergy(t *testing.T) {
 	other := ts.newUser(t, ctx)
 	tp2, err := ts.StartBattle(ctx, other, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if _, err := ts.AbandonBattle(ctx, uid, tp2.TokenID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("放弃别人的凭证应 ErrNotFound，实际 %v", err)

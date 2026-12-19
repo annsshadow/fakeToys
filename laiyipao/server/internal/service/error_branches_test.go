@@ -171,7 +171,7 @@ func TestTxMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		ts.renameTable(t, "battle_records", "battle_records_bak")
 		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
@@ -185,7 +185,7 @@ func TestTxMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		ts.renameTable(t, "wallet_flows", "wallet_flows_bak")
 		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
@@ -244,7 +244,7 @@ func TestTxMidwayFailures(t *testing.T) {
 		if err := ts.pool.QueryRow(ctx,
 			`SELECT id, target FROM tasks WHERE enabled AND scope = 'daily' ORDER BY id LIMIT 1`).
 			Scan(&taskID, &target); err != nil {
-			t.Skipf("无 daily 任务：%v", err)
+			t.Fatalf("无 daily 任务：%v", err)
 		}
 		// 奖励改成未知币种：预检/领取都成功，grantWallet 业务失败
 		ts.exec(t, `UPDATE tasks SET reward = '{"diamonds":5}' WHERE id = $1`, taskID)

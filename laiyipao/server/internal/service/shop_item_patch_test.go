@@ -38,7 +38,7 @@ func TestAdminShopItemPatchIsAllOrNothing(t *testing.T) {
 		`SELECT name, price, payload, limit_per_day, sort_order, enabled
 		   FROM shop_items WHERE id = 1`).
 		Scan(&origName, &origPrice, &origPayload, &origLimit, &origSort, &origEnabled); err != nil {
-		t.Skipf("无商城种子（item 1）：%v", err)
+		t.Fatalf("无商城种子（item 1）：%v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = ts.pool.Exec(ctx,

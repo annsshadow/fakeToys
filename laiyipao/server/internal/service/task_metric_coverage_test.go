@@ -297,7 +297,7 @@ func TestSignInDailyTaskProgressesAndClaims(t *testing.T) {
 	var scope string
 	if err := scratch.pool.QueryRow(ctx,
 		`SELECT target, scope FROM tasks WHERE code = 'daily_signin'`).Scan(&target, &scope); err != nil {
-		t.Skipf("种子里没有 daily_signin 任务（可能是被有意删掉了）：%v", err)
+		t.Fatalf("种子里没有 daily_signin 任务（可能是被有意删掉了）：%v", err)
 	}
 	if target != 1 || scope != "daily" {
 		t.Fatalf("daily_signin 的 target/scope = %d/%s，期望 1/daily", target, scope)

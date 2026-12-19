@@ -40,7 +40,7 @@ func TestAdminUserDetail(t *testing.T) {
 	// 打通一局，让「最近战报」有内容
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
 		t.Fatalf("结算失败：%v", err)

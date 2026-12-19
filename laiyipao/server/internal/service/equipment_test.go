@@ -58,7 +58,7 @@ func TestEquipmentIsObtainableAndEquippable(t *testing.T) {
 	var shopID int64
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id FROM shop_items WHERE code = 'shop_eq_armor'`).Scan(&shopID); err != nil {
-		t.Skipf("商城里没有装备商品（种子没跑？）：%v", err)
+		t.Fatalf("商城里没有装备商品（种子没跑？）：%v", err)
 	}
 	ts.grant(t, ctx, uid, map[string]int64{"coin": 100000})
 	if _, err := ts.Buy(ctx, uid, shopID); err != nil {
