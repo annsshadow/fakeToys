@@ -78,3 +78,42 @@ jobs:
           # 脚本内部固定 SETTLE_RECOMPUTE_MODE=shadow（分工，非放水，见脚本头注释）。
         working-directory: laiyipao
         run: pwsh -NoProfile -File scripts/e2e.ps1
+
+  # 聚合 gate（t460）：门禁判据要求每个 workflow 恰好一个 if: always() 的聚合
+  # gate（scripts/ci-workflow-gate.py）。它只汇总**本工作流**的结果，不并入
+  # laiyipao-ci.yml 的 required gate（文件头 3-9 行的铁律不变）。
+  gate:
+    name: laiyipao e2e-live gate
+    if: always()
+    needs: [e2e-live]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='{}'
+          ALWAYS_ON_JSON='["e2e-live"]'
+          GATED_JSON='[]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} 被跳过（核心门禁不允许 skipped）")
+              if name in gated and state == "skipped":
+                  failures.append(f"{name} 在其 paths 命中时被跳过")
+
+          if failures:
+              print("::error::laiyipao e2e-live gate 未通过：" + "；".join(failures))
+              sys.exit(1)
+          print("laiyipao e2e-live gate 通过")
+          PY
