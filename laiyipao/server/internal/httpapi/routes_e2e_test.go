@@ -1223,7 +1223,7 @@ func TestE2EMastery(t *testing.T) {
 		 WHERE n.layer = 1
 		   AND NOT EXISTS (SELECT 1 FROM user_mastery_nodes m WHERE m.user_id = $1 AND m.node_id = n.id)
 		 ORDER BY n.id LIMIT 1`, uid).Scan(&nodeID); err != nil {
-		t.Skipf("找不到可用的专精节点：%v", err)
+		t.Fatalf("seed 应提供第 1 层专精节点，查不到：%v", err)
 	}
 
 	// 新号默认 3 点，够点 1 个

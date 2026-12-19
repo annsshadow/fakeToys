@@ -25,7 +25,7 @@ func TestAdminEconomyFieldContract(t *testing.T) {
 	_ = pid
 	// 制造至少一条 wallet_flows 流水，让 flows 行非空、键名断言有对象
 	if st, _ := e.post(t, "/api/v1/signin", ptok, nil); st != 200 {
-		t.Skipf("签到 %d（无可用签到日历时跳过流水断言）", st)
+		t.Fatalf("签到应 200（seed 已提供签到日历），实际 %d：契约断言无法建立", st)
 	}
 
 	_, body := e.get(t, "/api/v1/admin/economy", tok)

@@ -35,7 +35,7 @@ func TestE2EMasteryResetResponseMatchesGet(t *testing.T) {
 		 WHERE NOT EXISTS (SELECT 1 FROM user_tokens
 		                   WHERE user_id = $1 AND token = 'mastery_reset')`,
 		uid); err != nil {
-		t.Skipf("发放重铸券失败（表结构可能变了）：%v", err)
+		t.Fatalf("发放重铸券失败（seed/表结构异常）：%v", err)
 	}
 
 	status, getBody := e.get(t, "/api/v1/mastery/", tok)
