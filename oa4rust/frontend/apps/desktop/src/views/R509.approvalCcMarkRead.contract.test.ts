@@ -115,7 +115,8 @@ describe('R509 t79 抄送标记已读：门面 PUT read/{id}/processing + 页面
     expect(VIEW_SRC).toContain("if (response?.data?.value !== true) throw new Error(")
     expect(VIEW_SRC).toContain("await qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })")
     expect(VIEW_SRC).toContain("markError.value = describeListError('标记已读失败', error)")
-    expect(VIEW_SRC).toContain('<p v-if="markError" role="alert"')
+    // t563：错误态用共享 AsyncState（role=alert 在组件内）；标记已读失败原本无重试按钮。
+    expect(VIEW_SRC).toContain('<AsyncState v-if="markError"')
     expect(VIEW_SRC).toContain('本列表只含未处理的待阅记录，标记已读后将从列表移出。')
     expect(VIEW_SRC, '不得再声称按 xread 显示已读状态').not.toContain('已读状态按记录 xread 显示')
   })
