@@ -13,10 +13,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import Gems from './gems.vue'
-import { installUniMock } from '../../test/uni-mock'
-import { triggerUniHook } from '../../test/uni-app-stub'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { triggerUniHook } from '../../../../test/uni-app-stub'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
 
 const fetchGems = vi.hoisted(() => vi.fn())
 

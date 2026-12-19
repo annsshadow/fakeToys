@@ -102,11 +102,11 @@ describe('第六批重新全面优化结构守卫', () => {
 
   it('R97 图鉴与核心页信息缺口修复标记齐全', () => {
     expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('loadFailed')
-    expect(read('../pages/gems/gems.vue')).toContain('bestQualityOf')
-    expect(read('../pages/skills/skills.vue')).toContain('需 Lv.')
+    expect(read('../subPackages/extra/pages/gems/gems.vue')).toContain('bestQualityOf')
+    expect(read('../subPackages/extra/pages/skills/skills.vue')).toContain('需 Lv.')
     expect(read('../pages/equipment/equipment.vue')).toContain('（T{{ e.tier }}）')
     expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('countByRarity')
-    expect(read('../pages/enemies/enemies.vue')).toContain('CATEGORY_FILTERS')
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain('CATEGORY_FILTERS')
     expect(read('../pages/reactions/reactions.vue')).toContain('当前不可达')
     expect(read('../pages/index/index.vue')).toContain('res-glyph')
   })

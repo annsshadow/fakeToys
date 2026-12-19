@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
 import Gems from './gems.vue'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig } from '../../../../test/fixtures'
 
 const fetchConfigIfVersion = vi.hoisted(() => vi.fn())
 const fetchGems = vi.hoisted(() => vi.fn())

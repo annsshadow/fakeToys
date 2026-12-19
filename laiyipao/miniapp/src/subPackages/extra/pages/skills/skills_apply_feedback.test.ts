@@ -10,9 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
 import Skills from './skills.vue'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig, makeSkill } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig, makeSkill } from '../../../../test/fixtures'
 import { fetchRecommendations } from '@/pages/_shared/r6Recommendation'
 import { fetchRecommendationImpact } from '@/pages/_shared/r7ImpactApply'
 

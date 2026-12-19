@@ -304,7 +304,7 @@ import { sourceName, windowName } from '@/utils/labels'
 
 const store = useGameStore()
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
-const selfRoute = '/pages/skills/skills'
+  const selfRoute = '/subPackages/extra/pages/skills/skills'
 const r12Priority = computed(() => computeGrowthPriority(store.buildRating, store.config?.rating_weights))
 const r12Cta = computed(() => resolveR12Cta(r12Priority.value, selfRoute))
 function r12Go() {

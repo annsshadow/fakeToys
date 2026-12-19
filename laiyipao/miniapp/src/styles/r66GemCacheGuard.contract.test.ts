@@ -32,7 +32,7 @@ function blockAfter(text: string, keyword: string): { start: number; end: number
 }
 
 describe('R66 宝石图鉴缓存 JSON 解析兜底契约', () => {
-  const gems = readSrc('pages/gems/gems.vue')
+  const gems = readSrc('subPackages/extra/pages/gems/gems.vue')
 
   it('JSON.parse 纳入 try/catch，损坏缓存回退诚实空态而非整页崩溃', () => {
     const fn = blockAfter(gems, 'function loadGemGain()')

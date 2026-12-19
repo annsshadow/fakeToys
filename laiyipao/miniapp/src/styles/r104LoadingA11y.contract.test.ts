@@ -107,7 +107,7 @@ describe('R104 骨架屏加载态 a11y 语义契约', () => {
   })
 
   it('不变量：R101 aria-expanded 与既有空态 aria-live/role=status 不被误改', () => {
-    const enemies = read('pages/enemies/enemies.vue')
+    const enemies = read('subPackages/extra/pages/enemies/enemies.vue')
     const battles = read('pages/battles/battles.vue')
     expect(enemies).toContain(':aria-expanded="String(expandedEnemy === en.id)"')
     expect(battles).toContain(':aria-expanded="String(expandedId === it.id)"')

@@ -6,7 +6,7 @@
  *
  * `/config.gems` 从第一天起就下发了 8 种宝石的属性与说明，但客户端
  * 只在背包展示**已拥有**的宝石实例。本轮新增宝石图鉴页：
- *   - `pages/gems/gems` 路由
+ *   - `subPackages/extra/pages/gems/gems` 路由
  *   - index.vue 首页「宝石」入口
  *   - gems.vue 从 `store.config.gems` 读取并展示拥有数量
  *
@@ -20,17 +20,18 @@ import { join } from 'node:path'
 
 const PAGES_JSON = join(__dirname, '../pages.json')
 const INDEX_VUE = join(__dirname, '../pages/index/index.vue')
-const GEMS_VUE = join(__dirname, '../pages/gems/gems.vue')
+const GEMS_VUE = join(__dirname, '../subPackages/extra/pages/gems/gems.vue')
 
 describe('宝石图鉴功能守卫', () => {
   it('pages.json 必须注册宝石图鉴页面', () => {
     const src = readFileSync(PAGES_JSON, 'utf-8')
-    expect(src).toContain('pages/gems/gems')
+    expect(src).toContain('"root": "subPackages/extra"')
+    expect(src).toContain('"path": "pages/gems/gems"')
   })
 
   it('index.vue 首页必须提供宝石图鉴入口', () => {
     const src = readFileSync(INDEX_VUE, 'utf-8')
-    expect(src).toContain("path: '/pages/gems/gems'")
+    expect(src).toContain("path: '/subPackages/extra/pages/gems/gems'")
   })
 
   it('gems.vue 必须从服务端配置读取宝石数据', () => {

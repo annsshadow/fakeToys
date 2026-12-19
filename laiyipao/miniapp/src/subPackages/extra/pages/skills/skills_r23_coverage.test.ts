@@ -8,9 +8,9 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { installUniMock } from '../../test/uni-mock'
-import { mountPage } from '../../test/page'
-import { makeConfig, makeSkill } from '../../test/fixtures'
+import { installUniMock } from '../../../../test/uni-mock'
+import { mountPage } from '../../../../test/page'
+import { makeConfig, makeSkill } from '../../../../test/fixtures'
 
 beforeEach(() => { installUniMock() })
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })

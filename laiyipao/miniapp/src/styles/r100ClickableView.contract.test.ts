@@ -26,7 +26,7 @@ type Case = { name: string; file: string; cls: string; handler: string; tag?: st
 const CASES: Case[] = [
   { name: 'battles 战报展开行', file: 'pages/battles/battles.vue', cls: 'battle-row', handler: 'toggleDetail(it)', tag: '<view' },
   { name: 'index 公告展开行', file: 'pages/index/index.vue', cls: 'ann-item', handler: 'toggleAnn(a.id)', tag: '<view' },
-  { name: 'enemies 抗性图展开', file: 'pages/enemies/enemies.vue', cls: 'resist-toggle', handler: 'toggleEnemy(en.id)', tag: '<text' },
+  { name: 'enemies 抗性图展开', file: 'subPackages/extra/pages/enemies/enemies.vue', cls: 'resist-toggle', handler: 'toggleEnemy(en.id)', tag: '<text' },
   { name: 'index 构筑卡片', file: 'pages/index/index.vue', cls: 'action-card', handler: 'goStage', tag: '<view' },
   { name: 'index 玩法/图鉴卡片', file: 'pages/index/index.vue', cls: 'grid-item', handler: 'go(m.path)', tag: '<view' },
   { name: 'index 边际收益行', file: 'pages/index/index.vue', cls: 'mg-row', handler: 'm.hint && go(m.hint)', tag: '<view' },
@@ -106,7 +106,7 @@ describe('R100 可点击交互行键盘可达性契约', () => {
       expect(b, 'mastery .node 本轮排除，不得补 @keydown.enter').not.toContain('@keydown.enter')
     }
     // 抗性图二选一：契约锁定 .resist-toggle，.rxn-name 不得同步补键以免双 Tab 停靠
-    const enemies = read('pages/enemies/enemies.vue')
+    const enemies = read('subPackages/extra/pages/enemies/enemies.vue')
     const nameBlocks = blocksFor(enemies, { name: '', file: '', cls: 'rxn-name', handler: 'toggleEnemy(en.id)', tag: '<text' })
     expect(nameBlocks.length, '须能定位 enemies .rxn-name').toBeGreaterThan(0)
     for (const b of nameBlocks) {

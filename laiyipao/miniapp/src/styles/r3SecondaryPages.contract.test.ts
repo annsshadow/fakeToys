@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const root = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf-8')
 // 分包迁移（t568）：源码不在 src/pages 下的页面按实际位置读。
-const MOVED = new Set(['mastery', 'shop', 'announcements'])
+const MOVED = new Set(['mastery', 'shop', 'announcements', 'gems', 'enemies', 'skills'])
 const readPage = (page: string) =>
   read(MOVED.has(page) ? `subPackages/extra/pages/${page}/${page}.vue` : `pages/${page}/${page}.vue`)
 
@@ -91,7 +91,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
   })
 
   it('不回退 gems 幂等加载逻辑与其他图鉴既有加载入口', () => {
-    const gems = read('pages/gems/gems.vue')
+    const gems = read('subPackages/extra/pages/gems/gems.vue')
     for (const marker of ['doLoadPage', 'loadPage', 'onLoad', 'onMounted', 'onShow', 'refreshOwned']) {
       expect(gems, 'gems 加载逻辑不得丢失 ' + marker).toContain(marker)
     }

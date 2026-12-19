@@ -19,11 +19,11 @@ const HANDLER = "keyword = ''"
 
 type Case = { rel: string }
 const SIX: Case[] = [
-  { rel: 'pages/enemies/enemies.vue' },
+  { rel: 'subPackages/extra/pages/enemies/enemies.vue' },
   { rel: 'pages/equipment/equipment.vue' },
-  { rel: 'pages/gems/gems.vue' },
+  { rel: 'subPackages/extra/pages/gems/gems.vue' },
   { rel: 'pages/reactions/reactions.vue' },
-  { rel: 'pages/skills/skills.vue' },
+  { rel: 'subPackages/extra/pages/skills/skills.vue' },
   { rel: 'subPackages/extra/pages/skins/skins.vue' },
 ]
 
@@ -61,11 +61,11 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
   it('不变量2：r72SearchEmpty 空态结构仍在（关键词回显 + 清除搜索 CTA）', () => {
     const pages = [
       { rel: 'subPackages/extra/pages/announcements/announcements.vue', token: '{{ annKeyword }}' },
-      { rel: 'pages/enemies/enemies.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/enemies/enemies.vue', token: '{{ keyword }}' },
       { rel: 'pages/equipment/equipment.vue', token: '{{ keyword }}' },
-      { rel: 'pages/gems/gems.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/gems/gems.vue', token: '{{ keyword }}' },
       { rel: 'pages/reactions/reactions.vue', token: '{{ keyword }}' },
-      { rel: 'pages/skills/skills.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/skills/skills.vue', token: '{{ keyword }}' },
       { rel: 'subPackages/extra/pages/skins/skins.vue', token: '{{ keyword }}' },
     ]
     for (const p of pages) {
@@ -90,7 +90,7 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
       { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: '@click="annKeyword = ' + String.fromCharCode(39) + String.fromCharCode(39) + '" tabindex="0"' },
       { rel: 'pages/index/index.vue', anchor: '@click="retry" @keydown.enter="retry"' },
       { rel: 'pages/me/me.vue', anchor: '@click="goBack" @keydown.enter="goBack"' },
-      { rel: 'pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
+      { rel: 'subPackages/extra/pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
       { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
       { rel: 'pages/bag/bag.vue', anchor: '@click="r12Go()" role="button"' },
       { rel: 'pages/battle/battle.vue', anchor: '@click="closeReactionTimeline" @keydown.enter="closeReactionTimeline"' },

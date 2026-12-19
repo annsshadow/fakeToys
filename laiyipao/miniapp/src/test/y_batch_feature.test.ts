@@ -76,9 +76,9 @@ describe('Y 批结构守卫', () => {
   })
 
   it('R65–R68 图鉴页信息分层', () => {
-    expect(read('../pages/enemies/enemies.vue')).toContain("v > 0 ? 'res-up' : 'res-down'")
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain("v > 0 ? 'res-up' : 'res-down'")
     expect(read('../pages/reactions/reactions.vue')).toContain('reachable-pulse')
-    expect(read('../pages/skills/skills.vue')).toContain('kind-active')
+    expect(read('../subPackages/extra/pages/skills/skills.vue')).toContain('kind-active')
     expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('rarity-shine')
   })
 

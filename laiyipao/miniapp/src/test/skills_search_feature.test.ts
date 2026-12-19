@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SKILLS_VUE = join(__dirname, '../pages/skills/skills.vue')
+const SKILLS_VUE = join(__dirname, '../subPackages/extra/pages/skills/skills.vue')
 
 describe('技能图鉴搜索守卫', () => {
   it('skills.vue 必须提供搜索输入框', () => {

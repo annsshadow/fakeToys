@@ -25,6 +25,9 @@ const MOVED = [
   'mastery',
   'shop',
   'announcements',
+  'gems',
+  'enemies',
+  'skills',
 ] as const
 const pages = JSON.parse(readFileSync(join(SRC, 'pages.json'), 'utf-8'))
 

@@ -19,14 +19,14 @@ type Cta = { rel: string; cls: string; handler: string }
 
 // 10 改点：4 处 r12-priority-cta + 6 处 r3-ai-cta view 版
 const TEN: Cta[] = [
-  { rel: 'pages/gems/gems.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
-  { rel: 'pages/skills/skills.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
+  { rel: 'subPackages/extra/pages/gems/gems.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
+  { rel: 'subPackages/extra/pages/skills/skills.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
   { rel: 'pages/equipment/equipment.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
   { rel: 'pages/bag/bag.vue', cls: 'r12-priority-cta', handler: 'r12Go()' },
   { rel: 'pages/me/me.vue', cls: 'r3-ai-cta', handler: 'r4GoMe()' },
   { rel: 'pages/bag/bag.vue', cls: 'r3-ai-cta', handler: 'r4GoBag()' },
   { rel: 'pages/battles/battles.vue', cls: 'r3-ai-cta', handler: 'r4GoBattle()' },
-  { rel: 'pages/enemies/enemies.vue', cls: 'r3-ai-cta', handler: 'r4FocusEnemy()' },
+  { rel: 'subPackages/extra/pages/enemies/enemies.vue', cls: 'r3-ai-cta', handler: 'r4FocusEnemy()' },
   { rel: 'subPackages/extra/pages/rank/rank.vue', cls: 'r3-ai-cta', handler: 'r4GoRank()' },
   { rel: 'subPackages/extra/pages/skins/skins.vue', cls: 'r3-ai-cta', handler: 'r4FocusSkin()' },
 ]
@@ -58,7 +58,7 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
   })
 
   it('不变量2：r12Cta 自指防护逻辑仍在（R48）', () => {
-    for (const rel of ['pages/bag/bag.vue', 'pages/equipment/equipment.vue', 'pages/gems/gems.vue', 'pages/skills/skills.vue']) {
+    for (const rel of ['pages/bag/bag.vue', 'pages/equipment/equipment.vue', 'subPackages/extra/pages/gems/gems.vue', 'subPackages/extra/pages/skills/skills.vue']) {
       expect(read(rel), rel + ' 自指防护未动').toContain('if (r12Cta.value.self)')
     }
   })
@@ -66,8 +66,8 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
   it('不变量3：同类 text 版 r3-ai-cta 三件套仍在（9 页）', () => {
     const pages = [
       'subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue',
-      'pages/gems/gems.vue', 'subPackages/extra/pages/mastery/mastery.vue', 'pages/reactions/reactions.vue',
-      'subPackages/extra/pages/shop/shop.vue', 'subPackages/extra/pages/signin/signin.vue', 'pages/skills/skills.vue',
+      'subPackages/extra/pages/gems/gems.vue', 'subPackages/extra/pages/mastery/mastery.vue', 'pages/reactions/reactions.vue',
+      'subPackages/extra/pages/shop/shop.vue', 'subPackages/extra/pages/signin/signin.vue', 'subPackages/extra/pages/skills/skills.vue',
       'pages/stage/stage.vue',
     ]
     let n = 0
@@ -98,7 +98,7 @@ describe('R109 跨页 AI 优先级引导 CTA 键盘可达契约', () => {
       { rel: 'pages/index/index.vue', anchor: '@click="go(aiInsight.hint)" @keydown.enter="go(aiInsight.hint)"' },
       { rel: 'pages/me/me.vue', anchor: '@click="goBack" @keydown.enter="goBack"' },
       { rel: 'pages/bag/bag.vue', anchor: 'class="r3-empty-action" role="button"' },
-      { rel: 'pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
+      { rel: 'subPackages/extra/pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
       { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
     ]
     for (const c of cases) expect(read(c.rel), c.rel + ' ' + c.anchor).toContain(c.anchor)

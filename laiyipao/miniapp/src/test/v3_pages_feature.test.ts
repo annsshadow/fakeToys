@@ -21,7 +21,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G73 敌人抗性雷达图', () => {
-    const src = read('../pages/enemies/enemies.vue')
+    const src = read('../subPackages/extra/pages/enemies/enemies.vue')
     expect(src).toContain('enemyResistPoints')
     expect(src).toContain('resistScale')
     expect(src).toContain('expandedEnemy')
@@ -61,7 +61,7 @@ describe('第七批 其它页面实质功能守卫', () => {
     expect(read('../pages/index/index.vue')).toContain('marginalGain')
     expect(read('../subPackages/extra/pages/mastery/mastery.vue')).toContain('familyMatrix')
     expect(read('../pages/stage/stage.vue')).toContain('terrainIndex')
-    expect(read('../pages/gems/gems.vue')).toContain('affixRange')
+    expect(read('../subPackages/extra/pages/gems/gems.vue')).toContain('affixRange')
     expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('groupedByMonth')
     expect(read('../pages/battles/battles.vue')).toContain('efficiencyStats')
   })
@@ -78,7 +78,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G119 血量分布 + G120 解锁分布 + G121 稀有度被动矩阵', () => {
-    expect(read('../pages/enemies/enemies.vue')).toContain('hpDistribution')
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain('hpDistribution')
     expect(read('../pages/equipment/equipment.vue')).toContain('unlockDist')
     expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('rarityPassiveMatrix')
   })
@@ -102,13 +102,13 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G107 品质分布环 + G108 部位×阶成长表 + G109 技能效率榜', () => {
-    expect(read('../pages/gems/gems.vue')).toContain('qualityDonut')
+    expect(read('../subPackages/extra/pages/gems/gems.vue')).toContain('qualityDonut')
     expect(read('../pages/equipment/equipment.vue')).toContain('tierMatrix')
-    expect(read('../pages/skills/skills.vue')).toContain('efficiencyRank')
+    expect(read('../subPackages/extra/pages/skills/skills.vue')).toContain('efficiencyRank')
   })
 
   it('G104 元素克制排行 + G105 机制对照表 + G106 分数区间直方图', () => {
-    expect(read('../pages/enemies/enemies.vue')).toContain('counterRanking')
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain('counterRanking')
     expect(read('../pages/reactions/reactions.vue')).toContain('mechanismTable')
     expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('scoreBuckets')
   })
@@ -120,7 +120,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G98 技能图鉴合成技能专区（补齐图鉴最大内容缺口）', () => {
-    const src = read('../pages/skills/skills.vue')
+    const src = read('../subPackages/extra/pages/skills/skills.vue')
     expect(src).toContain('compositeSkills')
     expect(src).toContain('composite_skills')
     expect(src).toContain('合成技能')
@@ -212,7 +212,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G80 宝石词条覆盖统计', () => {
-    const src = read('../pages/gems/gems.vue')
+    const src = read('../subPackages/extra/pages/gems/gems.vue')
     expect(src).toContain('affixCoverage')
     expect(src).toContain('affix-chip')
     expect(src).toContain('affixName')
@@ -247,7 +247,7 @@ describe('第七批 其它页面实质功能守卫', () => {
   })
 
   it('G66 技能元素×类型覆盖矩阵', () => {
-    const src = read('../pages/skills/skills.vue')
+    const src = read('../subPackages/extra/pages/skills/skills.vue')
     expect(src).toContain('skillMatrix')
     expect(src).toContain('kindCols')
     expect(src).toContain('sm-cell')

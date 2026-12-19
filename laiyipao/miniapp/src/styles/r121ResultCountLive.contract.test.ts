@@ -23,11 +23,11 @@ type PageCase = { name: string; file: string }
 
 const CASES: PageCase[] = [
   { name: '公告页', file: 'subPackages/extra/pages/announcements/announcements.vue' },
-  { name: '敌人图鉴', file: 'pages/enemies/enemies.vue' },
+  { name: '敌人图鉴', file: 'subPackages/extra/pages/enemies/enemies.vue' },
   { name: '装备图鉴', file: 'pages/equipment/equipment.vue' },
-  { name: '宝石图鉴', file: 'pages/gems/gems.vue' },
+  { name: '宝石图鉴', file: 'subPackages/extra/pages/gems/gems.vue' },
   { name: '反应图鉴', file: 'pages/reactions/reactions.vue' },
-  { name: '技能图鉴', file: 'pages/skills/skills.vue' },
+  { name: '技能图鉴', file: 'subPackages/extra/pages/skills/skills.vue' },
   { name: '皮肤图鉴', file: 'subPackages/extra/pages/skins/skins.vue' },
 ]
 

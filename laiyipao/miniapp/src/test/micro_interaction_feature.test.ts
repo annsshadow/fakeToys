@@ -24,6 +24,9 @@ const MOVED_PAGES = new Set([
   'mastery',
   'shop',
   'announcements',
+  'gems',
+  'enemies',
+  'skills',
 ])
 // t539：rank/skins/verify 已迁入 subPackages/extra，读源码时按实际位置取。
 const pageSource = (p: string) =>

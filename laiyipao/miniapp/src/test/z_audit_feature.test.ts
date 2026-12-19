@@ -123,6 +123,9 @@ const MOVED_PAGES = new Set([
   'mastery',
   'shop',
   'announcements',
+  'gems',
+  'enemies',
+  'skills',
 ])
 function readPages(name: string): string {
   // t539：rank/skins/verify 已迁入 subPackages/extra。

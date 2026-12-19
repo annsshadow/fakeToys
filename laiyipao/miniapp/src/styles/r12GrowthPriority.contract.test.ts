@@ -15,9 +15,9 @@ const srcRoot = join(__dirname, '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 
 const PAGES = {
-  skills: 'pages/skills/skills.vue',
+  skills: 'subPackages/extra/pages/skills/skills.vue',
   equipment: 'pages/equipment/equipment.vue',
-  gems: 'pages/gems/gems.vue',
+  gems: 'subPackages/extra/pages/gems/gems.vue',
   bag: 'pages/bag/bag.vue',
 } as const
 

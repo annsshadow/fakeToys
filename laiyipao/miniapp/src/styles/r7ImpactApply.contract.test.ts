@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { pageSourcePath } from '../test/pageSourcePath'
+
 const srcRoot = join(__dirname, '..')
 const repoRoot = join(__dirname, '..', '..', '..', '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
@@ -25,7 +27,7 @@ const impactPayload = {
     id: 'impact-skill-2',
     headline: '换上「重炮弹」后，按最近 7 天节奏估算每波伤害 +12.4%',
     basis: ['近 7 天 3 场，命中/波 12', '星级概率无可信模型，未做推测'],
-    cta: { label: '去换技能', route: '/pages/skills/skills', params: { kind: 'skill', id: 2, replace: 1 } },
+    cta: { label: '去换技能', route: '/subPackages/extra/pages/skills/skills', params: { kind: 'skill', id: 2, replace: 1 } },
     confidence: 'rule_based',
     model: { name: 'rules', version: 'rec-v1' },
   }],
@@ -124,7 +126,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
     const cfg = pages[page]
 
     it(page + ' 页面以当前构筑为 replace、推荐项为 id 请求真实 impact 端点', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+  const src = readSrc(pageSourcePath(page))
       expect(src).toContain('fetchRecommendationImpact')
       expect(src).toContain("'" + cfg.kind + "'")
       expect(src).toMatch(/candidateId|r7Candidate/)
@@ -135,7 +137,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
     })
 
     it(page + ' 模板把当前 vs 推荐、三星率、依据与两步 CTA 渲染成可朗读文本', () => {
-      const markup = tpl(readSrc('pages/' + page + '/' + page + '.vue'))
+  const markup = tpl(readSrc(pageSourcePath(page)))
       for (const cls of ['r7-impact', 'r7-compare', 'r7-vs-row', 'r7-star', 'r7-why', 'r7-basis', 'r7-btn', 'r7-error']) {
         expect(markup, '模板缺少 ' + cls).toContain(cls)
       }
@@ -151,7 +153,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
     })
 
     it(page + ' 首次点击只预览；只有 r7ConfirmApply 才调用写入接口，失败保留原配置', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+  const src = readSrc(pageSourcePath(page))
       const open = src.slice(src.indexOf('function r7OpenCompare'), src.indexOf('function r7ConfirmApply'))
       const confirm = src.slice(src.indexOf('function r7ConfirmApply'))
       expect(open).toContain('r7CompareOpen.value = true')
@@ -178,7 +180,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
 
   it('本地规则兜底也必须显示真实收益不可用的诚实说明', () => {
     for (const page of ['skills', 'equipment']) {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+  const src = readSrc(pageSourcePath(page))
       expect(src, page + ' 本地兜底未写明收益不可用').toMatch(/r7Error\.value = '本地规则引擎[^']*不展示虚构数值'/)
       expect(src, page + ' 本地兜底隐藏了 R7 收益区').toContain('v-if="r6Rec" class="r7-impact r7-enter"')
     }
@@ -187,7 +189,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
   it('两页模板使用的 R7 类名必须在全局 CSS 中有定义', () => {
     const css = readSrc('styles/common.css')
     for (const page of ['skills', 'equipment']) {
-      const markup = tpl(readSrc('pages/' + page + '/' + page + '.vue'))
+  const markup = tpl(readSrc(pageSourcePath(page)))
       const classes = [...new Set(markup.match(/\br7-[a-z-]+\b/g) ?? [])]
       expect(classes.length, page + ' 未渲染 R7 结构').toBeGreaterThan(10)
       for (const cls of classes) {
@@ -200,7 +202,7 @@ describe('R7 H5 推荐落地契约：真实收益预估 + 对比确认写入', (
     const battle = readSrc('pages/battle/battle.vue')
     expect(battle).not.toContain('fetchRecommendationImpact')
     expect(battle).not.toContain('r7ConfirmApply')
-    const files = ['pages/skills/skills.vue', 'pages/equipment/equipment.vue']
+    const files = ['subPackages/extra/pages/skills/skills.vue', 'pages/equipment/equipment.vue']
     for (const f of files) {
       const src = readSrc(f)
       const script = src.slice(src.indexOf('<script setup'), src.indexOf('</script>'))

@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const GEMS_VUE = join(__dirname, '../pages/gems/gems.vue')
+const GEMS_VUE = join(__dirname, '../subPackages/extra/pages/gems/gems.vue')
 
 describe('宝石图鉴搜索守卫', () => {
   it('gems.vue 必须提供搜索输入框', () => {

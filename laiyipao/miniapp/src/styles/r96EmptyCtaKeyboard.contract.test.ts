@@ -22,7 +22,7 @@ function read(rel: string): string {
 const SIX = [
   { rel: 'pages/bag/bag.vue', fn: 'r4GoBag', click: 'r4GoBag()', label: '去关卡页 →' },
   { rel: 'pages/battles/battles.vue', fn: 'r4GoBattle', click: 'r4GoBattle()', label: '去关卡页挑一关开打 →' },
-  { rel: 'pages/enemies/enemies.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
+  { rel: 'subPackages/extra/pages/enemies/enemies.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
   { rel: 'pages/me/me.vue', fn: 'r4GoMe', click: 'r4GoMe()', label: '去专精页 →' },
   { rel: 'subPackages/extra/pages/rank/rank.vue', fn: 'r4GoRank', click: 'r4GoRank()', label: '去冲榜关卡 →' },
   { rel: 'subPackages/extra/pages/skins/skins.vue', fn: 'loadPage', click: 'loadPage()', label: '重新加载配置' },
@@ -123,7 +123,7 @@ describe('R96 六页空态 CTA 键盘可达契约', () => {
   })
 
   it('it8 R60 既有键盘 CTA 范式不回退（抽查≥2处，不变量）', () => {
-    const spots = ['subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue', 'pages/skills/skills.vue']
+    const spots = ['subPackages/extra/pages/announcements/announcements.vue', 'pages/equipment/equipment.vue', 'subPackages/extra/pages/skills/skills.vue']
     let ok = 0
     for (const rel of spots) {
       const hit = read(rel).split(NL).some((l) =>

@@ -34,27 +34,9 @@
       }
     },
     {
-      "path": "pages/enemies/enemies",
-      "style": {
-        "navigationBarTitleText": "敌人图鉴"
-      }
-    },
-    {
-      "path": "pages/skills/skills",
-      "style": {
-        "navigationBarTitleText": "技能图鉴"
-      }
-    },
-    {
       "path": "pages/equipment/equipment",
       "style": {
         "navigationBarTitleText": "装备图鉴"
-      }
-    },
-    {
-      "path": "pages/gems/gems",
-      "style": {
-        "navigationBarTitleText": "宝石图鉴"
       }
     },
     {
@@ -138,6 +120,24 @@
           "path": "pages/announcements/announcements",
           "style": {
             "navigationBarTitleText": "公告"
+          }
+        },
+        {
+          "path": "pages/gems/gems",
+          "style": {
+            "navigationBarTitleText": "宝石图鉴"
+          }
+        },
+        {
+          "path": "pages/enemies/enemies",
+          "style": {
+            "navigationBarTitleText": "敌人图鉴"
+          }
+        },
+        {
+          "path": "pages/skills/skills",
+          "style": {
+            "navigationBarTitleText": "技能图鉴"
           }
         }
       ]

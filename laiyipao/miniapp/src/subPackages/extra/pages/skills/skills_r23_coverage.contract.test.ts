@@ -7,9 +7,9 @@ import { join } from 'node:path'
 import { REACTION_PAIRS } from '@/utils/reactionPairs'
 import { ELEMENT_ORDER, lookupReaction, REACTION_ORDER, type Element, type ReactionKey } from '@/game/elements'
 
-// 测试位置 laiyipao/miniapp/src/pages/skills/：上 5 级到 worktree 根（docs 所在），上 3 级到 miniapp
-const specPath = join(__dirname, '../../../../../docs/work/laiyipao/plans/2026-11-25-024-round23-loadout-reaction-coverage-spec.md')
-const srcRoot = join(__dirname, '../../..')
+// 测试位置 laiyipao/miniapp/src/subPackages/extra/pages/skills/：上 7 级到 worktree 根（docs 所在），上 5 级到 miniapp
+const specPath = join(__dirname, '../../../../../../../docs/work/laiyipao/plans/2026-11-25-024-round23-loadout-reaction-coverage-spec.md')
+const srcRoot = join(__dirname, '../../../../..')
 const readSpec = () => readFileSync(specPath, 'utf-8')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 
@@ -82,7 +82,7 @@ describe('R23 三端不回退基线（miniapp）', () => {
     expect(g).toContain('equippedElements')
   })
   it('skills.vue 构筑台基线保留（诊断卡为增量）', () => {
-    const s = readSrc('src/pages/skills/skills.vue')
+  const s = readSrc('src/subPackages/extra/pages/skills/skills.vue')
     for (const k of ['store.loadout.slice(0, 4)', 'allSkillDefs', 'ELEMENT_NAME', 'persistLoadout']) {
       expect(s, 'skills.vue 基线丢失 ' + k).toContain(k)
     }
@@ -136,7 +136,7 @@ describe('R23 确定性覆盖集合与补齐差集（引擎真源）', () => {
 
 describe('R23-BUG 回归：深链接直入必须加载权威构筑（假空态防护）', () => {
   it('doLoadPage 幂等加载路径必须 loadLoadout，否则把默认[0,0,0,0]谎报成空构筑', () => {
-    const s = readSrc('src/pages/skills/skills.vue')
+  const s = readSrc('src/subPackages/extra/pages/skills/skills.vue')
     const start = s.indexOf('async function doLoadPage')
     expect(start, '找不到 doLoadPage').toBeGreaterThan(-1)
     const end = s.indexOf('function loadPage()', start)

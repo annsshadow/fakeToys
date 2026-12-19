@@ -461,10 +461,10 @@ const playMenus = [
 // 把 `/config` 下发但零消费的权威表逐个接上 UI。
 const codexMenus = [
   { path: '/pages/reactions/reactions', label: '反应', icon: 'flask' },
-  { path: '/pages/enemies/enemies', label: '敌人', icon: 'ghost' },
-  { path: '/pages/skills/skills', label: '技能', icon: 'sword' },
+  { path: '/subPackages/extra/pages/enemies/enemies', label: '敌人', icon: 'ghost' },
+  { path: '/subPackages/extra/pages/skills/skills', label: '技能', icon: 'sword' },
   { path: '/pages/equipment/equipment', label: '装备', icon: 'shield' },
-  { path: '/pages/gems/gems', label: '宝石', icon: 'gem' },
+  { path: '/subPackages/extra/pages/gems/gems', label: '宝石', icon: 'gem' },
   { path: '/subPackages/extra/pages/skins/skins', label: '皮肤', icon: 'palette' },
 ]
 

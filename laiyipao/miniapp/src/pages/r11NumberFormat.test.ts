@@ -8,8 +8,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { pageSourcePath } from '../test/pageSourcePath'
 
-const src = (p: string) => readFileSync(resolve(process.cwd(), 'src/pages', p), 'utf8')
+const src = (p: string) =>
+  readFileSync(resolve(process.cwd(), 'src', pageSourcePath(p.split('/')[0])), 'utf8')
 
 const rawBlocks = (text: string, predicate: (b: string) => boolean) =>
   (text.match(/\{\{[\s\S]*?\}\}/g) ?? []).filter(predicate)

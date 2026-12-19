@@ -28,7 +28,7 @@ function tagBefore(src: string, needle: string, tag: string): string | null {
 }
 
 const indexSrc = read('pages/index/index.vue')
-const enemiesSrc = read('pages/enemies/enemies.vue')
+const enemiesSrc = read('subPackages/extra/pages/enemies/enemies.vue')
 const battlesSrc = read('pages/battles/battles.vue')
 const meSrc = read('pages/me/me.vue')
 const r61Src = read('styles/r61FormA11y.contract.test.ts')

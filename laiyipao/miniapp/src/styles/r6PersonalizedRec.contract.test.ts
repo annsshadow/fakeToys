@@ -103,7 +103,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
         id: 'e1',
         headline: '优先替换护甲缺口最大的部位',
         basis: ['当前护甲低于同阶', '配置版本已更新'],
-        cta: { label: '看搭配', route: '/pages/gems/gems', params: { slot: 2 } },
+        cta: { label: '看搭配', route: '/subPackages/extra/pages/gems/gems', params: { slot: 2 } },
         confidence: 'rule_based',
         model: { name: 'rules', version: 'rec-v1' },
       }],
@@ -115,7 +115,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     expect(good!.headline).toContain('护甲')
     expect(good!.evidence).toHaveLength(1)
     expect(good!.basis).toHaveLength(2)
-    expect(good!.cta.route).toBe('/pages/gems/gems')
+    expect(good!.cta.route).toBe('/subPackages/extra/pages/gems/gems')
     expect(good!.engineLabel).not.toMatch(/GPT|LLM/i)
     const fake = mod.normalizeRecommendation({ schema_version: 'rec-v1', context: 'equipment', insights: [{ headline: 'x', cta: { route: '/x' }, confidence: 0.93 }] }, 'equipment')
     expect(fake, '禁止 0.93 一类假置信度').toBeNull()
@@ -166,7 +166,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
       expect(block).toMatch(/store\.|items\.value|skills\.value|allReactions\.value|bestPerSlot\.value|ownedCount\.value|efficiencyRank\.value/)
       expect(block).toMatch(cfg.topic)
       expect(block).not.toMatch(cfg.notTopic)
-      expect(block).toMatch(/ctaRoute: '\/pages\/[a-z]+\/[a-z]+'/)
+    expect(block).toMatch(/ctaRoute: '(\/subPackages\/extra)?\/pages\/[a-z]+\/[a-z]+'/)
     })
   }
 

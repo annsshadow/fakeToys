@@ -16,6 +16,9 @@ export const MOVED_PAGES = new Set([
   'mastery',
   'shop',
   'announcements',
+  'gems',
+  'enemies',
+  'skills',
 ])
 
 /** 相对 `src` 的页面源码路径，例如 `pages/rank/rank.vue`。 */

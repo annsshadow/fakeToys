@@ -33,7 +33,7 @@ function fn(name: string): (...args: any[]) => any {
 
 const EVIDENCE_PAGES = [
   'pages/equipment/equipment.vue',
-  'pages/skills/skills.vue',
+  'subPackages/extra/pages/skills/skills.vue',
   'pages/reactions/reactions.vue',
 ]
 const BASED_ON_PAGES = ['pages/battles/battles.vue', 'pages/reactions/reactions.vue']
