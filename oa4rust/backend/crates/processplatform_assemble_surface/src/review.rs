@@ -55,57 +55,32 @@ pub async fn review_count_person_credential_p2(
 #[allow(non_snake_case)]
 pub async fn review_create_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let id = body
-        .get("id")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string();
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_REVIEW WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("review not found"))),
-    }
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t440：干净路径此前只 SELECT 一行就返回成功。真实实现（INSERT INTO x_review，
+    // 带 admin 门）在 service_processing 同族端点上，直接委托；返回形状随真实实现（Value）。
+    processplatform_service_processing::u2::review_create_work(
+        pool,
+        session,
+        axum::extract::Json(body),
+    )
+    .await
 }
 
 #[allow(non_snake_case)]
 pub async fn review_create_workcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(body): axum::extract::Json<Value>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let id = body
-        .get("id")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string();
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_REVIEW WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("review not found"))),
-    }
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t440：同上，委托真实实现。
+    processplatform_service_processing::u2::review_create_workcompleted(
+        pool,
+        session,
+        axum::extract::Json(body),
+    )
+    .await
 }
 
 #[allow(non_snake_case)]

@@ -614,24 +614,12 @@ pub async fn workcompleted_id_assignment_manage(
 #[allow(non_snake_case)]
 pub async fn workcompleted_id_delete_manage(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORKCOMPLETED WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("workcompleted not found"))),
-    }
+    // t440：干净路径此前只 SELECT 一行就返回成功（DELETE 却是只读）。
+    // 真实实现（归属门 + DELETE）在 mockdeletetoget 别名上，直接委托。
+    workcompleted_id_delete_manage_mockdeletetoget(pool, axum::extract::Path(id), session).await
 }
 
 #[allow(non_snake_case)]

@@ -1193,6 +1193,122 @@ mod security_gate_tests {
         delete_ppc_row(&pool, "pp_c_workcompleted", &orphan).await;
     }
 
+    /// t440：干净路径（非 mock 别名）的写方法必须「真写真门」，不再只 SELECT 一行就成功。
+    /// ① workcompleted 的 DELETE：匿名 401、非属主 403 且行仍在、属主真删；
+    /// ② read/task 的 reset/manage（PUT）：匿名 401、非属主 403、属主真改写 xupdateTime；
+    /// ③ 无真实实现的两条（sign/save/task、correlation/update/job）：匿名 401、有会话 501。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_clean_path_write_methods_land_or_fail_explicitly() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u-t440-creator-{tag}");
+        let intruder = format!("u-t440-intruder-{tag}");
+
+        // ① workcompleted delete/manage（DELETE 干净路径）→ 委托真实实现。
+        let xid = format!("t440-wc-{tag}");
+        seed_ppc_row(&pool, "pp_c_workcompleted", &xid, &creator).await;
+        let del = "/processplatform/assemble/surface/workcompleted/{id}/delete/manage";
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, None).await,
+            StatusCode::UNAUTHORIZED,
+            "匿名删除必须 401"
+        );
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, Some(&intruder)).await,
+            StatusCode::FORBIDDEN,
+            "非属主删除必须 403"
+        );
+        assert!(
+            ppc_update_time(&pool, "pp_c_workcompleted", &xid)
+                .await
+                .is_some(),
+            "403 路径不得删除行"
+        );
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, Some(&creator)).await,
+            StatusCode::OK,
+            "属主删除应放行"
+        );
+        assert_eq!(
+            ppc_update_time(&pool, "pp_c_workcompleted", &xid).await,
+            None,
+            "属主调用必须真的删掉行（旧实现只 SELECT 一行就回成功）"
+        );
+
+        // ② read/task 的 reset/manage（PUT 干净路径）→ 委托真实实现。
+        for (table, tpl) in [
+            (
+                "pp_c_read",
+                "/processplatform/assemble/surface/read/{id}/reset/manage",
+            ),
+            (
+                "pp_c_task",
+                "/processplatform/assemble/surface/task/{id}/reset/manage",
+            ),
+        ] {
+            let row_id = format!("t440-{table}-{tag}");
+            let c = pool.get().await.unwrap();
+            c.execute(
+                format!(
+                    "INSERT INTO \"{table}\" (id, xid, xperson, \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't440-before')"
+                )
+                .as_str(),
+                &[&row_id, &creator],
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, None).await,
+                StatusCode::UNAUTHORIZED,
+                "{table} 匿名重置必须 401"
+            );
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, Some(&intruder)).await,
+                StatusCode::FORBIDDEN,
+                "{table} 非属主重置必须 403"
+            );
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, Some(&creator)).await,
+                StatusCode::OK,
+                "{table} 属主重置应放行"
+            );
+            assert_ne!(
+                ppc_update_time(&pool, table, &row_id).await.as_deref(),
+                Some("t440-before"),
+                "{table} 属主重置必须真的写库（旧实现只 SELECT）"
+            );
+            delete_ppc_row(&pool, table, &row_id).await;
+        }
+
+        // ③ 无真实实现：会话门 + 明确 501，绝不假成功。
+        for (tpl, id) in [
+            (
+                "/processplatform/assemble/surface/sign/save/task/{id}",
+                format!("t440-sign-{tag}"),
+            ),
+            (
+                "/processplatform/assemble/surface/correlation/update/job/{id}",
+                format!("t440-job-{tag}"),
+            ),
+        ] {
+            assert_eq!(
+                call_ppc_as(&id, Method::POST, tpl, None).await,
+                StatusCode::UNAUTHORIZED,
+                "匿名必须 401"
+            );
+            assert_eq!(
+                call_ppc_as(&id, Method::POST, tpl, Some(&creator)).await,
+                StatusCode::NOT_IMPLEMENTED,
+                "有会话时必须明确 501（不得只 SELECT 一行就回 200）"
+            );
+        }
+    }
+
     /// job 一臂同锁（表 pp_c_job，xcreatorPerson 是流程实例发起人）。
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
