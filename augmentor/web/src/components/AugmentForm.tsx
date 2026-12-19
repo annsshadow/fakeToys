@@ -48,12 +48,15 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
   const [polling, setPolling] = useState(true)
   // 刚提交的任务可能还没建断点，这时后端会回 no_checkpoint，不能据此收表。
   const runningRef = useRef(false)
+  // 同一段轮询故障只提示一次：每 5 秒刷一条会把页面淹掉；成功一拍后重新允许提示。
+  const pollErrorShownRef = useRef(false)
 
   useEffect(() => {
     if (!polling) return
     const timer = setInterval(() => {
       getProgress()
         .then((result) => {
+          pollErrorShownRef.current = false
           setProgress(result)
           if ('task_id' in result) {
             if (result.progress >= 1) {
@@ -64,7 +67,12 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
             setPolling(false)
           }
         })
-        .catch(() => undefined)
+        .catch((err) => {
+          // 失败不能永久静默：进度面板会停在上一次读数，用户会以为任务还在跑。
+          if (pollErrorShownRef.current) return
+          pollErrorShownRef.current = true
+          message.error(apiErrorDetail(err, '获取增强进度失败'))
+        })
     }, 5000)
     return () => clearInterval(timer)
   }, [polling])

@@ -79,6 +79,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   message.destroy()
+  vi.restoreAllMocks()
 })
 
 describe('AugmentForm 进度轮询收表', () => {
@@ -107,6 +108,26 @@ describe('AugmentForm 进度轮询收表', () => {
 
     await vi.advanceTimersByTimeAsync(5000 * 10)
     expect(spies.getProgress).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+})
+
+describe('AugmentForm 轮询失败不静默（t518）', () => {
+  it('进度端点失败时透出服务端原因，同一段故障只提示一次', async () => {
+    vi.useFakeTimers()
+    const errorSpy = vi.spyOn(message, 'error')
+    spies.getProgress.mockRejectedValue({
+      response: { status: 500, data: { detail: '进度服务炸了' } },
+    })
+    render(<AugmentForm />)
+
+    await vi.advanceTimersByTimeAsync(5100)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(String(errorSpy.mock.calls[0][0])).toContain('进度服务炸了')
+
+    // 同一段故障会每 5 秒重试，但不许刷屏：四拍仍然只有一条提示
+    await vi.advanceTimersByTimeAsync(5000 * 3)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })
 })
