@@ -27,6 +27,8 @@ class StubContext {
   strokeStyles: any[] = []
   /** 每次 fillText 时的 fillStyle 快照（弹窗/飘字的颜色在这里设置） */
   textStyles: any[] = []
+  /** 每次 fillText 时的 font 快照（t535 叠层飘字要断言字号阶梯） */
+  fonts: string[] = []
   fillStyle: any = '#000'
   strokeStyle: any = '#000'
   lineWidth = 1
@@ -66,6 +68,7 @@ class StubContext {
   fillText(t: string) {
     this.calls.push(`fillText:${t}`)
     this.textStyles.push(this.fillStyle)
+    this.fonts.push(this.font)
   }
   // 形参必须显式声明（哪怕不用），否则测试里 spread 调用它会被 TS
   // 判为「非元组的 spread 调用」而报错。
@@ -666,6 +669,54 @@ describe('BattleRenderer 分支覆盖（假引擎直驱绘制分支）', () => {
     // 反应边缘闪用反应强调色（非抗性绿），白闪用纯白
     expect(canvas.__ctx.fillStyles).toContain('#ffffff')
     expect(canvas.__ctx.fillStyles).toContain('#7ee787')
+  })
+
+  it('t535 ③ damageNumber cue 叠层飘字：连发阶梯缩字，最新一发不被旧值覆盖', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues([
+      { kind: 'damageNumber', value: 35, crit: false, advantage: false, element: '', sound: '' },
+      { kind: 'damageNumber', value: 48, crit: true, advantage: false, element: '', sound: '' },
+      { kind: 'damageNumber', value: 99, crit: false, advantage: false, element: '', sound: '' },
+    ])
+    r.draw(16)
+    const texts = popupTexts()
+    expect(texts).toContain('35')
+    expect(texts).toContain('48')
+    expect(texts).toContain('99')
+    // 字号阶梯：老数字必须缩小上浮（不是三发同大小全叠在一点）
+    const fonts = canvas.__ctx.fonts.filter((f) => f.includes('bold'))
+    expect(new Set(fonts).size).toBeGreaterThan(1)
+  })
+
+  it('t535 ③ damageNumber cue 最多 4 发：溢出丢最旧，不给画布堆黑块', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues(
+      Array.from({ length: 6 }, (_, i) => ({
+        kind: 'damageNumber' as const,
+        value: i + 1,
+        crit: false,
+        advantage: false,
+        element: '',
+        sound: '',
+      })),
+    )
+    r.draw(16)
+    const texts = popupTexts()
+    expect(texts).not.toContain('1')
+    expect(texts).not.toContain('2')
+    expect(texts).toContain('5')
+    expect(texts).toContain('6')
+  })
+
+  it('t535 ③ reactionFlash cue 同时给出档位标签：抗性灰字落在覆盖层', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues([
+      { kind: 'reactionFlash', value: 0.28, crit: false, advantage: false, element: 'steam_burst', sound: '', tier: 1 },
+    ])
+    r.draw(16)
+    const labels = canvas.__ctx.calls.filter((c) => c === 'fillText:蒸汽爆发 · 抗性')
+    expect(labels.length).toBeGreaterThanOrEqual(1)
+    expect(canvas.__ctx.textStyles).toContain('#8b949e')
   })
 
   it('弹窗上限 8 条：最旧的被丢弃，超限不崩', () => {

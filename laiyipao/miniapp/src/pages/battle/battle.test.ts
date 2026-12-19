@@ -457,6 +457,46 @@ describe('battle.vue 战斗页', () => {
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
   })
 
+  it('t535 ③ 结算星级入场动画：stars-big 按星级挂 rating-gain-N，逐星错峰入场', async () => {
+    mockQueryNode(null)
+    mockApi.settleBattle.mockResolvedValue({ win: true, stars: 3, score: 555, loot: {}, new_max_stage: 0 } as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await new Promise((r) => setTimeout(r, TICK * 5))
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
+    const stars = wrapper.find('.stars-big')
+    expect(stars.exists()).toBe(true)
+    expect(stars.classes()).toContain('rating-gain-3') // 三星才有最高一档节奏
+    const starEls = wrapper.findAll('.star-big')
+    expect(starEls.length).toBe(3)
+    const styleOf = (i: number) => starEls[i]!.attributes('style') ?? ''
+    expect(styleOf(0)).toMatch(/animation-delay:\s*0ms/)
+    expect(styleOf(1)).toMatch(/animation-delay:\s*70ms/)
+    expect(styleOf(2)).toMatch(/animation-delay:\s*140ms/)
+  })
+
+  it('t535 ③ 系统开了 reduced-motion：结算星级不出动画（rating-static + 零延迟）', async () => {
+    mockQueryNode(null)
+    // uni 的 storage 值是字符串；页面只认严格 true，这里按真实调用形态喂进去。
+    um.mock.setStorageSync('lyp_reduced_motion', true as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await new Promise((r) => setTimeout(r, TICK * 5))
+    await flushPromises()
+
+    const stars = wrapper.find('.stars-big')
+    expect(stars.exists()).toBe(true)
+    expect(stars.classes()).toContain('rating-static')
+    expect(stars.classes()).not.toContain('rating-gain-3')
+    for (const el of wrapper.findAll('.star-big')) {
+      expect(el.attributes('style') ?? '').toMatch(/animation-delay:\s*0ms/)
+    }
+  })
+
   it('结算接口失败 + 战斗失败 → 兜底战报（防线失守 + 错误信息 + 本地哈希）', async () => {
     mockApi.settleBattle.mockRejectedValue(new Error('结算失败'))
     const Battle = await loadPage()

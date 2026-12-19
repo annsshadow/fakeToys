@@ -394,12 +394,13 @@
       </view>
       <!-- G92 下次目标：一句可执行的改进方向 -->
       <text v-if="nextGoal && !settleFailed" class="next-goal">下一步：{{ nextGoal }}</text>
-      <view v-if="!settleFailed" class="stars-big polish-star">
+      <view v-if="!settleFailed" class="stars-big polish-star" :class="ratingMotion.className">
         <text
           v-for="i in 3"
           :key="i"
           class="star-big"
           :class="{ off: i > settleResult.stars }"
+          :style="{ animationDelay: ratingMotion.starDelaysMs[i - 1] + 'ms' }"
         >★</text>
       </view>
       <text v-if="settleFailed" class="settle-local-note">以下为本地战绩（仅供参考，未入账）</text>
@@ -535,6 +536,7 @@ import { battleShare } from '@/utils/share'
 import { track } from '@/utils/telemetry'
 import { playBattleEvents } from '@/audio/battle-sfx'
 import { PresentationPlanner } from '@/render/presentation'
+import { settleRatingMotion } from './settleRatingMotion'
 // 音效解锁（2026-10-23）：模板根节点的 `@touchstart="unlockSfx()"` 是**第二道保险**。
 //
 // 主入口在 `stage.vue` 的「开始战斗」——那是一次真实的用户手势，且发生在
@@ -736,6 +738,25 @@ const settleCardPicks = ref<number[]>([])
  * 那会让玩家以为奖励已到账，直到去背包/战报才发现什么都没有（2026-11-21 实测）。
  */
 const settleFailed = computed(() => Boolean(settleResult.value?.error))
+
+/**
+ * t535 ③：结算星级的入场节奏。
+ *
+ * 三星和两星此前只是「亮星数量不同」，同一帧一起出现，没有「拿到了」的
+ * 仪式感；reduced-motion 下必须完全不表演（无障碍红线）。节奏计算是纯函数
+ * （settleRatingMotion.ts），这里只负责接线。
+ */
+function prefersReducedMotion(): boolean {
+  try {
+    return uni.getStorageSync('lyp_reduced_motion') === true
+  } catch (_) {
+    return false
+  }
+}
+const ratingMotion = computed(() =>
+  settleRatingMotion(Number(settleResult.value?.stars ?? 0), prefersReducedMotion()),
+)
+
 const settleErrorHint = computed(() => {
   const raw = String(settleResult.value?.error ?? '')
   if (raw.includes('replay_skills') || raw.includes('构筑不符')) {
@@ -2979,6 +3000,25 @@ onShareAppMessage(() =>
 
 .star-big.off {
   color: var(--border);
+}
+
+/* t535 ③：星级逐颗入场（节奏由 settleRatingMotion 给，样式只管动画本身） */
+.stars-big .star-big {
+  animation: star-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.stars-big.rating-gain-2 .star-big { animation-duration: 320ms; }
+.stars-big.rating-gain-3 .star-big { animation-duration: 420ms; }
+.stars-big.rating-static .star-big { animation: none; }
+
+@keyframes star-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(1.18) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars-big .star-big { animation: none; }
 }
 
 .result-stats {

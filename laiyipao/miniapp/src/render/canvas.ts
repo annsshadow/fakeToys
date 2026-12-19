@@ -20,6 +20,8 @@ import { TERRAIN_NAME } from '../game/terrain'
 import { BASE_X, BASE_Y, FIELD_H, FIELD_W } from '../game/terrain'
 import type { Enemy, Projectile } from '../game/types'
 import type { PresentationCue } from './presentation'
+import { DamagePopStack } from './damagePopStack'
+import { reactionHint } from './reactionHint'
 
 /**
  * 性能常量（第 158 轮渲染性能整改）。
@@ -384,6 +386,10 @@ export class BattleRenderer {
   private impactBurst: { power: number; crit: boolean; lifeMs: number } | null = null
   /** 连击数微交互：数字淡入淡出，低动效关闭 */
   private comboState: { value: number; lifeMs: number } | null = null
+  /** t535 ③：damageNumber cue 的叠层栈（新→旧，固定容量，零稳定帧分配）。 */
+  private readonly damagePops = new DamagePopStack()
+  /** t535 ③：反应命中档位标签（克制/抗性/免疫），随边缘闪一起衰减。 */
+  private reactionLabel: { text: string; color: string; lifeMs: number } | null = null
   /** 反应文字弹窗 */
   private popups: Array<{ text: string; color: string; lifeMs: number; x: number; y: number }> = []
   /** 呈现层特效（命中环/反应爆散/电弧/防线受击闪光） */
@@ -845,6 +851,12 @@ export class BattleRenderer {
         const color = REACTION_FLASH_COLOR[tier] ?? '#8b949e'
         const lifeMs = REACTION_FLASH_LIFE[tier] ?? 100
         this.edgeFlash = { color, intensity: c.value, lifeMs, tier }
+        // t535 ③：同一档位再补一行明确文字，别让玩家只靠颜色深浅猜。
+        const hint = reactionHint(c.element, tier)
+        this.reactionLabel = { text: hint.text, color: hint.color, lifeMs }
+      } else if (c.kind === 'damageNumber') {
+        // t535 ③：叠层而非覆盖 —— 连发时旧数字上浮缩小，最新一发贴锚点。
+        this.damagePops.push(c.value)
       } else if (c.kind === 'impactBurst') {
         this.impactBurst = { power: c.value, crit: c.crit, lifeMs: c.crit ? 220 : 140 }
       } else if (c.kind === 'combo') {
@@ -935,6 +947,35 @@ export class BattleRenderer {
         for (let i = 0; i < bars; i++) {
           ctx.fillRect(startX + i * (barW + gap), this.vp.height - 26, barW, 4)
         }
+        drew = true
+      }
+    }
+    // t535 ③：叠层伤害数字（纯 fillText，不碰弹窗队列 → 既有「上限 8 条」断言不受影响）。
+    this.damagePops.advance(dtMs)
+    if (this.damagePops.size > 0) {
+      const cx = this.vp.width / 2
+      const baseY = this.vp.height / 2 - 40
+      for (let i = 0; i < this.damagePops.size; i++) {
+        const pop = this.damagePops.at(i)!
+        const size = Math.round(22 * pop.scale)
+        ctx.globalAlpha = Math.max(0.25, 1 - i * 0.2)
+        ctx.fillStyle = i === 0 ? '#ffd33d' : '#e6edf3'
+        ctx.font = `bold ${size}px sans-serif`
+        ctx.fillText(String(pop.value), cx, baseY - pop.offsetY)
+      }
+      drew = true
+    }
+    // t535 ③：反应档位标签，和边缘闪同寿命、同语义色。
+    if (this.reactionLabel) {
+      const label = this.reactionLabel
+      label.lifeMs -= dtMs
+      if (label.lifeMs <= 0) {
+        this.reactionLabel = null
+      } else {
+        ctx.globalAlpha = Math.min(1, label.lifeMs / 120) * 0.9
+        ctx.fillStyle = label.color
+        ctx.font = 'bold 16px sans-serif'
+        ctx.fillText(label.text, this.vp.width / 2, 56)
         drew = true
       }
     }
