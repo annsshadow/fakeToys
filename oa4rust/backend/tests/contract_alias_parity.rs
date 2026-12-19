@@ -31,6 +31,42 @@ fn lazy_pool() -> Pool {
 
 const PAIRS: &[(&str, &str, &str, &str)] = shared::middleware::contract_alias::CONTRACT_ALIAS_PAIRS;
 
+/// 已定性的**有意**状态差异（不是回归）。
+///
+/// R656 surgical：头像契约别名（精确路径，所有方法）仍「豁免 + Public」，
+/// 而旧径 `/person/icon` 家族已收敛为「需认证 + Authenticated」。
+/// 同一裁决在 shared_http 的 security.rs 里有逐维断言
+/// （`alias_middleware_decisions_match_old_paths` 的 `icon_auth_pair` 分支）。
+///
+/// 这里登记的是 (别名方法, 别名路径, 旧方法, 旧路径)；条目必须恰好被消费一次，
+/// 一旦两侧真的变成同权（差异消失），测试会要求删掉对应条目，而不是永远豁免。
+const DOCUMENTED_DIVERGENCE: &[(&str, &str, &str, &str)] = &[
+    (
+        "POST",
+        "/organization/assemble/personal/person/icon",
+        "POST",
+        "/person/icon",
+    ),
+    (
+        "POST",
+        "/organization/assemble/personal/person/icon/mockputtopost",
+        "POST",
+        "/person/icon/mockputtopost",
+    ),
+    (
+        "GET",
+        "/organization/assemble/personal/person/icon",
+        "GET",
+        "/person/icon",
+    ),
+    (
+        "PUT",
+        "/organization/assemble/personal/person/icon",
+        "PUT",
+        "/person/icon",
+    ),
+];
+
 /// 把路径里的 {param} 占位符替换成具体值（两侧同值，handler 解析失败也同败）。
 fn concrete(path: &str) -> String {
     let mut out = String::new();
@@ -67,6 +103,7 @@ async fn status(app: &Router, method: &Method, path: &str) -> axum::http::Status
 async fn alias_and_old_path_behave_identically_through_full_stack() {
     let app = app().await;
     let mut checked = 0usize;
+    let mut divergent = 0usize;
     for (am, alias, om, old) in PAIRS {
         let a_method: Method = am.parse().expect("合法方法");
         let o_method: Method = om.parse().expect("合法方法");
@@ -77,6 +114,25 @@ async fn alias_and_old_path_behave_identically_through_full_stack() {
             axum::http::StatusCode::NOT_FOUND,
             "别名 {am} {alias} 未注册（404）——委托路由缺失"
         );
+        let documented = DOCUMENTED_DIVERGENCE
+            .iter()
+            .any(|(dm, da, dom, dold)| dm == am && da == alias && dom == om && dold == old);
+        if documented {
+            divergent += 1;
+            checked += 1;
+            // 差异的方向是定性的：旧径必须被认证层拦住（401），别名按 R656 仍豁免。
+            // 若哪天两侧同权，这条会红，提示删掉 DOCUMENTED_DIVERGENCE 里的条目。
+            assert_eq!(
+                o_status,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "{om} {old} 应变 401（R656 已收敛为需认证）"
+            );
+            assert!(
+                !a_status.is_success(),
+                "{am} {alias} 按 R656 surgical 仍豁免中间件认证，但 handler/提取器必须自己拒绝（不得 2xx），实际 {a_status}"
+            );
+            continue;
+        }
         assert_eq!(
             a_status, o_status,
             "{am} {alias} -> {a_status}，但旧径 {om} {old} -> {o_status}：中间件判定或路由形态不一致"
@@ -84,4 +140,10 @@ async fn alias_and_old_path_behave_identically_through_full_stack() {
         checked += 1;
     }
     assert!(checked >= 70, "测试表意外缩小：仅 {checked} 对");
+    assert_eq!(
+        divergent,
+        DOCUMENTED_DIVERGENCE.len(),
+        "登记的有意差异有 {} 条不再成立，请从 DOCUMENTED_DIVERGENCE 删除对应条目",
+        DOCUMENTED_DIVERGENCE.len() - divergent
+    );
 }

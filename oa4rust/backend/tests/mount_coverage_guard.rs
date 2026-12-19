@@ -28,6 +28,16 @@ fn every_crate_with_public_router_is_merged_into_create_app() {
     /// 确有意不挂载的 crate（登记理由）。当前为空：2026-10-24 补齐后无遗留。
     const EXEMPT: &[&str] = &[];
 
+    /// 经其它 crate re-export **间接挂载**的 crate：(被挂载的 crate, 真正被 merge 的 crate)。
+    ///
+    /// `shared_http::router` 被 `shared` 原样 re-export（`shared/src/lib.rs` 的
+    /// `pub use shared_http::{... router ...}`），create_app merge 的是
+    /// `shared::router::router(pool)`（src/lib.rs:84）。直接在 create_app 再
+    /// `.merge(shared_http::router(...))` 会重复注册 `/health`、`/ready`、`/metrics`
+    /// → axum 启动即 panic，所以这里登记「间接挂载」，并**核对 re-export 真的存在**
+    /// （见下），而不是写个豁免名字放行。
+    const MOUNTED_INDIRECTLY: &[(&str, &str)] = &[("shared_http", "shared")];
+
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let lib_rs = std::fs::read_to_string(manifest_dir.join("src/lib.rs"))
         .expect("读取 src/lib.rs 失败——测试前提不成立");
@@ -56,6 +66,25 @@ fn every_crate_with_public_router_is_merged_into_create_app() {
         }
         let name = entry.file_name().to_string_lossy().into_owned();
         if merged.contains(&name) || EXEMPT.contains(&name.as_str()) {
+            continue;
+        }
+        // 间接挂载：只有当「真正被 merge 的 crate」在 merge 集合里、且它的源码确实
+        // re-export 了本 crate 的 router 时才算挂载。
+        if let Some((_, by)) = MOUNTED_INDIRECTLY
+            .iter()
+            .find(|(target, _)| *target == name)
+        {
+            assert!(
+                merged.contains(*by),
+                "{name} 登记为由 {by} 间接挂载，但 create_app 没有 merge {by}"
+            );
+            let by_lib =
+                std::fs::read_to_string(manifest_dir.join("crates").join(by).join("src/lib.rs"))
+                    .unwrap_or_else(|e| panic!("读取 {} 的 src/lib.rs 失败：{e}", by));
+            assert!(
+                by_lib.contains("shared_http") && by_lib.contains("router"),
+                "{by} 不再 re-export {name}::router（挂载证据失效），请恢复 re-export 或直接挂载 {name}"
+            );
             continue;
         }
         if crate_defines_public_router(&entry.path()) {
