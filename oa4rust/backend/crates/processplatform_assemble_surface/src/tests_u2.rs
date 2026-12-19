@@ -99,14 +99,16 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_attachment_list_routes_reachable() {
         let base = "/processplatform/assemble/surface/attachment/list";
-        for suffix in [
-            "/job/job-1",
-            "/work/work-1",
-            "/workorworkcompleted/either-1",
+        // t491 + t496：/work、/job、/workorworkcompleted 三族都先过会话门
+        // （无会话 401，早于取库）。
+        for (suffix, want) in [
+            ("/job/job-1", StatusCode::UNAUTHORIZED),
+            ("/work/work-1", StatusCode::UNAUTHORIZED),
+            ("/workorworkcompleted/either-1", StatusCode::UNAUTHORIZED),
         ] {
             assert_eq!(
                 status_of("GET", &format!("{}{}", base, suffix)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                want,
                 "route not reachable: {}{}",
                 base,
                 suffix
@@ -343,13 +345,14 @@ mod u2_tests {
             .await,
             StatusCode::SERVICE_UNAVAILABLE
         );
+        // t496：列表也先过会话门（无会话 401，早于取库）。
         assert_eq!(
             status_of(
                 "GET",
                 &format!("{}/list/workorworkcompleted/either-1", base)
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -4615,6 +4618,7 @@ mod u2c_tests {
             "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
             "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
             "DELETE FROM x_file WHERE id LIKE 't194-%'",
+            "DELETE FROM x_work WHERE id LIKE 't194-%'",
         ] {
             client.execute(sql, &[]).await.unwrap();
         }
@@ -4680,6 +4684,22 @@ mod u2c_tests {
                     "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, $2::text::jsonb) \
                      ON CONFLICT (scope, bundle) DO UPDATE SET data = EXCLUDED.data",
                     &[&bundle, &payload],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        // t491：附件列表现在按 work 归属门（admin ∪ x_work.creator ∪ 当前任务 person），
+        // 本用例的会话人是 owner ⇒ 给三条 work 建 creator=owner 的 x_work 行。
+        let client = pool.get().await.unwrap();
+        for work in [work_hit, work_empty, work_blank] {
+            client
+                .execute(
+                    "INSERT INTO x_work (id, title, process, work_status, creator) \
+                     VALUES ($1,'t194','p','pending',$2) \
+                     ON CONFLICT (id) DO UPDATE SET creator = EXCLUDED.creator",
+                    &[&work, &owner],
                 )
                 .await
                 .unwrap();
@@ -4864,6 +4884,7 @@ mod u2c_tests {
             "DELETE FROM pp_c_attachment WHERE xid LIKE 't194-%' OR \"xwork\" LIKE 't194-%'",
             "DELETE FROM x_data WHERE bundle LIKE 't194-%'",
             "DELETE FROM x_file WHERE id LIKE 't194-%'",
+            "DELETE FROM x_work WHERE id LIKE 't194-%'",
         ] {
             client.execute(sql, &[]).await.unwrap();
         }

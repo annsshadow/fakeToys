@@ -1982,6 +1982,159 @@ mod security_gate_tests {
             "mock 别名门漏了 POST 侧（或反过来）：{bad:?}"
         );
     }
+    /// t496：附件列表的 job/workcompleted/flag 三个端点必须按所属 work 过读门
+    /// （admin ∪ x_work.creator ∪ 当前 x_task.person）：匿名 401、无关会话 403、
+    /// 发起人/办理人 200；悬空 id 与同 crate 惯例一致 → 非 admin 403。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_attachment_lists_require_work_access() {
+        use axum::extract::Extension;
+        use shared::error::AppError;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u496-creator-{tag}");
+        let handler = format!("u496-handler-{tag}");
+        let stranger = format!("u496-stranger-{tag}");
+        let work_id = format!("w496-{tag}");
+        let job_id = format!("j496-{tag}");
+        let wc_id = format!("wc496-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ($1, 't496', 'p496', 'processing', $2)",
+            &[&work_id, &creator],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, person, task_status) VALUES ($1, 't', $2, $3, 'active')",
+            &[&format!("t496-{tag}"), &work_id, &handler],
+        ).await.unwrap();
+        c.execute(
+            "INSERT INTO x_job (id, work_id, person) VALUES ($1, $2, $3)",
+            &[&job_id, &work_id, &handler],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+            &[&wc_id, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+
+        let dangling = format!("nope496-{tag}");
+        let calls = |person: Option<String>| {
+            let pool = pool.clone();
+            let (job_id, wc_id, dangling, work_id) = (
+                job_id.clone(),
+                wc_id.clone(),
+                dangling.clone(),
+                work_id.clone(),
+            );
+            async move {
+                let ext = || {
+                    person
+                        .clone()
+                        .map(|p| Extension(shared::testing::test_session(&p)))
+                };
+                let mut out: Vec<(&str, Result<(), AppError>)> = Vec::new();
+                out.push((
+                    "job",
+                    crate::attachment_u2_list_job_job(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(job_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "workcompleted",
+                    crate::attachment_u2_list_workcompleted_work_completed_id(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(wc_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "flag",
+                    // flag 的语义是 work id 或 workcompleted id（查询 xwork OR xworkCompleted）。
+                    crate::attachment_u2_list_workorworkcompleted_flag(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(work_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "dangling",
+                    crate::attachment_u2_list_job_job(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(dangling.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out
+            }
+        };
+
+        for (name, res) in calls(None).await {
+            assert!(
+                matches!(res, Err(AppError::Unauthorized)),
+                "匿名 {name} 必须 401（实际 {res:?})"
+            );
+        }
+        for (name, res) in calls(Some(stranger.clone())).await {
+            assert!(
+                matches!(res, Err(AppError::Forbidden)),
+                "无关会话 {name} 必须 403（实际 {res:?})"
+            );
+        }
+        for (name, res) in calls(Some(creator.clone())).await {
+            if name == "dangling" {
+                assert!(
+                    matches!(res, Err(AppError::Forbidden)),
+                    "悬空 id 非 admin 必须 403（不泄露存在性）"
+                );
+            } else {
+                assert!(res.is_ok(), "发起人 {name} 应 200（实际 {res:?})");
+            }
+        }
+        let (_, flag_res) = calls(Some(handler.clone()))
+            .await
+            .into_iter()
+            .find(|(n, _)| *n == "flag")
+            .unwrap();
+        assert!(
+            flag_res.is_ok(),
+            "当前办理人 flag 应 200（实际 {flag_res:?})"
+        );
+
+        for sql in [
+            "DELETE FROM x_job WHERE id = $1",
+            "DELETE FROM x_workcompleted WHERE id = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            let arg = if sql.contains("x_work WHERE") || sql.contains("x_task WHERE") {
+                &work_id
+            } else if sql.contains("x_job") {
+                &job_id
+            } else {
+                &wc_id
+            };
+            c.execute(sql, &[arg]).await.unwrap();
+        }
+    }
 }
 
 /// 第十九批：GET 面上「按 ID touch 他人流程条目行」的 16 把归属门。

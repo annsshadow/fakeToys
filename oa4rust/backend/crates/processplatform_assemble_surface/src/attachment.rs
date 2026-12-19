@@ -6,35 +6,106 @@ use crate::dto::attachment::AttachmentRow;
 use crate::dto::attachment_available::AttachmentAvailableRow;
 use crate::dto::invoice::InvoiceInfoRow;
 
+/// t496：把 job/workcompleted/flag 解析到所属 work 后复用同一道读门。
+///
+/// 悬空 id 的处理与同 crate 惯例一致（`guards.rs` 的 taskcompleted work 解析注释）：
+/// 非 admin 统一 403、不做 404 存在性泄露；admin 放行（列表自然为空）。
+async fn u4_require_work_of<C: deadpool_postgres::GenericClient>(
+    pool: &Pool,
+    client: &C,
+    session: &shared::session::Session,
+    work_id: Option<String>,
+) -> Result<(), AppError> {
+    match work_id.filter(|w| !w.trim().is_empty()) {
+        Some(work) => u4_work_read_access(pool, client, session, &work).await,
+        None => {
+            if shared::middleware::is_admin(pool, &session.person_unique).await {
+                Ok(())
+            } else {
+                Err(AppError::Forbidden)
+            }
+        }
+    }
+}
+
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t496：x_job.work_id 是 NOT NULL 外键 → 先解析所属 work，再走同 work 读门
+    // （admin ∪ x_work.creator ∪ 当前 x_task.person）：无会话 401、无关会话 403。
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    let work_id: Option<String> = client
+        .query_opt("SELECT work_id FROM x_job WHERE id = $1", &[&job])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"));
+    u4_require_work_of(&pool.0, &client, &session, work_id).await?;
+    drop(client);
     u2_att_list_shaped(&pool, "\"xjob\" = $1", &job, true).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_work_work_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t491：与同 work 的其它读端点同口径（admin ∪ x_work.creator ∪ 当前 x_task.person）：
+    // 无会话 401、无关会话 403。旧实现只取 work id，任何人可列他人附件元数据。
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work).await?;
+    drop(client);
     u2_att_list_work_with_files(&pool, &work).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_workcompleted_work_completed_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work_completed): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t496：x_workcompleted.work_id 是 NOT NULL 外键 → 解析所属 work 后走同一读门。
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    let work_id: Option<String> = client
+        .query_opt(
+            "SELECT work_id FROM x_workcompleted WHERE id = $1",
+            &[&work_completed],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"));
+    u4_require_work_of(&pool.0, &client, &session, work_id).await?;
+    drop(client);
     u2_att_list(&pool, "\"xworkCompleted\" = $1", &work_completed).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_workorworkcompleted_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t496：flag 既可能是 work id 也可能是 workcompleted id（查询是 xwork OR xworkCompleted），
+    // 所以归属解析同样两路取第一个非空，再走同一读门。
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    let work_id: Option<String> = client
+        .query_opt(
+            "SELECT COALESCE((SELECT id FROM x_work WHERE id = $1), \
+                             (SELECT work_id FROM x_workcompleted WHERE id = $1)) AS work_id",
+            &[&flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"));
+    u4_require_work_of(&pool.0, &client, &session, work_id).await?;
+    drop(client);
     u2_att_list_shaped(
         &pool,
         "\"xwork\" = $1 OR \"xworkCompleted\" = $1",
