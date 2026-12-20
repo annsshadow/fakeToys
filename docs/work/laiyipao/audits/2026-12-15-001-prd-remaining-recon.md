@@ -148,6 +148,23 @@
 - 基线守卫：`difficulty.test.ts` 与 `no_deadlock.test.ts` 均已把 96/3/1、lost `[96]` 钉死，后续漂移会显式变红。
 - 本次未改产品/测试代码；证据 note：`docs/work/laiyipao/notes/2026-12-20-083-r10-100-level-baseline-rerun.md`。
 
+## 2026-12-20 再复核（t647）：R10 判级更新为「已做」
+
+t642 段（`:139`）已重跑并钉死 96/3/1 口径，主表 R10（`:37`）与复核表 `:112` 仍停留
+「真缺陷 P2（未做/无证据）」/「已复跑」的历史记载。本次按 t647 任务在 miniapp 侧**独立重跑**
+并跑全门禁，按「追加不覆盖」惯例把判级正式更新为 **已做**（原条目保留不动，以本段为准）：
+
+- 判级：R10 100 关基线重跑 —— **已做**（无确定性回归，无需修生成器/数据）。
+- 独立重跑证据：`npx vitest run --config vitest.config.ts src/game/difficulty.test.ts src/game/no_deadlock.test.ts`
+  → `Test Files 2 passed (2)`、`Tests 16 passed (16)`；两套逐关日志各 100 行一致，
+  star3=96 / star2=3 / star1=1，won 99 / lost 1，2 星关 68/96/99、1 星关 82，唯一 lost 关 96
+  （单点墙：关 95/97 均 won）。与 t642 实测逐关一致。
+- 门禁：`npm run type-check` EXIT=0；`npm run type-check:test` EXIT=0；全量 `npm test`
+  → `Test Files 307 passed | 1 skipped (308)`、`Tests 2725 passed | 2 skipped (2727)` EXIT=0。
+- 89/7/4 是 burn_cloud 火区（2026-12-15）实施前的历史快照；现行 96/3/1 已由
+  `05-已知限制.md:96` 记录，且被 `no_deadlock.test.ts:274-288` 钉死（漂移显式变红）。
+- 本次未改产品/测试代码；证据 note：`docs/work/laiyipao/notes/2026-12-20-085-r10-baseline-rerun-t647.md`。
+
 ## 脱敏声明
 
 本审计只含仓库相对路径与行号，不含任何密钥、令牌、口令、真实域名/IP、主机名、SSH 端口、个人姓名/邮箱/手机、本机绝对路径或私人目录。符合 AGENTS.md「Secrets & Environment Data」约束。
