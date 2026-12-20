@@ -98,7 +98,7 @@
 | `apps/desktop/src/views/R521.logOperationText.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R523.contentDateTime.contract.test.ts` | ContentDetailView.vue, ContentReviewView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R527.messageCenterDateTime.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R528.contentFileDownload.contract.test.ts` | ContentFilesView.vue, main.ts | 2 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R528.contentFileDownload.contract.test.ts` | ContentFilesView.vue, main.ts | 2 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1（已处理 t715，见 note 111；it①② 源码断言→DOM 顺序，it③ 源码守卫→运行时覆盖+2 条架构断言保留，it④ 反证元测试删→外部注入证明） |
 | `apps/desktop/src/views/R532.flowLogReadable.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R535.documentEditContent.contract.test.ts` | ContentDocumentsView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R536.startedWorkStatus.contract.test.ts` | StartedWorkView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
