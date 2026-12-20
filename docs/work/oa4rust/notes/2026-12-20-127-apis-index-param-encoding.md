@@ -50,3 +50,16 @@ index.ts SHA256 还原一致
 | 定向 vitest（index.behavior.test.ts） | 0（3 passed） |
 | `pnpm typecheck` | 0 |
 | `node scripts/check-docs-integrity.mjs` | 0 |
+
+## 6. t833 补完（captain 接手，2026-12-20）
+
+前两任成员因上下文耗尽未完成；captain 直接补完 ② 的剩余端点。
+
+- 修正 import：`@oa4rust/core` 在本仓不可解析（packages/apis/node_modules 只链了 sdk），改为 `@oa4rust/sdk`（与 index.ts:13 一致）。这是 t831 报告与实测不一致的地方。
+- 新增 9 条行为用例（共 12 条，14 passed）：`query_serviceApi.postmodelflag`、`empowerApi.getenable/getdisable/postdisable/postsize`、`realtimeApi.getroomid/getstats`、`baseApi.getfilePath/getclassName`。
+- ② 段已从 index.test.ts 删除，注明覆盖者 = index.behavior.test.ts；③ 保留。
+- 注入证明：`getstats` 去掉 `encodeURIComponent(room_id)` →
+  `× realtimeApi/getstats 对 room_id 做 encodeURIComponent`（1 failed | 11 passed）；
+  index.ts SHA256 还原一致（`49096009…E97B9D`）。
+- 格式无关：② 已删，无旧 needle 可对照；改空白后行为用例仍 12 passed（新断言对格式天然不敏感）。
+- 门禁：apis 定向 vitest 14 passed EXIT=0；`pnpm typecheck`（oa4rust 根）EXIT=0；docs-integrity EXIT=0。
