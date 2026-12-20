@@ -96,3 +96,12 @@ note 088/134 分诊表经交叉核实后真实剩余 38 行（非"全部待做"�
 - 第 34 行 `LoginScreen.errorAnnouncement.contract.test.ts`：已处理（t899，提交 e32d6abb5；真挂载覆盖 t845 的正则版；note 2026-12-21-t899-loginscreen-error-announcement.md）。
 - `AppShell.navIntegrity.contract.test.ts`：已处理（t890，提交 a0e8a5420；note 2026-12-21-t890-appshell-navintegrity.md）。
 - 并发纪律：成员不再直接编辑本 note，由 captain 在提交后统一追加，避免并行丢写。
+- 第 33 行 `packages/core/src/safeRedirect.contract.test.ts`：已处理（t904，提交 61852bf29；④ 改真挂载 LoginScreen）。
+- 第 41 行 `aiDesignTokens.contract.test.ts`：已处理（t908，提交 648cb4481；6 条保留，正则花括号感知 + 5 组注入）。
+- 第 43 行 `progressA11y.contract.test.ts`：已处理（t906，提交 6e8c08506；拆 3 个接线 it + 3 组注入）。
+- 第 49 行 `R535.documentEditContent.contract.test.ts`：已处理（t918，提交 6b54a4124）。
+- 第 51 行 `R25.personDetail.contract.test.ts`：已处理（t914，提交 2716c8655）。
+- 第 53 行 `packages/core/src/loginLanding.contract.test.ts`：已处理（t910，提交 bbaa26787）。
+- 第 57 行 `AppShell.navIntegrity`：见上 t890。
+- 复查后已收敛但此前未标：第 22 行 scriptWorkbenchConfirm（note 119）、第 44 行 routeAnnouncer（note 167）、第 45 行 R4.iaPageContent（note 159）、第 59 行 R49.pcLabels（t862）、第 70 行 R543.personDetailAccount（t810）、第 81 行 R497.processListNames。
+- 2026-12-21 抽查结论（t923，note 2026-12-21-t923-note152-convergence.md）：当前无新的可注入未处理行；后续若再派，须先核实是否真的有剩余。
