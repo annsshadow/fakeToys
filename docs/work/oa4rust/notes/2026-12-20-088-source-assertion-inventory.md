@@ -127,7 +127,7 @@
 | `apps/desktop/src/views/R6.orgDirectory.contract.test.ts` | main.ts | 8 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R600.desktopPasswordRule.contract.test.ts` | Personal.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R601.documentPublishTime.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R603.logOperationTypeLabel.contract.test.ts` | LogViewerApp.vue, logOperation.ts | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t749，见 note 121；模板接线保留为格式容忍正则并写明理由） |
+| `apps/desktop/src/views/R603.logOperationTypeLabel.contract.test.ts` | LogViewerApp.vue, logOperation.ts | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t749，note 121 正则方案 → t754 挂载行为版取代，见 note 123） |
 | `apps/desktop/src/views/R607.fileSizeUnit.contract.test.ts` | ContentFilesView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R611.attendanceLeaveStat.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R612.attendanceCoreEntityForms.contract.test.ts` | AttendanceApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t750，见 note 122） |
@@ -161,7 +161,7 @@
 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `packages/ui/src/components/navActive.contract.test.ts` | AppShell.vue, pcPrimaryNav.ts | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/navActive.contract.test.ts` | AppShell.vue, pcPrimaryNav.ts | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t755）**：旧路径守卫改读导出的 pcPrimaryNavGroups 数据（行为）；it4 的 AppShell 接线断言保留（需整页挂载）
 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | 部分 | 需逐个判断断言对象 | P1 |

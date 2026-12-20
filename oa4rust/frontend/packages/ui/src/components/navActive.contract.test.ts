@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isNavActive } from './navActive'
+import { pcPrimaryNavGroups } from './pcPrimaryNav'
 
 const navPaths = [
   '/workbench/today', '/workbench/todo', '/workbench/messages',
@@ -42,9 +43,9 @@ describe('侧边栏导航高亮段边界契约（六域唯一路径）', () => {
       expect(active, current + ' 命中多个: ' + active.join(', ')).toEqual([current])
     }
   })
-  it('旧路径不得出现在唯一导航源', () => {
-    const source = readFileSync(resolve(import.meta.dirname, 'pcPrimaryNav.ts'), 'utf8')
+  it('旧路径不得出现在唯一导航源（行为：直接读导出的导航数据）', () => {
+    const serialized = JSON.stringify(pcPrimaryNavGroups)
     for (const legacy of ['/dashboard', '/process', '/im', '/bbs', '/meeting', '/queryview', '/fileinfo'])
-      expect(source, legacy).not.toContain(legacy)
+      expect(serialized, legacy).not.toContain(legacy)
   })
 })
