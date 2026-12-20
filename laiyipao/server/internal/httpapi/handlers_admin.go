@@ -181,9 +181,9 @@ func (s *Server) adminLevels(c fiber.Ctx) error {
 }
 
 func (s *Server) adminLevelWaves(c fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+	id, err := parseAdminPathID(c.Params("id"), "关卡")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
+		return err
 	}
 	waves, err := s.Svc.AdminLevelWaves(c.RequestCtx(), id)
 	if err != nil {
@@ -293,9 +293,9 @@ func (s *Server) adminSkills(c fiber.Ctx) error {
 }
 
 func (s *Server) adminUpdateSkill(c fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+	id, err := parseAdminPathID(c.Params("id"), "技能")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "skill id 非法")
+		return err
 	}
 	var patch map[string]any
 	if err := c.Bind().Body(&patch); err != nil {
@@ -1141,15 +1141,15 @@ func (s *Server) adminExportOrders(c fiber.Ctx) error {
 }
 
 func (s *Server) adminUpdateShop(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	id, err := parseAdminPathID(c.Params("id"), "商品")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "item id 非法")
+		return err
 	}
 	var patch map[string]any
 	if err := c.Bind().Body(&patch); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminUpdateShopItem(c.RequestCtx(), id, patch,
+	item, err := s.Svc.AdminUpdateShopItem(c.RequestCtx(), int64(id), patch,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err

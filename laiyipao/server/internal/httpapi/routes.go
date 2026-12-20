@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -704,7 +705,7 @@ func (s *Server) myStars(c fiber.Ctx) error {
 // （余额不足 / 未拥有 / 已满级 → 400，不泄漏「该技能存在但你没拥有」）。
 func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil || id <= 0 {
+	if err != nil || id <= 0 || id > math.MaxInt32 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "技能 id 必须是正整数")
 	}
 	uid := userIDFrom(c)
@@ -1397,7 +1398,7 @@ func (s *Server) tasks(c fiber.Ctx) error {
 
 func (s *Server) claimTask(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
+	if err != nil || id > math.MaxInt32 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "task id 非法")
 	}
 	reward, err := s.Svc.ClaimTask(c.RequestCtx(), userIDFrom(c), id)
