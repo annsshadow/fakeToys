@@ -96,8 +96,8 @@ pub struct SurfacePreviewRow {
 }
 
 impl SurfacePreviewRow {
-    /// 对应 `SELECT id, name, category, content, creator FROM x_process_surface
-    /// WHERE id = $1`：只消费 `id` 与 `content`，其余列不对外。
+    /// 对应 `SELECT id, content, creator FROM x_process_surface WHERE id = $1`：
+    /// 只消费 `id` 与 `content`，`creator` 供鉴权、不对外；name/category 从不读，已收敛。
     pub(crate) fn from_row(row: &Row, path_id: &str) -> Self {
         Self {
             // id 是 PRIMARY KEY，非空；与 legacy `row.get("id")` 推断为 String 一致。
@@ -147,6 +147,23 @@ mod dto_contract_tests {
     #[test]
     fn dto_contract_surface_list_row_null_maps_to_empty_string() {
         assert_legacy_null_semantics::<SurfaceListRow>("SurfaceListRow");
+    }
+
+    // preview 只消费 id/content（creator 供鉴权，不进响应）；name/category 从不读，
+    // 收敛掉这两列。契约：SELECT 恰好是 id/content/creator，DTO 键集不变。
+    #[test]
+    fn dto_contract_surface_preview_select_is_narrow() {
+        let src = include_str!("../surface.rs");
+        let aliases = select_aliases(
+            function_body(src, "preview_surface"),
+            "SELECT ",
+            " FROM x_process_surface WHERE id = $1",
+        );
+        assert_eq!(
+            aliases,
+            vec!["id", "content", "creator"],
+            "preview 投影必须是 id/content/creator；name/category 从未被读，不得回退成宽投影"
+        );
     }
 
     // 删除端点返回的是删除前的行快照、保存端点返回的是保存后的详情：

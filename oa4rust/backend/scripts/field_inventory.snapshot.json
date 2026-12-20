@@ -36,6 +36,7 @@
     "dto/designer.rs",
     "dto/draft.rs",
     "dto/filter.rs",
+    "dto/id_row.rs",
     "dto/idtime.rs",
     "dto/invoice.rs",
     "dto/mod.rs",
@@ -4976,11 +4977,9 @@
         "id"
       ],
       "select_columns": [
-        "category",
         "content",
         "creator",
-        "id",
-        "name"
+        "id"
       ],
       "select_count": 1,
       "select_tables": [
@@ -4994,10 +4993,7 @@
       "unbacked_keys": [
         "preview_url"
       ],
-      "unused_columns": [
-        "category",
-        "name"
-      ]
+      "unused_columns": []
     },
     "process_activity_activity_activityType_activityType": {
       "route_handler": true,
@@ -16563,7 +16559,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 97,
     "unparsed": 174,
-    "unused_columns": 65
+    "unused_columns": 63
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

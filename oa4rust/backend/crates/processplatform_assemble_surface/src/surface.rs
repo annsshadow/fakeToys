@@ -119,7 +119,7 @@ pub async fn preview_surface(
 
     let row = client
         .query_opt(
-            "SELECT id, name, category, content, creator FROM x_process_surface WHERE id = $1",
+            "SELECT id, content, creator FROM x_process_surface WHERE id = $1",
             &[&id],
         )
         .await
