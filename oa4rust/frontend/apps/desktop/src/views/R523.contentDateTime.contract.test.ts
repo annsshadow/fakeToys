@@ -6,7 +6,9 @@
  * '2026-12-10 09:12:18.500055'）。空值回落「—」，绝不渲染 Invalid Date。
  * 四个渲染点：ContentDetailView.vue 更新时间 / 创建时间 / 审核轨迹时间，
  * ContentReviewView.vue 审核列表时间列。
- * 反证：把任一处改回 String(...) 直出，⑦–⑩ 或运行时文本断言必红。
+ * 详情页走真实视图 DOM 挂载（覆盖三处时间精度与回落）；审核列表无真挂载（依赖
+ * contentCenterService + @oa4rust/ui，成本高），其模板接线用容忍空白/引号的正则保留。
+ * 反证：改真实源文件实跑判红、SHA256 还原。
  */
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
@@ -64,7 +66,6 @@ vi.mock('@tanstack/vue-query', () => ({
 }))
 
 const VDIR = import.meta.dirname
-const detailSrc = (): string => readFileSync(resolve(VDIR, 'ContentDetailView.vue'), 'utf8')
 const reviewSrc = (): string => readFileSync(resolve(VDIR, 'ContentReviewView.vue'), 'utf8')
 const MICRO = '2026-12-10 09:12:18.500055'
 
@@ -89,40 +90,30 @@ beforeEach(() => {
   H.auditRows = []
 })
 
-describe('R523 内容域时间戳格式化：正向', () => {
-  it('①详情页更新时间引用 formatBusinessDateTime 且带「—」回落', () => {
-    const s = detailSrc()
-    expect(s, '未引入统一日期工具').toContain("import { formatBusinessDateTime } from '../utils/date'")
-    expect(s, '更新时间未格式化').toContain("formatBusinessDateTime(detail.updateTime || detail.time)")
-    expect(s, '更新时间缺空值回落').toContain("detail.updateTime || detail.time ? formatBusinessDateTime(detail.updateTime || detail.time) : '—'")
-  })
+// 审核列表模板接线用容忍空白/引号的正则：格式变化不应判红，语义变化才判红。
+const REVIEW_FMT_RE = /<td>\s*\{\{\s*row\.create_time\s*\?\s*formatBusinessDateTime\s*\(\s*row\.create_time\s*\)\s*:\s*['"]—['"]\s*\}\}\s*<\/td>/
+const REVIEW_RAW_RE = /String\s*\(\s*row\.create_time\s*\?\?\s*['"]—['"]\s*\)/
 
-  it('②详情页创建时间引用 formatBusinessDateTime 且带「—」回落', () => {
-    expect(detailSrc(), '创建时间未格式化').toContain("detail.create_time || detail.createTime ? formatBusinessDateTime(detail.create_time || detail.createTime) : '—'")
-  })
-
-  it('③审核轨迹时间引用 formatBusinessDateTime 且带「—」回落', () => {
-    expect(detailSrc(), '轨迹时间未格式化').toContain("时间：{{ row.createTime ? formatBusinessDateTime(row.createTime) : '—' }}")
-  })
-
-  it('④审核列表时间列引用 formatBusinessDateTime 且带「—」回落', () => {
-    const s = reviewSrc()
-    expect(s, '审核列表未引入统一日期工具').toContain("import { formatBusinessDateTime } from '../utils/date'")
-    expect(s, '审核列表时间列未格式化').toContain("<td>{{ row.create_time ? formatBusinessDateTime(row.create_time) : '—' }}</td>")
-  })
-
-  it('⑤带微秒的后端串经函数输出 YYYY-MM-DD HH:mm（微秒被截掉）', () => {
+describe('R523 内容域时间戳格式化：纯函数（调用级行为断言）', () => {
+  it('① 带微秒的后端串经函数输出 YYYY-MM-DD HH:mm（微秒被截掉）', () => {
     expect(formatBusinessDateTime(MICRO)).toBe('2026-12-10 09:12')
     expect(formatBusinessDateTime('2026-12-01 10:00:00')).toBe('2026-12-01 10:00')
   })
 
-  it('⑥空值与非法值不产生 Invalid Date，空值由模板回落「—」', () => {
+  it('② 空值与非法值不产生 Invalid Date', () => {
     expect(formatBusinessDateTime('')).not.toContain('Invalid Date')
     expect(formatBusinessDateTime('not-a-date')).not.toContain('Invalid Date')
     expect(formatBusinessDateTime(undefined)).not.toContain('Invalid Date')
   })
 
-  it('⑦运行时：详情页三处时间均为分钟精度，DOM 中无秒与微秒原文', async () => {
+  it('③ 格式化输出不含微秒小数（若函数退化为原文透传本断言必红）', () => {
+    expect(formatBusinessDateTime(MICRO)).not.toMatch(/\.\d+/)
+    expect(formatBusinessDateTime(MICRO)).not.toBe(MICRO)
+  })
+})
+
+describe('R523 内容域时间戳格式化：详情页真实挂载', () => {
+  it('④ 详情页三处时间均为分钟精度，DOM 中无秒与微秒原文（覆盖创建/更新/轨迹格式化接线）', async () => {
     H.documentDetail = { id: 'doc-1', title: '季度报告', content: '正文', status: 'published', create_time: MICRO, updateTime: '2026-12-11 08:05:03.123456', category_id: 'c-1', creator: 'p-1' }
     H.auditRows = [{ id: 'a-1', action: 'publish', opinion: '同意发布', operatorName: '王审核', createTime: '2026-12-10 13:45:30.000001' }]
     const { host, app } = await mountDetail()
@@ -135,7 +126,7 @@ describe('R523 内容域时间戳格式化：正向', () => {
     app.unmount(); host.remove()
   })
 
-  it('⑧运行时：详情缺时间字段时回落「—」，不渲染 undefined/Invalid Date', async () => {
+  it('⑤ 详情页缺时间字段时回落「—」，不渲染 undefined/Invalid Date', async () => {
     H.documentDetail = { id: 'doc-2', title: '无时间文档' }
     const { host, app } = await mountDetail()
     const text = host.textContent ?? ''
@@ -147,21 +138,11 @@ describe('R523 内容域时间戳格式化：正向', () => {
   })
 })
 
-describe('R523 内容域时间戳格式化：反证', () => {
-  it('⑨详情页不再直出创建时间原始串', () => {
-    expect(detailSrc()).not.toContain("String(detail.create_time ?? detail.createTime ?? '—')")
+describe('R523 内容域时间戳格式化：审核列表模板接线（容忍空白/引号）', () => {
+  it('⑥ 审核列表时间列走 formatBusinessDateTime 且带「—」回落', () => {
+    expect(reviewSrc()).toMatch(REVIEW_FMT_RE)
   })
-
-  it('⑩详情页不再直出审核轨迹时间原始串', () => {
-    expect(detailSrc()).not.toContain("String(row.createTime ?? '—')")
-  })
-
-  it('⑪审核列表时间列不再直出原始串', () => {
-    expect(reviewSrc()).not.toContain("String(row.create_time ?? '—')")
-  })
-
-  it('⑫格式化输出不含微秒小数（若函数退化为原文透传本断言必红）', () => {
-    expect(formatBusinessDateTime(MICRO)).not.toMatch(/\.\d+/)
-    expect(formatBusinessDateTime(MICRO)).not.toBe(MICRO)
+  it('⑦ 审核列表时间列不再直出原始串', () => {
+    expect(reviewSrc()).not.toMatch(REVIEW_RAW_RE)
   })
 })
