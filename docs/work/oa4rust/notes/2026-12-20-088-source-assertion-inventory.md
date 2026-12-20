@@ -134,7 +134,7 @@
 | `apps/desktop/src/views/R614.approvalTodoReadable.contract.test.ts` | ApprovalTodo.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R615.approvalDoneReadable.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R616.workbenchTodoAppName.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R617.startedWorkTitleReadable.contract.test.ts` | StartedWorkView.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R617.startedWorkTitleReadable.contract.test.ts` | StartedWorkView.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t751）**：源码接线断言改为挂载 DOM 行为断言；3 条内存变异元测试删除（覆盖者 = 外部注入证明）；发现缺陷候选（aria-label 仍拼原始键）待拍板
 | `apps/desktop/src/views/R618.draftProcessName.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R73.orgDetailRender.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R80.contentReviewList.contract.test.ts` | backend-registered-routes.fixture.ts, backend-route-methods.fixture.ts, lib.rs,  | 9 | 部分 | 需逐个判断断言对象 | 已处理（t668，3471ef9e2） |
