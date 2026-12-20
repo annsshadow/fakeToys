@@ -44,7 +44,7 @@ impl DataWorkRow {
 
 #[cfg(test)]
 mod data_work_contract_tests {
-    use crate::dto::contract::serialized_keys;
+    use crate::dto::contract::{function_body, serialized_keys};
 
     use super::DataWorkRow;
 
@@ -55,6 +55,21 @@ mod data_work_contract_tests {
             serde_json::to_value(DataWorkRow::default()).expect("DTO 必须可序列化"),
             serde_json::json!({"data": {}}),
             "无行/坏 JSON 时必须下发空对象而不是 null"
+        );
+    }
+
+    // t930：data_work_id 的存在性检查用 `SELECT 1`，列值从不进响应；
+    // 曾写 `SELECT 1 AS one`，被工具记为 unused_columns。钉住不带别名。
+    #[test]
+    fn dto_contract_data_work_id_existence_select_has_no_alias() {
+        let body = function_body(include_str!("../data.rs"), "data_work_id");
+        assert!(
+            !body.contains("AS one"),
+            "data_work_id 存在性检查应为 SELECT 1，AS one 别名从不消费"
+        );
+        assert!(
+            body.contains("SELECT 1 FROM PP_C_WORK"),
+            "存在性检查语义不得丢失（SELECT 1 FROM PP_C_WORK ...）"
         );
     }
 }

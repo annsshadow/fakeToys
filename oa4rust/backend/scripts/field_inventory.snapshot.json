@@ -2306,8 +2306,7 @@
       "route_handler": true,
       "row_columns": [],
       "select_columns": [
-        "data",
-        "one"
+        "data"
       ],
       "select_count": 2,
       "select_tables": [
@@ -2318,9 +2317,7 @@
         "data"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "one"
-      ]
+      "unused_columns": []
     },
     "data_work_id_mockdeletetoget": {
       "route_handler": true,
@@ -7925,8 +7922,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -7940,10 +7935,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xjob",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "record_id_manage_mockdeletetoget": {
       "route_handler": true,
@@ -8003,8 +7995,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
-        "xtitle",
         "xupdateTime"
       ],
       "select_count": 1,
@@ -8018,10 +8008,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xjob",
-        "xtitle"
-      ]
+      "unused_columns": []
     },
     "record_list_job_job": {
       "route_handler": true,
@@ -8034,14 +8021,11 @@
         "xcreateTime",
         "xid",
         "xjob",
-        "xtitle",
-        "xupdateTime",
-        "xwork"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_record",
-        "x_work"
+        "x_record"
       ],
       "serialized_keys": [
         "createTime",
@@ -8050,9 +8034,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xjob",
-        "xtitle",
-        "xwork"
+        "xjob"
       ]
     },
     "record_list_job_job_paging_page_size_size": {
@@ -8066,14 +8048,11 @@
         "xcreateTime",
         "xid",
         "xjob",
-        "xtitle",
-        "xupdateTime",
-        "xwork"
+        "xupdateTime"
       ],
       "select_count": 1,
       "select_tables": [
-        "x_record",
-        "x_work"
+        "x_record"
       ],
       "serialized_keys": [
         "createTime",
@@ -8082,9 +8061,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xjob",
-        "xtitle",
-        "xwork"
+        "xjob"
       ]
     },
     "record_list_workorworkcompleted_workOrWorkCompleted": {
@@ -8098,7 +8075,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
         "xtitle",
         "xupdateTime",
         "xwork"
@@ -8116,7 +8092,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xjob",
         "xwork"
       ]
     },
@@ -8146,7 +8121,6 @@
       "select_columns": [
         "xcreateTime",
         "xid",
-        "xjob",
         "xtitle",
         "xupdateTime",
         "xwork"
@@ -8164,7 +8138,6 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "xjob",
         "xwork"
       ]
     },
@@ -15253,8 +15226,6 @@
         "xjob"
       ],
       "select_columns": [
-        "id",
-        "xid",
         "xjob"
       ],
       "select_count": 2,
@@ -15269,10 +15240,7 @@
       "unbacked_keys": [
         "retracted"
       ],
-      "unused_columns": [
-        "id",
-        "xid"
-      ]
+      "unused_columns": []
     },
     "work_v2_id_add_split": {
       "route_handler": true,
@@ -16550,7 +16518,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 97,
     "unparsed": 174,
-    "unused_columns": 59
+    "unused_columns": 46
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

@@ -252,7 +252,7 @@ mod dto_contract_tests {
             (include_str!("../read.rs"), 35),
             (include_str!("../readcompleted.rs"), 27),
             (include_str!("../readrecord.rs"), 2),
-            (include_str!("../record.rs"), 2),
+            (include_str!("../record.rs"), 4),
             (include_str!("../review.rs"), 15),
             (include_str!("../route.rs"), 4),
             (include_str!("../script.rs"), 2),

@@ -1721,7 +1721,7 @@ pub async fn work_u2_v3_retract(
     // 1) 所有任务存在且属于同一个 job（ExceptionEntityNotExist / 单 job 校验）
     let rows = client
         .query(
-            "SELECT xid, xjob FROM \"pp_c_task\" WHERE xid = ANY($1)",
+            "SELECT xjob FROM \"pp_c_task\" WHERE xid = ANY($1)",
             &[&wi.retractTaskList],
         )
         .await
@@ -1745,7 +1745,7 @@ pub async fn work_u2_v3_retract(
     // 2) IDOR：请求者必须持有该 job 的已办（joinInquire 语义以持有已办近似）
     let tc = client
         .query_opt(
-            "SELECT id FROM \"pp_c_taskcompleted\" WHERE xjob = $1 AND xperson = $2 \
+            "SELECT 1 FROM \"pp_c_taskcompleted\" WHERE xjob = $1 AND xperson = $2 \
              ORDER BY create_time DESC LIMIT 1",
             &[&job, &sess.person_unique],
         )
