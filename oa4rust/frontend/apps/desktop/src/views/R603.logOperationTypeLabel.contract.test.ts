@@ -1,80 +1,129 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R603：日志查看器「操作」列中文化契约（x_cms_log.operation_type 机器值）。
- * 正向：六个真实取值映射成中文 / 模板「操作」列改走映射函数 / 该列不再直出原始值 /
- *       未登记取值原样返回 / CSV 仍导出原始值 / 「详情」列口径零改动；
- * 边界：空值与纯空白给「—」、大小写不敏感、前后空格、未登记不得被吞成「—」或「其他」。
- * t749：三条内存变异元测试已删除，覆盖者 = 外部注入证明（note §3）；
- *       模板/脚本接线断言改为空白与引号容忍的正则（不可行为化的部分在 note §2 写明理由）。
+ *
+ * t754：模板/脚本接线与 CSV 列定义的源码断言改为**真挂载 LogViewerApp** 的行为断言：
+ * 「操作」列渲染中文、未登记原样、空值「—」、详情列仍走自己的映射、CSV 仍导出原始
+ * operation_type（截获 Blob 文本验证）。
+ * 纯函数用例（映射表、大小写、裁空格、未登记不误伤）本来就是行为，原样保留。
+ * 不可行为化：无（不再保留源码判据）。
  */
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, ref } from 'vue'
 import { LOG_OPERATION_TYPE_LABELS, logOperationTypeText } from '../utils/logOperation'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const viewSrc = (): string => readFileSync(resolve(here, 'LogViewerApp.vue'), 'utf8')
+const ROWS = [
+  {
+    id: 'r603-known',
+    operation_type: 'create',
+    operation_level: 'info',
+    person_id: 'p1',
+    operation_detail: 'document created',
+    create_time: '2026-12-03 09:00:00',
+  },
+  {
+    id: 'r603-unknown',
+    operation_type: 'archive',
+    operation_level: 'info',
+    person_id: 'p2',
+    operation_detail: 'custom op',
+    create_time: '2026-12-03 09:01:00',
+  },
+  {
+    id: 'r603-empty',
+    operation_type: '',
+    operation_level: 'info',
+    person_id: 'p3',
+    create_time: '2026-12-03 09:02:00',
+  },
+]
+let listRows = ROWS
+let exportedBlob: Blob | null = null
 
-/** 「操作」列应有的调用形态（未收录原文由函数自身原样返回，模板不再兜底）。 */
-const OP_CELL_RE = /<td>\s*\{\{\s*logOperationTypeText\(\s*item\.operation_type\s*\)\s*\}\}\s*<\/td>/
-/** 「操作」列直出原始值的违规形态（含可选 fallback）。 */
-const RAW_CELL_RE = /<td>\s*\{\{\s*item\.operation_type(\s*\|\|\s*'[^']*')?\s*\}\}\s*<\/td>/
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: () =>
+      Promise.resolve({
+        success: true,
+        data: {
+          data: listRows,
+          count: listRows.length,
+          size: listRows.length,
+          type: 'success',
+          message: '',
+          date: '',
+          spent: 0,
+          position: 0,
+        },
+      }),
+    post: () => Promise.resolve({ success: true, data: {} }),
+    put: () => Promise.resolve({ success: true, data: {} }),
+    delete: () => Promise.resolve({ success: true, data: {} }),
+  },
+  ApiError: class ApiError extends Error {
+    status = 0
+  },
+}))
 
-/** 截模板段，避免样式/脚本区的同名串误伤。 */
-function tpl(s: string): string {
-  const start = s.indexOf('<template>')
-  if (start < 0) throw new Error('LogViewerApp.vue 缺 <template>')
-  let depth = 0
-  for (let i = start; i < s.length; i += 1) {
-    if (s.startsWith('<template', i)) depth += 1
-    else if (s.startsWith('</template>', i)) {
-      depth -= 1
-      if (depth === 0) return s.slice(start + '<template>'.length, i)
-    }
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref(null)
+    const error = ref<unknown>(null)
+    const isError = ref(false)
+    Promise.resolve().then(async () => {
+      try {
+        data.value = await opts.queryFn()
+      } catch (err) {
+        error.value = err
+        isError.value = true
+      }
+    })
+    return { data, error, isLoading: ref(true), isError, isFetching: ref(false), refetch: () => {} }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+}))
+
+beforeEach(() => {
+  listRows = ROWS
+  exportedBlob = null
+  ;(URL as any).createObjectURL = vi.fn((blob: Blob) => {
+    exportedBlob = blob
+    return 'blob:test'
+  })
+  ;(URL as any).revokeObjectURL = vi.fn()
+  document.body.innerHTML = ''
+})
+
+async function mountViewer(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: View } = await import('./LogViewerApp.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.mount(host)
+  for (let i = 0; i < 60; i++) {
+    await Promise.resolve()
+    await nextTick()
   }
-  throw new Error('LogViewerApp.vue 的 <template> 未闭合')
+  return { host, unmount: () => { app.unmount(); host.remove() } }
 }
 
-/** 「操作」列必须走映射函数，且不得再直出原始值；返回违规清单（空 = 通过）。 */
-function opColumnViolations(view: string): string[] {
-  const body = tpl(view)
-  const violations: string[] = []
-  if (!OP_CELL_RE.test(body)) violations.push('「操作」列须调用 logOperationTypeText(item.operation_type)：' + OP_CELL_RE)
-  if (RAW_CELL_RE.test(body)) violations.push('「操作」列仍在直出原始 operation_type')
-  return violations
+/** 按表头文字取列下标（列顺序变了也不会错位）。 */
+function columnIndex(host: HTMLElement, title: string): number {
+  const heads = Array.from(host.querySelectorAll('thead th'))
+  const index = heads.findIndex((th) => (th.textContent ?? '').trim().includes(title))
+  if (index < 0) throw new Error('缺少表头 ' + title)
+  return index
 }
 
-/** 未登记取值必须原样返回（不得吞成「—」「其他」或空串）；返回违规清单。 */
-function unknownKeptViolations(mapper: (value?: string | null) => string): string[] {
-  const violations: string[] = []
-  for (const raw of ['archive', 'login', 'EXPORT_PENDING']) {
-    const got = mapper(raw)
-    if (got !== raw) violations.push('未登记取值 ' + raw + ' 被改写成 ' + got)
-  }
-  return violations
+function cells(host: HTMLElement, column: number): string[] {
+  return Array.from(host.querySelectorAll('tbody tr')).map(
+    (tr) => (tr.querySelectorAll('td')[column]?.textContent ?? '').trim(),
+  )
 }
 
-/** 大小写不敏感：已登记取值的任意大小写都必须映射成中文；返回违规清单。 */
-function caseInsensitiveViolations(mapper: (value?: string | null) => string): string[] {
-  const cases: Array<[string, string]> = [
-    ['CREATE', '创建'],
-    ['Update', '更新'],
-    ['DELETE', '删除'],
-    ['Publish', '发布'],
-    ['PUBLISH_CANCEL', '撤回'],
-    ['Review', '审核'],
-  ]
-  const violations: string[] = []
-  for (const [raw, want] of cases) {
-    const got = mapper(raw)
-    if (got !== want) violations.push(raw + ' 应映射为 ' + want + '，实际 ' + got)
-  }
-  return violations
-}
-
-describe('R603 日志「操作」列中文化', () => {
+describe('R603 日志「操作」列中文化（纯函数）', () => {
   it('正向：六个真实机器值都映射成中文，映射表恰好六个取值', () => {
     const expected: Array<[string, string]> = [
       ['create', '创建'],
@@ -98,40 +147,11 @@ describe('R603 日志「操作」列中文化', () => {
     ])
   })
 
-  it('正向：模板「操作」列走映射函数，且不再直出原始值', () => {
-    const body = tpl(viewSrc())
-    expect(opColumnViolations(viewSrc()), '「操作」列守卫不得有违规').toEqual([])
-    expect(body, '「操作」列须调用映射函数').toMatch(OP_CELL_RE)
-    expect(body, '「操作」列不得再直出原始值').not.toMatch(RAW_CELL_RE)
-    // 列清单仍可按名取到 operation_type（R23 依赖的同名取值表达式保留）
-    expect(body, '模板仍须能按名取到 item.operation_type').toContain('item.operation_type')
-    expect(
-      viewSrc(),
-      '脚本须引入映射函数',
-    ).toMatch(/import\s*\{[^}]*\blogOperationTypeText\b[^}]*\}\s*from\s*'\.\.\/utils\/logOperation'/)
-  })
-
   it('正向：未登记取值原样返回，不吞成「其他」或空串', () => {
-    expect(unknownKeptViolations(logOperationTypeText), '未登记取值守卫不得有违规').toEqual([])
     expect(logOperationTypeText('archive')).toBe('archive')
     expect(logOperationTypeText('LOGIN')).toBe('LOGIN')
     expect(logOperationTypeText('archive')).not.toBe('其他')
     expect(logOperationTypeText('archive').length).toBeGreaterThan(0)
-  })
-
-  it('正向：CSV 仍导出原始 operation_type，「详情」列口径零改动', () => {
-    const source = viewSrc()
-    expect(source, 'CSV 仍须导出原始字段名').toMatch(/\[\s*'operation_type'\s*,\s*'operation_type'\s*\]/)
-    expect(source, '导出仍是当前筛选结果跨页全部').toMatch(/filtered\.value\.map/)
-    expect(source, 'CSV 列定义不得改用中文映射值').not.toMatch(/CSV_COLUMNS[\s\S]*?logOperationTypeText/)
-    expect(source, 'CSV 表头仍按原始字段名拼接').toMatch(
-      /CSV_COLUMNS\s*\.map\(\s*\(\s*\[name\]\s*\)\s*=>\s*name\s*\)\s*\.join\(\s*','\s*\)/,
-    )
-    expect(source, '「详情」列仍走 logOperationText').toMatch(
-      /\{\{\s*logOperationText\(\s*item\.operation_detail\s*\)\s*\}\}/,
-    )
-    expect(source, '「详情」列未收录样式判定仍在').toMatch(/isLogOperationMapped\(\s*item\.operation_detail\s*\)/)
-    expect(source, '筛选仍按原始 operation_type 匹配').toMatch(/i\.operation_type/)
   })
 
   it('边界：空值与纯空白给「—」，不吞成「其他」也不是空串', () => {
@@ -144,7 +164,6 @@ describe('R603 日志「操作」列中文化', () => {
   })
 
   it('边界：大小写不敏感，已登记取值的任意大小写都映射成中文', () => {
-    expect(caseInsensitiveViolations(logOperationTypeText), '大小写守卫不得有违规').toEqual([])
     expect(logOperationTypeText('CREATE')).toBe('创建')
     expect(logOperationTypeText('Publish_Cancel')).toBe('撤回')
     expect(logOperationTypeText('ReViEw')).toBe('审核')
@@ -155,9 +174,69 @@ describe('R603 日志「操作」列中文化', () => {
     expect(logOperationTypeText('\tdelete\n')).toBe('删除')
   })
 
-  it('边界：映射表与实现都不改写未登记取值的首尾空格以外内容（不误伤）', () => {
+  it('边界：未登记的取值不被误伤', () => {
     expect(logOperationTypeText('publish-cancel')).toBe('publish-cancel')
     expect(logOperationTypeText('publish_cancel_extra')).toBe('publish_cancel_extra')
     expect(logOperationTypeText('Create')).toBe('创建')
+  })
+})
+
+describe('R603 日志「操作」列中文化（挂载行为）', () => {
+  it('「操作」列渲染中文映射：已登记中文、未登记原样、空值「—」，且不直出原始值', async () => {
+    const { host, unmount } = await mountViewer()
+    try {
+      const opColumn = columnIndex(host, '操作')
+      expect(cells(host, opColumn)).toEqual(['创建', 'archive', '—'])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('「详情」列口径零改动：仍走自己的映射（未收录原文原样）', async () => {
+    const { host, unmount } = await mountViewer()
+    try {
+      const detailColumn = columnIndex(host, '详情')
+      expect(cells(host, detailColumn)).toEqual(['创建文档', 'custom op', '—'])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('CSV 导出仍是原始 operation_type（截获 Blob 文本，不走中文映射）', async () => {
+    const { host, unmount } = await mountViewer()
+    try {
+      ;(host.querySelector('[data-testid="log-export-csv"]') as HTMLButtonElement).click()
+      await nextTick()
+      expect(exportedBlob, '导出没有生成 Blob').not.toBeNull()
+      const text = await exportedBlob!.text()
+      expect(text, 'CSV 表头缺原始字段名').toContain('operation_type')
+      expect(text, 'CSV 丢了原始机器值').toContain('create')
+      expect(text, 'CSV 不应改成中文映射').not.toContain('创建')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('筛选仍按原始 operation_type 匹配', async () => {
+    const { host, unmount } = await mountViewer()
+    try {
+      const search = host.querySelector('#log-search') as HTMLInputElement
+      search.value = 'archive'
+      search.dispatchEvent(new Event('input'))
+      await nextTick()
+      expect(host.querySelectorAll('tbody tr')).toHaveLength(1)
+
+      search.value = 'create'
+      search.dispatchEvent(new Event('input'))
+      await nextTick()
+      expect(host.querySelectorAll('tbody tr')).toHaveLength(1)
+
+      search.value = 'zzz-no-match'
+      search.dispatchEvent(new Event('input'))
+      await nextTick()
+      expect(host.querySelectorAll('tbody tr')).toHaveLength(0)
+    } finally {
+      unmount()
+    }
   })
 })
