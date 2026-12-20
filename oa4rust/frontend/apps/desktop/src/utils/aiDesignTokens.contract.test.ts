@@ -17,16 +17,38 @@ const frontendRoot = path.resolve(here, '../../../..')
 const aiCss = readFileSync(path.join(frontendRoot, 'packages/ui/src/theme/ai-tokens.css'), 'utf8')
 const uiIndex = readFileSync(path.join(frontendRoot, 'packages/ui/src/index.ts'), 'utf8')
 
+const AI_CLASSES = ['.ai-panel', '.ai-gradient-text', '.ai-brand-fill', '.ai-skeleton-line']
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 按花括号配对取块内容，容忍任意空白与属性引号风格，且支持嵌套规则。 */
+function blockAfter(source: string, opener: RegExp, label: string): string {
+  const match = opener.exec(source)
+  expect(match, `缺少 ${label}`).not.toBeNull()
+  const open = source.indexOf('{', match!.index)
+  let depth = 0
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1
+    else if (source[i] === '}') {
+      depth -= 1
+      if (depth === 0) return source.slice(open + 1, i)
+    }
+  }
+  throw new Error(`${label} 的花括号不闭合`)
+}
+
 function themeBlock(theme: 'dark' | 'light'): string {
-  const start = aiCss.indexOf(`[data-theme="${theme}"]`)
-  expect(start, `ai-tokens.css 缺少 ${theme} 主题块`).toBeGreaterThan(-1)
-  const open = aiCss.indexOf('{', start)
-  const close = aiCss.indexOf('}', open)
-  return aiCss.slice(open + 1, close)
+  return blockAfter(aiCss, new RegExp(`\\[data-theme=['"]${theme}['"]\\]`), `${theme} 主题块`)
+}
+
+function ruleBlock(cls: string): string {
+  return blockAfter(aiCss, new RegExp(`${escapeRegExp(cls)}\\s*\\{`), `${cls} 规则`)
 }
 
 function cssVar(block: string, name: string): string {
-  const match = block.match(new RegExp(`${name}:\\s*([^;]+)`))
+  const match = block.match(new RegExp(`${escapeRegExp(name)}:\\s*([^;]+)`))
   if (!match) throw new Error(`主题块缺少 CSS 变量 ${name}`)
   return match[1].trim()
 }
@@ -66,23 +88,20 @@ describe('R300 AI 风格令牌层可落地契约', () => {
   })
 
   it('提供可复用 AI 组件类：克制玻璃面板/渐变文字/品牌填充/骨架屏', () => {
-    for (const cls of ['.ai-panel', '.ai-gradient-text', '.ai-brand-fill', '.ai-skeleton-line']) {
+    for (const cls of AI_CLASSES) {
       expect(aiCss, `缺少 ${cls}`).toContain(cls)
     }
   })
 
   it('AI 组件类只消费令牌，不写死十六进制色值', () => {
-    for (const cls of ['.ai-panel', '.ai-gradient-text', '.ai-brand-fill', '.ai-skeleton-line']) {
-      const start = aiCss.indexOf(`${cls} {`)
-      expect(start, `缺少 ${cls} 规则`).toBeGreaterThan(-1)
-      const rule = aiCss.slice(start, aiCss.indexOf('}', start))
+    for (const cls of AI_CLASSES) {
+      const rule = ruleBlock(cls)
       expect(rule, `${cls} 出现硬编码色值`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     }
   })
 
   it('骨架屏动画走令牌缓动与 shimmer，可被全局 reduced-motion 守卫收敛', () => {
-    const start = aiCss.indexOf('.ai-skeleton-line {')
-    const rule = aiCss.slice(start, aiCss.indexOf('}', start))
+    const rule = ruleBlock('.ai-skeleton-line')
     expect(rule).toMatch(/animation:\s*ai-shimmer/)
     expect(rule).toMatch(/var\(--ai-ease-spring\)/)
     expect(aiCss).toMatch(/@keyframes\s+ai-shimmer/)
