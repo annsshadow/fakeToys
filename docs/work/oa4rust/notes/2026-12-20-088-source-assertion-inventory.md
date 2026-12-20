@@ -143,7 +143,7 @@
 | `apps/desktop/src/views/R91.workbenchPendingContent.contract.test.ts` | R35.workbenchStarted.contract.test.ts, R4.iaPageContent.contract.test.ts | 0 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
 | `apps/desktop/src/views/RecycleApp.business.contract.test.ts` | RecycleApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t794）**：4 条模板文本断言全部转为真挂载行为断言（RecycleApp.business.behavior.test.ts，4 passed）；契约只保留 2 条源码级负向守卫（/api/、孪生端点、loadRecycleTwin 不得加回）
 | `apps/desktop/src/views/RecycleApp.writeEnvelope.contract.test.ts` | RecycleApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **部分处理（t799）**：面板/表单 testid、文案、type=search + 提交 + v-model 已转为真挂载断言（SearchApp.business.behavior.test.ts）；结果区/tab 需精确响应形状、源码级负向守卫保留
 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t797，见 note 137）：note 134 标 0 属脚本漏判，实为 5 组源码文本断言；改为真挂载行为版（复用 t756/note 123 harness），5 条 DOM 断言，注入反证+格式无关均证伪；note 134 第 16 行对应行同步 |
 | `apps/desktop/src/views/Settings.real-config.test.ts` | Settings.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t756，见 note 123） | —— **复核已处理**（t757：t756 已改为真挂载行为版，仅此说明）
