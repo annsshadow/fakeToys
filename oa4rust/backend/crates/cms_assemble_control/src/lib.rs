@@ -17,6 +17,7 @@ use crate::dto::deleted_row::DeletedRow;
 use crate::dto::document_cipher_row::DocumentCipherRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
+use crate::dto::id_updated::IdUpdated;
 use crate::dto::queryview_search_row::QueryviewSearchRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
@@ -8679,12 +8680,10 @@ pub async fn document_u2_update(
                 "document updated",
             )
             .await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
@@ -9541,12 +9540,10 @@ pub async fn file_u2_update(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("file not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
@@ -9986,12 +9983,10 @@ pub async fn script_u2_update(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("script not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
@@ -10154,12 +10149,10 @@ pub async fn view_u2_update(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("view not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
@@ -10313,12 +10306,10 @@ pub async fn viewfieldconfig_u2_update(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("viewfieldconfig not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
@@ -11271,12 +11262,9 @@ pub async fn design_appdict_update_u3(
     if affected == 0 {
         return Ok(Json(ActionResult::error("appdict not found")));
     }
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("updated".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdUpdated { id, updated: true }).expect("IdUpdated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -12107,12 +12095,10 @@ pub async fn file_update_u3(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("file not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("updated".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdUpdated { id, updated: true })
+                    .expect("IdUpdated 必须可序列化"),
+            )))
         }
     }
 }
