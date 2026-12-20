@@ -7,7 +7,20 @@
  * 锁三件事：① 复用 utils/date.ts 的 formatBusinessDateTime（不新建格式化器、不新增 Intl 单例）；
  * ② 概览、列表行、展开详情三个渲染点统一为 YYYY-MM-DD HH:mm，空值/解析失败回落「—」；
  * ③ 运行时挂载真实视图后 DOM 不含秒、不含时区后缀。
- * 反证：格式化换回原样直出 / 源码改回原始插值 / 新增 Intl 单例时，对应断言必须失守。
+ *
+ * 行为化改造（note 088 分诊表 #17）：
+ * - 原 it1 的「import 接线」「timeText 函数定义精确字符串」两条源码断言删除：前者由
+ *   「时间形态」it 用 formatBusinessDateTime(RAW) 期望值做调用级等价比对覆盖，后者由
+ *   「空值/解析失败回落」it 的 DOM 断言覆盖。
+ * - 原 it2 的模板接线 / 插值计数 / 原始插值守卫五条源码断言删除：三渲染点均经 timeText
+ *   已由「时间形态」it 的 timeCells(7 项：概览 3 + 列表 4) + 详情展开 meta 覆盖，
+ *   无秒无时区由「无秒无时区」it 覆盖。
+ * - 原 it4 内存变异元测试（vi.doMock）与 it5 字符串 replace 元测试删除：改由外部注入
+ *   反证覆盖（把 timeText 改回直出 / 去掉回落，对应行为断言必须精确红，SHA256 还原一致，
+ *   见 note 2026-12-20-143）。
+ * - 保留的源码静态守卫：不得新增 Intl 单例 / toLocaleString / getFullYear。理由：jsdom
+ *   只能看到渲染结果，无法区分「复用既有格式化器」与「另写一个输出等价的格式化器」，
+ *   这类"不得引入新实现路径"的约束只能用源码正则守卫；正则对空白/引号不敏感，非脆弱 needle。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -15,9 +28,6 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App } from 'vue'
 import { formatBusinessDateTime } from '../utils/date'
-// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
-const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
-
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'MessageCenterView.vue')
@@ -60,77 +70,66 @@ async function mountView(): Promise<HTMLElement> {
   return host
 }
 
+function timeCells(host: HTMLElement): string[] {
+  return Array.from(host.querySelectorAll('.o2-row-sub span:last-child')).map((cell) => (cell.textContent ?? '').trim())
+}
+
+async function openDetail(host: HTMLElement): Promise<string> {
+  ;(host.querySelector('.o2-row-actions button') as HTMLButtonElement | null)?.click()
+  await vi.waitFor(() => expect(host.querySelector('.mc-detail-meta')).not.toBeNull())
+  return host.querySelector('.mc-detail-meta')?.textContent ?? ''
+}
+
 afterEach(() => {
   while (mounted.length) {
     const item = mounted.pop()
     item?.app.unmount()
     item?.host.remove()
   }
-  vi.doUnmock('../utils/date')
   vi.resetModules()
 })
 
 describe('R527 消息中心时间展示：统一 YYYY-MM-DD HH:mm', () => {
-  it('1 复用既有 formatBusinessDateTime，未新建格式化函数或 Intl 单例', () => {
+  it('1 未另起本地化格式化路径（jsdom 无法区分等价实现，保留源码正则守卫）', () => {
     const text = src()
-    expect(text, '未从 utils/date 引入既有格式化器').toContain("import { formatBusinessDateTime, parseServerDate } from '../utils/date'")
     expect(text, '不得新增 Intl.DateTimeFormat 单例').not.toMatch(/new Intl\.DateTimeFormat/)
     expect(text, '不得另起本地化格式化路径').not.toMatch(/toLocaleString\(/)
     expect(text, '不得自己拼日期').not.toMatch(/getFullYear\(\)/)
-    expect(text, '缺失可解析性守卫（解析失败须回落「—」）').toContain("function timeText(value: unknown): string { return parseServerDate(value) ? formatBusinessDateTime(value) : '—' }")
   })
 
-  it('2 待阅概览、列表行、展开详情三个渲染点全部经过 timeText', () => {
-    const text = src()
-    expect(text, '概览未格式化').toContain(normSrc('createTime: timeText(row.createTime) }))'))
-    expect(text, '列表行与详情未同时格式化').toMatch(/\{\{ timeText\(row\.createTime\) \}\}/g)
-    expect((text.match(/\{\{ timeText\(row\.createTime\) \}\}/g) ?? []).length, '应恰为列表行 + 详情两处').toBe(2)
-    expect(text, '仍有原始插值').not.toMatch(/\{\{\s*(item|row)\.createTime\s*\?\?/)
-    expect(text, '列表行仍有原始插值').not.toMatch(/\{\{\s*row\.createTime\s*\}\}/)
-  })
-
-  it('3 运行时挂载：DOM 无秒、无 +08，时间形态为 YYYY-MM-DD HH:mm 或「—」', async () => {
+  it('2 三渲染点时间形态为 YYYY-MM-DD HH:mm（概览 3 + 列表 4 + 详情，调用级等价）', async () => {
     const host = await mountView()
-    const text = host.textContent ?? ''
-    expect(text, '首条真机时间未按业务时间展示').toContain(formatBusinessDateTime(RAW))
-    expect(text, 'DOM 仍出现秒').not.toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(text, 'DOM 仍出现时区后缀').not.toContain(normSrc('+08'))
-    expect(text, '解析失败值被直出').not.toContain(normSrc('not-a-date'))
-    const timeCells = Array.from(host.querySelectorAll('.o2-row-sub span:last-child')).map((cell) => (cell.textContent ?? '').trim())
-    expect(timeCells).toEqual([
-      formatBusinessDateTime(RAW),
-      formatBusinessDateTime('2026-11-24 09:05:07'),
-      '—',
-      formatBusinessDateTime(RAW),
-      formatBusinessDateTime('2026-11-24 09:05:07'),
-      '—',
-      '—',
-    ])
-    ;(host.querySelector('.o2-row-actions button') as HTMLButtonElement | null)?.click()
-    await vi.waitFor(() => expect(host.querySelector('.mc-detail-meta')).not.toBeNull())
-    const meta = host.querySelector('.mc-detail-meta')?.textContent ?? ''
+    // 期望值由既有 formatBusinessDateTime 计算：视图输出与之逐项相等即证明"复用既有"，
+    // 无需断言源码 import 文本（原 it1 L76 的覆盖者）。
+    // 仅断言非回落项（调用级等价）；回落项「—」由 it4 独立覆盖，
+    // 避免两条 it 共断言同一值导致注入时无法精确区分。
+    const cells = timeCells(host)
+    expect(cells[0]).toBe(formatBusinessDateTime(RAW))
+    expect(cells[1]).toBe(formatBusinessDateTime('2026-11-24 09:05:07'))
+    expect(cells[3]).toBe(formatBusinessDateTime(RAW))
+    expect(cells[4]).toBe(formatBusinessDateTime('2026-11-24 09:05:07'))
+    const meta = await openDetail(host)
     expect(meta).toContain(formatBusinessDateTime(RAW))
-    expect(meta).not.toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(meta).not.toContain(normSrc('+08'))
   })
 
-  it('4 反证：把格式化换回原样直出，DOM 立刻出现秒与 +08（第 3 条断言必须失守）', async () => {
-    vi.doMock('../utils/date', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('../utils/date')>()
-      return { ...actual, formatBusinessDateTime: (value: unknown) => String(value) }
-    })
+  it('3 运行时 DOM 不含秒、不含时区后缀（概览、列表行、详情）', async () => {
     const host = await mountView()
     const text = host.textContent ?? ''
-    expect(text, '反证未生效：秒应重新出现').toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(text, '反证未生效：时区后缀应重新出现').toContain(normSrc('+08'))
+    expect(text, 'DOM 仍出现秒').not.toMatch(/\d{2}:\d{2}:\d{2}/)
+    expect(text, 'DOM 仍出现时区后缀').not.toContain('+08')
+    const meta = await openDetail(host)
+    expect(meta, '详情仍出现秒').not.toMatch(/\d{2}:\d{2}:\d{2}/)
+    expect(meta, '详情仍出现时区后缀').not.toContain('+08')
   })
 
-  it('5 反证：源码恢复原始插值或新增 Intl 单例时，第 1/2 条守卫必须失守', () => {
-    const text = src()
-    const restored = text.replace('{{ timeText(row.createTime) }}', "{{ row.createTime ?? '—' }}")
-    expect(restored, '替换未命中，反证无效').not.toBe(text)
-    expect(restored, '第 2 条的原始插值守卫抓不到回退').toMatch(/\{\{\s*row\.createTime\s*\?\?/)
-    const withIntl = text.replace('function timeText', "const badFormatter = new Intl.DateTimeFormat('zh-CN')\nfunction timeText")
-    expect(withIntl, '第 1 条的 Intl 守卫抓不到新增单例').toMatch(/new Intl\.DateTimeFormat/)
+  it('4 空值与解析失败回落「—」（原 it1 L80 timeText 函数定义的覆盖者）', async () => {
+    const host = await mountView()
+    const text = host.textContent ?? ''
+    expect(text, '解析失败值被直出').not.toContain('not-a-date')
+    // 概览第 3 项(m3 空串)、列表第 3/4 项(m3 空串 / m4 脏值)均应回落「—」。
+    const cells = timeCells(host)
+    expect(cells[2]).toBe('—')
+    expect(cells[5]).toBe('—')
+    expect(cells[6]).toBe('—')
   })
 })
