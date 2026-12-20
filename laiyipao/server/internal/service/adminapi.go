@@ -1371,16 +1371,26 @@ func (s *Service) AdminUpdateShopItem(ctx context.Context, id int64, patch map[s
 			}
 			set(key, raw)
 		case "limit_per_day":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v < 0 {
 				reject(key, "必须是非负整数")
 				continue
 			}
+			// shop_items.limit_per_day 是 INTEGER：越界会变成编码错误的 500。
+			if v > 1<<31-1 {
+				reject(key, "超出 INTEGER 上限（2147483647）")
+				continue
+			}
 			set("limit_per_day", v)
 		case "sort_order":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok {
 				reject(key, "必须是整数")
+				continue
+			}
+			// shop_items.sort_order 是 INTEGER（可为负）。
+			if v < -(1<<31) || v > 1<<31-1 {
+				reject(key, "超出 INTEGER 范围（-2147483648..2147483647）")
 				continue
 			}
 			set("sort_order", v)
@@ -1448,7 +1458,7 @@ func toIntMap(val any) (map[string]int, bool) {
 	case map[string]any:
 		out := make(map[string]int, len(m))
 		for k, v := range m {
-			n, ok := toInt64(v)
+			n, ok := adminIntField(v)
 			if !ok || n < 0 {
 				return nil, false
 			}
