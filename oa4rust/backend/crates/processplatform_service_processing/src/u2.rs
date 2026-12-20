@@ -16,6 +16,7 @@
 //! - IDOR 门禁：跨引用参数必须匹配归属（attachment×work/workcompleted、
 //!   taskcompleted press×work），不匹配返回业务错误而非静默删除。
 
+use crate::dto::id_value_row::IdValueRow;
 use axum::{
     Json,
     extract::{Extension, Path},
@@ -315,7 +316,11 @@ async fn dict_del(pool: &Pool, parts: &[String]) -> H {
     if n == 0 {
         return biz_err("application dict not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 macro_rules! dict_data_fns {
@@ -1157,7 +1162,11 @@ pub async fn read_delete(
     if n == 0 {
         return biz_err("read not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// PUT read/{id}/processing：标记已读——事务内迁移至 x_readcompleted 并软删源记录
@@ -1267,7 +1276,11 @@ pub async fn read_reset(
     if n == 0 {
         return biz_err("read not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── readcompleted ──────────────────────────────────────────────────────────
@@ -1292,7 +1305,11 @@ pub async fn readcompleted_delete(
     if n == 0 {
         return biz_err("readcompleted not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── record（RecordAction）──────────────────────────────────────────────────
@@ -1324,7 +1341,11 @@ async fn record_create_dedup(pool: &Pool, work_id: &str, body: Value) -> H {
         return ok(json!({ "value": true, "duplicated": true }));
     }
     let id = record_insert(&client, work_id, &r#type, &content, &creator).await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// POST record/job/{job}
@@ -1445,7 +1466,11 @@ pub async fn record_delete(
     if n == 0 {
         return biz_err("record not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── review（ReviewAction）──────────────────────────────────────────────────
@@ -1599,7 +1624,11 @@ pub async fn review_delete(
     if n == 0 {
         return biz_err("review not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── snap（SnapAction）──────────────────────────────────────────────────────
@@ -1620,7 +1649,11 @@ pub async fn snap_delete(
     if n == 0 {
         return biz_err("snap not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// 快照类型操作公共实现：事务内快照 + 状态迁移
@@ -1783,7 +1816,11 @@ pub async fn task_delete(
     if n == 0 {
         return biz_err("task not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── taskcompleted（TaskCompletedAction 补缺）───────────────────────────────
@@ -1808,7 +1845,11 @@ pub async fn taskcompleted_delete(
     if n == 0 {
         return biz_err("taskcompleted not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// GET taskcompleted/{id}/press/work/{work}：催办；IDOR 门禁——记录必须归属该 work
@@ -1842,7 +1883,11 @@ pub async fn taskcompleted_press(
         "system",
     )
     .await?;
-    ok(json!({ "id": rid, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: rid,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// PUT taskcompleted/next/task/identity：设置任务的下一处理身份
@@ -2436,7 +2481,11 @@ pub async fn work_delete(
         return biz_err("work not found");
     }
     tx.commit().await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// DELETE work/{id}/draft：删除该工作的全部草稿；无草稿报错（ExceptionDeleteDraft）
@@ -2496,7 +2545,11 @@ pub async fn work_manual_after(
         "system",
     )
     .await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// POST work/v3/retract：按 body.work 撤回（状态机迁移 + 任务取消，事务内）
@@ -2543,7 +2596,11 @@ pub async fn work_v3_retract_body(
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     record_insert_tx(&tx, &work, "retract", "v3 retract", &session.person_unique).await?;
     tx.commit().await?;
-    ok(json!({ "id": work, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: work,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 async fn record_insert_tx(

@@ -10875,12 +10875,13 @@ pub async fn categoryinfo_ext_content_save_u3(
             if affected == 0 {
                 return Ok(Json(ActionResult::error("category not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(category_id)),
-                    ("saved".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdSaved {
+                    id: category_id,
+                    saved: true,
+                })
+                .expect("IdSaved 必须可序列化"),
+            )))
         }
     }
 }

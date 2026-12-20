@@ -31,13 +31,15 @@ mod dto_contract_tests {
 
     const LIB_SRC: &str = include_str!("../lib.rs");
 
-    /// 5 个保存回执 handler（与 lib.rs 里的字面量构造一一对应）。
-    const FAMILY: [&str; 5] = [
+    /// 6 个保存回执 handler（与 lib.rs 里的字面量构造一一对应）。
+    const FAMILY: [&str; 6] = [
         "dict_save",
         "form_save",
         "xform_save",
         "view_save",
         "templateform_save",
+        // t934：同一 crate 里这只 handler 也回 {id, saved:true}，此前手写未复用。
+        "categoryinfo_ext_content_save_u3",
     ];
 
     /// serde 键恰好 id、saved，形状稳定。
@@ -99,14 +101,19 @@ mod dto_contract_tests {
     }
 
     /// 每处字面量都原样回传 id 与 saved（忽略排版空白）。
+    /// 允许两种逐字形态：既有 `id, saved`，以及 t934 复用处 `id: category_id, saved: true`。
     #[test]
     fn id_saved_literal_passes_handler_values() {
         for (i, segment) in LIB_SRC.split("IdSaved {").skip(1).enumerate() {
             let body = segment.split('}').next().unwrap_or(segment);
-            let normalized = body.split_whitespace().collect::<Vec<_>>().join(" ");
-            assert_eq!(
-                normalized,
-                "id, saved",
+            let normalized = body
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .trim_end_matches(',')
+                .to_string();
+            assert!(
+                ["id, saved", "id: category_id, saved: true"].contains(&normalized.as_str()),
                 "第 {} 处 IdSaved 字面量必须回传 id 与 saved，实际：{normalized}",
                 i + 1
             );
