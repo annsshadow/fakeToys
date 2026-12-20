@@ -71,19 +71,21 @@ describe('R2 高频领域页视图改调门面', () => {
   const today = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/WorkbenchToday.vue'), 'utf8')
   const started = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/StartedWorkView.vue'), 'utf8')
 
+  // 视图接线断言：跨包真挂载需 heavy mock，且门面端点/动词已由 it2/it3 调用级覆盖；
+  // 保留源码断言，但把「不得直连字面端点」的精确字符串改为容忍空白/引号的正则（note 171 收口）。
   it('WorkbenchToday 统计与待办走 workbenchService，不再直连字面端点', () => {
     expect(today).toContain('domainFacades')
     expect(today).toContain('workbenchService')
     expect(today, '视图不得直连任何固定消费组未读端点').not.toMatch(/api\.get\(['\`]\/message\/unread\/count\//)
-    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/work/count/currentperson')`)
-    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+    expect(today).not.toMatch(/api\s*\.\s*get\s*\(\s*['"`]\/processplatform\/assemble\/surface\/work\/count\/currentperson/)
+    expect(today).not.toMatch(/api\s*\.\s*get\s*\(\s*['"`]\/processplatform\/assemble\/surface\/task\/list\/my\/paging\/1\/size\/20/)
   })
 
   it('StartedWorkView 主列表走 approvalTaskService，不再直连字面端点', () => {
     expect(started).toContain('domainFacades')
     expect(started).toContain('approvalTaskService')
-    expect(started).not.toContain(`await api.post('/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
-    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
-    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
+    expect(started).not.toMatch(/await\s+api\s*\.\s*post\s*\(\s*['"`]\/processplatform\/assemble\/surface\/work\/list\/my\/paging\/1\/size\/20/)
+    expect(started).not.toMatch(/await\s+api\s*\.\s*get\s*\(\s*['"`]\/processplatform\/assemble\/surface\/taskcompleted\/list\/my\/paging\/0\/size\/20/)
+    expect(started).not.toMatch(/await\s+api\s*\.\s*get\s*\(\s*['"`]\/processplatform\/assemble\/surface\/task\/list\/my\/paging\/1\/size\/20/)
   })
 })
