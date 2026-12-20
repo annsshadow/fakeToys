@@ -223,9 +223,9 @@ pub async fn serialnumber_u2_create(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("id".to_string(), Value::String(id))]),
-    ))))
+    let data = serde_json::to_value(crate::dto::id_row::IdRow { id })
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(data)))
 }
 
 #[allow(non_snake_case)]
