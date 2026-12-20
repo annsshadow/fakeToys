@@ -76,7 +76,7 @@
 | `apps/desktop/src/views/R487.startProcess.contract.test.ts` | StartedWorkView.vue, main.ts, pcPrimaryNav.ts | 9 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
 | `apps/desktop/src/views/R488.contentWrites.contract.test.ts` | ContentChannelsView.vue, ContentFilesView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t696，见 note 095） |
 | `apps/desktop/src/views/R489.personalErrorA11y.contract.test.ts` | Personal.vue | 12 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0（已处理 t723，见 note 114） |
-| `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 已判定：③ 转模板文本（t793，见 note 135） |
 | `apps/desktop/src/views/R493.accountUnitLabel.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t790）**：① 源码断言与 ② 内存变异元测试删除（覆盖者 = ③④ 挂载断言 + 外部注入实证），③④ 保留；格式无关证明未成对产出（如实记录）
 | `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts` | AsyncState.vue, MyTeamView.vue, domainFacades.ts | 27 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t691，见 note 103） |
 | `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |

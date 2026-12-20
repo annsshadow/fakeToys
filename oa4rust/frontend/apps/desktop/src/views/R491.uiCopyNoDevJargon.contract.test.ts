@@ -70,8 +70,10 @@ describe('R491 用户可见文案不暴露后端实现细节', () => {
   })
 
   it('正向：诚实的缺口说明仍在（数据源字样与办理结果说明不被一起删掉）', () => {
-    expect(source('AccountManagementView.vue'), 'R41 要求保留「数据源」').toContain('数据源')
+    // t793：改断言**用户可见的模板文本**而不是任意源码位置（更强：脚本/注释里的同名字样不再能骗绿），
+    // 同时天然不受格式化/import 重排影响（templateText 已剥标签、注释与插值）。
+    expect(templateText('AccountManagementView.vue'), 'R41 要求保留「数据源」').toContain('数据源')
     expect(templateText('ApprovalDoneView.vue'), 'R16 要求保留办理结果缺口说明').toMatch(/数据源暂不提供办理结果/)
-    expect(source('ContentDetailView.vue'), '详情页须保留域差异的诚实说明').toContain('请以审核列表为准')
+    expect(templateText('ContentDetailView.vue'), '详情页须保留域差异的诚实说明').toContain('请以审核列表为准')
   })
 })
