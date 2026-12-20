@@ -7,6 +7,13 @@ import { PC_DOMAINS, TARGET_IA_ROUTES, pcPrimaryNavGroups } from '@oa4rust/ui/co
 
 const mainTs = readFileSync(resolve(import.meta.dirname, './main.ts'), 'utf8')
 
+// 装配配置源码断言的容忍空白/引号正则：main.ts 是路由装配入口（import 即启动 app、
+// routes 内联未 export、无组件可挂载），第三范式 createApp 挂载不适用；这类"配置
+// 是否登记"的断言只能查装配源码文本，但 needle 不能绑死单引号/空格排版。
+// \s* 容忍任意空白，['"] 容忍单双引号，路由串按正则转义防 `:id`/`.` 被当元字符。
+const asRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const routeLiteral = (p: string) => new RegExp(`['"]\\s*${asRe(p)}\\s*['"]`)
+
 describe('PC IA 六域唯一权威导航与路由契约', () => {
   it('TF-NAV-1 一级导航恰好六域且顺序固定', () => {
     expect([...PC_DOMAINS]).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理', '日志与审计'])
@@ -39,18 +46,20 @@ describe('PC IA 六域唯一权威导航与路由契约', () => {
 
   it('TF-ROUTE-1 目标 IA 路由全集已注册', () => {
     for (const p of TARGET_IA_ROUTES) {
-      expect(mainTs, p).toContain("'" + p + "'")
+      expect(mainTs, p).toMatch(routeLiteral(p))
     }
   })
 
   it('URL-ALIAS-1 旧 58 条 redirect 别名已作废，仅保留 AppShellHome 与 login 兜底', () => {
-    const aliases = [...mainTs.matchAll(/\{ path: '([^']+)', redirect: '\/admin\/([^']+)' \}/g)]
+    const aliases = [...mainTs.matchAll(/\{\s*path\s*:\s*['"][^'"]*['"]\s*,\s*redirect\s*:\s*['"]\/admin\/[^'"]+['"]\s*\}/g)]
     expect(aliases.length).toBe(0)
-    const redirects = [...mainTs.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
+    const redirects = [...mainTs.matchAll(/redirect\s*:\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
     expect(redirects.sort()).toEqual(['/login', '/workbench/today'])
   })
 
   it('URL-FALLBACK-1 未知路径兜底 /login 保留', () => {
-    expect(mainTs).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")
+    expect(mainTs).toMatch(
+      /\{\s*path\s*:\s*['"]\/:pathMatch\(\.\*\)\*\/?['"]\s*,\s*redirect\s*:\s*['"]\/login['"]\s*\}/,
+    )
   })
 })
