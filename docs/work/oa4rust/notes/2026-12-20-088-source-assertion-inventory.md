@@ -32,7 +32,7 @@
 | `apps/desktop/src/utils/captchaRefreshA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t707，见 note 106） |
 | `apps/desktop/src/utils/chartA11y.contract.test.ts` | EChartsView.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t702）**：role/aria-label、等价表格、逐行渲染改为真挂载断言；computed/import 与 sr-only 样式保留（理由见 note 092）
 | `apps/desktop/src/utils/loadingA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
-| `apps/desktop/src/utils/loginVisualFacade.contract.test.ts` | App.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/utils/loginVisualFacade.contract.test.ts` | App.vue | 0 | 是 | P0 已处理（t740，见 note 118：5 条行为 + 5 条 CSS/uni-app 不可观测已保留并写明理由） | P1 |
 | `apps/desktop/src/utils/progressA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/R302Announcer.contract.test.ts` | routeAnnouncer.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
@@ -42,7 +42,7 @@
 | `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts` | ApprovalTaskDetail.vue | 24 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t695，note 105，提交 27aaf27cf） |
 | `apps/desktop/src/views/ApprovalTaskDetail.rollback.contract.test.ts` | ApprovalTaskDetail.vue | 10 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0（已处理 t718，见 note 113） |
 | `apps/desktop/src/views/ApprovalTaskDetail.transfer.contract.test.ts` | ApprovalTaskDetail.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t719，见 note 114） |
-| `apps/desktop/src/views/AttendanceApp.appealRefresh.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.appealRefresh.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t735）**：保留（AttendanceApp 函数体源码断言，需整页挂载才能行为化）；已补外部注入证明，无内置元测试
 | `apps/desktop/src/views/AttendanceApp.attendanceFix.contract.test.ts` | AttendanceApp.vue | 0 | 是 | P0 已处理（t737，见 note 117） |
 | `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t734，见 note 098） |
 | `apps/desktop/src/views/AttendanceApp.status-values.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t738，见 note 099） |
@@ -51,7 +51,7 @@
 | `apps/desktop/src/views/CalendarApp.businessToday.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/CalendarCreateEntry.R311.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/ContentReviewView.reviewBusy.contract.test.ts` | ContentReviewView.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t732，见 note 097） |
-| `apps/desktop/src/views/EndpointFold.contract.test.ts` | EndpointFold.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/EndpointFold.contract.test.ts` | EndpointFold.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t741，见 note 101） |
 | `apps/desktop/src/views/JPushApp.test.ts` | JPushApp.vue | 68 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t731，见 note 113） |
 | `apps/desktop/src/views/JPushApp.writeEnvelope.contract.test.ts` | JPushApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t736，见 note 114） |
 | `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
