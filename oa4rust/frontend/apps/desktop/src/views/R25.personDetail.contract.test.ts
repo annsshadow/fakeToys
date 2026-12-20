@@ -88,19 +88,8 @@ describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态
     expect(textOrDash('   '), '全空白必须回退占位').toBe('—')
   })
 
-  it("反证：textOrDash 退化为恒 String(value ?? '') 时占位断言必须失守（t64）", () => {
-    const source = readFileSync(DISPLAY_TS, 'utf8')
-    expect(loadTextOrDash(source)('   '), '加载器须真实可用').toBe('—')
-    const anchor = "text === '' ? '—' : text"
-    expect(source, '空白判断锚点须存在').toContain(anchor)
-    const mutated = source.replace(anchor, "String(value ?? '')")
-    expect(mutated, '反证注入须命中').not.toBe(source)
-    const naive = loadTextOrDash(mutated)
-    expect(naive(''), '退化实现不再回退占位').toBe('')
-    expect(naive('   '), '退化实现不再回退占位').toBe('   ')
-    expect(() => expect(naive('')).toBe(textOrDash('')), '正断言必须能抓住退化').toThrow()
-  })
-
+  // t857：textOrDash 的「内存变异元测试」已删除，由外部注入证明覆盖
+  // （把 display.ts 的空白判断改坏 → ② 的 :87/:88 精确红 → SHA256 还原）。
   it('身份与角色分区渲染身份/角色/组织字段，非空壳', () => {
     expect(has()).toBe(true)
     const b = identity()
