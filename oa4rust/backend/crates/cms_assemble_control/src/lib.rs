@@ -13,6 +13,7 @@ use crate::dto::app_dict_row::AppDictRow;
 use crate::dto::application_info_row::AppInfoRow;
 use crate::dto::category_info_row::CategoryInfoRow;
 use crate::dto::commend_row::CommendRow;
+use crate::dto::deleted_row::DeletedRow;
 use crate::dto::document_cipher_row::DocumentCipherRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
@@ -493,16 +494,13 @@ async fn list_from_table_filtered_legacy(
 }
 
 #[allow(dead_code)]
-async fn delete_by_id(pool: &Pool, table: &str, id: &str) -> Result<Value, AppError> {
+async fn delete_by_id(pool: &Pool, table: &str, id: &str) -> Result<Json<DeletedRow>, AppError> {
     let client = shared::db::acquire(pool).await?;
     client
         .execute(&format!("DELETE FROM {} WHERE id = $1", table), &[&id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Value::Object(serde_json::Map::from_iter([(
-        "deleted".to_string(),
-        Value::Bool(true),
-    )])))
+    Ok(Json(DeletedRow { deleted: true }))
 }
 
 async fn get_by_id(pool: &Pool, table: &str, id: &str) -> Result<Option<Value>, AppError> {
@@ -559,9 +557,10 @@ async fn soft_delete_after_gate(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(pool, table, id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -3337,9 +3336,9 @@ pub async fn design_appdict_id_mockdeletetoget(
     // 旧别名体删完再按 `deleted_at IS NULL` 回读，恒返回 "appdict not found"，无可用响应体。
     u2_require_admin(&pool, &session).await?;
     soft_delete_by_id(&pool, "x_cms_surface_appdict", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DeletedRow { deleted: true }).expect("DeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -6486,9 +6485,10 @@ async fn appdict_data_write(
             if deleted == 0 {
                 return Ok(Json(ActionResult::error("appdict data not found")));
             }
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
         AppdictWriteMode::Upsert | AppdictWriteMode::InsertIfAbsent => {
             let value_idx = params.len() + 1;
@@ -6917,9 +6917,9 @@ pub async fn templateform_id_mockdeletetoget(
     // 与 templateform_u2_delete 的 x_cms_templateform 不是同一张表——按表定级：admin。
     u2_require_admin(&pool, &session).await?;
     soft_delete_by_id(&pool, "x_cms_form_v2", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DeletedRow { deleted: true }).expect("DeletedRow 必须可序列化"),
+    )))
 }
 
 // ─── uuid_random ────────────────────────────────────────────────────────────
@@ -8582,9 +8582,10 @@ pub async fn document_u2_delete(
                 "document deleted",
             )
             .await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -9386,9 +9387,10 @@ pub async fn comment_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_comment", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -9569,9 +9571,10 @@ pub async fn fileinfo_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_fileinfo", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -9886,9 +9889,10 @@ pub async fn form_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_form", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10012,9 +10016,10 @@ pub async fn script_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_script", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10076,9 +10081,10 @@ pub async fn templateform_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_templateform", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10170,9 +10176,10 @@ pub async fn view_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_view", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10225,9 +10232,10 @@ pub async fn viewcategory_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_viewcategory", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10327,9 +10335,10 @@ pub async fn viewfieldconfig_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_viewfieldconfig", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -10396,9 +10405,10 @@ pub async fn appinfo_u2_delete(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_appinfo", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -11278,9 +11288,9 @@ pub async fn design_appdict_delete_u3(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     soft_delete_by_id(&pool, "x_cms_surface_appdict", &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DeletedRow { deleted: true }).expect("DeletedRow 必须可序列化"),
+    )))
 }
 
 // ── review 搜索 ─────────────────────────────────────────────────────────────
@@ -12119,9 +12129,10 @@ pub async fn file_delete_u3(
         U2Gate::Forbidden => Err(AppError::Forbidden),
         U2Gate::Allowed => {
             soft_delete_by_id(&pool, "x_cms_file", &id).await?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([("deleted".to_string(), Value::Bool(true))]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(DeletedRow { deleted: true })
+                    .expect("DeletedRow 必须可序列化"),
+            )))
         }
     }
 }
