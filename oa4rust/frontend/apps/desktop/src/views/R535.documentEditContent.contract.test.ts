@@ -210,22 +210,6 @@ describe('R535 文档编辑正文回填与提交拦截', () => {
     host.remove()
   })
 
-  it('⑦ 反证：改回列表行 row.content 直填后守卫失守', () => {
-    const editFn = blockOf(SOURCE, 'function openEdit(row: Record<string, unknown>): void {')
-    const mutated = SOURCE.replace(editFn, editFn.replace("formContent.value = ''", "formContent.value = String(row.content ?? '')"))
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(noRowContentGuard(mutated)).toBe(false)
-  })
+  // t854：⑦⑧⑨ 三条内存变异反证已删除，覆盖者 = 外部注入证明（note 136）。
 
-  it('⑧ 反证：去掉加载失败拦截后守卫失守', () => {
-    const mutated = SOURCE.replace('  if (editFormBlocked.value) {', '  if (false) {')
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(failureGuard(mutated)).toBe(false)
-  })
-
-  it('⑨ 反证：去掉保存按钮禁用态后守卫失守', () => {
-    const mutated = SOURCE.replace(':disabled="!!busyKey || editFormBlocked"', ':disabled="!!busyKey"')
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(blockedGuard(mutated)).toBe(false)
-  })
 })
