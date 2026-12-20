@@ -94,7 +94,7 @@
 | `apps/desktop/src/views/R509.approvalCcMarkRead.contract.test.ts` | (slice/var) | 11 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R51.taskDetail.contract.test.ts` | main.ts | 2 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R510.approvalCcDone.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R511.searchDomains.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R511.searchDomains.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t858，见 note 162） |
 | `apps/desktop/src/views/R515.collectPage.contract.test.ts` | AppShell.vue, CollectView.vue, collectError.ts, domainFacades.ts, main.ts, pcPri | 0 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
 | `apps/desktop/src/views/R516.draftBox.contract.test.ts` | (slice/var) | 21 | 部分 | 需逐个判断断言对象 | 已处理（36d0ac0c5 + 95f85638c） |
 | `apps/desktop/src/views/R521.logOperationText.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
