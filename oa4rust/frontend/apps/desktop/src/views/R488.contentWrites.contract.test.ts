@@ -1,5 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R44/R488 内容中心写入口契约：栏目维护（建/改/删）与文件空间（建目录/上传/删文件）
  * 全走门面已注册路由，视图二次确认、失败原文、成功刷新，且不直连 api。
@@ -7,6 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, ref } from 'vue'
 
 const VDIR = import.meta.dirname
 const CHANNELS = readFileSync(resolve(VDIR, 'ContentChannelsView.vue'), 'utf8')
@@ -15,17 +17,63 @@ const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const FACADE_SRC = readFileSync(FACADE, 'utf8')
 
 const calls: Array<{ verb: string; path: string; body?: unknown }> = []
+const H = {
+  folders: [{ id: 'dir-1', name: '测试目录' }, { id: '0', name: '根目录' }],
+  files: [{ id: 'file-1', name: 'a.json', updateTime: '2026-12-03 09:20:00' }],
+  uploads: [] as FormData[],
+  invalidated: [] as unknown[],
+}
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: (p: string) => { calls.push({ verb: 'get', path: p }); return Promise.resolve({ data: {} }) },
+    get: (p: string) => {
+      calls.push({ verb: 'get', path: p })
+      if (p.startsWith('/file/folder/list')) {
+        return Promise.resolve({ type: 'success', data: H.folders })
+      }
+      if (p.startsWith('/file/assemble/control/file/list')) {
+        return Promise.resolve({ type: 'success', data: { data: H.files, total: H.files.length } })
+      }
+      return Promise.resolve({ data: {} })
+    },
     post: (p: string, b?: unknown) => { calls.push({ verb: 'post', path: p, body: b }); return Promise.resolve({ data: {} }) },
     put: (p: string, b?: unknown) => { calls.push({ verb: 'put', path: p, body: b }); return Promise.resolve({ data: {} }) },
-    delete: (p: string) => { calls.push({ verb: 'delete', path: p }); return Promise.resolve({ data: {} }) },
-    upload: (p: string, _f: FormData) => { calls.push({ verb: 'upload', path: p }); return Promise.resolve({ data: {} }) },
+    delete: (p: string) => { calls.push({ verb: 'delete', path: p }); return Promise.resolve({ type: 'success', data: {} }) },
+    upload: (p: string, f: FormData) => {
+      calls.push({ verb: 'upload', path: p })
+      H.uploads.push(f)
+      return Promise.resolve({ type: 'success', data: { id: 'up-1', name: 'up.txt' } })
+    },
   },
   useSession: () => ({ state: { user: null } }),
 }))
-beforeEach(() => { calls.length = 0 })
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref<unknown>(null)
+    const error = ref<unknown>(null)
+    const isLoading = ref(true)
+    const run = async () => {
+      isLoading.value = true
+      try {
+        data.value = await opts.queryFn()
+        error.value = null
+      } catch (e) {
+        error.value = e
+      } finally {
+        isLoading.value = false
+      }
+    }
+    void Promise.resolve().then(run)
+    return { data, error, isLoading, refetch: run }
+  },
+  useQueryClient: () => ({
+    invalidateQueries: async (arg: any) => { H.invalidated.push(arg?.queryKey) },
+  }),
+}))
+beforeEach(() => {
+  calls.length = 0
+  H.uploads.length = 0
+  H.invalidated.length = 0
+})
 
 describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
   it('1 栏目门面三方法命中已注册路由，id 真编码、body 原样透传', async () => {
@@ -39,6 +87,7 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
       { verb: 'put', path: '/cms/core/entity/column/save/c%201', body: { name: '公告2' } },
       { verb: 'delete', path: '/cms/core/entity/column/delete/c%2F1' },
     ])
+    // 保留源码判据：顶层装配对象 `apis` 不对外导出，运行时拿不到它，无法断言身份。
     expect(FACADE_SRC, '顶层键 columnAdmin 未追加').toContain('columnAdmin: columnAdminService')
   })
 
@@ -55,6 +104,7 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
       { verb: 'delete', path: '/file/assemble/control/file/f%201' },
     ])
     expect(FACADE_SRC, '顶层键 fileAdmin 未追加').toContain('fileAdmin: fileAdminService')
+    // 「不得新增第二处 Object.assign」是结构计数，运行时看不到调用次数 ⇒ 保留源码判据。
     expect([...FACADE_SRC.matchAll(/Object\.assign\(apis,/g)].length, '不得新增顶层 Object.assign').toBe(1)
   })
 
@@ -108,5 +158,72 @@ describe('R44/R488 内容写入口：栏目维护 + 文件空间', () => {
     expect(FACADE_SRC, '门面缺 /file/folder/remove 字面量').toContain('/file/folder/remove')
     expect(FILES, '目录重命名未走门面').toContain('fileAdminService.renameFolder(')
     expect(FILES, '目录删除未走门面').toContain('fileAdminService.removeFolder(')
+  })
+})
+
+async function settle(rounds = 200): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
+}
+
+function pickFile(input: HTMLInputElement, name: string): void {
+  Object.defineProperty(input, 'files', {
+    value: [new File(['x'], name, { type: 'text/plain' })],
+    configurable: true,
+  })
+  input.dispatchEvent(new Event('change'))
+}
+
+describe('R488 文件视图写入口（行为）', () => {
+  it('上传落点随选中目录、删除二次确认后真发并刷新', async () => {
+    const { default: View } = await import('./ContentFilesView.vue')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp(View)
+    app.mount(host)
+    await settle()
+    try {
+      const input = host.querySelector('input[type="file"]') as HTMLInputElement
+      expect(input).not.toBeNull()
+
+      pickFile(input, 'a.txt')
+      await settle(50)
+      expect(H.uploads).toHaveLength(1)
+      expect(H.uploads[0].get('folderId'), '根目录不该传 folderId').toBeNull()
+
+      const folder = Array.from(host.querySelectorAll('.folder-link')).find((node) =>
+        (node.textContent ?? '').includes('测试目录'),
+      ) as HTMLButtonElement
+      folder.click()
+      await settle(50)
+      expect(host.textContent).toContain('「测试目录」')
+      pickFile(input, 'b.txt')
+      await settle(50)
+      expect(H.uploads).toHaveLength(2)
+      expect(H.uploads[1].get('folderId')).toBe('dir-1')
+
+      const del = Array.from(host.querySelectorAll('.file-row-actions button')).find(
+        (node) => (node.textContent ?? '').trim() === '删除',
+      ) as HTMLButtonElement
+      del.click()
+      await settle(20)
+      expect(calls.some((c) => c.verb === 'delete'), '确认前就发了删除').toBe(false)
+      const ok = Array.from(document.querySelectorAll('.o2-dialog button')).find((node) =>
+        (node.textContent ?? '').includes('确认删除'),
+      ) as HTMLButtonElement
+      expect(ok, '删除确认框未出现').toBeTruthy()
+      ok.click()
+      await settle(50)
+      expect(
+        calls.some(
+          (c) => c.verb === 'delete' && c.path.includes('/file/assemble/control/file/file-1'),
+        ),
+      ).toBe(true)
+      expect(H.invalidated).toContainEqual(['r8', 'content'])
+    } finally {
+      app.unmount()
+    }
   })
 })
