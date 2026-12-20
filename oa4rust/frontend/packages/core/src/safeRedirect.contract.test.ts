@@ -1,18 +1,35 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// @vitest-environment node
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
 import { resolveSafeRedirect } from './safeRedirect'
+
+const H = vi.hoisted(() => ({
+  redirect: '/dashboard',
+  replaced: [] as unknown[],
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: { redirect: H.redirect } }),
+  useRouter: () => ({
+    replace: (target: unknown) => {
+      H.replaced.push(target)
+    },
+    resolve: (path: string) => ({ name: path === '/dashboard' ? 'Dashboard' : 'Other' }),
+  }),
+}))
+
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ login: vi.fn(async () => {}) }),
+}))
 
 /**
  * 登录回跳必须留在同源站内。浏览器解析 URL 时把反斜杠与双斜杠等价处理，
  * '/\\evil.example' 看似站内相对路径，router.replace 后却会落到外部源。
  * 用 WHATWG URL 实际计算落地点，验证 helper 不会把用户带离本站。
  */
-const loginPath = resolve(import.meta.dirname, '../../ui/src/components/LoginScreen.vue')
 const base = 'https://oa.invalid/oa4rust/'
 const baseOrigin = new URL(base).origin
 
@@ -53,9 +70,42 @@ describe('login redirect must stay on-origin', () => {
     expect(resolveSafeRedirect(42)).toBe('/dashboard')
   })
 
-  it('is wired into the login screen instead of the old startsWith guard', () => {
-    const source = readFileSync(loginPath, 'utf8')
-    expect(source).toContain('resolveSafeRedirect(route.query.redirect)')
-    expect(source).not.toContain("candidate.startsWith('/') && !candidate.startsWith('//')")
+  it('is wired into the login screen: off-origin redirect falls back, in-app deep link kept', async () => {
+    // 旧守卫是 startsWith('/') && !startsWith('//')：`/\\evil.example` 能过它却跑去外站。
+    // 真挂载后看路由实际收到的替换目标，正好把「已接线」与「旧守卫已不在」一起证明。
+    for (const evil of ['//evil.example', '/\\evil.example', 'https://evil.example/login']) {
+      expect(await loginRedirect(evil), `unexpected navigation for ${evil}`).toEqual(['/dashboard'])
+    }
+    expect(await loginRedirect('/bbs?board=1#top')).toEqual(['/bbs?board=1#top'])
   })
+
+  async function loginRedirect(redirect: string): Promise<unknown[]> {
+    H.redirect = redirect
+    H.replaced = []
+    // @ts-expect-error Vite 运行时能解析 .vue；core 的 tsconfig 不含 vue 类型声明
+    const { default: LoginScreen } = await import('../../ui/src/components/LoginScreen.vue')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp(LoginScreen)
+    app.mount(host)
+    for (let i = 0; i < 30; i++) {
+      await Promise.resolve()
+      await nextTick()
+    }
+    const username = host.querySelector('#login-username') as HTMLInputElement
+    const password = host.querySelector('#login-password') as HTMLInputElement
+    username.value = 'u'
+    username.dispatchEvent(new Event('input'))
+    password.value = 'p'
+    password.dispatchEvent(new Event('input'))
+    await nextTick()
+    ;(host.querySelector('form.login-form') as HTMLFormElement).dispatchEvent(new Event('submit'))
+    for (let i = 0; i < 40; i++) {
+      await Promise.resolve()
+      await nextTick()
+    }
+    app.unmount()
+    host.remove()
+    return H.replaced
+  }
 })
