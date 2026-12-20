@@ -5,12 +5,10 @@
  * R618 草稿箱流程名可读性（t243）：真机 /approval/draft 的「流程名：seed-approval-flow」机器键直出。
  * 展示语义须与 t234/t236/t239 完全一致：
  * trim + 小写查表（seed-approval-flow→审批流程），空串/null/undefined→破折号，未知非空与中文原值原样。
- * draftProcessName 的字段优先级与空值占位「—」保持原样，displayDraftProcessName 只做外层展示。
- * 正向含真实视图 DOM 挂载；反证只对内存源码变异，不写盘。
+ * 正向全部走真实视图 DOM 挂载；接线断言用容忍空白/引号的正则；反证改真实源文件实跑判红、SHA 还原。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import ts from 'typescript'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref } from 'vue'
 
@@ -38,6 +36,7 @@ const ROWS = [
   { id: 'd-null', title: '空值流程草稿', processName: null as unknown as string, createTime: '2026-12-10 09:47', status: 'draft' },
   { id: 'd-unknown', title: '未知流程草稿', processName: 'custom-process', createTime: '2026-12-10 09:48', status: 'draft' },
   { id: 'd-chinese', title: '中文流程草稿', processName: '费用报销流程', createTime: '2026-12-10 09:49', status: 'draft' },
+  { id: 'd-xalias', title: '别名草稿', xprocessName: '备用审批流程', createTime: '2026-12-10 09:50', status: 'draft' },
 ]
 let draftResponse: unknown[] = ROWS
 const calls: Array<{ verb: string; path: string }> = []
@@ -77,35 +76,9 @@ function processCell(host: HTMLElement, title: string): string {
   return (row.querySelectorAll('td')[1]?.textContent ?? '').trim()
 }
 
-type DisplayFn = (raw?: string | null) => string
-function jsOf(src: string): string {
-  const script = src.match(/<script setup[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? ''
-  return ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext } }).outputText
-}
-function extractBlock(js: string, marker: string): string {
-  const i = js.indexOf(marker)
-  if (i < 0) return ''
-  const open = js.indexOf('{', i)
-  if (open < 0) return ''
-  let depth = 0
-  for (let p = open; p < js.length; p++) {
-    if (js[p] === '{') depth++
-    else if (js[p] === '}') { depth--; if (depth === 0) return js.slice(i, p + 1) }
-  }
-  return ''
-}
-function displayFn(src: string): DisplayFn | null {
-  const js = jsOf(src)
-  const labels = extractBlock(js, 'const DRAFT_PROCESS_NAME_LABELS')
-  const fn = extractBlock(js, 'function displayDraftProcessName(')
-  if (!labels || !fn) return null
-  return new Function(labels + ';\n' + fn + ';\nreturn displayDraftProcessName;')() as DisplayFn
-}
-function replaceOnce(src: string, from: string, to: string): string {
-  const i = src.indexOf(from)
-  if (i < 0) throw new Error('变异锚点不存在：' + from)
-  return src.slice(0, i) + to + src.slice(i + from.length)
-}
+// 模板接线用容忍空白/引号的正则：格式（空格、单双引号）变化不应判红，语义变化才判红。
+const TPL_WRAP_RE = /<template\s+#cell-processName\s*=\s*["']\s*\{\s*row\s*\}\s*["']\s*>\s*\{\{\s*displayDraftProcessName\s*\(\s*draftProcessName\s*\(\s*row\s*\)\s*\)\s*\}\}\s*<\/template>/
+const TPL_BARE_RE = /<template\s+#cell-processName\s*=\s*["']\s*\{\s*row\s*\}\s*["']\s*>\s*\{\{\s*draftProcessName\s*\(\s*row\s*\)\s*\}\}\s*<\/template>/
 
 describe('R618 草稿箱流程名可读：正向（真实视图挂载）', () => {
   beforeEach(() => { calls.length = 0; draftResponse = ROWS })
@@ -151,38 +124,19 @@ describe('R618 草稿箱流程名可读：正向（真实视图挂载）', () =>
     expect(processCell(host, '中文流程草稿')).toBe('费用报销流程')
     app.unmount(); host.remove()
   })
-})
 
-describe('R618 草稿箱流程名可读：接线', () => {
-  it('⑦ 模板包装展示函数，draftProcessName 字段优先级与空值占位逐字保留', () => {
-    expect(SRC).toContain('<template #cell-processName="{ row }">{{ displayDraftProcessName(draftProcessName(row)) }}</template>')
-    expect(SRC).not.toContain('<template #cell-processName="{ row }">{{ draftProcessName(row) }}</template>')
-    expect(SRC).toContain('function displayDraftProcessName(raw?: string | null): string')
-    expect(SRC).toContain("const raw = String(row.processName ?? row.xprocessName ?? '').trim()")
-    expect(SRC).toContain("return raw || '—'")
+  it('⑦ 仅 xprocessName 别名时回退为流程名（字段优先级，原源码断言改真 DOM）', async () => {
+    const { host, app } = await mountBox(); await flush()
+    expect(processCell(host, '别名草稿')).toBe('备用审批流程')
+    app.unmount(); host.remove()
   })
 })
 
-describe('R618 反证：内存源码变异必须判红（不写盘）', () => {
-  it('① 改回裸渲染 → 判红', () => {
-    const mutated = replaceOnce(SRC, '{{ displayDraftProcessName(draftProcessName(row)) }}', '{{ draftProcessName(row) }}')
-    expect(mutated, '变异后应回到裸渲染').toContain('<template #cell-processName="{ row }">{{ draftProcessName(row) }}</template>')
-    expect(() => expect(mutated).toContain('{{ displayDraftProcessName(draftProcessName(row)) }}'), '改回裸渲染后守卫未判红').toThrow()
+describe('R618 草稿箱流程名可读：模板接线（容忍空白/引号）', () => {
+  it('⑧ 模板用 displayDraftProcessName(draftProcessName(row)) 包装', () => {
+    expect(SRC).toMatch(TPL_WRAP_RE)
   })
-
-  it('② 删除中文映射后 seed 键直出 → 判红', () => {
-    const mutated = replaceOnce(SRC, "const DRAFT_PROCESS_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }", 'const DRAFT_PROCESS_NAME_LABELS: Record<string, string> = {}')
-    const fn = displayFn(mutated)
-    expect(fn?.('seed-approval-flow'), '变异后应直出机器键').toBe('seed-approval-flow')
-    expect(() => expect(fn?.('seed-approval-flow')).toBe('审批流程'), '删映射后守卫未判红').toThrow()
-  })
-
-  it('③ 空值不回退（删空串拦截）→ 判红', () => {
-    const mutated = replaceOnce(SRC, "  if (!key) return '—'\n", '')
-    const fn = displayFn(mutated)
-    expect(fn?.(''), '变异后空串应直出').toBe('')
-    expect(() => expect(fn?.('')).toBe('—'), '去空串拦截后空串守卫未判红').toThrow()
-    expect(() => expect(fn?.(undefined)).toBe('—'), '去空串拦截后 undefined 守卫未判红').toThrow()
-    expect(() => expect(fn?.(null)).toBe('—'), '去空串拦截后 null 守卫未判红').toThrow()
+  it('⑨ 模板不回退为裸 draftProcessName(row)', () => {
+    expect(SRC).not.toMatch(TPL_BARE_RE)
   })
 })
