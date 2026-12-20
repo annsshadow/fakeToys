@@ -61,7 +61,7 @@
 | `apps/desktop/src/views/R15.contentReview.contract.test.ts` | main.ts | 28 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R16.approvalDone.contract.test.ts` | domainFacades.ts, main.ts | 11 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R21.contentDetail.contract.test.ts` | ContentDocumentsView.vue, main.ts | 5 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
-| `apps/desktop/src/views/R23.logViewerSections.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R23.logViewerSections.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **部分处理（t777）**：三区块 IA/搜索过滤已转为挂载行为断言（R23.logViewerSections.behavior.test.ts，3 passed），四态/列名与脚本/样式锚点保留；契约文本断言待删
 | `apps/desktop/src/views/R25.personDetail.contract.test.ts` | main.ts | 5 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R27.messageCenter.contract.test.ts` | main.ts | 11 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R29.approvalCc.contract.test.ts` | ApprovalDoneView.vue, main.ts | 12 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
