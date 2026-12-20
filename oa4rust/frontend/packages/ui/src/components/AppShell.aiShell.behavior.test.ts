@@ -148,4 +148,13 @@ describe('R300 B1 PC AI 应用外壳行为', () => {
     expect(label()).toBe(darkLabel)
     expect(iconPath()).toBe(darkIcon)
   })
+
+  it('搜索入口带 data-oa-global-search 且可聚焦（R207 接线的 DOM 版）', async () => {
+    const { host } = await mountShell('/workbench/today')
+    const entry = host.querySelector('[data-oa-global-search]') as HTMLElement | null
+    expect(entry, '搜索入口缺失').not.toBeNull()
+    // 真实语义：可聚焦（不只是属性字符串）。
+    entry!.focus()
+    expect(document.activeElement).toBe(entry)
+  })
 })
