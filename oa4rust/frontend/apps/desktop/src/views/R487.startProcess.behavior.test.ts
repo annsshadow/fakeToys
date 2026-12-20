@@ -18,17 +18,39 @@ const H = vi.hoisted(() => ({
   startWorkDelayMs: 0,
   startWorkReject: false,
   refetches: 0,
+  // it3（t687）：真实表单定义、上传、提交顺序与 v-model 的观测点
+  processDefinition: { id: 'p-1', name: '流程一' } as Record<string, unknown>,
+  formDefinition: {} as Record<string, unknown>,
+  uploads: [] as unknown[],
+  order: [] as string[],
+  savedPayload: null as null | Record<string, unknown>,
+  directApiCalls: [] as string[],
+  draft: null as null | Record<string, unknown>,
+  routeQuery: {} as Record<string, string>,
 }))
 
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async () => {
+    get: vi.fn(async (path: string) => {
+      H.directApiCalls.push('get ' + path)
       throw new Error('视图不得直连 api')
     }),
-    post: vi.fn(async () => ({ data: {} })),
-    put: vi.fn(async () => ({ data: {} })),
-    delete: vi.fn(async () => ({ data: {} })),
-    upload: vi.fn(async () => ({ data: {} })),
+    post: vi.fn(async (path: string) => {
+      H.directApiCalls.push('post ' + path)
+      return { data: {} }
+    }),
+    put: vi.fn(async (path: string) => {
+      H.directApiCalls.push('put ' + path)
+      return { data: {} }
+    }),
+    delete: vi.fn(async (path: string) => {
+      H.directApiCalls.push('delete ' + path)
+      return { data: {} }
+    }),
+    upload: vi.fn(async (path: string) => {
+      H.directApiCalls.push('upload ' + path)
+      return { data: {} }
+    }),
   },
   useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
 }))
@@ -42,21 +64,32 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
     }),
     getProcessDefinition: vi.fn(async () => ({
       type: 'success',
-      data: { id: 'p-1', name: '流程一' },
+      data: H.processDefinition,
     })),
-    getFormDefinition: vi.fn(async () => ({ type: 'success', data: null })),
+    getFormDefinition: vi.fn(async () => ({ type: 'success', data: H.formDefinition })),
     startWork: vi.fn(async (id: string, title: string) => {
+      H.order.push('startWork')
       H.startWorkCalls.push({ id, title })
       if (H.startWorkDelayMs) await new Promise((r) => setTimeout(r, H.startWorkDelayMs))
       if (H.startWorkReject) throw new Error('发起被拒绝：服务端原文')
       return { type: 'success', data: { id: 'w-1' } }
     }),
-    saveWorkData: vi.fn(async () => ({ type: 'success', data: {} })),
+    saveWorkData: vi.fn(async (_id: string, payload: Record<string, unknown>) => {
+      H.order.push('saveWorkData')
+      H.savedPayload = payload
+      return { type: 'success', data: {} }
+    }),
   },
   contentCenterService: {
-    uploadFile: vi.fn(async () => ({ type: 'success', data: { id: 'f-1' } })),
+    uploadFile: vi.fn(async (formData: unknown) => {
+      H.uploads.push(formData)
+      return { type: 'success', data: { id: 'file-9', name: 'a.txt' } }
+    }),
   },
-  draftService: { save: vi.fn(async () => ({ type: 'success', data: {} })) },
+  draftService: {
+    save: vi.fn(async () => ({ type: 'success', data: {} })),
+    get: vi.fn(async () => H.draft),
+  },
 }))
 
 vi.mock('@tanstack/vue-query', () => ({
@@ -92,7 +125,7 @@ vi.mock('@tanstack/vue-query', () => ({
 }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: {}, params: {} }),
+  useRoute: () => ({ query: H.routeQuery, params: {} }),
   useRouter: () => ({ push: () => {} }),
 }))
 
@@ -127,6 +160,14 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     H.startWorkDelayMs = 0
     H.startWorkReject = false
     H.refetches = 0
+    H.processDefinition = { id: 'p-1', name: '流程一' }
+    H.formDefinition = {}
+    H.uploads = []
+    H.order = []
+    H.savedPayload = null
+    H.directApiCalls = []
+    H.draft = null
+    H.routeQuery = {}
   })
 
   it('loading：role=status 且显示加载中', async () => {
@@ -162,6 +203,59 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     const items = host.querySelectorAll('.process-list li')
     expect(items.length).toBe(1)
     expect(items[0]?.textContent).toContain('流程一')
+    unmount()
+  })
+
+  it('it3：真实表单定义 → XformRuntime 渲染、v-model 双向、附件走 uploadFile、startWork 先于 saveWorkData', async () => {
+    H.processes = [{ id: 'p-1', name: '流程一' }]
+    H.processDefinition = { begin: { form: 'f-1' } }
+    H.formDefinition = {
+      moduleList: {
+        'm-reason': { id: 'm-reason', type: 'Textfield', name: 'reason', label: '事由' },
+        'm-file': { id: 'm-file', type: 'attachment', name: 'files', label: '附件' },
+      },
+      layouts: {
+        desktop: { root: ['m-reason', 'm-file'] },
+        mobile: { root: ['m-reason', 'm-file'] },
+      },
+    }
+    const { host, unmount } = await mount()
+    ;(host.querySelector('.process-item') as HTMLButtonElement).click()
+    await flush(60)
+
+    // XformRuntime 真渲染：文本模块进 DOM（附件模块被摘出去单独渲染）
+    const runtimeInput = host.querySelector('.xform-runtime input') as HTMLInputElement
+    expect(runtimeInput, 'XformRuntime 未渲染文本模块').not.toBeNull()
+    runtimeInput.value = '我的事由'
+    runtimeInput.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    // 附件：真的经 contentCenterService.uploadFile，且值进入列表
+    const fileInput = host.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput, '附件控件未渲染').not.toBeNull()
+    const file = new File(['abc'], 'a.txt', { type: 'text/plain' })
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true })
+    fileInput.dispatchEvent(new Event('change'))
+    await flush()
+    expect(H.uploads).toHaveLength(1)
+    expect(host.querySelector('.attachment-name')?.textContent).toBe('a.txt')
+
+    const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
+    titleInput.value = '标题三'
+    titleInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    const submit = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('发起流程'),
+    ) as HTMLButtonElement
+    submit.click()
+    await flush(60)
+
+    // 顺序：先 startWork 再 saveWorkData
+    expect(H.order).toEqual(['startWork', 'saveWorkData'])
+    // v-model 的 UI→model 半边：用户在运行时里输入的值真的进了提交载荷
+    expect(H.savedPayload).toMatchObject({ reason: '我的事由', files: 'file-9' })
+    // api 零直连：所有请求都经门面
+    expect(H.directApiCalls).toEqual([])
     unmount()
   })
 
