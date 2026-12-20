@@ -91,10 +91,8 @@ describe('R44/R487 发起流程：路由 + 导航 + 门面 + 视图四态 + 我�
 
   it('4 四态齐全（loading/error/empty/list）+ error role=alert 可重试 + busy 防重入 + 失败原文', () => {
     const text = src()
-    expect(text).toContain('role="status"')
-    expect(text).toContain('role="alert"')
-    expect(text, '缺空态文案').toContain('暂无可发起的流程')
-    expect(text, '缺重试').toContain('@click="reloadProcesses"')
+    // t679：role=status / role=alert / 空态文案 / 重试 四条已改为行为断言
+    // （R487.startProcess.behavior.test.ts）；busy 与失败原文尚未转换。
     expect(text, '缺 busy 防重入').toContain('if (submitting.value) return')
     expect(text, '按钮未禁用').toContain(':disabled="submitting"')
     expect(text, '失败未保留后端原文').toContain("describeFailure('发起失败', error)")
