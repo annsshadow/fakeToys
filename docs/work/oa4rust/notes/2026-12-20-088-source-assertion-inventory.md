@@ -127,7 +127,7 @@
 | `apps/desktop/src/views/R6.orgDirectory.contract.test.ts` | main.ts | 8 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R600.desktopPasswordRule.contract.test.ts` | Personal.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R601.documentPublishTime.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R603.logOperationTypeLabel.contract.test.ts` | LogViewerApp.vue, logOperation.ts | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R603.logOperationTypeLabel.contract.test.ts` | LogViewerApp.vue, logOperation.ts | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t749，见 note 121；模板接线保留为格式容忍正则并写明理由） |
 | `apps/desktop/src/views/R607.fileSizeUnit.contract.test.ts` | ContentFilesView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R611.attendanceLeaveStat.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R612.attendanceCoreEntityForms.contract.test.ts` | AttendanceApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |

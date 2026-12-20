@@ -4,9 +4,9 @@
  * R603：日志查看器「操作」列中文化契约（x_cms_log.operation_type 机器值）。
  * 正向：六个真实取值映射成中文 / 模板「操作」列改走映射函数 / 该列不再直出原始值 /
  *       未登记取值原样返回 / CSV 仍导出原始值 / 「详情」列口径零改动；
- * 边界：空值与纯空白给「—」、大小写不敏感、前后空格、未登记不得被吞成「—」或「其他」；
- * 反证：① 未登记取值被吞成「—」或「其他」 ② 映射变成大小写敏感 ③ 模板仍直出原始值
- *       —— 三条变异体交同一组守卫判定，必须真被判红。
+ * 边界：空值与纯空白给「—」、大小写不敏感、前后空格、未登记不得被吞成「—」或「其他」。
+ * t749：三条内存变异元测试已删除，覆盖者 = 外部注入证明（note §3）；
+ *       模板/脚本接线断言改为空白与引号容忍的正则（不可行为化的部分在 note §2 写明理由）。
  */
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -16,10 +16,11 @@ import { LOG_OPERATION_TYPE_LABELS, logOperationTypeText } from '../utils/logOpe
 
 const here = dirname(fileURLToPath(import.meta.url))
 const viewSrc = (): string => readFileSync(resolve(here, 'LogViewerApp.vue'), 'utf8')
-const utilSrc = (): string => readFileSync(resolve(here, '../utils/logOperation.ts'), 'utf8')
 
 /** 「操作」列应有的调用形态（未收录原文由函数自身原样返回，模板不再兜底）。 */
-const OP_CELL = '<td>{{ logOperationTypeText(item.operation_type) }}</td>'
+const OP_CELL_RE = /<td>\s*\{\{\s*logOperationTypeText\(\s*item\.operation_type\s*\)\s*\}\}\s*<\/td>/
+/** 「操作」列直出原始值的违规形态（含可选 fallback）。 */
+const RAW_CELL_RE = /<td>\s*\{\{\s*item\.operation_type(\s*\|\|\s*'[^']*')?\s*\}\}\s*<\/td>/
 
 /** 截模板段，避免样式/脚本区的同名串误伤。 */
 function tpl(s: string): string {
@@ -40,10 +41,8 @@ function tpl(s: string): string {
 function opColumnViolations(view: string): string[] {
   const body = tpl(view)
   const violations: string[] = []
-  if (!body.includes(OP_CELL)) violations.push('「操作」列须调用 logOperationTypeText(item.operation_type)：' + OP_CELL)
-  if (/<td>\{\{\s*item\.operation_type(\s*\|\|\s*'—')?\s*\}\}<\/td>/.test(body)) {
-    violations.push('「操作」列仍在直出原始 operation_type')
-  }
+  if (!OP_CELL_RE.test(body)) violations.push('「操作」列须调用 logOperationTypeText(item.operation_type)：' + OP_CELL_RE)
+  if (RAW_CELL_RE.test(body)) violations.push('「操作」列仍在直出原始 operation_type')
   return violations
 }
 
@@ -75,31 +74,6 @@ function caseInsensitiveViolations(mapper: (value?: string | null) => string): s
   return violations
 }
 
-/** 只取操作类型映射段（本文件的契约范围）。 */
-function typeSection(source: string): string {
-  const from = source.indexOf('export const LOG_OPERATION_TYPE_LABELS')
-  if (from < 0) throw new Error('utils/logOperation.ts 缺 LOG_OPERATION_TYPE_LABELS')
-  return source.slice(from)
-}
-
-/**
- * 把操作类型映射段装成可执行函数，供变异体真跑：
- * 局部去掉 export / TS 类型标注，源码形状若变会直接抛错（说明契约需同步）。
- */
-function loadTypeMapper(section: string): (value?: string | null) => string {
-  const body = section
-    .replace(/export /g, '')
-    .replace(/: Readonly<Record<string, string>>/g, '')
-    .replace(/\(operationType\?: string \| null\): string/g, '(operationType)')
-  const factory = new Function(body + '\nreturn logOperationTypeText')
-  return factory() as (value?: string | null) => string
-}
-
-/** 变异体：在真实源码上做定点改写后重新求值，用于反证守卫真的会红。 */
-function mutant(rewrite: (section: string) => string): (value?: string | null) => string {
-  return loadTypeMapper(rewrite(typeSection(utilSrc())))
-}
-
 describe('R603 日志「操作」列中文化', () => {
   it('正向：六个真实机器值都映射成中文，映射表恰好六个取值', () => {
     const expected: Array<[string, string]> = [
@@ -127,13 +101,14 @@ describe('R603 日志「操作」列中文化', () => {
   it('正向：模板「操作」列走映射函数，且不再直出原始值', () => {
     const body = tpl(viewSrc())
     expect(opColumnViolations(viewSrc()), '「操作」列守卫不得有违规').toEqual([])
-    expect(body, '「操作」列须调用映射函数').toContain(OP_CELL)
-    expect(body, '「操作」列不得再直出原始值').not.toContain("{{ item.operation_type||'—' }}")
+    expect(body, '「操作」列须调用映射函数').toMatch(OP_CELL_RE)
+    expect(body, '「操作」列不得再直出原始值').not.toMatch(RAW_CELL_RE)
     // 列清单仍可按名取到 operation_type（R23 依赖的同名取值表达式保留）
     expect(body, '模板仍须能按名取到 item.operation_type').toContain('item.operation_type')
-    expect(viewSrc(), '脚本须引入映射函数').toContain(
-      "import { isLogOperationMapped, logOperationText, logOperationTypeText } from '../utils/logOperation'",
-    )
+    expect(
+      viewSrc(),
+      '脚本须引入映射函数',
+    ).toMatch(/import\s*\{[^}]*\blogOperationTypeText\b[^}]*\}\s*from\s*'\.\.\/utils\/logOperation'/)
   })
 
   it('正向：未登记取值原样返回，不吞成「其他」或空串', () => {
@@ -146,14 +121,17 @@ describe('R603 日志「操作」列中文化', () => {
 
   it('正向：CSV 仍导出原始 operation_type，「详情」列口径零改动', () => {
     const source = viewSrc()
-    const csv = source.slice(source.indexOf('const CSV_COLUMNS'), source.indexOf('function csvCell'))
-    expect(csv, 'CSV 仍须导出原始字段名').toContain("['operation_type', 'operation_type']")
-    expect(source, '导出仍是当前筛选结果跨页全部').toContain('filtered.value.map')
-    expect(csv, 'CSV 列定义不得改用中文映射值').not.toContain('logOperationTypeText')
-    expect(source, 'CSV 表头仍按原始字段名拼接').toContain("CSV_COLUMNS.map(([name]) => name).join(',')")
-    expect(source, '「详情」列仍走 logOperationText').toContain('{{ logOperationText(item.operation_detail) }}')
-    expect(source, '「详情」列未收录样式判定仍在').toContain('isLogOperationMapped(item.operation_detail)')
-    expect(source, '筛选仍按原始 operation_type 匹配').toContain('i.operation_type')
+    expect(source, 'CSV 仍须导出原始字段名').toMatch(/\[\s*'operation_type'\s*,\s*'operation_type'\s*\]/)
+    expect(source, '导出仍是当前筛选结果跨页全部').toMatch(/filtered\.value\.map/)
+    expect(source, 'CSV 列定义不得改用中文映射值').not.toMatch(/CSV_COLUMNS[\s\S]*?logOperationTypeText/)
+    expect(source, 'CSV 表头仍按原始字段名拼接').toMatch(
+      /CSV_COLUMNS\s*\.map\(\s*\(\s*\[name\]\s*\)\s*=>\s*name\s*\)\s*\.join\(\s*','\s*\)/,
+    )
+    expect(source, '「详情」列仍走 logOperationText').toMatch(
+      /\{\{\s*logOperationText\(\s*item\.operation_detail\s*\)\s*\}\}/,
+    )
+    expect(source, '「详情」列未收录样式判定仍在').toMatch(/isLogOperationMapped\(\s*item\.operation_detail\s*\)/)
+    expect(source, '筛选仍按原始 operation_type 匹配').toMatch(/i\.operation_type/)
   })
 
   it('边界：空值与纯空白给「—」，不吞成「其他」也不是空串', () => {
@@ -181,30 +159,5 @@ describe('R603 日志「操作」列中文化', () => {
     expect(logOperationTypeText('publish-cancel')).toBe('publish-cancel')
     expect(logOperationTypeText('publish_cancel_extra')).toBe('publish_cancel_extra')
     expect(logOperationTypeText('Create')).toBe('创建')
-  })
-
-  it('反证①：未登记取值被吞成「—」或「其他」时守卫必红', () => {
-    const swallowed = mutant((section) => section.replace('?? raw', "?? '—'"))
-    expect(swallowed('archive'), '变异体应把未登记取值吞成占位符').toBe('—')
-    expect(unknownKeptViolations(swallowed).length, '吞成「—」必须被判红').toBeGreaterThan(0)
-
-    const toOther = mutant((section) => section.replace('?? raw', "?? '其他'"))
-    expect(toOther('archive'), '变异体应把未登记取值吞成「其他」').toBe('其他')
-    expect(unknownKeptViolations(toOther).length, '吞成「其他」必须被判红').toBeGreaterThan(0)
-  })
-
-  it('反证②：映射改成大小写敏感时守卫必红', () => {
-    const sensitive = mutant((section) => section.replace('raw.toLowerCase()', 'raw'))
-    expect(sensitive('create'), '小写仍可映射（变异体只丢大小写折叠）').toBe('创建')
-    expect(sensitive('CREATE'), '变异体应不再识别大写').toBe('CREATE')
-    expect(caseInsensitiveViolations(sensitive).length, '大小写敏感必须被判红').toBeGreaterThan(0)
-  })
-
-  it('反证③：模板仍直出原始 operation_type 时守卫必红', () => {
-    const rawView = viewSrc().replace(OP_CELL, "<td>{{ item.operation_type||'—' }}</td>")
-    expect(rawView, '变异体须真的换掉映射调用').not.toBe(viewSrc())
-    const violations = opColumnViolations(rawView)
-    expect(violations.length, '直出原始值必须被判红').toBeGreaterThan(0)
-    expect(violations.join(' / ')).toContain('直出原始 operation_type')
   })
 })
