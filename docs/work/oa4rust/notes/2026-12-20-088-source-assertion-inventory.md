@@ -47,12 +47,12 @@
 | `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/AttendanceApp.status-values.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/AttendanceApp.writeEnvelope.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/CalendarApp.business.contract.test.ts` | CalendarApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/CalendarApp.business.contract.test.ts` | CalendarApp.vue | 1 | 是 | P0 已处理（t733，见 note 116） |
 | `apps/desktop/src/views/CalendarApp.businessToday.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/CalendarCreateEntry.R311.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/ContentReviewView.reviewBusy.contract.test.ts` | ContentReviewView.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t732，见 note 097） |
 | `apps/desktop/src/views/EndpointFold.contract.test.ts` | EndpointFold.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/JPushApp.test.ts` | JPushApp.vue | 68 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/JPushApp.test.ts` | JPushApp.vue | 68 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t731，见 note 113） |
 | `apps/desktop/src/views/JPushApp.writeEnvelope.contract.test.ts` | JPushApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/Personal.business.contract.test.ts` | Personal.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/t720（note 115） |

@@ -1,232 +1,298 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Personal 业务视图契约（t720 行为化改写）。
+ *
+ * 原契约分两块：
+ *   ① 5 条 readFileSync + toContain/toMatch 的模板文本断言；
+ *   ② R328 用 new Function 从源码抠 onSuccess/queryFn body 执行（仍依赖精确源码文本/花括号配对/锚点）。
+ * 本版改为 jsdom 真挂载 Personal.vue + mock api/vue-query/useSession/toast，用真实交互断言 DOM 语义与请求：
+ *   - 五个业务区块/头像上传/密码表单/授权 tab 与列表 → 真挂载 DOM 断言；
+ *   - 副标题不暴露 API 路径、无端点调试按钮 → DOM 文本断言；
+ *   - R328 D1：错误信封不弹成功、显示后端 message、不清空表单；成功路径清空表单；
+ *   - R328 D2：双层信封 signatures[0].value 解包到 textarea、空列表回空串、写读端点链、响应式同步。
+ *
+ * 可证伪性由外部注入证明承担（note 115）：本文件无内置 mutate 反证元测试。
+ * 不可行为化的源码断言：18 个已删除端点调试 handler 的「函数定义不存在」否定守卫——
+ * 行为层无法区分「函数存在但未调用」与「函数不存在」，保留 1 条文本断言并注明理由。
+ */
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, ref } from 'vue'
 
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+const H = vi.hoisted(() => ({
+  gets: [] as string[],
+  posts: [] as Array<{ path: string; body: unknown }>,
+  puts: [] as Array<{ path: string; body: unknown }>,
+  sigValue: 'R328_SAVED_VALUE' as string | null,
+  sigEmpty: false,
+  sigDeferred: false,
+  resolveSig: null as null | ((v?: unknown) => void),
+  putResp: null as unknown,
+  toasts: { success: [] as string[], error: [] as string[] },
+}))
 
-/** A 类页面业务化契约：个人中心以资料/密码/签名/授权等业务区块组织。 */
-describe('Personal 业务视图契约', () => {
-  const source = readFileSync(fileURLToPath(new URL('./Personal.vue', import.meta.url)), 'utf8')
-  const template = source.slice(source.indexOf('<template>'), source.indexOf('</template>'))
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: (path: string) => {
+      H.gets.push(path)
+      if (path === '/personal/info') return Promise.resolve({ type: 'success', data: { name: 'admin', mobile: '', email: '' } })
+      if (path === '/person/signature/list') {
+        const value = H.sigEmpty ? '' : H.sigValue
+        const resp = { type: 'success', data: { signatures: value ? [{ id: 'x', name: 'SIGNATURE_x', value }] : [] } }
+        if (H.sigDeferred) return new Promise((resolve) => { H.resolveSig = (v) => resolve(v ?? resp) })
+        return Promise.resolve(resp)
+      }
+      if (path === '/person/empower/list/currentperson') {
+        return Promise.resolve({ type: 'success', data: [{ id: 'e1', toName: '张三', enabled: true }], count: 1 })
+      }
+      if (path === '/person/empower/list/to') return Promise.resolve({ type: 'success', data: [], count: 0 })
+      return Promise.resolve({ type: 'success', data: [] })
+    },
+    put: (path: string, body: unknown) => {
+      H.puts.push({ path, body })
+      if (H.putResp !== null) return Promise.resolve(H.putResp)
+      return Promise.resolve({ type: 'success', data: {} })
+    },
+    post: (path: string, body: unknown) => {
+      H.posts.push({ path, body })
+      return Promise.resolve({ type: 'success', data: {} })
+    },
+    upload: () => Promise.resolve({ type: 'success', data: {} }),
+  },
+}))
 
-  it('默认视图提供我的资料/密码/签名/安全/授权五个业务区块', () => {
-    expect(template).toContain('个人中心')
-    expect(template).toContain('我的资料')
-    expect(template).toContain('修改密码')
-    expect(template).toContain('个人签名')
-    expect(template).toContain('账户安全与绑定')
-    expect(template).toContain('授权委托')
-    for (const id of [
-      'personal-profile',
-      'personal-password',
-      'personal-signature',
-      'personal-security',
-      'personal-empower',
-    ]) {
-      expect(template, `缺少业务区块 data-testid: ${id}`).toContain(`data-testid="${id}"`)
+vi.mock('../utils/toast', () => ({
+  toast: {
+    success: (m: string) => H.toasts.success.push(m),
+    error: (m: string) => H.toasts.error.push(m),
+  },
+}))
+vi.mock('../utils/localPrompt', () => ({ LocalPromptHost: { name: 'LocalPromptHost', template: '<div />' } }))
+
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({
+    state: { user: { name: 'admin', unique: 'u-t720', mobile: '', email: '' } },
+    init: () => Promise.resolve(),
+  }),
+}))
+
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref<any>(null)
+    const error = ref<unknown>(null)
+    const isLoading = ref(true)
+    void Promise.resolve().then(async () => {
+      try { data.value = await opts.queryFn(); error.value = null } catch (e) { error.value = e } finally { isLoading.value = false }
+    })
+    return { data, error, isLoading, refetch: () => {} }
+  },
+  useMutation: (opts: any) => ({
+    mutate: (data: unknown, callbacks?: any) => {
+      void Promise.resolve()
+        .then(() => opts.mutationFn?.(data))
+        .then((resp) => {
+          opts.onSuccess?.(resp)
+          callbacks?.onSuccess?.(resp)
+        })
+        .catch((err) => {
+          opts.onError?.(err)
+          callbacks?.onError?.(err)
+        })
+        .finally(() => callbacks?.onSettled?.())
+    },
+  }),
+  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve() }),
+}))
+
+async function settle(rounds = 200): Promise<void> {
+  for (let i = 0; i < rounds; i++) { await Promise.resolve(); await nextTick() }
+}
+
+async function mountPersonal(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp>; dispose: () => void }> {
+  const { default: View } = await import('./Personal.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.mount(host)
+  await settle()
+  return { host, app, dispose: () => app.unmount() }
+}
+
+function setPwd(host: HTMLElement, id: string, value: string): void {
+  const el = host.querySelector('#' + id) as HTMLInputElement
+  if (!el) throw new Error('未找到密码框: ' + id)
+  el.value = value
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function submitPwd(host: HTMLElement): void {
+  const form = host.querySelector('.pwd-form') as HTMLFormElement
+  if (!form) throw new Error('未找到修改密码表单')
+  form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+}
+
+function submitSignature(host: HTMLElement): void {
+  const form = host.querySelector('[data-testid="personal-signature"] form') as HTMLFormElement
+  if (!form) throw new Error('未找到签名表单')
+  form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+}
+
+function resetH(): void {
+  H.gets.length = 0
+  H.posts.length = 0
+  H.puts.length = 0
+  H.sigValue = 'R328_SAVED_VALUE'
+  H.sigEmpty = false
+  H.sigDeferred = false
+  H.resolveSig = null
+  H.putResp = null
+  H.toasts.success.length = 0
+  H.toasts.error.length = 0
+}
+
+beforeEach(resetH)
+afterEach(() => { document.body.innerHTML = '' })
+
+describe('Personal 业务视图契约（行为断言）', () => {
+  it('默认视图提供五个业务区块与 data-testid（真挂载 DOM）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    for (const id of ['personal-profile', 'personal-password', 'personal-signature', 'personal-security', 'personal-empower']) {
+      expect(host.querySelector(`[data-testid="${id}"]`), `缺少业务区块 ${id}`).not.toBeNull()
     }
+    const text = host.textContent ?? ''
+    for (const title of ['个人中心', '我的资料', '修改密码', '个人签名', '账户安全与绑定', '授权委托']) {
+      expect(text, `缺少区块标题 ${title}`).toContain(title)
+    }
+    dispose()
   })
 
-  it('我的资料区有头像上传与信息列表控件', () => {
-    expect(template).toContain('type="file"')
-    expect(template).toContain('data-testid="personal-avatar"')
-    expect(template).toMatch(/<ul[^>]*class="profile-info"/)
-    expect(template).toContain('info-row')
+  it('我的资料区有头像上传与信息列表控件（真挂载 DOM）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    expect(host.querySelector('[data-testid="personal-profile"] input[type="file"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="personal-avatar"]')).not.toBeNull()
+    expect(host.querySelector('ul.profile-info')).not.toBeNull()
+    expect(host.querySelectorAll('ul.profile-info .info-row').length).toBe(4)
+    dispose()
   })
 
-  it('修改密码区是带提交按钮的表单', () => {
-    const pwd = template.slice(template.indexOf('personal-password'))
-    expect(pwd).toContain('<form')
-    expect(pwd).toMatch(/<button[^>]*type="submit"/)
-    expect(pwd).toContain('type="password"')
+  it('修改密码区是带提交按钮的密码表单（真挂载 DOM）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    const form = host.querySelector('[data-testid="personal-password"] .pwd-form')
+    expect(form?.tagName).toBe('FORM')
+    expect(form?.querySelector('button[type="submit"]')).not.toBeNull()
+    expect(form?.querySelectorAll('input[type="password"]').length).toBe(3)
+    dispose()
   })
 
-  it('授权委托区有范围切换 tab 与记录列表', () => {
-    expect(template).toContain('我发出的')
-    expect(template).toContain('授权给我')
-    expect(template).toMatch(/role="tablist"/)
-    expect(template).toMatch(/<ul[^>]*class="[^"]*\bemp-list\b/)
+  it('授权委托区有范围切换 tab 与记录列表（真挂载 DOM）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    const tabs = host.querySelectorAll('[data-testid="personal-empower"] [role="tab"]')
+    expect(tabs.length).toBe(2)
+    expect(tabs[0].textContent).toContain('我发出的')
+    expect(tabs[1].textContent).toContain('授权给我')
+    // mock 返回一条「我发出的」记录 → emp-list 渲染
+    const list = host.querySelector('[data-testid="personal-empower"] ul.emp-list')
+    expect(list).not.toBeNull()
+    expect((list?.textContent ?? '')).toContain('张三')
+    dispose()
   })
 
-  it('默认视图不渲染 /* 端点调试按钮，副标题不暴露 API 路径', () => {
-    expect(template).not.toContain('/api/')
-    // t11：下列端点调试 handler 已全部从源码删除。断言从「不得出现在模板」升级为
-    // 「函数定义不存在」的正向否定，否则删掉函数后黑名单会空转成假绿。
+  it('默认视图不暴露 API 路径、无端点调试按钮（DOM 文本）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    const subtitle = host.querySelector('.subtitle')?.textContent ?? ''
+    expect(subtitle).not.toContain('/api/')
+    expect(host.textContent).not.toContain('端点调试')
+    dispose()
+  })
+
+  it('不可行为化守卫：端点调试 handler 函数定义已删除（源码否定守卫，保留文本断言）', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const src = readFileSync(resolve(import.meta.dirname, 'Personal.vue'), 'utf8')
+    // 行为层无法区分「函数存在但未调用」与「函数不存在」——删掉函数后 DOM 无任何差异。
+    // 这是删除后的源码级否定守卫，无法行为化；保留最小文本断言防止调试端点回退。
     for (const handler of [
-      'uploadSignatureImage',
-      'loadSignatureManagers',
-      'loadAuthMeta',
-      'loadOauthConfig',
-      'loadAuthOAuthServer',
-      'loadAuthShortDiag',
-      'loadMailMeta',
-      'loadAuthScopes',
-      'loadAuthDetails',
-      'loadPersonalExtras',
-      'loadPersonalMore',
-      'loadPersonalRegistEmpower',
-      'loadPersonalTwin',
-      'loadPersonalTwin2',
-      'acctSec',
-      'empManage',
-      'personMore',
-      'personExtra',
+      'uploadSignatureImage', 'loadSignatureManagers', 'loadAuthMeta', 'loadOauthConfig',
+      'loadAuthOAuthServer', 'loadAuthShortDiag', 'loadMailMeta', 'loadAuthScopes',
+      'loadAuthDetails', 'loadPersonalExtras', 'loadPersonalMore', 'loadPersonalRegistEmpower',
+      'loadPersonalTwin', 'loadPersonalTwin2', 'acctSec', 'empManage', 'personMore', 'personExtra',
     ]) {
-      expect(source, '端点调试 handler 应已删除: ' + handler).not.toContain('function ' + handler + '(')
+      expect(src, '端点调试 handler 应已删除: ' + handler).not.toContain('function ' + handler + '(')
     }
   })
 })
 
-/** R328 D1/D2 修复契约：从源码提取真实代码块后 new Function 真执行业务语义。 */
-describe('Personal R328 D1/D2 修复契约', () => {
-  const source = readFileSync(fileURLToPath(new URL('./Personal.vue', import.meta.url)), 'utf8')
-
-  function stripTs328(code: string): string {
-    return code
-      .replace(/\s+as\s+any\b/g, '')
-      .replace(/\s+as\s+Array<\{[^}]*\}>/g, '')
-      .replace(/\(data:\s*any\)/g, '(data)')
-  }
-
-  function extractOnSuccessBody(block: string): string {
-    const k = block.indexOf('onSuccess:')
-    expect(k, '未找到 onSuccess').toBeGreaterThan(-1)
-    const open = block.indexOf('{', k)
-    expect(open).toBeGreaterThan(k)
-    let depth = 0
-    for (let j = open; j < block.length; j++) {
-      if (block[j] === '{') depth++
-      else if (block[j] === '}') {
-        depth--
-        if (depth === 0) return block.slice(open, j + 1)
-      }
-    }
-    throw new Error('onSuccess 花括号未闭合')
-  }
-
-  function execSuccess(body: string, env: Record<string, unknown>, resp: unknown): void {
-    const names = Object.keys(env)
-    const fn = new Function(...names, 'resp', `return (function(resp)${body})(resp);`) as (...args: unknown[]) => void
-    fn(...names.map((n) => env[n]), resp)
-  }
-
-  function mutationBlocks(): { mut: string; sav: string } {
-    const mStart = source.indexOf('const pwdMutation = useMutation({')
-    const sStart = source.indexOf('function savePassword()')
-    const sEnd = source.indexOf('function handleAvatarUpload')
-    expect(mStart).toBeGreaterThan(-1)
-    expect(sStart).toBeGreaterThan(mStart)
-    expect(sEnd).toBeGreaterThan(sStart)
-    return { mut: source.slice(mStart, sStart), sav: source.slice(sStart, sEnd) }
-  }
-
-  it('D1 源码两处 onSuccess 均检查 type:error 业务错误信封', () => {
-    const { mut, sav } = mutationBlocks()
-    const re = /type\s*===\s*['"]error['"]/g
-    expect((mut.match(re) ?? []).length, 'mutation 级 onSuccess 缺少 error 检查').toBeGreaterThan(0)
-    expect((sav.match(re) ?? []).length, 'mutate options onSuccess 缺少 error 检查').toBeGreaterThan(0)
+describe('Personal R328 D1/D2 修复契约（行为断言）', () => {
+  it('D1 错误信封不弹成功提示、显示后端 message、不清空表单（两处 onSuccess 均须检查）', async () => {
+    H.putResp = { type: 'error', message: 'old password mismatch' }
+    const { host, app, dispose } = await mountPersonal()
+    setPwd(host, 'oldPwd', 'old123')
+    setPwd(host, 'newPwd', 'new456')
+    setPwd(host, 'confirmPwd', 'new456')
+    submitPwd(host)
+    await settle()
+    expect(H.puts).toContainEqual({ path: '/person/password', body: { oldPassword: 'old123', newPassword: 'new456' } })
+    expect(H.toasts.success, '错误信封绝不能弹密码修改成功').toEqual([])
+    expect((host.querySelector('.pwd-form .error-msg')?.textContent ?? '')).toContain('old password mismatch')
+    // 表单未清空：旧密码框仍是提交前的值（任一处 onSuccess 漏检都会清空 → 红）
+    expect((host.querySelector('#oldPwd') as HTMLInputElement).value).toBe('old123')
+    dispose()
   })
 
-  it('D1 错误旧密码信封不弹成功提示、显示后端 message', () => {
-    const { mut, sav } = mutationBlocks()
-    const calls = { success: [] as string[], error: [] as string[] }
-    const form = { value: { oldPassword: 'old', newPassword: 'new', confirmPassword: 'new' } }
-    const err = { value: '' }
-    const env = {
-      pwdForm: form,
-      pwdError: err,
-      pwdSaving: { value: false },
-      toast: {
-        success: (m: string) => {
-          calls.success.push(m)
-        },
-        error: (m: string) => {
-          calls.error.push(m)
-        },
-      },
-    }
-    const resp = { type: 'error', message: 'old password mismatch' }
-    execSuccess(stripTs328(extractOnSuccessBody(mut)), env, resp)
-    execSuccess(stripTs328(extractOnSuccessBody(sav)), env, resp)
-    expect(calls.success, '错误信封绝不能弹密码修改成功').toEqual([])
-    expect(err.value).toBe('old password mismatch')
-    expect(calls.error.join('|')).toContain('old password mismatch')
-    expect(form.value.oldPassword, '错误信封不应清空表单').toBe('old')
+  it('D1 已知规则错误中文化、成功路径弹成功提示并清空表单', async () => {
+    H.putResp = { type: 'error', message: 'password length must be between 6 and 64' }
+    const { host, app, dispose } = await mountPersonal()
+    setPwd(host, 'oldPwd', 'old123'); setPwd(host, 'newPwd', 'new456'); setPwd(host, 'confirmPwd', 'new456')
+    submitPwd(host); await settle()
+    expect((host.querySelector('.pwd-form .error-msg')?.textContent ?? '')).toContain('新密码长度需为 6-64 位')
+
+    H.putResp = { type: 'success', data: {} }
+    H.toasts.success.length = 0
+    submitPwd(host); await settle()
+    expect(H.toasts.success).toContain('密码修改成功')
+    expect((host.querySelector('#oldPwd') as HTMLInputElement).value).toBe('')
+    expect(host.querySelector('.pwd-form .error-msg')).toBeNull()
+    dispose()
   })
 
-  it('D1 正确改密成功路径仍弹成功提示并清空表单', () => {
-    const { mut, sav } = mutationBlocks()
-    const calls = { success: [] as string[], error: [] as string[] }
-    const form = { value: { oldPassword: 'old', newPassword: 'new', confirmPassword: 'new' } }
-    const err = { value: '' }
-    const env = {
-      pwdForm: form,
-      pwdError: err,
-      pwdSaving: { value: false },
-      toast: {
-        success: (m: string) => {
-          calls.success.push(m)
-        },
-        error: (m: string) => {
-          calls.error.push(m)
-        },
-      },
-    }
-    execSuccess(stripTs328(extractOnSuccessBody(mut)), env, { type: 'success', message: '' })
-    execSuccess(stripTs328(extractOnSuccessBody(sav)), env, { type: 'success', message: '' })
-    expect(calls.success).toContain('密码修改成功')
-    expect(calls.error).toEqual([])
-    expect(form.value.oldPassword).toBe('')
-    expect(err.value).toBe('')
-  })
-
-  function runSigQuery(resp: unknown): Promise<string> {
-    const anchor = 'queryFn: async () => {'
-    const start = source.indexOf(anchor)
-    expect(start, '未找到签名 queryFn').toBeGreaterThan(-1)
-    const open = source.indexOf('{', start + 'queryFn: async ()'.length)
-    expect(open).toBeGreaterThan(start)
-    let depth = 0
-    let close = open
-    for (let j = open; j < source.length; j++) {
-      if (source[j] === '{') depth++
-      else if (source[j] === '}') {
-        depth--
-        if (depth === 0) {
-          close = j
-          break
-        }
-      }
-    }
-    const body = stripTs328(source.slice(open, close + 1))
-    const fn = new Function('api', `return (async () => ${body})();`) as (a: unknown) => Promise<string>
-    return fn({ get: async () => resp })
-  }
-
-  it('D2 双层信封 signatures[0].value 真解包', async () => {
-    const out = await runSigQuery({
-      type: 'success',
-      data: { signatures: [{ id: 'x', name: 'SIGNATURE_x', value: 'R328_SAVED_VALUE' }] },
-    })
-    expect(out).toBe('R328_SAVED_VALUE')
+  it('D2 双层信封 signatures[0].value 真解包到 textarea', async () => {
+    H.sigValue = 'R328_SAVED_VALUE'
+    const { host, app, dispose } = await mountPersonal()
+    const ta = host.querySelector('textarea') as HTMLTextAreaElement
+    expect(ta.value).toBe('R328_SAVED_VALUE')
+    dispose()
   })
 
   it('D2 空签名列表回空串且不抛错', async () => {
-    expect(await runSigQuery({ type: 'success', data: { signatures: [] } })).toBe('')
+    H.sigEmpty = true
+    const { host, app, dispose } = await mountPersonal()
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).value).toBe('')
+    dispose()
   })
 
-  it('D2 签名保存与列表端点写读链未回退', () => {
-    expect(source).toContain('/person/signature/list')
-    expect(source).toContain('/person/signature/save')
+  it('D2 签名保存与列表端点写读链未回退（真请求断言）', async () => {
+    const { host, app, dispose } = await mountPersonal()
+    expect(H.gets).toContain('/person/signature/list')
+    const ta = host.querySelector('textarea') as HTMLTextAreaElement
+    ta.value = '我的新签名'
+    ta.dispatchEvent(new Event('input', { bubbles: true }))
+    submitSignature(host)
+    await settle()
+    expect(H.posts).toContainEqual({ path: '/person/signature/save', body: { signature: '我的新签名', mimeType: 'image/png' } })
+    expect(H.toasts.success).toContain('签名已保存')
+    dispose()
   })
 
-  it('D2 签名数据返回后响应式同步到 textarea（禁止 setup 期一次性快照）', () => {
-    expect(source, '签名 query 结果必须经 watch 响应式同步到 textarea，不能只在 setup 期取静态快照').toMatch(
-      /watch\(\s*sigData\s*,/,
-    )
-    expect(source, '不得保留 setup 期一次性赋值 signature.value = sigData.value').not.toMatch(
-      /^signature\.value\s*=\s*sigData\.value/m,
-    )
+  it('D2 签名数据异步返回后响应式同步到 textarea（禁止 setup 期一次性快照）', async () => {
+    H.sigDeferred = true
+    const { host, app, dispose } = await mountPersonal()
+    // query 尚未 resolve → textarea 空
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).value).toBe('')
+    H.resolveSig?.({ type: 'success', data: { signatures: [{ value: 'LATE_VALUE' }] } })
+    await settle()
+    // watch(sigData) 响应式同步 → textarea 更新；一次性快照会永远留空
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).value).toBe('LATE_VALUE')
+    dispose()
   })
 })
