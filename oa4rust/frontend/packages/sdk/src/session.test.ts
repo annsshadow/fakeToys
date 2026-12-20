@@ -42,7 +42,6 @@ describe('session store (cookie-only)', () => {
     expect(store.state.user).toBeNull()
   })
 
-
   it('login 收到 HTTP 401 → 保持既有 401 语义：抛认证错误、不当成功、不调 who', async () => {
     const { store, getSpy, postSpy } = await freshStore()
     const { AuthenticationError } = await import('@oa4rust/core')

@@ -4,12 +4,8 @@
     "noEmit": true,
     "rootDir": "../..",
     "paths": {
-      "@oa4rust/sdk": [
-        "./src/index.ts"
-      ],
-      "@oa4rust/core": [
-        "../core/src/index.ts"
-      ]
+      "@oa4rust/sdk": ["./src/index.ts"],
+      "@oa4rust/core": ["../core/src/index.ts"]
     }
   }
 }
