@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 77 | S | 是 | 待读 | 合并 |
 | 2 | `apps/desktop/src/views/RecycleApp.business.contract.test.ts` | RecycleApp.vue | 1 | 45 | S | 是 | 待读 | 合并 |
-| 3 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 49 | S | 是 | 待读 | 合并 |
+| 3 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 49 | S | 是 | 待读 | 已处理（t797，见 note 137）：断言数 0 系脚本漏判，实为 5 组源码文本断言，已改真挂载行为版 |
 | 4 | `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 43 | S | 是 | 待读 | 合并 |
 | 5 | `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 26 | S | 否 | 待读 | 可做 |
 | 6 | `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 43 | S | 否 | 待读 | 合并 |
