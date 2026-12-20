@@ -89,3 +89,10 @@
 ## 结论
 
 note 088/134 分诊表经交叉核实后真实剩余 38 行（非"全部待做"），其中 S 10 / M 19 / L 9（含重复计）；优先做 3 个 S 行（OrganizationSelector.ariaState、LoginScreen.passwordA11y、shortcutMarker）。派单前务必用本单方法核实目标文件，避免重复派单。
+
+## Captain 更新（2026-12-21，按任务追加，不改上面行）
+
+- 第 28 行 `shortcutMarker.contract.test.ts`：已处理（t898，提交 1c5dfa69e；note 2026-12-21-t898-shortcut-marker.md）。
+- 第 34 行 `LoginScreen.errorAnnouncement.contract.test.ts`：已处理（t899，提交 e32d6abb5；真挂载覆盖 t845 的正则版；note 2026-12-21-t899-loginscreen-error-announcement.md）。
+- `AppShell.navIntegrity.contract.test.ts`：已处理（t890，提交 a0e8a5420；note 2026-12-21-t890-appshell-navintegrity.md）。
+- 并发纪律：成员不再直接编辑本 note，由 captain 在提交后统一追加，避免并行丢写。
