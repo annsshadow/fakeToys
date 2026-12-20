@@ -76,7 +76,7 @@
 | `apps/desktop/src/views/R489.personalErrorA11y.contract.test.ts` | Personal.vue | 12 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
 | `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R493.accountUnitLabel.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts` | AsyncState.vue, MyTeamView.vue, domainFacades.ts | 27 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts` | AsyncState.vue, MyTeamView.vue, domainFacades.ts | 27 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t691，见 note 103） |
 | `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R497.processListNames.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R498.paginationTotalSource.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
@@ -171,7 +171,7 @@
 ## Top 10 优先项（P0/P1 按条数）
 
 1. `apps/desktop/src/views/JPushApp.test.ts`（68 条，P0，对象 JPushApp.vue）—— **已处理（t690）**：新增行为用例 JPushApp.behavior.test.ts（挂载期只 GET、不 GET 写端点、且确实取数）；文本断言待删
-2. `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts`（27 条，P0，对象 AsyncState.vue, MyTeamView.vue, domainFacades.ts）
+2. `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts`（27 条，P0，对象 AsyncState.vue, MyTeamView.vue, domainFacades.ts）—— **已处理（t691）**：全文重写为 5 个真挂载行为用例，注入+格式无关双证明通过（见 note 103）
 3. `packages/ui/src/components/AppShell.aiShell.contract.test.ts`（25 条，P0，对象 AppShell.vue）
 4. `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts`（24 条，P0，对象 ApprovalTaskDetail.vue）
 5. `apps/desktop/src/views/R516.draftBox.contract.test.ts`（21 条，P1，对象 (slice/var)）
@@ -183,7 +183,7 @@
 
 ## 已知已处理族（本轮标注，不重复）
 
-R119, R14, R21, R29, R35, R41, R487, R515, R55, R91
+R119, R14, R21, R29, R35, R41, R487, R495, R515, R55, R91
 
 ## 方法限制
 
