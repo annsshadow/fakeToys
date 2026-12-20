@@ -31,3 +31,10 @@
 |---|---|---|
 | `cargo check/clippy/fmt/定向测试` | SKIP | 零代码改动，如实标注 |
 | `node scripts/check-docs-integrity.mjs` | 0 | 失效 0 |
+
+
+## 附录（t659 后续，追加不覆盖）
+
+| # | 原判定 | 最新结论 |
+|---|---|---|
+| 2 | 口令校验 bcrypt、枚举未确证 | **枚举已确证并修复（t659）**：用户不存在原为 401 且不跑 bcrypt，现改为 query_opt + dummy bcrypt + 统一 200 通用信封；真 DB 错误改 500。见 note 080。 |

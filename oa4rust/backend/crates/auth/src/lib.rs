@@ -196,6 +196,27 @@ pub struct TwoFactorLoginResponse {
 ///
 /// 接收用户名/工号（credential）和密码，验证通过后签发 2 小时有效会话令牌。
 /// 支持 bcrypt（前缀 {bcrypt}）与 MD5/DES 兼容校验。限流由 shared 中间件统一处理。
+/// 登录失败的唯一出口：用户不存在 / 口令错误 / 账户锁定 / 空凭据都用它，
+/// 保证状态码与响应体逐字段相同（t659 的枚举修复）。
+fn invalid_credentials_response() -> Response {
+    Json(ActionResult::<LoginResponse>::error("invalid credentials")).into_response()
+}
+
+/// 「用户不存在」分支用的固定 bcrypt 哈希：与该分支的真实口令校验同 cost，
+/// 消除「401 快速返回 vs 200 + 60-100ms bcrypt」的账号枚举面（t659）。
+///
+/// 懒生成一次后复用：首次未命中会多付一次 bcrypt，之后与正常校验同开销。
+fn dummy_password_hash() -> &'static str {
+    static DUMMY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    DUMMY.get_or_init(|| {
+        match bcrypt::hash("invalid-credentials-dummy", password::BCRYPT_COST) {
+            Ok(hash) => format!("{}{}", password::BCRYPT_PREFIX, hash),
+            // 生成失败时回落一个合法形状的哈希串：verify 仍会走 bcrypt 解析路径。
+            Err(_) => format!("{}$2b$10${}", password::BCRYPT_PREFIX, "x".repeat(53)),
+        }
+    })
+}
+
 #[allow(non_snake_case)]
 pub async fn login(
     pool: Extension<Pool>,
@@ -203,9 +224,7 @@ pub async fn login(
     axum::extract::Json(req): axum::extract::Json<LoginRequest>,
 ) -> Result<Response, AppError> {
     if req.credential.is_empty() || req.password.is_empty() {
-        return Ok(
-            Json(ActionResult::<LoginResponse>::error("invalid credentials")).into_response(),
-        );
+        return Ok(invalid_credentials_response());
     }
 
     // 验证码：仅当前端同时下发 id 与答案时才校验（兼容无验证码登录场景）。
@@ -224,7 +243,7 @@ pub async fn login(
     // 不可用 format!("... {}", d.param(n)) 手工拼接——那会生成 MySQL 的 `?`
     // 却又绕过 format_sql 的重写，最终把 `?` 发给 PostgreSQL 导致语法错误。
     let row = client
-        .query_one(
+        .query_opt(
             &dialect().format_sql(
                 "SELECT id, unique_id, name, mobile, email, icon, job, department, unit, position, \
                  password_hash, locked, change_password_time::text, password_expired_time::text \
@@ -234,7 +253,22 @@ pub async fn login(
             &[&req.credential],
         )
         .await
-        .map_err(|_| AppError::Unauthorized)?;
+        // 真 DB 错误必须 500，不能伪装成 401（旧实现把两类失败混在一起）。
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(row) = row else {
+        // 用户不存在：绝不提前 401 返回。旧实现在这里直接 Unauthorized，既不跑 bcrypt，
+        // 又与口令错误的 200 通用信封不同 ⇒ 「401 vs 200 + 耗时」可枚举账号。
+        // 现在跑一次同 cost 的 dummy 校验，再回与口令错误**完全相同**的通用信封。
+        let _ = password::verify_password_async(
+            req.password.clone(),
+            dummy_password_hash().to_string(),
+            String::new(),
+            false,
+            None,
+        )
+        .await;
+        return Ok(invalid_credentials_response());
+    };
 
     let person_id: String = row.get("id");
     let person_unique: String = row.get("unique_id");
@@ -256,9 +290,7 @@ pub async fn login(
     // 检查账户是否被锁定
     if locked {
         // 返回通用错误消息，防止账户锁定状态枚举
-        return Ok(
-            Json(ActionResult::<LoginResponse>::error("invalid credentials")).into_response(),
-        );
+        return Ok(invalid_credentials_response());
     }
 
     // LDAP 认证优先（若启用）：成功后跳过数据库密码校验
@@ -307,9 +339,7 @@ pub async fn login(
         }
     };
     if !valid {
-        return Ok(
-            Json(ActionResult::<LoginResponse>::error("invalid credentials")).into_response(),
-        );
+        return Ok(invalid_credentials_response());
     }
 
     // 密码哈希 rehash：检测旧算法（MD5/DES），自动升级为 bcrypt
@@ -1111,4 +1141,51 @@ pub fn test_router(_pool: deadpool_postgres::Pool) -> axum::Router {
     let rate_limiter = shared::rate_limit::RateLimiter::new();
     let session_manager = shared::session::SessionManager::with_pool(pool.clone());
     router(pool, rate_limiter, session_manager)
+}
+
+#[cfg(test)]
+mod t659_enumeration_tests {
+    use super::*;
+
+    /// dummy 哈希必须是合法 bcrypt 形态，且校验真的跑 bcrypt（耗时下限，避免秒过的假哈希）。
+    #[test]
+    fn dummy_password_hash_really_runs_bcrypt() {
+        let hash = dummy_password_hash();
+        assert!(
+            hash.starts_with(password::BCRYPT_PREFIX),
+            "必须带 bcrypt 前缀：{hash}"
+        );
+        let raw = hash.trim_start_matches(password::BCRYPT_PREFIX);
+        assert!(raw.starts_with("$2"), "必须是 bcrypt 形态：{raw}");
+        let started = std::time::Instant::now();
+        let ok = bcrypt::verify("wrong-password", raw).unwrap_or(false);
+        assert!(!ok, "dummy 哈希不得匹配任意口令");
+        assert!(
+            started.elapsed().as_millis() >= 5,
+            "dummy 校验必须真的跑 bcrypt（不能秒过）"
+        );
+    }
+
+    /// 所有失败分支共用的信封：200（不是 401）+ 通用 error 字段。
+    #[tokio::test]
+    async fn invalid_credentials_envelope_is_uniform() {
+        let response = invalid_credentials_response();
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::OK,
+            "必须 200，不是 401"
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(
+            json.to_string().contains("invalid credentials"),
+            "通用文案必须出现：{json}"
+        );
+        assert!(
+            json.get("data").is_none_or(|v| v.is_null()),
+            "不得带 data：{json}"
+        );
+    }
 }
