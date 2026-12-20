@@ -107,7 +107,8 @@ describe('R617 我发起主标题可读：正向（真实组件挂载 DOM）', (
     const urge = byText('催办')
     const cc = byText('抄送')
     expect(urge.getAttribute('aria-label'), '催办 aria-label 必须以动作开头').toMatch(/^催办 /)
-    // 已知缺陷候选（未修，需产品拍板）：可见标题已清洗，但催办/抄送的 aria-label 仍拼原始实例键。
+    expect(urge.getAttribute('aria-label'), 'aria-label 不得含机器实例键').not.toMatch(/work-\d+-/)
+    expect(cc.getAttribute('aria-label'), 'aria-label 不得含机器实例键').not.toMatch(/work-\d+-/)
     expect(cc.getAttribute('aria-label'), '抄送 aria-label 必须以动作开头').toMatch(/^抄送 /)
     expect(row.querySelector('[data-testid="started-work-node"]')?.textContent).toContain('起始环节')
     expect(row.querySelector('[data-testid="started-work-status"]')?.textContent).toContain('待处理')
