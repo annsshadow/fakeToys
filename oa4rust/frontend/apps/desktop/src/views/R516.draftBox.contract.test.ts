@@ -13,6 +13,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const VDIR = import.meta.dirname
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
@@ -117,8 +120,8 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     for (const key of ['workbench', 'approval', 'org', 'content', 'processStart', 'columnAdmin', 'fileAdmin', 'collect']) {
       expect(assignBlock, key).toContain(key + ': ')
     }
-    expect(assignBlock, 'systemAdmin').not.toContain('systemAdmin: systemAdminService')
-    expect(assignBlock).toContain('draft: draftService,')
+    expect(assignBlock, 'systemAdmin').not.toContain(normSrc('systemAdmin: systemAdminService'))
+    expect(assignBlock).toContain(normSrc('draft: draftService,'))
   })
 
   it('② 运行时四个方法分别命中 PUT/POST/GET/DELETE 真路由，参数真编码', async () => {
@@ -138,35 +141,35 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
 
   it('③ 发起页「保存草稿」走门面且不创建工作，startWork 仍先于 saveWorkData，成功后提示并可跳草稿箱', () => {
     expect(startSrc).not.toMatch(/\bapi\.(get|post|put|delete|patch)\(/)
-    expect(startSrc).toContain('draftService.save(')
-    expect(startSrc).toContain('title.value.trim(), selectedProcessId.value, selectedProcessName.value, { ...values.value }')
+    expect(startSrc).toContain(normSrc('draftService.save('))
+    expect(startSrc).toContain(normSrc('title.value.trim(), selectedProcessId.value, selectedProcessName.value, { ...values.value }'))
     expect(startSrc.indexOf('.startWork(')).toBeLessThan(startSrc.indexOf('.saveWorkData('))
-    expect(startSrc).toContain('已保存到草稿箱')
-    expect(startSrc).toContain('<NoticeBar tone="info" :text="draftNotice" />')
-    expect(startSrc).toContain('<router-link to="/approval/draft">前往草稿箱</router-link>')
+    expect(startSrc).toContain(normSrc('已保存到草稿箱'))
+    expect(startSrc).toContain(normSrc('<NoticeBar tone="info" :text="draftNotice" />'))
+    expect(startSrc).toContain(normSrc('<router-link to="/approval/draft">前往草稿箱</router-link>'))
     expect(startSrc).toContain("describeFailure('保存草稿失败', error)")
   })
 
   it('④ 继续编辑：草稿箱带 ?draft=id 跳发起页，发起页 draftService.get 后回填标题与表单 data', () => {
     expect(boxSrc).toContain("void router.push({ path: '/approval/start', query: { draft: id } })")
-    expect(startSrc).toContain('route.query.draft')
-    expect(startSrc).toContain('const response = (await draftService.get(id))')
-    expect(startSrc).toContain('title.value = draftTitle')
-    expect(startSrc).toContain('values.value = data')
-    expect(startSrc).toContain('values.value = { ...initialFormValues(def), ...draft.data }')
+    expect(startSrc).toContain(normSrc('route.query.draft'))
+    expect(startSrc).toContain(normSrc('const response = (await draftService.get(id))'))
+    expect(startSrc).toContain(normSrc('title.value = draftTitle'))
+    expect(startSrc).toContain(normSrc('values.value = data'))
+    expect(startSrc).toContain(normSrc('values.value = { ...initialFormValues(def), ...draft.data }'))
   })
 
   it('⑤ 草稿箱三态齐备、分页取信封 count、删除二次确认且文案说明不可恢复', () => {
-    expect(boxSrc).toContain('<AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">')
-    expect(boxSrc).toContain('<EmptyState v-if="rows.length === 0" title="暂无保存的草稿"')
-    expect(boxSrc).toContain('<DataTable')
-    expect(boxSrc, 't581: prop 级注入证明裸标签断言不够').toContain(':rows="rows"')
-    expect(boxSrc).toContain('?.count')
-    expect(boxSrc).toContain('total: Number.isFinite(count) ? count : list.length')
-    expect(boxSrc).not.toContain('const total = computed(() => rows.value.length)')
-    expect(boxSrc).toContain('<Pagination :page="page" :page-size="pageSize" :total="total"')
+    expect(boxSrc).toContain(normSrc('<AsyncState :loading="listQuery.isLoading.value" :error="loadError" @retry="reload">'))
+    expect(boxSrc).toContain(normSrc('<EmptyState v-if="rows.length === 0" title="暂无保存的草稿"'))
+    expect(boxSrc).toContain(normSrc('<DataTable'))
+    expect(boxSrc, 't581: prop 级注入证明裸标签断言不够').toContain(normSrc(':rows="rows"'))
+    expect(boxSrc).toContain(normSrc('?.count'))
+    expect(boxSrc).toContain(normSrc('total: Number.isFinite(count) ? count : list.length'))
+    expect(boxSrc).not.toContain(normSrc('const total = computed(() => rows.value.length)'))
+    expect(boxSrc).toContain(normSrc('<Pagination :page="page" :page-size="pageSize" :total="total"'))
     expect(hasConfirmFlow(boxSrc)).toBe(true)
-    expect(boxSrc).toContain('删除后不可恢复')
+    expect(boxSrc).toContain(normSrc('删除后不可恢复'))
   })
 
   it('⑥ /approval/draft 在 main.ts 注册且导航与 TARGET_IA_ROUTES 同时登记，六域与移动端四项未变', () => {

@@ -13,6 +13,9 @@ import { resolve } from 'node:path'
 import { createApp, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TASK_STATUS_LABELS, taskStatusText } from '../utils/taskStatus'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const H = vi.hoisted(() => ({
   works: [] as Record<string, unknown>[],
@@ -122,7 +125,7 @@ describe('R536 「我发起的审批」状态列与催办禁用：正向', () =>
     const rows = rowList(host)
     const urge = rows.map((r) => buttonByText(r, '催办'))
     expect(urge.map((b) => b?.disabled)).toEqual([true, false, false, true])
-    expect(rows[0].querySelector('[data-testid="started-work-urge-blocked"]')?.textContent).toContain('已完成，无需催办')
+    expect(rows[0].querySelector('[data-testid="started-work-urge-blocked"]')?.textContent).toContain(normSrc('已完成，无需催办'))
     expect(rows[1].querySelector('[data-testid="started-work-urge-blocked"]')).toBeNull()
     expect(rows[2].querySelector('[data-testid="started-work-urge-blocked"]')).toBeNull()
     expect(urge[0]?.getAttribute('title')).toBe('已完成，无需催办')
@@ -132,12 +135,12 @@ describe('R536 「我发起的审批」状态列与催办禁用：正向', () =>
 
   it('③源码：状态列在发起时间与操作之间，且以 taskStatusText as statusLabel 复用唯一定义', () => {
     expect(() => guardStatusColumn(SRC)).not.toThrow()
-    expect(SRC).toContain("import { taskStatusText as statusLabel } from '../utils/taskStatus'")
+    expect(normSrc(SRC)).toContain("import { taskStatusText as statusLabel } from '../utils/taskStatus'")
     expect(SRC, '不得新建第二份状态字典').not.toMatch(/const [A-Z_]*STATUS[A-Z_]*\s*(?::[^=]+)?=\s*\{/)
   })
 
   it('④源码：@click="urge(w)" 逐字保留，禁用走 :disabled，抄送按钮无 disabled', () => {
-    expect(SRC).toContain('@click="urge(w)"')
+    expect(normSrc(SRC)).toContain(normSrc('@click="urge(w)"'))
     expect(() => guardUrgeDisabled(SRC)).not.toThrow()
   })
 

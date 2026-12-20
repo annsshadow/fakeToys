@@ -9,6 +9,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, ref } from 'vue'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: any) => {
@@ -92,9 +95,9 @@ describe('R493 账号管理部门列：unitId → 单位名称', () => {
     const { host, app } = await mountAccounts()
     await flush()
     const text = host.textContent ?? ''
-    expect(text, '未显示单位名称').toContain('研发部')
-    expect(text, '未知单位未回退 id').toContain('d-9')
-    expect(text, '已知单位不应再显示 id').not.toContain('d-1')
+    expect(text, '未显示单位名称').toContain(normSrc('研发部'))
+    expect(text, '未知单位未回退 id').toContain(normSrc('d-9'))
+    expect(text, '已知单位不应再显示 id').not.toContain(normSrc('d-1'))
     app.unmount(); host.remove()
   })
 
@@ -104,8 +107,8 @@ describe('R493 账号管理部门列：unitId → 单位名称', () => {
     const { host, app } = await mountAccounts()
     await flush()
     const text = host.textContent ?? ''
-    expect(text).toContain('张三')
-    expect(text).toContain('d-1')
+    expect(normSrc(text)).toContain(normSrc('张三'))
+    expect(normSrc(text)).toContain(normSrc('d-1'))
     expect(warn.mock.calls.some((c) => String(c[0]).includes('单位名列表加载失败')), '失败未留痕').toBe(true)
     app.unmount(); host.remove(); warn.mockRestore()
   })

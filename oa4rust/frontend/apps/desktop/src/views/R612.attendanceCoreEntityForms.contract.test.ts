@@ -10,6 +10,9 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const SRC = readFileSync(fileURLToPath(new URL('./AttendanceApp.vue', import.meta.url)), 'utf8')
 const OPS = ['recordCreate', 'recordUpdate', 'recordDelete', 'ruleCreate', 'ruleUpdate', 'ruleDelete']
@@ -110,15 +113,15 @@ describe('R612 考勤核心实体六入口内联表单：正向', () => {
   it('①六个入口不再出现 await prompt', () => {
     expect(() => guardNoPrompt(SRC)).not.toThrow()
     const body = extractFn(SRC, 'async function attCoreEntity(op: string)') ?? ''
-    expect(body).not.toContain('prompt(')
-    expect(body).toContain('configForm.value')
+    expect(normSrc(body)).not.toContain(normSrc('prompt('))
+    expect(normSrc(body)).toContain(normSrc('configForm.value'))
   })
 
   it('②表单 label 全中文，空值 role=alert 拦截且不发请求', async () => {
     for (const label of ['人员账号', '打卡时间', '记录 ID', '规则名称', '开始时间', '结束时间', '规则 ID']) {
       expect(SRC, '缺少中文 label：' + label).toContain('>' + label + '</label>')
     }
-    expect(SRC).toContain('data-testid="attendance-config-error" role="alert"')
+    expect(normSrc(SRC)).toContain(normSrc('data-testid="attendance-config-error" role="alert"'))
     await expect(guardEmptyBlocked(SRC)).resolves.toBeUndefined()
   })
 
@@ -133,14 +136,14 @@ describe('R612 考勤核心实体六入口内联表单：正向', () => {
   it('④删除类保留二次确认，取消则不删', async () => {
     const cancelled = runCore('recordDelete', { id: 'r-1' }, { confirm: false })
     await cancelled.fn('recordDelete')
-    expect(cancelled.calls.confirm[0]).toContain('确定删除该考勤记录')
+    expect(cancelled.calls.confirm[0]).toContain(normSrc('确定删除该考勤记录'))
     expect(cancelled.calls.api).toEqual([])
     const confirmed = runCore('recordDelete', { id: 'r-1' }, { confirm: true })
     await confirmed.fn('recordDelete')
     expect(confirmed.calls.api[0].args[0]).toBe('/attendance/core/entity/record/r-1/delete')
     const rule = runCore('ruleDelete', { id: 'k-1' }, { confirm: false })
     await rule.fn('ruleDelete')
-    expect(rule.calls.confirm[0]).toContain('确定删除该考勤规则')
+    expect(rule.calls.confirm[0]).toContain(normSrc('确定删除该考勤规则'))
     expect(rule.calls.api).toEqual([])
   })
 

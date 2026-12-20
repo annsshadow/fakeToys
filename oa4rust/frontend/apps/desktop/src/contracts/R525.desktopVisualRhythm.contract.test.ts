@@ -12,6 +12,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const APP = resolve(import.meta.dirname, '..')
 const read = (p: string) => readFileSync(resolve(APP, p), 'utf8')
@@ -43,7 +46,7 @@ describe('R525 桌面端视觉节奏统一', () => {
   })
 
   it('正向③：/workbench/today 的 h1 不再用 2xl，改为 20px/700', () => {
-    expect(today()).not.toContain('font-size: var(--font-size-2xl)')
+    expect(today()).not.toContain(normSrc('font-size: var(--font-size-2xl)'))
     expect(heroUnified(today())).toBe(true)
   })
 

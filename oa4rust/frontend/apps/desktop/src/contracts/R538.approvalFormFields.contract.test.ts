@@ -15,6 +15,9 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import { formFieldLabel } from '../utils/formFieldLabels'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const H = vi.hoisted(() => ({ detail: {} as Record<string, unknown> }))
 
@@ -145,10 +148,10 @@ describe('R538 审批表单字段可读：正向', () => {
   })
 
   it('⑤源码：回写调用 :253 与 formValues watch 逐字保留', () => {
-    expect(SRC).toContain(SAVE_LINE)
-    expect(SRC).toContain('approvalTaskService.saveFormData')
+    expect(normSrc(SRC)).toContain(SAVE_LINE)
+    expect(normSrc(SRC)).toContain(normSrc('approvalTaskService.saveFormData'))
     expect(() => guardSaveFormData(SRC)).not.toThrow()
-    expect(SRC).toContain('v-model="formValues[field.key]"')
+    expect(normSrc(SRC)).toContain(normSrc('v-model="formValues[field.key]"'))
   })
 })
 

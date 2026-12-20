@@ -15,6 +15,9 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App } from 'vue'
 import { formatBusinessDateTime } from '../utils/date'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'MessageCenterView.vue')
@@ -79,7 +82,7 @@ describe('R527 消息中心时间展示：统一 YYYY-MM-DD HH:mm', () => {
 
   it('2 待阅概览、列表行、展开详情三个渲染点全部经过 timeText', () => {
     const text = src()
-    expect(text, '概览未格式化').toContain('createTime: timeText(row.createTime) }))')
+    expect(text, '概览未格式化').toContain(normSrc('createTime: timeText(row.createTime) }))'))
     expect(text, '列表行与详情未同时格式化').toMatch(/\{\{ timeText\(row\.createTime\) \}\}/g)
     expect((text.match(/\{\{ timeText\(row\.createTime\) \}\}/g) ?? []).length, '应恰为列表行 + 详情两处').toBe(2)
     expect(text, '仍有原始插值').not.toMatch(/\{\{\s*(item|row)\.createTime\s*\?\?/)
@@ -91,8 +94,8 @@ describe('R527 消息中心时间展示：统一 YYYY-MM-DD HH:mm', () => {
     const text = host.textContent ?? ''
     expect(text, '首条真机时间未按业务时间展示').toContain(formatBusinessDateTime(RAW))
     expect(text, 'DOM 仍出现秒').not.toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(text, 'DOM 仍出现时区后缀').not.toContain('+08')
-    expect(text, '解析失败值被直出').not.toContain('not-a-date')
+    expect(text, 'DOM 仍出现时区后缀').not.toContain(normSrc('+08'))
+    expect(text, '解析失败值被直出').not.toContain(normSrc('not-a-date'))
     const timeCells = Array.from(host.querySelectorAll('.o2-row-sub span:last-child')).map((cell) => (cell.textContent ?? '').trim())
     expect(timeCells).toEqual([
       formatBusinessDateTime(RAW),
@@ -108,7 +111,7 @@ describe('R527 消息中心时间展示：统一 YYYY-MM-DD HH:mm', () => {
     const meta = host.querySelector('.mc-detail-meta')?.textContent ?? ''
     expect(meta).toContain(formatBusinessDateTime(RAW))
     expect(meta).not.toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(meta).not.toContain('+08')
+    expect(meta).not.toContain(normSrc('+08'))
   })
 
   it('4 反证：把格式化换回原样直出，DOM 立刻出现秒与 +08（第 3 条断言必须失守）', async () => {
@@ -119,7 +122,7 @@ describe('R527 消息中心时间展示：统一 YYYY-MM-DD HH:mm', () => {
     const host = await mountView()
     const text = host.textContent ?? ''
     expect(text, '反证未生效：秒应重新出现').toMatch(/\d{2}:\d{2}:\d{2}/)
-    expect(text, '反证未生效：时区后缀应重新出现').toContain('+08')
+    expect(text, '反证未生效：时区后缀应重新出现').toContain(normSrc('+08'))
   })
 
   it('5 反证：源码恢复原始插值或新增 Intl 单例时，第 1/2 条守卫必须失守', () => {

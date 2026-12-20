@@ -9,6 +9,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const source = readFileSync(resolve(import.meta.dirname, 'OrgDirectoryView.vue'), 'utf8')
 
@@ -108,8 +111,8 @@ describe('R585 通讯录「关联登录账号」入口', () => {
   it('1 抽屉含七个 testid 且候选账号复用既有 listLoginAccounts', () => {
     const testids = ['org-person-link', 'org-person-link-toggle', 'org-person-link-form', 'org-person-link-error', 'org-person-unlink', 'org-person-link-notice']
     for (const testid of testids) expect(source, '缺少 testid ' + testid).toContain('data-testid="' + testid + '"')
-    expect(source).toContain('id="org-person-link-account"')
-    expect(source).toContain('list="org-link-accounts"')
+    expect(normSrc(source)).toContain(normSrc('id="org-person-link-account"'))
+    expect(normSrc(source)).toContain(normSrc('list="org-link-accounts"'))
     expect(source).toMatch(/<datalist id="org-link-accounts"><option v-for="a in linkCandidates" :key="a\.uniqueId" :value="a\.uniqueId">/)
     expect(source.match(/orgPersonService\.listLoginAccounts\(\)/g) ?? []).toHaveLength(1)
   })

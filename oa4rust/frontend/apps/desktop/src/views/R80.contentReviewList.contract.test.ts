@@ -13,6 +13,9 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'ContentReviewView.vue')
@@ -81,8 +84,8 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(c.path, '旧按 ids 端点必须清零').not.toBe('/document/list/document')
     expect(c.body, '新端点支持空 body').toEqual({})
     const src = readFileSync(FACADE, 'utf8')
-    expect(src).toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
-    expect(src).not.toContain("api.post('/document/list/document'")
+    expect(normSrc(src)).toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
+    expect(normSrc(src)).not.toContain("api.post('/document/list/document'")
   })
 
   it('②决定性 DOM：真列真状态 mock，draft 待审行进 DOM、published 排除、四字段真值（旧实现必红）', async () => {
@@ -104,8 +107,8 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
       for (const v of ['年度规划稿', '产品白皮书', '技术规范', '张三', '李四', '王五', '综合', '产品', '技术', '2026-12-01 09:00', '2026-12-02 10:00', '2026-12-03 11:00']) {
         expect(text, '真列字段未进 DOM：' + v).toContain(v)
       }
-      expect(text, '已发布稿不得出现在待审列表').not.toContain('已发布稿')
-      expect(text, '有数据时不得显示空态').not.toContain('暂无待审内容')
+      expect(text, '已发布稿不得出现在待审列表').not.toContain(normSrc('已发布稿'))
+      expect(text, '有数据时不得显示空态').not.toContain(normSrc('暂无待审内容'))
     }
     app.unmount(); host.remove()
   })
@@ -116,23 +119,23 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     const rows = host.querySelectorAll('[data-testid="content-review-row"]')
     expect(rows.length).toBe(0)
     const text = host.querySelector('[data-testid="content-review-list"]')?.textContent ?? ''
-    expect(text, '空数据必须诚实提示').toContain('暂无待审内容')
+    expect(text, '空数据必须诚实提示').toContain(normSrc('暂无待审内容'))
     app.unmount(); host.remove()
   })
 
   it('④三点实证与真注册：新端点 handler 真返回数组信封、双 fixture 注册、View 消费点零改', () => {
     const handlerSrc = readFileSync(resolve(VDIR, '../../../../../backend/crates/cms_assemble_control/src/lib.rs'), 'utf8')
-    expect(handlerSrc, 'manager handler 必须存在').toContain('pub async fn document_filter_paging_manager_u3')
-    expect(handlerSrc, 'handler 必须走真实表分页').toContain('list_from_table_filtered_legacy(&pool, "x_cms_data_document"')
+    expect(handlerSrc, 'manager handler 必须存在').toContain(normSrc('pub async fn document_filter_paging_manager_u3'))
+    expect(handlerSrc, 'handler 必须走真实表分页').toContain(normSrc('list_from_table_filtered_legacy(&pool, "x_cms_data_document"'))
     const respSrc = readFileSync(resolve(VDIR, '../../../../../backend/crates/shared_http/src/response.rs'), 'utf8')
     expect(respSrc, '返回信封 data 字段').toMatch(/pub data: Option<T>/)
-    expect(respSrc, 'legacy_success 承载数组').toContain('pub fn legacy_success(data: T, count: i64, size: i64)')
+    expect(respSrc, 'legacy_success 承载数组').toContain(normSrc('pub fn legacy_success(data: T, count: i64, size: i64)'))
     const reg = readFileSync(resolve(VDIR, '../../../../../tests/contracts/backend-registered-routes.fixture.ts'), 'utf8')
     const methods = readFileSync(resolve(VDIR, '../../../../../tests/contracts/backend-route-methods.fixture.ts'), 'utf8')
-    expect(reg).toContain('/document/filter/list/{page}/size/{size}/manager')
+    expect(reg).toContain(normSrc('/document/filter/list/{page}/size/{size}/manager'))
     expect(methods).toContain("'/document/filter/list/{}/size/{}/manager': ['POST']")
     const view = readFileSync(VIEW, 'utf8')
-    expect(view, 'View 消费点零改仍走门面').toContain('contentCenterService.listForReview()')
+    expect(view, 'View 消费点零改仍走门面').toContain(normSrc('contentCenterService.listForReview()'))
     expect(view, 'View 不得直连端点字面').not.toMatch(/api\.(post|get)\(/)
   })
 
@@ -147,8 +150,8 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
 
   it('⑥三点实证定性：本轮为端点错配真修复，非键盘可达类，非 N/A', () => {
     const view = readFileSync(VIEW, 'utf8')
-    expect(view).toContain('contentCenterService.listForReview()')
+    expect(normSrc(view)).toContain(normSrc('contentCenterService.listForReview()'))
     const src = readFileSync(FACADE, 'utf8')
-    expect(src).toContain('/document/filter/list/${1}/size/${50}/manager')
+    expect(normSrc(src)).toContain(normSrc('/document/filter/list/${1}/size/${50}/manager'))
   })
 })

@@ -10,6 +10,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const H = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string; body: unknown }>,
@@ -136,7 +139,7 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
   it('②运行时：列表走 auth_person 端点，状态列读服务端 locked', async () => {
     const { host, app } = await mountView()
     expect(H.calls.some((c) => c.method === 'get' && c.path === '/person/list/-/next/100'), '未调登录账号列表端点').toBe(true)
-    expect(host.querySelector('[data-testid="am-status"]')?.textContent ?? '', '状态列未显示已锁定').toContain('已锁定')
+    expect(host.querySelector('[data-testid="am-status"]')?.textContent ?? '', '状态列未显示已锁定').toContain(normSrc('已锁定'))
     app.unmount(); host.remove()
   })
 
@@ -145,7 +148,7 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
     click(actionButton(host, '解锁'))
     await settle()
     expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1', body: { locked: false } })
-    expect(host.querySelector('[data-testid="am-status"]')?.textContent ?? '', '解锁后状态列未刷新').toContain('启用')
+    expect(host.querySelector('[data-testid="am-status"]')?.textContent ?? '', '解锁后状态列未刷新').toContain(normSrc('启用'))
     click(actionButton(host, '编辑'))
     await settle()
     setInput(host, '#am-edit-name', '张三丰')
@@ -159,7 +162,7 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
     submitForm(host, '[data-testid="am-reset"]')
     await settle()
     expect(H.calls).toContainEqual({ method: 'put', path: '/person/u-1/password', body: { password: 'Abc12345' } })
-    expect(host.textContent ?? '', '缺成功提示').toContain('密码已重置，可用新密码登录')
+    expect(host.textContent ?? '', '缺成功提示').toContain(normSrc('密码已重置，可用新密码登录'))
     expect(H.calls.some((c) => c.path.includes('/reset/password')), '仍在走旧的无参重置端点').toBe(false)
     app.unmount(); host.remove()
   })
@@ -172,12 +175,12 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
     setInput(host, '#am-reset-confirm', 'Abc99999')
     submitForm(host, '[data-testid="am-reset"]')
     await settle()
-    expect(host.querySelector('.am-action[role="alert"]')?.textContent ?? '').toContain('两次输入的密码不一致')
+    expect(host.querySelector('.am-action[role="alert"]')?.textContent ?? '').toContain(normSrc('两次输入的密码不一致'))
     setInput(host, '#am-reset-password', 'abcdef')
     setInput(host, '#am-reset-confirm', 'abcdef')
     submitForm(host, '[data-testid="am-reset"]')
     await settle()
-    expect(host.querySelector('.am-action[role="alert"]')?.textContent ?? '').toContain('密码需 6-64 位且同时包含字母与数字')
+    expect(host.querySelector('.am-action[role="alert"]')?.textContent ?? '').toContain(normSrc('密码需 6-64 位且同时包含字母与数字'))
     expect(H.calls.some((c) => c.method === 'put' && c.path === '/person/u-1/password'), '非法密码也发了请求').toBe(false)
     app.unmount(); host.remove()
   })

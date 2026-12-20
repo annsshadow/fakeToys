@@ -13,6 +13,9 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const SRC = readFileSync(resolve(import.meta.dirname, 'ContentReviewView.vue'), 'utf8')
 
@@ -29,6 +32,6 @@ describe('内容审核确认防重', () => {
   })
 
   it('失败仍回显服务端原文', () => {
-    expect(SRC).toContain("describeFailure('审核失败', error)")
+    expect(normSrc(SRC)).toContain("describeFailure('审核失败', error)")
   })
 })
