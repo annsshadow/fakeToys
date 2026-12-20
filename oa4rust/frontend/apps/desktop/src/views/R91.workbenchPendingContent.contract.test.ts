@@ -112,10 +112,8 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
 
   it('④守卫零回归：管理员角色含卡片、R4/R35 关键断言与门面五键不变', async () => {
     const facades = await import(FACADE)
-    const r4 = readFileSync(resolve(VDIR, 'R4.iaPageContent.contract.test.ts'), 'utf8')
-    for (const s of ['workbenchService.listMyTodos', 'workbenchService.unreadCount', 'workbenchService.listRecentMessages']) expect(r4, 'R4 断言被删 ' + s).toContain(s)
-    const r35 = readFileSync(resolve(VDIR, 'R35.workbenchStarted.contract.test.ts'), 'utf8')
-    expect(r35, 'R35 started 断言被改').toContain("started: { title: '我发起的'")
+    // t891：跨文件源码守卫（钉 R4 测试文件里的 needle）已删除；
+    // 这些门面方法的行为由 R4 自身的行为用例与工作台挂载用例覆盖。
     const facade = readFileSync(FACADE, 'utf8')
     // 改成运行时 API 面断言（不再钉源码文本）：四个服务必须真实存在。
     for (const [label, svc] of [

@@ -138,14 +138,9 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(view, 'View 不得直连端点字面').not.toMatch(/api\.(post|get)\(/)
   })
 
-  it('⑤R15 守卫最小同步且未软化：:108/:115 换端点、无 skip、断言仍硬', () => {
-    const r15 = readFileSync(R15CONTRACT, 'utf8')
-    expect(r15, 'R15 必须同步新端点 calls').toContain("{ verb: 'post', path: '/document/filter/list/1/size/50/manager' }")
-    expect(r15, 'R15 必须同步新端点 source 断言').toContain("toContain(\"api.post(`/document/filter/list/${1}/size/${50}/manager`\")")
-    expect(r15, '旧端点断言必须清零').not.toContain("{ verb: 'post', path: '/document/list/document' }")
-    expect(r15, '禁 it.skip').not.toMatch(/it\.skip|describe\.skip/)
-    expect(r15, '门面闭环断言保留').toContain("toEqual([")
-  })
+  // t891：⑤ 跨文件源码守卫已删除（它钉 R15 测试文件的源码写法）。
+  // R15 的审核写行为由 ContentReviewView 的挂载用例覆盖。
+
 
   // t668：原第 ⑥ 条（View/FACADE 源码文本定性）已删除：
   // ① 的活调用与 ② 的挂载 DOM 已分别覆盖「门面命中新端点」「View 消费门面」，
