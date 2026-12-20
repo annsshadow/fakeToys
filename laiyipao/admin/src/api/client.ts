@@ -184,7 +184,7 @@ async function request<T>(
   }
 
   const text = await resp.text()
-  let payload: any = null
+  let payload: unknown = null
   if (text) {
     try {
       payload = JSON.parse(text)
@@ -194,11 +194,12 @@ async function request<T>(
   }
 
   if (!resp.ok) {
-    const err = payload?.error
+    // payload 来自 JSON.parse，形状未知；仅在错误分支按需读取 error.code/message。
+    const errObj = payload && typeof payload === 'object' ? (payload as { error?: { code?: string; message?: string } }).error : undefined
     throw new ApiError(
       resp.status,
-      err?.code || 'http_error',
-      err?.message || `请求失败 HTTP ${resp.status}`,
+      errObj?.code || 'http_error',
+      errObj?.message || `请求失败 HTTP ${resp.status}`,
     )
   }
   return payload as T

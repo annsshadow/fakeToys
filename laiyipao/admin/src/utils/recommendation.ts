@@ -98,6 +98,9 @@ export function insightFromRecommendation(
 }
 
 type LocalScope = "content" | "defenses" | "equipment" | "wiki"
+// 后端 /config 与视图数据的动态字段兜底：字段在运行时才确定，逐处收窄会
+// 引入大量守卫噪声。这里保留 any 并单行豁免 no-explicit-any（理由即此）。
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = Record<string, any>
 
 /**
