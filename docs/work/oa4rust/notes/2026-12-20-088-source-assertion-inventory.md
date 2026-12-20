@@ -144,7 +144,7 @@
 | `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/Settings.real-config.test.ts` | Settings.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/Settings.real-config.test.ts` | Settings.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t756，见 note 123） | —— **复核已处理**（t757：t756 已改为真挂载行为版，仅此说明）
 | `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/apis/src/index.test.ts` | index.ts | 4 | 部分 | 需逐个判断断言对象 | P1 |
