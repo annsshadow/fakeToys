@@ -1,0 +1,80 @@
+# note 088 剩余 P1 分诊（t792）
+
+- 日期：2026-12-20
+- 剩余未处理 P1：**62** 条（脚本从 note 088 解析，排除已带「已处理/已判定」的行）。
+- 规模口径：S ≤ 80 行 / M ≤ 200 行 / L > 200 行（按测试文件真实行数）。
+- 先例：同一目标视图已有别的行标「已处理/已判定」，可抄它的 harness/判据。
+- 样式/几何：目标名是 .css 或测试文件里读了 .css → jsdom 不可断言，预计保留并写理由（或走 Playwright）。
+- 建议：同一目标的多个契约文件标「合并」；L 且无先例标「跳过」。
+
+## 排序清单（S 优先，其次有先例）
+
+| # | 文件 | 目标 | 断言数 | 行数 | 规模 | 同族先例 | 样式/几何 | 建议 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 77 | S | 是 | 待读 | 合并 |
+| 2 | `apps/desktop/src/views/RecycleApp.business.contract.test.ts` | RecycleApp.vue | 1 | 45 | S | 是 | 待读 | 合并 |
+| 3 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 49 | S | 是 | 待读 | 合并 |
+| 4 | `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 43 | S | 是 | 待读 | 合并 |
+| 5 | `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 26 | S | 否 | 待读 | 可做 |
+| 6 | `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 43 | S | 否 | 待读 | 合并 |
+| 7 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 55 | S | 否 | 待读 | 合并 |
+| 8 | `apps/desktop/src/views/R23.logViewerSections.contract.test.ts` | LogViewerApp.vue | 0 | 98 | M | 是 | 待读 | 可做 |
+| 9 | `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 93 | M | 是 | 待读 | 合并 |
+| 10 | `apps/desktop/src/views/R497.processListNames.contract.test.ts` | (slice/var) | 4 | 93 | M | 是 | 待读 | 合并 |
+| 11 | `apps/desktop/src/views/R499.jpushPlatformLabel.contract.test.ts` | (slice/var) | 3 | 101 | M | 是 | 待读 | 合并 |
+| 12 | `apps/desktop/src/views/R501.recyclePrimaryContrast.contract.test.ts` | RecycleApp.vue | 0 | 115 | M | 是 | 样式 | 合并 |
+| 13 | `apps/desktop/src/views/R508.logEmptyColumns.contract.test.ts` | (slice/var) | 1 | 101 | M | 是 | 待读 | 合并 |
+| 14 | `apps/desktop/src/views/R509.approvalCcMarkRead.contract.test.ts` | (slice/var) | 11 | 158 | M | 是 | 待读 | 合并 |
+| 15 | `apps/desktop/src/views/R510.approvalCcDone.contract.test.ts` | (slice/var) | 3 | 176 | M | 是 | 待读 | 合并 |
+| 16 | `apps/desktop/src/views/R521.logOperationText.contract.test.ts` | (slice/var) | 2 | 138 | M | 是 | 待读 | 合并 |
+| 17 | `apps/desktop/src/views/R527.messageCenterDateTime.contract.test.ts` | (slice/var) | 5 | 136 | M | 是 | 待读 | 合并 |
+| 18 | `apps/desktop/src/views/R540.attendanceDetailColumns.contract.test.ts` | (slice/var) | 3 | 154 | M | 是 | 待读 | 合并 |
+| 19 | `apps/desktop/src/views/R543.personDetailAccount.contract.test.ts` | (slice/var) | 2 | 170 | M | 是 | 待读 | 合并 |
+| 20 | `apps/desktop/src/views/R547.approvalFormDirty.contract.test.ts` | (slice/var) | 4 | 187 | M | 是 | 待读 | 合并 |
+| 21 | `apps/desktop/src/views/R595.attendanceDetailRealTime.contract.test.ts` | AttendanceApp.vue | 0 | 185 | M | 是 | 待读 | 合并 |
+| 22 | `apps/desktop/src/views/R600.desktopPasswordRule.contract.test.ts` | Personal.vue | 0 | 200 | M | 是 | 待读 | 可做 |
+| 23 | `apps/desktop/src/views/R611.attendanceLeaveStat.contract.test.ts` | AttendanceApp.vue | 0 | 173 | M | 是 | 待读 | 合并 |
+| 24 | `apps/desktop/src/views/R615.approvalDoneReadable.contract.test.ts` | (slice/var) | 4 | 169 | M | 是 | 待读 | 合并 |
+| 25 | `apps/desktop/src/views/R616.workbenchTodoAppName.contract.test.ts` | (slice/var) | 3 | 177 | M | 是 | 待读 | 合并 |
+| 26 | `apps/desktop/src/views/R618.draftProcessName.contract.test.ts` | (slice/var) | 5 | 188 | M | 是 | 待读 | 合并 |
+| 27 | `apps/desktop/src/views/R73.orgDetailRender.contract.test.ts` | (slice/var) | 3 | 137 | M | 是 | 待读 | 合并 |
+| 28 | `apps/desktop/src/views/R503.folderUpload.contract.test.ts` | ContentFilesView.vue | 0 | 132 | M | 否 | 待读 | 合并 |
+| 29 | `apps/desktop/src/views/R523.contentDateTime.contract.test.ts` | ContentDetailView.vue, ContentReviewView.vue | 0 | 167 | M | 否 | 待读 | 可做 |
+| 30 | `apps/desktop/src/views/R571.searchResultDesc.contract.test.ts` | SearchApp.vue | 0 | 168 | M | 否 | 待读 | 合并 |
+| 31 | `apps/desktop/src/views/R594.searchResultDestination.contract.test.ts` | SearchApp.vue | 0 | 188 | M | 否 | 待读 | 合并 |
+| 32 | `apps/desktop/src/views/R607.fileSizeUnit.contract.test.ts` | ContentFilesView.vue | 0 | 173 | M | 否 | 待读 | 合并 |
+| 33 | `apps/desktop/src/views/R614.approvalTodoReadable.contract.test.ts` | ApprovalTodo.vue | 0 | 170 | M | 否 | 待读 | 可做 |
+| 34 | `apps/desktop/src/views/R507.ccWriteEntry.contract.test.ts` | StartedWorkView.vue | 1 | 251 | L | 是 | 待读 | 可做 |
+| 35 | `apps/desktop/src/views/R532.flowLogReadable.contract.test.ts` | (slice/var) | 1 | 273 | L | 是 | 待读 | 合并 |
+| 36 | `apps/desktop/src/views/R537.documentDetailFields.contract.test.ts` | (slice/var) | 1 | 226 | L | 是 | 待读 | 合并 |
+| 37 | `apps/desktop/src/views/R563.loginAccountAdmin.contract.test.ts` | (slice/var) | 5 | 208 | L | 是 | 待读 | 合并 |
+| 38 | `apps/desktop/src/views/R569.loginAccountCursor.contract.test.ts` | (slice/var) | 2 | 206 | L | 是 | 待读 | 合并 |
+| 39 | `apps/desktop/src/views/R577.calendarRenameRemove.contract.test.ts` | CalendarApp.vue | 0 | 295 | L | 是 | 待读 | 可做 |
+| 40 | `apps/desktop/src/views/R587.attendanceConfigForm.contract.test.ts` | AttendanceApp.vue | 0 | 251 | L | 是 | 待读 | 合并 |
+| 41 | `apps/desktop/src/views/R593.attendanceGroupEdit.contract.test.ts` | AttendanceApp.vue | 0 | 307 | L | 是 | 待读 | 合并 |
+| 42 | `apps/desktop/src/views/R601.documentPublishTime.contract.test.ts` | (slice/var) | 5 | 288 | L | 是 | 待读 | 合并 |
+| 43 | `apps/desktop/src/views/RecycleApp.writeEnvelope.contract.test.ts` | RecycleApp.vue | 0 | 347 | L | 是 | 待读 | 合并 |
+| 44 | `apps/desktop/src/views/R511.searchDomains.contract.test.ts` | SearchApp.vue | 1 | 259 | L | 否 | 待读 | 合并、跳过（L，无先例） |
+| 45 | `apps/desktop/src/views/R535.documentEditContent.contract.test.ts` | ContentDocumentsView.vue | 0 | 231 | L | 否 | 待读 | 跳过（L，无先例） |
+| 46 | `apps/desktop/src/views/R579.announcementEdit.contract.test.ts` | AnnouncementAdmin.vue | 0 | 243 | L | 否 | 待读 | 跳过（L，无先例） |
+| 47 | `packages/apis/src/index.test.ts` | index.ts | 4 | ? | ? | 是 | 待读 | 可做 |
+| 48 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | ? | ? | 是 | 待读 | 合并 |
+| 49 | `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | ? | ? | 是 | 待读 | 合并 |
+| 50 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 51 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 52 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | ? | ? | 是 | 待读 | 合并 |
+| 53 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 54 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 55 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | ? | ? | 是 | 待读 | 合并 |
+| 56 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 57 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | ? | ? | 否 | 待读 | 可做 |
+| 58 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+| 59 | `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | AppShell.vue, main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+| 60 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+| 61 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | ? | ? | 否 | 待读 | 可做 |
+| 62 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+
+## 读数提示
+
+- 先做 S 且「先例=是」的行；M 行看目标是否是纯组件/util（可便宜挂载）。
+- 「合并」的行建议一个单里一起改（同视图同 harness）。
