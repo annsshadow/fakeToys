@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -1554,28 +1555,34 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 			}
 			set("seed", n)
 		case "base_hp":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 {
 				reject(key, "必须是正整数")
 				continue
 			}
 			set("base_hp", v)
 		case "wave_count":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 || v > 50 {
 				reject(key, "必须在 1..50")
 				continue
 			}
 			set("wave_count", v)
 		case "difficulty":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 {
 				reject(key, "必须是正整数")
 				continue
 			}
+			// levels.difficulty 是 PostgreSQL INTEGER：超过 int4 上限时
+			// UPDATE 会报 22003，被映射成 500。输入错误应在校验层就是 400。
+			if v > 1<<31-1 {
+				reject(key, "超出 INTEGER 上限（2147483647）")
+				continue
+			}
 			set("difficulty", v)
 		case "energy_cost":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v < 0 || v > 100 {
 				reject(key, "必须在 0..100")
 				continue
@@ -1621,7 +1628,7 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 			}
 			badElem := false
 			for _, e := range arr {
-				n, ok := toInt64(e)
+				n, ok := adminIntField(e)
 				if !ok || n < 0 {
 					reject(key, "数组元素必须是非负整数")
 					badElem = true
@@ -1993,4 +2000,20 @@ func toInt64(v any) (int64, bool) {
 		return i, err == nil
 	}
 	return 0, false
+}
+
+// adminIntField 解析后台整数字段，是 toInt64 的严格版：
+//
+//   - float64 必须是没有小数部分的整数值：{"base_hp":1.9} 直接拒绝，
+//     不再被 int64(1.9) 截断成 1（截断是静默改值，运营看到 200 却拿到别的数）；
+//   - 拒绝 NaN / ±Inf 以及超出 int64 的浮点（Go 的 float→int 越界转换是实现定义的）。
+//
+// 各字段的业务上下界（正数、1..50、0..100、INTEGER 上限）仍由调用点判断。
+func adminIntField(v any) (int64, bool) {
+	if f, ok := v.(float64); ok {
+		if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) || f >= 1<<63 || f < -(1<<63) {
+			return 0, false
+		}
+	}
+	return toInt64(v)
 }
