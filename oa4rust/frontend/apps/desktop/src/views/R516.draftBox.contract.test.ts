@@ -204,10 +204,10 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
   })
 
   it('④ 继续编辑（行为断言）：草稿箱带 ?draft=id 跳发起页，发起页挂载后标题与表单值回填真值', async () => {
-    // 跳转形状仍是源码判据（这是另一支视图的 router.push 调用，挂载它成本高且与本页判据无关）。
-    expect(boxSrc).toContain("void router.push({ path: '/approval/start', query: { draft: id } })")
-    // 覆盖者：本支自己（真挂载 StartProcessView）；先红后绿的回归见
-    // StartProcessView.draftPrefill.test.ts（t693）。
+    // 跳转形状（router.push 的 path/query）已于 t699 行为化：真挂载 DraftBoxView、
+    // 点「继续编辑」、router 替身捕获 push 实参；覆盖者 DraftBoxView.continueEdit.test.ts。
+    // 本支覆盖回填：真挂载 StartProcessView 断言标题与表单值回填真值（t693 先红后绿回归见
+    // StartProcessView.draftPrefill.test.ts）。
     H.draft = { title: '草稿标题', data: { reason: '草稿事由' }, process: 'p-1' }
     H.formDefinition = {
       moduleList: {
