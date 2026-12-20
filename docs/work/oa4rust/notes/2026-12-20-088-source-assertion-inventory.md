@@ -44,7 +44,7 @@
 | `apps/desktop/src/views/ApprovalTaskDetail.transfer.contract.test.ts` | ApprovalTaskDetail.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t719，见 note 114） |
 | `apps/desktop/src/views/AttendanceApp.appealRefresh.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/AttendanceApp.attendanceFix.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t734，见 note 098） |
 | `apps/desktop/src/views/AttendanceApp.status-values.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/AttendanceApp.writeEnvelope.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/CalendarApp.business.contract.test.ts` | CalendarApp.vue | 1 | 是 | P0 已处理（t733，见 note 116） |

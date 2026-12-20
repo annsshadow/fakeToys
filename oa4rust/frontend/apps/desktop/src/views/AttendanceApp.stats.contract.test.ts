@@ -1,6 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // t31 RED→GREEN：PC 考勤统计卡必须由真实明细派生，无数据归零，禁止固定 45/42/3/2。
+//
+// t734：原「统计卡不再硬编码 45/42/3/2」的源码正则已删除 —— 它是冗余的：
+// 「空明细四项全零」「非空明细与明细同口径」两条行为断言在硬编码时必红
+// （外部注入证明：把 deriveAttendanceStats 改成恒返 [45,42,3,2] → ③ 红）。
+// 其余源码断言保留但改成格式无关正则，并写明为何仍需源码：
+// 真挂载 AttendanceApp 需要 sdk/vue-query/session 整套 harness，超出本族范围。
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import ts from 'typescript'
@@ -32,22 +38,19 @@ const fnSrc = extractFn('deriveAttendanceStats')
 const derive = fnSrc
   ? (new Function(`${fnSrc}; return deriveAttendanceStats;`)() as (
       rows: any[],
+      leaves?: any[],
     ) => Array<{ label: string; value: number }>)
   : null
 
 const val = (rows: any[], label: string) => derive?.(rows).find((s) => s.label === label)?.value
 
 describe('PC 考勤统计由真实明细派生契约', () => {
-  it('统计卡不再硬编码 45/42/3/2', () => {
-    expect(script).not.toMatch(/value:\s*45\b/)
-    expect(script).not.toMatch(/value:\s*42\b/)
-    expect(script).not.toMatch(/value:\s*3\b/)
-    expect(script).not.toMatch(/value:\s*2\b/)
-  })
-
-  it('存在可执行的 deriveAttendanceStats 纯函数，且 stats computed 由 records 派生', () => {
+  it('存在可执行的 deriveAttendanceStats 纯函数，且 stats computed 由 records 派生（源码接线，格式无关）', () => {
     expect(derive).toBeTypeOf('function')
-    expect(script).toMatch(/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value(, leaveRowsForMonth\.value)?\)\)/)
+    // 真挂载 AttendanceApp（9000+ 行、数十条查询）需要整套 harness；接线本身只能源码判定。
+    expect(script).toMatch(
+      /const\s+stats\s*=\s*computed\(\s*\(\s*\)\s*=>\s*deriveAttendanceStats\(\s*records\.value(,\s*leaveRowsForMonth\.value)?\s*\)\s*\)/,
+    )
   })
 
   it('空明细时四项统计全部归零', () => {
@@ -67,8 +70,8 @@ describe('PC 考勤统计由真实明细派生契约', () => {
     expect((derive as any)?.(rows, [{ id: 'l1' }, { id: 'l2' }]).find((s: any) => s.label === '请假')?.value).toBe(2)
   })
 
-  it('业务明细接口与 testid 保持不变', () => {
-    expect(script).toContain('/attendance/assemble/control/attendancedetail/filter/list')
-    expect(source).toContain('data-testid="attendance-stats"')
+  it('业务明细接口与 testid 保持不变（格式无关；testid 需真挂载才能行为化）', () => {
+    expect(script).toMatch(/\/attendance\/assemble\/control\/attendancedetail\/filter\/list/)
+    expect(source).toMatch(/data-testid=["']attendance-stats["']/)
   })
 })
