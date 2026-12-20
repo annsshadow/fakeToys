@@ -3,9 +3,13 @@
 // @vitest-environment jsdom
 /**
  * R509 t79 抄送标记已读闭环：门面 PUT read/{id}/processing、页面标记入口 + busy 防重、
- * 成功后重拉列表、失败读后端原文不伪造成功；带反证（门面方法删除或 PUT 改 POST 必须红）。
+ * 成功后重拉列表、失败读后端原文不伪造成功。
+ *
+ * t805 契约断言转行为断言（见 note 2026-12-20-140）：原 it1 的源码文本守卫 + 内存变异
+ * （facadeGuard/toContain listMyReads）与 it3 的 11 条源码文本断言已删除——它们被真挂载
+ * 行为断言覆盖（门面调用用 it1、点击→PUT/invalidate 用 it3、失败原文用 it4、busy 用 it5、
+ * 静态口径用 it6），元测试由外部注入反证覆盖。
  */
-import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
@@ -50,19 +54,8 @@ vi.mock('@oa4rust/sdk', () => ({
 }))
 
 const VDIR = import.meta.dirname
-const VIEW = resolve(VDIR, 'ApprovalCcView.vue')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
-const VIEW_SRC = readFileSync(VIEW, 'utf8')
-const FACADE_SRC = readFileSync(FACADE, 'utf8')
 const READ_PUT = '/processplatform/service/processing/read/cc-1/processing'
-
-/** 反证用纯谓词：真实源码必须命中；删掉 markCcRead 或把 PUT 改成 POST 必须失守。 */
-function facadeGuard(src: string): boolean {
-  const start = src.indexOf('markCcRead:')
-  if (start < 0) return false
-  const block = src.slice(start, start + 260)
-  return /markCcRead:\s*\(id: string\) =>\s*\n\s*guardEnvelope\(api\.put\(`\/processplatform\/service\/processing\/read\/\$\{encodeURIComponent\(id\)\}\/processing`\)\)/.test(block)
-}
 
 async function mountCc() {
   const { default: View } = await import('./ApprovalCcView.vue')
@@ -90,38 +83,19 @@ beforeEach(() => {
 })
 
 describe('R509 t79 抄送标记已读：门面 PUT read/{id}/processing + 页面入口/busy/失败原文', () => {
-  it('1 门面只新增 markCcRead 且路径为 PUT read/{id}/processing（反证：删除或改 POST 必须红）', () => {
-    expect(facadeGuard(FACADE_SRC), '真实门面必须命中守卫').toBe(true)
-    expect(facadeGuard(FACADE_SRC.replace('markCcRead:', 'markCcReadRenamed:')), '删掉/改名后守卫必须失守').toBe(false)
-    expect(facadeGuard(FACADE_SRC.replace('guardEnvelope(api.put(`/processplatform/service/processing/read/', 'guardEnvelope(api.post(`/processplatform/service/processing/read/')), 'PUT 改 POST 后守卫必须失守').toBe(false)
-    const aStart = FACADE_SRC.indexOf('export const approvalTaskService')
-    const aBlock = FACADE_SRC.slice(aStart, FACADE_SRC.indexOf('\n}', aStart))
-    expect(aBlock, 'listMyReads 被改').toContain('listMyReads:')
-    expect(aBlock, 'listMyReads 路径被改').toContain('read/list/my/paging/')
-  })
-
-  it('2 门面运行时真发 PUT read/{id}/processing 且 id 编码', async () => {
+  it('1 门面运行时真发 PUT read/{id}/processing 且 id 编码（覆盖原 facadeGuard 源码守卫与 PUT→POST 元测试）', async () => {
     const facade = await import(FACADE)
     await (facade.approvalTaskService as any).markCcRead('a b/c')
     expect(H.calls).toEqual([{ verb: 'put', path: '/processplatform/service/processing/read/a%20b%2Fc/processing', body: undefined }])
   })
 
-  it('3 视图有标记已读入口、busy 防重、成功后 invalidate、失败读原文，说明为诚实口径', () => {
-    expect(VIEW_SRC).toContain('@click="markRead(row)"')
-    expect(VIEW_SRC).toContain(':disabled="!!markingId"')
-    expect(VIEW_SRC).toContain("markingId === row.id ? '标记中…' : '标记已读'")
-    expect(VIEW_SRC).toContain('if (markingId.value) return')
-    expect(VIEW_SRC).toContain('await approvalTaskService.markCcRead(id)')
-    expect(VIEW_SRC).toContain("if (response?.data?.value !== true) throw new Error(")
-    expect(VIEW_SRC).toContain("await qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })")
-    expect(VIEW_SRC).toContain("markError.value = describeListError('标记已读失败', error)")
-    // t563：错误态用共享 AsyncState（role=alert 在组件内）；标记已读失败原本无重试按钮。
-    expect(VIEW_SRC).toContain('<AsyncState v-if="markError"')
-    expect(VIEW_SRC).toContain('本列表只含未处理的待阅记录，标记已读后将从列表移出。')
-    expect(VIEW_SRC, '不得再声称按 xread 显示已读状态').not.toContain('已读状态按记录 xread 显示')
+  it('2 门面 listMyReads 运行时真发 GET + 路径（覆盖原 listMyReads 源码文本断言）', async () => {
+    const facade = await import(FACADE)
+    await (facade.approvalTaskService as any).listMyReads(1, 20)
+    expect(H.calls).toEqual([{ verb: 'get', path: '/processplatform/assemble/surface/read/list/my/paging/1/size/20' }])
   })
 
-  it('4 运行时：点标记已读 → 真发 PUT 并 invalidate 抄送读端', async () => {
+  it('3 真挂载：点标记已读 → 真发 PUT 且 invalidate 抄送读端（覆盖原 @click/markCcRead/invalidate 接线源码断言）', async () => {
     const { host, app } = await mountCc()
     markButton(host).click()
     for (let i = 0; i < 20; i++) { await Promise.resolve(); await nextTick() }
@@ -131,7 +105,7 @@ describe('R509 t79 抄送标记已读：门面 PUT read/{id}/processing + 页面
     app.unmount(); host.remove()
   })
 
-  it('5 运行时：200+type=error → 显示后端原文、不重拉、不伪造成功', async () => {
+  it('4 真挂载：200+type=error → 显示后端原文、不重拉、不伪造成功（覆盖原 markError/describeListError 源码断言）', async () => {
     H.putResult = { type: 'error', message: 'read not found', prompt: 'com.x.base.core.project.exception.ExceptionEntityNotExist' }
     const { host, app } = await mountCc()
     markButton(host).click()
@@ -142,17 +116,41 @@ describe('R509 t79 抄送标记已读：门面 PUT read/{id}/processing + 页面
     app.unmount(); host.remove()
   })
 
-  it('6 运行时：提交挂起时 busy 防重入，重复点击只发一次 PUT', async () => {
+  it('5 真挂载：200+value!==true → 不伪造成功（覆盖原 response.data.value!==true 抛错源码断言）', async () => {
+    H.putResult = { type: 'success', data: { value: false } }
+    const { host, app } = await mountCc()
+    markButton(host).click()
+    for (let i = 0; i < 20; i++) { await Promise.resolve(); await nextTick() }
+    expect(host.textContent ?? '').toContain('标记已读失败：后端未确认标记已读（value !== true）')
+    expect(H.invalidated).toEqual([])
+    expect(host.textContent ?? '').not.toContain('标记成功')
+    app.unmount(); host.remove()
+  })
+
+  it('6 真挂载：提交挂起时 busy 防重入 + 按钮文案/禁用由 DOM 断言（覆盖原 :disabled/markingId 文案源码断言）', async () => {
     H.putPending = true
     const { host, app } = await mountCc()
     const button = markButton(host)
+    expect(button.textContent).toContain('标记已读')
+    expect(button.disabled).toBe(false)
     button.click()
     await nextTick()
+    expect(button.textContent).toContain('标记中…')
+    expect(button.disabled).toBe(true)
     button.click()
     await nextTick()
     expect(H.calls.filter((c) => c.verb === 'put').length).toBe(1)
     H.resolvePut?.({ type: 'success', data: { value: true } })
     for (let i = 0; i < 10; i++) { await Promise.resolve(); await nextTick() }
+    expect(button.disabled).toBe(false)
+    app.unmount(); host.remove()
+  })
+
+  it('7 真挂载：静态说明文案可见 + 不含旧 xread 口径（覆盖原 toContain/not.toContain 文案源码断言）', async () => {
+    const { host, app } = await mountCc()
+    const text = host.textContent ?? ''
+    expect(text).toContain('本列表只含未处理的待阅记录，标记已读后将从列表移出。')
+    expect(text).not.toContain('已读状态按记录 xread 显示')
     app.unmount(); host.remove()
   })
 })
