@@ -136,4 +136,32 @@ describe('t423 M-3 消息已读去重', () => {
     app.unmount()
     host.remove()
   })
+
+  // t663：这段行为原先由 R27.messageCenter.contract.test.ts 的第 7 条「读源码文本再断言」
+  // 保护（断言模板里出现 @click="openDetail(row)"、不出现 markReadPath 等）。
+  // 现在改为挂载组件、断真实行为：就地展开、不跳路由、未读行才发 mark_read。
+  it('查看是就地展开：原位渲染详情、不跳路由、只对未读行发 mark_read', async () => {
+    const before = window.location.href
+    const { host, app } = await mountView()
+    const rows = messageRows(host)
+
+    viewButton(rows[0]!).click()
+    await settle()
+
+    const detail = rows[0]!.querySelector('.mc-row-detail')
+    expect(detail, '展开后应在原位渲染详情区').not.toBeNull()
+    expect(detail!.textContent ?? '').toContain('甲')
+    expect(window.location.href, '就地展开不得改路由').toBe(before)
+    const hrefs = Array.from(rows[0]!.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => h.includes('/workbench/messages/')), '不得有未注册详情路由的 href').toBe(false)
+
+    expect(H.post).toHaveBeenCalledTimes(1)
+    expect(H.post.mock.calls[0]![0]).toBe('/message/assemble/communicate/message/inbox/read')
+    expect(H.post.mock.calls[0]![1]).toEqual({ conversationId: 'c1' })
+
+    H.resolveMarkRead?.()
+    await settle()
+    app.unmount()
+    host.remove()
+  })
 })

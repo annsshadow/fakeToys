@@ -131,17 +131,5 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const workbenchService')
   })
 
-  it('7 F-01 已读闭环：门面走真实 mark_read 端点，查看就地展开且无坏路由 href', async () => {
-    expect(FACADE_SRC, '门面缺 markMessageRead').toMatch(/markMessageRead:\s*\(id:\s*string\)/)
-    expect(FACADE_SRC, 'inbox/read 端点错').toContain("'/message/assemble/communicate/message/inbox/read'")
-    const text = src()
-    expect(text, '未调用门面 markMessageRead').toMatch(/workbenchService\.markMessageRead\(/)
-    expect(text, '查看不得指向未注册详情路由').not.toMatch(/markReadPath|workbench\/messages\//)
-    expect(tpl(), '查看应为就地按钮').toMatch(/<button[^>]*@click="openDetail\(row\)"/)
-    // t454：错误态用共享 AsyncState（role=alert 在组件内）；标记已读失败原本无重试按钮。
-    expect(tpl(), '失败须由共享 AsyncState 呈现').toMatch(/<AsyncState v-if="markReadError"/)
-    const facade = await import(FACADE)
-    await (facade.workbenchService as any).markMessageRead('m-7')
-    expect(calls[0]).toEqual({ verb: 'post', path: '/message/assemble/communicate/message/inbox/read' })
-  })
+  // t663：第 7 条（已读闭环）已改为行为断言，见 MessageCenterView.markReadDedup.contract.test.ts
 })
