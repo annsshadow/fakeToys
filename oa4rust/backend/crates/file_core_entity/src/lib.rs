@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+use crate::dto::data_list_row::DataListRow;
 use crate::dto::file_summary_row::FileSummaryRow;
 use crate::entities::{file_file, file_folder};
 
@@ -143,15 +144,13 @@ pub async fn folder_list_top(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -198,15 +197,13 @@ pub async fn folder_list_with_folder(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -229,15 +226,13 @@ pub async fn file_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
