@@ -30,8 +30,9 @@ interface FrameCalls {
 }
 
 const calls: FrameCalls = { arcs: 0, strokes: 0, transforms: [] }
-let frameCallback: (() => void) | null = null
+const rafCallbacks = new Map<number, () => void>()
 let nextRafId = 0
+const requestAnimationFrameStub = vi.fn()
 const cancelAnimationFrameStub = vi.fn()
 let app: ReturnType<typeof createApp> | null = null
 
@@ -67,9 +68,10 @@ function runNextFrame(): void {
   calls.arcs = 0
   calls.strokes = 0
   calls.transforms = []
-  expect(frameCallback, '应已调度下一帧').toBeTruthy()
-  const cb = frameCallback as () => void
-  frameCallback = null
+  const entry = rafCallbacks.entries().next().value as [number, () => void] | undefined
+  expect(entry, '应已调度下一帧').toBeTruthy()
+  const [id, cb] = entry as [number, () => void]
+  rafCallbacks.delete(id)
   cb()
 }
 
@@ -77,16 +79,20 @@ beforeEach(() => {
   calls.arcs = 0
   calls.strokes = 0
   calls.transforms = []
-  frameCallback = null
+  rafCallbacks.clear()
   nextRafId = 0
+  requestAnimationFrameStub.mockReset()
   cancelAnimationFrameStub.mockClear()
+  cancelAnimationFrameStub.mockImplementation((id: number) => { rafCallbacks.delete(id) })
   Object.defineProperty(window, 'innerWidth', { value: 2000, configurable: true })
   Object.defineProperty(window, 'innerHeight', { value: 2000, configurable: true })
   Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true })
-  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-    frameCallback = () => cb(0)
-    return ++nextRafId
+  requestAnimationFrameStub.mockImplementation((cb: FrameRequestCallback) => {
+    const id = ++nextRafId
+    rafCallbacks.set(id, () => cb(0))
+    return id
   })
+  vi.stubGlobal('requestAnimationFrame', requestAnimationFrameStub)
   vi.stubGlobal('cancelAnimationFrame', cancelAnimationFrameStub)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockImplementation(() => fakeContext())
@@ -129,12 +135,33 @@ describe('登录页粒子背景与字体加载性能（L1）', () => {
 
   it('document visibilitychange 时暂停粒子动画', async () => {
     await mountLogin()
-    expect(frameCallback, '挂载后应已调度帧').toBeTruthy()
+    expect(rafCallbacks.size, '挂载后应已调度帧').toBe(1)
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
     document.dispatchEvent(new Event('visibilitychange'))
     expect(cancelAnimationFrameStub).toHaveBeenCalledTimes(1)
     expect(cancelAnimationFrameStub).toHaveBeenCalledWith(1)
     Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+  })
+
+  it('页面从后台恢复后重新启动动画，且只保留一个循环', async () => {
+    await mountLogin()
+    expect(rafCallbacks.size).toBe(1)
+    const scheduledAfterMount = requestAnimationFrameStub.mock.calls.length
+
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(rafCallbacks.size, '隐藏后不应还有待执行帧').toBe(0)
+
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(requestAnimationFrameStub.mock.calls.length, '恢复后应重新调度').toBe(scheduledAfterMount + 1)
+    expect(rafCallbacks.size, '恢复后只能有一个动画循环').toBe(1)
+
+    runNextFrame()
+    expect(rafCallbacks.size, '跑一帧后仍只有一个循环').toBe(1)
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(rafCallbacks.size, '重复恢复事件不应重复启动').toBe(1)
   })
 
   it('UnoCSS 不注入远程 Google Fonts 外链（无新依赖，系统字体栈回退）', async () => {
