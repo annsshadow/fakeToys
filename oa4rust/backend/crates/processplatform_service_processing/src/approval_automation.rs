@@ -549,6 +549,68 @@ mod timeout_tick_tests {
             .await;
     }
 
+    /// 带库（[ignore]）：ticker 启动后会真的调用 run_timeout_tick。
+    /// 把 lib.rs ticker 里的调用删掉 → 消息数为 0 → 本用例红。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t775_ticker_triggers_timeout_tick() {
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else {
+            eprintln!("skip t775: database unreachable");
+            return;
+        };
+        let _ = client
+            .execute(
+                "DELETE FROM x_message_instant WHERE person = 't775-person'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_task WHERE id = 't775-task'", &[])
+            .await;
+        let arrived: chrono::NaiveDateTime =
+            (chrono::Utc::now() - chrono::Duration::hours(48)).naive_utc();
+        client
+            .execute(
+                "INSERT INTO x_task (id, work, person, task_status, create_time) VALUES ($1,$2,$3,$4,$5)",
+                &[&"t775-task", &"t775-work", &"t775-person", &"active", &arrived],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let registry = crate::timer::TimerRegistry::with_pool(pool.clone());
+        registry.start_background_with_interval(std::time::Duration::from_millis(50));
+
+        let mut count: i64 = 0;
+        for _ in 0..40 {
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+            let client = pool.get().await.unwrap();
+            count = client
+                .query_one(
+                    "SELECT count(*) FROM x_message_instant WHERE person = 't775-person'",
+                    &[],
+                )
+                .await
+                .unwrap()
+                .get(0);
+            if count > 0 {
+                break;
+            }
+        }
+        assert!(count > 0, "ticker 没有调用 run_timeout_tick（消息数为 0）");
+        let cleanup = pool.get().await.unwrap();
+        let _ = cleanup
+            .execute(
+                "DELETE FROM x_message_instant WHERE person = 't775-person'",
+                &[],
+            )
+            .await;
+        let _ = cleanup
+            .execute("DELETE FROM x_task WHERE id = 't775-task'", &[])
+            .await;
+    }
+
     #[test]
     fn exactly_at_deadline_is_not_overdue() {
         let arrived = at(0);

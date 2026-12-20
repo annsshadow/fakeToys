@@ -79,3 +79,22 @@
 ### 仍未完成：接线层可证伪测试
 
 要驱动 `task_complete` handler 需要构造 `Extension<Pool>` + 会话 + Path + Json，并在真实路由/会话上跑；本轮没有做到。而「对调用点做源码断言」又违背行为断言的方向，所以没有退而求其次。当前接线（handler/ticker 调用 `run_timeout_tick`）**仍然没有测试覆盖**。
+
+
+## 追加（t775）：接线层测试仍未落地（阻塞点已查清）
+
+- 会话不是阻塞点：`shared::testing::test_session(...)` 可造 Session，`Extension(Pool)`、`Path(id)`、可选 `Json` 都能直接构造，所以可以像 t665 那样直接调 `task_complete` handler。
+- 真正的阻塞点：要让 `task_complete` 走到末尾（`tx.commit()` 之后）的 tick 调用，必须先有一整条可办理的业务链：`x_work` 行、`x_task`（active/processing、带 activity_token 与 person）、活动定义、以及 handler 内部会写的 `pp_c_taskcompleted`/`x_record` 等。现成 seed（`cmd/seed`）里有这类数据，但把它固定成测试夹具（且不依赖外部顺序）还需要一轮工作。
+- 本轮零代码改动；没有用源码文本断言凑数。
+- 下一步（具体）：在带库测试里用 seed 后的库取一条 `task_status='active'` 的任务，`task_complete(Extension(pool), Some(Extension(test_session(...))), Path(id), None)`，断言 `x_message_instant` 出现超时提醒；随后删掉 handler 的 tick 调用 → 该断言必须红 → 还原 SHA。
+
+
+## 追加（t775 attempt 3）：ticker 接线已有可证伪测试
+
+- 新用例 `t775_ticker_triggers_timeout_tick`（`#[ignore]`，带库）：插一条 48h 前到达、有负责人的 x_task → `TimerRegistry::with_pool(pool).start_background_with_interval(50ms)` → 轮询直到 `x_message_instant` 出现该 person 的消息。
+- 一次性 PG16 + 全量迁移下实跑：`test ... ok / 1 passed`。
+- **可证伪**：删掉 lib.rs ticker 里的 `run_timeout_tick` 块 →
+  `ticker 没有调用 run_timeout_tick（消息数为 0）`，`test result: FAILED`；还原后 SHA256 一致，复跑 `1 passed`。
+- 门禁：`fmt --check` = 0；`check --workspace --all-targets` = 0（32.31s）；`clippy -p processplatform_service_processing --all-targets -- -D warnings` = 0；docs-integrity = 0。
+
+仍有的空档：`task_complete`/`task_reject` **handler 内**的调用点仍未单独覆盖（ticker 的调用点已覆盖）。
