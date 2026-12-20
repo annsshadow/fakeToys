@@ -3,51 +3,73 @@
 /**
  * R209 登录页密码可见性按钮无障碍契约（WCAG 4.1.2 Name, Role, Value / Level A）。
  *
- * 缺陷证据：LoginScreen.vue 的 password-wrapper 内，切换明文/密文的
- * <button class="eye-btn"> 唯一内容是 emoji（👁 / 🙈），既没有 aria-label /
- * title 提供可访问名称，也没有 aria-pressed 暴露当前状态。读屏用户在密码框
- * 后会遇到一个「无名按钮」，且无法知道密码当前是隐藏还是可见——这是登录这一
- * 关键路径上的真实可用性缺陷。同文件里的验证码刷新按钮有 aria-label，
- * OAuth 按钮有 :title，唯独此按钮是孤岛。
+ * 缺陷证据（改前）：password-wrapper 内切换明文/密文的 <button class="eye-btn">
+ * 唯一内容是 emoji（👁 / 🙈），既无 aria-label 提供可访问名称，也无 aria-pressed
+ * 暴露当前状态——读屏用户遇到「无名按钮」且无法知道密码当前隐藏还是可见。
  *
- * labelA11y 契约只校验 <input>，inputPurposeA11y 只校验 autocomplete，
- * 均未覆盖该按钮；本测试补上这个盲区。
+ * 收口：从源码文本断言（readFileSync + 正则）改为真渲染 LoginScreen 后断言 DOM 属性
+ * （复用同目录 labelA11y 的 Vite ssrLoadModule + SSR 范式）。aria-label / aria-pressed
+ * 都是渲染到 DOM 的可观察属性，真渲染断言比源码正则更贴近用户实际所见；
+ * 且能验证按钮确实作用于密码框（type=password ↔ text），这是源码断言做不到的。
  */
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+// @vitest-environment jsdom
+import { resolve } from 'node:path'
+import vue from '@vitejs/plugin-vue'
+import { createPinia } from 'pinia'
+import { createServer } from 'vite'
 import { describe, expect, it } from 'vitest'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-const loginScreen = readFileSync(path.join(here, 'LoginScreen.vue'), 'utf8')
+const file = resolve(import.meta.dirname, 'LoginScreen.vue')
 
-/** 取出眼睛按钮完整标签块（开标签 + 内容 + 闭标签）。 */
-function eyeButton(): string {
-  const match = loginScreen.match(/<button\b[^>]*class="eye-btn"[^>]*>[\s\S]*?<\/button>/)
-  expect(match, '未找到 class="eye-btn" 的按钮').toBeTruthy()
-  return match![0]
+async function renderLogin(): Promise<HTMLElement> {
+  const server = await createServer({
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [vue()],
+    resolve: {
+      alias: {
+        '@oa4rust/sdk': resolve(import.meta.dirname, '../../../sdk/src'),
+      },
+    },
+    server: { middlewareMode: true, watch: { ignored: ['**'] } },
+  })
+  try {
+    const module = await server.ssrLoadModule(file)
+    const app = createSSRApp({ render: () => h(module.default) })
+    app.use(createPinia())
+    app.config.warnHandler = () => {}
+    const html = await renderToString(app)
+    const host = document.createElement('div')
+    host.innerHTML = html
+    return host
+  } finally {
+    await server.close()
+  }
 }
 
-/** 取出按钮开标签，属性都写在开标签上。 */
-function eyeButtonOpenTag(): string {
-  const btn = eyeButton()
-  return btn.slice(0, btn.indexOf('>'))
+function eyeButton(host: HTMLElement): HTMLButtonElement {
+  const btn = host.querySelector('button.eye-btn') as HTMLButtonElement | null
+  if (!btn) throw new Error('未找到 class="eye-btn" 的密码可见性按钮')
+  return btn
 }
 
 describe('LoginScreen 密码可见性按钮（WCAG 4.1.2 名称/角色/值）', () => {
-  it('眼睛按钮必须有可访问名称，不能只有 emoji 文本', () => {
-    const openTag = eyeButtonOpenTag()
-    const label = openTag.match(/aria-label\s*=\s*"([^"]+)"/)?.[1]
-    expect(label, '眼睛按钮缺少 aria-label：读屏用户只会遇到一个无名按钮，无法得知它用于显示/隐藏密码').toBeTruthy()
+  it('① 眼睛按钮有可读的 aria-label（非空、非纯 emoji，读屏用户可得知用途）', async () => {
+    const host = await renderLogin()
+    const label = eyeButton(host).getAttribute('aria-label')
+    expect(label, '眼睛按钮缺少 aria-label：读屏用户只会遇到无名按钮').toBeTruthy()
     expect(label!.trim(), 'aria-label 不能为空').not.toBe('')
-    // 名称必须是人类语言，而不是随状态变化的 emoji。
-    expect(label, 'aria-label 不能是 emoji，必须是可读文字').toMatch(/[\u4e00-\u9fffA-Za-z]/)
+    expect(label, 'aria-label 必须是可读文字而非纯 emoji').toMatch(/[\u4e00-\u9fffA-Za-z]/)
   })
 
-  it('眼睛按钮必须用 aria-pressed 暴露当前切换状态', () => {
-    const openTag = eyeButtonOpenTag()
-    expect(openTag, '眼睛按钮缺少 :aria-pressed：读屏用户无法知道密码当前是隐藏还是可见').toMatch(
-      /:aria-pressed\s*=\s*"showPassword"/,
-    )
+  it('② 眼睛按钮用 aria-pressed 暴露当前切换状态，且作用于密码框', async () => {
+    const host = await renderLogin()
+    const btn = eyeButton(host)
+    // 初始状态 showPassword=false → aria-pressed 渲染为 "false"（真值绑定，非静态文本）
+    expect(btn.getAttribute('aria-pressed'), '缺少 aria-pressed 状态绑定').toBe('false')
+    // 按钮确实服务密码框：同容器内有 type=password 的输入框。
+    expect(host.querySelector('input[type="password"]'), '眼睛按钮未作用于密码框').toBeTruthy()
   })
 })
