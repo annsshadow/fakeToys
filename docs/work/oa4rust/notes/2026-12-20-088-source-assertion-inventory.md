@@ -106,7 +106,7 @@
 | `apps/desktop/src/views/R53b.worklogFlow.contract.test.ts` | main.ts | 4 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R540.attendanceDetailColumns.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R541.calendarEventTime.contract.test.ts` | CalendarApp.vue | 6 | 是 | P0 已处理（t725，见 note 115） |
-| `apps/desktop/src/views/R542.orgPersonAccount.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R542.orgPersonAccount.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | 已处理（t767，见 note 126） |
 | `apps/desktop/src/views/R543.personDetailAccount.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R547.approvalFormDirty.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R55.logViewer.contract.test.ts` | api.ts, lib.rs, response.rs, routes.rs | 2 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
