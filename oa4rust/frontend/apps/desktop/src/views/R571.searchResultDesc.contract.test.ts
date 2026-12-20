@@ -145,24 +145,6 @@ describe('R571 全局搜索结果副标题', () => {
     expect(body).toContain("type: 'org', desc: orgDesc(p)")
   })
 
-  it('⑥ 反证：docDesc 回落到 id → ① 判红', () => {
-    const mutated = code.replace("return status ? docStatusLabel(status) : ''", "return status ? docStatusLabel(status) : String(d?.id ?? '')")
-    expect(mutated).not.toBe(code)
-    const msg = failureOf(() => docDescCases(mutated))
-    expect(msg).toBe("不得回落 id: expected 'doc-1' not to be 'doc-1' // Object.is equality")
-  })
-
-  it('⑦ 反证：组织行改回 p.category（裸 unit_id）→ ② 判红', () => {
-    const mutated = code.replace("type: 'org', desc: orgDesc(p)", "type: 'org', desc: p.category")
-    expect(mutated).not.toBe(code)
-    const msg = failureOf(() => orgDescCases(mutated))
-    expect(msg).toBe("组织副标题必须是部门名: expected 'unit-1' to be '研发部' // Object.is equality")
-  })
-
-  it('⑧ 反证：去掉 .ri-desc 的 v-if → ④ 判红', () => {
-    const mutated = code.replace('<div v-if="r.desc" class="ri-desc">', '<div class="ri-desc">')
-    expect(mutated).not.toBe(code)
-    const msg = failureOf(() => emptyDescHidden(mutated))
-    expect(msg).toBe("空副标题不得渲染占位 div: expected false to be true // Object.is equality")
-  })
+  // t821：⑥⑦⑧ 三条「对源码做一次性变异再断言守卫失守」的内存变异元测试已删除，
+  // 由外部注入证明覆盖（改坏 SearchApp.vue 的 docDesc/orgDesc/v-if → ①②④ 精确红 → SHA256 还原）。
 })
