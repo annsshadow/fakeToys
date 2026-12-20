@@ -828,7 +828,21 @@ function startBattle() {
   // **最后一个手势** —— 在这里解锁，进战斗后第一发子弹就有声音，
   // 不必等玩家去碰战斗页的屏幕。
   unlockSfx()
-  uni.navigateTo({ url: `/pages/battle/battle?level=${selected.value.id}` })
+  // t654：导航在途锁必须在失败/异常时也复位，否则一次 navigateTo 失败
+  // 会让锁永久停在 true（onShow 只在页面真正显示时触发），玩家再点被挡死。
+  // fail/complete 都是异步回调：同步双击的第二次 tap 发生在回调之前，
+  // 仍被锁挡住 —— 「双击只导航一次」的成功路径语义不变。
+  const resetNavLock = () => { battleNavigating.value = false }
+  try {
+    uni.navigateTo({
+      url: `/pages/battle/battle?level=${selected.value.id}`,
+      fail: resetNavLock,
+      complete: resetNavLock,
+    })
+  } catch {
+    // navigateTo 同步抛错（参数异常 / mock 抛错）同样复位，避免锁残留。
+    resetNavLock()
+  }
 }
 
 /**

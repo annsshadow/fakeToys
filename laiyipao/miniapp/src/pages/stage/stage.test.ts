@@ -431,7 +431,9 @@ describe('stage.vue 选关页', () => {
     await flushPromises()
     store.wallet.energy = 0
     await wrapper.find('.btn-primary').trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/battle/battle?level=2' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/pages/battle/battle?level=2' }),
+    )
   })
 
   it('startBattle：双击只导航一次', async () => {
@@ -444,7 +446,45 @@ describe('stage.vue 选关页', () => {
     await btn.trigger('click')
     await btn.trigger('click')
     expect(um.mock.navigateTo).toHaveBeenCalledTimes(1)
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/battle/battle?level=2' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/pages/battle/battle?level=2' }),
+    )
+  })
+
+  // t654：导航在途锁在 fail/complete 后必须复位。旧代码只在 onShow 复位，
+  // 一次 navigateTo 失败会让锁永久停在 true —— 玩家再点「开始战斗」被挡死，
+  // 只能退出重进。这条钉住「失败后再次点击能重新导航」。
+  it('startBattle：导航失败后复位锁，再次点击可重新导航', async () => {
+    const { wrapper, store } = mountPage(Stage)
+    await flushPromises()
+    store.setMaxStage(1)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '2' })
+    await flushPromises()
+    const btn = wrapper.find('.btn-primary')
+
+    // 第一击：navigateTo 失败 → 触发 fail 回调（旧代码没注册，锁残留）。
+    um.mock.navigateTo.mockImplementationOnce((opts: any) => opts?.fail?.())
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(1)
+
+    // 第二击：锁应已复位 → 能再次发起导航。旧代码锁残留时被 if 挡住，
+    // navigateTo 仍为 1 次，断言失败（红）。
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('startBattle：navigateTo 同步抛异常后复位锁，再次点击可重新导航', async () => {
+    const { wrapper, store } = mountPage(Stage)
+    await flushPromises()
+    store.setMaxStage(1)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '2' })
+    await flushPromises()
+    const btn = wrapper.find('.btn-primary')
+
+    um.mock.navigateTo.mockImplementationOnce(() => { throw new Error('navigateTo boom') })
+    await btn.trigger('click') // 同步抛错被 catch 吞掉，不应让点击冒泡成测试失败
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(2)
   })
 
   // 音效解锁（2026-10-23）：整条音效链的唯一闸门。
