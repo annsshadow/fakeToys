@@ -1,21 +1,24 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * t45 渲染级断言：已办/抄送页的标题字段不得直出后端内部键
+ * t45 渲染级行为断言：已办/抄送页的标题字段不得直出后端内部键
  * （work-reject-… / start: / s3-process-… / 16 位以上 hex），标题必须复用 utils/processTitle 清洗。
  * 用 SSR（vue/server-renderer）挂载真实视图，并预置 vue-query 缓存让行同步渲染；
- * 断言的是渲染后的主标题文本，不是源码字符串。反证用例把清洗函数换成恒等函数，
- * 证明②的断言在未清洗时确实会红。
+ * 断言的是渲染后的主标题文本（DOM），不是源码字符串。
+ *
+ * t800 转换（见 note 2026-12-20-139）：
+ *  - 原 it① 断言两视图 `toContain("from '../utils/processTitle'")` 与 `displayTodoTitle(`——源码接线，
+ *    被下方两个行为用例覆盖：视图若不调用 displayTodoTitle，三类原始键就会直出主标题，行为用例必红；
+ *    故删除。
+ *  - 原 it③ 为内置 mutate 元测试（vi.doMock 把清洗函数换成恒等函数），按判据删除，
+ *    覆盖者 = 外部注入证明（改坏产品代码 processTitle.ts → 行为用例精确红 → SHA 还原，见 note）。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-const VDIR = import.meta.dirname
 /** 三类真实输入：后端内部键、业务名拼实例键、纯 UUID。 */
 const RAW_INPUTS = [
   'work-reject-1795166721929-yttq3r',
@@ -57,37 +60,17 @@ function titles(html: string, kind: Kind): string[] {
 const rowsOf = (): Record<string, unknown>[] =>
   RAW_INPUTS.map((title, index) => ({ id: 'row-' + index, title, processName: '', createTime: '2026-12-10 09:00', xread: false, taskStatus: 'completed' }))
 
-describe('t45 已办/抄送标题：机器键不进主标题（渲染级）', () => {
-  it('①两个视图都从 ../utils/processTitle 导入清洗工具', () => {
-    for (const file of ['ApprovalDoneView.vue', 'ApprovalCcView.vue']) {
-      const source = readFileSync(resolve(VDIR, file), 'utf8')
-      expect(source, file + ' 未复用 processTitle').toContain("from '../utils/processTitle'")
-      expect(source, file + ' 未使用 displayTodoTitle').toContain('displayTodoTitle(')
-    }
+describe('t45 已办/抄送标题：机器键不进主标题（渲染级行为）', () => {
+  it('②done 页：三类机器键渲染后主标题不含原始键且转成可读标签', async () => {
+    const rendered = titles(await renderView('done', rowsOf()), 'done')
+    expect(rendered).toHaveLength(RAW_INPUTS.length)
+    for (const text of rendered) expect(text, '主标题仍含原始键：' + text).not.toMatch(RAW_KEY)
+    expect(rendered, '机器键应转成可读标签，可读前缀保留').toEqual(expect.arrayContaining(['退回工作', 'S3 运行闭环', '流程任务']))
   })
 
-  for (const kind of ['done', 'cc'] as const) {
-    it('②' + kind + ' 页：三类机器键渲染后主标题不含原始键', async () => {
-      const rendered = titles(await renderView(kind, rowsOf()), kind)
-      expect(rendered).toHaveLength(RAW_INPUTS.length)
-      for (const text of rendered) expect(text, '主标题仍含原始键：' + text).not.toMatch(RAW_KEY)
-      if (kind === 'done') expect(rendered, '机器键应转成可读标签，可读前缀保留').toEqual(expect.arrayContaining(['退回工作', 'S3 运行闭环', '流程任务']))
-    })
-  }
-
-  it('③反证：清洗函数换成恒等函数后，②的断言必须变红', async () => {
-    vi.resetModules()
-    vi.doMock('../utils/processTitle', () => ({
-      displayTodoTitle: (title?: string) => String(title ?? ''),
-      isRawProcessKey: () => false,
-      foldRawKeySubtext: () => '',
-    }))
-    try {
-      const rendered = titles(await renderView('done', [{ id: 'd1', title: RAW_INPUTS[1] }]), 'done')
-      expect(rendered[0], '恒等函数下原始键必须重新出现，否则②的断言形同虚设').toMatch(RAW_KEY)
-    } finally {
-      vi.doUnmock('../utils/processTitle')
-      vi.resetModules()
-    }
+  it('②cc 页：三类机器键渲染后主标题不含原始键', async () => {
+    const rendered = titles(await renderView('cc', rowsOf()), 'cc')
+    expect(rendered).toHaveLength(RAW_INPUTS.length)
+    for (const text of rendered) expect(text, '主标题仍含原始键：' + text).not.toMatch(RAW_KEY)
   })
 })
