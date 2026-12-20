@@ -18,9 +18,12 @@
  */
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createApp, nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const here = dirname(fileURLToPath(import.meta.url))
 
 const H = vi.hoisted(() => ({
   calls: [] as Array<{ method: string; path: string }>,
@@ -164,7 +167,7 @@ describe('CalendarApp 业务视图契约（行为）', () => {
   })
 
   it('⑥端点调试 handler 已从源码删除（不可行为化：死代码在 DOM 上不可观测，保留为回归守卫）', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/views/CalendarApp.vue'), 'utf8')
+    const source = readFileSync(resolve(here, 'CalendarApp.vue'), 'utf8')
     for (const handler of ['loadCalSettings', 'calWrite', 'calMore', 'loadCalCoreEntities']) {
       expect(source, '端点调试 handler 应已删除: ' + handler).not.toContain('function ' + handler + '(')
     }
