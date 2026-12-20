@@ -489,6 +489,66 @@ mod timeout_tick_tests {
 
     const SLA: Duration = Duration::hours(24);
 
+    /// 带库（[ignore]）：同一 now 连跑两遍 tick 只新增一行消息。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t771_timeout_tick_is_idempotent() {
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else {
+            eprintln!("skip t771: database unreachable");
+            return;
+        };
+        let _ = client
+            .execute(
+                "DELETE FROM x_message_instant WHERE person = 't771-person'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_task WHERE id = 't771-task'", &[])
+            .await;
+        let arrived: chrono::NaiveDateTime =
+            (chrono::Utc::now() - chrono::Duration::hours(48)).naive_utc();
+        client
+            .execute(
+                "INSERT INTO x_task (id, work, person, task_status, create_time) VALUES ($1,$2,$3,$4,$5)",
+                &[&"t771-task", &"t771-work", &"t771-person", &"active", &arrived],
+            )
+            .await
+            .unwrap();
+        let now = chrono::Utc::now();
+        let sla = chrono::Duration::hours(24);
+        let inserted = run_timeout_tick(&client, now, sla).await.unwrap();
+        let count_first: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_message_instant WHERE person = 't771-person'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        let _ = run_timeout_tick(&client, now, sla).await.unwrap();
+        let count_second: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_message_instant WHERE person = 't771-person'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert!(count_first >= 1, "到点任务必须提醒（本次插入 {inserted}）");
+        assert_eq!(count_first, count_second, "同一 now 重跑不得新增消息");
+        let _ = client
+            .execute(
+                "DELETE FROM x_message_instant WHERE person = 't771-person'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_task WHERE id = 't771-task'", &[])
+            .await;
+    }
+
     #[test]
     fn exactly_at_deadline_is_not_overdue() {
         let arrived = at(0);

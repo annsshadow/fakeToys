@@ -48,3 +48,19 @@
 2. **带库幂等测试**（一次性 PG16：同一 tick 跑两遍只新增一行 `x_message_instant`）：未写。
 3. advisory lock：无多实例并发证据，未加（符合任务口径）。
 4. 接线本身没有测试覆盖（ticker 是后台循环），本轮的注入反证仍然只覆盖规划层（边界与幂等键），已在 t765 note 记录。
+
+
+## 追加（t771）
+
+### 已完成
+
+- **触发 B**：`task_complete`（lib.rs 末尾）与 `task_reject` 在 `tx.commit()` 之后、返回前，用已持有的池连接跑一次 `run_timeout_tick(&client, now, sla)`；失败只 `tracing::warn`，不影响动作本身。SLA 仍是 `APPROVAL_TIMEOUT_SLA_SECONDS`（默认 24h，TODO）。
+- **带库幂等测试**：`t771_timeout_tick_is_idempotent`（`#[ignore]`，需已迁移库）：插入一条 48h 前到达的待办 → 同一 `now` 跑两遍 tick → `x_message_instant` 中该 person 的计数两次相等且 ≥1。
+  一次性 PG16 + 全量迁移下实跑：`test ... ok / 1 passed`。
+- 接线后包门禁：`cargo fmt --check` = 0；`cargo check -p processplatform_service_processing --all-targets` = 0；`cargo clippy -p ... -D warnings` = 0。
+
+### 未完成
+
+- **接线层的可证伪测试**（去掉 handler/ticker 调用点 → 测试红）未做；当前只有规划层的注入反证（t765 的两条），DB 层的幂等由上面那条带库用例守住，但**去掉调用点不会让它红**。
+- **DB 层注入反证未成功**：两次尝试（删 `ON CONFLICT (id) DO NOTHING`、删一处 `DO NOTHING`）后用例仍绿 —— 说明改的字符串不在超时消息的 INSERT 路径上（文件里有 5 处 ON CONFLICT）。需要精确找到 `deliver_in_app_messages` 的 SQL 再注入。
+- 全 workspace check 未跑（只跑了 `-p` 单包）。

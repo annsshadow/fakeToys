@@ -4424,6 +4424,22 @@ pub async fn task_complete(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // 触发 B（t771）：动作已提交，立即跑一次超时提醒 tick（幂等键保证不重复）。
+    // TODO(产品口径)：SLA 仍是占位默认值，与 ticker 用同一环境变量。
+    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(24 * 60 * 60);
+    if let Err(err) = crate::approval_automation::run_timeout_tick(
+        &client,
+        chrono::Utc::now(),
+        chrono::Duration::seconds(sla_secs),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "approval timeout tick after action failed");
+    }
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
@@ -4510,6 +4526,22 @@ pub async fn task_reject(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // 触发 B（t771）：动作已提交，立即跑一次超时提醒 tick（幂等键保证不重复）。
+    // TODO(产品口径)：SLA 仍是占位默认值，与 ticker 用同一环境变量。
+    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(24 * 60 * 60);
+    if let Err(err) = crate::approval_automation::run_timeout_tick(
+        &client,
+        chrono::Utc::now(),
+        chrono::Duration::seconds(sla_secs),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "approval timeout tick after action failed");
+    }
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
