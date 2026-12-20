@@ -106,7 +106,7 @@ describe('pages/share/ShareChallengeCard.vue 结算页分享入口', () => {
     const clipboard = (um.mock as unknown as Record<string, unknown>).setClipboardData as ReturnType<typeof vi.fn>
     expect(clipboard).toHaveBeenCalledTimes(1)
     const payload = clipboard.mock.calls[0][0].data as string
-    expect(payload).toContain('/subPackages/extra/pages/share/share?share_code=')
+    expect(payload).toContain('/subPackages/share/pages/share/share?share_code=')
     expect(payload).toContain(CODE)
   })
 })

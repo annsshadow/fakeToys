@@ -11,7 +11,6 @@ export const MOVED_PAGES = new Set([
   'rank',
   'skins',
   'verify',
-  'share',
   'endgame',
   'signin',
   'mastery',
@@ -22,8 +21,12 @@ export const MOVED_PAGES = new Set([
   'skills',
 ])
 
+/** t881：share 已从 extra 拆到独立分包（外部分享落地，不该拖着整个 extra 下载）。 */
+const INDEPENDENT_PAGES = new Set(['share'])
+
 /** 相对 `src` 的页面源码路径，例如 `pages/rank/rank.vue`。 */
 export function pageSourcePath(name: string): string {
+  if (INDEPENDENT_PAGES.has(name)) return `subPackages/share/pages/${name}/${name}.vue`
   return MOVED_PAGES.has(name)
     ? `subPackages/extra/pages/${name}/${name}.vue`
     : `pages/${name}/${name}.vue`

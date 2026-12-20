@@ -87,12 +87,6 @@
           }
         },
         {
-          "path": "pages/share/share",
-          "style": {
-            "navigationBarTitleText": "分享落地"
-          }
-        },
-        {
           "path": "pages/endgame/endgame",
           "style": {
             "navigationBarTitleText": "终局"
@@ -138,6 +132,17 @@
           "path": "pages/skills/skills",
           "style": {
             "navigationBarTitleText": "技能图鉴"
+          }
+        }
+      ]
+    },
+    {
+      "root": "subPackages/share",
+      "pages": [
+        {
+          "path": "pages/share/share",
+          "style": {
+            "navigationBarTitleText": "分享落地"
           }
         }
       ]

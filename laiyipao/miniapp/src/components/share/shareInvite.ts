@@ -5,7 +5,7 @@
  *
  * 玩家端「生成分享码 → 把落地页链接发给好友」的链路：
  *  - 服务端 `GET /share/card/:levelID` 生成签名码（t386，committed）。
- *  - 好友打开落地页 `pages/share/share?share_code=<code>` 解析并跳关（t387）。
+ *  - 好友打开落地页 `/subPackages/share/pages/share/share?share_code=<code>` 解析并跳关（t387）。
  *
  * 这里只做两件确定性事情：
  *  1. 从服务端返回形状里取出分享码（缺失/畸形即拒绝，不静默发坏链接）。
@@ -18,7 +18,7 @@
 const SHARE_CODE_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 
 /** 分享码落地页路径（H5 / 小程序 route 通用，带 query）。 */
-export const SHARE_LANDING_PATH = '/subPackages/extra/pages/share/share'
+export const SHARE_LANDING_PATH = '/subPackages/share/pages/share/share'
 
 /**
  * 从服务端分享卡片响应里取合法分享码。

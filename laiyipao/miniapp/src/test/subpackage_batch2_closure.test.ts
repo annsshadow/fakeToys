@@ -4,7 +4,8 @@
 /**
  * t539 分包第二批闭环守卫。
  *
- * rank / skins / verify / share 已从主包迁入 subPackages/extra。迁移的失效方式都是
+ * rank / skins / verify 等已从主包迁入 subPackages/extra；t881 起 share 单独成包。
+ * 迁移的失效方式都是
  * 「结构对但引用旧」：pages.json 还注册主包路径、某个跳转点还写老地址、
  * 分包下载失败时静默无响应。这些都不会让构建报错，只会让用户点不开页面。
  * 这里把它们变成结构约束。
@@ -20,7 +21,6 @@ const MOVED = [
   'rank',
   'skins',
   'verify',
-  'share',
   'endgame',
   'signin',
   'mastery',
@@ -30,6 +30,7 @@ const MOVED = [
   'enemies',
   'skills',
 ] as const
+const SHARE_ROOT = 'subPackages/share'
 const pages = JSON.parse(readFileSync(join(SRC, 'pages.json'), 'utf-8'))
 
 function collectSources(dir: string, out: string[] = []): string[] {
@@ -86,6 +87,12 @@ describe('t539 分包第二批闭环', () => {
       expect(main, `${name} 不得留在主包`).not.toContain(`pages/${name}/${name}`)
       expect(sub, `${name} 必须在分包`).toContain(`pages/${name}/${name}`)
     }
+    // t881：share 独立成包，既不在主包也不在 extra。
+    expect(main, 'share 不得留在主包').not.toContain('pages/share/share')
+    expect(sub, 'share 不应继续留在 extra').not.toContain('pages/share/share')
+    const share = (pages.subPackages ?? []).find((p: { root: string }) => p.root === SHARE_ROOT)
+    expect(share, 'share 独立分包必须存在').toBeTruthy()
+    expect((share.pages as { path: string }[]).map((p) => p.path)).toContain('pages/share/share')
   })
 
   it('首页 preloadRule 预载分包（否则首进要等下载）', () => {
@@ -101,16 +108,27 @@ describe('t539 分包第二批闭环', () => {
       expect(existsSync(join(SRC, ROOT, 'pages', name, `${name}.vue`))).toBe(true)
       expect(existsSync(join(SRC, 'pages', name))).toBe(false)
     }
+    expect(existsSync(join(SRC, SHARE_ROOT, 'pages', 'share', 'share.vue'))).toBe(true)
+    expect(existsSync(join(SRC, 'pages', 'share'))).toBe(false)
   })
 
   it('没有残留指向主包旧地址的跳转/分享路径', () => {
     const offenders: string[] = []
+    const roots = ((pages.subPackages ?? []) as { root: string }[]).map((p) => p.root)
     for (const file of collectSources(SRC)) {
       const src = readFileSync(file, 'utf-8')
-      for (const name of MOVED) {
-        // 允许「subPackages/extra/pages/...」这种合法前缀，只抓主包旧地址。
-        const re = new RegExp(`(?<!extra)/pages/${name}/${name}`)
-        if (re.test(src)) offenders.push(`${file}: /pages/${name}/${name}`)
+      for (const name of [...MOVED, 'share']) {
+        const needle = `/pages/${name}/${name}`
+        let from = 0
+        for (;;) {
+          const at = src.indexOf(needle, from)
+          if (at < 0) break
+          // 合法：紧跟在某个分包 root 之后（subPackages/extra 或 subPackages/share）。
+          if (!roots.some((root) => src.slice(0, at).endsWith(`/${root}`))) {
+            offenders.push(`${file}: ${needle}`)
+          }
+          from = at + 1
+        }
       }
     }
     expect(offenders).toEqual([])
