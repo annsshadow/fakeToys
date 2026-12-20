@@ -151,7 +151,7 @@
 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
-| `packages/ui/src/components/AppShell.aiShell.contract.test.ts` | AppShell.vue | 25 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/AppShell.aiShell.contract.test.ts` | AppShell.vue | 25 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t692，见 note 104） |
 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/AppShell.layoutTokens.contract.test.ts` | AppShell.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
@@ -172,7 +172,7 @@
 
 1. `apps/desktop/src/views/JPushApp.test.ts`（68 条，P0，对象 JPushApp.vue）—— **已处理（t690）**：新增行为用例 JPushApp.behavior.test.ts（挂载期只 GET、不 GET 写端点、且确实取数）；文本断言待删
 2. `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts`（27 条，P0，对象 AsyncState.vue, MyTeamView.vue, domainFacades.ts）—— **已处理（t691）**：全文重写为 5 个真挂载行为用例，注入+格式无关双证明通过（见 note 103）
-3. `packages/ui/src/components/AppShell.aiShell.contract.test.ts`（25 条，P0，对象 AppShell.vue）
+3. `packages/ui/src/components/AppShell.aiShell.contract.test.ts`（25 条，P0，对象 AppShell.vue）—— **已处理（t692）**：18 条转 5 个真挂载行为用例，7 条 CSS 令牌保留；注入+格式无关双证明通过（见 note 104）
 4. `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts`（24 条，P0，对象 ApprovalTaskDetail.vue）
 5. `apps/desktop/src/views/R516.draftBox.contract.test.ts`（21 条，P1，对象 (slice/var)）
 6. `apps/desktop/src/components/EChartsView.performance.contract.test.ts`（13 条，P0，对象 EChartsView.vue）
@@ -183,7 +183,7 @@
 
 ## 已知已处理族（本轮标注，不重复）
 
-R119, R14, R21, R29, R35, R41, R487, R495, R515, R55, R91
+R119, R14, R21, R29, R35, R41, R487, R495, R515, R55, R91, AppShell.aiShell
 
 ## 方法限制
 

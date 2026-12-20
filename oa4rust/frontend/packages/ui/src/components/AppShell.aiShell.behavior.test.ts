@@ -1,0 +1,142 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * R300 B1 AI 应用外壳行为测试：真挂载 AppShell（jsdom + 真 vue-router + 真 SDK 单例），
+ * 用键盘/点击驱动后断言 DOM。仅剩的源码断言（CSS 令牌）在
+ * AppShell.aiShell.contract.test.ts 保留并逐条说明理由。
+ */
+// @vitest-environment jsdom
+import { createPinia } from 'pinia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp, defineComponent, h, nextTick, type App as VueApp } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import AppShell from './AppShell.vue'
+
+const PageStub = defineComponent({
+  name: 'PageStub',
+  render: () => h('div', { class: 'page-stub' }, '内容区'),
+})
+
+let mounted: { app: VueApp; host: HTMLElement } | null = null
+
+async function mountShell(path = '/workbench/today'): Promise<{ host: HTMLElement; router: Router }> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: PageStub, meta: { title: '测试页' } }],
+  })
+  await router.push(path)
+  await router.isReady()
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(AppShell)
+  app.use(createPinia())
+  app.use(router)
+  app.mount(host)
+  await nextTick()
+  mounted = { app, host }
+  return { host, router }
+}
+
+function pressKey(target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+afterEach(() => {
+  mounted?.app.unmount()
+  mounted?.host.remove()
+  mounted = null
+  localStorage.clear()
+  document.documentElement.removeAttribute('data-theme')
+})
+
+describe('R300 B1 PC AI 应用外壳行为', () => {
+  it('顶栏真实渲染多段面包屑、活动页签条与命令面板入口', async () => {
+    const { host } = await mountShell('/workbench/today')
+    const breadcrumb = host.querySelector('nav[aria-label="面包屑"]')
+    expect(breadcrumb).not.toBeNull()
+    expect(breadcrumb!.querySelector('.breadcrumb-trail')).not.toBeNull()
+    expect(breadcrumb!.textContent).toContain('我的工作台')
+    expect(breadcrumb!.textContent).toContain('测试页')
+    expect(breadcrumb!.querySelector('.breadcrumb-current')?.getAttribute('aria-current')).toBe('page')
+    expect(host.querySelector('nav[aria-label="已打开的页签"][data-testid="workspace-tabs"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="command-palette-trigger"]')).not.toBeNull()
+  })
+
+  it('Ctrl+K 与 meta+K 都能打开命令面板，Escape 关闭并把焦点归还触发者', async () => {
+    const { host } = await mountShell()
+    const search = host.querySelector('[data-oa-global-search]') as HTMLInputElement
+    search.focus()
+
+    pressKey(search, 'k', { ctrlKey: true })
+    await nextTick()
+    let dialog = host.querySelector('[data-testid="command-palette"]') as HTMLElement | null
+    expect(dialog).not.toBeNull()
+    expect(dialog!.getAttribute('role')).toBe('dialog')
+    expect(dialog!.getAttribute('aria-modal')).toBe('true')
+
+    pressKey(dialog!, 'Escape')
+    await nextTick()
+    expect(host.querySelector('[data-testid="command-palette"]')).toBeNull()
+    expect(document.activeElement).toBe(search)
+
+    pressKey(search, 'k', { metaKey: true })
+    await nextTick()
+    dialog = host.querySelector('[data-testid="command-palette"]') as HTMLElement | null
+    expect(dialog).not.toBeNull()
+  })
+
+  it('方向键移动选中项，Enter 打开选中的页面', async () => {
+    const { host, router } = await mountShell()
+    const push = vi.spyOn(router, 'push')
+    ;(host.querySelector('[data-testid="command-palette-trigger"]') as HTMLElement).click()
+    await nextTick()
+
+    const dialog = host.querySelector('[data-testid="command-palette"]') as HTMLElement
+    const items = Array.from(host.querySelectorAll('.command-item'))
+    expect(items.length).toBeGreaterThan(1)
+    expect(items[0].classList.contains('active')).toBe(true)
+
+    pressKey(dialog, 'ArrowDown')
+    await nextTick()
+    expect(items[1].classList.contains('active')).toBe(true)
+    expect(items[0].classList.contains('active')).toBe(false)
+
+    pressKey(dialog, 'ArrowUp')
+    await nextTick()
+    expect(items[0].classList.contains('active')).toBe(true)
+
+    pressKey(dialog, 'Enter')
+    await nextTick()
+    expect(push).toHaveBeenCalledWith('/workbench/today')
+  })
+
+  it('全局搜索回车跳转到全局搜索页并携带去空白后的关键字', async () => {
+    const { host, router } = await mountShell()
+    const push = vi.spyOn(router, 'push')
+    const search = host.querySelector('[data-oa-global-search]') as HTMLInputElement
+    search.value = '  合同审批  '
+    search.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    pressKey(search, 'Enter')
+    await nextTick()
+    expect(push).toHaveBeenCalledWith({ path: '/content/search', query: { q: '合同审批' } })
+  })
+
+  it('主题切换按钮具名，点击后真实切换文档主题', async () => {
+    const { host } = await mountShell()
+    const toggle = host.querySelector('.theme-toggle') as HTMLButtonElement
+    expect(toggle.getAttribute('aria-label')).toBe('切换主题')
+
+    toggle.click()
+    await nextTick()
+    const first = document.documentElement.getAttribute('data-theme')
+    toggle.click()
+    await nextTick()
+    const second = document.documentElement.getAttribute('data-theme')
+    expect(first).toBeTruthy()
+    expect(second).not.toBe(first)
+  })
+})
