@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 
@@ -72,12 +73,9 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {}, params: {} }),
 }))
 
-let source = ''
-try {
-  source = readFileSync(new URL('./JPushApp.vue', import.meta.url), 'utf8')
-} catch {
-  source = readFileSync(path.resolve(process.cwd(), 'frontend/apps/desktop/src/views/JPushApp.vue'), 'utf8')
-}
+// jsdom 环境里全局 URL 是 jsdom 的实现，node:fs 不接受它作为路径；用 fileURLToPath 解析字符串，
+// 同时避免依赖 process.cwd()（全量测试从 apps/desktop 起跑时旧兜底路径会重复拼接）。
+const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'JPushApp.vue'), 'utf8')
 
 const AsyncFn = Object.getPrototypeOf(async () => {}).constructor as any
 const BT = String.fromCharCode(96)
