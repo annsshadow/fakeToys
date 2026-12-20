@@ -54,19 +54,8 @@ async function mount(View: unknown) {
 const info = (host: HTMLElement) => host.querySelector('.o2-pagination__info')?.textContent?.trim() ?? ''
 
 describe('t52 服务端分页总数：取信封 count，不取 total、不取当前页行数', () => {
-  it('①两视图都优先取 count，且「共 N 条」与 Pagination total 同源', () => {
-    const todo = src(TODO_VIEW)
-    const cc = src(CC_VIEW)
-    for (const [label, source] of [['WorkbenchTodo', todo], ['ApprovalCcView', cc]] as const) {
-      expect(source, label + ' 未读信封 count').toContain('response?.data?.count')
-      expect(source, label + ' 仍只读 total').not.toContain('const rawTotal = response?.data?.total ?? response?.total')
-    }
-    expect(cc, '抄送页仍把当前页行数当总数').not.toContain(':total="rows.length"')
-    expect(cc, '「共 N 条」与 Pagination 未同源').toContain('共 {{ totalCount }} 条')
-    expect(cc).toContain(':total="totalCount"')
-    expect(todo).toContain(':total="totalCount"')
-  })
-
+  // t786：it1 的源码文本断言已删除，覆盖者 = ②③ 的真挂载断言（实测：把 :total 改成
+  // rows.length 时 ① 与 ② 同时变红，② 的失败信息更精确）。
   it('②抄送页：rows.length=3 而 count=25 时取 count（第 1 / 2 页）', async () => {
     const { host, app } = await mount((await import('./ApprovalCcView.vue')).default)
     const text = info(host)

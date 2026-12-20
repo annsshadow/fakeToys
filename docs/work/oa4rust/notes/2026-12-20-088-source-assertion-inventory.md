@@ -79,7 +79,7 @@
 | `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts` | AsyncState.vue, MyTeamView.vue, domainFacades.ts | 27 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t691，见 note 103） |
 | `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R497.processListNames.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R498.paginationTotalSource.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R498.paginationTotalSource.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t786）**：it1 的源码断言经注入实证为冗余（:total 改 rows.length 时 ① 与 ② 同红，② 信息更精确）已删除；②③ 本就是真挂载；④ 为旧口径算术说明保留
 | `apps/desktop/src/views/R499.jpushPlatformLabel.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R5.approvalDetail.contract.test.ts` | main.ts | 5 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R5.logReadonlyExport.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t781，见 note 131） |
