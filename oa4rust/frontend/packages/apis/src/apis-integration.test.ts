@@ -36,7 +36,7 @@ describe('API modules execution coverage', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/authentication/login',
         { credential: 'testuser', password: 'testpass' },
-        { requireAuth: false, discardResponse: true },
+        { requireAuth: false },
       )
     })
 

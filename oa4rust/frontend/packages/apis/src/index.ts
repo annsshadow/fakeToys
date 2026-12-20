@@ -48,7 +48,7 @@ export const createRequest = (prefix: string) => (method: string, path: string, 
 // ─────────────────────────────────────────────────────────────
 export const authApi = {
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
-    api.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
+    api.post('/authentication/login', data, { requireAuth: false }),
   logout: () => api.post('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
   who: () => api.get<import('@oa4rust/sdk').OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => api.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),

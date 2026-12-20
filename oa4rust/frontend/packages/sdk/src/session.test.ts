@@ -65,6 +65,20 @@ describe('session store (cookie-only)', () => {
     expect(store.isAuthenticated).toBe(false)
   })
 
+  it('login surfaces the 200 error envelope and does not ask current-user', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    // t659 起登录失败是 HTTP 200 + {"error":"invalid credentials"}（防枚举）。
+    postSpy.mockResolvedValue({ error: 'invalid credentials' } as never)
+    await expect(store.login('it-login', 'pw')).rejects.toThrow('账号或密码错误')
+    expect(getSpy).not.toHaveBeenCalled()
+  })
+
+  it('login maps captcha errors to a readable message', async () => {
+    const { store, postSpy } = await freshStore()
+    postSpy.mockResolvedValue({ error: 'invalid captcha' } as never)
+    await expect(store.login('it-login', 'pw', 'cid', 'ans')).rejects.toThrow('验证码错误或已过期')
+  })
+
   it('login posts the credential contract and resolves the user from current-user', async () => {
     const { store, getSpy, postSpy } = await freshStore()
     postSpy.mockResolvedValue({} as never)
