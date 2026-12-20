@@ -3,4 +3,5 @@
 
 //! processplatform_service_processing 的强类型回执 DTO（C3）。
 
+pub mod id_deleted_row;
 pub mod id_value_row;

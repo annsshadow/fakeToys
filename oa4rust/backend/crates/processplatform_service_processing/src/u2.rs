@@ -16,6 +16,7 @@
 //! - IDOR 门禁：跨引用参数必须匹配归属（attachment×work/workcompleted、
 //!   taskcompleted press×work），不匹配返回业务错误而非静默删除。
 
+use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::id_value_row::IdValueRow;
 use axum::{
     Json,
@@ -732,7 +733,10 @@ pub async fn att_delete_id(
     if n == 0 {
         return biz_err("attachment not found");
     }
-    ok(json!({ "id": id, "deleted": true }))
+    ok(
+        serde_json::to_value(IdDeletedRow { id, deleted: true })
+            .expect("IdDeletedRow 必须可序列化"),
+    )
 }
 
 /// DELETE attachment/{id}/work/{workId}：IDOR 门禁——附件必须归属该 work
@@ -768,7 +772,8 @@ pub async fn att_delete_with_work(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    ok(json!({ "id": id, "deleted": n > 0 }))
+    ok(serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+        .expect("IdDeletedRow 必须可序列化"))
 }
 
 /// DELETE attachment/{id}/workcompleted/{workCompletedId}：IDOR 门禁同理
@@ -803,7 +808,8 @@ pub async fn att_delete_with_workcompleted(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    ok(json!({ "id": id, "deleted": n > 0 }))
+    ok(serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+        .expect("IdDeletedRow 必须可序列化"))
 }
 
 /// PUT attachment/{id}：编辑元信息（name）
