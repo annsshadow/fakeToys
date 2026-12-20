@@ -11,6 +11,7 @@ use crate::dto::attachment_row::AttachmentRow;
 use crate::dto::file_row::FileRow;
 use crate::dto::folder_row::FolderRow;
 use crate::dto::id_deleted::IdDeleted;
+use crate::dto::write_receipt::IdSavedRow;
 use shared::{db::dialect, error::AppError, response::ActionResult};
 use std::sync::Arc;
 
@@ -1315,12 +1316,9 @@ pub async fn attachment_id_update(
         "UPDATE FILE_FILE SET name = $1, mime_type = $2, update_time = NOW() WHERE id = $3 AND deleted_at IS NULL",
         &[&name, &mime_type, &id],
     ).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow { id, saved: true }).expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -4385,12 +4383,9 @@ pub async fn u2_attachment2_update(
             &[&name, &mime_type, &id],
         )
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow { id, saved: true }).expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]

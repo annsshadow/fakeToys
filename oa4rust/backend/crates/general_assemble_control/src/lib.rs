@@ -17,6 +17,7 @@ pub mod routes;
 mod dto;
 
 use crate::dto::id_deleted_row::IdDeletedRow;
+use crate::dto::write_receipt::{IdCreatedRow, IdSavedRow};
 use dto::{AreaRow, InvoiceRow, WorktimeFlag, WorktimeFlagRow};
 
 #[cfg(test)]
@@ -256,12 +257,13 @@ pub async fn general_control_create(
     // 全局控制配置行（维护模式/注册开关）为系统数据：admin 可写（安全审计 2026-10 二轮）。
     require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &general_control_spec(), &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreatedRow {
+            id: id,
+            created: true,
+        })
+        .expect("IdCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -274,12 +276,13 @@ pub async fn general_control_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &general_control_spec(), &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow {
+            id: id,
+            saved: saved,
+        })
+        .expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]

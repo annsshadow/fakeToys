@@ -12,6 +12,11 @@ use serde_json::Value;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
+pub mod dto;
+
+use crate::dto::id_deleted_row::IdDeletedRow;
+use crate::dto::write_receipt::{IdCreatedRow, IdSavedRow};
+
 #[derive(Debug, Serialize, Clone)]
 pub struct Document {
     pub id: String,
@@ -844,12 +849,10 @@ pub async fn ann_delete(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(n > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+            .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 /// 公告编辑端点（x_ai_ann，096）：管理员修改标题/正文并刷新 update_time。
@@ -957,12 +960,13 @@ pub async fn ftsearch_create(
         return Err(AppError::Forbidden);
     }
     let id = shared::crud_create(&pool, &ftsearch_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreatedRow {
+            id: id,
+            created: true,
+        })
+        .expect("IdCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -981,12 +985,13 @@ pub async fn ftsearch_save(
         return Err(AppError::Forbidden);
     }
     let saved = shared::crud_save(&pool, &ftsearch_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow {
+            id: id,
+            saved: saved,
+        })
+        .expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1004,12 +1009,13 @@ pub async fn ftsearch_delete(
         return Err(AppError::Forbidden);
     }
     let deleted = shared::crud_delete(&pool, &ftsearch_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 /// 全文检索 HTTP 路由（供 create_app 挂载；此前 search crate 无 HTTP 面）。

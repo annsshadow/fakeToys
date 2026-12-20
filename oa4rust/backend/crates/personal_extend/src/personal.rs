@@ -7,6 +7,7 @@ use serde::Deserialize;
 use shared::error::AppError;
 use shared::response::ActionResult;
 
+use crate::dto::write_receipt::{IdCreatedRow, IdSavedRow};
 use auth::SessionManager;
 use personal::PersonInfo;
 
@@ -267,12 +268,13 @@ pub async fn save_signature(
     }
 
     tx.commit().await?;
-    Ok(Json(ActionResult::success(serde_json::Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), serde_json::Value::String(final_id)),
-            ("saved".to_string(), serde_json::Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow {
+            id: final_id,
+            saved: true,
+        })
+        .expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 /// GET /personal/face/list —— 当前登录用户的人脸特征列表（x_person_face）。
@@ -403,12 +405,13 @@ pub async fn face_create(
         }
     }
     let id = shared::crud_create(&pool, &face_spec(), &payload).await?;
-    Ok(Json(ActionResult::success(serde_json::Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), serde_json::Value::String(id)),
-            ("created".to_string(), serde_json::Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreatedRow {
+            id: id,
+            created: true,
+        })
+        .expect("IdCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -433,12 +436,13 @@ pub async fn face_save(
         &sess,
     )
     .await?;
-    Ok(Json(ActionResult::success(serde_json::Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), serde_json::Value::String(id)),
-            ("saved".to_string(), serde_json::Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow {
+            id: id,
+            saved: saved,
+        })
+        .expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]

@@ -8,3 +8,4 @@ pub mod contract;
 pub mod file_row;
 pub mod folder_row;
 pub mod id_deleted;
+pub mod write_receipt;

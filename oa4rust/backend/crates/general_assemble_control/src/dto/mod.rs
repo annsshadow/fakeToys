@@ -19,3 +19,4 @@ pub(crate) use worktime_flag_row::{WorktimeFlag, WorktimeFlagRow};
 
 #[cfg(test)]
 pub(crate) mod contract;
+pub mod write_receipt;
