@@ -1,5 +1,6 @@
 # unused_columns=65 审计（t919）
 
+- 终账见 [2026-12-21-t938-unused-columns-final-ledger.md](2026-12-21-t938-unused-columns-final-ledger.md)：65→46 收敛后 46 条逐条定性，全部 B 类假阳性、无剩余 A 类。
 - 日期：2026-12-21（工作树取证时间：2026-12-20）
 - 数据来源：`oa4rust/backend/scripts/field_inventory.snapshot.json`（surface crate，summary `unused_columns=65`）。
 - 结论：**本轮只完成列名清单与部分定性，未做 C 类修复，也未做 A 类收敛**（上下文不够，如实记录）。
