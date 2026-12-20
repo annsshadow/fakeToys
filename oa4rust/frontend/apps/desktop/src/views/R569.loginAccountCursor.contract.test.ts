@@ -184,23 +184,6 @@ describe('R569 账号列表游标与单页上限提示', () => {
     second.app.unmount(); second.host.remove()
   })
 
-  it('⑦反证：门面端点改回 id → 守卫①红', () => {
-    expect(guardFacade(FACADE_SRC)).toBe('')
-    const mutated = FACADE_SRC.replace(NEW_ENDPOINT, OLD_ENDPOINT)
-    expect(mutated).not.toBe(FACADE_SRC)
-    expect(guardFacade(mutated)).toBe('门面端点不是 ' + NEW_ENDPOINT + '：' + OLD_ENDPOINT)
-  })
+  // t829：⑦⑧⑨ 三个内存变异反证已删除，覆盖者 = 外部注入证明（note 126）。
 
-  it('⑧反证：分页提示改成无条件渲染 → 守卫④红', () => {
-    expect(guardPaging(SRC)).toBe('')
-    const mutated = SRC.replace(PAGING_COND, '')
-    expect(mutated).not.toBe(SRC)
-    expect(guardPaging(mutated)).toBe('分页提示未绑定 accounts.length > 0')
-  })
-
-  it('⑨反证：分页提示被删除 → 守卫④红', () => {
-    const mutated = SRC.split('\n').filter((l) => !l.includes(PAGING_TESTID)).join('\n')
-    expect(mutated).not.toBe(SRC)
-    expect(() => guardPaging(mutated)).toThrow('缺少分页提示节点 am-paging-note')
-  })
 })
