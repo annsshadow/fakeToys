@@ -119,7 +119,7 @@
 | `apps/desktop/src/views/R579.announcementEdit.contract.test.ts` | AnnouncementAdmin.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R581.jpushDeviceDomain.contract.test.ts` | JPushApp.vue | 13 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t726，见 note 095） |
 | `apps/desktop/src/views/R583.attendanceDevToolsGate.contract.test.ts` | AttendanceApp.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t727）**：4 条内置 mutate 元测试已删（覆盖者 = 外部注入证明）；其余 8 条是构建期 dev 守卫/源码文本，保留并写理由
-| `apps/desktop/src/views/R585.orgPersonLinkAccount.contract.test.ts` | OrgDirectoryView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R585.orgPersonLinkAccount.contract.test.ts` | OrgDirectoryView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t752，见 note 121） |
 | `apps/desktop/src/views/R587.attendanceConfigForm.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R593.attendanceGroupEdit.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R594.searchResultDestination.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |

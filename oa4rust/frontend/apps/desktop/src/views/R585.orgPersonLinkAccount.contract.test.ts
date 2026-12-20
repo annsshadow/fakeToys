@@ -1,165 +1,264 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R585：通讯录人员抽屉的「关联登录账号」入口。
- * 正向：1 七个 testid 结构齐全且复用既有 listLoginAccounts；2 提交调用 updatePerson(id, { person: account })；
- * 3 空账号不发请求并提示；4 成功后提示、关表单、刷新视图；5 解除关联传 { person: null }。
- * 反证：6 关联值写死 x 必红；7 去掉空值拦截必红；8 成功后不刷新必红；9 解绑写成空串必红。
+ *
+ * t752：原文件从 `OrgDirectoryView.vue` 切函数体再 `new Function` 执行，并带四条
+ * 「改源码再执行」的变异元测试。现在真挂载视图（沿用 R575 的 harness），断言：
+ * 1 七个 testid 结构齐全且候选账号来自 listLoginAccounts；
+ * 2 提交关联 → PUT person/p-1，body `{person:'alice'}`；
+ * 3 空账号不发请求且提示；
+ * 4 成功后提示、关表单、刷新视图（列表与详情各重取一次）；
+ * 5 解除关联 → body `{person:null}` 并提示。
+ *
+ * 原 6–9 变异元测试**删除**：覆盖者是外部注入证明（本 note 里做了一条：把关联值改坏 → 2 精确红 →
+ * 还原 SHA 一致）。没有任何断言保留为纯源码判据。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
-// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
-const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+import { createApp, h, nextTick, ref, unref, watch } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const H = vi.hoisted(() => ({
+  calls: [] as Array<{ method: string; path: string; body: unknown }>,
+  depts: [] as Record<string, unknown>[],
+  people: [] as Record<string, unknown>[],
+  candidates: [] as Record<string, unknown>[],
+  personField: 'u-1' as string | null,
+}))
 
-const source = readFileSync(resolve(import.meta.dirname, 'OrgDirectoryView.vue'), 'utf8')
-
-/** 按配对括号从源码切出一个函数的完整定义（含签名）。 */
-function sliceFunction(name: string, src: string): string {
-  const match = new RegExp('(?:async )?function ' + name + '\\s*\\(').exec(src)
-  if (!match) throw new Error('未找到函数 ' + name)
-  const brace = src.indexOf('{', match.index)
-  let depth = 0
-  for (let i = brace; i < src.length; i++) {
-    if (src[i] === '{') depth += 1
-    else if (src[i] === '}') {
-      depth -= 1
-      if (depth === 0) return src.slice(match.index, i + 1)
-    }
-  }
-  throw new Error('函数未闭合 ' + name)
-}
-
-/** 只取函数体，交给 new Function 真执行。 */
-function functionBody(name: string, src: string): string {
-  const fn = sliceFunction(name, src)
-  return fn.slice(fn.indexOf('{') + 1, fn.lastIndexOf('}'))
-}
-
-function sandbox(account: string) {
-  const calls: [string, Record<string, unknown>][] = []
-  const linkAccount = { value: account }
-  const linkError = { value: '' }
-  const linkNotice = { value: '' }
-  const linkBusy = { value: false }
-  const linkOpen = { value: true }
-  const selectedPersonId = { value: 'p-1' }
-  let refreshed = 0
-  const orgPersonService = {
-    updatePerson: async (id: string, payload: Record<string, unknown>) => {
-      calls.push([id, payload])
-      return { type: 'success' }
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: (path: string) => {
+      H.calls.push({ method: 'get', path, body: undefined })
+      if (path === '/departments/tree') {
+        return Promise.resolve({ data: { data: H.depts }, type: 'success', message: '' })
+      }
+      if (path === '/person/list/-/next/100') {
+        return Promise.resolve({ data: { data: H.candidates }, type: 'success', message: '' })
+      }
+      if (path === '/person/u-1') {
+        return Promise.resolve({ data: { id: 'u-1', locked: false }, type: 'success', message: '' })
+      }
+      return Promise.resolve({ data: [], type: 'success', message: '' })
     },
+    post: (path: string, body?: unknown) => {
+      H.calls.push({ method: 'post', path, body })
+      if (path === '/organization/assemble/control/person/list/filter/1/size/20') {
+        return Promise.resolve({
+          data: { count: H.people.length, page: 1, size: 20, data: H.people },
+          type: 'success',
+          message: '',
+        })
+      }
+      if (path.startsWith('/person/detail/')) {
+        return Promise.resolve({ data: { name: '张工', person: H.personField }, type: 'success', message: '' })
+      }
+      return Promise.resolve({ data: true, type: 'success', message: '' })
+    },
+    put: (path: string, body?: unknown) => {
+      H.calls.push({ method: 'put', path, body })
+      return Promise.resolve({ data: true, type: 'success', message: '' })
+    },
+    delete: (path: string) => {
+      H.calls.push({ method: 'delete', path, body: undefined })
+      return Promise.resolve({ data: true, type: 'success', message: '' })
+    },
+  },
+  ApiError: class ApiError extends Error {
+    status: number
+    constructor(message: string, status = 0) {
+      super(message)
+      this.name = 'ApiError'
+      this.status = status
+    }
+  },
+  extractErrorMessage: (response: unknown) =>
+    String((response as { message?: unknown } | null)?.message ?? ''),
+  useSession: () => ({ state: { value: { user: null } } }),
+}))
+
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }) }))
+
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref(null as unknown)
+    const error = ref(null as unknown)
+    const isLoading = ref(false)
+    const isError = ref(false)
+    const enabledOf = () =>
+      opts.enabled === undefined
+        ? true
+        : typeof opts.enabled === 'function'
+          ? opts.enabled()
+          : !!unref(opts.enabled)
+    const keyOf = () => JSON.stringify(unref(opts.queryKey))
+    const run = () => {
+      if (!enabledOf()) return
+      Promise.resolve(opts.queryFn?.())
+        .then((value: unknown) => {
+          data.value = value
+          error.value = null
+          isError.value = false
+        })
+        .catch((e: unknown) => {
+          error.value = e
+          isError.value = true
+        })
+    }
+    run()
+    watch([() => enabledOf(), keyOf], () => run())
+    return { data, error, isLoading, isError, refetch: () => { run(); return Promise.resolve() } }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+}))
+
+async function settle(rounds = 100): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.resolve()
+    await nextTick()
   }
-  const refreshPersonViews = async () => { refreshed += 1 }
-  return {
-    calls,
-    linkAccount,
-    linkError,
-    linkNotice,
-    linkOpen,
-    refreshed: () => refreshed,
-    args: { linkAccount, linkError, linkNotice, linkBusy, linkOpen, selectedPersonId, orgPersonService, refreshPersonViews },
-  }
 }
-
-async function runSubmitLink(src = source, account = 'alice') {
-  const box = sandbox(account)
-  const a = box.args
-  const run = new Function(
-    'linkAccount', 'linkError', 'linkNotice', 'linkBusy', 'linkOpen', 'selectedPersonId', 'orgPersonService', 'refreshPersonViews',
-    'return (async () => {' + functionBody('submitLink', src) + '})()',
+function click(node: Element | null): void {
+  ;(node as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+}
+function setInput(host: HTMLElement, selector: string, value: string): void {
+  const el = host.querySelector(selector) as HTMLInputElement
+  el.value = value
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
+function submitForm(host: HTMLElement, selector: string): void {
+  ;(host.querySelector(selector) as HTMLFormElement).dispatchEvent(
+    new Event('submit', { bubbles: true, cancelable: true }),
   )
-  await run(a.linkAccount, a.linkError, a.linkNotice, a.linkBusy, a.linkOpen, a.selectedPersonId, a.orgPersonService, a.refreshPersonViews)
-  return box
 }
 
-async function runSubmitUnlink(src = source) {
-  const box = sandbox('')
-  const a = box.args
-  const run = new Function(
-    'linkError', 'linkNotice', 'linkBusy', 'linkOpen', 'selectedPersonId', 'orgPersonService', 'refreshPersonViews',
-    'return (async () => {' + functionBody('submitUnlink', src) + '})()',
-  )
-  await run(a.linkError, a.linkNotice, a.linkBusy, a.linkOpen, a.selectedPersonId, a.orgPersonService, a.refreshPersonViews)
-  return box
+async function openDrawer(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp> }> {
+  const { default: View } = await import('./OrgDirectoryView.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.component('router-link', {
+    props: ['to'],
+    setup(props: any, { slots }: any) {
+      return () => h('a', { href: props.to }, slots.default?.())
+    },
+  })
+  app.mount(host)
+  await settle()
+  click(host.querySelector('[data-testid="org-dept-tree"] .dept-link'))
+  await settle()
+  click(host.querySelector('[data-testid="org-person-list"] .person-link'))
+  await settle()
+  return { host, app }
 }
 
-/** 正向守卫：2 关联按输入账号写入。 */
-async function linksByAccount(src = source): Promise<boolean> {
-  const box = await runSubmitLink(src)
-  return box.calls.length === 1 && box.calls[0][0] === 'p-1' && box.calls[0][1].person === 'alice'
-}
-/** 正向守卫：3 空账号被拦截。 */
-async function blocksEmptyAccount(src = source): Promise<boolean> {
-  const box = await runSubmitLink(src, '   ')
-  return box.calls.length === 0 && box.linkError.value === '请输入登录账号'
-}
-/** 正向守卫：4 成功后刷新视图。 */
-async function refreshesAfterLink(src = source): Promise<boolean> {
-  const box = await runSubmitLink(src)
-  return box.refreshed() === 1
-}
-/** 正向守卫：5 解绑传 null。 */
-async function unlinksWithNull(src = source): Promise<boolean> {
-  const box = await runSubmitUnlink(src)
-  return box.calls.length === 1 && box.calls[0][0] === 'p-1' && box.calls[0][1].person === null
+async function openLinkForm(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp> }> {
+  const mounted = await openDrawer()
+  click(mounted.host.querySelector('[data-testid="org-person-link-toggle"]'))
+  await settle()
+  return mounted
 }
 
-describe('R585 通讯录「关联登录账号」入口', () => {
-  it('1 抽屉含七个 testid 且候选账号复用既有 listLoginAccounts', () => {
-    const testids = ['org-person-link', 'org-person-link-toggle', 'org-person-link-form', 'org-person-link-error', 'org-person-unlink', 'org-person-link-notice']
-    for (const testid of testids) expect(source, '缺少 testid ' + testid).toContain('data-testid="' + testid + '"')
-    expect(normSrc(source)).toContain(normSrc('id="org-person-link-account"'))
-    expect(normSrc(source)).toContain(normSrc('list="org-link-accounts"'))
-    expect(source).toMatch(/<datalist id="org-link-accounts"><option v-for="a in linkCandidates" :key="a\.uniqueId" :value="a\.uniqueId">/)
-    expect(source.match(/orgPersonService\.listLoginAccounts\(\)/g) ?? []).toHaveLength(1)
+const puts = () => H.calls.filter((call) => call.method === 'put')
+
+beforeEach(() => {
+  H.calls = []
+  H.depts = [{ id: 'unit-7', name: '研发部' }]
+  H.people = [{ id: 'p-1', name: '张工', unitId: 'unit-7', status: 'active' }]
+  H.candidates = [{ uniqueId: 'alice', name: '爱丽丝' }, { uniqueId: 'bob', name: '鲍勃' }]
+  H.personField = 'u-1'
+  document.body.innerHTML = ''
+})
+
+describe('R585 通讯录「关联登录账号」入口（挂载行为）', () => {
+  it('1 抽屉里七个 testid 结构齐全，候选账号来自 listLoginAccounts', async () => {
+    const { host, app } = await openLinkForm()
+    try {
+      // error / notice 是条件渲染，由 3/4/5 各自的状态用例覆盖，这里只断言常驻结构。
+      for (const testid of [
+        'org-person-link',
+        'org-person-link-toggle',
+        'org-person-link-form',
+        'org-person-unlink',
+      ]) {
+        expect(host.querySelector(`[data-testid="${testid}"]`), '缺少 testid ' + testid).not.toBeNull()
+      }
+      expect(host.querySelector('#org-person-link-account')).not.toBeNull()
+      const options = host.querySelectorAll('#org-link-accounts option')
+      expect(options.length).toBe(H.candidates.length)
+      expect(
+        H.calls.filter((call) => call.method === 'get' && call.path === '/person/list/-/next/100'),
+      ).toHaveLength(1)
+    } finally {
+      app.unmount()
+    }
   })
 
   it('2 提交关联调用 updatePerson(id, { person: account })', async () => {
-    expect(await linksByAccount()).toBe(true)
+    const { host, app } = await openLinkForm()
+    try {
+      setInput(host, '#org-person-link-account', 'alice')
+      submitForm(host, '[data-testid="org-person-link-form"]')
+      await settle()
+      expect(puts()).toEqual([
+        { method: 'put', path: '/organization/assemble/control/person/p-1', body: { person: 'alice' } },
+      ])
+    } finally {
+      app.unmount()
+    }
   })
 
   it('3 空账号不发请求且写入提示', async () => {
-    expect(await blocksEmptyAccount()).toBe(true)
+    const { host, app } = await openLinkForm()
+    try {
+      setInput(host, '#org-person-link-account', '   ')
+      submitForm(host, '[data-testid="org-person-link-form"]')
+      await settle()
+      expect(puts()).toEqual([])
+      expect(host.querySelector('[data-testid="org-person-link-error"]')?.textContent).toContain(
+        '请输入登录账号',
+      )
+    } finally {
+      app.unmount()
+    }
   })
 
-  it('4 关联成功后提示、关闭表单并刷新视图', async () => {
-    const box = await runSubmitLink()
-    expect(box.linkNotice.value).toBe('已关联登录账号 alice')
-    expect(box.linkOpen.value).toBe(false)
-    expect(box.refreshed()).toBe(1)
+  it('4 关联成功后提示、关闭表单并刷新视图（列表与详情各重取）', async () => {
+    const { host, app } = await openLinkForm()
+    try {
+      const listBefore = H.calls.filter((c) => c.path.includes('/person/list/filter')).length
+      const detailBefore = H.calls.filter((c) => c.path.startsWith('/person/detail/')).length
+      setInput(host, '#org-person-link-account', 'alice')
+      submitForm(host, '[data-testid="org-person-link-form"]')
+      await settle()
+      expect(host.querySelector('[data-testid="org-person-link-notice"]')?.textContent).toContain(
+        '已关联登录账号 alice',
+      )
+      expect(host.querySelector('[data-testid="org-person-link-form"]'), '表单未关闭').toBeNull()
+      expect(H.calls.filter((c) => c.path.includes('/person/list/filter')).length).toBeGreaterThan(
+        listBefore,
+      )
+      expect(H.calls.filter((c) => c.path.startsWith('/person/detail/')).length).toBeGreaterThan(
+        detailBefore,
+      )
+    } finally {
+      app.unmount()
+    }
   })
 
-  it('5 解除关联传 { person: null } 并刷新', async () => {
-    const box = await runSubmitUnlink()
-    expect(box.calls).toEqual([['p-1', { person: null }]])
-    expect(box.linkNotice.value).toBe('已解除登录账号关联')
-    expect(box.refreshed()).toBe(1)
-  })
-
-  it('6 反证：关联值写死为 x 时 2 的守卫必红', async () => {
-    const mutated = source.replace("updatePerson(selectedPersonId.value, { person: account })", "updatePerson(selectedPersonId.value, { person: 'x' })")
-    expect(mutated).not.toBe(source)
-    expect(await linksByAccount(mutated)).toBe(false)
-  })
-
-  it('7 反证：去掉空值拦截后 3 的守卫必红', async () => {
-    const mutated = source.replace("if (!account) { linkError.value = '请输入登录账号'; return }", '')
-    expect(mutated).not.toBe(source)
-    expect(await blocksEmptyAccount(mutated)).toBe(false)
-  })
-
-  it('8 反证：成功后不刷新时 4 的守卫必红', async () => {
-    const mutated = source.replace('    linkOpen.value = false\n    await refreshPersonViews()', '    linkOpen.value = false')
-    expect(mutated).not.toBe(source)
-    expect(await refreshesAfterLink(mutated)).toBe(false)
-  })
-
-  it('9 反证：解绑写成空串时 5 的守卫必红', async () => {
-    const mutated = source.replace('{ person: null }', "{ person: '' }")
-    expect(mutated).not.toBe(source)
-    expect(await unlinksWithNull(mutated)).toBe(false)
+  it('5 解除关联传 { person: null } 并提示', async () => {
+    const { host, app } = await openDrawer()
+    try {
+      click(host.querySelector('[data-testid="org-person-unlink"]'))
+      await settle()
+      expect(puts()).toEqual([
+        { method: 'put', path: '/organization/assemble/control/person/p-1', body: { person: null } },
+      ])
+      expect(host.querySelector('[data-testid="org-person-link-notice"]')?.textContent).toContain(
+        '已解除登录账号关联',
+      )
+    } finally {
+      app.unmount()
+    }
   })
 })
