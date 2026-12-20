@@ -9,6 +9,9 @@
   "files": {
     "includes": ["**", "!backend"]
   },
+  "css": {
+    "parser": { "tailwindDirectives": true }
+  },
   "assist": {
     "actions": {
       "source": {
