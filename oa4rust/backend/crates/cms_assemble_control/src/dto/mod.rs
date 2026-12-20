@@ -12,5 +12,6 @@ pub mod deleted_row;
 pub mod document_cipher_row;
 pub mod file_info_basic_row;
 pub mod file_info_row;
+pub mod id_row;
 pub mod id_updated;
 pub mod queryview_search_row;
