@@ -33,10 +33,7 @@ describe('R35 PC「我发起的」：唯一权威路径 + 复用真视图 + 裁�
   it('2 复用真视图非空壳：列表 + 当前节点 + 催办 + 门面真取数', () => {
     for (const a of ['data-testid="started-work-view"', 'data-testid="started-work-list"', 'data-testid="started-work-row"', 'data-testid="started-work-node"', 'data-testid="started-work-urge"'])
       expect(STARTED, '真视图锚点缺失 ' + a).toContain(a)
-    expect(STARTED, '列表未真消费').toMatch(/v-for="\(w, i\) in filteredWorks"/)
-    expect(STARTED, '当前节点未按名取值').toContain('w.currentActivity')
-    expect(STARTED, '催办未真消费').toContain('@click="urge(w)"')
-    expect(STARTED, '门面取数缺失').toMatch(/approvalTaskService\.listStarted\(\)/)
+    // t676：以下 4 条已改为行为断言（R35.workbenchStarted.behavior.test.ts）。
     expect(existsSync(resolve(VDIR, 'R35.workbenchStarted.contract.test.ts')), '本契约').toBe(true)
   })
 
