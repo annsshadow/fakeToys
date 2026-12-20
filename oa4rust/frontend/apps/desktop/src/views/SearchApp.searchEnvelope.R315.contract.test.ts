@@ -25,20 +25,21 @@ describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
   const body = doSearchBody(src)
 
   it('回归守卫：不得把整个 r.data 信封直接赋给 results', () => {
-    expect(body).not.toContain('results.value = (r?.data ?? []) as any[]')
+    // t876：容忍空白/可选链写法差异。
+    expect(body).not.toMatch(/results\.value\s*=\s*\(?\s*r\?\.data\s*\?\?\s*\[\]\s*\)?\s*as\s*any\[\]/)
     expect(body).not.toMatch(/results\.value\s*=\s*\(?\s*r\?\.data\s*\?\?\s*\[\]/)
   })
 
   it('必须解包 designList 与 viewList 两个真实分组字段', () => {
-    expect(body).toContain('designList')
-    expect(body).toContain('viewList')
+    expect(body).toMatch(/\bdesignList\b/)
+    expect(body).toMatch(/\bviewList\b/)
   })
 
   it('每项映射为扁平数组字段：title<-name、desc<-category、type 区分 design/view', () => {
     expect(body).toMatch(/title:\s*\w+\.name/)
     expect(body).toMatch(/desc:\s*\w+\.category/)
-    expect(body).toContain("type: 'design'")
-    expect(body).toContain("type: 'view'")
+    expect(body).toMatch(/type:\s*'design'/)
+    expect(body).toMatch(/type:\s*'view'/)
   })
 
   it('results 必须赋值为合并后的真正的数组', () => {
@@ -48,8 +49,8 @@ describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
   })
 
   it('不回退：保留搜索端点、取消 Runner 与失败提示', () => {
-    expect(src).toContain("api.post('/queryview/search'")
-    expect(body).toContain('searchRun.run(')
-    expect(src).toContain('describeListError')
+    expect(src).toMatch(/api\.post\(\s*'\/queryview\/search'/)
+    expect(body).toMatch(/searchRun\.run\(/)
+    expect(src).toMatch(/\bdescribeListError\b/)
   })
 })
