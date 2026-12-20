@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 商城产出文案必须用「单一来源」的道具名，而不是商城私有的另一套名字。
  *

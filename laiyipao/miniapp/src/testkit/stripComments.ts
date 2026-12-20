@@ -66,7 +66,6 @@ export function stripTsComments(src: string): string {
  * 裸读的那份会在注释里找到目标，而那不会报错。
  */
 export function readSourceStripped(path: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { readFileSync } = require('node:fs') as typeof import('node:fs')
   return stripTsComments(readFileSync(path, 'utf-8'))
 }

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 我的页（me.vue）组件测试。
  * 覆盖：防线加载（mine/candidates/今日余量/护盾态）、保存防线与护盾开关、

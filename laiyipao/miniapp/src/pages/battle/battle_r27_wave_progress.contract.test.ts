@@ -106,7 +106,7 @@ describe('R27 波次进度聚合口径（真实模块 buildWaveProgress）', () 
 describe('R27 真实源码守卫（防止只测 SPEC 文本）', () => {
   it('engine.ts 含只读 waveProgressHud()，方法体不写任何权威字段', () => {
     expect(engineSrc).toContain('waveProgressHud()')
-    const m = engineSrc.match(/waveProgressHud\(\)[\s\S]*?\n  \}/)
+    const m = engineSrc.match(/waveProgressHud\(\)[\s\S]*?\n {2}\}/)
     expect(m).toBeTruthy()
     for (const bad of ['this.record(', 'this.step(', 'this.beginWave(', 'this.emit(', 'this.finish(', 'this.score =', 'this.kills =', 'this.leaked =']) expect(m![0]).not.toContain(bad)
   })

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 验真页（verify.vue）组件测试。
  * 覆盖：复现信息拉取与校验、构筑/攻方属性的展示分支、

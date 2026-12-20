@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * H5 端 API 客户端。
  *
  * 目标平台是 H5（小程序端已于 2026-11-14 移除）。

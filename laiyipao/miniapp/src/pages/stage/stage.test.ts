@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 选关页（stage.vue）组件测试。
  * 覆盖：章节切换、关卡选择与详情卡、startLabel 四种文案、startBattle 的

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 排行榜页（rank.vue）组件测试。
  * 覆盖：三个榜单 tab 的描述与切换、加载三态（加载中 / 空 / 列表）、

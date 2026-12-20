@@ -276,6 +276,9 @@ const workRows = WORKS_CASES.map(({ works, label }) => {
  * 完全相同战局」的设计意图就破了）。
  */
 const SEED_BASE_MS = 1_700_000_000_000 // 固定基准，避免依赖运行时刻
+// 9_007_199_254_740_993 = 2^53+2，故意取超出 JS 安全整数边界的值来验证
+// 种子 ID 到字符串键的确定性转换不依赖数值精度（转字符串后再做哈希）。
+// eslint-disable-next-line no-loss-of-precision
 const SEED_IDS = [0, 1, 7, 1000, 4_294_967, 9_007_199_254_740_993]
 const SEED_OFFSETS_MS = [0, 1, 59_999, 60_000, 60_001, 3_600_000]
 
@@ -1811,7 +1814,6 @@ function makeTracer(engine: any, sampleEvery: number) {
         triggered: t.triggered,
       })),
       terrain_used: (engine as any).terrainUsed.slice().join(String.fromCharCode(44)),
-terrain_used: (engine as any).terrainUsed.slice().join(String.fromCharCode(44)),
       // ── F 块：卡牌 ──
       // ⚠️ 必须逐步记 `cardPicks`：它是「每波选了什么」的**完整序列**，
       // 而服务端重算需要它来复现局内 buff。

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * 全局 `uni` 对象的可编程 mock。
  *
  * 小程序端所有平台能力都走全局 `uni`（request / storage / 导航 / toast...），

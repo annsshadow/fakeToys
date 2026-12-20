@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 签到页（signin.vue）组件测试。
  * 覆盖：7 天奖励表的分支（第 3/7 天加钻、第 7 天加体力）、任务列表三态按钮、

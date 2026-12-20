@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 背包页（bag.vue）组件测试。
  * 覆盖：出战槽同步（服务端权威）、装备/移除/槽位满/未解锁/被动技能/保存失败全分支、

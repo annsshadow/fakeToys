@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * 渲染层无头冒烟测试。
  *
  * 为什么需要这个：真实浏览器验证受限于"标签页隐藏时 rAF 被冻结、

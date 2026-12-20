@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * 全局 store（Pinia）单元测试。
  *
  * mock 掉 @/api/client 这个边界（网络不可达也不影响逻辑验证），
