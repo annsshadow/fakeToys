@@ -82,7 +82,7 @@
 | `apps/desktop/src/views/R498.paginationTotalSource.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R499.jpushPlatformLabel.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R5.approvalDetail.contract.test.ts` | main.ts | 5 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
-| `apps/desktop/src/views/R5.logReadonlyExport.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R5.logReadonlyExport.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t781，见 note 131） |
 | `apps/desktop/src/views/R501.recyclePrimaryContrast.contract.test.ts` | RecycleApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R503.folderUpload.contract.test.ts` | ContentFilesView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R506.personalProfileEdit.contract.test.ts` | Personal.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t773，见 note 129） |
