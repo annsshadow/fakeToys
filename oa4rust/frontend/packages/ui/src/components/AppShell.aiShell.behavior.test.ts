@@ -167,4 +167,18 @@ describe('R300 B1 PC AI 应用外壳行为', () => {
     expect(current.length, '侧栏当前项恰好一个').toBe(1)
     expect(current[0].textContent ?? '').toContain('今日')
   })
+
+  it('侧栏 nav 的 aria-label=主导航 且六域按序出现（TF-NAV-1 DOM 版）', async () => {
+    const { host } = await mountShell('/workbench/today')
+    const nav = host.querySelector('nav.sidebar-nav') as HTMLElement | null
+    expect(nav, '侧栏 nav 缺失').not.toBeNull()
+    expect(nav!.getAttribute('aria-label')).toBe('主导航')
+    const text = nav!.textContent ?? ''
+    let last = -1
+    for (const label of ['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理', '日志与审计']) {
+      const at = text.indexOf(label)
+      expect(at, '六域缺失或乱序：' + label).toBeGreaterThan(last)
+      last = at
+    }
+  })
 })

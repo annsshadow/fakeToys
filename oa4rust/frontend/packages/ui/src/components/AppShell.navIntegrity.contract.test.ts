@@ -25,13 +25,10 @@ const navPaths = [...new Set([...shell.matchAll(/path: '(\/[^']+)'/g)].map((m) =
 
 describe('AppShell 唯一权威六域 IA 与路由完整性', () => {
   it('侧栏真实渲染 pcPrimaryNav.ts 六域，顺序由单一数据源决定', () => {
-    expect(domainLabels).toEqual(['我的工作台', '审批与任务', '组织与人员', '内容中心', '系统管理', '日志与审计'])
+    // t861：六域顺序/aria-label/数据源逐项已改为挂载 DOM 断言；aria-current 由 t849 的 DOM 用例覆盖。
     expect(shell).toContain('v-for="group in pcPrimaryNavGroups"')
     expect(shell).toContain("from './pcPrimaryNav'")
-    expect(shell).toContain('aria-label="主导航"')
-    expect(shell).toContain(":aria-current=\"isActive(item.path) ? 'page' : undefined\"")
     expect(shell).toContain('@keydown.enter="navigate(item)"')
-    for (const label of domainLabels) expect(domainSource).toContain(`'${label}'`)
   })
 
   it('旧版视图、设计器中心与双导航模型已彻底删除，无新旧两套并存', () => {
