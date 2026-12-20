@@ -1188,4 +1188,101 @@ mod t659_enumeration_tests {
             "不得带 data：{json}"
         );
     }
+
+    /// 带库：不存在用户 vs 错误口令必须不可区分；DB 不可用不得伪装成 401。
+    /// 运行：TEST_DATABASE_URL/DATABASE_URL 指向已迁移库，`cargo test -p auth --lib t661 -- --ignored`。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t661_missing_user_and_wrong_password_are_indistinguishable() {
+        use axum::extract::Extension;
+
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else {
+            eprintln!("skip t661: database unreachable");
+            return;
+        };
+        let hash = format!(
+            "{}{}",
+            password::BCRYPT_PREFIX,
+            bcrypt::hash("right-pass", password::BCRYPT_COST).unwrap()
+        );
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) \
+                 VALUES ($1, $2, $3, $4, false) \
+                 ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash",
+                &[&"t661-id", &"t661-user", &"T661 User", &hash],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let manager = shared::session::SessionManager::with_pool(pool.clone());
+
+        async fn call(
+            pool: &deadpool_postgres::Pool,
+            manager: &shared::session::SessionManager,
+            credential: &str,
+            pwd: &str,
+        ) -> (
+            axum::http::StatusCode,
+            serde_json::Value,
+            std::time::Duration,
+        ) {
+            use axum::extract::Extension;
+            let started = std::time::Instant::now();
+            let resp = login(
+                Extension(pool.clone()),
+                Extension(manager.clone()),
+                Json(LoginRequest {
+                    credential: credential.to_string(),
+                    password: pwd.to_string(),
+                    captcha_id: None,
+                    captcha_answer: None,
+                }),
+            )
+            .await
+            .expect("login 不应返回 Err（无行必须是 200 信封）");
+            let status = resp.status();
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+            (status, json, started.elapsed())
+        }
+
+        let (s1, b1, t1) = call(&pool, &manager, "t661-no-such-user", "whatever").await;
+        let (s2, b2, t2) = call(&pool, &manager, "t661-user", "wrong-pass").await;
+        assert_eq!(s1, s2, "不存在用户与错误口令的状态码必须相同");
+        assert_eq!(s1, axum::http::StatusCode::OK, "必须是 200 通用信封");
+        assert_eq!(b1, b2, "响应体必须逐字段相同：{b1} vs {b2}");
+        assert!(
+            b1.get("data").is_none_or(|v| v.is_null()),
+            "不得带 data：{b1}"
+        );
+        assert!(
+            t1.as_millis() >= 5,
+            "不存在用户也必须跑 bcrypt（耗时 {t1:?}）"
+        );
+        assert!(t2.as_millis() >= 5, "错误口令必须跑 bcrypt（耗时 {t2:?}）");
+
+        // DB 不可用：不得伪装成 401。
+        let dead = shared::testing::test_pool();
+        dead.close();
+        let err = login(
+            Extension(dead),
+            Extension(manager),
+            Json(LoginRequest {
+                credential: "t661-user".to_string(),
+                password: "right-pass".to_string(),
+                captcha_id: None,
+                captcha_answer: None,
+            }),
+        )
+        .await
+        .expect_err("DB 不可用必须返回错误而不是成功信封");
+        assert!(
+            !matches!(err, AppError::Unauthorized),
+            "DB 错误不得伪装成 401，实得 {err:?}"
+        );
+    }
 }

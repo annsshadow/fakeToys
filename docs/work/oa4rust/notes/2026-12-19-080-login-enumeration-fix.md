@@ -53,3 +53,26 @@ sha256_equal=True；还原后 2 passed            RESTORED=0
 ## 6. 未验证
 
 - 没有带库跑「不存在用户 vs 错误口令」的真实 HTTP 对比：本轮用**结构性证据**（四个分支共用同一出口函数）代替；带库 e2e 可在下一轮补。
+
+
+## 附录（t661：带库双路径对比的现状）
+
+- 已定位可复用的测试设施：`auth::test_router(pool)`（`auth/src/lib.rs:1138-1141`，内部 `shared::testing::test_pool()` + `RateLimiter::new()` + `SessionManager`）、以及带库测试「连不上就跳过」的既有写法（`auth/src/oidc.rs:388-398`）。
+- 未完成：本轮没有写出带库集成用例（需插入已知用户、bcrypt 口令、发两条 HTTP 请求比较状态码/响应体/耗时，再构造 DB 错误断言 500），也未在一次性 PG 上实跑。
+- 本轮零代码改动；下一轮可直接按上面的设施补齐，并保留「旧 401 分支 → 用例红」的注入证据。
+
+
+### t661 后续：带库集成用例已补齐
+
+新增 `t659_enumeration_tests::t661_missing_user_and_wrong_password_are_indistinguishable`（`#[ignore]`，需已迁移库）：
+
+- 直接调 handler `login(Extension(pool), Extension(SessionManager), Json(LoginRequest))`（无需 tower/HTTP 客户端）；
+- 先插入已知用户（bcrypt 口令，`ON CONFLICT (id) DO UPDATE`）；
+- 不存在 credential vs 存在用户+错误口令：断言状态码相同（均 200）、响应体逐字段相同、均不带 data、耗时均 ≥5ms（两条都真跑 bcrypt）；
+- DB 不可用（关闭 pool）：`login` 必须返回 Err 且**不是** `AppError::Unauthorized`（不伪装 401）。
+
+实跑（一次性 PG16 + 全量迁移）：`test ... ok` / `test result: ok. 1 passed`。
+
+注入反证：在无行分支最前面加回 `return Err(AppError::Unauthorized);` → 用例 exit 101；还原后 SHA256 `7B69438A94595BD3249B2287D6E5D9CFB461A0607990BCEFD1AAEE778028F40B` 前后一致，复跑 `1 passed`。
+
+门禁：fmt = 0；`check --workspace --all-targets` = 0（47.06s）；`clippy -p auth --all-targets -- -D warnings` = 0；auth lib（默认集）此前 114 passed / 3 ignored；docs-integrity = 0。
