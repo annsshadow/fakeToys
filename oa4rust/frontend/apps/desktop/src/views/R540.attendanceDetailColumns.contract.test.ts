@@ -73,10 +73,6 @@ function guardColumns(src: string): void {
   for (const cell of COLUMNS) if (!src.includes(cell)) throw new Error('列兜底被改：' + cell)
 }
 
-function failureOf(fn: () => void): string {
-  try { fn(); return '' } catch (error) { return error instanceof Error ? error.message : String(error) }
-}
-
 async function mountView(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp> }> {
   const { default: View } = await import('./AttendanceApp.vue')
   const host = document.createElement('div')
@@ -132,23 +128,4 @@ describe('R540 考勤明细列诚实性：正向', () => {
   })
 })
 
-describe('R540 变异反证', () => {
-  it('⑥删掉说明行 → 判红', () => {
-    const mutated = SRC.replace(noteLine(SRC), '')
-    expect(mutated).not.toBe(SRC)
-    expect(failureOf(() => guardNote(mutated))).toBe('说明行缺失')
-  })
-
-  it('⑦说明行改成逐行渲染 → 判红', () => {
-    const mutated = SRC.replace('<p class="att-note" role="note"', '<p v-for="r in records" class="att-note" role="note"')
-    expect(mutated).not.toBe(SRC)
-    expect(failureOf(() => guardNote(mutated))).toBe('说明行被逐行渲染')
-  })
-
-  it('⑧上班列改写成伪造值 → 判红', () => {
-    const mutated = SRC.replace("{{r.checkInTime||'—'}}", "{{r.checkInTime||'09:00'}}")
-    expect(mutated).not.toBe(SRC)
-    expect(failureOf(() => guardColumns(mutated))).toBe('列出现伪造值：09:00')
-    expect(mutated).not.toContain("{{r.checkInTime||'—'}}")
-  })
-})
+// t809：⑥⑦⑧ 变异反证元测试已删除，覆盖者 = 外部注入证明（见 note 117）。
