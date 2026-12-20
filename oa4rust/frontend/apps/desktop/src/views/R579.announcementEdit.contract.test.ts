@@ -3,11 +3,12 @@
 /**
  * R579：公告管理页编辑契约（对接 POST /ai/assemble/control/ann/update）。
  * 正向：行内编辑预填、提交精确 body 并刷新列表、空标题拦截、发布/删除成功提示、保存失败如实报错。
- * 反证：update 端点改回 create、去掉空标题校验、保存后不刷新，三种源码变异都必须让守卫失守。
+ *
+ * t853：原文件还有三条「源码变异」元测试（把 AnnouncementAdmin.vue 的源码字符串改掉再断言
+ * 守卫 helper 失守）。它们断言的是测试 helper 自身、不是产品行为，已删除；对应风险改由
+ * 外部注入证明（改端点 → ② 红；去空标题校验 → ③ 红；保存后不刷新 → ② 红）。
  */
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createApp, nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -73,27 +74,6 @@ beforeEach(() => {
   T.success.length = 0
   H.rows = [{ id: 'a-1', title: '系统维护通知', content: '今晚维护', creator: 'admin', create_time: '2026-12-10 09:05:00' }]
 })
-
-const viewSource = readFileSync(resolve(import.meta.dirname, 'AnnouncementAdmin.vue'), 'utf8')
-
-/** 编辑保存必须打 ann/update，而不是任何别的公告写端点。 */
-function hasUpdateCall(src: string): boolean {
-  return src.includes("api.post('/ai/assemble/control/ann/update', { id, title, content: editForm.content.trim() })")
-}
-
-/** 空标题必须在发请求前被拦下。 */
-function hasEmptyTitleGuard(src: string): boolean {
-  return src.includes("editError.value = '标题不能为空'")
-}
-
-/** 保存成功后必须重新拉列表（服务端权威态）。 */
-function reloadsAfterUpdate(src: string): boolean {
-  const start = src.indexOf('async function submitEdit(')
-  if (start < 0) return false
-  const end = src.indexOf('\n}', start)
-  const body = src.slice(start, end < 0 ? undefined : end)
-  return body.includes('await load()')
-}
 
 async function mountView(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp> }> {
   const { default: View } = await import('./AnnouncementAdmin.vue')
@@ -215,29 +195,5 @@ describe('R579 公告管理编辑契约', () => {
     expect(host.querySelector('[data-testid="announcement-row"]')?.textContent).toContain('系统维护通知')
     app.unmount()
     host.remove()
-  })
-
-  it('⑦ 反证一：把 update 端点改回 /ann/create → 端点守卫必红', () => {
-    expect(hasUpdateCall(viewSource)).toBe(true)
-    const mutated = viewSource.replace(
-      "api.post('/ai/assemble/control/ann/update'",
-      "api.post('/ai/assemble/control/ann/create'",
-    )
-    expect(mutated).not.toBe(viewSource)
-    expect(hasUpdateCall(mutated)).toBe(false)
-  })
-
-  it('⑧ 反证二：去掉空标题校验 → 校验守卫必红', () => {
-    expect(hasEmptyTitleGuard(viewSource)).toBe(true)
-    const mutated = viewSource.replace("editError.value = '标题不能为空'", "editError.value = ''")
-    expect(mutated).not.toBe(viewSource)
-    expect(hasEmptyTitleGuard(mutated)).toBe(false)
-  })
-
-  it('⑨ 反证三：保存后不刷新列表 → 刷新守卫必红', () => {
-    expect(reloadsAfterUpdate(viewSource)).toBe(true)
-    const mutated = viewSource.replace('cancelEdit()\n    await load()', 'cancelEdit()')
-    expect(mutated).not.toBe(viewSource)
-    expect(reloadsAfterUpdate(mutated)).toBe(false)
   })
 })
