@@ -6,8 +6,6 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const source = readFileSync(resolve(import.meta.dirname, 'index.ts'), 'utf8')
-const value = 'value /?#'
-const encoded = 'value%20%2F%3F%23'
 const expectedImplementations = [
   `api.post(\`/query/service/neural/generate/\${encodeURIComponent(model_flag)}\`, body)`,
   `api.get(\`/person/empower/\${encodeURIComponent(id)}\`)`,
@@ -22,26 +20,18 @@ const expectedImplementations = [
   `api.get(\`/base/fireschedule/classname/\${encodeURIComponent(className)}\`)`,
 ]
 
-function encodePath(prefix: string, ...parameters: string[]): string {
-  return prefix + parameters.map((parameter) => encodeURIComponent(parameter)).join('/')
-}
 
 describe('API path parameters', () => {
-  it('encodes values that could otherwise change route segments', () => {
-    expect(encodePath('/route/', value)).toBe(`/route/${encoded}`)
-    expect(encodePath('/paging/', value, value)).toBe(`/paging/${encoded}/${encoded}`)
-  })
-
+  // t831：① 已删 —— 它只测本文件自己定义的 encodePath helper，不涉产品代码（fixture 自证）。
+  // ② 保留：11 个端点里目前只有 getid/postenable/getrealtime 被行为用例覆盖，其余待补。
   it('interpolates every affected parameter at its request call site', () => {
     for (const implementation of expectedImplementations) expect(source).toContain(implementation)
   })
 
+  // ③ 保留：全仓源码负向扫描，行为侧只覆盖已调用的端点。
   it('does not leave named path parameters in request URL literals', () => {
     expect(source).not.toMatch(/api\.(?:get|post|put|delete)\(['"][^'"]*:[A-Za-z_]/)
   })
 
-  it('uses the backend realtime route without a legacy or double-slash prefix', () => {
-    expect(source).toContain("getrealtime: () => api.get('/ws/realtime')")
-    expect(source).not.toContain('//ws/realtime')
-  })
+  // t831：④ 已删，覆盖者 = index.behavior.test.ts 的 getrealtime 真调用断言。
 })
