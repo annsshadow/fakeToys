@@ -166,4 +166,47 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
   })
 
 
+
+  it('busy：延迟响应下双击只发一次 startWork', async () => {
+    H.processes = [{ id: 'p-1', name: '流程一' }]
+    H.startWorkDelayMs = 120
+    const { host, unmount } = await mount()
+    ;(host.querySelector('.process-item') as HTMLButtonElement).click()
+    await flush(60)
+    const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
+    expect(titleInput).not.toBeNull()
+    titleInput.value = '标题一'
+    titleInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    const submit = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('发起流程'),
+    ) as HTMLButtonElement
+    expect(submit).not.toBeUndefined()
+    submit.click()
+    submit.click()
+    await flush(200)
+    expect(H.startWorkCalls).toHaveLength(1)
+    unmount()
+  })
+
+  it('失败原文：startWork 拒绝后展示可读错误', async () => {
+    H.processes = [{ id: 'p-1', name: '流程一' }]
+    H.startWorkReject = true
+    const { host, unmount } = await mount()
+    ;(host.querySelector('.process-item') as HTMLButtonElement).click()
+    await flush(60)
+    const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
+    titleInput.value = '标题二'
+    titleInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    const submit = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('发起流程'),
+    ) as HTMLButtonElement
+    submit.click()
+    await flush(50)
+    expect(host.querySelector('[data-testid="start-submit-error"]')?.textContent ?? '').toContain(
+      '发起被拒绝',
+    )
+    unmount()
+  })
 })
