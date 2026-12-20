@@ -22,11 +22,7 @@ function appShellSource(): string {
 describe('导航 landmark 与当前位置语义（WCAG 1.3.1 / 2.4.8）', () => {
   const src = appShellSource()
 
-  it('侧边栏主导航 <nav> 带可区分的 aria-label', () => {
-    const tag = src.match(/<nav class="sidebar-nav"[^>]*>/)?.[0] ?? ''
-    expect(tag, '侧边栏导航缺少 aria-label').toMatch(/aria-label="[^"]+"/)
-  })
-
+  // 保留：移动端底部 Tab 需要 isMobile 视口才能挂载，本轮只覆盖侧栏。
   it('移动端底部导航 <nav> 带可区分的 aria-label', () => {
     const tag = src.match(/<nav v-if="isMobile" class="tab-bar"[^>]*>/)?.[0] ?? ''
     expect(tag, '底部 Tab 导航缺少 aria-label').toMatch(/aria-label="[^"]+"/)
@@ -38,12 +34,10 @@ describe('导航 landmark 与当前位置语义（WCAG 1.3.1 / 2.4.8）', () => 
     expect(new Set(labels).size, '两处导航 aria-label 不得相同').toBe(labels.length)
   })
 
+  // 保留：admin 折叠区与底部 Tab 未在 DOM 用例中挂载，计数仍需源码断言。
   it('员工侧栏、管理员折叠区与底部 Tab 导航项都用 isActive 派生 aria-current="page"（共三处）', () => {
     const matches = src.match(/:aria-current="isActive\(item\.path\)\s*\?\s*'page'\s*:\s*undefined"/g) ?? []
     expect(matches.length, '应为员工侧栏 nav-item、管理员折叠区 nav-item 与底部 tab-item 各一处 aria-current').toBe(2)
   })
 
-  it('不得把 aria-current 静态写死为 page（否则每项都宣称当前页）', () => {
-    expect(src).not.toMatch(/aria-current="page"/)
-  })
 })

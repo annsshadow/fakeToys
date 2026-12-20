@@ -157,4 +157,14 @@ describe('R300 B1 PC AI 应用外壳行为', () => {
     entry!.focus()
     expect(document.activeElement).toBe(entry)
   })
+
+  it('侧栏 nav 有可区分 aria-label，且当前项恰好一个 aria-current=page（R223 DOM 版）', async () => {
+    const { host } = await mountShell('/workbench/today')
+    const sidebar = host.querySelector('nav.sidebar-nav') as HTMLElement | null
+    expect(sidebar, '侧栏 nav 缺失').not.toBeNull()
+    expect(sidebar!.getAttribute('aria-label'), '侧栏 nav 要有 aria-label').toBeTruthy()
+    const current = [...sidebar!.querySelectorAll('[aria-current="page"]')]
+    expect(current.length, '侧栏当前项恰好一个').toBe(1)
+    expect(current[0].textContent ?? '').toContain('今日')
+  })
 })

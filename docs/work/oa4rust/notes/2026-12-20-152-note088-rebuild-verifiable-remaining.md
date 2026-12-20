@@ -28,7 +28,7 @@
 | `apps/desktop/src/utils/shortcutMarker.contract.test.ts` | 31 | 2 | 0 | S · 可做：AppShell/main.ts marker 接线，小 |
 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | 21 | 2 | 0 | S · 可做：组件 aria 状态，真挂载 |
 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | 53 | 2 | 0 | S · 可做：登录页密码 a11y，真挂载 |
-| `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | 49 | 3 | 0 | S · 可做：导航 landmark a11y，真挂载 |
+| `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | 49 | 3 | 0 | **已收口（t849，note 133）**：侧栏 aria-label 与当前项 aria-current 改挂载 DOM 断言，①⑤ 删除；②③④ 保留并写理由 |
 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | 54 | 4 | 0 | S · 可做：登录页生命周期，真挂载 |
 | `packages/core/src/safeRedirect.contract.test.ts` | 61 | 2 | 0 | S · 可做（node 环境）：纯函数重定向，调用级行为断言 |
 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | 46 | 5 | 0 | S · 可做：错误播报 a11y，真挂载 |
