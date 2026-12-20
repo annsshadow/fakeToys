@@ -48,3 +48,13 @@
 - `pnpm typecheck`（oa4rust 根）→ EXIT 0。
 - `pnpm test`（oa4rust 根，全量）→ 368 files / 2708 tests passed，EXIT 0。
 - `node scripts/check-docs-integrity.mjs` → 失效 0，EXIT 0。
+
+## 补充：t694 修复主题按钮恒显示深色
+
+- 任务：t694（attempt 2，`b110b610-d8d9-490e-87ad-4e272cea665c`）
+- 缺陷：`AppShell.vue:39-40` 模板读 `theme.theme`，而 `useTheme().theme` 是 `Ref`、在模板中已自动解包为字符串，`theme.theme` 恒为 `undefined` → 按钮文案/图标永远停在「深色模式」+ moon。上方「发现」一节的后续单即本单。
+- 红测试（先写）：`AppShell.aiShell.behavior.test.ts` 的主题用例在点击后断言 `data-theme` 为 `light`、文案变为「深色模式」、图标 path 变化，再点回 `dark` 时文案/图标复原。旧代码红：`AssertionError: expected '深色模式' not to be '深色模式'`。
+- 修复（2 行）：`icon(theme.theme === 'dark' ? …)` → `icon(theme === 'dark' ? …)`，`{{ theme.theme === 'dark' ? … }}` → `{{ theme === 'dark' ? … }}`。
+- 注入证明：把两处改回 `theme.theme` → 只有主题用例红（其余 4 条绿），误差同上；还原后 SHA256 `AAF9910A231E70671D0DFB0FD60B66CCF3387688431EB01754EAD1CCEE6B66C6` 前后一致。
+- 语义说明：控件文案/图标表示「点击后切到的目标主题」——深色时显示「明亮模式」+ sun，浅色时显示「深色模式」+ moon；本单只修复「不随主题变化」，未改这一语义。
+- 门禁（t694）：定向 7 passed，EXIT 0；`pnpm typecheck` EXIT 0；`pnpm test` 368 files / 2708 tests passed，EXIT 0；`node scripts/check-docs-integrity.mjs` EXIT 0。

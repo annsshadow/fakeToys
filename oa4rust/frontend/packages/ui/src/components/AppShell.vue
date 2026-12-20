@@ -36,8 +36,8 @@
 
       <div class="sidebar-footer">
         <button class="theme-toggle" aria-label="切换主题" title="切换主题" @click="toggleTheme">
-          <svg class="theme-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon(theme.theme === 'dark' ? 'sun' : 'moon')" :key="i" :d="d" /></svg>
-          <span v-show="!sidebarCollapsed" class="theme-toggle-label">{{ theme.theme === 'dark' ? '明亮模式' : '深色模式' }}</span>
+          <svg class="theme-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon(theme === 'dark' ? 'sun' : 'moon')" :key="i" :d="d" /></svg>
+          <span v-show="!sidebarCollapsed" class="theme-toggle-label">{{ theme === 'dark' ? '明亮模式' : '深色模式' }}</span>
         </button>
       </div>
     </aside>

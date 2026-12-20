@@ -125,18 +125,27 @@ describe('R300 B1 PC AI 应用外壳行为', () => {
     expect(push).toHaveBeenCalledWith({ path: '/content/search', query: { q: '合同审批' } })
   })
 
-  it('主题切换按钮具名，点击后真实切换文档主题', async () => {
+  it('主题切换按钮具名，点击后真实切换文档主题并更新文案与图标', async () => {
     const { host } = await mountShell()
     const toggle = host.querySelector('.theme-toggle') as HTMLButtonElement
     expect(toggle.getAttribute('aria-label')).toBe('切换主题')
+    const label = () => toggle.querySelector('.theme-toggle-label')!.textContent
+    const iconPath = () => toggle.querySelector('path')!.getAttribute('d')
+
+    const darkLabel = label()
+    const darkIcon = iconPath()
 
     toggle.click()
     await nextTick()
-    const first = document.documentElement.getAttribute('data-theme')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(label()).not.toBe(darkLabel)
+    expect(iconPath()).not.toBe(darkIcon)
+    expect(label()).toBe('深色模式')
+
     toggle.click()
     await nextTick()
-    const second = document.documentElement.getAttribute('data-theme')
-    expect(first).toBeTruthy()
-    expect(second).not.toBe(first)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(label()).toBe(darkLabel)
+    expect(iconPath()).toBe(darkIcon)
   })
 })
