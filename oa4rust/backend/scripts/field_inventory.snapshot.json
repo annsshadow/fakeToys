@@ -4377,12 +4377,8 @@
       "select_columns": [
         "definition",
         "process",
-        "xapplication",
-        "xapplicationName",
         "xcreateTime",
-        "xcreatorPerson",
         "xid",
-        "xname",
         "xupdateTime"
       ],
       "select_count": 4,
@@ -4398,12 +4394,7 @@
         "updateTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "xapplication",
-        "xapplicationName",
-        "xcreatorPerson",
-        "xname"
-      ]
+      "unused_columns": []
     },
     "form_v2_lookup_workorworkcompleted_workOrWorkCompleted_mobile": {
       "route_handler": true,
@@ -16559,7 +16550,7 @@
     "serialized_keys": 81,
     "unbacked_keys": 97,
     "unparsed": 174,
-    "unused_columns": 63
+    "unused_columns": 59
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

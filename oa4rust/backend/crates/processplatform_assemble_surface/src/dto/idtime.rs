@@ -205,6 +205,27 @@ mod dto_contract_tests {
         }
     }
 
+    // t926：form_v2_lookup desktop 版此前 SELECT 7 列却只用 IdTimeRow 三键，
+    // xname/xapplication/xapplicationName/xcreatorPerson 从不进响应；同文件其余 8 处
+    // PP_E_FORM 查询早已是三列窄投影。收窄后必须与 mobile 版同形，四列不得回退。
+    #[test]
+    fn dto_contract_form_v2_lookup_desktop_select_is_narrow() {
+        let src = include_str!("../form.rs");
+        let body = function_body(
+            src,
+            "form_v2_lookup_workorworkcompleted_workOrWorkCompleted",
+        );
+        // 函数体内有多条 SELECT（新栈契约的 x_work/x_process_definition/x_cms_form），
+        // 取最后一条即 PP_E_FORM 的回退投影，避免锚点落到前面的 SELECT。
+        let tail = &body[body.rfind("SELECT ").expect("函数体内无 SELECT")..];
+        let aliases = select_aliases(tail, "SELECT ", " FROM PP_E_FORM WHERE xid = $1");
+        assert_eq!(
+            aliases,
+            ["xid", "xcreateTime", "xupdateTime"],
+            "desktop 版 lookup 投影必须与 mobile 版一致；name/application/applicationName/creatorPerson 从未被读，不得回退成宽投影"
+        );
+    }
+
     // t11：把三键宽投影收窄推广到 work.rs 以外的族。每份源码里被扫到的窄投影都
     // 逐条断言 serde 键与 SELECT 归一化别名一一对应；数量断言锁住投影数，防止
     // 漏收窄或回退成宽投影。扫描只认常规字符串字面量里的
@@ -223,7 +244,7 @@ mod dto_contract_tests {
             (include_str!("../documentversion.rs"), 6),
             (include_str!("../draft.rs"), 6),
             (include_str!("../file.rs"), 3),
-            (include_str!("../form.rs"), 9),
+            (include_str!("../form.rs"), 10),
             (include_str!("../handover.rs"), 3),
             (include_str!("../job.rs"), 4),
             (include_str!("../mode.rs"), 4),
