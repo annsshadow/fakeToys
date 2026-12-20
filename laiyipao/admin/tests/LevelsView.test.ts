@@ -246,6 +246,45 @@ describe('LevelsView 完整编辑（P5-3）', () => {
     wrapper.unmount()
   })
 
+  // t913：difficulty 是纯整数 override 字段，改了必须原样进提交载荷。
+  // 上一条用例断言的是「未改动的 difficulty 也在整行里」，
+  // 这一条盯的是「改动的值真的被提交」，而不是被表单默认值盖回去。
+  it('难度改动随整行载荷提交，并用返回值回显', async () => {
+    const row = levelFixture({ difficulty: 1200 })
+    updateLevel.mockResolvedValueOnce({ level: { ...row, difficulty: 2500 } })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as {
+      openEdit: (r: AdminLevelView) => void
+      submitEdit: () => Promise<void>
+      editForm: { difficulty: number }
+    }
+    vm.openEdit(row)
+    vm.editForm.difficulty = 2500
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).toHaveBeenCalledWith(1, expect.objectContaining({ difficulty: 2500 }))
+    expect(row.difficulty).toBe(2500)
+    wrapper.unmount()
+  })
+
+  it('难度非正：本地拦下、不提交并说清原因', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as {
+      openEdit: (r: AdminLevelView) => void
+      submitEdit: () => Promise<void>
+      editForm: { difficulty: number }
+    }
+    vm.openEdit(levelFixture())
+    vm.editForm.difficulty = 0
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('难度系数必须是正整数')
+    wrapper.unmount()
+  })
+
   it('星级门槛格式非法：不提交，并说清原因', async () => {
     const wrapper = await mountLevels([levelFixture()])
     const vm = wrapper.vm as unknown as {
