@@ -9,6 +9,7 @@
 
 pub mod agent_row;
 pub mod application_row;
+pub mod data_list_row;
 pub mod invoke_row;
 pub mod script_row;
 pub mod structure_row;

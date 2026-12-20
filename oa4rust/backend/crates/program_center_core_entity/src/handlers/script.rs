@@ -13,6 +13,7 @@ use shared::{
     error::AppError, middleware::require_owner, response::ActionResult, session::Session,
 };
 
+use crate::dto::data_list_row::DataListRow;
 use crate::dto::script_row::ScriptRow;
 use crate::{MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 
@@ -42,15 +43,13 @@ pub async fn script_list(
         .map(|m| serde_json::to_value(ScriptRow::from_model(m)).expect("ScriptRow 必须可序列化"))
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub async fn script_create(
