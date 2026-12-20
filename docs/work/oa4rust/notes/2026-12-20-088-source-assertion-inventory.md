@@ -35,7 +35,7 @@
 | `apps/desktop/src/utils/loginVisualFacade.contract.test.ts` | App.vue | 0 | 是 | P0 已处理（t740，见 note 118：5 条行为 + 5 条 CSS/uni-app 不可观测已保留并写明理由） | P1 |
 | `apps/desktop/src/utils/progressA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/R302Announcer.contract.test.ts` | routeAnnouncer.ts | 0 | 部分 | 需逐个判断断言对象 | P1 已处理（t747，见 note 103） |
-| `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 已判定：全部保留（t785，见 note 132） |
 | `apps/desktop/src/utils/routeAnnouncer.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/shortcutMarker.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/ApprovalTaskDetail.actions.contract.test.ts` | ApprovalTaskDetail.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t717，见 note 112） |
