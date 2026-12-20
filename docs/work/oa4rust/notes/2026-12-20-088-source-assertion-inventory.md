@@ -54,7 +54,7 @@
 | `apps/desktop/src/views/EndpointFold.contract.test.ts` | EndpointFold.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t741，见 note 101） |
 | `apps/desktop/src/views/JPushApp.test.ts` | JPushApp.vue | 68 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t731，见 note 113） |
 | `apps/desktop/src/views/JPushApp.writeEnvelope.contract.test.ts` | JPushApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t736，见 note 114） |
-| `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t744，见 note 102） |
 | `apps/desktop/src/views/Personal.business.contract.test.ts` | Personal.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/t720（note 115） |
 | `apps/desktop/src/views/R138.calendarType.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R14.workbenchTodo.contract.test.ts` | ApprovalTodo.vue, main.ts | 4 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
