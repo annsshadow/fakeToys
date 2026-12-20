@@ -708,6 +708,20 @@ func (s *Server) upgradeSkill(c fiber.Ctx) error {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "技能 id 必须是正整数")
 	}
 	uid := userIDFrom(c)
+	// 幂等路径：同一用户动作的重试（网络重试/401 刷新后重发）复用同一 key，
+	// 只执行一次；无 key 走下面的老路径（老客户端零影响）。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		// 指纹含 path 里的技能 id（不在 body 里），否则同 key 换技能会被重放旧响应。
+		fingerprint := append([]byte(c.Params("id")+"|"), c.Body()...)
+		bodyBytes, replayed, err := s.Svc.UpgradeSkillIdem(c.RequestCtx(), uid, int64(id),
+			key, service.HashRequestBody(fingerprint))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
+	}
 	beforeBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
 	if err != nil {
 		return err
@@ -757,6 +771,17 @@ func (s *Server) synthesizeSkill(c fiber.Ctx) error {
 	}
 	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "熔炼请求体需为 {\"a\":int,\"b\":int}")
+	}
+	// 幂等路径：body 已含 a/b，直接 hash 原始请求体即可区分不同熔炼。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		bodyBytes, replayed, err := s.Svc.SynthesizeSkillsIdem(c.RequestCtx(), userIDFrom(c), in.A, in.B,
+			key, service.HashRequestBody(c.Body()))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
 	}
 	output, err := s.Svc.SynthesizeSkills(c.RequestCtx(), userIDFrom(c), in.A, in.B)
 	if err != nil {
@@ -990,6 +1015,18 @@ func (s *Server) washGem(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "宝石 ID 非法")
+	}
+	// 幂等路径：指纹含 path 里的宝石 id（不在 body 里）。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		fingerprint := append([]byte(c.Params("id")+"|"), c.Body()...)
+		bodyBytes, replayed, err := s.Svc.WashGemIdem(c.RequestCtx(), userIDFrom(c), id,
+			key, service.HashRequestBody(fingerprint))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
 	}
 	g, err := s.Svc.WashGem(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {

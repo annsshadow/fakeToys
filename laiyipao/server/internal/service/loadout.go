@@ -190,40 +190,50 @@ func (s *Service) UpgradeSkill(ctx context.Context, userID, skillID int64) (int,
 	}
 	var newLevel int
 	err := s.DB.Tx(ctx, func(tx txType) error {
-		var level int
-		if err := tx.QueryRow(ctx,
-			`SELECT level FROM user_skills WHERE user_id = $1 AND skill_id = $2 FOR UPDATE`,
-			userID, skillID).Scan(&level); err != nil {
-			// 只有「行不存在」才是业务原因。连接断开 / 表锁死 / 语句超时
-			// 都落在这里，把它们报成 400「未拥有」会让客户端不再重试，
-			// 也让故障在 5xx 指标里消失（与 SignIn 只认 23505 同一口径）。
-			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: 技能 %d 未拥有", ErrBadInput, skillID)
-			}
-			return fmt.Errorf("lock skill %d: %w", skillID, err)
-		}
-		if level >= skillRules.MaxLevel {
-			return fmt.Errorf("%w: 技能 %d 已是满级 %d", ErrBadInput, skillID, skillRules.MaxLevel)
-		}
-		if err := s.grantWallet(ctx, tx, userID,
-			map[string]int64{"coin": -skillRules.CostFrom(level)},
-			"skill_upgrade", skillID); err != nil {
-			return err
-		}
-		if err := tx.QueryRow(ctx,
-			`UPDATE user_skills SET level = level + 1
-			 WHERE user_id = $1 AND skill_id = $2 AND level < $3
-			 RETURNING level`,
-			userID, skillID, skillRules.MaxLevel).Scan(&newLevel); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: 升级失败（等级可能已被并发推满）", ErrBadInput)
-			}
-			return fmt.Errorf("upgrade skill %d: %w", skillID, err)
-		}
-		return nil
+		var e error
+		newLevel, e = s.upgradeSkillTx(ctx, tx, userID, skillID)
+		return e
 	})
 	if err != nil {
 		return 0, err
+	}
+	return newLevel, nil
+}
+
+// upgradeSkillTx 是 UpgradeSkill 的事务体。抽出来供幂等路径
+// （UpgradeSkillIdem 在 RunIdempotent 的 fn(tx) 里）共用，避免两份实现漂移。
+// 前置校验（skillID<=0）留在调用方；事务体内只做「锁行→扣费→升级」。
+func (s *Service) upgradeSkillTx(ctx context.Context, tx pgx.Tx, userID, skillID int64) (int, error) {
+	var newLevel int
+	var level int
+	if err := tx.QueryRow(ctx,
+		`SELECT level FROM user_skills WHERE user_id = $1 AND skill_id = $2 FOR UPDATE`,
+		userID, skillID).Scan(&level); err != nil {
+		// 只有「行不存在」才是业务原因。连接断开 / 表锁死 / 语句超时
+		// 都落在这里，把它们报成 400「未拥有」会让客户端不再重试，
+		// 也让故障在 5xx 指标里消失（与 SignIn 只认 23505 同一口径）。
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("%w: 技能 %d 未拥有", ErrBadInput, skillID)
+		}
+		return 0, fmt.Errorf("lock skill %d: %w", skillID, err)
+	}
+	if level >= skillRules.MaxLevel {
+		return 0, fmt.Errorf("%w: 技能 %d 已是满级 %d", ErrBadInput, skillID, skillRules.MaxLevel)
+	}
+	if err := s.grantWallet(ctx, tx, userID,
+		map[string]int64{"coin": -skillRules.CostFrom(level)},
+		"skill_upgrade", skillID); err != nil {
+		return 0, err
+	}
+	if err := tx.QueryRow(ctx,
+		`UPDATE user_skills SET level = level + 1
+		 WHERE user_id = $1 AND skill_id = $2 AND level < $3
+		 RETURNING level`,
+		userID, skillID, skillRules.MaxLevel).Scan(&newLevel); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("%w: 升级失败（等级可能已被并发推满）", ErrBadInput)
+		}
+		return 0, fmt.Errorf("upgrade skill %d: %w", skillID, err)
 	}
 	return newLevel, nil
 }

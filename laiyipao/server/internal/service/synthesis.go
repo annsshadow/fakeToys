@@ -72,106 +72,115 @@ func (s *Service) SynthesizeSkills(ctx context.Context, userID int64, aID, bID i
 
 	var output int64
 	err := s.DB.Tx(ctx, func(tx txType) error {
-		// 1) 配方：权威侧是库表；用 LEAST/GREATEST 抹平顺序
-		if err := tx.QueryRow(ctx, `
-			SELECT output_skill_id FROM skill_recipes
-			 WHERE LEAST(a_skill_id, b_skill_id) = $1
-			   AND GREATEST(a_skill_id, b_skill_id) = $2`,
-			lo, hi).Scan(&output); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: 技能 %d + %d 没有配方", ErrBadInput, lo, hi)
-			}
-			return fmt.Errorf("查配方: %w", err)
-		}
-		if output == lo || output == hi {
-			return fmt.Errorf("%w: 配方 %d+%d 的产物与材料相同", ErrBadInput, lo, hi)
-		}
-
-		// 2) 等级门槛（唯一口径见 domain.PlayerLevelDivisor）
-		var levelExp int64
-		if err := tx.QueryRow(ctx,
-			`SELECT level_exp FROM user_progress WHERE user_id = $1`, userID).Scan(&levelExp); err != nil {
-			return fmt.Errorf("读等级: %w", err)
-		}
-		var need int
-		if err := tx.QueryRow(ctx,
-			`SELECT unlock_level FROM skills WHERE id = $1`, output).Scan(&need); err != nil {
-			return fmt.Errorf("读产物等级门槛: %w", err)
-		}
-		if domain.PlayerLevel(levelExp) < need {
-			return fmt.Errorf("%w: 熔炼产物需要 %d 级（当前 %d 级）",
-				ErrBadInput, need, domain.PlayerLevel(levelExp))
-		}
-
-		// 3) 锁住材料行（按 id 排序锁，避免两个请求交叉持锁死锁）
-		rows, err := tx.Query(ctx, `
-			SELECT skill_id FROM user_skills
-			 WHERE user_id = $1 AND skill_id IN ($2, $3)
-			 ORDER BY skill_id FOR UPDATE`, userID, lo, hi)
-		if err != nil {
-			return fmt.Errorf("锁材料: %w", err)
-		}
-		owned := 0
-		for rows.Next() {
-			owned++
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return fmt.Errorf("读材料: %w", err)
-		}
-		if owned != 2 {
-			return fmt.Errorf("%w: 材料技能 %d、%d 未全部拥有", ErrBadInput, lo, hi)
-		}
-
-		// 4) 产物不能已拥有（否则这次熔炼只是白烧材料）
-		var exists bool
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM user_skills WHERE user_id = $1 AND skill_id = $2)`,
-			userID, output).Scan(&exists); err != nil {
-			return fmt.Errorf("查产物: %w", err)
-		}
-		if exists {
-			return fmt.Errorf("%w: 已拥有产物技能 %d", ErrBadInput, output)
-		}
-
-		// 5) 条件删除材料：RowsAffected 必须是 2 —— 并发下这才是真判据
-		tag, err := tx.Exec(ctx, `
-			DELETE FROM user_skills
-			 WHERE user_id = $1 AND skill_id IN ($2, $3)`, userID, lo, hi)
-		if err != nil {
-			return fmt.Errorf("删材料: %w", err)
-		}
-		if tag.RowsAffected() != 2 {
-			return fmt.Errorf("%w: 材料已被其他请求熔炼", ErrBadInput)
-		}
-
-		// 6) 清槽位：材料行没了，槽位不能还指着它（幽灵槽位）
-		if _, err := tx.Exec(ctx, `
-			DELETE FROM user_skill_slots
-			 WHERE user_id = $1 AND skill_id IN ($2, $3)`, userID, lo, hi); err != nil {
-			return fmt.Errorf("清槽位: %w", err)
-		}
-
-		// 7) 发放产物（等级 1）
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO user_skills (user_id, skill_id) VALUES ($1, $2)
-			 ON CONFLICT (user_id, skill_id) DO NOTHING`, userID, output); err != nil {
-			return fmt.Errorf("发放产物: %w", err)
-		}
-
-		// 8) 审计（零货币，故不写 wallet_flows）
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO admin_audit_logs (admin_id, username, action, target, detail)
-			 VALUES (NULL, $1, $2, $3, $4)`,
-			fmt.Sprintf("user#%d", userID), "synthesize_skill",
-			fmt.Sprintf("user#%d", userID),
-			fmt.Sprintf("{\"a\":%d,\"b\":%d,\"output\":%d}", lo, hi, output)); err != nil {
-			return fmt.Errorf("audit log: %w", err)
-		}
-		return nil
+		var e error
+		output, e = s.synthesizeSkillsTx(ctx, tx, userID, lo, hi)
+		return e
 	})
 	if err != nil {
 		return 0, err
+	}
+	return output, nil
+}
+
+// synthesizeSkillsTx 是 SynthesizeSkills 的事务体（lo<=hi 已由调用方抹平）。
+// 抽出来供幂等路径共用，避免两份实现漂移。
+func (s *Service) synthesizeSkillsTx(ctx context.Context, tx pgx.Tx, userID, lo, hi int64) (int64, error) {
+	var output int64
+	// 1) 配方：权威侧是库表；用 LEAST/GREATEST 抹平顺序
+	if err := tx.QueryRow(ctx, `
+		SELECT output_skill_id FROM skill_recipes
+		 WHERE LEAST(a_skill_id, b_skill_id) = $1
+		   AND GREATEST(a_skill_id, b_skill_id) = $2`,
+		lo, hi).Scan(&output); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("%w: 技能 %d + %d 没有配方", ErrBadInput, lo, hi)
+		}
+		return 0, fmt.Errorf("查配方: %w", err)
+	}
+	if output == lo || output == hi {
+		return 0, fmt.Errorf("%w: 配方 %d+%d 的产物与材料相同", ErrBadInput, lo, hi)
+	}
+
+	// 2) 等级门槛（唯一口径见 domain.PlayerLevelDivisor）
+	var levelExp int64
+	if err := tx.QueryRow(ctx,
+		`SELECT level_exp FROM user_progress WHERE user_id = $1`, userID).Scan(&levelExp); err != nil {
+		return 0, fmt.Errorf("读等级: %w", err)
+	}
+	var need int
+	if err := tx.QueryRow(ctx,
+		`SELECT unlock_level FROM skills WHERE id = $1`, output).Scan(&need); err != nil {
+		return 0, fmt.Errorf("读产物等级门槛: %w", err)
+	}
+	if domain.PlayerLevel(levelExp) < need {
+		return 0, fmt.Errorf("%w: 熔炼产物需要 %d 级（当前 %d 级）",
+			ErrBadInput, need, domain.PlayerLevel(levelExp))
+	}
+
+	// 3) 锁住材料行（按 id 排序锁，避免两个请求交叉持锁死锁）
+	rows, err := tx.Query(ctx, `
+		SELECT skill_id FROM user_skills
+		 WHERE user_id = $1 AND skill_id IN ($2, $3)
+		 ORDER BY skill_id FOR UPDATE`, userID, lo, hi)
+	if err != nil {
+		return 0, fmt.Errorf("锁材料: %w", err)
+	}
+	owned := 0
+	for rows.Next() {
+		owned++
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("读材料: %w", err)
+	}
+	if owned != 2 {
+		return 0, fmt.Errorf("%w: 材料技能 %d、%d 未全部拥有", ErrBadInput, lo, hi)
+	}
+
+	// 4) 产物不能已拥有（否则这次熔炼只是白烧材料）
+	var exists bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM user_skills WHERE user_id = $1 AND skill_id = $2)`,
+		userID, output).Scan(&exists); err != nil {
+		return 0, fmt.Errorf("查产物: %w", err)
+	}
+	if exists {
+		return 0, fmt.Errorf("%w: 已拥有产物技能 %d", ErrBadInput, output)
+	}
+
+	// 5) 条件删除材料：RowsAffected 必须是 2 —— 并发下这才是真判据
+	tag, err := tx.Exec(ctx, `
+		DELETE FROM user_skills
+		 WHERE user_id = $1 AND skill_id IN ($2, $3)`, userID, lo, hi)
+	if err != nil {
+		return 0, fmt.Errorf("删材料: %w", err)
+	}
+	if tag.RowsAffected() != 2 {
+		return 0, fmt.Errorf("%w: 材料已被其他请求熔炼", ErrBadInput)
+	}
+
+	// 6) 清槽位：材料行没了，槽位不能还指着它（幽灵槽位）
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM user_skill_slots
+		 WHERE user_id = $1 AND skill_id IN ($2, $3)`, userID, lo, hi); err != nil {
+		return 0, fmt.Errorf("清槽位: %w", err)
+	}
+
+	// 7) 发放产物（等级 1）
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO user_skills (user_id, skill_id) VALUES ($1, $2)
+		 ON CONFLICT (user_id, skill_id) DO NOTHING`, userID, output); err != nil {
+		return 0, fmt.Errorf("发放产物: %w", err)
+	}
+
+	// 8) 审计（零货币，故不写 wallet_flows）
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO admin_audit_logs (admin_id, username, action, target, detail)
+		 VALUES (NULL, $1, $2, $3, $4)`,
+		fmt.Sprintf("user#%d", userID), "synthesize_skill",
+		fmt.Sprintf("user#%d", userID),
+		fmt.Sprintf("{\"a\":%d,\"b\":%d,\"output\":%d}", lo, hi, output)); err != nil {
+		return 0, fmt.Errorf("audit log: %w", err)
 	}
 	return output, nil
 }

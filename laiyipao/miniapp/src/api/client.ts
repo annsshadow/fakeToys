@@ -949,7 +949,12 @@ export function fetchGems() {
  * 自动洗等于替玩家做决定。
  */
 export function washGem(gemId: number) {
-  return request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, { method: 'POST' })
+  // 幂等键：一次点击 = 一个 key；网络重试/401 刷新后的重发由 request 复用同一 key，
+  // 服务端据此只扣一次券。用户真点两次 → 两次调用 → 两个 key → 两次洗练（合法）。
+  return request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, {
+    method: 'POST',
+    idempotencyKey: newIdempotencyKey('gemwash'),
+  })
 }
 
 /**
@@ -1073,7 +1078,10 @@ export function upgradeSkill(skillId: number) {
     skill_id: number
     level: number
     wallet: { coin: number; gem: number; energy: number; keys: number }
-  }>(`/me/skills/${skillId}/upgrade`, { method: 'POST' })
+  }>(`/me/skills/${skillId}/upgrade`, {
+    method: 'POST',
+    idempotencyKey: newIdempotencyKey('skillup'),
+  })
 }
 
 /**
@@ -1089,6 +1097,7 @@ export function synthesizeSkills(a: number, b: number) {
   return request<{ output: number; build: unknown }>('/me/skills/synthesize', {
     method: 'POST',
     body: { a, b },
+    idempotencyKey: newIdempotencyKey('skillmerge'),
   })
 }
 

@@ -838,6 +838,33 @@ func (s *Service) loadBuildSnapshotFull(ctx context.Context, userID int64) (map[
 	if err != nil {
 		return nil, parts, err
 	}
+	snap, err := buildSnapshotFromParts(parts)
+	if err != nil {
+		return nil, parts, err
+	}
+	return snap, parts, nil
+}
+
+// loadBuildSnapshotFullOn 在给定 sender 上读构筑快照，供幂等写事务复用。
+//
+// pgx.Tx 满足 batchSender（有 SendBatch），因此在写事务内调用它读到的
+// 是本事务前面的写已生效的构筑；这正是「升级/熔炼前快照」需要的语义。
+// 与 loadBuildSnapshotFull 共用 buildSnapshotFromParts，避免两份装配漂移。
+func (s *Service) loadBuildSnapshotFullOn(ctx context.Context, sender batchSender, userID int64) (map[string]any, buildParts, error) {
+	parts, err := loadBuildPartsOn(ctx, sender, userID)
+	if err != nil {
+		return nil, parts, err
+	}
+	snap, err := buildSnapshotFromParts(parts)
+	if err != nil {
+		return nil, parts, err
+	}
+	return snap, parts, nil
+}
+
+// buildSnapshotFromParts 把一趟查询拿到的原件装配成构筑快照（纯函数）。
+// 普通路径（pool）与幂等路径（tx）共用，确保两条路径下发的 build 同形。
+func buildSnapshotFromParts(parts buildParts) (map[string]any, error) {
 	slots, elements := parts.skills, parts.elements
 	equip := parts.equipment
 	masteryNodes := parts.masteryNodes
@@ -859,7 +886,7 @@ func (s *Service) loadBuildSnapshotFull(ctx context.Context, userID int64) (map[
 	extra := extraSlotsFrom(masteryEffectFrom(masteryNodes, parts.masteryPoints))
 	// 槽位预算校验：与旧路径相同，在装配完成后做一次（超预算 → 拒绝开战）。
 	if err := slotBudgetCheck(parts.occupied, extra); err != nil {
-		return nil, parts, err
+		return nil, err
 	}
 	return map[string]any{
 		"snapshot_keys_version": 2,
@@ -870,7 +897,7 @@ func (s *Service) loadBuildSnapshotFull(ctx context.Context, userID int64) (map[
 		"mastery_nodes":         masteryNodes,
 		"attacker":              toView(att),
 		"active_slots":          int(domain.BaseSkillSlots + extra),
-	}, parts, nil
+	}, nil
 }
 
 // buildElements 从构筑快照里取元素名集合。
