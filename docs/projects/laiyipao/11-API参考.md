@@ -785,7 +785,7 @@
     { "id": 41, "chapter": 3, "name": "冻原·41", "seed": "…", "base_hp": 2600,
       "wave_count": 7, "difficulty": 1200, "energy_cost": 5, "is_boss": false,
       "enabled": true, "terrain_config": [ … ], "star_targets": [ … ],
-      "player_authority": "generator", "applied_to_players": false,
+      "player_authority": "table", "applied_to_players": true,
       "clear_rate": 35, "avg_wave": 4 }
   ],
   "total": 100
@@ -793,7 +793,7 @@
 ```
 
 - `clear_rate` **已是百分数**。
-- `player_authority="generator"` 表示玩家侧关卡由生成器产出，本页编辑不影响线上。
+- `player_authority="table"` 表示玩家侧关卡读 `levels` 表（D1 于 2026-12-15 改走 (a) 表权威），本页编辑会即时影响线上玩家。
 
 #### `GET /api/v1/admin/levels/:id/waves`
 
@@ -813,7 +813,7 @@
 { "generated": 100 }
 ```
 
-重跑生成器并 upsert `levels` / `level_waves`。同样**不影响玩家路径**。
+重跑生成器并 upsert `levels` / `level_waves`；写后失效缓存，玩家侧随后读新值（D1 表权威）。
 ⚠️ 请求体必须带 `confirm: "regenerate"`（P3-6）：它一次覆盖全部 100 关、
 不可回滚，不能只靠前端确认框把关。
 
