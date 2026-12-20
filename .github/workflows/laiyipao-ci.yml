@@ -211,6 +211,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Type-check
         run: pnpm type-check
+      - name: Lint
+        run: pnpm lint
       - name: Type-check must actually fail on a type error
         run: |
           set -euo pipefail
@@ -276,6 +278,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Type-check
         run: pnpm type-check
+      - name: Lint
+        run: pnpm lint
       # ⚠️ 「type-check 必须真的会检查」——2026-10-14 安全审计轮新增。
       #
       # 实测：miniapp 的 `vue-tsc` 曾锁在 2.0.22，而它与 TS 5.9 不兼容

@@ -69,6 +69,10 @@ jobs:
         working-directory: auto-checkin
         run: npx tsc --noEmit
 
+      - name: Lint
+        working-directory: auto-checkin
+        run: npm run lint
+
       # 行为面：node:test 全量（面板口令边界、stats 缓存、原子写、并行签到…）
       - name: Test
         working-directory: auto-checkin
