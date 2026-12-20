@@ -17,7 +17,9 @@ use crate::dto::deleted_row::DeletedRow;
 use crate::dto::document_cipher_row::DocumentCipherRow;
 use crate::dto::file_info_basic_row::FileInfoBasicRow;
 use crate::dto::file_info_row::FileInfoRow;
+use crate::dto::id_created::IdCreated;
 use crate::dto::id_row::IdRow;
+use crate::dto::id_saved::IdSaved;
 use crate::dto::id_updated::IdUpdated;
 use crate::dto::queryview_search_row::QueryviewSearchRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
@@ -975,12 +977,9 @@ pub async fn dict_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &dict_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreated { id, created: true }).expect("IdCreated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -993,12 +992,9 @@ pub async fn dict_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &dict_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSaved { id, saved }).expect("IdSaved 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1027,12 +1023,9 @@ pub async fn form_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &form_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreated { id, created: true }).expect("IdCreated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1045,12 +1038,9 @@ pub async fn form_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &form_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSaved { id, saved }).expect("IdSaved 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1079,12 +1069,9 @@ pub async fn xform_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &xform_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreated { id, created: true }).expect("IdCreated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1097,12 +1084,9 @@ pub async fn xform_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &xform_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSaved { id, saved }).expect("IdSaved 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1131,12 +1115,9 @@ pub async fn view_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &view_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreated { id, created: true }).expect("IdCreated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1149,12 +1130,9 @@ pub async fn view_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &view_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSaved { id, saved }).expect("IdSaved 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1183,12 +1161,9 @@ pub async fn templateform_create(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &templateform_spec(), &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreated { id, created: true }).expect("IdCreated 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1201,12 +1176,9 @@ pub async fn templateform_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &templateform_spec(), &id, &body.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSaved { id, saved }).expect("IdSaved 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
