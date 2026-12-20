@@ -18,6 +18,7 @@ const H = vi.hoisted(() => ({
   urgeTask: [] as string[],
   invalidated: 0,
   pushed: [] as string[],
+  tasks: [{ id: 'task-1' }] as unknown[],
 }))
 
 vi.mock('../../../../packages/apis/src/domainFacades', () => ({
@@ -28,7 +29,7 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
     }),
     listTaskByWork: vi.fn(async (id: string) => {
       H.listTaskByWork.push(id)
-      return { type: 'success', data: [{ id: 'task-1' }] }
+      return { type: 'success', data: H.tasks }
     }),
     urgeTask: vi.fn(async (id: string) => {
       H.urgeTask.push(id)
@@ -105,6 +106,7 @@ describe('R35 行为：started 列表真消费 / 节点取值 / 催办真触发'
     H.urgeTask = []
     H.invalidated = 0
     H.pushed = []
+    H.tasks = [{ id: 'task-1' }]
   })
 
   it('列表：门面被调用一次，行按数据渲染（v-for 真消费）', async () => {
@@ -136,6 +138,55 @@ describe('R35 行为：started 列表真消费 / 节点取值 / 催办真触发'
     urge!.click()
     await nextTick()
     expect(host.textContent).toContain('催办待确认（服务端未确认）')
+    unmount()
+  })
+
+  it('真视图锚点：五个 data-testid 在挂载后的 DOM 里都在', async () => {
+    H.works = [row('w-anchor')]
+    const { host, unmount } = await mountStarted()
+    const html = host.innerHTML
+    for (const anchor of [
+      'started-work-view',
+      'started-work-list',
+      'started-work-row',
+      'started-work-node',
+      'started-work-urge',
+    ]) {
+      expect(html, `锚点缺失 ${anchor}`).toContain(`data-testid="${anchor}"`)
+    }
+    unmount()
+  })
+
+  it('催办确认：消费 tasks[0].id 调 urgeTask', async () => {
+    H.works = [row('w-5')]
+    const { host, unmount } = await mountStarted()
+    ;(host.querySelector('button[aria-label^="催办"]') as HTMLButtonElement).click()
+    await nextTick()
+    const confirm = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('确认催办'),
+    ) as HTMLButtonElement | undefined
+    expect(confirm).not.toBeUndefined()
+    confirm!.click()
+    await new Promise((r) => setTimeout(r, 20))
+    await nextTick()
+    expect(H.listTaskByWork).toEqual(['w-5'])
+    expect(H.urgeTask).toEqual(['task-1'])
+    unmount()
+  })
+
+  it('催办空结果：诚实提示，不报成功', async () => {
+    H.works = [row('w-6')]
+    H.tasks = []
+    const { host, unmount } = await mountStarted()
+    ;(host.querySelector('button[aria-label^="催办"]') as HTMLButtonElement).click()
+    await nextTick()
+    const confirm = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('确认催办'),
+    ) as HTMLButtonElement | undefined
+    confirm!.click()
+    await new Promise((r) => setTimeout(r, 20))
+    await nextTick()
+    expect(host.textContent).toContain('未找到可催办的当前任务节点')
     unmount()
   })
 })

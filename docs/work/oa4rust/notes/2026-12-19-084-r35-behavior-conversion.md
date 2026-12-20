@@ -60,3 +60,20 @@ Tests  1 failed | 2 passed (3)      INJECTED=1
 | `node scripts/check-docs-integrity.mjs` | 0 | 失效 0 |
 
 > 边界说明：任务约束「只改这两个族的测试文件」，R41 不在范围内，故未修；它需要它的 owner 处理。
+
+
+## 附录（t681：R35 :35 与 :75-76 已转行为断言，追加不覆盖）
+
+新增到 `R35.workbenchStarted.behavior.test.ts`（现 6 个行为用例）：
+- **:35 锚点**：挂载后 DOM 必须含 5 个 `data-testid`（`started-work-view/list/row/node/urge`）。
+- **:75 `tasks[0]?.id`**：点「催办」→ 确认 → 断言 `listTaskByWork` 收到 work id 且 `urgeTask('task-1')` 被调用。
+- **:76 空结果文案**：`listTaskByWork` 回空数组 → 页面显示「未找到可催办的当前任务节点」，不报成功。
+对应 3 条文本断言已从 `R35.workbenchStarted.contract.test.ts` 删除并留注释。
+
+**格式无关证明**：把视图的 `data-testid="started-work-view"` 改成单引号 →
+旧断言红（`真视图锚点缺失 data-testid="started-work-view"`），行为锚点用例仍绿（1 failed | 11 passed）；视图 SHA256 还原一致。
+
+**注入证明**：把 `tasks[0]?.id` 改成 `tasks[1]?.id` → 催办用例红（`expected [] to deeply equal [ 'task-1' ]`，1 failed | 5 passed）；还原后字节一致，两文件全绿。
+
+**门禁退出码**：定向 vitest = 0；全量 vitest = 0（2691 passed）；docs-integrity = 0。
+`pnpm typecheck` = 2，但失败点不是本单文件：先报 `R41.accountManagement.contract.test.ts(80,5) TS2322`，复跑时又变成 `CollectView.behavior.contract.test.ts(114,1) TS1005: '}' expected`（均为他人未提交的改动）。本单改动的 R35 两文件无 typecheck 错误。
