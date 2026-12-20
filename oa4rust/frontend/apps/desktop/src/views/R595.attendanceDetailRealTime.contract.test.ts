@@ -1,7 +1,10 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // R595（t209）：考勤明细三列必须展示后端真实打卡时间与工时（工时带中文单位），说明行不得再说「本页暂不提供」，
-// 月份切换必须回到第 1 页，总数取信封 count 而不是当前页长度。反证对真实源文件做变异后实跑判红。
+// 月份切换必须回到第 1 页，总数取信封 count 而不是当前页长度。
+// 收口（t812）：G3/G4/G5 为源码函数体提取执行（调用级行为断言）；G1 语义关键词守卫；
+// G2/G6 的模板接线断言改为容忍空白/引号的正则，避免脆弱 needle；内置变异元测试删除，
+// 反证改为外部注入（改源文件实跑判红 + SHA256 还原）。详见 note 144。
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
@@ -73,8 +76,13 @@ const GUARDS: Guard[] = [
     run: (src) => {
       const faked = src.match(/r\.(?:checkInTime|checkOutTime)\|\|'(?!—)([^']+)'/)
       if (faked) return '列出现伪造值：' + faked[1]
-      const cells = ["{{r.checkInTime||'—'}}", "{{r.checkOutTime||'—'}}", '{{workHoursText(r.workHours)}}']
-      for (const cell of cells) if (!src.includes(cell)) return '列未渲染真实键：' + cell
+      // 模板插值断言改为容忍空白/引号的正则（旧 needle 会因格式变化误报）
+      const cells = [
+        /\{\{\s*r\.checkInTime\s*\|\|\s*['"]—['"]\s*\}\}/,
+        /\{\{\s*r\.checkOutTime\s*\|\|\s*['"]—['"]\s*\}\}/,
+        /\{\{\s*workHoursText\(\s*r\.workHours\s*\)\s*\}\}/,
+      ]
+      for (const cell of cells) if (!cell.test(src)) return '列未渲染真实键：' + cell
       if (/r\.workHours\s*[+\-*/]/.test(src)) return '工时被前端推算'
       const section = src.slice(src.indexOf('role="table"'), src.indexOf('attendance-detail-source-note'))
       for (const bad of ["'09:00'", "'18:00'", "'00:00'"]) if (section.includes(bad)) return '明细区出现默认时间：' + bad
@@ -112,9 +120,10 @@ const GUARDS: Guard[] = [
     id: 'G6',
     run: (src) => {
       const tpl = src.slice(0, src.indexOf('<script'))
-      if (!tpl.includes('data-testid="attendance-detail-total"')) return '缺少总条数展示'
-      if (!tpl.includes('{{totalCount}}')) return '总条数展示未使用 totalCount'
-      if (!src.includes('totalCount.value = total')) return '总数未写入 totalCount'
+      // 模板接线断言改为容忍空白/引号的正则（旧 needle 会对格式变化误报）
+      if (!/data-testid\s*=\s*["']attendance-detail-total["']/.test(tpl)) return '缺少总条数展示'
+      if (!/\{\{\s*totalCount\s*\}\}/.test(tpl)) return '总条数展示未使用 totalCount'
+      if (!/totalCount\.value\s*=\s*total\b/.test(src)) return '总数未写入 totalCount'
       if (!/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value,\s*leaveRowsForMonth\.value\)\)/.test(src)) return '指标卡未由当月明细派生'
       return ''
     },
@@ -134,11 +143,6 @@ function guard(id: string): Guard {
   const g = GUARDS.find((x) => x.id === id)
   if (!g) throw new Error('缺少守卫 ' + id)
   return g
-}
-
-function replaceOnce(src: string, from: string, to: string): string {
-  if (!src.includes(from)) throw new Error('变异锚点不存在：' + from)
-  return src.replace(from, to)
 }
 
 describe('R595 考勤明细真实打卡时间与工时', () => {
@@ -162,24 +166,5 @@ describe('R595 考勤明细真实打卡时间与工时', () => {
   })
   it('⑥ 总条数展示与指标卡同源于当月筛选结果', () => {
     expect(guard('G6').run(SRC)).toBe('')
-  })
-})
-
-describe('R595 反证：变异必须判红', () => {
-  it('① 说明行改回「本页暂不提供」→ 判红', () => {
-    const mutated = replaceOnce(SRC, '没有打卡记录时显示「—」', '本页暂不提供。')
-    expect(failuresOf(mutated)).toEqual(['说明行仍含「暂不提供」'])
-  })
-  it('② 上班列加 09:00 兜底 → 判红', () => {
-    const mutated = replaceOnce(SRC, "{{r.checkInTime||'—'}}", "{{r.checkInTime||'09:00'}}")
-    expect(failuresOf(mutated)).toEqual(['列出现伪造值：09:00'])
-  })
-  it('③ 切月份不重置 page → 判红', () => {
-    const mutated = replaceOnce(SRC, '  page.value = 1\n', '')
-    expect(failuresOf(mutated)).toEqual(['切月份未把 page 重置为 1：page=2'])
-  })
-  it('④ 用当前页长度当总数 → 判红', () => {
-    const mutated = replaceOnce(SRC, 'r?.count ?? list.length', 'list.length')
-    expect(failuresOf(mutated)).toEqual(['总数未取信封 count：totalPages=1'])
   })
 })
