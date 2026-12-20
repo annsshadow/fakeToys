@@ -84,6 +84,20 @@ pub async fn get_control_config(
     ))))
 }
 
+/// 极光控制台「应用列表」的一行回执。
+///
+/// x_jpush **没有名称列**：这一行是按 `target` 分组的聚合，`id` 与 `name` 都回显
+/// `target` 是**显式约定**（不是复制粘贴错误，t937）；`enabled` 表示该 target 下
+/// 还有未删除的推送。NULL/缺失的 target 统一回落空串。
+fn control_app_entry(target: Option<String>, cnt: i64) -> Value {
+    let target = target.unwrap_or_default();
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(target.clone())),
+        ("name".to_string(), Value::String(target)),
+        ("enabled".to_string(), Value::Bool(cnt > 0)),
+    ]))
+}
+
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn list_control_apps(
@@ -100,22 +114,7 @@ pub async fn list_control_apps(
 
     let data: Vec<Value> = rows
         .iter()
-        .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                (
-                    "id".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, Option<String>>("id").unwrap_or_default()),
-                ),
-                (
-                    "enabled".to_string(),
-                    Value::Bool(row.get::<_, i64>("cnt") > 0),
-                ),
-            ]))
-        })
+        .map(|row| control_app_entry(row.get::<_, Option<String>>("id"), row.get::<_, i64>("cnt")))
         .collect();
 
     let total_data = data.len();
@@ -490,6 +489,44 @@ pub async fn device_bind(
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::new(),
     ))))
+}
+
+#[cfg(test)]
+mod control_app_tests {
+    use super::control_app_entry;
+    use serde_json::json;
+
+    /// x_jpush 没有名称列：`name` 与 `id` 同为 target 是显式约定（t937）。
+    #[test]
+    fn name_echoes_target_by_convention() {
+        assert_eq!(
+            control_app_entry(Some("all".to_string()), 3),
+            json!({ "id": "all", "name": "all", "enabled": true })
+        );
+    }
+
+    /// 缺失 target 回落空串；没有推送时 enabled=false。
+    #[test]
+    fn missing_target_is_empty_and_disabled() {
+        assert_eq!(
+            control_app_entry(None, 0),
+            json!({ "id": "", "name": "", "enabled": false })
+        );
+    }
+
+    /// 形状固定：恰好 id/name/enabled 三键。
+    #[test]
+    fn exactly_three_keys() {
+        let value = control_app_entry(Some("t".to_string()), 1);
+        let mut keys: Vec<String> = value
+            .as_object()
+            .expect("必须是对象")
+            .keys()
+            .cloned()
+            .collect();
+        keys.sort();
+        assert_eq!(keys, ["enabled", "id", "name"]);
+    }
 }
 
 #[allow(non_snake_case)]
