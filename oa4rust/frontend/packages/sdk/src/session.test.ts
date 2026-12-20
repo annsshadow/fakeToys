@@ -42,6 +42,25 @@ describe('session store (cookie-only)', () => {
     expect(store.state.user).toBeNull()
   })
 
+
+  it('login 收到 HTTP 401 → 保持既有 401 语义：抛认证错误、不当成功、不调 who', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    const { AuthenticationError } = await import('@oa4rust/core')
+    postSpy.mockRejectedValue(new AuthenticationError('用户名或密码错误'))
+    await expect(store.login('u', 'p')).rejects.toBeInstanceOf(AuthenticationError)
+    expect(getSpy, '401 不得再调 who').not.toHaveBeenCalled()
+    expect(store.isAuthenticated).toBe(false)
+  })
+
+  it('login 成功（200 无 error）→ 调 who 一次并返回用户', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    postSpy.mockResolvedValue({ data: null } as never)
+    getSpy.mockResolvedValue({ data: { unique: 'u9', name: 'Nine' } } as never)
+    const user = await store.login('u9', 'p')
+    expect(user.unique).toBe('u9')
+    expect(getSpy, '成功路径必须调 who 一次').toHaveBeenCalledTimes(1)
+  })
+
   it('init(true) forces a re-read and picks up a changed user', async () => {
     const { store, getSpy } = await freshStore()
     getSpy.mockResolvedValue({ data: { unique: 'u2' } } as never)
