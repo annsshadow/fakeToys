@@ -117,19 +117,12 @@ function guard(id: string): Guard {
   return g
 }
 
-function replaceOnce(src: string, from: string, to: string): string {
-  if (!src.includes(from)) throw new Error('变异锚点不存在：' + from)
-  return src.replace(from, to)
-}
 
 describe('R607 文件大小统一口径', () => {
   it('基线：全部守卫通过', () => {
     expect(failuresOf(SRC)).toEqual([])
   })
-  it('① 列表与预览抽屉两处都调 formatFileSize', () => {
-    expect(guard('G1').run(SRC)).toBe('')
-    expect(guard('G2').run(SRC)).toBe('')
-  })
+  // t823：① 已删（覆盖者 = ③④⑤；注入实证：裸渲染时 ③④⑤ 同时红）。
   it('② formatFileSize 从 utils/formatSize 导入', () => {
     expect(guard('G3').run(SRC)).toBe('')
   })
@@ -157,17 +150,4 @@ describe('R607 文件大小统一口径', () => {
   })
 })
 
-describe('R607 反证：真源变异必须判红', () => {
-  it('① 大小列改回 String(f.size ?? \'—\') → 判红', () => {
-    const mutated = replaceOnce(SRC, 'formatFileSize(f.size)', "String(f.size ?? '—')")
-    expect(failuresOf(mutated)).toContain('大小列未经 formatFileSize 渲染：String(f.size ?? \'—\')')
-  })
-  it('② 预览抽屉改回裸值 → 判红', () => {
-    const mutated = replaceOnce(SRC, 'formatFileSize(selectedFile.size)', "String(selectedFile.size ?? '—')")
-    expect(failuresOf(mutated)).toContain('预览抽屉大小未经 formatFileSize 渲染：String(selectedFile.size ?? \'—\')')
-  })
-  it('③ 空值写成 0 B（f.size ?? 0）→ 判红', () => {
-    const mutated = replaceOnce(SRC, 'formatFileSize(f.size)', 'formatFileSize(f.size ?? 0)')
-    expect(failuresOf(mutated)).toContain('大小列 null 应为 —，实际：0 B')
-  })
-})
+// t823：反证①-③（真源变异元测试）已删除，覆盖者 = 外部注入证明（见 note 123）。
