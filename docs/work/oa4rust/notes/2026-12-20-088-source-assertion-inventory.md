@@ -34,7 +34,7 @@
 | `apps/desktop/src/utils/loadingA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/loginVisualFacade.contract.test.ts` | App.vue | 0 | 是 | P0 已处理（t740，见 note 118：5 条行为 + 5 条 CSS/uni-app 不可观测已保留并写明理由） | P1 |
 | `apps/desktop/src/utils/progressA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
-| `apps/desktop/src/utils/R302Announcer.contract.test.ts` | routeAnnouncer.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/R302Announcer.contract.test.ts` | routeAnnouncer.ts | 0 | 部分 | 需逐个判断断言对象 | P1 已处理（t747，见 note 103） |
 | `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/utils/routeAnnouncer.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/shortcutMarker.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
@@ -56,7 +56,7 @@
 | `apps/desktop/src/views/JPushApp.writeEnvelope.contract.test.ts` | JPushApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t736，见 note 114） |
 | `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t744，见 note 102） |
 | `apps/desktop/src/views/Personal.business.contract.test.ts` | Personal.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/t720（note 115） |
-| `apps/desktop/src/views/R138.calendarType.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R138.calendarType.contract.test.ts` | CalendarApp.vue | 0 | 是 | P0 已处理（t745，见 note 120：5 条行为 + 1 条 CalDetail 类型声明不可行为化已保留并写明理由） | P1 |
 | `apps/desktop/src/views/R14.workbenchTodo.contract.test.ts` | ApprovalTodo.vue, main.ts | 4 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
 | `apps/desktop/src/views/R15.contentReview.contract.test.ts` | main.ts | 28 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R16.approvalDone.contract.test.ts` | domainFacades.ts, main.ts | 11 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
@@ -101,7 +101,7 @@
 | `apps/desktop/src/views/R528.contentFileDownload.contract.test.ts` | ContentFilesView.vue, main.ts | 2 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1（已处理 t715，见 note 111；it①② 源码断言→DOM 顺序，it③ 源码守卫→运行时覆盖+2 条架构断言保留，it④ 反证元测试删→外部注入证明） |
 | `apps/desktop/src/views/R532.flowLogReadable.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R535.documentEditContent.contract.test.ts` | ContentDocumentsView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `apps/desktop/src/views/R536.startedWorkStatus.contract.test.ts` | StartedWorkView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R536.startedWorkStatus.contract.test.ts` | StartedWorkView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t748）**：③ 列序改为挂载 DOM 断言、④ 删除（覆盖者 ②）、⑥⑦⑧ 元测试删除（覆盖者 = 外部注入）；③ 的 import/字典静态部分保留
 | `apps/desktop/src/views/R537.documentDetailFields.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R53b.worklogFlow.contract.test.ts` | main.ts | 4 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R540.attendanceDetailColumns.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
