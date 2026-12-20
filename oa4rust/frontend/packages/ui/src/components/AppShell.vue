@@ -4,7 +4,14 @@
 <template>
   <div class="app-shell" :class="{ 'collapsed': sidebarCollapsed, 'mobile': isMobile, 'drawer-open': mobileDrawerOpen }">
     <!-- 侧边栏 -->
-    <aside class="sidebar" :style="{ width: sidebarCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }">
+    <!-- t772：移动端抽屉关闭时整块 inert，避免 Tab 进入屏幕外的侧栏；打开时由焦点陷阱接管。 -->
+    <aside
+      id="shell-sidebar"
+      ref="sidebarRoot"
+      class="sidebar"
+      :inert="isMobile && !mobileDrawerOpen ? true : undefined"
+      :style="{ width: sidebarCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }"
+    >
       <div class="sidebar-header">
         <div class="logo" role="button" tabindex="0" aria-label="切换侧边栏" @click="toggleSidebar" @keydown.enter="toggleSidebar" @keydown.space.prevent="toggleSidebar">
           <svg class="logo-icon logo-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('grid')" :key="i" :d="d" /></svg>
@@ -47,7 +54,14 @@
       <!-- 顶栏 -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="collapse-btn" aria-label="展开或收起侧边栏" @click="toggleSidebar">
+          <button
+            ref="collapseBtn"
+            class="collapse-btn"
+            aria-label="展开或收起侧边栏"
+            aria-controls="shell-sidebar"
+            :aria-expanded="sidebarExpanded"
+            @click="toggleSidebar"
+          >
             <svg class="collapse-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('grid')" :key="i" :d="d" /></svg>
           </button>
           <nav v-if="!isAdminArea" class="breadcrumb" aria-label="面包屑">
@@ -238,6 +252,9 @@ const searchQuery = ref('')
 const unreadCount = ref(0)
 const isMobile = ref(false)
 const mobileDrawerOpen = ref(false)
+const sidebarRoot = ref<HTMLElement | null>(null)
+const collapseBtn = ref<HTMLButtonElement | null>(null)
+let drawerFocusTrap: FocusTrapHandle | null = null
 const openTabPaths = ref<string[]>([])
 const showCommandPalette = ref(false)
 const commandPaletteRoot = ref<HTMLElement | null>(null)
@@ -249,6 +266,9 @@ const commandSelection = ref(0)
 const currentTitle = computed(() => {
   return (route.meta.title as string) || 'OA4Rust'
 })
+
+// t772：移动端反映抽屉开合，桌面端反映侧栏是否展开（未折叠）。
+const sidebarExpanded = computed(() => (isMobile.value ? mobileDrawerOpen.value : !sidebarCollapsed.value))
 
 const currentGroup = computed(() => {
   return pcPrimaryNavGroups.find((group) => group.items.some((item) => item.path === route.path))?.label ?? ''
@@ -334,11 +354,36 @@ function navigate(item: NavItem): void {
 
 function toggleSidebar(): void {
   if (isMobile.value) {
-    mobileDrawerOpen.value = !mobileDrawerOpen.value
+    if (mobileDrawerOpen.value) closeMobileDrawer()
+    else mobileDrawerOpen.value = true
     return
   }
   sidebarCollapsed.value = !sidebarCollapsed.value
 }
+
+/** t772：关闭抽屉交给 watcher 释放焦点陷阱（并把焦点还给顶栏开关）。 */
+function closeMobileDrawer(): void {
+  mobileDrawerOpen.value = false
+}
+
+function onDrawerKeydown(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || !isMobile.value || !mobileDrawerOpen.value) return
+  e.preventDefault()
+  closeMobileDrawer()
+}
+
+// t772：抽屉打开 → 焦点进入侧栏并限制 Tab；关闭 → release() 归还焦点。
+watch(mobileDrawerOpen, (open) => {
+  if (open && isMobile.value) {
+    void nextTick(() => {
+      if (!mobileDrawerOpen.value || !sidebarRoot.value) return
+      drawerFocusTrap = installFocusTrap(sidebarRoot.value, collapseBtn.value)
+    })
+    return
+  }
+  drawerFocusTrap?.release()
+  drawerFocusTrap = null
+})
 
 function syncOpenTabs(): void {
   if (route.path === '/content/search' || route.path.startsWith('/admin/')) return
@@ -416,6 +461,8 @@ async function handleLogout(): Promise<void> {
 
 function checkMobile(): void {
   isMobile.value = window.innerWidth < 768
+  // t772：切回桌面端时收起抽屉，避免焦点陷阱留在侧栏上。
+  if (!isMobile.value) mobileDrawerOpen.value = false
 }
 
 watch(() => route.path, syncOpenTabs)
@@ -425,13 +472,17 @@ onMounted(() => {
   syncOpenTabs()
   window.addEventListener('resize', checkMobile)
   document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onDrawerKeydown)
 })
 
 onUnmounted(() => {
   commandFocusTrap?.release()
   commandFocusTrap = null
+  drawerFocusTrap?.release()
+  drawerFocusTrap = null
   window.removeEventListener('resize', checkMobile)
   document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onDrawerKeydown)
 })
 
 // 点击外部关闭菜单

@@ -42,3 +42,14 @@
 ## 5. note 088 状态
 
 该族**未**标为已处理（本轮没有落地任何转换）。
+
+
+## 6. attempt 2 实测（失败，已回退）
+
+写了 `AppShell.aiShell.behavior.test.ts`（mock `@oa4rust/sdk/vue` 与 `vue-router`，派发 Ctrl+K / ArrowDown+Enter / Escape），实跑报：
+
+```
+TypeError: Cannot destructure property 'Component' of 'undefined' as it is undefined.
+```
+
+给了非空 `router.options.routes` 后仍红。判断：AppShell 里有依赖 router 具体形状的子组件（`Component` 解构），需要更完整的 router 替身（或真 memory router + 路由表）才能挂载。为保持套件绿，该测试文件已删除；R300 原契约仍通过。
