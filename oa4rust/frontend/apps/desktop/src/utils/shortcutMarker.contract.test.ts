@@ -17,9 +17,12 @@ describe('R207 global search shortcut wiring', () => {
   // （挂载后 [data-oa-global-search] 存在且可聚焦）。
   // ② 保留：main.ts 是应用入口、有副作用，不能 import；安装顺序只能靠源码断言。
   test('main.ts installs the global shortcut before mounting the app', () => {
-    expect(mainSource).toContain("import { installGlobalSearchShortcut } from './utils/globalSearchShortcut'")
-    const installAt = mainSource.indexOf('installGlobalSearchShortcut()')
-    const mountAt = mainSource.indexOf("app.mount('#o2-app-root')")
+    // t898：容忍空白/引号风格（格式化不应打红这条接线守卫）。
+    expect(mainSource).toMatch(
+      /import\s*\{\s*installGlobalSearchShortcut\s*\}\s*from\s*['"]\.\/utils\/globalSearchShortcut['"]/,
+    )
+    const installAt = mainSource.search(/installGlobalSearchShortcut\(\s*\)/)
+    const mountAt = mainSource.search(/app\.mount\(\s*['"]#o2-app-root['"]\s*\)/)
     expect(installAt).toBeGreaterThan(-1)
     expect(mountAt).toBeGreaterThan(installAt)
   })
