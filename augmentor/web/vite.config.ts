@@ -19,18 +19,24 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // 1200 kB 而非默认 500 kB：本项目的两个 vendor chunk 是**第三方库本体**
-    // （antd-vendor ≈1055 kB、echarts-vendor ≈1134 kB，均为未压缩体积），
-    // 应用自身代码的最大 chunk 只有 ≈59 kB。阈值定在"刚好覆盖这两个已测量
-    // 的 vendor 体积"上，而不是无脑放大：一旦应用代码或新引入的库把 chunk
-    // 顶到 1200 kB 以上，构建仍会告警。
+    // 1200 kB 而非默认 500 kB：本项目的大 chunk 是**第三方库本体**，应用自身
+    // 代码最大 chunk 只有 ≈46 kB。阈值是"vendor 体积的硬上限"，不是无脑放大：
+    // 任何单个 vendor 超过 1200 kB 构建仍告警（check-warnings.mjs 会据此判红）。
+    // t894：antd 6.7.4 把 @ant-design/icons 一并塞进 antd-vendor 后达到 1214 kB
+    // 越线；已把 icons 拆成独立 chunk 让两个包都回落到阈值内，见下方 manualChunks。
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
         // ⚠️ Vite 8（Rolldown 构建）只接受函数形式的 manualChunks，
         // Rollup 的对象映射 { 'x-vendor': [...] } 会抛 "manualChunks is not a function"。
-        // 语义不变：antd/echarts/react 三组各自成 vendor chunk。
+        // 语义：icons / antd / echarts / react 各自成 vendor chunk。
+        // t894：@ant-design/icons 源码 ≈3 MB，此前被 @ant-design/ 通配吞进
+        // antd-vendor 使其达 1214 kB 越线；单独拆出后 antd 与 icons 各自回落阈值内。
+        // 注意顺序：icons 判断必须在 @ant-design/ 通配之前。
         manualChunks: (id: string) => {
+          if (id.includes('/node_modules/@ant-design/icons/')) {
+            return 'antd-icons-vendor'
+          }
           if (id.includes('/node_modules/antd/') || id.includes('/node_modules/@ant-design/')) {
             return 'antd-vendor'
           }
