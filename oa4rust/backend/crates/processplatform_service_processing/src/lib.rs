@@ -4801,6 +4801,27 @@ pub mod timer {
                 loop {
                     ticker.tick().await;
                     registry.tick(&pool).await;
+                    // 审批超时提醒（t765/t769）：同一个 ticker，时钟在此注入；
+                    // 幂等由 x_message_instant 主键 + ON CONFLICT DO NOTHING 保证。
+                    //
+                    // TODO(产品口径)：SLA 默认 24h 只是占位，可用
+                    // APPROVAL_TIMEOUT_SLA_SECONDS 覆盖；最终值应由 approval_sla 的配置决定。
+                    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+                        .ok()
+                        .and_then(|v| v.parse::<i64>().ok())
+                        .filter(|v| *v > 0)
+                        .unwrap_or(24 * 60 * 60);
+                    if let Ok(client) = pool.get().await {
+                        if let Err(err) = crate::approval_automation::run_timeout_tick(
+                            &client,
+                            chrono::Utc::now(),
+                            chrono::Duration::seconds(sla_secs),
+                        )
+                        .await
+                        {
+                            tracing::warn!(error = %err, "approval timeout tick failed");
+                        }
+                    }
                 }
             });
         }

@@ -420,3 +420,123 @@ mod automation_tests {
         assert!(plan_actions(&event("task-4", "*"), AUTOMATION_RULES).is_err());
     }
 }
+
+/// 超时 tick 的纯规划部分：先跳过没有负责人的任务（否则 validate_target 会整批失败），
+/// 其余交给 plan_timeout_reminders（可注入时钟、幂等键 = task_id + deadline）。
+pub fn plan_timeout_tick(
+    now: DateTime<Utc>,
+    sla: Duration,
+    tasks: &[PendingApproval],
+) -> Result<Vec<PlannedAction>, AutomationError> {
+    let with_person: Vec<PendingApproval> = tasks
+        .iter()
+        .filter(|t| !t.person.trim().is_empty())
+        .cloned()
+        .collect();
+    plan_timeout_reminders(now, sla, &with_person)
+}
+
+/// 一次超时扫描 + 投递。`now` 由调度器注入（本函数不取时钟）。
+///
+/// 幂等由 `x_message_instant` 主键 + `ON CONFLICT DO NOTHING` 保证：多 worker 同时 tick
+/// 也只是各自尝试插入，最终只有一行。返回真正新插入的条数。
+pub async fn run_timeout_tick(
+    client: &impl deadpool_postgres::GenericClient,
+    now: DateTime<Utc>,
+    sla: Duration,
+) -> Result<usize, AppError> {
+    let rows = client
+        .query(
+            "SELECT id, person, COALESCE(start_time, create_time) AS arrived_at FROM x_task \
+             WHERE deleted_at IS NULL AND task_status IN ('active','pending','processing') \
+             AND COALESCE(start_time, create_time) IS NOT NULL",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let tasks: Vec<PendingApproval> = rows
+        .iter()
+        .filter_map(|row| {
+            let arrived_at: Option<chrono::NaiveDateTime> = row.get("arrived_at");
+            Some(PendingApproval {
+                task_id: row.get("id"),
+                person: row.get::<_, Option<String>>("person").unwrap_or_default(),
+                arrived_at: arrived_at?.and_utc(),
+            })
+        })
+        .collect();
+    let actions =
+        plan_timeout_tick(now, sla, &tasks).map_err(|e| AppError::BadRequest(e.to_string()))?;
+    deliver_in_app_messages(client, &actions).await
+}
+
+#[cfg(test)]
+mod timeout_tick_tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    fn at(seconds: i64) -> DateTime<Utc> {
+        Utc.timestamp_opt(seconds, 0).unwrap()
+    }
+
+    fn task(id: &str, person: &str, arrived: DateTime<Utc>) -> PendingApproval {
+        PendingApproval {
+            task_id: id.to_string(),
+            person: person.to_string(),
+            arrived_at: arrived,
+        }
+    }
+
+    const SLA: Duration = Duration::hours(24);
+
+    #[test]
+    fn exactly_at_deadline_is_not_overdue() {
+        let arrived = at(0);
+        let out = plan_timeout_tick(arrived + SLA, SLA, &[task("t1", "p1", arrived)]).unwrap();
+        assert!(out.is_empty(), "恰好到点不算超时：{out:?}");
+    }
+
+    #[test]
+    fn one_second_after_deadline_replays_once() {
+        let arrived = at(0);
+        let now = arrived + SLA + Duration::seconds(1);
+        let first = plan_timeout_tick(now, SLA, &[task("t1", "p1", arrived)]).unwrap();
+        assert_eq!(first.len(), 1);
+        let replay = plan_timeout_tick(now, SLA, &[task("t1", "p1", arrived)]).unwrap();
+        assert_eq!(first, replay, "重放必须得到同一幂等键/消息 id");
+        let mut sink = MemorySink::default();
+        assert_eq!(sink.deliver(&first), 1);
+        assert_eq!(sink.deliver(&replay), 0, "重放不得重复投递");
+    }
+
+    #[test]
+    fn advancing_further_does_not_repeat_in_same_window() {
+        let arrived = at(0);
+        let a = plan_timeout_tick(
+            arrived + SLA + Duration::hours(1),
+            SLA,
+            &[task("t1", "p1", arrived)],
+        )
+        .unwrap();
+        let b = plan_timeout_tick(
+            arrived + SLA + Duration::hours(25),
+            SLA,
+            &[task("t1", "p1", arrived)],
+        )
+        .unwrap();
+        assert_eq!(a, b, "同一 SLA 窗口只提醒一次");
+    }
+
+    #[test]
+    fn tasks_without_person_are_skipped_without_error() {
+        let arrived = at(0);
+        let out = plan_timeout_tick(
+            arrived + SLA + Duration::seconds(1),
+            SLA,
+            &[task("t1", "", arrived), task("t2", "p2", arrived)],
+        )
+        .unwrap();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].target, "p2");
+    }
+}
