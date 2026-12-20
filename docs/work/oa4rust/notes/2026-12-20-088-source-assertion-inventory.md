@@ -72,7 +72,7 @@
 | `apps/desktop/src/views/R4.iaPageContent.contract.test.ts` | main.ts | 4 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/views/R474.recycleGradientTitle.contract.test.ts` | RecycleApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t721，见 note 111） |
 | `apps/desktop/src/views/R483.simulatedTableA11y.contract.test.ts` | AttendanceApp.vue | 10 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t722，见 note 094） |
-| `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t798）**：it1 的门面源码断言改为真调用（mock sdk 记录 POST path+body）；it2 保留（需整页挂载 OrgDirectoryView）
 | `apps/desktop/src/views/R487.startProcess.contract.test.ts` | StartedWorkView.vue, main.ts, pcPrimaryNav.ts | 9 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
 | `apps/desktop/src/views/R488.contentWrites.contract.test.ts` | ContentChannelsView.vue, ContentFilesView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t696，见 note 095） |
 | `apps/desktop/src/views/R489.personalErrorA11y.contract.test.ts` | Personal.vue | 12 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0（已处理 t723，见 note 114） |
@@ -147,7 +147,7 @@
 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/Settings.real-config.test.ts` | Settings.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t756，见 note 123） | —— **复核已处理**（t757：t756 已改为真挂载行为版，仅此说明）
-| `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t796，见 note 136）：2 条源码断言→3 条真挂载行为断言（deferred gate 重入/复位/三按钮 disabled），注入反证 + 格式无关证明均成对；note 088 本行已标注 |
 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/apis/src/index.test.ts` | index.ts | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
