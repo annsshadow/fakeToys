@@ -181,4 +181,19 @@ describe('R300 B1 PC AI 应用外壳行为', () => {
       last = at
     }
   })
+
+  it('交互控件键盘可达：logo/nav-item/user-menu/collapse-btn 可聚焦且有可访问名（R206 DOM 版）', async () => {
+    const { host } = await mountShell('/workbench/today')
+    const focusable = (el: Element): boolean =>
+      ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) ||
+      Number(el.getAttribute('tabindex') ?? '-1') >= 0
+    const accessibleName = (el: Element): string =>
+      (el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent ?? '').trim()
+    for (const selector of ['.logo', '.nav-item', '.user-menu', '.collapse-btn']) {
+      const el = host.querySelector(selector)
+      expect(el, '缺少控件 ' + selector).not.toBeNull()
+      expect(focusable(el!), selector + ' 不可聚焦').toBe(true)
+      expect(accessibleName(el!), selector + ' 无可访问名').not.toBe('')
+    }
+  })
 })
