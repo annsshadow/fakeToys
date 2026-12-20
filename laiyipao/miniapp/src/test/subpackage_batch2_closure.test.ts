@@ -87,12 +87,17 @@ describe('t539 分包第二批闭环', () => {
       expect(main, `${name} 不得留在主包`).not.toContain(`pages/${name}/${name}`)
       expect(sub, `${name} 必须在分包`).toContain(`pages/${name}/${name}`)
     }
-    // t881：share 独立成包，既不在主包也不在 extra。
+    // t881：share 独立成包，落地页既不在主包也不在 extra。
     expect(main, 'share 不得留在主包').not.toContain('pages/share/share')
-    expect(sub, 'share 不应继续留在 extra').not.toContain('pages/share/share')
     const share = (pages.subPackages ?? []).find((p: { root: string }) => p.root === SHARE_ROOT)
     expect(share, 'share 独立分包必须存在').toBeTruthy()
     expect((share.pages as { path: string }[]).map((p) => p.path)).toContain('pages/share/share')
+    // t888：旧分享卡片有 30 天 TTL，extra 必须保留旧路径的兼容入口……
+    expect(sub, '旧分享路径必须保留兼容入口').toContain('pages/share/share')
+    const shim = readFileSync(join(SRC, ROOT, 'pages', 'share', 'share.vue'), 'utf-8')
+    // ……但只能是重定向壳：不得把落地页的解析/网络/状态逻辑复制回来。
+    expect(shim, '旧路径必须是重定向壳').toContain('redirectTo')
+    expect(shim, '旧路径不得复制落地页逻辑').not.toMatch(/@\/api\/client|@\/store\/game|shareLanding/)
   })
 
   it('首页 preloadRule 预载分包（否则首进要等下载）', () => {

@@ -133,6 +133,12 @@
           "style": {
             "navigationBarTitleText": "技能图鉴"
           }
+        },
+        {
+          "path": "pages/share/share",
+          "style": {
+            "navigationBarTitleText": "分享落地"
+          }
         }
       ]
     },
