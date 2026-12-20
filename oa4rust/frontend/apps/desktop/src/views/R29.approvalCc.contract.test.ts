@@ -74,20 +74,10 @@ beforeEach(() => { calls.length = 0; readResponse = REAL_READ })
 
 describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真消费 + 四态无死控件', () => {
   it('1 三区块 role=region+aria-label 顺序正确且锚点切片非空（待阅概览→待阅列表→返回审批）', () => {
+    // t682：分区存在/role/aria-label/顺序已改为行为断言（R29.approvalCc.behavior.test.ts）。
+    // 保留：视图文件存在 + 根 testid 文本锚点（tpl 切片仍被 it4/it6 使用）。
     expect(has(), '抄送待阅视图必须存在').toBe(true)
-    const text = tpl()
-    const i = text.indexOf(A_OPEN)
-    const j = text.indexOf(B_OPEN)
-    const k = text.indexOf(C_OPEN)
-    expect(i, '待阅概览分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(j, '待阅列表分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(k, '返回审批分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(i).toBeLessThan(j)
-    expect(j).toBeLessThan(k)
-    expect(overview(), '概览切片为空').toContain('待阅概览')
-    expect(listing(), '列表切片为空').toContain('待阅列表')
-    expect(back(), '返回切片为空').toContain('返回审批')
-    expect(text, '视图根 testid 缺失').toContain('data-testid="approval-cc-view"')
+    expect(tpl(), '视图根 testid 缺失').toContain('data-testid="approval-cc-view"')
   })
 
   it('2 main.ts cc 路由真改 component，process 重定向全局清零，别名与兜底零回归', () => {
