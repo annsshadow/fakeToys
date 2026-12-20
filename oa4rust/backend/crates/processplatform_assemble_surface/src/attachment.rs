@@ -4,6 +4,7 @@
 use super::*;
 use crate::dto::attachment::AttachmentRow;
 use crate::dto::attachment_available::AttachmentAvailableRow;
+use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::invoice::InvoiceInfoRow;
 
 /// t496：把 job/workcompleted/flag 解析到所属 work 后复用同一道读门。
@@ -177,12 +178,10 @@ pub async fn attachment_u2_delete_by_work(
                 )
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("deleted".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdDeletedRow { id, deleted: true })
+                    .expect("IdDeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -283,12 +282,10 @@ pub async fn attachment_id(
                 .execute("DELETE FROM \"pp_c_attachment\" WHERE id = $1", &[&id])
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("deleted".to_string(), Value::Bool(n > 0)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+                    .expect("IdDeletedRow 必须可序列化"),
+            )))
         }
     }
 }
@@ -1232,12 +1229,10 @@ pub async fn attachment_u2b_delete_by_workcompleted(
                 )
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("deleted".to_string(), Value::Bool(true)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdDeletedRow { id, deleted: true })
+                    .expect("IdDeletedRow 必须可序列化"),
+            )))
         }
     }
 }

@@ -31,3 +31,4 @@ pub(crate) mod worklog;
 
 #[cfg(test)]
 pub(crate) mod contract;
+pub mod id_deleted_row;

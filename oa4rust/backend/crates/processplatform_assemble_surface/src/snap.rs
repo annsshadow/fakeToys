@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::snap::SnapRow;
 
 #[allow(non_snake_case)]
@@ -46,12 +47,10 @@ pub async fn snap_u2_delete(
                 .execute("DELETE FROM \"pp_c_snap\" WHERE id = $1", &[&id])
                 .await
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            Ok(Json(ActionResult::success(Value::Object(
-                serde_json::Map::from_iter([
-                    ("id".to_string(), Value::String(id)),
-                    ("deleted".to_string(), Value::Bool(n > 0)),
-                ]),
-            ))))
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+                    .expect("IdDeletedRow 必须可序列化"),
+            )))
         }
     }
 }
