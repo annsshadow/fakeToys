@@ -104,9 +104,11 @@ describe('progressA11y：进度条 ARIA 语义（R216 契约）', () => {
   })
 
   it('main.ts 在挂载前装配进度条增强器', () => {
+    // t865：main.ts 有启动副作用不能 import，接线只能源码判定；正则容忍空白与引号风格。
     const mainSource = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf-8')
-    expect(mainSource).toContain("import { installProgressA11y } from './utils/progressA11y'")
-    expect(mainSource).toContain('installProgressA11y()')
-    expect(mainSource.indexOf('installProgressA11y()')).toBeLessThan(mainSource.indexOf("app.mount('#o2-app-root')"))
+    expect(mainSource).toMatch(/import\s*\{\s*installProgressA11y\s*\}\s*from\s*['"]\.\/utils\/progressA11y['"]/)
+    expect(mainSource).toMatch(/installProgressA11y\(\s*\)/)
+    expect(mainSource.search(/installProgressA11y\(\s*\)/)).toBeGreaterThanOrEqual(0)
+    expect(mainSource.search(/installProgressA11y\(\s*\)/)).toBeLessThan(mainSource.search(/app\.mount\(\s*['"]#o2-app-root['"]\s*\)/))
   })
 })
