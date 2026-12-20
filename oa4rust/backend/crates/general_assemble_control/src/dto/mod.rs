@@ -9,6 +9,7 @@
 //! from_row 列 == DTO 字段、NULL → ""。
 
 pub(crate) mod area_row;
+pub(crate) mod id_deleted_row;
 pub(crate) mod invoice_row;
 pub(crate) mod worktime_flag_row;
 

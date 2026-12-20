@@ -1006,12 +1006,13 @@ pub async fn dict_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &dict_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1052,12 +1053,13 @@ pub async fn form_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &form_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1098,12 +1100,13 @@ pub async fn xform_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &xform_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1144,12 +1147,13 @@ pub async fn view_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &view_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1190,12 +1194,13 @@ pub async fn templateform_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &templateform_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -7674,6 +7679,7 @@ pub async fn document_id_view_count(
 // 为「浏览量异步化」预留的 sink。这里把 `document_id_view_count` 的
 // 每请求热行 UPDATE 换成：handler 内存 +1、后台任务 60s 批量 upsert。
 
+use crate::dto::id_deleted_row::IdDeletedRow;
 use std::sync::Mutex as StdMutex;
 use std::sync::OnceLock;
 
