@@ -83,9 +83,8 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(c.path, '必须走全量列表端点').toBe('/document/filter/list/1/size/50/manager')
     expect(c.path, '旧按 ids 端点必须清零').not.toBe('/document/list/document')
     expect(c.body, '新端点支持空 body').toEqual({})
-    const src = readFileSync(FACADE, 'utf8')
-    expect(normSrc(src)).toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
-    expect(normSrc(src)).not.toContain("api.post('/document/list/document'")
+    // t668：原第 ① 条末尾对 domainFacades.ts 的源码文本断言已删除 ——
+    // 上面的**活调用**（真实 method/path/body）已覆盖同一行为，删除不降低强度。
   })
 
   it('②决定性 DOM：真列真状态 mock，draft 待审行进 DOM、published 排除、四字段真值（旧实现必红）', async () => {
@@ -148,10 +147,7 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(r15, '门面闭环断言保留').toContain("toEqual([")
   })
 
-  it('⑥三点实证定性：本轮为端点错配真修复，非键盘可达类，非 N/A', () => {
-    const view = readFileSync(VIEW, 'utf8')
-    expect(normSrc(view)).toContain(normSrc('contentCenterService.listForReview()'))
-    const src = readFileSync(FACADE, 'utf8')
-    expect(normSrc(src)).toContain(normSrc('/document/filter/list/${1}/size/${50}/manager'))
-  })
+  // t668：原第 ⑥ 条（View/FACADE 源码文本定性）已删除：
+  // ① 的活调用与 ② 的挂载 DOM 已分别覆盖「门面命中新端点」「View 消费门面」，
+  // 源码文本断言只是同义反复。
 })
