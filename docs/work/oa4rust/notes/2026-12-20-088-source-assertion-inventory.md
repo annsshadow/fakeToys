@@ -1,0 +1,191 @@
+# 源码文本断言全量盘点与优先级（t689）
+
+- 日期：2026-12-20（工作树取证时间：2026-12-19）
+- 只读盘点：未改任何测试或产品代码。
+- 扫描范围：`oa4rust/frontend/**/*.test.ts`（排除 node_modules/dist）。
+- 判据：测试里读源码文本（`readFileSync(... .vue/.rs/.ts)`、`tpl()`/源码切片、对 SRC/MAIN_TS/FACADE_SRC 等变量做 `toContain/toMatch`）。
+
+## 汇总
+
+- 涉及文件：**151**
+- 源码文本断言总数（粗计）：**608**
+- 可行为化（断言对象是 .vue 视图）：**343**；部分（混合/切片）：**177**；不可行为化（main.ts/门面/.rs）：**88**
+- 可行为化占比：**85%**（含部分）
+
+## 逐文件表
+
+| 文件 | 断言对象 | 条数 | 能否行为化 | 行为化落点 | 优先级 |
+|---|---|---|---|---|---|
+| `apps/desktop/src/components/EChartsView.performance.contract.test.ts` | EChartsView.vue | 13 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/components/ScriptCodeEditor.completion.contract.test.ts` | ScriptCodeEditor.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/components/ScriptWorkbench.detailRace.contract.test.ts` | ScriptWorkbench.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/components/scriptWorkbenchConfirm.test.ts` | ScriptWorkbench.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/components/XformRuntime.requiredA11y.contract.test.ts` | XformRuntime.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/contracts/C9.designSystemConvergence.contract.test.ts` | vite.config.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/contracts/R505.blankValueDash.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/contracts/R514.fileFolderAdmin.contract.test.ts` | ContentFilesView.vue, domainFacades.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/contracts/R525.desktopVisualRhythm.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/contracts/R538.approvalFormFields.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/pcIa.uxFlow.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/R494.calendarMessageLoop.contract.test.ts` | CalendarApp.vue, index.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/utils/aiDesignTokens.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/captchaRefreshA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/utils/chartA11y.contract.test.ts` | EChartsView.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/utils/loadingA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/utils/loginVisualFacade.contract.test.ts` | App.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/utils/progressA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/utils/R302Announcer.contract.test.ts` | routeAnnouncer.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/routeAnnouncer.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/utils/shortcutMarker.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/ApprovalTaskDetail.actions.contract.test.ts` | ApprovalTaskDetail.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts` | ApprovalTaskDetail.vue | 24 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/ApprovalTaskDetail.rollback.contract.test.ts` | ApprovalTaskDetail.vue | 10 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/ApprovalTaskDetail.transfer.contract.test.ts` | ApprovalTaskDetail.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/AttendanceApp.appealRefresh.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.attendanceFix.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.status-values.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.writeEnvelope.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/CalendarApp.business.contract.test.ts` | CalendarApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/CalendarApp.businessToday.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/CalendarCreateEntry.R311.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/ContentReviewView.reviewBusy.contract.test.ts` | ContentReviewView.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/EndpointFold.contract.test.ts` | EndpointFold.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/JPushApp.test.ts` | JPushApp.vue | 68 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/JPushApp.writeEnvelope.contract.test.ts` | JPushApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/ListLoadError.a11y.contract.test.ts` | ListLoadError.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/Personal.business.contract.test.ts` | Personal.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R138.calendarType.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R14.workbenchTodo.contract.test.ts` | ApprovalTodo.vue, main.ts | 4 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R15.contentReview.contract.test.ts` | main.ts | 28 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R16.approvalDone.contract.test.ts` | domainFacades.ts, main.ts | 11 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R21.contentDetail.contract.test.ts` | ContentDocumentsView.vue, main.ts | 5 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R23.logViewerSections.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R25.personDetail.contract.test.ts` | main.ts | 5 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R27.messageCenter.contract.test.ts` | main.ts | 11 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R29.approvalCc.contract.test.ts` | ApprovalDoneView.vue, main.ts | 12 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R31.contentChannels.contract.test.ts` | main.ts | 10 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R35.workbenchStarted.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue, domainFacades.ts, main.ts | 7 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R4.iaPageContent.contract.test.ts` | main.ts | 4 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R474.recycleGradientTitle.contract.test.ts` | RecycleApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R483.simulatedTableA11y.contract.test.ts` | AttendanceApp.vue | 10 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R487.startProcess.contract.test.ts` | StartedWorkView.vue, main.ts, pcPrimaryNav.ts | 9 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R488.contentWrites.contract.test.ts` | ContentChannelsView.vue, ContentFilesView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R489.personalErrorA11y.contract.test.ts` | Personal.vue | 12 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R491.uiCopyNoDevJargon.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R493.accountUnitLabel.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts` | AsyncState.vue, MyTeamView.vue, domainFacades.ts | 27 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R497.processListNames.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R498.paginationTotalSource.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R499.jpushPlatformLabel.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R5.approvalDetail.contract.test.ts` | main.ts | 5 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R5.logReadonlyExport.contract.test.ts` | LogViewerApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R501.recyclePrimaryContrast.contract.test.ts` | RecycleApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R503.folderUpload.contract.test.ts` | ContentFilesView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R506.personalProfileEdit.contract.test.ts` | Personal.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R507.ccWriteEntry.contract.test.ts` | StartedWorkView.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R508.calendarBorderFix.contract.test.ts` | CalendarApp.vue | 8 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R508.logEmptyColumns.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R509.approvalCcMarkRead.contract.test.ts` | (slice/var) | 11 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R51.taskDetail.contract.test.ts` | main.ts | 2 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R510.approvalCcDone.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R511.searchDomains.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R515.collectPage.contract.test.ts` | AppShell.vue, CollectView.vue, collectError.ts, domainFacades.ts, main.ts, pcPri | 0 | 部分 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理/复查 |
+| `apps/desktop/src/views/R516.draftBox.contract.test.ts` | (slice/var) | 21 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R521.logOperationText.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R523.contentDateTime.contract.test.ts` | ContentDetailView.vue, ContentReviewView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R527.messageCenterDateTime.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R528.contentFileDownload.contract.test.ts` | ContentFilesView.vue, main.ts | 2 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R532.flowLogReadable.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R535.documentEditContent.contract.test.ts` | ContentDocumentsView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R536.startedWorkStatus.contract.test.ts` | StartedWorkView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R537.documentDetailFields.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R53b.worklogFlow.contract.test.ts` | main.ts | 4 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R540.attendanceDetailColumns.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R541.calendarEventTime.contract.test.ts` | CalendarApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R542.orgPersonAccount.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R543.personDetailAccount.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R547.approvalFormDirty.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R55.logViewer.contract.test.ts` | api.ts, lib.rs, response.rs, routes.rs | 2 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
+| `apps/desktop/src/views/R559.collectLinkResolve.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R563.loginAccountAdmin.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R567.fileTimeDisplay.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R569.loginAccountCursor.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R571.searchResultDesc.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R577.calendarRenameRemove.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R579.announcementEdit.contract.test.ts` | AnnouncementAdmin.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R581.jpushDeviceDomain.contract.test.ts` | JPushApp.vue | 13 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R583.attendanceDevToolsGate.contract.test.ts` | AttendanceApp.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R585.orgPersonLinkAccount.contract.test.ts` | OrgDirectoryView.vue | 4 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R587.attendanceConfigForm.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R593.attendanceGroupEdit.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R594.searchResultDestination.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R595.attendanceDetailRealTime.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R6.orgDirectory.contract.test.ts` | main.ts | 8 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
+| `apps/desktop/src/views/R600.desktopPasswordRule.contract.test.ts` | Personal.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R601.documentPublishTime.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R603.logOperationTypeLabel.contract.test.ts` | LogViewerApp.vue, logOperation.ts | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R607.fileSizeUnit.contract.test.ts` | ContentFilesView.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R611.attendanceLeaveStat.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R612.attendanceCoreEntityForms.contract.test.ts` | AttendanceApp.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R614.approvalTodoReadable.contract.test.ts` | ApprovalTodo.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/R615.approvalDoneReadable.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R616.workbenchTodoAppName.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R617.startedWorkTitleReadable.contract.test.ts` | StartedWorkView.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/R618.draftProcessName.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R73.orgDetailRender.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R80.contentReviewList.contract.test.ts` | backend-registered-routes.fixture.ts, backend-route-methods.fixture.ts, lib.rs,  | 9 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R91.workbenchPendingContent.contract.test.ts` | R35.workbenchStarted.contract.test.ts, R4.iaPageContent.contract.test.ts | 0 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
+| `apps/desktop/src/views/RecycleApp.business.contract.test.ts` | RecycleApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/RecycleApp.writeEnvelope.contract.test.ts` | RecycleApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/Settings.business.contract.test.ts` | Settings.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/Settings.real-config.test.ts` | Settings.vue | 9 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/apis/src/index.test.ts` | index.ts | 4 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/ui/src/components/AppShell.aiShell.contract.test.ts` | AppShell.vue | 25 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/AppShell.layoutTokens.contract.test.ts` | AppShell.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | AppShell.vue, main.ts, pcPrimaryNav.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/AppShell.offsetGeometry.contract.test.ts` | AppShell.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/navActive.contract.test.ts` | AppShell.vue, pcPrimaryNav.ts | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/ui/src/components/R469.reflow.contract.test.ts` | AppShell.vue | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+
+## Top 10 优先项（P0/P1 按条数）
+
+1. `apps/desktop/src/views/JPushApp.test.ts`（68 条，P0，对象 JPushApp.vue）
+2. `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts`（27 条，P0，对象 AsyncState.vue, MyTeamView.vue, domainFacades.ts）
+3. `packages/ui/src/components/AppShell.aiShell.contract.test.ts`（25 条，P0，对象 AppShell.vue）
+4. `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts`（24 条，P0，对象 ApprovalTaskDetail.vue）
+5. `apps/desktop/src/views/R516.draftBox.contract.test.ts`（21 条，P1，对象 (slice/var)）
+6. `apps/desktop/src/components/EChartsView.performance.contract.test.ts`（13 条，P0，对象 EChartsView.vue）
+7. `apps/desktop/src/views/R581.jpushDeviceDomain.contract.test.ts`（13 条，P0，对象 JPushApp.vue）
+8. `apps/desktop/src/views/R489.personalErrorA11y.contract.test.ts`（12 条，P0，对象 Personal.vue）
+9. `apps/desktop/src/views/ApprovalTaskDetail.transfer.contract.test.ts`（11 条，P0，对象 ApprovalTaskDetail.vue）
+10. `apps/desktop/src/views/R509.approvalCcMarkRead.contract.test.ts`（11 条，P1，对象 (slice/var)）
+
+## 已知已处理族（本轮标注，不重复）
+
+R119, R14, R21, R29, R35, R41, R487, R515, R55, R91
+
+## 方法限制
+
+- 条数是启发式：只统计「断言行里同时出现源码变量名」的行，可能高估或低估；逐条复核仍需人工。
+- 「能否行为化」按断言对象推断（.vue 可挂载、main.ts/门面/.rs 不可 import），未逐条读断言。
