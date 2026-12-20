@@ -46,7 +46,7 @@
 | `apps/desktop/src/views/AttendanceApp.attendanceFix.contract.test.ts` | AttendanceApp.vue | 0 | 是 | P0 已处理（t737，见 note 117） |
 | `apps/desktop/src/views/AttendanceApp.stats.contract.test.ts` | AttendanceApp.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t734，见 note 098） |
 | `apps/desktop/src/views/AttendanceApp.status-values.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t738，见 note 099） |
-| `apps/desktop/src/views/AttendanceApp.writeEnvelope.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `apps/desktop/src/views/AttendanceApp.writeEnvelope.contract.test.ts` | AttendanceApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已判定：本就行为级（t739，见 note 100） |
 | `apps/desktop/src/views/CalendarApp.business.contract.test.ts` | CalendarApp.vue | 1 | 是 | P0 已处理（t733，见 note 116） |
 | `apps/desktop/src/views/CalendarApp.businessToday.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/CalendarCreateEntry.R311.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
