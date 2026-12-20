@@ -1,5 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R516 草稿箱契约：门面四端点逐字、发起页保存草稿与继续编辑回填、草稿箱三态/分页取 count/
  * 删除二次确认、路由与导航双登记。
@@ -13,8 +14,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, ref } from 'vue'
 // t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
 const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
+async function settle(rounds = 200): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
+}
 
 
 const VDIR = import.meta.dirname
@@ -33,9 +42,28 @@ const startSrc = readFileSync(START, 'utf8')
 const boxSrc = readFileSync(BOX, 'utf8')
 
 const calls: Array<{ verb: string; path: string; body?: unknown }> = []
+const H = vi.hoisted(() => ({
+  draft: {} as Record<string, unknown>,
+  formDefinition: {} as Record<string, unknown>,
+}))
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: (p: string) => { calls.push({ verb: 'get', path: p }); return Promise.resolve({ data: {} }) },
+    get: (p: string) => {
+      calls.push({ verb: 'get', path: p })
+      if (p.includes('/designer/list/')) {
+        return Promise.resolve({ type: 'success', data: [{ id: 'p-1', name: '流程一' }] })
+      }
+      if (p.includes('/designer/get/')) {
+        return Promise.resolve({ type: 'success', data: { begin: { form: 'f-1' } } })
+      }
+      if (p.startsWith('/form/')) {
+        return Promise.resolve({ type: 'success', data: H.formDefinition })
+      }
+      if (p.includes('/draft/')) {
+        return Promise.resolve({ type: 'success', data: H.draft })
+      }
+      return Promise.resolve({ data: {} })
+    },
     post: (p: string, b?: unknown) => { calls.push({ verb: 'post', path: p, body: b }); return Promise.resolve({ data: {} }) },
     put: (p: string, b?: unknown) => { calls.push({ verb: 'put', path: p, body: b }); return Promise.resolve({ data: {} }) },
     delete: (p: string) => { calls.push({ verb: 'delete', path: p }); return Promise.resolve({ data: {} }) },
@@ -44,6 +72,31 @@ vi.mock('@oa4rust/sdk', () => ({
   ApiError: class ApiError extends Error {},
   extractErrorMessage: (r: unknown) => String((r as { message?: string })?.message ?? ''),
   useSession: () => ({ state: { user: null } }),
+}))
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref<unknown>(null)
+    const error = ref<unknown>(null)
+    const isLoading = ref(true)
+    const run = async () => {
+      isLoading.value = true
+      try {
+        data.value = await opts.queryFn()
+        error.value = null
+      } catch (e) {
+        error.value = e
+      } finally {
+        isLoading.value = false
+      }
+    }
+    void Promise.resolve().then(run)
+    return { data, error, isLoading, refetch: run }
+  },
+  useQueryClient: () => ({ invalidateQueries: async () => {} }),
+}))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: { draft: 'd-1' }, params: {} }),
+  useRouter: () => ({ push: () => {} }),
 }))
 beforeEach(() => { calls.length = 0 })
 
@@ -150,13 +203,35 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     expect(startSrc).toContain("describeFailure('保存草稿失败', error)")
   })
 
-  it('④ 继续编辑：草稿箱带 ?draft=id 跳发起页，发起页 draftService.get 后回填标题与表单 data', () => {
+  it('④ 继续编辑（行为断言）：草稿箱带 ?draft=id 跳发起页，发起页挂载后标题与表单值回填真值', async () => {
+    // 跳转形状仍是源码判据（这是另一支视图的 router.push 调用，挂载它成本高且与本页判据无关）。
     expect(boxSrc).toContain("void router.push({ path: '/approval/start', query: { draft: id } })")
-    expect(startSrc).toContain(normSrc('route.query.draft'))
-    expect(startSrc).toContain(normSrc('const response = (await draftService.get(id))'))
-    expect(startSrc).toContain(normSrc('title.value = draftTitle'))
-    expect(startSrc).toContain(normSrc('values.value = data'))
-    expect(startSrc).toContain(normSrc('values.value = { ...initialFormValues(def), ...draft.data }'))
+    // 覆盖者：本支自己（真挂载 StartProcessView）；先红后绿的回归见
+    // StartProcessView.draftPrefill.test.ts（t693）。
+    H.draft = { title: '草稿标题', data: { reason: '草稿事由' }, process: 'p-1' }
+    H.formDefinition = {
+      moduleList: {
+        'm-reason': { id: 'm-reason', type: 'Textfield', name: 'reason', label: '事由' },
+      },
+      layouts: { desktop: { root: ['m-reason'] }, mobile: { root: ['m-reason'] } },
+    }
+    const { default: View } = await import('./StartProcessView.vue')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp(View)
+    app.mount(host)
+    await settle()
+    try {
+      ;(host.querySelector('.process-item') as HTMLButtonElement).click()
+      await settle(20)
+      const title = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
+      const field = host.querySelector('.xform-runtime input') as HTMLInputElement
+      expect(title?.value, '草稿标题没有回填').toBe('草稿标题')
+      expect(field?.value, '草稿表单值没有回填').toBe('草稿事由')
+    } finally {
+      app.unmount()
+      host.remove()
+    }
   })
 
   it('⑤ 草稿箱三态齐备、分页取信封 count、删除二次确认且文案说明不可恢复', () => {
