@@ -64,3 +64,18 @@
 - **接线层的可证伪测试**（去掉 handler/ticker 调用点 → 测试红）未做；当前只有规划层的注入反证（t765 的两条），DB 层的幂等由上面那条带库用例守住，但**去掉调用点不会让它红**。
 - **DB 层注入反证未成功**：两次尝试（删 `ON CONFLICT (id) DO NOTHING`、删一处 `DO NOTHING`）后用例仍绿 —— 说明改的字符串不在超时消息的 INSERT 路径上（文件里有 5 处 ON CONFLICT）。需要精确找到 `deliver_in_app_messages` 的 SQL 再注入。
 - 全 workspace check 未跑（只跑了 `-p` 单包）。
+
+
+## 追加（t774）
+
+### 已完成：精确 DB 注入反证
+
+- 精确定位：`deliver_in_app_messages` 的 INSERT 在 `approval_automation.rs:254-256`，`ON CONFLICT (id) DO NOTHING` 恰在第 **256** 行（此前两次注入打偏，是因为文件里有 5 处 ON CONFLICT）。
+- 注入：删掉第 256 行的 `ON CONFLICT (id) DO NOTHING` → 带库用例 `t771_timeout_tick_is_idempotent` **FAILED**，原文：
+  `duplicate key value violates unique constraint "x_message_instant_pkey" ... Key (id)=(auto-approval-timeout:t771-task:1797672528) already exists.`
+- 还原：SHA256 一致；带库用例复跑 `1 passed`。
+- 全 workspace 门禁：`cargo check --workspace --all-targets` = 0（32.46s）；`fmt --check` = 0；`clippy -p ... -D warnings` = 0；docs-integrity = 0。
+
+### 仍未完成：接线层可证伪测试
+
+要驱动 `task_complete` handler 需要构造 `Extension<Pool>` + 会话 + Path + Json，并在真实路由/会话上跑；本轮没有做到。而「对调用点做源码断言」又违背行为断言的方向，所以没有退而求其次。当前接线（handler/ticker 调用 `run_timeout_tick`）**仍然没有测试覆盖**。
