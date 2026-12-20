@@ -28,7 +28,7 @@
 | `apps/desktop/src/contracts/R538.approvalFormFields.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 已处理（t713，见 note 109） |
 | `apps/desktop/src/pcIa.uxFlow.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/R494.calendarMessageLoop.contract.test.ts` | CalendarApp.vue, index.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t709）**：harness 先行（jsdom+createApp），读调用/留言渲染/写调用+写后重拉/文案均行为断言，门面源码字面冗余删除；见 note 108 |
-| `apps/desktop/src/utils/aiDesignTokens.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/utils/aiDesignTokens.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 | —— **已判定（t783）**：全部为 CSS 令牌层守卫（jsdom 不算样式），逐条保留并写理由；无可行为化项
 | `apps/desktop/src/utils/captchaRefreshA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t707，见 note 106） |
 | `apps/desktop/src/utils/chartA11y.contract.test.ts` | EChartsView.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t702）**：role/aria-label、等价表格、逐行渲染改为真挂载断言；computed/import 与 sr-only 样式保留（理由见 note 092）
 | `apps/desktop/src/utils/loadingA11y.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
