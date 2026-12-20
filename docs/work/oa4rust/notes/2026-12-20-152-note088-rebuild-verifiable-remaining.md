@@ -54,7 +54,7 @@
 | `packages/sdk/src/theme.themeColor.contract.test.ts` | 175 | 5 | 0 | M · node 环境，主题逻辑 |
 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | 118 | 9 | 0 | M · 真挂载组件 |
 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | 73 | 0 | 1 | M · 断言脚本漏判，先核实 |
-| `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | 68 | 16 | 0 | M · 导航完整性，部分可 import 数据 |
+| `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | 68 | 16 | 0 | M · 导航完整性，部分可 import 数据 ｜ **已处理（t890，note 2026-12-21-t890-appshell-navintegrity.md）** |
 | `packages/ui/src/components/OrganizationSelector.test.ts` | 65 | 6 | 0 | M · 组件真挂载 |
 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | 82 | 9 | 0 | M · 头注释已标迁移，先核实 |
 
