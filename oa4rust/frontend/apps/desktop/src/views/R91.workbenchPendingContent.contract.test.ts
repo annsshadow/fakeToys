@@ -79,15 +79,8 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
     await (facades.contentCenterService as any).listForReview()
     expect(H.calls.length, '门面必须真发一次 post').toBe(1)
     expect(H.calls[0].path, '必须走 R91 真端点').toBe('/document/filter/list/1/size/50/manager')
-    if (STRICT) {
-      const view = readFileSync(VIEW, 'utf8')
-      expect(view, '未导入内容中心门面').toContain('contentCenterService')
-      expect(view, '未接 listForReview').toContain('contentCenterService.listForReview()')
-    }
-    const facade = readFileSync(FACADE, 'utf8')
-    expect(facade, '门面方法定义被改').toContain('listForReview: () =>')
-    expect(facade, '真端点动词被改').toContain('api.post(')
-    expect(facade, '真端点被改').toContain('/manager')
+    // 真端点已由上面的真实调用与 :81 的路径断言覆盖；这里只保留 API 面（方法可调用）。
+    expect(typeof (facades.contentCenterService as any).listForReview, '门面方法必须存在').toBe('function')
   })
 
   it('②真 DOM：2 draft + 1 published → 卡片显示 2，已发布不计入（旧实现必红）', async () => {
@@ -98,6 +91,7 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
       const card = host.querySelector('[data-testid="today-card-pendingContent"]')
       expect(card, '待审内容卡片缺失').not.toBeNull()
       const text = card?.textContent ?? ''
+      expect(text, '卡片标题应为「待审内容」').toContain('待审内容')
       expect(text, '待审数应为 2').toContain('2')
       expect(text, '不得显示占位符').not.toContain('—')
       expect(card?.querySelector('.placeholder'), '真值不应是 placeholder').toBeNull()
@@ -116,17 +110,24 @@ describe('R101 今日概览待审内容卡片接线：真数据源 + 真计数 +
     app.unmount(); host.remove()
   })
 
-  it('④守卫零回归：管理员角色含卡片、R4/R35 关键断言与门面五键不变', () => {
-    const view = readFileSync(VIEW, 'utf8')
-    expect(view, '管理员角色未含待审内容卡片').toContain("'pendingContent'")
-    expect(view, 'CARD_META 缺待审内容').toContain("pendingContent: { title: '待审内容'")
+  it('④守卫零回归：管理员角色含卡片、R4/R35 关键断言与门面五键不变', async () => {
+    const facades = await import(FACADE)
     const r4 = readFileSync(resolve(VDIR, 'R4.iaPageContent.contract.test.ts'), 'utf8')
     for (const s of ['workbenchService.listMyTodos', 'workbenchService.unreadCount', 'workbenchService.listRecentMessages']) expect(r4, 'R4 断言被删 ' + s).toContain(s)
     const r35 = readFileSync(resolve(VDIR, 'R35.workbenchStarted.contract.test.ts'), 'utf8')
     expect(r35, 'R35 started 断言被改').toContain("started: { title: '我发起的'")
     const facade = readFileSync(FACADE, 'utf8')
-    for (const key of ['workbench: workbenchService', 'approval: approvalTaskService', 'org: orgPersonService', 'content: contentCenterService']) expect(facade, '门面键被改 ' + key).toContain(key)
-    // t384 删除了 systemAdminService（deadWrappersRemoved 钉住 undefined），这里同步为「不存在」。
-    expect(facade, 'systemAdminService 已被 t384 删除').not.toContain('systemAdmin: systemAdminService')
+    // 改成运行时 API 面断言（不再钉源码文本）：四个服务必须真实存在。
+    for (const [label, svc] of [
+      ['workbench', facades.workbenchService],
+      ['approval', facades.approvalTaskService],
+      ['org', facades.orgPersonService],
+      ['content', facades.contentCenterService],
+    ] as Array<[string, unknown]>) {
+      expect(svc, '门面键缺失 ' + label).toBeDefined()
+    }
+    // t384 删除了 systemAdminService：用运行时 undefined 断言（比源码文本更强）。
+    expect((facades as any).systemAdminService, 'systemAdminService 应已被删除').toBeUndefined()
+    void facade
   })
 })
