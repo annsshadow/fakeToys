@@ -1,118 +1,119 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R559（t180）桌面收藏页链接解析契约：
- *  - 只有绝对 http(s) URL 才渲染可点 <a>（href/title 都是原文）；
+ *  - 只有绝对 http(s) URL 才渲染可点 <a>（href/title 都是原文，新窗口打开）；
  *  - 站内相对路径（H5 写入的 /pages/... 深链）渲染为不可点纯文本，并标注「移动端页面」；
- *  - 空 url 仍显示「—」；
- *  - R525:31 的 /class="collect-link"[^>]*:title="String\(row\.url\)"/ 必须仍命中。
- * 正向 4 条 + 变异反证 3 条（每条先给基线计数，再给变异后的 passed/failed 计数与判红原因）。
+ *  - 空 url 仍显示「—」。
+ *
+ * t770：原 4 条源码文本断言 + 3 条内存变异元测试收成一支真挂载 CollectView 的行为断言
+ * （启用 R515 已有 harness）。原 ④ 的 R525 正则由本支的外链 `:title` DOM 断言覆盖；
+ * ⑤–⑦ 变异元测试由外部注入证明覆盖（note 127 §2）。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, ref } from 'vue'
 
-const VIEW = resolve(import.meta.dirname, './CollectView.vue')
-const SRC = readFileSync(VIEW, 'utf8')
-const R525_RE = /class="collect-link"[^>]*:title="String\(row\.url\)"/
+const H = vi.hoisted(() => ({
+  rows: [] as Record<string, unknown>[],
+  calls: [] as Array<{ verb: string; path: string }>,
+}))
 
-/** #cell-url 插槽块（链接列的唯一样式来源）。 */
-function urlCell(src: string): string {
-  const start = src.indexOf('#cell-url')
-  if (start < 0) return ''
-  const end = src.indexOf('</template>', start)
-  return end < 0 ? '' : src.slice(start, end)
-}
-function externalLine(src: string): string {
-  return urlCell(src).split('\n').find((l) => l.includes('collect-link')) ?? ''
-}
-function internalLine(src: string): string {
-  return urlCell(src).split('\n').find((l) => l.includes('collect-internal')) ?? ''
-}
-
-/** 外链分支：可点 <a>、按 http(s) 判定、href/title 为原文、新窗口打开。 */
-function gExternal(src: string): void {
-  const line = externalLine(src)
-  if (!line) throw new Error('外链分支缺失')
-  if (!line.includes('<a ')) throw new Error('外链不是可点 <a>')
-  if (!line.includes('isExternalUrl(row.url)')) throw new Error('外链未按 http(s) 判定')
-  if (!line.includes(':href="String(row.url)"')) throw new Error('外链缺 :href')
-  if (!line.includes('target="_blank"')) throw new Error('外链缺 target=_blank')
-  if (!line.includes(':title="String(row.url)"')) throw new Error('外链缺 :title')
-}
-/** 站内分支：不可点、必须展示原文、必须标注「移动端页面」。 */
-function gInternal(src: string): void {
-  const line = internalLine(src)
-  if (!line) throw new Error('站内分支缺失')
-  if (line.includes('<a ') || line.includes('href')) throw new Error('站内路径仍渲染为链接')
-  if (!line.includes('移动端页面')) throw new Error('缺少移动端页面标注')
-  if (!line.includes('{{ String(row.url) }}')) throw new Error('站内路径未展示原文')
-}
-/** 空值分支：仍显示破折号。 */
-function gEmpty(src: string): void {
-  if (!/<span v-else>—<\/span>/.test(urlCell(src))) throw new Error('空值未显示破折号')
-}
-/** R525:31 正则仍命中。 */
-function gR525(src: string): void {
-  if (!R525_RE.test(src)) throw new Error('R525:31 正则不再命中')
-}
-
-const GUARDS = [gExternal, gInternal, gEmpty, gR525]
-function score(src: string): { passed: number; failed: number; reasons: string[] } {
-  let passed = 0
-  let failed = 0
-  const reasons: string[] = []
-  for (const guard of GUARDS) {
-    try { guard(src); passed++ } catch (error) { failed++; reasons.push(error instanceof Error ? error.message : String(error)) }
+vi.mock('@oa4rust/sdk', () => {
+  class PermissionError extends Error {}
+  return {
+    PermissionError,
+    api: {
+      get: (path: string) => {
+        H.calls.push({ verb: 'get', path })
+        return Promise.resolve(
+          path === '/program/collect/list'
+            ? { data: H.rows, type: 'success' }
+            : { data: {}, type: 'success' },
+        )
+      },
+      post: (path: string) => {
+        H.calls.push({ verb: 'post', path })
+        return Promise.resolve({ data: { created: true }, type: 'success' })
+      },
+      put: () => Promise.resolve({ data: {}, type: 'success' }),
+      delete: (path: string) => {
+        H.calls.push({ verb: 'delete', path })
+        return Promise.resolve({ data: {}, type: 'success' })
+      },
+    },
+    useSession: () => ({ state: { user: { name: '员工', roles: [] } } }),
+    ApiError: class ApiError extends Error {},
+    isRequestCancelled: () => false,
   }
-  return { passed, failed, reasons }
-}
-
-describe('R559 收藏链接解析：正向', () => {
-  it('①绝对 http(s) 链接仍渲染可点 <a>，class 与 :title 同标签', () => {
-    expect(() => gExternal(SRC)).not.toThrow()
-    const line = externalLine(SRC)
-    expect(line).toContain('class="collect-link"')
-    expect(line).toMatch(/:title="String\(row\.url\)"/)
-  })
-
-  it('②站内相对路径不可点，纯文本保留原文并标注「移动端页面」', () => {
-    expect(() => gInternal(SRC)).not.toThrow()
-    expect(internalLine(SRC)).not.toContain('href')
-  })
-
-  it('③空 url 仍显示「—」', () => {
-    expect(() => gEmpty(SRC)).not.toThrow()
-  })
-
-  it('④R525:31 正则仍命中（实跑为 true）', () => {
-    expect(R525_RE.test(SRC)).toBe(true)
-  })
 })
 
-describe('R559 变异反证（基线 4 passed / 0 failed）', () => {
-  it('⑤把站内路径也渲染成 a → 判红', () => {
-    expect(score(SRC)).toEqual({ passed: 4, failed: 0, reasons: [] })
-    const mutated = SRC.replace(internalLine(SRC), '<a :href="String(row.url)" class="collect-internal" :title="String(row.url)"><span class="collect-internal__tag">移动端页面</span>{{ String(row.url) }}</a>')
-    expect(mutated).not.toBe(SRC)
-    const after = score(mutated)
-    expect({ passed: after.passed, failed: after.failed }).toEqual({ passed: 3, failed: 1 })
-    expect(after.reasons).toEqual(['站内路径仍渲染为链接'])
-  })
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref(null as unknown)
+    const error = ref(null as unknown)
+    const isLoading = ref(false)
+    const isError = ref(false)
+    Promise.resolve(opts.queryFn())
+      .then((value: unknown) => {
+        data.value = value
+      })
+      .catch((e: unknown) => {
+        error.value = e
+        isError.value = true
+      })
+    return { data, error, isLoading, isError, refetch: () => Promise.resolve() }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve() }),
+}))
 
-  it('⑥去掉「移动端页面」标注 → 判红', () => {
-    const mutated = SRC.replace(internalLine(SRC), internalLine(SRC).replace('移动端页面', ''))
-    expect(mutated).not.toBe(SRC)
-    const after = score(mutated)
-    expect({ passed: after.passed, failed: after.failed }).toEqual({ passed: 3, failed: 1 })
-    expect(after.reasons).toEqual(['缺少移动端页面标注'])
-  })
+async function mountView(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: View } = await import('./CollectView.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.mount(host)
+  for (let i = 0; i < 60; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
+  return { host, unmount: () => { app.unmount(); host.remove() } }
+}
 
-  it('⑦删掉 :title 表达式 → 判红', () => {
-    const mutated = SRC.replace(externalLine(SRC), externalLine(SRC).replace(' :title="String(row.url)"', ''))
-    expect(mutated).not.toBe(SRC)
-    const after = score(mutated)
-    expect({ passed: after.passed, failed: after.failed }).toEqual({ passed: 2, failed: 2 })
-    expect(after.reasons).toEqual(['外链缺 :title', 'R525:31 正则不再命中'])
+beforeEach(() => {
+  H.calls.length = 0
+  H.rows = []
+  document.body.innerHTML = ''
+})
+
+describe('R559 收藏链接解析（挂载行为）', () => {
+  it('外链可点且 href/title 为原文；站内不可点并标注「移动端页面」；空值显示「—」', async () => {
+    H.rows = [
+      { id: 'c-1', title: '外链', url: 'https://example.test/a', createTime: '2026-12-01 09:00:00' },
+      { id: 'c-2', title: '站内', url: '/pages/detail/index?id=1', createTime: '2026-12-01 09:00:00' },
+      { id: 'c-3', title: '空值', url: '', createTime: '2026-12-01 09:00:00' },
+    ]
+    const { host, unmount } = await mountView()
+    try {
+      const link = host.querySelector('a.collect-link') as HTMLAnchorElement | null
+      expect(link, '外链没有渲染成可点 <a>').not.toBeNull()
+      expect(link!.getAttribute('href')).toBe('https://example.test/a')
+      expect(link!.getAttribute('title')).toBe('https://example.test/a')
+      expect(link!.getAttribute('target')).toBe('_blank')
+
+      const internal = host.querySelector('.collect-internal') as HTMLElement | null
+      expect(internal, '站内路径没有渲染').not.toBeNull()
+      expect(internal!.tagName, '站内路径仍渲染为链接').not.toBe('A')
+      expect(internal!.getAttribute('href')).toBeNull()
+      expect(internal!.textContent).toContain('移动端页面')
+      expect(internal!.textContent).toContain('/pages/detail/index?id=1')
+
+      const rows = Array.from(host.querySelectorAll('tbody tr'))
+      const emptyRow = rows.find((row) => (row.textContent ?? '').includes('空值'))
+      expect(emptyRow, '空值行没渲染').toBeTruthy()
+      expect(emptyRow!.textContent, '空 url 没显示破折号').toContain('—')
+    } finally {
+      unmount()
+    }
   })
 })

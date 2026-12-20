@@ -110,7 +110,7 @@
 | `apps/desktop/src/views/R543.personDetailAccount.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R547.approvalFormDirty.contract.test.ts` | (slice/var) | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R55.logViewer.contract.test.ts` | api.ts, lib.rs, response.rs, routes.rs | 2 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
-| `apps/desktop/src/views/R559.collectLinkResolve.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R559.collectLinkResolve.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | 已处理（t770，见 note 127） |
 | `apps/desktop/src/views/R563.loginAccountAdmin.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R567.fileTimeDisplay.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R569.loginAccountCursor.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
