@@ -1908,6 +1908,30 @@ def _collect_str_consts(token_lists: list[list[Token]]) -> dict[str, str]:
     return consts
 
 
+def _constructed_dto_names(tokens: list[Token],
+                           serialized_structs: dict[str, SerializedStruct],
+                           signature: list[Token]) -> set[str]:
+    """函数体里以 ``Name { ... }`` 字面量构造的已注册 DTO（不依赖 SELECT）。
+
+    t885：写操作回执（``{"id": ...}`` / ``{"count": ...}``）没有 Row 可 from_row，
+    但函数体里构造的 DTO 字面量就是响应形状。旧口径只在同函数有 SELECT/RETURNING
+    时才计 DTO 键，把这些 handler 改成 typed DTO 后它们会整条从快照里消失。
+
+    只对**响应生产者**生效（签名含 Json / ActionResult）：纯规划函数（如
+    ``approval_overdue`` 返回 ``Vec<ApprovalOverdue>``）构造 DTO 只是中间值，
+    计键只会制造 unbacked 噪声。
+    """
+    if not any(t.value in ("Json", "ActionResult") for t in signature):
+        return set()
+    names: set[str] = set()
+    for k in range(len(tokens) - 1):
+        t = tokens[k]
+        if t.kind == "ident" and t.value in serialized_structs \
+                and tokens[k + 1].value == "{":
+            names.add(t.value)
+    return names
+
+
 def inventory_scope(scope: Scope,
                     serialized_structs: dict[str, SerializedStruct] | None = None,
                     consts: dict[str, str] | None = None,
@@ -2029,8 +2053,11 @@ def inventory_scope(scope: Scope,
                 f"{len(projections)} 条 SELECT）")
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
-    if serialized_structs and (inv.select_count or inv.returning_count):
-        dto_names: set[str] = set()
+    # t885：除了 SELECT/RETURNING，函数体里构造的 DTO 字面量也算数据面。
+    constructed = (_constructed_dto_names(tokens, serialized_structs, scope.signature)
+                   if serialized_structs else set())
+    if serialized_structs and (inv.select_count or inv.returning_count or constructed):
+        dto_names: set[str] = set(constructed)
         # 词法器把 ``->`` 切成两个 punct：'-' 和 '>'。
         arrow = next((k for k in range(len(scope.signature) - 1)
                       if scope.signature[k].value == "-"
@@ -2929,6 +2956,19 @@ def _inject_insert_select_column(source: str) -> tuple[str, int]:
     raise ScanError("自检注入失败：找不到可观测的 INSERT ... SELECT")
 
 
+_APPENDED_DTO_LITERAL = """
+pub async fn __self_test_dto_literal_handler() -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = crate::dto::count_row::CountRow { count: 1 };
+    Ok(Json(ActionResult::success(Value::Null)))
+}
+"""
+
+
+def _inject_dto_literal_without_select(source: str) -> tuple[str, int]:
+    """只在函数体里构造 DTO 字面量、没有 SELECT 的 handler：旧口径会漏计。"""
+    return source + _APPENDED_DTO_LITERAL, 0
+
+
 def _inject_returning_column(source: str) -> tuple[str, int]:
     for t in tokenize(source):
         if t.kind != "str":
@@ -3762,6 +3802,22 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             print(f"[self-test] FAIL：漂移清单没有点名失效豁免：{ex_problems[:5]}")
             return 1
         print(f"[self-test]   RED as required: --check exit={ex_code}，点名失效豁免")
+
+    # t885：函数体里构造的 DTO 字面量也必须计键（旧口径只在有 SELECT/RETURNING 时计）。
+    print("[self-test] 9j 注入：无 SELECT 的 DTO 字面量 handler：必须被计入且 --check 变红")
+    r = checked("dto_literal_without_select", source, snapshot, crate, tmpdir, source_label,
+                _inject_dto_literal_without_select)
+    if r is not None:
+        code, problems = r
+        if code == 0:
+            print("[self-test] FAIL：DTO 字面量构造被漏计（--check 仍为绿）")
+            return 1
+        if not any("__self_test_dto_literal_handler" in p for p in problems):
+            print("[self-test] FAIL：漂移清单没有点名注入的 handler")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，DTO 字面量已计键")
 
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
            "非白名单 Map 动态 insert 键 / json! 动态键 / "
