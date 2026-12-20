@@ -170,7 +170,7 @@
 
 ## Top 10 优先项（P0/P1 按条数）
 
-1. `apps/desktop/src/views/JPushApp.test.ts`（68 条，P0，对象 JPushApp.vue）—— **已处理（t690）**：新增行为用例 JPushApp.behavior.test.ts（挂载期只 GET、不 GET 写端点、且确实取数）；文本断言待删
+1. `apps/desktop/src/views/JPushApp.test.ts`（68 条，P0，对象 JPushApp.vue）—— **已处理（t690）**：新增行为用例 JPushApp.behavior.test.ts（挂载期只 GET、不 GET 写端点、且确实取数）；文本断言待删；**t731 已把 JPushApp.test.ts 重写成请求面行为断言（note 113）**
 2. `apps/desktop/src/views/R495.teamAttendanceExceptions.contract.test.ts`（27 条，P0，对象 AsyncState.vue, MyTeamView.vue, domainFacades.ts）—— **已处理（t691）**：全文重写为 5 个真挂载行为用例，注入+格式无关双证明通过（见 note 103）
 3. `packages/ui/src/components/AppShell.aiShell.contract.test.ts`（25 条，P0，对象 AppShell.vue） —— **已处理（t692 行为化 + t694 主题修复 + t700 核实，note 104/091）**：行为部分已迁到 AppShell.aiShell.behavior.test.ts；剩余 2 条样式令牌断言不可行为化（已写理由）。
 4. `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts`（24 条，P0，对象 ApprovalTaskDetail.vue）—— **已处理（t695，note 105，提交 27aaf27cf）**：23 条转 6 个真挂载行为用例，1 条来源约束保留；注入+格式无关双证明通过。
