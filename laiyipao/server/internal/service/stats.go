@@ -1663,6 +1663,15 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 				reject(key, "无法序列化")
 				continue
 			}
+			// 形状校验必须和读路径同源：level_authority.go 的 load() 用
+			// json.Unmarshal(..., &[]domain.TerrainPlacement{}) 读这一列，
+			// 字段类型不对（例如 {"kind":123} 或 x=1.5）会让**整张关卡表**
+			// 读失败，玩家 /config 与 /levels/:id 一起 500。这里按同一契约试读。
+			var probe []domain.TerrainPlacement
+			if err := json.Unmarshal(raw, &probe); err != nil {
+				reject(key, "元素字段必须符合 TerrainPlacement：kind 字符串，x/y/param 整数")
+				continue
+			}
 			set("terrain_config", raw)
 		case "enabled":
 			v, ok := val.(bool)
