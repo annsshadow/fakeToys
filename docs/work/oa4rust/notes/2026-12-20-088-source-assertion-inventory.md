@@ -21,7 +21,7 @@
 | `apps/desktop/src/components/ScriptWorkbench.detailRace.contract.test.ts` | ScriptWorkbench.vue | 1 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t714，见 note 108） |
 | `apps/desktop/src/components/scriptWorkbenchConfirm.test.ts` | ScriptWorkbench.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t742，见 note 119） |
 | `apps/desktop/src/components/XformRuntime.requiredA11y.contract.test.ts` | XformRuntime.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t705，见 note 107） |
-| `apps/desktop/src/contracts/C9.designSystemConvergence.contract.test.ts` | vite.config.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/contracts/C9.designSystemConvergence.contract.test.ts` | vite.config.ts | 0 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t780）**：vite 相关 3 条改为真实配置数据断言（plugins 名、manualChunks 行为、package.json 依赖）；内存变异元测试删除（覆盖者 = 外部注入）；CSS/main.ts 文本保留并写理由
 | `apps/desktop/src/contracts/R505.blankValueDash.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 已处理（t706，见 note 093） |
 | `apps/desktop/src/contracts/R514.fileFolderAdmin.contract.test.ts` | ContentFilesView.vue, domainFacades.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 已处理（t711，见 note 108） |
 | `apps/desktop/src/contracts/R525.desktopVisualRhythm.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 已处理（t712，见 note 109） |
@@ -112,7 +112,7 @@
 | `apps/desktop/src/views/R55.logViewer.contract.test.ts` | api.ts, lib.rs, response.rs, routes.rs | 2 | 部分 | 需逐个判断断言对象 | 已处理/复查 |
 | `apps/desktop/src/views/R559.collectLinkResolve.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | 已处理（t770，见 note 127） |
 | `apps/desktop/src/views/R563.loginAccountAdmin.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `apps/desktop/src/views/R567.fileTimeDisplay.contract.test.ts` | (slice/var) | 1 | 部分 | 需逐个判断断言对象 | P1 |
+| `apps/desktop/src/views/R567.fileTimeDisplay.contract.test.ts` | (slice/var) | 1 | 部分 | P1 已处理（t776，见 note 130：3 条真挂载行为断言 + 1 条 v-if 不可达源码保留；变异元测试已删，注入反证覆盖） | P1 |
 | `apps/desktop/src/views/R569.loginAccountCursor.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/views/R571.searchResultDesc.contract.test.ts` | SearchApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `apps/desktop/src/views/R577.calendarRenameRemove.contract.test.ts` | CalendarApp.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
