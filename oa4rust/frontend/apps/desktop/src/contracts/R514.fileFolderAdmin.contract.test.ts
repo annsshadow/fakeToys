@@ -2,12 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R514：文件空间目录「重命名」「删除」入口（POST /file/folder/update、POST /file/folder/remove）。
- * 反证：① 门面方法改成 PUT → ① 失守；② 把目录操作按钮嵌进 <button class="folder-link"> → ② 失守；
- * ③ 删掉删除后的 selectedFolderId 复位 → ③ 失守；④ 重命名分支重置选中 id → ④ 失守。
+ *
+ * t711：原 ①–④ 是源码字符串断言，现改为真挂载行为断言（jsdom + createApp，mock sdk/vue-query）：
+ *  - ① 门面必须是 POST 且路径逐字正确 → 由 ⑤/⑥ 覆盖：真实点击后断言 H.calls 为
+ *    `{ verb: 'post', path: '/file/folder/update', body: { id, name } }` /
+ *    `{ verb: 'post', path: '/file/folder/remove', body: { id } }`；
+ *  - ② 操作按钮与 folder-link 平级 → 由「② 目录操作按钮与 folder-link 平级」覆盖（DOM 包含关系）；
+ *  - ③ 删除当前目录后复位根目录 → 由 ⑥ 覆盖（active 目录变为「根目录」）；
+ *  - ④ 重命名成功后不重置选中 id → 由 ⑤ 覆盖（active 目录仍是原目录）。
+ * 行为级反证：删掉 ContentFilesView.vue 删除分支里的 selectedFolderId 复位 → ⑥ 失守；
+ * 把 folder-ops 嵌进 folder-link → ② 失守。
  */
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createApp, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -61,45 +67,6 @@ vi.mock('@tanstack/vue-query', () => ({
   useQueryClient: () => ({ invalidateQueries: async (arg: any) => { H.invalidated.push(arg?.queryKey) } }),
 }))
 
-const VDIR = import.meta.dirname
-const VIEW_SRC = readFileSync(resolve(VDIR, '../views/ContentFilesView.vue'), 'utf8')
-const FACADE_SRC = readFileSync(resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts'), 'utf8')
-
-function facadeGuard(src: string): boolean {
-  return src.includes('renameFolder: (body: { id: string; name: string }) =>')
-    && src.includes("guardEnvelope(api.post('/file/folder/update', body))")
-    && src.includes('removeFolder: (folderId: string) =>')
-    && src.includes("guardEnvelope(api.post('/file/folder/remove', { id: folderId }))")
-}
-function folderOpsSiblingGuard(src: string): boolean {
-  const linkStart = src.indexOf('class="folder-link"')
-  if (linkStart < 0) return false
-  const linkClose = src.indexOf('</button>', linkStart)
-  if (linkClose < 0) return false
-  const linkSpan = src.slice(linkStart, linkClose)
-  const afterLink = src.slice(linkClose)
-  const liEnd = afterLink.indexOf('</li>')
-  if (liEnd < 0) return false
-  const liTail = afterLink.slice(0, liEnd)
-  return !linkSpan.includes('folder-ops') && !linkSpan.includes('重命名') && !linkSpan.includes('删除')
-    && liTail.includes('folder-ops') && liTail.includes('重命名') && liTail.includes('删除')
-}
-function branchSource(src: string, marker: string): string {
-  const fn = src.slice(src.indexOf('async function runWrite'))
-  const start = fn.indexOf(marker)
-  if (start < 0) return ''
-  const rest = fn.slice(start)
-  const end = rest.indexOf('} else')
-  return end >= 0 ? rest.slice(0, end) : rest
-}
-function deleteResetGuard(src: string): boolean {
-  return branchSource(src, "kind === 'folderDelete'").includes("if (selectedFolderId.value === folderId) selectedFolderId.value = '0'")
-}
-function renameKeepsSelectionGuard(src: string): boolean {
-  const branch = branchSource(src, "kind === 'rename'")
-  return branch.includes('cancelRename()') && !branch.includes('selectedFolderId.value =')
-}
-
 async function settle(rounds = 200): Promise<void> {
   for (let i = 0; i < rounds; i++) { await Promise.resolve(); await nextTick() }
 }
@@ -141,39 +108,17 @@ beforeEach(() => {
 })
 
 describe('R514 文件空间目录改名/删除', () => {
-  it('① 门面：renameFolder/removeFolder 均为 POST 且路径逐字正确；改成 PUT 必须失守', () => {
-    expect(facadeGuard(FACADE_SRC), '门面缺 renameFolder/removeFolder 或不是 POST 指定路径').toBe(true)
-    const mutant = FACADE_SRC.replace("api.post('/file/folder/update'", "api.put('/file/folder/update'")
-    expect(mutant, '变异未发生').not.toBe(FACADE_SRC)
-    expect(facadeGuard(mutant), '改成 PUT 后守卫仍通过 = 断言无效').toBe(false)
-    const mutant2 = FACADE_SRC.replace("api.post('/file/folder/remove'", "api.put('/file/folder/remove'")
-    expect(mutant2, '变异未发生').not.toBe(FACADE_SRC)
-    expect(facadeGuard(mutant2), 'remove 改成 PUT 后守卫仍通过 = 断言无效').toBe(false)
-  })
-
-  it('② 目录行：重命名/删除按钮与 folder-link 平级（不嵌套）；嵌套后必须失守', () => {
-    expect(folderOpsSiblingGuard(VIEW_SRC), '目录操作按钮缺失或嵌套在 folder-link 内').toBe(true)
-    const opsMatch = /<span class="folder-ops">[\s\S]*?<\/span>/.exec(VIEW_SRC)
-    const ops = opsMatch ? opsMatch[0] : ''
-    expect(ops, '未找到目录操作区').not.toBe('')
-    const withoutOps = VIEW_SRC.replace(ops, '')
-    const linkClose = withoutOps.indexOf('</button>', withoutOps.indexOf('class="folder-link"'))
-    const nested = withoutOps.slice(0, linkClose) + ops + withoutOps.slice(linkClose)
-    expect(folderOpsSiblingGuard(nested), '按钮嵌进 folder-link 后守卫仍通过 = 断言无效').toBe(false)
-  })
-
-  it('③ 删除当前目录后复位根目录；删掉复位必须失守', () => {
-    expect(deleteResetGuard(VIEW_SRC), '缺少删除后的 selectedFolderId 复位').toBe(true)
-    const mutant = VIEW_SRC.replace("      if (selectedFolderId.value === folderId) selectedFolderId.value = '0'\n", '')
-    expect(mutant, '变异未发生').not.toBe(VIEW_SRC)
-    expect(deleteResetGuard(mutant), '删掉复位后守卫仍通过 = 断言无效').toBe(false)
-  })
-
-  it('④ 重命名成功后不重置选中 id；重置必须失守', () => {
-    expect(renameKeepsSelectionGuard(VIEW_SRC), '重命名分支缺少 cancelRename 或改了选中 id').toBe(true)
-    const mutant = VIEW_SRC.replace("      cancelRename()\n", "      cancelRename()\n      selectedFolderId.value = '0'\n")
-    expect(mutant, '变异未发生').not.toBe(VIEW_SRC)
-    expect(renameKeepsSelectionGuard(mutant), '重命名后重置选中 id 仍通过 = 断言无效').toBe(false)
+  it('② 目录操作按钮与 folder-link 平级（不嵌套）', async () => {
+    const { host, app } = await mountView()
+    const link = folderLink(host, '测试目录')
+    const rename = folderOp(host, '测试目录', '重命名')
+    const remove = folderOp(host, '测试目录', '删除')
+    expect(link.contains(rename), '重命名按钮嵌进了 folder-link').toBe(false)
+    expect(link.contains(remove), '删除按钮嵌进了 folder-link').toBe(false)
+    const row = link.closest('.folder-row')
+    expect(row?.contains(rename), '重命名按钮不在同一条目录行').toBe(true)
+    expect(row?.contains(remove), '删除按钮不在同一条目录行').toBe(true)
+    app.unmount(); host.remove()
   })
 
   it('⑤ 运行时：目录行重命名 → POST update（带 id/name）→ 成功提示，选中态保留', async () => {
