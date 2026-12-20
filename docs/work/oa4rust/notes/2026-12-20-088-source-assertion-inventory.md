@@ -38,7 +38,7 @@
 | `apps/desktop/src/utils/reducedMotion.contract.test.ts` | index.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
 | `apps/desktop/src/utils/routeAnnouncer.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
 | `apps/desktop/src/utils/shortcutMarker.contract.test.ts` | main.ts | 0 | 否 | 装配配置/门面源码，不可 import（保留并写理由） | P2 |
-| `apps/desktop/src/views/ApprovalTaskDetail.actions.contract.test.ts` | ApprovalTaskDetail.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
+| `apps/desktop/src/views/ApprovalTaskDetail.actions.contract.test.ts` | ApprovalTaskDetail.vue | 6 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 已处理（t717，见 note 112） |
 | `apps/desktop/src/views/ApprovalTaskDetail.assign.contract.test.ts` | ApprovalTaskDetail.vue | 24 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t695，note 105，提交 27aaf27cf） |
 | `apps/desktop/src/views/ApprovalTaskDetail.rollback.contract.test.ts` | ApprovalTaskDetail.vue | 10 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
 | `apps/desktop/src/views/ApprovalTaskDetail.transfer.contract.test.ts` | ApprovalTaskDetail.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |
