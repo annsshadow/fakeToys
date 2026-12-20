@@ -20,12 +20,13 @@ import { describe, expect, it } from 'vitest'
 const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'LoginScreen.vue'), 'utf8')
 
 /** 取登录失败提示 div 的起始标签。 */
+// 容忍空白与属性顺序无关的前缀：只钉“有 error 条件的 div 且带 error-msg 类”。
+const ERROR_TAG_RE = /<div\b[^>]*\bv-if=["']error["'][^>]*\bclass=["'][^"']*error-msg[^>]*>/i
+
 function errorTag(): string {
-  expect(source, 'LoginScreen.vue 应包含登录失败提示容器').toContain('<div v-if="error" class="error-msg"')
-  const idx = source.indexOf('<div v-if="error" class="error-msg"')
-  const end = source.indexOf('>', idx)
-  expect(end, '失败提示 div 标签未闭合').toBeGreaterThan(idx)
-  return source.slice(idx, end + 1)
+  const match = source.match(ERROR_TAG_RE)
+  expect(match, 'LoginScreen.vue 应包含登录失败提示容器').not.toBeNull()
+  return match![0]
 }
 
 describe('登录失败消息可播报（R228 / WCAG 4.1.3）', () => {
@@ -38,9 +39,8 @@ describe('登录失败消息可播报（R228 / WCAG 4.1.3）', () => {
   })
 
   it('失败提示仍渲染 error 文本，而不是被语义属性替换掉', () => {
-    expect(source, '失败提示容器应保留 v-if="error" 且仍渲染 error 变量').toContain(
-      '<div v-if="error" class="error-msg"',
-    )
-    expect(source).toContain('>{{ error }}</div>')
+    expect(errorTag(), '失败提示容器应保留 v-if="error"').toMatch(/v-if=["']error["']/)
+    const after = source.slice(source.indexOf(errorTag()) + errorTag().length)
+    expect(after.slice(0, 40), '容器内必须仍插值 error').toMatch(/^\s*\{\{\s*error\s*\}\}/)
   })
 })
