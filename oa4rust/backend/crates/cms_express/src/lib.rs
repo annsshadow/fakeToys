@@ -8,9 +8,11 @@ use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 use uuid::Uuid;
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use crate::dto::data_list_row::DataListRow;
 use entities::cms_view;
 
 #[cfg(test)]
@@ -68,15 +70,13 @@ pub async fn template_form_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -101,15 +101,13 @@ pub async fn view_list_all(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub fn router(pool: deadpool_postgres::Pool, db: DatabaseConnection) -> axum::Router {

@@ -18,9 +18,11 @@ use shared::{
     response::{ActionResult, option_to_json},
 };
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use crate::dto::data_list_row::DataListRow;
 use entities::{cal_calendar, cal_event};
 
 /// 安全审计（round4-b70）：calendar/event 6 把 sea_orm CRUD 真写收"会话存在档"门禁。
@@ -196,15 +198,13 @@ pub async fn calendar_list_public(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]

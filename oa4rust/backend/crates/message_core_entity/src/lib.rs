@@ -13,9 +13,11 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use crate::dto::data_list_row::DataListRow;
 use entities::message;
 
 /// 会话门：无会话先 401，在任何查询之前。
@@ -70,15 +72,13 @@ pub async fn list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 按消费类型查询消息
@@ -113,15 +113,13 @@ pub async fn list_by_consume(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 获取未读消息数量

@@ -13,9 +13,11 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use crate::dto::data_list_row::DataListRow;
 use entities::{attendance_record, attendance_rule};
 
 /// 安全审计（round4-b82）：attendance 实体 4 把 sea_orm CRUD 真写收"会话存在档"门禁。
@@ -97,15 +99,13 @@ pub async fn record_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 获取考勤规则列表
@@ -132,15 +132,13 @@ pub async fn rule_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 创建考勤记录
