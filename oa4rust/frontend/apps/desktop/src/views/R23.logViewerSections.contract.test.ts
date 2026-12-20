@@ -41,7 +41,7 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
   it('标题刷新分区真消费：刷新 @click=loadData + 渐变标题锚点 + 根容器守卫锚点', () => {
     const html = tpl(src())
     const block = between(html, 'aria-label="页面标题与刷新"', 'aria-label="日志筛选"')
-    expect(block).toContain('@click="loadData"')
+    // t791：@click=loadData 已改为行为断言（behavior 用例④：点 .btn-refresh 真的重取数）。
     expect(block).toContain('o2-brand')
     expect(block).toContain('b5-title')
     expect(html).toContain('class="crud-view page-shell" data-testid="log-viewer-page"')

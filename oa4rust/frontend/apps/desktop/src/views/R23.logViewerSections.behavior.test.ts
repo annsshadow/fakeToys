@@ -14,6 +14,7 @@ import { createApp, nextTick, ref } from 'vue'
 const H = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   gets: [] as string[],
+  queries: [] as Array<{ refetch: () => Promise<unknown> }>,
 }))
 
 vi.mock('@oa4rust/sdk', () => ({
@@ -57,9 +58,17 @@ vi.mock('@tanstack/vue-query', () => ({
           data.value = v
         })
         .catch(() => {})
-    return { data, error, isLoading, isError, isFetching: ref(false), refetch }
+    const q = { data, error, isLoading, isError, isFetching: ref(false), refetch }
+    H.queries.push(q)
+    return q
   },
-  useQueryClient: () => ({ invalidateQueries: () => {} }),
+  useQueryClient: () => ({
+    // 刷新按钮走 useListError 的 reload → invalidateQueries：这里让它真的触发 refetch，
+    // 否则「刷新真取数」无法被观测。
+    invalidateQueries: () => {
+      for (const q of H.queries) void q.refetch()
+    },
+  }),
 }))
 
 const ROWS = [
@@ -90,6 +99,7 @@ describe('R23 行为：三区块 IA + 刷新真取数 + 搜索真过滤', () => 
   beforeEach(() => {
     H.rows = ROWS
     H.gets = []
+    H.queries = []
     ;(URL as any).createObjectURL = vi.fn(() => 'blob:test')
     ;(URL as any).revokeObjectURL = vi.fn()
   })
@@ -107,6 +117,18 @@ describe('R23 行为：三区块 IA + 刷新真取数 + 搜索真过滤', () => 
     expect(host.querySelector('[data-testid="log-viewer-page"]')).not.toBeNull()
     expect(host.querySelector('.o2-brand')).not.toBeNull()
     expect(host.querySelector('.b5-title')).not.toBeNull()
+    unmount()
+  })
+
+  it('刷新按钮真的重新取数（@click=loadData 的行为版）', async () => {
+    const { host, unmount } = await mountViewer()
+    const before = H.gets.length
+    const refresh = host.querySelector('.btn-refresh') as HTMLButtonElement
+    expect(refresh).not.toBeNull()
+    refresh.click()
+    await new Promise((r) => setTimeout(r, 10))
+    await nextTick()
+    expect(H.gets.length, '刷新必须重新请求').toBeGreaterThan(before)
     unmount()
   })
 
