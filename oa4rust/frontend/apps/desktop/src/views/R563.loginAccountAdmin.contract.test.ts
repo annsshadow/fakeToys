@@ -185,24 +185,6 @@ describe('R563 账号管理读写登录账号（auth_person）', () => {
     app.unmount(); host.remove()
   })
 
-  it('⑤反证：数据源换回 /users/list 时守卫①必红', () => {
-    const mutated = SRC.replace('orgPersonService.listLoginAccounts()', 'orgPersonService.listUsers()')
-    expect(mutated).not.toBe(SRC)
-    expect(failuresOf(mutated)).toEqual(['①数据源是登录账号列表：仍在调用 listUsers'])
-    expect(passedCount(mutated)).toBe(GUARDS.length - 1)
-  })
+  // t828：⑤⑥⑦ 三个内存变异反证已删除，覆盖者 = 外部注入证明（note 125）。
 
-  it('⑥反证：锁定态换回前端 Set 时守卫②必红', () => {
-    const mutated = SRC.replace('function isLocked(row: Row): boolean { return row.locked === true }', "const lockedKeys = ref<Set<string>>(new Set())\nfunction isLocked(row: Row): boolean { return lockedKeys.value.has(accountKey(row)) }")
-    expect(mutated).not.toBe(SRC)
-    expect(failuresOf(mutated)).toEqual(['②锁定态读服务端真值：仍保留前端 lockedKeys'])
-    expect(passedCount(mutated)).toBe(GUARDS.length - 1)
-  })
-
-  it('⑦反证：重置密码换回无参端点时守卫③必红', () => {
-    const mutated = SRC.replace('orgPersonService.resetLoginAccountPassword(key, resetPwd.value)', 'orgPersonService.resetPersonPassword(key)')
-    expect(mutated).not.toBe(SRC)
-    expect(failuresOf(mutated)).toEqual(['③写操作命中登录账号端点：仍调 resetPersonPassword'])
-    expect(passedCount(mutated)).toBe(GUARDS.length - 1)
-  })
 })
