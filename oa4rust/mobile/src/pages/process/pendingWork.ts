@@ -21,12 +21,30 @@ export const PENDING_WORK_TTL_MS = 30 * 60 * 1000
 /** 单槽上限：同一用户最多保留几条未完成的发起记录（最旧的被淘汰）。 */
 export const MAX_PENDING_WORKS = 5
 
+/**
+ * 表单值 + 附件引用的持久化上限（字符数，约 64KB）。
+ * 超过时不写业务内容，只保留实例 id 并置 payloadDropped，让页面明确要求重填，
+ * 既不撑爆 storage，也不把大段（可能含个人信息的）表单内容长期留在设备上。
+ */
+export const MAX_PENDING_PAYLOAD_CHARS = 64 * 1024
+
+export interface PendingAttachment {
+  id: string
+  name?: string
+}
+
 export interface PendingWork {
   workId: string
   processId: string
   processName: string
   title: string
   savedAt: number
+  /** 失败时已填写的表单值（只含字符串字段）。 */
+  values?: Record<string, string>
+  /** 失败时已上传的附件引用（FILE_FILE id/name），恢复后不必重新上传。 */
+  attachments?: Record<string, PendingAttachment[]>
+  /** values/attachments 因超限或损坏被丢弃：页面必须提示重新填写，不得静默空白保存。 */
+  payloadDropped?: boolean
 }
 
 /** uni storage 的最小同步接口（便于 node 测试注入假实现）。 */
@@ -36,6 +54,49 @@ export interface SyncStorage {
   removeStorageSync(key: string): void
 }
 
+function cleanValues(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string') out[key] = value
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function cleanAttachments(raw: unknown): Record<string, PendingAttachment[]> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: Record<string, PendingAttachment[]> = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(value)) continue
+    const list = value
+      .map((item): PendingAttachment | null => {
+        const row = item as { id?: unknown; name?: unknown }
+        const id = typeof row?.id === 'string' ? row.id.trim() : ''
+        return id ? { id, name: typeof row?.name === 'string' ? row.name : undefined } : null
+      })
+      .filter((item): item is PendingAttachment => item !== null)
+    if (list.length) out[key] = list
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function payloadSize(values?: Record<string, string>, attachments?: Record<string, PendingAttachment[]>): number {
+  return JSON.stringify({ values, attachments }).length
+}
+
+/** 按上限裁剪业务内容：超限即整体丢弃并标记，保证「丢弃」是可被页面感知的显式状态。 */
+function withPayload(
+  base: PendingWork,
+  values: Record<string, string> | undefined,
+  attachments: Record<string, PendingAttachment[]> | undefined,
+): PendingWork {
+  if (!values && !attachments) return { ...base, payloadDropped: true }
+  if (payloadSize(values, attachments) > MAX_PENDING_PAYLOAD_CHARS) {
+    return { ...base, payloadDropped: true }
+  }
+  return { ...base, values, attachments }
+}
+
 function parseRecord(raw: unknown): PendingWork | null {
   if (!raw || typeof raw !== 'object') return null
   const record = raw as Record<string, unknown>
@@ -43,13 +104,17 @@ function parseRecord(raw: unknown): PendingWork | null {
   const processId = typeof record.processId === 'string' ? record.processId.trim() : ''
   const savedAt = typeof record.savedAt === 'number' && Number.isFinite(record.savedAt) ? record.savedAt : Number.NaN
   if (!workId || !processId || !Number.isFinite(savedAt)) return null
-  return {
+  const base: PendingWork = {
     workId,
     processId,
     processName: typeof record.processName === 'string' ? record.processName : '',
     title: typeof record.title === 'string' ? record.title : '',
     savedAt,
   }
+  const values = cleanValues(record.values)
+  const attachments = cleanAttachments(record.attachments)
+  if (record.payloadDropped === true && !values && !attachments) return { ...base, payloadDropped: true }
+  return withPayload(base, values, attachments)
 }
 
 /** 兼容三种存储形态：{records:[]}（t34）、单条记录（t27）、数组。 */
@@ -119,7 +184,12 @@ export function savePendingWork(
   now: number = Date.now(),
 ): void {
   const rest = readPendingWorks(storage, now).filter((r) => r.processId !== record.processId)
-  write(storage, [{ ...record, savedAt: now }, ...rest].slice(0, MAX_PENDING_WORKS))
+  const saved = withPayload(
+    { ...record, savedAt: now },
+    cleanValues(record.values),
+    cleanAttachments(record.attachments),
+  )
+  write(storage, [saved, ...rest].slice(0, MAX_PENDING_WORKS))
 }
 
 /** 清除续作记录：传 processId 只清该流程，否则清空全部。 */

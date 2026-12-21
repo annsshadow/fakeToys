@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_PENDING_PAYLOAD_CHARS,
   MAX_PENDING_WORKS,
   PENDING_WORK_KEY,
   PENDING_WORK_TTL_MS,
@@ -85,6 +86,53 @@ describe('pendingWork 多槽（t34）', () => {
     const all = readPendingWorks(storage, 2_000)
     expect(all.map((r) => r.workId)).toEqual(['work-1'])
     expect((storage.data.get(PENDING_WORK_KEY) as { records?: unknown[] }).records?.length).toBe(1)
+  })
+
+  it('表单值与附件引用可跨页面恢复', () => {
+    const storage = fakeStorage()
+    savePendingWork(
+      storage,
+      { ...rec(1), values: { f1: '出差', f2: '' }, attachments: { f3: [{ id: 'att-1', name: '发票.pdf' }] } },
+      1_000,
+    )
+    const restored = readPendingWork(storage, 'process-1', 2_000)
+    expect(restored?.values).toEqual({ f1: '出差', f2: '' })
+    expect(restored?.attachments).toEqual({ f3: [{ id: 'att-1', name: '发票.pdf' }] })
+    expect(restored?.payloadDropped).toBeUndefined()
+  })
+
+  it('业务内容超限时只保留实例 id，并显式标记 payloadDropped', () => {
+    const storage = fakeStorage()
+    savePendingWork(storage, { ...rec(1), values: { big: 'x'.repeat(MAX_PENDING_PAYLOAD_CHARS) } }, 1_000)
+    const restored = readPendingWork(storage, 'process-1', 2_000)
+    expect(restored?.workId, '实例 id 仍可复用').toBe('work-1')
+    expect(restored?.values).toBeUndefined()
+    expect(restored?.payloadDropped, '页面必须据此提示重填').toBe(true)
+  })
+
+  it('没有业务内容的记录读取时也标记需重填，不静默空白保存', () => {
+    const storage = fakeStorage()
+    savePendingWork(storage, rec(1), 1_000)
+    expect(readPendingWork(storage, 'process-1', 2_000)?.payloadDropped).toBe(true)
+  })
+
+  it('损坏的值 / 附件被清洗（非字符串值、无 id 附件），实例 id 不受影响', () => {
+    const storage = fakeStorage({
+      [PENDING_WORK_KEY]: {
+        records: [
+          {
+            ...rec(1),
+            savedAt: 1_000,
+            values: { ok: 'v', bad: 3, nested: { a: 1 } },
+            attachments: { f1: [{ id: 'att-1', name: 'a.pdf' }, { name: 'no-id' }, 'bad'], f2: 'not-array' },
+          },
+        ],
+      },
+    })
+    const restored = readPendingWork(storage, 'process-1', 2_000)
+    expect(restored?.workId).toBe('work-1')
+    expect(restored?.values).toEqual({ ok: 'v' })
+    expect(restored?.attachments).toEqual({ f1: [{ id: 'att-1', name: 'a.pdf' }] })
   })
 
   it('按流程清除只删自己，清空删全部；storage 异常不阻塞业务', () => {

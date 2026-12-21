@@ -173,6 +173,7 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     expect(stored?.workId).toBe('work-1')
     expect(stored?.processId).toBe('process-1')
     expect(stored?.title).toBe('差旅报销')
+    expect(stored?.values, '已填写表单值必须一并落盘').toEqual({ f1: '出差' })
 
     await h.submit()
     await flush()

@@ -82,7 +82,10 @@ onLoad(async (options?: Record<string, unknown>) => {
   if (!draftId) restorePendingWork()
   await loadProcesses()
   if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
-  else if (selectedProcessId.value) void loadBoundForm(selectedProcessId.value)
+  else {
+    reconcilePendingProcess()
+    if (selectedProcessId.value) void loadBoundForm(selectedProcessId.value)
+  }
 })
 
 async function loadProcesses() {
@@ -127,6 +130,48 @@ function pickProcess(p: { id: string; name: string }): void {
   void loadBoundForm(p.id)
 }
 
+/**
+ * 把续作记录里的表单值/附件引用叠加到刚加载的表单上（t37）。
+ * 只填表单真实声明过的字段：陈旧键不能进入 saveWorkData 的 payload。
+ * 没有可恢复内容时必须显式提示重填，不能静默以空白数据保存。
+ */
+function applyPendingForm(): void {
+  const pending = readPendingWork(uni, selectedProcessId.value)
+  if (!pending) return
+  if (pending.values) {
+    for (const field of fields.value) {
+      const value = pending.values[field.key]
+      if (typeof value === 'string') values.value[field.key] = value
+    }
+  }
+  if (pending.attachments) {
+    for (const field of fields.value) {
+      const list = pending.attachments[field.key]
+      if (!Array.isArray(list) || list.length === 0) continue
+      attachments.value[field.key] = list.map((a) => ({ id: a.id, name: a.name || '附件' }))
+    }
+  }
+  submitTip.value = pending.values
+    ? `已恢复上次创建的实例（${pending.workId}）与已填写的表单内容，请核对后再次提交。`
+    : `已恢复上次创建的实例（${pending.workId}），但表单内容未能保存，请重新填写后再提交。`
+}
+
+/**
+ * 续作指向的流程已不可发起时（t37）：给出可操作提示并让用户另选流程。
+ * 列表加载失败时不判定（可能只是网络问题），保留记录等下次进入。
+ */
+function reconcilePendingProcess(): void {
+  const processId = selectedProcessId.value
+  if (!processId || processError.value) return
+  if (processes.value.some((p) => p.id === processId)) return
+  createdWorkId.value = ''
+  title.value = ''
+  selectedProcessId.value = ''
+  selectedProcessName.value = ''
+  dropPendingWork(processId)
+  submitTip.value = '上次未完成的流程已不可发起，已清除该续作记录，请重新选择流程发起。'
+}
+
 async function loadBoundForm(processId: string): Promise<void> {
   const token = formGate.begin()
   formLoading.value = true
@@ -153,6 +198,8 @@ async function loadBoundForm(processId: string): Promise<void> {
     fields.value = form.fields
     groups.value = form.groups
     values.value = initialValues(form.fields)
+    // 表单结构就绪后再叠加续作记录里的值与附件（只填表单声明过的字段）。
+    applyPendingForm()
     showForm.value = form.fields.length > 0
   } catch (e) {
     // 失败保留旧表单字段并显式报错，不能和「这个流程真的没有表单」混成同一种空态。
@@ -231,6 +278,9 @@ async function submit(): Promise<void> {
         processId: selectedProcessId.value,
         processName: selectedProcessName.value,
         title: title.value.trim(),
+        // 表单值与已上传附件一并落盘：否则恢复后重试会用空白值覆盖服务端数据。
+        values: { ...values.value },
+        attachments: { ...attachments.value },
       })
     }
     // 已建单时如实说明：流程已存在，只是表单数据没保存；再点一次只重试保存。
