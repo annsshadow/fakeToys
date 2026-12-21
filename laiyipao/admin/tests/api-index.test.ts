@@ -208,6 +208,35 @@ describe('api/index 用户', () => {
     expect(k1).toMatch(/^grant-/)
     expect(k2).not.toBe(k1)
   })
+
+  it.each([0, 503])('grantUser：status=%i 的结果不确定失败后，重试同一笔复用幂等键', async (status) => {
+    const post = vi.fn()
+    apiMock.post.mockImplementation(post as never)
+    // 断网 / 5xx：请求可能已经落库，重试必须复用同一个键，否则会再发一笔
+    post.mockRejectedValueOnce({ status })
+    await expect(grantUser(3, 'coin', 10000)).rejects.toBeTruthy()
+    post.mockResolvedValueOnce({ wallet: { coin: 1 } })
+    await grantUser(3, 'coin', 10000)
+    const k1 = (post.mock.calls[0][2] as { idempotencyKey: string }).idempotencyKey
+    const k2 = (post.mock.calls[1][2] as { idempotencyKey: string }).idempotencyKey
+    expect(k2).toBe(k1)
+    // 成功即清账：下一笔独立发币换新键
+    post.mockResolvedValueOnce({ wallet: { coin: 2 } })
+    await grantUser(3, 'coin', 10000)
+    expect((post.mock.calls[2][2] as { idempotencyKey: string }).idempotencyKey).not.toBe(k1)
+  })
+
+  it('grantUser：400 是确定失败（未落库），重试换新键', async () => {
+    const post = vi.fn()
+    apiMock.post.mockImplementation(post as never)
+    post.mockRejectedValueOnce({ status: 400 })
+    await expect(grantUser(3, 'coin', 10000)).rejects.toBeTruthy()
+    post.mockResolvedValueOnce({ wallet: { coin: 1 } })
+    await grantUser(3, 'coin', 10000)
+    const k1 = (post.mock.calls[0][2] as { idempotencyKey: string }).idempotencyKey
+    const k2 = (post.mock.calls[1][2] as { idempotencyKey: string }).idempotencyKey
+    expect(k2).not.toBe(k1)
+  })
 })
 
 describe('api/index 战报与防线', () => {

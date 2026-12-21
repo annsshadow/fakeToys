@@ -440,12 +440,37 @@ function newIdempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rnd()}${rnd()}`
 }
 
+/**
+ * t92：结果不确定的失败后保留幂等键。
+ *
+ * 服务端按 Idempotency-Key 去重：同键同体重放、绝不二次发放。但「网络断连 /
+ * 5xx」时请求可能已经落库，只是响应丢了；此时换新键重试会再发一笔。所以在
+ * 这类失败上按「用户+货币+数量」保留键，下一次同意图调用复用；成功后立刻
+ * 丢弃（两次独立发币仍是两笔），4xx 确定没落库也丢弃。
+ */
+const grantRetryKeys = new Map<string, string>()
+
+function isUncertainGrantFailure(e: unknown): boolean {
+  const status = (e as { status?: unknown } | null)?.status
+  return typeof status === 'number' && (status === 0 || status >= 500)
+}
+
 export function grantUser(id: number, currency: string, amount: number) {
-  return api.post<AdminGrantResp>(
-    `/admin/users/${id}/grant`,
-    { currency, amount },
-    { idempotencyKey: newIdempotencyKey('grant') },
-  )
+  const intent = `${id}|${currency}|${amount}`
+  const idempotencyKey = grantRetryKeys.get(intent) ?? newIdempotencyKey('grant')
+  return api
+    .post<AdminGrantResp>(`/admin/users/${id}/grant`, { currency, amount }, { idempotencyKey })
+    .then(
+      (res) => {
+        grantRetryKeys.delete(intent)
+        return res
+      },
+      (e: unknown) => {
+        if (isUncertainGrantFailure(e)) grantRetryKeys.set(intent, idempotencyKey)
+        else grantRetryKeys.delete(intent)
+        throw e
+      },
+    )
 }
 
 /**
