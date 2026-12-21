@@ -25,6 +25,30 @@ async fn ensure_projection_columns(pool: &deadpool_postgres::Pool) {
         .unwrap();
 }
 
+// t94：建单幂等键列与部分唯一索引由迁移 127 提供；部分测试库（如共享 oa4rust）
+// 仍停在迁移 124，生产代码 work_start_impl 已无条件写 x_work.idempotency_key。
+// 与 t8 的 ensure_projection_columns 同理，用进程级 OnceCell 幂等自举迁移 127 的
+// DDL，避免并发测试重复 DDL 触发锁/schema cache 竞争（42703 → 500）。
+#[cfg(test)]
+static IDEMPOTENCY_DDL: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
+#[cfg(test)]
+async fn ensure_idempotency_key_column(pool: &deadpool_postgres::Pool) {
+    IDEMPOTENCY_DDL
+        .get_or_try_init(|| async {
+            let c = pool.get().await.map_err(|e| e.to_string())?;
+            for ddl in [
+                "ALTER TABLE x_work ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(255)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_x_work_creator_idempotency_key ON x_work (creator, idempotency_key) WHERE idempotency_key IS NOT NULL",
+            ] {
+                c.execute(ddl, &[]).await.map_err(|e| e.to_string())?;
+            }
+            Ok::<(), String>(())
+        })
+        .await
+        .unwrap();
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -421,6 +445,8 @@ mod u2_contract {
         .unwrap();
         // t8：镜像迁移 119 的投影列，进程级只自举一次；并发 DDL 会造成 42703/500。
         super::ensure_projection_columns(pool).await;
+        // t94：镜像迁移 127 的 x_work.idempotency_key 与唯一索引，兼容未升到 127 的测试库。
+        super::ensure_idempotency_key_column(pool).await;
     }
 
     fn app() -> axum::Router {
