@@ -1,0 +1,326 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! 自动化 outbox 投递 worker（t972）。
+//!
+//! - 认领：单条 `UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED) RETURNING`，
+//!   先加租约、attempts+1。两个 worker 并发时各拿不同的行；worker 崩溃后
+//!   `lease_until` 过期，行可被重新认领。
+//! - 投递：`OutboxSender` trait 抽象；生产实现留 TODO（本批不发真实网络请求）。
+//! - 结果：成功 → `delivered`；失败且未到上限 → `pending` + 退避（1m/5m/30m/2h/12h）；
+//!   到达上限 → `failed`。
+//!
+//! 不写 ticker 启动接线（下一单），不改任何 handler。
+
+use serde_json::Value;
+
+use super::*;
+
+/// 最大尝试次数（含首次）。
+pub const MAX_OUTBOX_ATTEMPTS: i32 = 5;
+/// 第 n 次失败后的退避秒数（attempts=1 → 60s，之后 5m/30m/2h/12h）。
+pub const OUTBOX_BACKOFF_SECONDS: [i64; 5] = [60, 300, 1800, 7200, 43200];
+/// 认领后的租约时长：worker 崩溃时行在这里过期后可被重新认领。
+pub const OUTBOX_LEASE_SECONDS: f64 = 300.0;
+
+/// 投递接口。生产实现留空（TODO：webhook POST + 签名），测试用假 sender。
+pub trait OutboxSender {
+    fn send(
+        &self,
+        url: &str,
+        payload: &Value,
+    ) -> impl std::future::Future<Output = Result<(), String>> + Send;
+}
+
+/// 认领到的一行。
+#[derive(Debug, Clone)]
+pub struct OutboxRow {
+    pub id: i64,
+    pub event_key: String,
+    pub payload: Value,
+    /// 认领后的尝试次数（已 +1）。
+    pub attempts: i32,
+}
+
+/// 投递目标：设计里 webhook URL 存在 payload.url。
+pub fn outbox_target(payload: &Value) -> Option<&str> {
+    payload.get("url").and_then(Value::as_str)
+}
+
+/// 第 attempts 次失败后的退避秒数（越界取最后一档）。
+pub fn outbox_backoff_seconds(attempts: i32) -> i64 {
+    let index = (attempts.max(1) as usize - 1).min(OUTBOX_BACKOFF_SECONDS.len() - 1);
+    OUTBOX_BACKOFF_SECONDS[index]
+}
+
+/// 认领一批：`pending` 且到点、且无有效租约。加租约、attempts+1。
+pub async fn claim_outbox_batch(
+    client: &impl deadpool_postgres::GenericClient,
+    limit: i64,
+) -> Result<Vec<OutboxRow>, AppError> {
+    let rows = client
+        .query(
+            "UPDATE x_automation_outbox o \
+                SET lease_until = now() + make_interval(secs => $2), \
+                    attempts = o.attempts + 1, updated_at = now() \
+              WHERE o.id IN ( \
+                  SELECT id FROM x_automation_outbox \
+                   WHERE status = 'pending' AND next_attempt_at <= now() \
+                     AND (lease_until IS NULL OR lease_until < now()) \
+                   ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1) \
+              RETURNING o.id, o.event_key, o.payload, o.attempts",
+            &[&limit, &OUTBOX_LEASE_SECONDS],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(rows
+        .iter()
+        .map(|r| OutboxRow {
+            id: r.get("id"),
+            event_key: r.get("event_key"),
+            payload: r.get("payload"),
+            attempts: r.get("attempts"),
+        })
+        .collect())
+}
+
+/// 投递结果落库。返回 `"delivered"` / `"retry"` / `"failed"`。
+pub async fn settle_outbox_delivery(
+    client: &impl deadpool_postgres::GenericClient,
+    row: &OutboxRow,
+    result: Result<(), String>,
+) -> Result<&'static str, AppError> {
+    match result {
+        Ok(()) => {
+            client
+                .execute(
+                    "UPDATE x_automation_outbox \
+                    SET status = 'delivered', lease_until = NULL, updated_at = now() \
+                  WHERE id = $1",
+                    &[&row.id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Ok("delivered")
+        }
+        Err(_err) if row.attempts >= MAX_OUTBOX_ATTEMPTS => {
+            client
+                .execute(
+                    "UPDATE x_automation_outbox \
+                    SET status = 'failed', lease_until = NULL, updated_at = now() \
+                  WHERE id = $1",
+                    &[&row.id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Ok("failed")
+        }
+        Err(_err) => {
+            let backoff = outbox_backoff_seconds(row.attempts);
+            client
+                .execute(
+                    "UPDATE x_automation_outbox \
+                    SET status = 'pending', lease_until = NULL, \
+                        next_attempt_at = now() + make_interval(secs => $2), updated_at = now() \
+                  WHERE id = $1",
+                    &[&row.id, &(backoff as f64)],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Ok("retry")
+        }
+    }
+}
+
+/// 跑一轮：认领一批 → 逐条投递 → 落库。返回 `(delivered, retry, failed)`。
+pub async fn run_outbox_once(
+    client: &impl deadpool_postgres::GenericClient,
+    sender: &impl OutboxSender,
+    limit: i64,
+) -> Result<(usize, usize, usize), AppError> {
+    let rows = claim_outbox_batch(client, limit).await?;
+    let (mut delivered, mut retried, mut failed) = (0, 0, 0);
+    for row in rows {
+        let result = match outbox_target(&row.payload) {
+            Some(url) if !url.is_empty() => sender.send(url, &row.payload).await,
+            _ => Err("payload 缺少投递地址 url".to_string()),
+        };
+        match settle_outbox_delivery(client, &row, result).await? {
+            "delivered" => delivered += 1,
+            "failed" => failed += 1,
+            _ => retried += 1,
+        }
+    }
+    Ok((delivered, retried, failed))
+}
+
+#[cfg(test)]
+mod outbox_worker_tests {
+    use super::*;
+
+    /// 这些用例共享同一个库：串行执行，避免互相清理对方的行。
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 假 sender：按预设结果返回，并记录投递过的 url。
+    struct FakeSender {
+        result: Result<(), String>,
+        sent: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl FakeSender {
+        fn new(result: Result<(), String>) -> Self {
+            Self {
+                result,
+                sent: std::sync::Mutex::new(Vec::new()),
+            }
+        }
+        fn sent(&self) -> Vec<String> {
+            self.sent.lock().unwrap().clone()
+        }
+    }
+
+    impl OutboxSender for FakeSender {
+        async fn send(&self, url: &str, _payload: &Value) -> Result<(), String> {
+            self.sent.lock().unwrap().push(url.to_string());
+            self.result.clone()
+        }
+    }
+
+    async fn seed(
+        client: &deadpool_postgres::Object,
+        key: &str,
+        attempts: i32,
+        lease_past: bool,
+    ) -> i64 {
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key = $1",
+                &[&key],
+            )
+            .await;
+        let row = client
+            .query_one(
+                "INSERT INTO x_automation_outbox (rule_id, event_type, event_key, payload, attempts, lease_until) \
+                 VALUES ('t972-test', 'task_completed', $1, '{\"url\":\"/hooks/x\",\"task\":\"t-1\"}'::jsonb, $2, \
+                         CASE WHEN $3 THEN now() - interval '1 minute' ELSE NULL END) RETURNING id",
+                &[&key, &attempts, &lease_past],
+            )
+            .await
+            .unwrap();
+        row.get(0)
+    }
+
+    async fn status(client: &deadpool_postgres::Object, id: i64) -> (String, i32, bool) {
+        let r = client
+            .query_one(
+                "SELECT status, attempts, next_attempt_at > now() AS future FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap();
+        (r.get(0), r.get(1), r.get(2))
+    }
+
+    async fn cleanup(client: &deadpool_postgres::Object) {
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE rule_id = 't972-test'",
+                &[],
+            )
+            .await;
+    }
+
+    /// 带库（[ignore]）：成功投递 → delivered。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn success_marks_delivered() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        let id = seed(&client, "t972:ok", 0, false).await;
+        let sender = FakeSender::new(Ok(()));
+        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats, (1, 0, 0));
+        assert_eq!(sender.sent(), vec!["/hooks/x".to_string()]);
+        let (st, attempts, _) = status(&client, id).await;
+        assert_eq!((st.as_str(), attempts), ("delivered", 1));
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：失败 → pending + 退避（next_attempt_at 在未来）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn failure_schedules_backoff() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        let id = seed(&client, "t972:retry", 0, false).await;
+        let sender = FakeSender::new(Err("boom".to_string()));
+        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats, (0, 1, 0));
+        let (st, attempts, future) = status(&client, id).await;
+        assert_eq!((st.as_str(), attempts), ("pending", 1));
+        assert!(future, "失败后 next_attempt_at 必须在未来（退避）");
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：达上限 → failed。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn max_attempts_marks_failed() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        let id = seed(&client, "t972:dead", MAX_OUTBOX_ATTEMPTS - 1, false).await;
+        let sender = FakeSender::new(Err("boom".to_string()));
+        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats, (0, 0, 1));
+        assert_eq!(status(&client, id).await.0, "failed");
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：租约过期可重新认领。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn expired_lease_is_reclaimed() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        let id = seed(&client, "t972:lease", 1, true).await;
+        let sender = FakeSender::new(Ok(()));
+        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats, (1, 0, 0));
+        assert_eq!(status(&client, id).await.0, "delivered");
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：两个 worker 并发不重复认领（SKIP LOCKED）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn concurrent_workers_do_not_double_claim() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(mut client_a) = pool.get().await else {
+            return;
+        };
+        let client_b = pool.get().await.unwrap();
+        cleanup(&client_a).await;
+        seed(&client_a, "t972:conc", 0, false).await;
+        // B 的语句超时：没有 SKIP LOCKED 时会卡在 A 的行锁上，超时即说明重复认领。
+        client_b
+            .execute("SET statement_timeout = '500ms'", &[])
+            .await
+            .unwrap();
+        let tx_a = client_a.transaction().await.unwrap();
+        let claimed_a = claim_outbox_batch(&tx_a, 10).await.unwrap();
+        assert_eq!(claimed_a.len(), 1, "A 应认领到 1 行");
+        let claimed_b = claim_outbox_batch(&client_b, 10).await.unwrap();
+        assert_eq!(claimed_b.len(), 0, "B 不得重复认领");
+        tx_a.rollback().await.unwrap();
+        cleanup(&client_b).await;
+    }
+}

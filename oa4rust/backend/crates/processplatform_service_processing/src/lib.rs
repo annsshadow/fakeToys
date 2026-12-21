@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 pub mod approval_automation;
+pub mod automation_outbox;
 pub mod dto;
 pub mod maintenance;
 pub mod routes;
