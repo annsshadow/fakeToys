@@ -23,6 +23,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use async_trait::async_trait;
 
@@ -63,12 +64,16 @@ pub struct FsBlobStorage {
     root: PathBuf,
 }
 
+/// 同目录并发写的临时文件序号（配合进程 id 保证互不冲突）。
+static BLOB_TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
 impl FsBlobStorage {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 
     /// 将 key 解析为 root 下的安全路径；拒绝绝对 key 与 `..` 组件以防目录穿越。
+    /// 注意：这里只做**词法**校验，符号链接/竞态由 `ensure_within_root` 在真实打开路径上兜底。
     fn resolve(&self, key: &str) -> Result<PathBuf, String> {
         if key.is_empty() {
             return Err("empty blob key".to_string());
@@ -111,35 +116,128 @@ impl FsBlobStorage {
         }
         Ok(self.root.join(rel))
     }
+
+    /// root 的真实绝对路径（已建目录）：canonicalize 消除 root 自身的 symlink/`..`，
+    /// 后续的包含判定才有意义。
+    fn canonical_root(&self) -> Result<PathBuf, String> {
+        std::fs::create_dir_all(&self.root)
+            .map_err(|e| format!("create storage root {:?}: {e}", self.root))?;
+        std::fs::canonicalize(&self.root)
+            .map_err(|e| format!("resolve storage root {:?}: {e}", self.root))
+    }
+
+    /// 只读操作：root 不存在时返回 None（不因读取而建目录）。
+    fn canonical_root_existing(&self) -> Result<Option<PathBuf>, String> {
+        match std::fs::canonicalize(&self.root) {
+            Ok(p) => Ok(Some(p)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(format!("resolve storage root {:?}: {e}", self.root)),
+        }
+    }
+
+    /// 包含判定（TOCTOU 的兜底）：candidate 必须是 root 之内，且两者都必须是
+    /// canonicalize 后的真实路径。独立成纯函数，便于在无 symlink 权限的环境做注入反证。
+    fn ensure_within_root(root: &Path, candidate: &Path) -> Result<(), String> {
+        if candidate.starts_with(root) {
+            Ok(())
+        } else {
+            Err(format!(
+                "blob path escapes storage root: candidate={candidate:?} root={root:?}"
+            ))
+        }
+    }
+
+    /// unix 下把目录收紧到 0700（Windows 无对应语义）。
+    #[cfg(unix)]
+    async fn tighten_dir(path: &Path) -> Result<(), String> {
+        use std::os::unix::fs::PermissionsExt;
+        tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
+            .await
+            .map_err(|e| format!("tighten dir {:?}: {e}", path))
+    }
+
+    #[cfg(not(unix))]
+    async fn tighten_dir(_path: &Path) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 #[async_trait]
 impl BlobStorage for FsBlobStorage {
+    /// 原子写：同目录唯一临时文件（0600）→ rename 覆盖。
+    /// 并发读只会看到旧内容或新内容，绝不看到半截写入。
     async fn put(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
-        let path = self.resolve(key)?;
+        let path = self.resolve(key)?; // 先词法校验，再碰文件系统
+        let root = self.canonical_root()?;
         let parent = path
             .parent()
-            .ok_or_else(|| format!("invalid blob key: {key:?}"))?
-            .to_path_buf();
+            .ok_or_else(|| format!("invalid blob key: {key:?}"))?;
         tokio::fs::create_dir_all(parent)
             .await
             .map_err(|e| format!("create dir for {key:?}: {e}"))?;
-        tokio::fs::write(path, bytes)
+        let parent_real = tokio::fs::canonicalize(parent)
             .await
-            .map_err(|e| format!("write blob {key:?}: {e}"))
+            .map_err(|e| format!("resolve dir for {key:?}: {e}"))?;
+        Self::ensure_within_root(&root, &parent_real)?;
+        Self::tighten_dir(&parent_real).await?;
+
+        let file_name = path.file_name().and_then(|s| s.to_str()).unwrap_or("blob");
+        let tmp = parent_real.join(format!(
+            ".{file_name}.{}.{}.tmp",
+            std::process::id(),
+            BLOB_TMP_SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        let target = parent_real.join(file_name);
+        let result = async {
+            let mut opts = tokio::fs::OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            let mut f = opts.open(&tmp).await?;
+            tokio::io::AsyncWriteExt::write_all(&mut f, bytes).await?;
+            f.sync_all().await?;
+            drop(f);
+            tokio::fs::rename(&tmp, &target).await
+        }
+        .await;
+        if let Err(e) = result {
+            let _ = tokio::fs::remove_file(&tmp).await;
+            return Err(format!("write blob {key:?}: {e}"));
+        }
+        Ok(())
     }
 
     async fn get(&self, key: &str) -> Result<Vec<u8>, String> {
         let path = self.resolve(key)?;
-        tokio::fs::read(path)
+        let Some(root) = self.canonical_root_existing()? else {
+            return Err(format!("read blob {key:?}: storage root missing"));
+        };
+        let real = tokio::fs::canonicalize(&path)
+            .await
+            .map_err(|e| format!("resolve blob {key:?}: {e}"))?;
+        Self::ensure_within_root(&root, &real)?;
+        tokio::fs::read(&real)
             .await
             .map_err(|e| format!("read blob {key:?}: {e}"))
     }
 
-    /// 幂等：删除不存在的 key 视为成功。
+    /// 幂等：删除不存在的 key 视为成功。符号链接先 canonicalize 再判定是否在根内，
+    /// 根外的链接一律拒绝删除。
     async fn delete(&self, key: &str) -> Result<(), String> {
         let path = self.resolve(key)?;
-        match tokio::fs::remove_file(path).await {
+        let Some(root) = self.canonical_root_existing()? else {
+            return Ok(());
+        };
+        let real = match tokio::fs::canonicalize(&path).await {
+            Ok(p) => p,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("resolve blob {key:?}: {e}")),
+        };
+        Self::ensure_within_root(&root, &real)?;
+        match tokio::fs::remove_file(&real).await {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(format!("delete blob {key:?}: {e}")),
@@ -485,5 +583,123 @@ mod tests {
             del_err.starts_with("pool:"),
             "delete 的池错误必须带 pool: 前缀：{del_err}"
         );
+    }
+
+    // ── t980：TOCTOU / 符号链接 / 权限 / 并发原子性 ─────────────────────────
+
+    /// 包含判定是 symlink 逃逸兜底的纯逻辑：根外一律拒绝，根内放行。
+    /// 注入（把 starts_with 改成恒真）时此用例必须红。
+    #[test]
+    fn ensure_within_root_rejects_escape() {
+        let root = Path::new("/srv/blobs");
+        assert!(FsBlobStorage::ensure_within_root(root, Path::new("/srv/blobs/a/b.txt")).is_ok());
+        assert!(FsBlobStorage::ensure_within_root(root, root).is_ok());
+        // 前缀相似但不在根内
+        assert!(FsBlobStorage::ensure_within_root(root, Path::new("/srv/blobs2/x")).is_err());
+        assert!(FsBlobStorage::ensure_within_root(root, Path::new("/etc/passwd")).is_err());
+    }
+
+    /// 根内 symlink 指向根外：读、写、删都必须拒绝，且绝不能在根外落字节。
+    /// 无 symlink 权限的环境（Windows 非开发者模式）跳过。
+    #[tokio::test]
+    async fn fs_rejects_symlink_escaping_root() {
+        let root = temp_root("symlink_root");
+        let outside = temp_root("symlink_outside");
+        std::fs::write(outside.join("secret.txt"), b"secret").unwrap();
+        let link = root.join("link");
+        #[cfg(unix)]
+        let created = std::os::unix::fs::symlink(&outside, &link);
+        #[cfg(windows)]
+        let created = std::os::windows::fs::symlink_dir(&outside, &link);
+        if created.is_err() {
+            eprintln!("skip: symlink not permitted in this environment");
+            let _ = std::fs::remove_dir_all(&root);
+            let _ = std::fs::remove_dir_all(&outside);
+            return;
+        }
+        let fs = FsBlobStorage::new(&root);
+        assert!(
+            fs.get("link/secret.txt").await.is_err(),
+            "根外 symlink 的读取必须拒绝"
+        );
+        assert!(
+            fs.put("link/evil.txt", b"x").await.is_err(),
+            "根外 symlink 的写入必须拒绝"
+        );
+        assert!(
+            !outside.join("evil.txt").exists(),
+            "绝不能在存储根之外落字节"
+        );
+        assert!(
+            fs.delete("link/secret.txt").await.is_err(),
+            "根外 symlink 的删除必须拒绝"
+        );
+        assert!(outside.join("secret.txt").exists(), "根外文件不得被删除");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&outside);
+    }
+
+    /// 并发同名写 + 并发读：读者只能看到完整旧值或完整新值，绝不看到半截/混合内容。
+    #[tokio::test]
+    async fn fs_concurrent_put_get_never_sees_partial_content() {
+        let root = temp_root("concurrent");
+        let fs = Arc::new(FsBlobStorage::new(&root));
+        let a = vec![b'a'; 256 * 1024];
+        let b = vec![b'b'; 256 * 1024];
+
+        let mut writers = Vec::new();
+        for i in 0..4 {
+            let fs = fs.clone();
+            let payload = if i % 2 == 0 { a.clone() } else { b.clone() };
+            writers.push(tokio::spawn(async move {
+                for _ in 0..20 {
+                    fs.put("k/blob.bin", &payload).await.unwrap();
+                }
+            }));
+        }
+        for _ in 0..40 {
+            if let Ok(got) = fs.get("k/blob.bin").await {
+                assert!(
+                    got == a || got == b,
+                    "读到了半截/混合内容：len={}",
+                    got.len()
+                );
+            }
+            tokio::task::yield_now().await;
+        }
+        for w in writers {
+            w.await.unwrap();
+        }
+        // 临时文件必须清理干净（rename 成功即不残留）
+        let leftovers: Vec<_> = std::fs::read_dir(root.join("k"))
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "临时文件残留：{leftovers:?}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// 权限收紧：blob 目录 0700、文件 0600（unix 专有；Windows 无 mode 语义）。
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn fs_files_and_dirs_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = temp_root("perms");
+        let fs = FsBlobStorage::new(&root);
+        fs.put("a/b.txt", b"x").await.unwrap();
+        let dir_mode = std::fs::metadata(root.join("a"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        let file_mode = std::fs::metadata(root.join("a/b.txt"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(dir_mode, 0o700, "blob 目录必须 0700");
+        assert_eq!(file_mode, 0o600, "blob 文件必须 0600");
+        let _ = std::fs::remove_dir_all(root);
     }
 }
