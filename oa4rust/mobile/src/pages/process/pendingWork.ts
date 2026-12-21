@@ -2,20 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * 发起流程「部分失败」的跨页面续作记录（t27，接 t14）。
+ * 发起流程「部分失败」的跨页面续作记录（t27 建，t34 改多槽）。
  *
- * t14 把已创建的工作实例 id 留在页面内存里：建单成功、保存表单失败后，
- * 用户离开 start 页（小程序返回栈 / H5 刷新 / 再次进入）就丢了，重试会再建
- * 一个工作实例。这里用 uni storage 持久化单槽记录，带 TTL 与一次性清理：
- * - 只在「已建单、未完成」时写入；
- * - 进入页面时读取并复用（同流程），换流程或彻底成功后清除；
- * - 过期 / 损坏的记录读取时顺手删除，不会挡住下一次发起。
+ * 建单成功、保存表单失败后，工作实例 id 必须跨页面保留，重试才能只重试保存。
+ * 记录存在 uni storage 里，带 TTL 与一次性清理。
+ *
+ * t34 多槽：早期是单槽，用户先后发起两个流程时后者覆盖前者，回到第一个流程重试
+ * 就会重复建单。现在按 processId 分槽（上限 MAX_PENDING_WORKS，超出淘汰最旧），
+ * 读取时分别返回「最近一条」与「某流程的那条」，切换流程不会丢别的流程的续作。
+ * 兼容 t27 的单条旧格式（读到即按一条记录处理，下次写入迁移成新结构）。
  */
 
 export const PENDING_WORK_KEY = 'oa_pending_work'
 
 /** 30 分钟：够处理网络抖动，又不让很久前的半成品一直挡住新的发起。 */
 export const PENDING_WORK_TTL_MS = 30 * 60 * 1000
+
+/** 单槽上限：同一用户最多保留几条未完成的发起记录（最旧的被淘汰）。 */
+export const MAX_PENDING_WORKS = 5
 
 export interface PendingWork {
   workId: string
@@ -32,7 +36,7 @@ export interface SyncStorage {
   removeStorageSync(key: string): void
 }
 
-function parse(raw: unknown): PendingWork | null {
+function parseRecord(raw: unknown): PendingWork | null {
   if (!raw || typeof raw !== 'object') return null
   const record = raw as Record<string, unknown>
   const workId = typeof record.workId === 'string' ? record.workId.trim() : ''
@@ -48,45 +52,81 @@ function parse(raw: unknown): PendingWork | null {
   }
 }
 
-/** 读取未过期的续作记录；过期 / 损坏的记录顺手删除并返回 null。 */
-export function readPendingWork(storage: SyncStorage, now: number = Date.now()): PendingWork | null {
+/** 兼容三种存储形态：{records:[]}（t34）、单条记录（t27）、数组。 */
+function parseAll(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw
+  if (raw && typeof raw === 'object') {
+    const records = (raw as { records?: unknown }).records
+    if (Array.isArray(records)) return records
+    return [raw]
+  }
+  return []
+}
+
+function isFresh(record: PendingWork, now: number): boolean {
+  // 绝对差同时处理过期与「设备时钟回拨导致 savedAt 在未来」两种失效。
+  return Math.abs(now - record.savedAt) <= PENDING_WORK_TTL_MS
+}
+
+function write(storage: SyncStorage, records: PendingWork[]): void {
+  try {
+    if (records.length === 0) storage.removeStorageSync(PENDING_WORK_KEY)
+    else storage.setStorageSync(PENDING_WORK_KEY, { records })
+  } catch {
+    // storage 不可用时退化为页面内存行为，不阻塞发起。
+  }
+}
+
+/**
+ * 读取全部有效记录（按 savedAt 倒序）。
+ * 过期 / 损坏的记录在读取时被清理，不会挡住下一次发起。
+ */
+export function readPendingWorks(storage: SyncStorage, now: number = Date.now()): PendingWork[] {
   let raw: unknown
   try {
     raw = storage.getStorageSync(PENDING_WORK_KEY)
   } catch {
-    return null
+    return []
   }
-  const record = parse(raw)
-  if (!record) {
-    if (raw !== undefined && raw !== null && raw !== '') clearPendingWork(storage)
-    return null
-  }
-  // 用绝对差同时处理过期与「设备时钟回拨导致 savedAt 在未来」两种失效。
-  if (Math.abs(now - record.savedAt) > PENDING_WORK_TTL_MS) {
-    clearPendingWork(storage)
-    return null
-  }
-  return record
+  const parsed = parseAll(raw).map(parseRecord)
+  const fresh = parsed.filter((r): r is PendingWork => r !== null && isFresh(r, now)).sort((a, b) => b.savedAt - a.savedAt)
+  // 同一流程只留最新一条（旧格式数组可能重复）。
+  const seen = new Set<string>()
+  const valid = fresh.filter((r) => (seen.has(r.processId) ? false : (seen.add(r.processId), true)))
+  const legacyShape = raw !== undefined && raw !== null && !Array.isArray((raw as { records?: unknown })?.records)
+  if (raw !== undefined && raw !== null && (legacyShape || valid.length !== parsed.length)) write(storage, valid)
+  return valid
 }
 
-/** 写入（覆盖）续作记录：单槽设计，后一次部分失败覆盖前一次。 */
+/** 最近一条续作记录（进入页面时恢复用）。 */
+export function readPendingWork(
+  storage: SyncStorage,
+  processIdOrNow?: string | number,
+  now: number = Date.now(),
+): PendingWork | null {
+  if (typeof processIdOrNow === 'string') {
+    const processId = processIdOrNow
+    return readPendingWorks(storage, now).find((r) => r.processId === processId) ?? null
+  }
+  const at = typeof processIdOrNow === 'number' ? processIdOrNow : now
+  return readPendingWorks(storage, at)[0] ?? null
+}
+
+/** 写入（按 processId 覆盖）续作记录；超出上限时淘汰最旧的一条。 */
 export function savePendingWork(
   storage: SyncStorage,
   record: Omit<PendingWork, 'savedAt'>,
   now: number = Date.now(),
 ): void {
-  try {
-    storage.setStorageSync(PENDING_WORK_KEY, { ...record, savedAt: now })
-  } catch {
-    // storage 不可用时退化为 t14 的页面内存行为，不阻塞发起。
-  }
+  const rest = readPendingWorks(storage, now).filter((r) => r.processId !== record.processId)
+  write(storage, [{ ...record, savedAt: now }, ...rest].slice(0, MAX_PENDING_WORKS))
 }
 
-/** 清除续作记录（换流程 / 彻底成功 / 过期）。 */
-export function clearPendingWork(storage: SyncStorage): void {
-  try {
-    storage.removeStorageSync(PENDING_WORK_KEY)
-  } catch {
-    // 同上：清理失败不影响业务。
+/** 清除续作记录：传 processId 只清该流程，否则清空全部。 */
+export function clearPendingWork(storage: SyncStorage, processId?: string, now: number = Date.now()): void {
+  if (processId === undefined) {
+    write(storage, [])
+    return
   }
+  write(storage, readPendingWorks(storage, now).filter((r) => r.processId !== processId))
 }

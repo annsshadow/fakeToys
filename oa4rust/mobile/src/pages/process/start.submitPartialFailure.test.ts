@@ -104,7 +104,7 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
     },
     savePendingWork,
     clearPendingWork,
-    dropPendingWork: () => clearPendingWork(storage),
+    dropPendingWork: (processId?: string) => clearPendingWork(storage, processId),
   }
   vm.createContext(sandbox)
   new vm.Script(submitCode).runInContext(sandbox)
@@ -168,7 +168,7 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     })
     await h.submit()
     await flush()
-    const stored = readPendingWork(h.storage, Date.now())
+    const stored = readPendingWork(h.storage, 'process-1')
     expect(stored, '部分失败必须留下续作记录').not.toBeNull()
     expect(stored?.workId).toBe('work-1')
     expect(stored?.processId).toBe('process-1')

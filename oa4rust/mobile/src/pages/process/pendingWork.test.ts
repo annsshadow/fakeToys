@@ -1,14 +1,16 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * t27 · 建单幂等持久化：部分失败的已创建实例跨页面可复用、过期可清理。
+ * t34 · 续作记录多槽：先后发起两个流程时不再互相覆盖，TTL / 上限 / 清理各自独立。
  */
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_PENDING_WORKS,
   PENDING_WORK_KEY,
   PENDING_WORK_TTL_MS,
   clearPendingWork,
   readPendingWork,
+  readPendingWorks,
   savePendingWork,
   type SyncStorage,
 } from './pendingWork'
@@ -23,42 +25,76 @@ function fakeStorage(seed: Record<string, unknown> = {}): SyncStorage & { data: 
   }
 }
 
-const record = { workId: 'work-1', processId: 'process-1', processName: '差旅报销', title: '10 月差旅' }
+const rec = (n: number, extra: Record<string, string> = {}) => ({
+  workId: 'work-' + n,
+  processId: 'process-' + n,
+  processName: '流程' + n,
+  title: '标题' + n,
+  ...extra,
+})
 
-describe('pendingWork 跨页面续作记录（t27）', () => {
-  it('页面 A 写入后，页面 B 能读到同一条记录（跨页面复用）', () => {
+describe('pendingWork 多槽（t34）', () => {
+  it('不同流程各自保留，读取按最近优先且可按流程取回', () => {
     const storage = fakeStorage()
-    savePendingWork(storage, record, 1_000)
-    const restored = readPendingWork(storage, 2_000)
-    expect(restored).toEqual({ ...record, savedAt: 1_000 })
+    savePendingWork(storage, rec(1), 1_000)
+    savePendingWork(storage, rec(2), 2_000)
+    const all = readPendingWorks(storage, 2_500)
+    expect(all.map((r) => r.workId)).toEqual(['work-2', 'work-1'])
+    expect(readPendingWork(storage, 'process-1', 2_500)?.workId).toBe('work-1')
+    expect(readPendingWork(storage, 'process-2', 2_500)?.workId).toBe('work-2')
+    expect(readPendingWork(storage, 2_500)?.workId, '默认取最近一条').toBe('work-2')
   })
 
-  it('超过 TTL 的记录读取即失效并被删除，不会挡住下一次发起', () => {
+  it('同一流程再次失败只覆盖自己的槽，不动别的流程', () => {
     const storage = fakeStorage()
-    savePendingWork(storage, record, 1_000)
-    expect(readPendingWork(storage, 1_000 + PENDING_WORK_TTL_MS + 1)).toBeNull()
-    expect(storage.data.has(PENDING_WORK_KEY)).toBe(false)
+    savePendingWork(storage, rec(1), 1_000)
+    savePendingWork(storage, rec(2), 2_000)
+    savePendingWork(storage, { ...rec(1), workId: 'work-1b' }, 3_000)
+    expect(readPendingWorks(storage, 3_500).map((r) => r.workId)).toEqual(['work-1b', 'work-2'])
   })
 
-  it('设备时钟回拨（savedAt 在未来）同样按过期处理', () => {
-    const storage = fakeStorage({ [PENDING_WORK_KEY]: { ...record, savedAt: 9_000_000 } })
-    expect(readPendingWork(storage, 1_000)).toBeNull()
-    expect(storage.data.has(PENDING_WORK_KEY)).toBe(false)
-  })
-
-  it('损坏 / 缺字段的记录读取时清理', () => {
-    for (const bad of [{ workId: 'w' }, { ...record, workId: '  ' }, 'not-an-object', { ...record, savedAt: 'x' }]) {
-      const storage = fakeStorage({ [PENDING_WORK_KEY]: bad })
-      expect(readPendingWork(storage, 1_000)).toBeNull()
-      expect(storage.data.has(PENDING_WORK_KEY)).toBe(false)
-    }
-  })
-
-  it('彻底成功后清除；storage 抛异常时不阻塞业务', () => {
+  it('超过上限淘汰最旧的一条', () => {
     const storage = fakeStorage()
-    savePendingWork(storage, record, 1_000)
+    for (let i = 1; i <= MAX_PENDING_WORKS + 1; i++) savePendingWork(storage, rec(i), i * 1_000)
+    const all = readPendingWorks(storage, (MAX_PENDING_WORKS + 1) * 1_000 + 1)
+    expect(all.length).toBe(MAX_PENDING_WORKS)
+    expect(all.some((r) => r.processId === 'process-1'), '最旧的被淘汰').toBe(false)
+    expect(all[0].processId).toBe('process-' + (MAX_PENDING_WORKS + 1))
+  })
+
+  it('TTL 按条独立：过期只清过期那条', () => {
+    const storage = fakeStorage()
+    savePendingWork(storage, rec(1), 1_000)
+    savePendingWork(storage, rec(2), 1_000 + PENDING_WORK_TTL_MS)
+    const all = readPendingWorks(storage, 1_000 + PENDING_WORK_TTL_MS + 1)
+    expect(all.map((r) => r.processId)).toEqual(['process-2'])
+  })
+
+  it('兼容 t27 的单条旧格式，并在读取时迁移成多槽结构', () => {
+    const storage = fakeStorage({ [PENDING_WORK_KEY]: { ...rec(1), savedAt: 1_000 } })
+    expect(readPendingWorks(storage, 2_000).map((r) => r.workId)).toEqual(['work-1'])
+    expect((storage.data.get(PENDING_WORK_KEY) as { records?: unknown[] }).records?.length).toBe(1)
+  })
+
+  it('损坏条目 / 重复流程被清理去重', () => {
+    const storage = fakeStorage({
+      [PENDING_WORK_KEY]: {
+        records: [{ ...rec(1), savedAt: 1_000 }, { ...rec(1), workId: 'work-1-old', savedAt: 900 }, { workId: 'x' }, 'bad'],
+      },
+    })
+    const all = readPendingWorks(storage, 2_000)
+    expect(all.map((r) => r.workId)).toEqual(['work-1'])
+    expect((storage.data.get(PENDING_WORK_KEY) as { records?: unknown[] }).records?.length).toBe(1)
+  })
+
+  it('按流程清除只删自己，清空删全部；storage 异常不阻塞业务', () => {
+    const storage = fakeStorage()
+    savePendingWork(storage, rec(1), 1_000)
+    savePendingWork(storage, rec(2), 2_000)
+    clearPendingWork(storage, 'process-1', 2_500)
+    expect(readPendingWorks(storage, 2_500).map((r) => r.processId)).toEqual(['process-2'])
     clearPendingWork(storage)
-    expect(readPendingWork(storage, 2_000)).toBeNull()
+    expect(storage.data.has(PENDING_WORK_KEY)).toBe(false)
 
     const broken: SyncStorage = {
       getStorageSync: () => {
@@ -71,8 +107,8 @@ describe('pendingWork 跨页面续作记录（t27）', () => {
         throw new Error('storage unavailable')
       },
     }
-    expect(() => savePendingWork(broken, record)).not.toThrow()
+    expect(() => savePendingWork(broken, rec(1))).not.toThrow()
     expect(() => clearPendingWork(broken)).not.toThrow()
-    expect(readPendingWork(broken)).toBeNull()
+    expect(readPendingWorks(broken)).toEqual([])
   })
 })

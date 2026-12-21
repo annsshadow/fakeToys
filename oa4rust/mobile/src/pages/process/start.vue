@@ -20,7 +20,7 @@ import {
 } from '@/utils/form'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError, loadList } from '@/utils/loadList'
-import { clearPendingWork, readPendingWork, savePendingWork } from './pendingWork'
+import { clearPendingWork, readPendingWork, readPendingWorks, savePendingWork } from './pendingWork'
 
 const session = useSession()
 
@@ -51,22 +51,27 @@ const attachments = ref<Record<string, Array<{ id: string; name: string }>>>({})
 const uploadingKey = ref('')
 
 /**
- * 进入页面时复用上次「已建单、未保存表单」的续作记录（t27）：
+ * 进入页面时复用最近一条「已建单、未保存表单」的续作记录（t27/t34）：
  * createdWorkId 只活在内存里，离开页面再回来就会丢，重试会重复建单。
+ * t34 起记录按流程分槽：这里恢复最近一条，其余的在切换到对应流程时恢复。
  */
 function restorePendingWork(): void {
-  const pending = readPendingWork(uni)
+  const pendingWorks = readPendingWorks(uni)
+  const pending = pendingWorks[0]
   if (!pending) return
   selectedProcessId.value = pending.processId
   selectedProcessName.value = pending.processName
   title.value = pending.title
   createdWorkId.value = pending.workId
-  submitTip.value = `上次发起已创建流程（${pending.workId}），但表单数据未保存成功：再次点击「发起」只重试保存，不会重复建单。`
+  const others = pendingWorks.length - 1
+  submitTip.value =
+    `上次发起已创建流程（${pending.workId}），但表单数据未保存成功：再次点击「发起」只重试保存，不会重复建单。` +
+    (others > 0 ? ` 另有 ${others} 个流程有未完成的发起记录，切换到对应流程时会自动恢复。` : '')
 }
 
-/** 放弃续作记录：换流程或彻底成功时调用。 */
-function dropPendingWork(): void {
-  clearPendingWork(uni)
+/** 放弃续作记录：传 processId 只清该流程（成功 / 失效），不传清空。 */
+function dropPendingWork(processId?: string): void {
+  clearPendingWork(uni, processId)
 }
 
 onLoad(async (options?: Record<string, unknown>) => {
@@ -105,9 +110,6 @@ async function loadProcesses() {
 
 function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
-  // 换流程就是换业务单：上一流程的部分成功状态不能带到新流程上。
-  createdWorkId.value = ''
-  dropPendingWork()
   selectedProcessId.value = p.id
   selectedProcessName.value = p.name
   values.value = {}
@@ -115,6 +117,13 @@ function pickProcess(p: { id: string; name: string }): void {
   fields.value = []
   groups.value = []
   attachments.value = {}
+  // 每个流程有自己的续作槽：切回来时恢复该流程的实例与标题，别的流程的记录不动。
+  const pending = readPendingWork(uni, p.id)
+  createdWorkId.value = pending?.workId ?? ''
+  title.value = pending?.title ?? ''
+  submitTip.value = pending
+    ? `该流程上次已创建实例（${pending.workId}），再次点击「发起」只重试保存表单。`
+    : ''
   void loadBoundForm(p.id)
 }
 
@@ -201,7 +210,7 @@ async function submit(): Promise<void> {
       await processApi.saveWorkData(workId, payload)
     }
     createdWorkId.value = ''
-    dropPendingWork()
+    dropPendingWork(selectedProcessId.value)
     feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
@@ -211,7 +220,7 @@ async function submit(): Promise<void> {
     // 否则重试永远保存到一个不存在的单上，用户也没有手动退出口。
     if (createdWorkId.value && isWorkGone(e)) {
       createdWorkId.value = ''
-      dropPendingWork()
+      dropPendingWork(selectedProcessId.value)
       submitTip.value = `上次创建的工作实例已不存在（${reason}），已清除续作记录，可重新发起。`
       return
     }
