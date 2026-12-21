@@ -3,8 +3,9 @@
 
 """API 包
 
-子模块按需导入（`from api import main` 仍由导入系统解析），包级不再导出：
-`__all__` 里写一个没有导入的名字，会让 `from api import *` 直接 AttributeError。
+`main` 是包内子模块：`__all__` 列出它，`from api import main` 与
+`from api import *` 都由导入系统按包内子模块解析（包 `__all__` 的
+子模块名不要求事先绑定成包属性）。
 """
 
-__all__: list[str] = []
+__all__ = ["main"]

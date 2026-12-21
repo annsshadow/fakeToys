@@ -164,13 +164,16 @@ class TestModuleLevelAllResolvable:
 
     包级 `__all__` 有 `TestSymbolIntegrity` 守着，模块级没有：
     `augmentor/visualizer.py` 曾把从未定义的 `DataVisualizationConfig` 写进
-    `__all__`，`api/__init__.py` 曾把未导入的子模块 `main` 写进 `__all__`。
-    两者的后果一样：`from <module> import *` 在用户手里直接 `AttributeError`，
+    `__all__`，`from augmentor.visualizer import *` 在用户手里直接 `AttributeError`，
     而模块本身 `import` 一切正常，所以平时没人发现。
 
-    判据是静态的（只解析源码、不导入模块）：导入全部模块会把可选依赖与
-    模块级副作用带进这条守卫，它就不稳定了。静态口径的已知近似是只看
-    「模块里有没有这个名字的绑定」，不区分绑定发生在哪个作用域。
+    判据是静态的（只解析源码、不导入模块）：一个条目要么在模块源码里有绑定，
+    要么是包 `__init__.py` 的 `__all__` 里列出、且同目录真实存在的子模块——
+    `api/__init__.py` 的 `main` 属后者：包 `__all__` 里的子模块名由
+    star-import 自动导入，不要求包属性预先绑定（Python 3.12 实测 `from api import *`
+    之后 `main` 就在命名空间里）。导入全部模块会把可选依赖与模块级副作用带进
+    这条守卫，所以不取「逐个 import」做判据。静态口径的已知近似是只看「模块里
+    有没有这个名字的绑定」，不区分绑定发生在哪个作用域。
     """
 
     #: 沙箱/缓存/归档目录里的脚本不是发布面，扫进来只会让判据随临时文件漂
@@ -248,6 +251,23 @@ class TestModuleLevelAllResolvable:
                 bound.add(node.name)
         return bound
 
+    @staticmethod
+    def _submodule_names(path):
+        """包 `__init__.py` 里 star-import 能自动解析的子模块名；非包返回空集
+
+        只有真子模块才放行：同目录下存在 `<name>.py` 或 `<name>/__init__.py`。
+        名字写错、或者模块根本不是包（非 `__init__.py`）时都不豁免。
+        """
+        if path.name != "__init__.py":
+            return set()
+        names = set()
+        for child in path.parent.iterdir():
+            if child.is_file() and child.suffix == ".py" and child.stem != "__init__":
+                names.add(child.stem)
+            elif child.is_dir() and (child / "__init__.py").is_file():
+                names.add(child.name)
+        return names
+
     def test_every_module_level_all_entry_resolves(self):
         import ast
 
@@ -260,15 +280,30 @@ class TestModuleLevelAllResolvable:
             if not names:
                 continue
             checked += 1
-            bound = self._bound_names(tree)
+            resolvable = self._bound_names(tree) | self._submodule_names(path)
             rel = path.relative_to(root).as_posix()
             problems.extend(
-                f"{rel}: __all__ 里的 {name!r} 在模块里没有绑定"
+                f"{rel}: __all__ 里的 {name!r} 在模块里没有绑定，也不是同包真实存在的子模块"
                 for name in names
-                if name not in bound
+                if name not in resolvable
             )
         assert checked >= 5, f"只扫到 {checked} 个声明 __all__ 的模块，扫描面可能失效"
         assert problems == [], "模块级 __all__ 有幽灵导出: " + "; ".join(problems)
+
+    def test_star_import_resolves_a_package_submodule_listed_in_all(self):
+        """反证臂：包 `__all__` 里的子模块名确实能被 star-import 解析，不是幽灵导出"""
+        namespace = {}
+        exec("from api import *", namespace)  # noqa: S102 - 被测语义就是 star-import 本身
+        assert "main" in namespace, "from api import * 之后没有拿到 main 子模块"
+        assert hasattr(namespace["main"], "app"), "api.main 应该是带 app 的模块"
+
+    def test_submodule_exemption_only_covers_real_sibling_submodules(self):
+        """判据不放水：同包真实子模块才认，写错的名字与非包模块都不认"""
+        root = self._project_root()
+        init = root / "api" / "__init__.py"
+        assert "main" in self._submodule_names(init)
+        assert "no_such_submodule" not in self._submodule_names(init)
+        assert self._submodule_names(root / "augmentor" / "visualizer.py") == set()
 
     def test_dataset_quality_report_points_to_quality_report_module(self):
         """QualityReporter 产出的类必须就是包级导出的那个"""
