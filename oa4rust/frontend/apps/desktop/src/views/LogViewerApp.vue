@@ -84,6 +84,7 @@ import { useListError } from './listQuery'
 import { liveQueryItems } from './liveQueryItems'
 import { isLogOperationMapped, logOperationText, logOperationTypeText } from '../utils/logOperation'
 import { formatBusinessDateTime } from '../utils/date'
+import { toCsv } from '../utils/csv'
 
 interface Item {
   id: string
@@ -200,14 +201,11 @@ const CSV_COLUMNS: ReadonlyArray<readonly [string, keyof Item]> = [
   ['ip_address', 'ip_address'],
   ['create_time', 'create_time'],
 ]
-function csvCell(v: unknown): string {
-  const s = v == null ? '' : String(v)
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
-}
 function exportCsv(): void {
-  const header = CSV_COLUMNS.map(([name]) => name).join(',')
-  const body = filtered.value.map((row) => CSV_COLUMNS.map(([, key]) => csvCell(row[key])).join(','))
-  const blob = new Blob(['\uFEFF' + [header, ...body].join('\n')], { type: 'text/csv;charset=utf-8' })
+  // 共享 toCsv：RFC 4180 转义（含 \r）+ 公式注入防护 + BOM；CSV 仍是原始字段值，不走展示映射。
+  const header = CSV_COLUMNS.map(([name]) => name)
+  const body = filtered.value.map((row) => CSV_COLUMNS.map(([, key]) => row[key]))
+  const blob = new Blob([toCsv([header, ...body], { bom: true })], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

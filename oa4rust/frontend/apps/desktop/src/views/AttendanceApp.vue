@@ -469,6 +469,8 @@ import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
+import { downloadBlob } from '../utils/download'
+import { toCsv } from '../utils/csv'
 import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
@@ -773,7 +775,11 @@ async function exportData() {
     })
     const rows: Array<{ status?: string; count?: number }> = r.data?.data ?? []
     const label: Record<string, string> = { '1': '正常', '2': '迟到' }
-    const csv = `\uFEFF状态,次数\n${rows.map((x) => `${label[x.status ?? ''] ?? x.status ?? '未知'},${x.count ?? 0}`).join('\n')}`
+    // 共享 toCsv：转义 + 公式注入防护 + BOM（Excel 中文兼容）。
+    const csv = toCsv(
+      [['状态', '次数'], ...rows.map((x) => [label[x.status ?? ''] ?? x.status ?? '未知', x.count ?? 0])],
+      { bom: true },
+    )
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     downloadBlob(blob, `attendance-stat-${ym}.csv`)
     toast.success(`已导出 ${rows.length} 条统计`)
