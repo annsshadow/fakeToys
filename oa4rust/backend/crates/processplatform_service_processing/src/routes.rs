@@ -44,6 +44,9 @@ pub fn router(pool: Pool) -> Router {
     // 首轮延迟一个周期，避免启动瞬间写库。
     crate::maintenance::start_background(pool.clone());
 
+    // t25-C：投递 worker 生产启动点，周期把 x_automation_outbox 的入队投递出去。
+    crate::automation_outbox::start_background(pool.clone());
+
     Router::new()
         .route("/processplatform/service/processing/get/{id}", get(get_process))
         .route("/processplatform/service/processing/create", post(create_process))

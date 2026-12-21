@@ -177,8 +177,8 @@ impl HttpOutboxSender {
 pub fn webhook_signature(secret: &str, body: &str, event_key: &str) -> String {
     use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
-        .expect("HMAC 接受任意长度的 key");
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC 接受任意长度的 key");
     mac.update(body.as_bytes());
     mac.update(b"\n");
     mac.update(event_key.as_bytes());
@@ -200,8 +200,8 @@ fn validate_webhook_url(url: &str) -> Result<(), String> {
 impl OutboxSender for HttpOutboxSender {
     async fn send(&self, url: &str, payload: &Value) -> Result<(), String> {
         validate_webhook_url(url)?;
-        let body = serde_json::to_string(payload)
-            .map_err(|_| "webhook payload 序列化失败".to_string())?;
+        let body =
+            serde_json::to_string(payload).map_err(|_| "webhook payload 序列化失败".to_string())?;
         let event_key = payload
             .get("event_key")
             .and_then(Value::as_str)
@@ -218,16 +218,12 @@ impl OutboxSender for HttpOutboxSender {
             );
         }
         // 只取状态码，不把 reqwest 错误（可能含 url）透出。
-        let resp = req
-            .body(body)
-            .send()
-            .await
-            .map_err(|e| {
-                format!(
-                    "webhook 网络错误（HTTP {}）",
-                    e.status().map(|s| s.as_u16()).unwrap_or(0)
-                )
-            })?;
+        let resp = req.body(body).send().await.map_err(|e| {
+            format!(
+                "webhook 网络错误（HTTP {}）",
+                e.status().map(|s| s.as_u16()).unwrap_or(0)
+            )
+        })?;
         let status = resp.status();
         if status.is_success() {
             Ok(())
@@ -306,6 +302,46 @@ pub async fn dispatch_outbox_row(
         }
         other => Err(format!("不支持的动作类型：{other}")),
     }
+}
+/// 投递 worker 周期秒数，可由 AUTOMATION_OUTBOX_INTERVAL_SECS 覆盖（>=1）。
+pub const DEFAULT_OUTBOX_INTERVAL_SECS: u64 = 30;
+
+fn outbox_interval_secs() -> u64 {
+    std::env::var("AUTOMATION_OUTBOX_INTERVAL_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|v| *v >= 1)
+        .unwrap_or(DEFAULT_OUTBOX_INTERVAL_SECS)
+}
+
+/// 启动投递后台循环（t25-C）：与 maintenance::start_background 同模式，
+/// router() 构造时 spawn。首轮消费立即 tick 后再等一个周期，避免启动瞬间写库。
+/// 使用生产 sender（HttpOutboxSender::from_env），周期调用 run_outbox_once。
+pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandle<()> {
+    let secs = outbox_interval_secs();
+    let sender = HttpOutboxSender::from_env();
+    let handle = tokio::spawn(async move {
+        tracing::info!(interval_secs = secs, "automation outbox background started");
+        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(secs));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        ticker.tick().await;
+        loop {
+            ticker.tick().await;
+            let Ok(client) = pool.get().await else {
+                tracing::warn!("automation outbox: 无法从池取连接，跳过本轮");
+                continue;
+            };
+            match run_outbox_once(&client, &sender, 20).await {
+                Ok((delivered, retried, failed)) => {
+                    if delivered + retried + failed > 0 {
+                        tracing::info!(delivered, retried, failed, "automation outbox run done");
+                    }
+                }
+                Err(e) => tracing::warn!(error = %e, "automation outbox run failed"),
+            }
+        }
+    });
+    handle
 }
 /// 跑一轮：认领一批 → 逐条投递 → 落库。返回 `(delivered, retry, failed)`。
 pub async fn run_outbox_once(
@@ -1191,7 +1227,6 @@ mod kill_switch_tests {
     }
 }
 
-
 #[cfg(test)]
 mod delivery_tests {
     use super::*;
@@ -1201,10 +1236,25 @@ mod delivery_tests {
     async fn cleanup(client: &deadpool_postgres::Object) {
         // 清掉所有 enqueue_matching_rules 产生的行：其它测试模块可能残留未投递的 message 行，
         // 它们没有 url，会被本测试的 run_outbox_once 一并认领成 retry，污染 stats 断言。
-        let _ = client.execute("DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%'", &[]).await;
-        let _ = client.execute("DELETE FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'", &[]).await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
+                &[],
+            )
+            .await;
         // 其它测试模块可能残留 enabled 的 task_completed 规则，会让匹配数 >1。
-        let _ = client.execute("DELETE FROM x_automation_rule WHERE name LIKE 't25-%' OR name LIKE 't974-%'", &[]).await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't25-%' OR name LIKE 't974-%'",
+                &[],
+            )
+            .await;
     }
 
     /// 假 sender：记录投递过的 url。message 动作绝不能走它。
@@ -1249,7 +1299,9 @@ mod delivery_tests {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
-        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let sender = SpySender {
+            sent: std::sync::Mutex::new(Vec::new()),
+        };
         let row = OutboxRow {
             id: -1,
             event_key: "probe".to_string(),
@@ -1268,7 +1320,9 @@ mod delivery_tests {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
-        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let sender = SpySender {
+            sent: std::sync::Mutex::new(Vec::new()),
+        };
         let row = OutboxRow {
             id: -1,
             event_key: "automation:1:task_completed:t-25-priv".to_string(),
@@ -1294,13 +1348,20 @@ mod delivery_tests {
         ).await.unwrap();
 
         let payload = serde_json::json!({"task_id": "t-25-msg", "person": "alice"});
-        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-msg", &payload).await.unwrap();
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-msg", &payload)
+            .await
+            .unwrap();
         assert_eq!(queued, 1, "应入队一条 message 动作");
 
-        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let sender = SpySender {
+            sent: std::sync::Mutex::new(Vec::new()),
+        };
         let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
         assert_eq!(stats, (1, 0, 0), "message 动作应成功投递");
-        assert!(sender.sent.lock().unwrap().is_empty(), "message 动作不得调用 webhook sender");
+        assert!(
+            sender.sent.lock().unwrap().is_empty(),
+            "message 动作不得调用 webhook sender"
+        );
 
         let row = client.query_one(
             "SELECT person, title, body, consumed FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
@@ -1322,12 +1383,47 @@ mod delivery_tests {
         ).await;
         let stats2 = run_outbox_once(&client, &sender, 10).await.unwrap();
         assert_eq!(stats2, (1, 0, 0));
-        let count: i64 = client.query_one(
-            "SELECT count(*) FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
-            &[],
-        ).await.unwrap().get(0);
+        let count: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
         assert_eq!(count, 1, "重放不得重复插站内信");
 
         cleanup(&client).await;
+    }
+}
+
+/// 生产启动点护栏（t25-C）：worker 必须在 router() 构造时被 spawn，
+/// 且必须用生产 sender（HttpOutboxSender），不能退回测试 FakeSender 或干脆不接。
+#[cfg(test)]
+mod worker_startup_tests {
+    /// router() 必须调用 outbox 后台启动函数。
+    #[test]
+    fn router_wires_outbox_background_worker() {
+        const ROUTES: &str = include_str!("routes.rs");
+        assert!(
+            ROUTES.contains("automation_outbox::start_background"),
+            "router() 必须调用 automation_outbox::start_background(pool) 启动投递 worker"
+        );
+    }
+
+    /// start_background 必须存在、周期调用 run_outbox_once，且用生产 sender。
+    /// needle 运行时拼接，避免 include_str! 命中本测试自身的字面量。
+    #[test]
+    fn outbox_background_uses_production_sender() {
+        const SELF: &str = include_str!("automation_outbox.rs");
+        let n1 = ["pub fn start_background", "(pool: deadpool_postgres::Pool)"].concat();
+        assert!(SELF.contains(&n1), "缺少带 Pool 参数的后台启动函数");
+        let n2 = ["let sender = HttpOutboxSender::", "from_env();"].concat();
+        assert!(
+            SELF.contains(&n2),
+            "后台 worker 未用环境变量构造生产 sender"
+        );
+        let n3 = ["run_outbox_once(&client, &", "sender"].concat();
+        assert!(SELF.contains(&n3), "后台 worker 未按生产 sender 周期投递");
     }
 }
