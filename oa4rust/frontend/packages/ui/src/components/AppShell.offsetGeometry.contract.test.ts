@@ -1,5 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R293 桌面壳层偏移几何契约：侧栏占位必须有且只有一条链路。
  *
@@ -19,14 +20,36 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { createApp, h, nextTick } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia } from 'pinia'
+import AppShell from './AppShell.vue'
 
 const source = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
 
 describe('AppShell 侧栏偏移几何（R293）', () => {
-  it('topbar/content 不再携带内联 marginLeft 让位样式', () => {
-    expect(source, 'topbar/content 上的内联 marginLeft 与 .main-area 的 margin 叠加，造成内容区双重右移').not.toMatch(
-      /:style="\{\s*marginLeft:/,
-    )
+  it('topbar/content 不再携带内联 marginLeft 让位样式（真挂载后读 DOM）', async () => {
+    // 真实结构（AppShell.vue:53/55/151）：div.main-area > header.topbar + main#main-content.content
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => h('div') }, meta: { title: 't' } }],
+    })
+    await router.push('/workbench/today')
+    await router.isReady()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp(AppShell)
+    app.use(createPinia())
+    app.use(router)
+    app.mount(host)
+    await nextTick()
+    for (const sel of ['.topbar', '.content']) {
+      const el = host.querySelector(sel) as HTMLElement | null
+      expect(el, sel + ' 未渲染').not.toBeNull()
+      expect(el?.getAttribute('style') ?? '', sel + ' 不得带内联 margin-left').not.toMatch(/margin-left/i)
+    }
+    app.unmount()
+    host.remove()
   })
 
   it('.main-area 是唯一桌面偏移来源，且随折叠态收窄', () => {
