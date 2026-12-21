@@ -13,7 +13,7 @@ import { ensureAuthenticated } from '@/utils/auth-guard'
 import { formatDateTime } from '@/utils/datetime'
 import { loadList } from '@/utils/loadList'
 import { cachedRequest } from '@/utils/requestCache'
-import { PENDING_PROBE_SIZE, pendingBadge, pendingBadgeValue } from './pendingCount'
+import { PENDING_PAGE_SIZE, PENDING_PROBE_SIZE, pendingBadge, pendingBadgeValue } from './pendingCount'
 
 type Notice = { id?: string; title?: string; content?: string; createTime?: string }
 
@@ -156,7 +156,7 @@ function onQuickActionSelect(event: { index: number }) {
           <view class="sub o2-subtitle">今天也把重要事项推进一点点</view>
         </view>
         <view class="hero-action ai-pressable" role="button" tabindex="0" aria-label="打开快捷操作" @tap="quickActionsOpen = true" @keydown.enter="quickActionsOpen = true" @keydown.space.prevent="quickActionsOpen = true">
-          <wd-badge :model-value="loading ? undefined : pendingBadgeCount" :max="99" type="danger">
+          <wd-badge :model-value="loading ? undefined : pendingBadgeCount" :max="PENDING_PAGE_SIZE" type="danger">
             <text class="hero-action-dot">•••</text>
           </wd-badge>
         </view>

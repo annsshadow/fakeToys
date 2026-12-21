@@ -30,8 +30,10 @@ describe('工作台待办计数（R149）', () => {
 
   it('徽标数值不把 50+ / – 解析成 0（wd-badge 只收数字）', () => {
     // Number('50+') 是 NaN，NaN || 0 又是 0：溢出时角落徽标反而消失。
-    expect(pendingBadgeValue(51)).toBe(50)
-    expect(pendingBadgeValue(200)).toBe(50)
+    // wd-badge 在 value > max 时渲染 `max+`：51 + max=50 => '50+'，50 仍是 '50'。
+    expect(pendingBadgeValue(50)).toBe(50)
+    expect(pendingBadgeValue(51)).toBe(51)
+    expect(pendingBadgeValue(200)).toBe(51)
     expect(pendingBadgeValue(12)).toBe(12)
     expect(pendingBadgeValue(0)).toBe(0)
     expect(pendingBadgeValue(null)).toBe(0)
@@ -44,6 +46,7 @@ describe('工作台待办计数（R149）', () => {
     expect(source).not.toContain('Number(pendingBadgeText)')
     expect(source).toContain('pendingBadgeValue(total)')
     expect(source).toContain(':model-value="loading ? undefined : pendingBadgeCount"')
+    expect(source).toContain(':max="PENDING_PAGE_SIZE"')
   })
 
   it('页面按哨兵页请求并展示格式化结果', () => {
