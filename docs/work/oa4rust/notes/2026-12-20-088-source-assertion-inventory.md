@@ -165,7 +165,7 @@
 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/navActive.contract.test.ts` | AppShell.vue, pcPrimaryNav.ts | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t755）**：旧路径守卫改读导出的 pcPrimaryNavGroups 数据（行为）；it4 的 AppShell 接线断言保留（需整页挂载）
 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t1010）**：t840 已全文重写为真挂载行为断言，无源码文本/CSS/元测试；注入精确红、格式无关绿；见 note `2026-12-21-t1010-note134-next-p1.md` |
 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/ui/src/components/R469.reflow.contract.test.ts` | AppShell.vue | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **JS 半已行为化（t763，见 note 125）**；CSS/媒体查询半仍不可行为化（jsdom 无布局引擎，留给浏览器 spec，t760 审计） owner=oa4rust-oc3 已处理（t962）
 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t1008）**：导航 3 条本就对真实数据断言保留；页头 meta.title 源码正则改为真实路由记录断言（`apps/desktop/src/R49.pcLabels.mainTitle.behavior.test.ts`，mock createRouter 捕获真实路由表，先例 R487）；无 CSS 项、无元测试；注入精确红、格式无关绿；见 note `2026-12-21-t1008-note134-next-p1.md` |
