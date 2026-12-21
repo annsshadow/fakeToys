@@ -78,6 +78,7 @@
       <h2 class="section-title modern-section-title">个人签名</h2>
       <form @submit.prevent="saveSignature">
         <textarea v-model="signature" class="form-textarea" rows="3" placeholder="设置您的个性签名..." maxlength="200" aria-label="个人签名" />
+        <ListLoadError v-if="sigLoadError" mode="banner" :message="sigLoadError" @retry="() => void refetchSig()" />
         <div class="char-count">{{ signature.length }}/200</div>
         <button type="submit" class="save-btn modern-btn primary">保存签名</button>
       </form>
@@ -144,8 +145,8 @@ const avatarSaving = ref(false)
 
 const signature = ref('')
 
-// 加载签名
-const { data: sigData } = useQuery({
+// 加载签名（t976：error 不再丢弃——失败时显式报错并给重试入口，不与「没设置签名」混成同一种空态）
+const { data: sigData, error: sigError, refetch: refetchSig } = useQuery({
   queryKey: ['personal', 'signature'],
   queryFn: async () => {
     const resp = await api.get('/person/signature/list')
@@ -154,6 +155,7 @@ const { data: sigData } = useQuery({
     return sigs[0]?.value ?? ''
   },
 })
+const sigLoadError = computed(() => (sigError.value ? describeListError('签名加载失败', sigError.value) : ''))
 // R328 D2: query 异步返回后必须响应式同步，setup 期一次性赋值会永远拿到 undefined 导致 textarea 回空
 watch(
   sigData,
