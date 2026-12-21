@@ -130,6 +130,42 @@ func TestCode2SessionBodyReadError(t *testing.T) {
 	}
 }
 
+// TestCode2SessionHonorsContextCancel 父 ctx 取消时，外部调用必须立刻中止，
+// 而不是等满 8s 的自带超时：客户端断开后继续跑是纯浪费，且会占住连接。
+// 注入反证：把 economy.go 里的 reqCtx 改成不继承父 ctx（context.Background()）
+// 之后本用例必须红（等到 8s 超时才返回）。
+func TestCode2SessionHonorsContextCancel(t *testing.T) {
+	ts := openTestService(t)
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done(): // 客户端取消/断开
+		case <-release:
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+	ts.Cfg().WechatEndpoint = srv.URL
+
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		cancel()
+	}()
+	start := time.Now()
+	_, err := ts.code2Session(ctx, "code")
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("ctx 取消后 code2Session 必须报错")
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("错误应可 errors.Is(context.Canceled)，got %v", err)
+	}
+	if elapsed > 5*time.Second {
+		t.Fatalf("取消未及时生效：%v（说明父 ctx 被丢弃、只剩 8s 自带超时）", elapsed)
+	}
+}
+
 // --- 账号：中段失败（scratch + 改名） ---
 
 // TestWechatLoginMidwayFailures 覆盖 WechatLogin 在 code2Session 成功之后的
