@@ -78,7 +78,8 @@
 
       <section class="o2-card detail-section" data-testid="task-flow-log">
         <h2>流转记录</h2>
-        <EmptyState v-if="flowLogs.length === 0" title="暂无流转记录" />
+        <ListLoadError v-if="flowLoadError" mode="empty" :message="flowLoadError" @retry="() => void flowQuery.refetch()" />
+        <EmptyState v-else-if="flowLogs.length === 0" title="暂无流转记录" />
         <ol v-else class="flow-log">
           <li v-for="(row, i) in flowLogs" :key="i" class="flow-row" data-testid="flow-log-row" :title="flowText(row)">
             <span class="flow-index">{{ i + 1 }}.</span>
@@ -184,6 +185,9 @@ import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
 import { TASK_STATUS_LABELS, TASK_STATUS_TONES, isTaskStatusActionable, taskStatusBlockReason } from '../utils/taskStatus'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+// biome-ignore lint/correctness/noUnusedImports: Vue 模板消费组件导入。
+import ListLoadError from './ListLoadError.vue'
+import { describeListError } from './listQuery'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
 const route = useRoute()
@@ -299,6 +303,7 @@ const flowQuery = useQuery({
 })
 const attachments = computed(() => asRows(attachmentsQuery.data.value))
 const flowLogs = computed(() => asRows(flowQuery.data.value))
+const flowLoadError = computed(() => (flowQuery.error.value ? describeListError('流转记录加载失败', flowQuery.error.value) : ''))
 function fileName(file: Record<string, unknown>): string {
   return String(file.name || file.fileName || file.title || '附件')
 }

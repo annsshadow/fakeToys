@@ -144,6 +144,7 @@
     <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
+      <ListLoadError v-else-if="recsError" mode="empty" :message="recsError" @retry="loadData" />
       <div v-else-if="records.length===0" class="es" data-testid="attendance-empty-cta"><div class="ei">📋</div><p>暂无考勤记录，可刷新后查看最新数据</p><button class="eb eb-primary" @click="loadData">刷新记录</button></div>
       <template v-else>
         <div v-for="r in records" :key="r.id" class="tr" :class="{late:r.isLate}" role="row">
@@ -520,6 +521,7 @@ const month = ref(businessTodayYM()),
   totalPages = ref(1),
   totalCount = ref(0),
   appealsError = ref(''),
+  recsError = ref(''),
   qc = useQueryClient()
 /**
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
@@ -573,27 +575,32 @@ const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeave
 const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
 useQuery({
   queryKey: ['att', 'recs', month, page],
-  queryFn: () =>
-    // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
-    api
-      .get(
+  queryFn: async () => {
+    try {
+      // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
+      const r: any = await api.get(
         `/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
       )
-      .then((r: any) => {
-        // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
-        // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
-        const d = r?.data
-        const list = Array.isArray(d) ? d : (d?.list ?? [])
-        const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
-        records.value = list
-        totalPages.value = Math.max(1, Math.ceil(total / 20))
-        // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
-        // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
-        const safePage = clampPage(page.value, totalPages.value)
-        if (safePage !== page.value) page.value = safePage
-        totalCount.value = total
-        return r
-      }),
+      // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
+      // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
+      const d = r?.data
+      const list = Array.isArray(d) ? d : (d?.list ?? [])
+      const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
+      records.value = list
+      totalPages.value = Math.max(1, Math.ceil(total / 20))
+      // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
+      // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
+      const safePage = clampPage(page.value, totalPages.value)
+      if (safePage !== page.value) page.value = safePage
+      totalCount.value = total
+      recsError.value = ''
+      return r
+    } catch (e) {
+      // t982：失败保留旧记录并显式报错，不能和「确实没有记录」混成同一种空态。
+      recsError.value = describeListError('考勤记录加载失败', e)
+      return null
+    }
+  },
 })
 // 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
 // month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。

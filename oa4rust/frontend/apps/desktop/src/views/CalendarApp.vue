@@ -72,6 +72,7 @@
       </div>
     </div>
 
+    <ListLoadError v-if="eventsLoadError" mode="banner" :message="eventsLoadError" @retry="() => void refetchEvents()" />
     <div class="calendar-grid o2-card" data-testid="calendar-month-grid">
       <div class="weekday-row">
         <div v-for="d in weekdays" :key="d" class="weekday">{{ d }}</div>
@@ -569,7 +570,11 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 // 加载当月事件
-const { data: events } = useQuery({
+const {
+  data: events,
+  error: eventsError,
+  refetch: refetchEvents,
+} = useQuery({
   queryKey: ['calendar', currentYear, currentMonth],
   queryFn: async () => {
     // 后端 event/list/filter 仅注册 PUT。
@@ -579,6 +584,8 @@ const { data: events } = useQuery({
   staleTime: 60 * 1000,
 })
 
+// t982：当月事件失败不能只剩空日历——显式报错并给出重试，避免被误读成「本月无日程」。
+const eventsLoadError = computed(() => (eventsError.value ? describeListError('日程加载失败', eventsError.value) : ''))
 const allEvents = computed(() => events.value ?? [])
 
 // 生成日历网格
