@@ -113,6 +113,33 @@ export const approvalTaskService = {
     guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/complete`, payload)),
   rejectTask: (taskId: string, payload: unknown) =>
     guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload)),
+  // t1000：审批自动化规则管理（后端 admin 出口 approval_automation.rs，t984/t986）。
+  // query 值统一序列化成字符串：api 的 params 只接受 Record<string, string>。
+  listAutomationRules: (params: AutomationRuleListParams = {}) =>
+    guardEnvelope(
+      api.get('/processplatform/service/processing/automation/rule', {
+        params: Object.fromEntries(
+          Object.entries(params)
+            .filter(([, v]) => v !== undefined)
+            .map(([k, v]) => [k, String(v)]),
+        ),
+      }),
+    ),
+  createAutomationRule: (body: AutomationRuleCreate) =>
+    guardEnvelope(api.post('/processplatform/service/processing/automation/rule', body)),
+  updateAutomationRule: (id: number, body: { enabled: boolean }) =>
+    guardEnvelope(
+      api.put(
+        `/processplatform/service/processing/automation/rule/${encodeURIComponent(String(id))}`,
+        body,
+      ),
+    ),
+  deleteAutomationRule: (id: number) =>
+    guardEnvelope(
+      api.delete(
+        `/processplatform/service/processing/automation/rule/${encodeURIComponent(String(id))}`,
+      ),
+    ),
   // t418：转办给指定人员。后端真实实现（POST /task/{id}/transfer/{person}，
   // 会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）。
   transferTask: (taskId: string, person: string) =>
@@ -327,6 +354,9 @@ export const processStartService = {
     guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title })),
   saveWorkData: (workId: string, data: Record<string, unknown>) =>
     guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
+  /** 保存流程定义（POST /processplatform/assemble/designer/save/{id}，body 为 serializeProcessDefinition 结果）。 */
+  saveProcessDefinition: (processId: string, definition: Record<string, unknown>) =>
+    guardEnvelope(api.post(`/processplatform/assemble/designer/save/${encodeURIComponent(processId)}`, definition)),
 }
 
 // t24/B1：栏目维护写门面（cms_core_entity/src/lib.rs:907-926 注册；软删由后端处理）。
@@ -382,3 +412,26 @@ Object.assign(apis, {
   collect: collectService,
   draft: draftService,
 })
+
+// ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──
+
+/** 规则列表项。`event`/`action` 对应旧的 event_type/action_type。 */
+export type AutomationRule = {
+  id: number
+  name: string
+  enabled: boolean
+  event: string
+  action: string
+  action_config: Record<string, unknown>
+}
+/** 列表响应：进程内总开关 + 规则数组。 */
+export type AutomationRuleList = { enabled: boolean; rules: AutomationRule[] }
+/** 列表查询参数：enabled 过滤 + 分页。 */
+export type AutomationRuleListParams = { enabled?: boolean; limit?: number; offset?: number }
+/** 创建规则 body（event_type 当前只允许 task_completed）。 */
+export type AutomationRuleCreate = {
+  name: string
+  event_type: string
+  action_type: 'webhook' | 'message'
+  action_config: Record<string, unknown>
+}
