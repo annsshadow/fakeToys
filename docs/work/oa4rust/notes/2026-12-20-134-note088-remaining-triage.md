@@ -65,7 +65,7 @@
 | 52 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | ? | ? | 是 | 待读 | 合并 |
 | 53 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 |
 | 54 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 |
-| 55 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | ? | ? | 是 | 待读 | 合并 |
+| 55 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | ? | ? | 是 | 待读 | 合并 | 已处理（t1020，见 note `2026-12-21-t1021-note134-next-p1.md`）：6 条均已是真挂载行为断言（t840），无源码文本/CSS/元测试，无需改动 |
 | 56 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1019，见 note `2026-12-21-t1019-note134-next-p1.md`）：3 条源码文本断言改为真挂载 DOM 断言（两处 nav aria-label 可区分 + 每处恰好一个 aria-current） |
 | 57 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1017，见 note `2026-12-21-t1017-note134-next-p1.md`）：2 条源码文本 it 迁到 desktop 真挂载行为测试，3 条调用级 it 保留 |
 | 58 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1016，见 note `2026-12-21-t1016-note134-next-p1.md`）：行为断言保留，静态声明断言保留并写理由，无需改动 |
