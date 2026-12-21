@@ -174,20 +174,31 @@ async fn days_zero_and_r594_guards_hold() {
         1,
         "R594 helper 零回归"
     );
+    // 4bfe58d8c 收敛到 WorktimeFlagRow::fallback，五个端点各 1 次调用（原 4 处内联已移除）。
     assert_eq!(
-        count("let weekday = worktime_fallback_weekday(&date);"),
-        4,
-        "R594 四端点调用零回归"
+        count("WorktimeFlagRow::fallback("),
+        5,
+        "R594 五端点 DTO 回退调用零回归"
     );
     assert_eq!(count("total_days"), 0, "R594 伪星期算法清零");
+    let dto_src = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/dto/worktime_flag_row.rs"
+    ))
+    .expect("读 dto/worktime_flag_row.rs");
     assert_eq!(
-        count("weekday.map(|w| w >= 5).unwrap_or(false)"),
-        4,
+        dto_src
+            .matches("let weekday = crate::worktime_fallback_weekday(&date);")
+            .count(),
+        1,
+        "R594 星期 helper 在 DTO 回退中调用一次"
+    );
+    assert!(
+        dto_src.contains("weekday.map(|w| w >= 5).unwrap_or(false)"),
         "R594 周末语义零回归"
     );
-    assert_eq!(
-        count("let indefined = weekday.is_none();"),
-        4,
+    assert!(
+        dto_src.contains("indefined: weekday.is_none()"),
         "R594 indefined 语义零回归"
     );
     assert!(
