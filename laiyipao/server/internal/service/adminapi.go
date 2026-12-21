@@ -1450,6 +1450,120 @@ func (s *Service) AdminUpdateShopItem(ctx context.Context, id int64, patch map[s
 	return AdminShopUpdateResp{ID: id, Updated: fields}, nil
 }
 
+// AdminReorderShopItems 原子重排同一分类内的商品顺序（t68）。
+//
+// # 为什么需要它
+//
+// 后台此前的「上移/下移」是两次独立的 `PUT /admin/shop/:id`：
+// 两次交换 `sort_order`，第二次失败时两件商品会拿到相同的值，
+// 顺序错乱且没有回执说明只生效了一半。单条端点仍然保留兼容。
+//
+// # 语义
+//
+//   - ids 是新顺序，必须非空、无重复、全为同一分类；
+//   - 一次事务内 `FOR UPDATE` 锁行（按 id 排序加锁，避免并发重排互锁成死锁），
+//     任一行不存在 → ErrNotFound，分类不一致 → ErrBadInput，整体回滚；
+//   - 只把**这一组自己的** sort_order 值按新顺序重新分配，
+//     不改变其它分类行的全局位置；
+//   - 审计与业务写入同一事务（无审计即无操作），成功后失效商城读缓存。
+func (s *Service) AdminReorderShopItems(ctx context.Context, ids []int64, audit ...AdminAuditCtx) (AdminShopReorderResp, error) {
+	if len(ids) == 0 {
+		return AdminShopReorderResp{}, fmt.Errorf("%w: ids 不能为空", ErrBadInput)
+	}
+	if len(ids) > 500 {
+		return AdminShopReorderResp{}, fmt.Errorf("%w: 一次最多重排 500 件商品", ErrBadInput)
+	}
+	seen := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			return AdminShopReorderResp{}, fmt.Errorf("%w: 商品 id 必须是正整数（%d）", ErrBadInput, id)
+		}
+		if seen[id] {
+			return AdminShopReorderResp{}, fmt.Errorf("%w: 商品 %d 重复出现", ErrBadInput, id)
+		}
+		seen[id] = true
+	}
+
+	var resp AdminShopReorderResp
+	err := s.DB.Tx(ctx, func(tx txType) error {
+		// 固定按 id 加锁：两个并发重排若各按请求顺序锁行会互相等待成死锁，
+		// 固定锁序后它们只会排队。
+		rows, err := tx.Query(ctx,
+			`SELECT id, category, sort_order FROM shop_items WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids)
+		if err != nil {
+			return fmt.Errorf("reorder shop: lock rows: %w", err)
+		}
+		type locked struct {
+			category string
+			sort     int
+		}
+		found := make(map[int64]locked, len(ids))
+		for rows.Next() {
+			var id int64
+			var l locked
+			if err := rows.Scan(&id, &l.category, &l.sort); err != nil {
+				rows.Close()
+				return fmt.Errorf("reorder shop: scan row: %w", err)
+			}
+			found[id] = l
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("reorder shop: read rows: %w", err)
+		}
+
+		var missing []int64
+		category := ""
+		for _, id := range ids {
+			l, ok := found[id]
+			if !ok {
+				missing = append(missing, id)
+				continue
+			}
+			if category == "" {
+				category = l.category
+			} else if l.category != category {
+				return fmt.Errorf("%w: 商品 %d 属于分类 %q，与 %q 不同；一次只能重排同一分类",
+					ErrBadInput, id, l.category, category)
+			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("%w: 商品不存在：%v", ErrNotFound, missing)
+		}
+
+		sorted := make([]int, 0, len(ids))
+		before := make(map[string]int, len(ids))
+		for _, id := range ids {
+			sorted = append(sorted, found[id].sort)
+			before[strconv.FormatInt(id, 10)] = found[id].sort
+		}
+		sort.Ints(sorted)
+		after := make(map[string]int, len(ids))
+		for i, id := range ids {
+			after[strconv.FormatInt(id, 10)] = sorted[i]
+			if _, err := tx.Exec(ctx,
+				`UPDATE shop_items SET sort_order = $2, updated_at = now() WHERE id = $1`, id, sorted[i]); err != nil {
+				return fmt.Errorf("reorder shop: update %d: %w", id, err)
+			}
+		}
+		if len(audit) > 0 {
+			if err := s.AuditTx(ctx, tx, audit[0], "reorder_shop_items", category,
+				map[string]any{"before": before, "after": after}); err != nil {
+				return err
+			}
+		}
+		resp = AdminShopReorderResp{Category: category, IDs: append([]int64(nil), ids...), SortOrders: sorted}
+		return nil
+	})
+	if err != nil {
+		return AdminShopReorderResp{}, err
+	}
+	// 与 AdminUpdateShopItem 同理：后台重拉与玩家商城都必须立刻看到新顺序。
+	s.shopCache.flush()
+	s.economyCache.flush()
+	return resp, nil
+}
+
 // toIntMap 把 JSON 值转成 map[string]int。
 // 合法输入只有两种形状：map[string]int（Go 直调）或
 // map[string]any（JSON 反序列化，值是 float64），且每个值都是非负整数。

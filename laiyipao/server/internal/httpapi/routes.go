@@ -423,6 +423,8 @@ func (s *Server) Register(app *fiber.App) {
 	adm.Get("/orders", s.adminOrders)
 	// 订单 CSV 导出（2026-11-01 新一轮第 40 轮）：读操作，readonly 可访问。
 	adm.Get("/orders/export", s.withExportSlot(s.adminExportOrders))
+	// 批量重排（t68）：必须注册在 /shop/:id 之前，否则 "reorder" 会被当成 :id。
+	adm.Put("/shop/reorder", requireWritable(), s.adminReorderShop)
 	adm.Put("/shop/:id", requireWritable(), s.adminUpdateShop)
 	// 赛季框架（t369）：列表只读，启停/改期是写操作（readonly 账号 403）。
 	adm.Get("/seasons", s.adminSeasons)

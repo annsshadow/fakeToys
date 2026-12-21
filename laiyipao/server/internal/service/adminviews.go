@@ -56,6 +56,16 @@ type AdminShopUpdateResp struct {
 	Updated []string `json:"updated"`
 }
 
+// AdminShopReorderResp 是 `PUT /admin/shop/reorder` 的响应（t68）。
+//
+// IDs 是请求里的新顺序，SortOrders 是实际写进每一行的 sort_order
+// （这一组原有的值按新顺序重排，其它分类的全局位置不动）。
+type AdminShopReorderResp struct {
+	Category   string  `json:"category"`
+	IDs        []int64 `json:"ids"`
+	SortOrders []int   `json:"sort_orders"`
+}
+
 // qualitiesFromDomain 把 `domain.GemQualities`（匿名 struct 切片）转成具名类型。
 //
 // 为什么要转：`domain.GemQualities` 的元素类型是**匿名 struct**，

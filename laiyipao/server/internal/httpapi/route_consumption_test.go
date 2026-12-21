@@ -43,6 +43,9 @@ var KNOWN_UNSERVED = map[string]string{
 		"本仓库没有任何客户端会调它；且受 METRICS_ENABLED 开关门禁、默认不注册" +
 		"（见 docs/laiyipao/OPERATIONS.md §2 环境变量表）——接上它需要外部抓取基础设施，" +
 		"不在本仓验证面内。",
+	"PUT /api/v1/admin/shop/reorder": "admin 商城排序接入是紧随其后的独立任务：t68 的范围只允许改服务端，" +
+		"admin/src 目前仍是两次非原子 PUT（EconomyView.vue moveShopItem）。契约已定稿在 " +
+		"docs/work/laiyipao/notes/2026-12-21-t68-server-shop-reorder.md §3；admin 接上后必须删掉本豁免。",
 }
 
 var routeRe = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)\.(Get|Post|Put|Patch|Delete)\("([^"]*)"`)

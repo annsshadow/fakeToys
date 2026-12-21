@@ -1342,7 +1342,11 @@ var walletInt4Columns = map[string]bool{"gem": true, "energy": true, "keys": tru
 //     （**战前加成**，不是局内复活：复活要动战斗结算的重放锚点 I-6）
 //   - gem_wash_token    → POST /me/gems/:id/wash（重 roll 词条，品质不变）
 //
-// 发放面：三者的**唯一**途径都是商城 `shop_items`（签到/任务/成就/兑换码都不发）。
+// 发放面：**不止商城**。`shop_items` 是玩家侧的主要来源，但同一组白名单
+// 也被兑换码（`redeemRewardCurrencyOK`）、邮件附件（`isWalletKey`）与后台
+// `AdminGrantCurrency`（`grantWallet`）使用 —— 这三种道具都能从这些路径
+// 发放，t68 起注释以代码为准（钱包列 coin/gem/energy/keys 同理）。
+//
 // 客户端此前没有商城页，所以「服务端有扣减逻辑」不等于「玩家能用」——
 // 第 151 轮补上 `pages/shop` 后这三条才是真正的机制闭环。
 var walletTokens = map[string]bool{

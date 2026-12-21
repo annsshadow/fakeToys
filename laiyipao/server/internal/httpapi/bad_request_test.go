@@ -52,6 +52,7 @@ func TestE2EBadJSONBodies(t *testing.T) {
 		{"adminUpdateLevel", "PUT", "/api/v1/admin/levels/1", adminTok},
 		{"adminUpdateSkill", "PUT", "/api/v1/admin/skills/1", adminTok},
 		{"adminUpdateShop", "PUT", "/api/v1/admin/shop/1", adminTok},
+		{"adminReorderShop", "PUT", "/api/v1/admin/shop/reorder", adminTok},
 		{"adminCreateAnnouncement", "POST", "/api/v1/admin/announcements", adminTok},
 		{"adminCreateRedeemCode", "POST", "/api/v1/admin/redeem-codes", adminTok},
 	}

@@ -1168,6 +1168,25 @@ func (s *Server) adminUpdateShop(c fiber.Ctx) error {
 	return c.JSON(service.AdminShopItemResp{Item: item})
 }
 
+// adminReorderShop 批量重排同一分类内的商城顺序（t68）。
+//
+// 后台的「上移/下移」此前是两次单条 PUT，第二次失败会留下部分生效的顺序；
+// 这里一次事务完成，旧单条端点保持不变。
+func (s *Server) adminReorderShop(c fiber.Ctx) error {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := c.Bind().Body(&body); err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
+	}
+	out, err := s.Svc.AdminReorderShopItems(c.RequestCtx(), body.IDs,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
+}
+
 func (s *Server) adminAnnouncements(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
