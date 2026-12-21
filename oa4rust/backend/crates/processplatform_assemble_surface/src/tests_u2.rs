@@ -4898,4 +4898,163 @@ mod u2c_tests {
         }
         assert_eq!(residual, 0, "t194 测试数据必须清理干净");
     }
+
+    // ── t36：草稿软删语义──detail 族端点必须对软删行不可见 ──────────────
+    // 证据：list/count 已带 deleted_at IS NULL（draft.rs:20/:73），但 detail/next/
+    // prev/process/mockputtopost/start 的 SQL 都不带该过滤（draft.rs:114/:138/:162/
+    // :174/:199/:224/:304/:316）。结果：被软删的草稿从「我的草稿」消失，却仍能凭
+    // URL 直接读到标题/表单数据、被启动、被写入时间戳——业务正确性与数据可见性缺口。
+    #[tokio::test]
+    async fn draft_soft_deleted_row_invisible_across_detail_family_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = format!("t36-{}", uuid::Uuid::new_v4().simple());
+        let owner = format!("{tag}-owner@u2@P");
+        let live = format!("{tag}-live");
+        let dead = format!("{tag}-dead");
+        let prefix = format!("{tag}%");
+
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM pp_c_draft WHERE xid LIKE $1", &[&prefix])
+            .await
+            .unwrap();
+        for (xid, deleted) in [(&live, false), (&dead, true)] {
+            client
+                .execute(
+                    "INSERT INTO pp_c_draft (id, xid, xtitle, xperson, \"xcreateTime\", \"xupdateTime\", creator_person, deleted_at) VALUES ($1,$1,$2,$3,'2026-05-01 00:00:00','2026-05-01 00:00:00',$3, CASE WHEN $4 THEN NOW() ELSE NULL END)",
+                    &[xid, &format!("{tag} title"), &owner, &deleted],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let sess = Some(shared::testing::test_session(&owner));
+        let base = "/processplatform/assemble/surface/draft";
+
+        // 基线：列表/计数已隐藏软删行（钉住既有语义，防止实现时误伤）。
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/list/my/paging/0/20/20"),
+            sess.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids_of(&body),
+            vec![live.clone()],
+            "列表须隐藏软删行: {body}"
+        );
+        assert_eq!(body["count"].as_i64(), Some(1), "计数须隐藏软删行: {body}");
+
+        // 详情族：软删行必须表现为「不存在」。next/prev 用空 data；其余用 error 信封。
+        for (method, uri) in [
+            ("GET", format!("{base}/{dead}")),
+            ("GET", format!("{base}/list/{dead}/next/10")),
+            ("GET", format!("{base}/list/{dead}/prev/10")),
+            ("GET", format!("{base}/process/{dead}")),
+            ("GET", format!("{base}/{dead}/start")),
+            ("POST", format!("{base}/start/{dead}")),
+        ] {
+            let (status, body) = call_json(pool.clone(), method, &uri, sess.clone()).await;
+            assert_eq!(status, StatusCode::OK, "{method} {uri} -> {body}");
+            if uri.contains("/list/") {
+                assert_eq!(
+                    body["data"].as_array().map(|a| a.is_empty()),
+                    Some(true),
+                    "软删行 next/prev 须空: {body}"
+                );
+            } else {
+                assert_eq!(
+                    body["type"].as_str(),
+                    Some("error"),
+                    "{method} {uri} 软删行须 error: {body}"
+                );
+                assert_eq!(
+                    body["message"].as_str(),
+                    Some("draft not found"),
+                    "{method} {uri}: {body}"
+                );
+            }
+        }
+
+        // mockputtopost 的注册路径没有 {id} 段，直接走 handler 入口。
+        let res = crate::draft_mockputtopost(
+            axum::Extension(pool.clone()),
+            axum::extract::Path(dead.clone()),
+            Some(axum::Extension(shared::testing::test_session(&owner))),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            res.0.r#type.as_deref(),
+            Some("error"),
+            "软删行 mockputtopost 须 error"
+        );
+        assert_eq!(
+            res.0.message.as_deref(),
+            Some("draft not found"),
+            "软删行 mockputtopost 须 not found"
+        );
+
+        // 未删行仍可正常读取/启动（正向对照，防止「一律 not found」的假修复）。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &format!("{base}/{live}"), sess.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["type"].as_str(),
+            Some("success"),
+            "未删行 detail 须可读: {body}"
+        );
+        let (status, body) = call_json(
+            pool.clone(),
+            "POST",
+            &format!("{base}/start/{live}"),
+            sess.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["type"].as_str(),
+            Some("success"),
+            "未删行 start 须可启动: {body}"
+        );
+
+        // 软删行未被 start/mockputtopost 真正改动（xstatus 仍 NULL、时间仍为固定值）。
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT xstatus, \"xupdateTime\" FROM pp_c_draft WHERE xid = $1",
+                &[&dead],
+            )
+            .await
+            .unwrap();
+        let status_v: Option<String> = row.get("xstatus");
+        let upd_v: Option<String> = row.get("xupdateTime");
+        assert!(status_v.is_none(), "软删行不得被 start 改动: {status_v:?}");
+        assert_eq!(
+            upd_v.as_deref(),
+            Some("2026-05-01 00:00:00"),
+            "软删行不得被写入时间戳: {upd_v:?}"
+        );
+
+        // 清理并断言残留 0。
+        client
+            .execute("DELETE FROM pp_c_draft WHERE xid LIKE $1", &[&prefix])
+            .await
+            .unwrap();
+        let n: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM pp_c_draft WHERE xid LIKE $1",
+                &[&prefix],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(n, 0, "t36 测试数据须清理干净");
+    }
 }
