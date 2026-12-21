@@ -29,6 +29,15 @@ function idOf(row: MessageRow): string {
   return typeof id === 'string' ? id : id === undefined || id === null ? '' : String(id)
 }
 
+/**
+ * 重拉后行对象整体替换：按消息 id 把展开态迁移到新行。
+ * 不做迁移时，markRead() 成功后的 load() 会让「正在看的详情」在标记已读瞬间收起。
+ */
+function reattachExpanded(previous: MessageRow | null, nextRows: MessageRow[]): MessageRow | null {
+  const id = previous ? idOf(previous) : ''
+  return id ? (nextRows.find((row) => idOf(row) === id) ?? null) : previous
+}
+
 /** 消息标题/正文可能夹带手机号或邮箱：展示前统一打码。 */
 function maskPii(value: unknown): string {
   const text = typeof value === 'string' ? value : value === undefined || value === null ? '' : String(value)
@@ -89,6 +98,8 @@ async function load(): Promise<void> {
     const listResp = await messageApi.listMine(20)
     if (seq !== loadSeq) return
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
+    // 行对象已整体替换：把展开态迁移到同 id 的新行，详情不因重拉而收起。
+    expandedRow.value = reattachExpanded(expandedRow.value, rows.value)
     // 重拉成功即服务器权威态：清空本地乐观桥接，之后只看后端 isRead。
     readIds.value = new Set()
     const consume = session.user?.unique
