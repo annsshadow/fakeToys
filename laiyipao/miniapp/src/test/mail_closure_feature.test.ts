@@ -38,11 +38,14 @@ describe('C15 邮件闭环与每日/周常复用', () => {
     expect(client).toContain("`/mail/${mailId}/claim`, { method: 'POST' }")
   })
 
-  it('邮件页使用 C13 事件白名单上报且失败静默', () => {
+  it('邮件页使用 C13 事件白名单上报，失败只记录原因供重试、不额外上报', () => {
     const mail = readFileSync(resolve(root, 'subPackages/extra/pages/mail/mail.vue'), 'utf8')
     expect(mail).toContain("track('page_view', { page: 'mail' })")
     expect(mail).toContain("track('signin', {")
-    expect(mail).toContain('} catch {')
+    // t971：失败分支保留原因给错误卡重试，但不得新增 track 上报（C13 白名单）。
+    expect(mail).toContain('} catch (e) {')
+    expect(mail).toContain("loadError.value = (e as Error)?.message")
+    expect(mail.match(/track\(/g)).toHaveLength(2)
   })
 
   it('服务端不新增 scope，复用 periodStart 的日/周机制', () => {

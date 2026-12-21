@@ -50,13 +50,12 @@
 
       <!-- 第六批 R42：拉取失败与「确实没公告」此前同一副空态，
            失败时说「新服公告为空是正常的」是假话 —— 分开表述。 -->
-      <view v-else-if="loadFailed" class="card empty-block">
-        <text class="empty-glyph">📡</text>
-        <text class="card-title">公告加载失败</text>
-        <text class="muted" style="display: block; margin-top: 8rpx">
-          网络或服务器暂时不可用，稍后再来重试。
-        </text>
-      </view>
+      <LoadErrorCard
+        v-else-if="loadFailed"
+        title="公告加载失败"
+        :message="loadError || '网络或服务器暂时不可用，稍后再来重试。'"
+        @retry="loadAnnouncements"
+      />
 
       <view v-else-if="items.length === 0" class="card empty-block">
         <text class="empty-glyph">📢</text>
@@ -123,11 +122,14 @@
 import { ref, computed, onMounted } from 'vue'
 import * as api from '@/api/client'
 import type { Announcement } from '@/api/client'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 
 const items = ref<Announcement[]>([])
 const loading = ref(false)
 /** 第六批 R42：区分「拉取失败」与「确实没公告」。 */
 const loadFailed = ref(false)
+/** 列表拉取失败原因；错误卡展示，重试时清空。 */
+const loadError = ref('')
 
 /* -------------------------------------------------------------------------- */
 /* G86 公告时间筛选（第七批）                                                   */
@@ -220,20 +222,24 @@ function r5GoBattles(): void {
   uni.navigateTo({ url: '/pages/battles/battles' })
 }
 
-onMounted(async () => {
+async function loadAnnouncements(): Promise<void> {
   loading.value = true
   loadFailed.value = false
+  loadError.value = ''
   try {
     // 服务端上限 20 条（玩家侧公网端点），传 20 即全量。
     const res = await api.fetchAnnouncements(20)
     items.value = res.items ?? []
-  } catch {
+  } catch (e) {
     // R42：失败要如实显示，不能再说「新服公告为空是正常的」
     loadFailed.value = true
+    loadError.value = (e as Error)?.message || ''
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadAnnouncements)
 </script>
 
 <style scoped>

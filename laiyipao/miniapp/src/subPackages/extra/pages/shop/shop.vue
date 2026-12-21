@@ -145,7 +145,7 @@
           <view class="skeleton-bar" style="width: 12%; margin-left: auto" />
         </view>
       </view>
-      <view v-else-if="loadError" class="card"><text class="muted">加载失败：{{ loadError }}</text></view>
+      <LoadErrorCard v-else-if="loadError" title="商城加载失败" :message="loadError" @retry="load" />
       <view v-else-if="items.length === 0" class="card empty-block">
         <view class="r3-empty" aria-live="polite" role="status">
           <view class="r3-empty-slot empty-glyph">AI</view>
@@ -177,6 +177,7 @@ import { onMounted, ref, computed, nextTick } from 'vue'
 import * as api from '@/api/client'
 import { useGameStore } from '@/store/game'
 import Icon from '@/components/Icon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { currencyName, payloadName } from '@/utils/labels'
 
 const store = useGameStore()

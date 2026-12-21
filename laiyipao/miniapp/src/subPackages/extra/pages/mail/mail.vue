@@ -2,7 +2,12 @@
   <view class="page-root mail-page">
     <text class="o2-title">邮件</text>
     <text v-if="loading" class="muted">加载中…</text>
-    <text v-else-if="loadFailed" class="muted">邮件加载失败，请稍后重试。</text>
+    <LoadErrorCard
+      v-else-if="loadFailed"
+      title="邮件加载失败"
+      :message="loadError || '请稍后重试。'"
+      @retry="loadMails"
+    />
     <text v-else-if="items.length === 0" class="muted">暂无邮件。</text>
     <view v-for="m in items" :key="m.id" class="card mail-card">
       <text class="mail-title">{{ m.title }}</text>
@@ -21,12 +26,15 @@
 import { onMounted, reactive, ref } from 'vue'
 import * as api from '@/api/client'
 import type { MailItem } from '@/api/client'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { rewardLabel, periodName } from '@/utils/labels'
 import { track } from '@/utils/telemetry'
 
 const items = ref<MailItem[]>([])
 const loading = ref(false)
 const loadFailed = ref(false)
+/** 列表拉取失败原因；点重试时清空，成功后不残留。 */
+const loadError = ref('')
 // 在途领取按邮件 id 独立记录：只用一个「当前 id」时，先点 A 再点 B 会把 A
 // 的按钮重新解锁（可重复发请求），B 先回来还会把仍在途的 A 的状态清掉。
 const claimingIds = reactive(new Set<number>())
@@ -52,19 +60,23 @@ async function claim(id: number): Promise<void> {
   }
 }
 
-onMounted(async () => {
+async function loadMails(): Promise<void> {
   loading.value = true
   loadFailed.value = false
+  loadError.value = ''
   try {
     const res = await api.fetchMails()
     items.value = res.items ?? []
     track('page_view', { page: 'mail' })
-  } catch {
+  } catch (e) {
     loadFailed.value = true
+    loadError.value = (e as Error)?.message || ''
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(loadMails)
 </script>
 
 <style scoped>
