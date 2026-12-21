@@ -120,7 +120,7 @@ def test_export_roster_scale():
 
 
 def test_scanned_corpus_scale():
-    """尺子读的语料规模钉住：产品面 133 只 + 测试面 460 只（现量，不含再导出点自身）
+    """尺子读的语料规模钉住：产品面 137 只 + 测试面 518 只（现量，不含再导出点自身）
 
     扫描面缩水（换目录、加过滤）会把「量不到的 0」重新变成假绿，所以这里先量自己。
     **L326 那一笔**：457 → **458** 就是那轮新增的那一支守卫；**L327 那一笔**：458 → **460** 就是本轮新增的两支守卫（`test_config_multilingual_readonly_l327.py` / `test_free_subobject_whitelist_l327.py`，两支**都零 `parametrize`** ⇒ l97 / l98 的量面没有新增成员）
@@ -251,8 +251,14 @@ def test_scanned_corpus_scale():
     # —— `scripts/check_web_api_contract.py` 不在产品语料的口径里）。
     # **t631 导出流式化**：508 → **509**（新增
     # `tests/unit/test_export_stream_memory_t631.py` ⇒ 测试面 +1；产品面 137 未动）。
-    assert (n_products, n_tests) == (137, 510), \
-        f"语料规模现量 (137, 510)，实得 {(n_products, n_tests)}（t528 +1、t631 +1）"
+    # **t122 收口**：510 → **518**（t631 之后新增 8 支测试文件；逐只在 `73f0a49b2` 那颗树上按
+    # `git ls-tree -r --name-only` 与现量对照：t40 三支 `test_dependency_route_error_paths_t40.py` /
+    # `test_model_adapter_error_paths_t40.py` / `test_status_cache_clear_error_paths_t40.py`，t90 两支
+    # `test_cli_io_jsonl_t90.py` / `integration/test_cli_jsonl_input_t90.py`，t98 两支
+    # `test_augment_dedup_t98.py` / `test_upload_jsonl_stream_t98.py`，t114 一支
+    # `test_cli_io_jsonl_domain_error_t114.py`；同期无删除 ⇒ 518 = 510 + 8。产品面 137 未动）。
+    assert (n_products, n_tests) == (137, 518), \
+        f"语料规模现量 (137, 518)，实得 {(n_products, n_tests)}（t122：510 → 518）"
 
 
 def test_every_all_symbol_has_a_consumer():
