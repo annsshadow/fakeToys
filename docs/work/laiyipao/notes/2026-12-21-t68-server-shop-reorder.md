@@ -1,6 +1,6 @@
 # t68：laiyipao server 原子商城批量重排 + 货币白名单注释对齐
 
-- 任务：t68（laiyipao-dev），复核：t69
+- 任务：t68（laiyipao-dev），复核：t69；t82 收口（复核 t83）
 - 范围：`laiyipao/server`（未改 admin/miniapp 源码）
 - 时间：2026-12-22
 - 工作区：`D:\WORKSPACE\fakeToys`（分支见提交记录；共享树含他人未提交改动，本任务只 add 本人文件）
@@ -34,6 +34,9 @@
     （固定锁序防并发重排互相死锁）→ 缺行 `ErrNotFound`，跨分类 `ErrBadInput` →
     把这一组原有的 `sort_order` 值按新顺序重新分配 → 审计与业务同事务。
   - 只重排给定的一组值：其它分类行的全局位置完全不动。
+  - category 原样回显（含空串）：空串是合法数据值（列 NOT NULL、无 CHECK），不是「未设置」哨兵；
+    实现用 `hasCategory` 布尔标记，`[空分类商品, 其它分类商品]` 会正常报 `ErrBadInput`，
+    同一空分类组内重排允许且响应 `category` 为 `""`（`TestAdminReorderShopItemsEmptyCategoryIsNotASentinel` 钉住）。
   - 审计：`action = reorder_shop_items`，`target = category`，`detail = {before, after}`。
   - 成功后 `shopCache.flush()` + `economyCache.flush()`（与单条更新同理）。
 - `laiyipao/server/internal/service/adminviews.go`：响应 `AdminShopReorderResp{category, ids, sort_orders}`。
@@ -76,16 +79,46 @@ Body:     {"ids": [3, 1, 2]}          // 新顺序；同一分类、无重复、
 | `go test ./internal/service -run 'TestWalletCurrencyWhitelistsStayConsistent|TestAdminReorderShopItems' -count=1` | ok（13.5s，白名单与重排用例同批通过） |
 | `go test ./internal/httpapi -run 'TestE2EAdminShopReorder' -count=1 -v` | PASS（坏 JSON 400、路由优先级 404、readonly 403、成功 200 + 落库 + 看板顺序 + 审计） |
 | 全量 `go test ./internal/httpapi`（隔离 worktree：HEAD 10ad5f587 + 本人 11 个文件副本；库 `t68_full_check` 迁移+灌种） | **ok 570.583s，0 FAIL** |
+| t82：`go test ./internal/httpapi -run 'TestEveryRouteHasClientCaller|TestEveryExemptionIsJustified' -count=1` | PASS（admin 954e9951f 已接入后删除豁免） |
+| t82：`go test ./internal/service -run 'TestAdminReorderShopItemsEmptyCategoryIsNotASentinel|TestAdminReorderShopItemsConcurrentPermutations' -count=1 -v` | 先红后绿：空串用例先 `空分类 + 正常分类应 ErrBadInput，实际 <nil>`，修复后 2/2 PASS（合计 10.4s，并发用例 2.8s）；并发 8 轮无重复/无丢失/无死锁 |
+| t82 反证注入：UPDATE 参数 `sorted[i]` 改为 `sorted[i]+1` 后跑并发用例 | FAIL（`sort_order 多重集被破坏`），还原后 PASS |
+| t82 全量 `go test ./internal/httpapi`（隔离 worktree：HEAD 954e9951f + 本人 3 个文件副本；库 `t82_full_check` 迁移+灌种） | **ok 711.346s，0 FAIL** |
 
-无 PG 时应 Skip（`openScratchService` / `e2eScratchDB` 的既有语义），不会假装通过。
+无 PG 时并非一律 Skip（t82 实测修正）：
+- `newE2E`（httpapi 夹具）：测试库不可达 → `t.Skip`，并打印建库/迁移/灌种步骤。
+- `scratchdb.DSN`（`openScratchService`、`e2eScratchDB` 都经由它）：管理库不可达 → `t.Fatalf`；
+  只有「没有 CREATEDB 权限」→ `t.Skip`（`ErrNoPermission`）；建库后迁移/种子失败 → `t.Fatalf`。
+- 所以带库的 service/e2e 用例在没有 PG 时会**红**，不会假装通过；本轮复用 Docker `lai-t61-pg`（127.0.0.1:55470）。
 
 ## 5. 遗留风险
 
 - `sort_order` 仍是全局单列（没有商城/分类维度）：本次只保证同一组内原子交换，
-  跨分类的全局显示顺序靠客户端分组，未改数据模型。
+  跨分类的全局显示顺序靠客户端分组，未改数据模型；是否改为分类内排序见 §6 调研。
 - 响应里 `ids`/`sort_orders` 长度一致但未做分页；500 上限是防止一次锁住整表。
 - 审计 `target` 用分类名而不是 id 列表：详细映射在 detail 的 before/after 里。
-- admin 端尚未接入新端点（不在本任务范围，契约已在上方）。
-- `TestEveryRouteHasClientCaller` 要求每条路由都有客户端调用方：admin 未接入前，新端点在
-  `laiyipao/server/internal/httpapi/route_consumption_test.go` 的 `KNOWN_UNSERVED` 里有一条带理由的豁免，
-  **admin 接上后必须删除该豁免**（`TestEveryExemptionIsJustified` 会检查理由长度与路由存在）。
+- admin 已于 954e9951f 接入新端点；t82 已删除 t68 临时加的 `KNOWN_UNSERVED` 豁免
+  （`laiyipao/server/internal/httpapi/route_consumption_test.go`），`TestEveryRouteHasClientCaller` 重新全绿。
+
+## 6. sort_order 全局单列模型：调研与建议（t82 低危④，未实施迁移）
+
+现状：
+- `shop_items.sort_order INTEGER` 是全局单列（migrations/00006_economy.sql:54+），没有 `(category, sort_order)` 唯一约束。
+- 玩家商城与后台都先按 category 分组、再在组内 `ORDER BY sort_order, id`；重排只重分配同组自己的值，
+  所以其它分类的全局位置不动，但不同分类可以持有相同的 sort_order（种子/历史数据），组内稳定靠 id 兜底。
+
+方案对比：
+- **A. 维持全局单列（现状）**：零迁移；跨分类的全局顺序仍可用；重排已原子。
+  缺点是分类间顺序耦合（插入一件要挑全局值）、组内语义不显式、重复值无 DB 约束。
+- **B. 改为分类内 rank + `UNIQUE(category, sort_order)`**：语义清晰、组内插入简单、DB 可校验。
+  需要迁移回填（`ROW_NUMBER() OVER (PARTITION BY category ORDER BY sort_order, id)`）；
+  交换顺序会瞬时撞唯一约束，需要 `DEFERRABLE INITIALLY DEFERRED` 或两阶段更新；
+  所有按 sort_order 全局排序的读取点都要逐一审。
+- **C. 折中**：保留全局列做展示顺序，另加组内 rank 列。兼容旧读取，但双写不一致风险最高。
+
+建议：
+- **短期维持 A**：现有页面全部按分类分组展示，B 的收益主要是数据完整性与插入便利，尚无用户可见缺口；
+  迁移 + 双写风险大于收益。
+- **触发再做 B 的条件（满足任一）**：需要分类顺序可配置或跨分类稳定顺序；需要组内插队而不整组重排；
+  出现只按 sort_order 排序的消费方；组内重复值导致 UI 不稳定被实测到。
+- 若做 B：一次性迁移 + 可延迟唯一约束，重排端点改为整组 rank 1..N，旧单条端点保留一段兼容期。
+- 不论 A/B，读取端一律 `ORDER BY sort_order, id`（现状如此），不要只按 sort_order。

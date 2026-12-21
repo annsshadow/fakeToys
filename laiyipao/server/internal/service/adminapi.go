@@ -1514,14 +1514,17 @@ func (s *Service) AdminReorderShopItems(ctx context.Context, ids []int64, audit 
 
 		var missing []int64
 		category := ""
+		hasCategory := false
 		for _, id := range ids {
 			l, ok := found[id]
 			if !ok {
 				missing = append(missing, id)
 				continue
 			}
-			if category == "" {
-				category = l.category
+			// category 的空串是**合法数据值**（列 NOT NULL、无 CHECK），不能当
+			// 「还没读到」的哨兵：否则 [空分类商品, currency 商品] 会绕过同分类校验。
+			if !hasCategory {
+				category, hasCategory = l.category, true
 			} else if l.category != category {
 				return fmt.Errorf("%w: 商品 %d 属于分类 %q，与 %q 不同；一次只能重排同一分类",
 					ErrBadInput, id, l.category, category)
