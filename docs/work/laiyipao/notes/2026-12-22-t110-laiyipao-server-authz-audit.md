@@ -45,9 +45,9 @@
 
 | 资源 | 入口 | 归属判据 | 结论 |
 | --- | --- | --- | --- |
-| 邮件领取 | `POST /mail/:id/claim`（mail.go:22） | mail.go:161 事务内 `WHERE m.id=$1 AND m.user_id=$2 … FOR UPDATE OF m SKIP LOCKED`，条件写 mail_items，同事务发奖 | 他人邮件与已领取同为 400，不泄露存在性 |
+| 邮件领取 | `POST /mail/:id/claim`（mail.go:22） | ClaimMail（mail.go:161）事务内 SELECT 在 :171-175：`WHERE m.id=$1 AND m.user_id=$2 … FOR UPDATE OF m SKIP LOCKED`，条件写 mail_items，同事务发奖 | 他人邮件与已领取同为 400，不泄露存在性 |
 | 战报回放 | `GET /battle/:id/replay` | `enforceOwner` 追加 `AND br.user_id = $2`；无令牌 userID=0 → 404 | 安全 |
-| 战果校验 | `POST /battle/verify` | token `WHERE id=$1 AND user_id=$2` | 安全 |
+| 战果校验 | `POST /battle/verify` | `compareAndRecord`（verification.go:190-198）玩家侧对 battle_records 追加 `AND br.user_id = $2`（:196），admin 侧按设计不加 | 安全 |
 | 结算/放弃 | `POST /battle/settle` `/battle/abandon` | game.go:260/:492、battleabandon.go:47 均带 `AND user_id=$2`；结算单次消费 `used_at IS NULL` | 安全 |
 | 我的战报 | `GET /me/battles/:id` | 查询 `WHERE id=$1 AND user_id=$2` | 安全 |
 | 预设 | `/me/presets*` | Delete `WHERE id=$1 AND user_id=$2`；SetCurrent `WHERE id=$2 AND user_id=$1`；Save 在用户行锁下限额 | 安全 |
@@ -81,7 +81,7 @@
 
 ## 4. 实跑证据（本轮，隔离 worktree + Docker PG）
 
-- worktree：`C:/Users/user/AppData/Local/Temp/opencode/t110-wt`（detach HEAD `ed719d220`，代码与 `0602b3d8f` 相同，只多本 note）；库：Docker `lai-t61-pg`（127.0.0.1:55470），`TEST_DATABASE_URL` 指向测试库。
+- worktree：`C:/Users/user/AppData/Local/Temp/opencode/t110-wt`（detach HEAD `2ed724c1a`，即 amend 前的 `ed719d220`，代码与 `0602b3d8f` 相同，只多本 note）；库：Docker `lai-t61-pg`（127.0.0.1:55470），`TEST_DATABASE_URL` 指向测试库。
 - `go test ./internal/httpapi -run TestE2EIDORMatrix -count=1 -v` → **4/4 PASS**（ReadIsolation、IDBearingWrites、PathIDDoubleSided、TokenOnlyWrites，ok 12.667s）。
 - `go test ./internal/httpapi -run "TestSecurityGate$" -count=1 -v` → **30/30 条 [PASS]，0 LEAK，0 UNVERIFIED**（ok 4.994s）。其中：`go|idor|mail-claim` fwd/rev 均 400 且对方邮件未动、adm 401；`battle-replay/verify/detail`、`gems-wash/equip/unequip`、`presets-*`、`wallet-inject`、`orders/purchases/redemptions-list`、`signin-inject` 全部双向拒绝且受害者零变化；admin 幂等键重放同字节、keyset 分页无重无漏。
 - 结论不变：没有高置信、可闭环的鉴权/归属缺口需要本轮修。
@@ -97,3 +97,33 @@
 2. 改密吊销 refresh token，但已签发的 access token 在 TTL 内仍有效：无状态 JWT 的固有取舍（短 TTL 缓解）。
 3. 无显式限流的幂等写端点（3d）：当前有界；若未来语义不再幂等需补限流。
 4. IDOR 矩阵是带库 e2e（需要 PostgreSQL），无库环境下会被跳过；结论依赖 DB gate 的 CI 跑。
+
+## 7. t117 追加：把注入反证固化为常驻守卫
+
+t111 复核确认「无缺口」有测试支撑，但那两次注入是手工做的。本单把它固化为常驻
+带库用例 `laiyipao/server/internal/httpapi/routes_authz_owner_guard_e2e_test.go`，
+并补一条 optionalUser 组的越权反证。
+
+- 新增用例（都带正向对照，避免「一律 404」也能过）：
+  - `TestAuthzOwnerGuardMailClaim`：A 领 B 的邮件必须 400 `bad_input`（与「不存在」
+    同一错误，不给预言机），A 钱包不变、`mail_items` 不落行；对照是 B 本人能领到 +1。
+  - `TestAuthzOwnerGuardBattleReads`：A 对 B 的战报 verify / detail / replay 全 404，
+    `replay_verifications` 不落行；对照是 B 本人三条路径 200 且 `matched=true`。
+  - `TestAuthzOwnerGuardOptionalUserQueryIsNotIdentity`：A 令牌 + `?user_id=B` 仍按 A 的
+    空历史回答（`NO_HISTORY`），匿名 + `?user_id=B` 仍 `NOT_AUTHENTICATED`；对照是 B
+    本人有 3 场战报时能走到「有历史」分支。
+- 注入反证（隔离副本里临时改生产代码，跑完即还原；改的四个文件都不在共享树未提交
+  改动之列，内容即 HEAD）：
+  - ClaimMail SELECT 去掉 `AND m.user_id=$2` → 用例 FAIL：`want 400，got 500`
+    （`expected 1 arguments, got 2`，与 t111 观察到的 [UNVERIFIED] 500 同源）。
+  - compareAndRecord 的 `AND br.user_id = $2` 改成恒真 → 越权验真 200，泄露
+    `expected_hash`/`level_id`，FAIL。
+  - MyBattleDetail 的 `user_id = $2` 改成恒真 → 越权详情 200，FAIL。
+  - getReplay 的 `br.user_id = $2` 改成恒真 → 越权回放 200（含关卡与 build），FAIL。
+  - `userIDFrom` 退回读 `?user_id=` → 匿名请求被当成受害者（evidence 里
+    「近 7 日战报数 value:3」），FAIL。
+- 全量 httpapi（detach worktree，HEAD `9fb0f7328` + 本测试，Docker PG）：
+  `go test -count=1 ./internal/httpapi/` → `ok 760.570s`（全绿）。
+- 行号修正（t111 低危 2）：§3b 邮件领取的 SELECT 实际在 `mail.go:171-175`；战果校验的
+  归属谓词在 `verification.go:190-198`（玩家侧 :196）。§4 的 worktree 提交号已由 amend
+  前的 `ed719d220` 更正为 `2ed724c1a`。
