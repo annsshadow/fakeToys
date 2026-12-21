@@ -1645,3 +1645,26 @@ describe('ContentView 审计 action 中文标签（t249）', () => {
     wrapper.unmount()
   })
 })
+
+describe('ContentView 兑换码奖励安全解析（t47）', () => {
+  it('奖励数量必须是正的安全整数，重复货币不得静默覆盖（t47）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    expect(vm.parseReward('coin:1')).toEqual({ coin: 1 })
+    expect(vm.parseReward('coin:0')).toBeNull()
+    expect(vm.parseReward('coin:9007199254740992')).toBeNull() // Number.MAX_SAFE_INTEGER + 1
+    expect(vm.parseReward('coin:9007199254740993')).toBeNull() // 解析后会丢精度
+    expect(vm.parseReward('coin:1, coin:2')).toBeNull() // 不能被静默覆盖为 2
+    wrapper.unmount()
+  })
+
+  it('奖励数量不安全时拦截创建，不发请求（t47）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    vm.codeForm = { code: 'LYP-UNSAFE', reward: 'coin:9007199254740993', max_uses: 1, expires_at: '' }
+    await vm.submitCode()
+    expect(createRedeemCode).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('奖励格式错误，应为「coin:10000, gem:100」')
+    wrapper.unmount()
+  })
+})

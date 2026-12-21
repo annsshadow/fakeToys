@@ -366,9 +366,12 @@ async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> 
     await updateShopItem(row.id, { sort_order: target.sort_order })
     await updateShopItem(target.id, { sort_order: row.sort_order })
     ElMessage.success('排序已更新')
-    await load()
   } catch (e) {
     ElMessage.error(`排序失败：${(e as Error).message}`)
+  } finally {
+    // t47：两次 PUT 不是原子事务。第二写失败时真库可能只应用了一半
+    //（甚至留下重复 sort_order）；无论成败都重拉，别让表格停在乐观旧值。
+    await load()
   }
 }
 

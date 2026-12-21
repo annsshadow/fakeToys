@@ -680,3 +680,27 @@ describe('EconomyView 只读账号的函数级写守卫（t250）', () => {
     wrapper.unmount()
   })
 })
+
+describe('EconomyView 商城排序写失败恢复（t47）', () => {
+  function shopRow(id: number, sortOrder: number): Row {
+    return shopFixture({ id, sort_order: sortOrder })
+  }
+
+  it('第二次排序写失败：重拉列表对齐真库，且不报成功（t47）', async () => {
+    const wrapper = await mountEconomy([], [shopRow(1, 1), shopRow(2, 2)])
+    updateShopItem
+      .mockResolvedValueOnce({ id: 2, updated: ['sort_order'] })
+      .mockRejectedValueOnce(new Error('sort_order 冲突'))
+
+    const rows = wrapper.findAll('.el-table__row')
+    const successBefore = (document.body.textContent?.match(/排序已更新/g) ?? []).length
+    await rows[1].findAll('button').find((b) => b.text() === '上移')!.trigger('click')
+    await flushPromises()
+
+    expect(updateShopItem).toHaveBeenCalledTimes(2)
+    expect(fetchEconomy, '写失败后必须重拉，表格不能停在乐观旧值').toHaveBeenCalledTimes(2)
+    expect(document.body.textContent).toContain('排序失败：sort_order 冲突')
+    expect((document.body.textContent?.match(/排序已更新/g) ?? []).length, '写失败不得报成功').toBe(successBefore)
+    wrapper.unmount()
+  })
+})

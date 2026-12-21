@@ -584,13 +584,24 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
   }
 }
 
-/** 兑换码奖励格式：货币:数量，支持逗号分隔多项 */
+/**
+ * 兑换码奖励格式：货币:数量，支持逗号分隔多项。
+ *
+ * t47：数量必须是**正的安全整数**。此前 `Number('9007199254740993')`
+ * 会静默变成 9007199254740992，运营以为发的是 A、真库存的是 B；
+ * 重复货币键也会被后者静默覆盖。服务端只校验 map[string]int 的正数，
+ * 精度丢失在 JSON 序列化之前就已经发生，必须在这一层拦住。
+ */
 function parseReward(s: string): Record<string, number> | null {
   const out: Record<string, number> = {}
   for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
     const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
     if (!m) return null
-    out[m[1]] = Number(m[2])
+    const key = m[1]
+    const amount = Number(m[2])
+    if (!Number.isSafeInteger(amount) || amount <= 0) return null
+    if (Object.prototype.hasOwnProperty.call(out, key)) return null
+    out[key] = amount
   }
   return Object.keys(out).length ? out : null
 }
