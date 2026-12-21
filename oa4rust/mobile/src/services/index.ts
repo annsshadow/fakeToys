@@ -116,6 +116,19 @@ export const processApi = {
         discardResponse: true,
       },
     ),
+  /**
+   * 退回（当前办理人）：PUT /processplatform/service/processing/work/v2/{workId}/rollback
+   * （routes.rs 注册，u2::work_v2_id_rollback），body { reason }。后端有状态机守卫与
+   * 归属门，恢复到上一节点重新审批并保留原意见；与桌面端 ApprovalTaskDetail 同一端点。
+   */
+  rollbackTask: (workId: string, reason: string) =>
+    mapi.put<never>(
+      `/processplatform/service/processing/work/v2/${encodeURIComponent(workId)}/rollback`,
+      { reason },
+      {
+        discardResponse: true,
+      },
+    ),
   /** 可发起的流程清单（桌面 ProcessWork「发起流程」同源端点）。 */
   startableProcesses: () =>
     list(mapi.get<Record<string, unknown>[]>('/processplatform/assemble/designer/list/all')),

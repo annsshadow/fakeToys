@@ -301,7 +301,11 @@ function act(row: Record<string, unknown>, action: 'approve' | 'reject') {
 }
 
 async function runAction(taskId: string, action: 'approve' | 'reject', opinion: string) {
-  if (!onceAction(`process-${taskId}-${action}`)) return
+  if (!onceAction(`process-${taskId}-${action}`)) {
+    // 节流命中也要释放 busy，否则所有审批按钮会永久禁用（t1006）。
+    busy.value = false
+    return
+  }
   try {
     if (action === 'approve') await processApi.completeTask(taskId, { opinion })
     else await processApi.rejectTask(taskId, { opinion })
@@ -309,6 +313,58 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
     loadFirst()
   } catch (e) {
     feedback.error(e instanceof Error ? e.message : '操作失败')
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * 退回（当前办理人）：与桌面端 ApprovalTaskDetail 同一端点
+ * PUT /work/v2/{workId}/rollback，body { reason }；后端有状态机守卫 + 归属门。
+ * 原因必填，二次输入框即确认，busy 防重，失败回显服务端原文。
+ */
+function actRollback() {
+  const row = detailTarget.value?.row
+  const workId = row ? workIdOf(row) : ''
+  if (!workId || busy.value) return
+  busy.value = true
+  uni.showModal({
+    title: '退回到上一节点',
+    content: '填写退回原因（必填）',
+    placeholder: '退回原因',
+    showInput: true,
+    success: (r) => {
+      if (!r.confirm) {
+        busy.value = false
+        return
+      }
+      const reason = r.content?.trim() || ''
+      if (!reason) {
+        feedback.error('请填写退回原因')
+        busy.value = false
+        return
+      }
+      void runRollback(workId, reason)
+    },
+    fail: () => {
+      busy.value = false
+    },
+  })
+}
+
+async function runRollback(workId: string, reason: string) {
+  if (!onceAction(`process-${workId}-rollback`)) {
+    busy.value = false
+    return
+  }
+  try {
+    await processApi.rollbackTask(workId, reason)
+    feedback.success('已退回上一节点')
+    closeDetail()
+    loadFirst()
+  } catch (e) {
+    // 服务端原文（如状态机拒绝）直接展示，不吞成通用文案。
+    feedback.error(e instanceof Error ? e.message : '退回失败')
   } finally {
     busy.value = false
   }
@@ -420,6 +476,7 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
               </view>
             </view>
             <view v-if="detailTarget && active === 'pending'" class="o2-action-bar">
+              <view class="o2-cta-btn is-ghost" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actRollback" @keydown.enter.stop="actRollback" @keydown.space.prevent.stop="actRollback">退回</view>
               <view class="o2-cta-btn is-danger" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('reject')" @keydown.enter.stop="actDetail('reject')">驳回</view>
               <view class="o2-cta-btn" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('approve')" @keydown.enter.stop="actDetail('approve')">通过</view>
             </view>
