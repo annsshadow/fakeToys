@@ -115,7 +115,7 @@ export const approvalTaskService = {
     guardEnvelope(api.post(`/task/${encodeURIComponent(taskId)}/reject`, payload)),
   // t1000：审批自动化规则管理（后端 admin 出口 approval_automation.rs，t984/t986）。
   // query 值统一序列化成字符串：api 的 params 只接受 Record<string, string>。
-  // 列表 GET 注册在后端复数路径 /automation/rules（routes.rs:62、backend-route-methods.fixture L2459）；
+  // 列表 GET 注册在后端复数路径 /automation/rules（routes.rs:67、backend-route-methods.fixture L2459）；
   // create/update/delete 走单数 /automation/rule[/{id}]，勿统一。
   listAutomationRules: (params: AutomationRuleListParams = {}) =>
     guardEnvelope(

@@ -69,7 +69,7 @@ vi.mock('@oa4rust/sdk', () => {
 import { approvalTaskService } from './domainFacades'
 
 const BASE = '/processplatform/service/processing/automation/rule'
-// list 的 GET 注册在后端复数路径 /automation/rules（routes.rs:62、fixture backend-route-methods L2459）；
+// list 的 GET 注册在后端复数路径 /automation/rules（routes.rs:67、fixture backend-route-methods L2459）；
 // create/update/delete 仍走单数 BASE，勿把两者统一。
 const LIST_BASE = `${BASE}s`
 
