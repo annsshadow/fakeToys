@@ -320,6 +320,342 @@ pub async fn automation_enabled_set(
     ))))
 }
 
+// ── 管理出口：规则写接口（t984）───────────────────────────────────────────────
+
+/// 允许的事件类型（当前只有 task_completed）。
+pub const ALLOWED_EVENT_TYPES: &[&str] = &[EVENT_TASK_COMPLETED];
+/// 站内信消息的长度上限（字符数）。
+pub const MAX_MESSAGE_TITLE_CHARS: usize = 100;
+pub const MAX_MESSAGE_BODY_CHARS: usize = 2000;
+
+/// 校验创建/更新规则的输入；错误信息以字段名开头。
+pub fn validate_rule_input(body: &Value) -> Result<(String, String, String, Value), String> {
+    let name = body
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if name.is_empty() {
+        return Err("name: 不能为空".to_string());
+    }
+    let event_type = body.get("event_type").and_then(Value::as_str).unwrap_or("");
+    if !ALLOWED_EVENT_TYPES.contains(&event_type) {
+        return Err(format!(
+            "event_type: 不支持的取值 {event_type:?}（允许 {ALLOWED_EVENT_TYPES:?}）"
+        ));
+    }
+    let action_type = body
+        .get("action_type")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if !matches!(action_type, "webhook" | "message") {
+        return Err("action_type: 必须是 webhook 或 message".to_string());
+    }
+    let config = body
+        .get("action_config")
+        .cloned()
+        .unwrap_or(Value::Object(serde_json::Map::new()));
+    match action_type {
+        "webhook" => {
+            let url = config.get("url").and_then(Value::as_str).unwrap_or("");
+            if !(url.starts_with("http://") || url.starts_with("https://")) {
+                return Err("action_config.url: 必须是 http(s) URL".to_string());
+            }
+        }
+        _ => {
+            let title = config.get("title").and_then(Value::as_str).unwrap_or("");
+            let message = config.get("body").and_then(Value::as_str).unwrap_or("");
+            if title.trim().is_empty() {
+                return Err("action_config.title: 不能为空".to_string());
+            }
+            if title.chars().count() > MAX_MESSAGE_TITLE_CHARS {
+                return Err(format!(
+                    "action_config.title: 超过 {MAX_MESSAGE_TITLE_CHARS} 字"
+                ));
+            }
+            if message.chars().count() > MAX_MESSAGE_BODY_CHARS {
+                return Err(format!(
+                    "action_config.body: 超过 {MAX_MESSAGE_BODY_CHARS} 字"
+                ));
+            }
+        }
+    }
+    Ok((
+        name.to_string(),
+        event_type.to_string(),
+        action_type.to_string(),
+        config,
+    ))
+}
+
+/// 管理出口：创建规则（name 唯一）。
+#[allow(non_snake_case)]
+pub async fn automation_rule_create(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    Json(body): Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    if !shared::middleware::is_admin(&pool, &session.person_unique).await {
+        return Err(AppError::Forbidden);
+    }
+    let (name, event_type, action_type, config) =
+        validate_rule_input(&body).map_err(AppError::BadRequest)?;
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_opt(
+            "INSERT INTO x_automation_rule (name, event_type, action_type, action_config) \
+             VALUES ($1, $2, $3, $4) ON CONFLICT (name) DO NOTHING \
+             RETURNING id, name, enabled, event_type, action_type, action_config",
+            &[&name, &event_type, &action_type, &config],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    match row {
+        Some(row) => Ok(Json(ActionResult::success(row_to_json(&row)))),
+        // 与既有约定一致：重复用 400 并带字段名。
+        None => Err(AppError::BadRequest("name: 已存在".to_string())),
+    }
+}
+
+/// 管理出口：更新规则（目前只开放 enabled）。
+#[allow(non_snake_case)]
+pub async fn automation_rule_update(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+    Json(body): Json<Value>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    if !shared::middleware::is_admin(&pool, &session.person_unique).await {
+        return Err(AppError::Forbidden);
+    }
+    let enabled = body
+        .get("enabled")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| AppError::BadRequest("enabled: 必须是布尔值".to_string()))?;
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_opt(
+            "UPDATE x_automation_rule SET enabled = $2, updated_at = now() \
+             WHERE id = $1 RETURNING id, name, enabled, event_type, action_type, action_config",
+            &[&id, &enabled],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    Ok(Json(ActionResult::success(row_to_json(&row))))
+}
+
+/// 管理出口：删除规则。
+#[allow(non_snake_case)]
+pub async fn automation_rule_delete(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    if !shared::middleware::is_admin(&pool, &session.person_unique).await {
+        return Err(AppError::Forbidden);
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_opt(
+            "DELETE FROM x_automation_rule WHERE id = $1 RETURNING id",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    Ok(Json(ActionResult::success(row_to_json(&row))))
+}
+
+#[cfg(test)]
+mod rule_write_tests {
+    use super::*;
+
+    fn json(v: Value) -> Value {
+        v
+    }
+
+    /// 合法输入：message 与 webhook 两种。
+    #[test]
+    fn accepts_valid_inputs() {
+        let ok = validate_rule_input(&json(serde_json::json!({
+            "name": "notify", "event_type": "task_completed", "action_type": "message",
+            "action_config": {"title": "标题", "body": "正文"}
+        })));
+        assert!(ok.is_ok(), "{ok:?}");
+        let hook = validate_rule_input(&json(serde_json::json!({
+            "name": "hook", "event_type": "task_completed", "action_type": "webhook",
+            "action_config": {"url": "https://example.invalid/hook"}
+        })));
+        assert!(hook.is_ok(), "{hook:?}");
+    }
+
+    /// 非法输入逐字段点名。
+    #[test]
+    fn rejects_bad_inputs_with_field_names() {
+        let cases: Vec<(Value, &str)> = vec![
+            (
+                serde_json::json!({"name": " ", "event_type": "task_completed", "action_type": "message", "action_config": {"title": "t"}}),
+                "name:",
+            ),
+            (
+                serde_json::json!({"name": "a", "event_type": "unknown_event", "action_type": "message", "action_config": {"title": "t"}}),
+                "event_type:",
+            ),
+            (
+                serde_json::json!({"name": "a", "event_type": "task_completed", "action_type": "email", "action_config": {}}),
+                "action_type:",
+            ),
+            (
+                serde_json::json!({"name": "a", "event_type": "task_completed", "action_type": "webhook", "action_config": {"url": "ftp://x"}}),
+                "action_config.url:",
+            ),
+            (
+                serde_json::json!({"name": "a", "event_type": "task_completed", "action_type": "message", "action_config": {"body": "b"}}),
+                "action_config.title:",
+            ),
+        ];
+        for (body, field) in cases {
+            let err = validate_rule_input(&body).expect_err("必须拒绝");
+            assert!(err.starts_with(field), "错误信息应以字段名开头：{err}");
+        }
+    }
+
+    /// 非 admin：无会话时 401（u4_session 先判）。
+    #[tokio::test]
+    async fn create_requires_session() {
+        let pool = shared::testing::test_pool();
+        let res = automation_rule_create(
+            Extension(pool),
+            None,
+            Json(serde_json::json!({"name": "x"})),
+        )
+        .await;
+        assert!(matches!(res, Err(AppError::Unauthorized)), "无会话必须 401");
+    }
+
+    /// 非 admin（不可用库时 is_admin fail-closed）→ 403。
+    #[tokio::test]
+    async fn create_rejects_non_admin() {
+        let pool = shared::testing::test_pool();
+        let session = shared::testing::test_session("non-admin-person");
+        let res = automation_rule_create(
+            Extension(pool),
+            Some(Extension(session)),
+            Json(serde_json::json!({
+                "name": "x", "event_type": "task_completed", "action_type": "message",
+                "action_config": {"title": "t"}
+            })),
+        )
+        .await;
+        assert!(matches!(res, Err(AppError::Forbidden)), "非 admin 必须 403");
+    }
+
+    /// 带库（[ignore]）：创建 → 更新 enabled → 删除 的往返 + name 冲突。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn rule_crud_roundtrip() {
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name = 't984-roundtrip'",
+                &[],
+            )
+            .await;
+        let session = shared::testing::test_session("admin-person");
+        // is_admin（shared_http/src/middleware/rbac.rs）要求：auth_person 行、角色 name=admin、
+        // 角色未删未停用。auth_person.password_hash 等是真 NOT NULL 列，必须一并给值。
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) \
+                 VALUES ('t984-admin', 'admin-person', 'T984 Admin', 'x', false) \
+                 ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+                &[],
+            )
+            .await
+            .expect("admin 人员夹具");
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name, disable) VALUES ('t984-role', 'admin', false) \
+                 ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+                &[],
+            )
+            .await
+            .expect("admin 角色夹具");
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ('t984-admin', 't984-role', '') ON CONFLICT DO NOTHING",
+                &[],
+            )
+            .await
+            .expect("人员-角色夹具");
+        let make = || {
+            serde_json::json!({
+                "name": "t984-roundtrip", "event_type": "task_completed",
+                "action_type": "message", "action_config": {"title": "t", "body": "b"}
+            })
+        };
+        let created = automation_rule_create(
+            Extension(pool.clone()),
+            Some(Extension(session.clone())),
+            Json(make()),
+        )
+        .await
+        .expect("创建应成功");
+        let id = created
+            .0
+            .data
+            .as_ref()
+            .unwrap()
+            .get("id")
+            .unwrap()
+            .as_i64()
+            .unwrap();
+        // name 冲突 → 400 带字段名
+        let dup = automation_rule_create(
+            Extension(pool.clone()),
+            Some(Extension(session.clone())),
+            Json(make()),
+        )
+        .await;
+        assert!(
+            matches!(dup, Err(AppError::BadRequest(ref m)) if m.starts_with("name:")),
+            "重复 name 必须 400 并点名"
+        );
+        let updated = automation_rule_update(
+            Extension(pool.clone()),
+            Some(Extension(session.clone())),
+            axum::extract::Path(id),
+            Json(serde_json::json!({"enabled": false})),
+        )
+        .await
+        .expect("更新应成功");
+        assert_eq!(
+            updated.0.data.as_ref().unwrap().get("enabled"),
+            Some(&Value::Bool(false))
+        );
+        let deleted = automation_rule_delete(
+            Extension(pool.clone()),
+            Some(Extension(session)),
+            axum::extract::Path(id),
+        )
+        .await;
+        assert!(deleted.is_ok(), "删除应成功");
+        let gone = automation_rule_delete(
+            Extension(pool),
+            Some(Extension(shared::testing::test_session("admin-person"))),
+            axum::extract::Path(id),
+        )
+        .await;
+        assert!(matches!(gone, Err(AppError::NotFound)), "重复删除必须 404");
+    }
+}
+
 #[cfg(test)]
 mod automation_tests {
     use super::*;
