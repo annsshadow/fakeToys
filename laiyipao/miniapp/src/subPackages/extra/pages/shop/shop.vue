@@ -23,6 +23,17 @@
           <text class="mono">{{ wallet.keys ?? 0 }}</text>
         </view>
       </view>
+      <view v-if="walletError" class="wallet-error" role="alert">
+        <text class="wallet-error-text">钱包余额加载失败：{{ walletError }}</text>
+        <text
+          class="wallet-retry"
+          role="button"
+          tabindex="0"
+          @click="retryWallet"
+          @keydown.enter="retryWallet"
+          @keydown.space.prevent="retryWallet"
+        >{{ walletRetrying ? '重试中…' : '重试 →' }}</text>
+      </view>
 
       <view class="section-kicker section-kicker--ai r3-enter">
         <text class="section-kicker-cn">商城决策台</text>
@@ -201,6 +212,26 @@ const justFailedId = ref(0)
 let boughtTimer: ReturnType<typeof setTimeout> | null = null
 let failedTimer: ReturnType<typeof setTimeout> | null = null
 const wallet = ref({ coin: 0, gem: 0, energy: 0, keys: 0 })
+/** 钱包余额拉取失败原因；非空时钱包条下方显示提示与重试（t975）。 */
+const walletError = ref('')
+/** 钱包单独重试的在途态，防连点。 */
+const walletRetrying = ref(false)
+
+/** 只重拉钱包（不重拉商品），成功后同步全局钱包并清掉失败提示。 */
+async function retryWallet(): Promise<void> {
+  if (walletRetrying.value) return
+  walletRetrying.value = true
+  try {
+    const w = await api.fetchWallet()
+    wallet.value = w
+    store.wallet = { ...store.wallet, ...wallet.value }
+    walletError.value = ''
+  } catch (e) {
+    walletError.value = (e as Error)?.message || '请稍后重试'
+  } finally {
+    walletRetrying.value = false
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /* G82 今日产出总览（第七批）                                                   */
@@ -356,11 +387,18 @@ async function load() {
       }),
     ),
     api.fetchWallet().then(
-      (w): { wallet: typeof wallet.value; ok: boolean } => ({ wallet: w, ok: true }),
-      (): { wallet: typeof wallet.value; ok: boolean } => ({
-        wallet: { coin: 0, gem: 0, energy: 0, keys: 0 },
-        ok: false,
-      }),
+      (w): { wallet: typeof wallet.value; ok: boolean } => {
+        walletError.value = ''
+        return { wallet: w, ok: true }
+      },
+      (e: Error): { wallet: typeof wallet.value; ok: boolean } => {
+        // t975：钱包失败不能静默 —— 余额条会显示 0，与真的没币不可分。
+        walletError.value = e?.message || '请稍后重试'
+        return {
+          wallet: { coin: 0, gem: 0, energy: 0, keys: 0 },
+          ok: false,
+        }
+      },
     ),
   ])
 
@@ -501,6 +539,23 @@ function r3FocusShopItem(id: number) {
 }
 .wallet-bar :deep(svg) {
   color: var(--fire);
+}
+/* t975：钱包余额拉取失败的可见提示 + 重试 */
+.wallet-error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12rpx;
+  margin: -8rpx 0 16rpx;
+  font-size: 24rpx;
+  color: var(--bad);
+}
+.wallet-error-text {
+  flex: 1;
+}
+.wallet-retry {
+  color: var(--accent);
+  font-weight: 600;
 }
 /* R77 分组商品计数 */
 .group-count {
