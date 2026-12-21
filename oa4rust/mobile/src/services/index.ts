@@ -617,6 +617,12 @@ export const messageApi = {
     mapi.get<{ count?: number; person?: string }>('/message/assemble/communicate/message/inbox/unread/count'),
   listMine: (count = 20, page = 1) =>
     mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/${page}/size/${count}`),
+  /** t96：游标续页（cursor = 上一页末行 id），新消息插入顶部时不跳条；保留 listMine 兼容旧调用。 */
+  listMineByCursor: (count = 20, cursor?: string) =>
+    mapi.get<MessageRow[]>(
+      `/message/assemble/communicate/message/inbox/paging/1/size/${count}` +
+        (cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''),
+    ),
   markConversationRead: (conversationId: string) =>
     mapi.post<{ updated?: number; person?: string }>(
       '/message/assemble/communicate/message/inbox/read',

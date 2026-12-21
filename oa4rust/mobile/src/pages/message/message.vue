@@ -31,6 +31,8 @@ const loadingMore = ref(false)
 const loadMoreFailed = ref(false)
 // 失败页显式记录：重试据此回到同一页，而不是靠 page+1 推断。
 const failedPage = ref(0)
+// t96：游标 = 当前已加载末行 id；顶部插入新消息时按 keyset 续页不跳条。
+const cursor = ref('')
 let loadSeq = 0
 let moreSeq = 0
 
@@ -111,6 +113,7 @@ async function load(): Promise<void> {
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
     page.value = 1
     hasMore.value = rows.value.length >= PAGE_SIZE
+    cursor.value = hasMore.value ? idOf(rows.value[rows.value.length - 1]) : ''
     // 行对象已整体替换：把展开态迁移到同 id 的新行，详情不因重拉而收起。
     expandedRow.value = reattachExpanded(expandedRow.value, rows.value)
     // 重拉成功即服务器权威态：清空本地乐观桥接，之后只看后端 isRead。
@@ -168,16 +171,21 @@ async function loadMore(targetPage: number = page.value + 1): Promise<void> {
   // 模板直绑（@tap="loadMore"）时 Vue 会传事件对象：只接受正整数页码，
   // 其余（事件对象 / 字符串 / 小数 / 非正数）一律忽略并按「下一页」处理。
   const next = Number.isInteger(targetPage) && targetPage > 0 ? targetPage : page.value + 1
+  // 顺序续页走后端游标；显式跳页或游标为空时退回旧 offset 分页兼容。
+  const useCursor = next === page.value + 1 && cursor.value !== ''
   loadingMore.value = true
   loadMoreFailed.value = false
   loadError.value = ''
   try {
-    const resp = await messageApi.listMine(PAGE_SIZE, next)
+    const resp = useCursor
+      ? await messageApi.listMineByCursor(PAGE_SIZE, cursor.value)
+      : await messageApi.listMine(PAGE_SIZE, next)
     // 期间整表重载过（load 重置 page=1）或又有一次加载更多：丢弃这次结果。
     if (token !== moreSeq) return
     const incoming = (Array.isArray(resp?.data) ? resp.data : []) as MessageRow[]
     page.value = next
     hasMore.value = incoming.length >= PAGE_SIZE
+    cursor.value = hasMore.value ? idOf(incoming[incoming.length - 1]) : ''
     rows.value = mergeMessageRows(rows.value, incoming)
   } catch (e: unknown) {
     if (token === moreSeq) {

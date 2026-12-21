@@ -74,6 +74,7 @@ function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: bool
     loadError: { value: '' },
     loadMoreFailed: { value: false },
     failedPage: { value: 0 },
+    cursor: { value: '' },
     markError: { value: '' },
     expandedRow: { value: null },
     readIds: { value: new Set<string>() },
