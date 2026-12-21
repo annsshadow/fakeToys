@@ -19,6 +19,7 @@ import type {
   BpmnCanvasDefinition,
   BpmnCanvasEdge,
   BpmnCanvasNode,
+  BpmnUnknownExtension,
   BpmnWaypoint,
 } from './bpmn-export'
 
@@ -37,6 +38,10 @@ const BPMNDI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI'
 const DC_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DC'
 const DI_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DI'
 const XSI_NAMESPACE = 'http://www.w3.org/2001/XMLSchema-instance'
+const OA4_EXTENSION_NAMESPACE = 'http://oa4rust.local/schema/bpmn/extension'
+
+/** 已由 BPMN 语义/图示承载的节点键；同名扩展字段视为未知扩展。 */
+const CORE_NODE_KEYS = new Set(['id', 'type', 'label', 'x', 'y', 'w', 'h'])
 
 /** BPMN 流元素 → 画布节点类型；parallelGateway 统一还原为 gate_and（导出时 parallel 与之同义）。 */
 const TAG_TO_NODE: Readonly<Record<string, string>> = {
@@ -99,6 +104,59 @@ function readCondition(flow: Element, flowId: string): string | undefined {
     throw new BpmnImportError(flowId, `sequenceFlow 不支持子元素「${child.tagName}」`)
   }
   return condition
+}
+
+function decodeExtensionValue(type: string, text: string, nodeId: string, field: string): unknown {
+  switch (type) {
+    case 'string':
+      return text
+    case 'number': {
+      const value = Number(text)
+      if (!Number.isFinite(value)) throw new BpmnImportError(nodeId, `扩展字段「${field}」不是合法数字：「${text}」`)
+      return value
+    }
+    case 'boolean':
+      if (text === 'true') return true
+      if (text === 'false') return false
+      throw new BpmnImportError(nodeId, `扩展字段「${field}」不是合法布尔值：「${text}」`)
+    case 'null':
+      return null
+    case 'json':
+      try {
+        return JSON.parse(text)
+      } catch {
+        throw new BpmnImportError(nodeId, `扩展字段「${field}」不是合法 JSON`)
+      }
+    default:
+      throw new BpmnImportError(nodeId, `扩展字段「${field}」的类型「${type}」不支持`)
+  }
+}
+
+/**
+ * 读取节点上的 bpmn:extensionElements。
+ *
+ * oa4:field 还原为节点业务字段（保留键名与类型）；其余未知扩展元素序列化后
+ * 放进节点的 _extensions 并告警，导出时再原样回写，避免静默丢弃。
+ */
+function readExtensions(element: Element, nodeId: string, node: BpmnCanvasNode): void {
+  const extensions: BpmnUnknownExtension[] = Array.isArray(node._extensions)
+    ? (node._extensions as BpmnUnknownExtension[])
+    : []
+  for (const child of childElements(element)) {
+    const isField = child.namespaceURI === OA4_EXTENSION_NAMESPACE && child.localName === 'field'
+    const name = isField ? (child.getAttribute('name') ?? '') : ''
+    if (isField && name && !CORE_NODE_KEYS.has(name) && !childElements(child).length) {
+      if (Object.prototype.hasOwnProperty.call(node, name)) {
+        throw new BpmnImportError(nodeId, `extensionElements 有重复字段「${name}」`)
+      }
+      const type = child.getAttribute('type') ?? 'string'
+      node[name] = decodeExtensionValue(type, child.textContent ?? '', nodeId, name)
+      continue
+    }
+    extensions.push({ name: child.tagName, xml: new XMLSerializer().serializeToString(child) })
+    console.warn(`BPMN 导入：节点「${nodeId}」的扩展元素「${child.tagName}」无法识别，已保留到 _extensions`)
+  }
+  if (extensions.length) node._extensions = extensions
 }
 
 function readShape(shape: Element, nodeById: Map<string, BpmnCanvasNode>, seen: Set<string>): void {
@@ -245,6 +303,10 @@ export function importBpmn(xml: string): BpmnCanvasDefinition {
     if (name) node.label = name
     for (const grandchild of childElements(child)) {
       if (isBpmn(grandchild, 'documentation') || isBpmn(grandchild, 'incoming') || isBpmn(grandchild, 'outgoing')) {
+        continue
+      }
+      if (isBpmn(grandchild, 'extensionElements')) {
+        readExtensions(grandchild, id, node)
         continue
       }
       throw new BpmnImportError(id, `不支持的子元素「${grandchild.tagName}」`)

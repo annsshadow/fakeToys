@@ -27,7 +27,17 @@ export interface BpmnCanvasNode {
   y?: number
   w?: number
   h?: number
+  /** 导入时保留的未知 extensionElements 原始 XML。 */
+  _extensions?: BpmnUnknownExtension[]
   [key: string]: unknown
+}
+
+/** 未知的 BPMN 扩展元素：保留限定名与原始 XML，导出时原样回写。 */
+export interface BpmnUnknownExtension {
+  /** 限定名（如 oa4:unknown）。 */
+  name: string
+  /** 元素本身的序列化 XML（含必要的命名空间声明）。 */
+  xml: string
 }
 
 export interface BpmnCanvasEdge {
@@ -66,6 +76,11 @@ const BPMNDI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI'
 const DC_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DC'
 const DI_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DI'
 const XSI_NAMESPACE = 'http://www.w3.org/2001/XMLSchema-instance'
+/** oa4 业务扩展命名空间：节点级业务字段以 oa4:field 承载。 */
+const OA4_EXTENSION_NAMESPACE = 'http://oa4rust.local/schema/bpmn/extension'
+
+/** 已由 BPMN 语义/图示承载的节点键；其余键都作为业务字段写入 extensionElements。 */
+const CORE_NODE_KEYS = new Set(['id', 'type', 'label', 'x', 'y', 'w', 'h', '_extensions'])
 
 /**
  * 画布节点类型 → BPMN 流元素。
@@ -104,6 +119,39 @@ function nameAttribute(label: unknown): string {
   return typeof label === 'string' && label ? ` name="${escapeXml(label)}"` : ''
 }
 
+/** 业务字段值 → { type, text }：保留原始 JSON 类型，容器类型走 json。 */
+function encodeExtensionValue(nodeId: string, key: string, value: unknown): { type: string; text: string } {
+  if (value === null) return { type: 'null', text: '' }
+  if (typeof value === 'string') return { type: 'string', text: value }
+  if (typeof value === 'boolean') return { type: 'boolean', text: String(value) }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new UnsupportedBpmnElementError(nodeId, `业务字段「${key}」不是有限数字`)
+    return { type: 'number', text: String(value) }
+  }
+  const text = JSON.stringify(value)
+  if (text === undefined) throw new UnsupportedBpmnElementError(nodeId, `业务字段「${key}」无法序列化为 JSON`)
+  return { type: 'json', text }
+}
+
+/** 节点业务字段与未知扩展 → bpmn:extensionElements 行；没有内容时返回空数组。 */
+function nodeExtensionLines(node: BpmnCanvasNode): string[] {
+  const fields = Object.keys(node).filter((key) => !CORE_NODE_KEYS.has(key) && node[key] !== undefined)
+  const unknown = Array.isArray(node._extensions) ? node._extensions : []
+  if (!fields.length && !unknown.length) return []
+  const lines = ['      <bpmn:extensionElements>']
+  for (const key of fields) {
+    const { type, text } = encodeExtensionValue(node.id, key, node[key])
+    const attributes = `name="${escapeXml(key)}" type="${type}"`
+    lines.push(text ? `        <oa4:field ${attributes}>${escapeXml(text)}</oa4:field>` : `        <oa4:field ${attributes} />`)
+  }
+  for (const extension of unknown) {
+    if (!extension || typeof extension.xml !== 'string' || !extension.xml.trim()) continue
+    for (const line of extension.xml.split('\n')) lines.push(`        ${line.trim()}`)
+  }
+  lines.push('      </bpmn:extensionElements>')
+  return lines
+}
+
 function assertUniqueIds(ids: readonly string[]): void {
   const seen = new Set<string>()
   for (const id of ids) {
@@ -126,11 +174,15 @@ export function exportBpmn(definition: BpmnCanvasDefinition, options: BpmnExport
   const includeDiagram = options.includeDiagram === true
   const shapeLines: string[] = []
   const edgeLines: string[] = []
+  const extensionLinesByNode = new Map(definition.nodes.map((node) => [node.id, nodeExtensionLines(node)]))
+  const extensionNamespace = [...extensionLinesByNode.values()].some((lines) => lines.length)
+    ? ` xmlns:oa4="${OA4_EXTENSION_NAMESPACE}"`
+    : ''
 
   const namespaces = includeDiagram
     ? ` xmlns:bpmn="${BPMN_NAMESPACE}" xmlns:bpmndi="${BPMNDI_NAMESPACE}" xmlns:dc="${DC_NAMESPACE}"` +
-      ` xmlns:di="${DI_NAMESPACE}" xmlns:xsi="${XSI_NAMESPACE}"`
-    : ` xmlns:bpmn="${BPMN_NAMESPACE}" xmlns:xsi="${XSI_NAMESPACE}"`
+      ` xmlns:di="${DI_NAMESPACE}" xmlns:xsi="${XSI_NAMESPACE}"${extensionNamespace}`
+    : ` xmlns:bpmn="${BPMN_NAMESPACE}" xmlns:xsi="${XSI_NAMESPACE}"${extensionNamespace}`
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<bpmn:definitions${namespaces} id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">`,
@@ -140,7 +192,14 @@ export function exportBpmn(definition: BpmnCanvasDefinition, options: BpmnExport
   for (const node of definition.nodes) {
     const tag = NODE_TAG[node.type]
     if (!tag) throw new UnsupportedBpmnElementError(node.id, `不支持的节点类型「${node.type}」`)
-    lines.push(`    <${tag} id="${escapeXml(node.id)}"${nameAttribute(node.label)} />`)
+    const extensionLines = extensionLinesByNode.get(node.id) ?? []
+    if (extensionLines.length) {
+      lines.push(`    <${tag} id="${escapeXml(node.id)}"${nameAttribute(node.label)}>`)
+      lines.push(...extensionLines)
+      lines.push(`    </${tag}>`)
+    } else {
+      lines.push(`    <${tag} id="${escapeXml(node.id)}"${nameAttribute(node.label)} />`)
+    }
     if (includeDiagram) {
       if (typeof node.x !== 'number' || typeof node.y !== 'number') {
         throw new UnsupportedBpmnElementError(node.id, '缺少坐标 x/y，无法导出 BPMN DI')
