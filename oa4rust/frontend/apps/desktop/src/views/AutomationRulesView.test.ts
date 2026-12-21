@@ -185,4 +185,23 @@ describe('AutomationRulesView（t1002）', () => {
     app.unmount()
     host.remove()
   })
+
+  it('⑥ 不提供无效的「进程内总开关」展示或交互（t18）', async () => {
+    H.rules = RULES
+    const { host, app } = await mount()
+    const text = host.textContent ?? ''
+    // 该 flag 不参与投递判断（approval_automation.rs 仅展示处读取），
+    // 保留「总开关」展示/按钮会误导用户以为存在全局开关。
+    expect(text, '不得展示进程内总开关字样').not.toContain('进程内总开关')
+    expect(host.querySelector('.ar-master'), '不得保留总开关展示元素').toBeNull()
+    expect(host.querySelector('[data-testid*="master" i]'), '不得提供总开关交互控件').toBeNull()
+    expect(
+      Array.from(host.querySelectorAll('button, input, select')).some((el) =>
+        (el.getAttribute('aria-label') ?? '').includes('总开关'),
+      ),
+      '不得提供总开关交互控件',
+    ).toBe(false)
+    app.unmount()
+    host.remove()
+  })
 })

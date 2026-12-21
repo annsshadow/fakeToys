@@ -10,9 +10,6 @@
           新建规则
         </button>
         <button type="button" class="o2-btn o2-btn--ghost" :disabled="loading" @click="load">刷新</button>
-        <span v-if="!loading && !loadError" class="ar-master">
-          进程内总开关：{{ masterEnabled ? '已启用' : '已停用' }}
-        </span>
       </div>
 
       <form v-if="formOpen" class="o2-card ar-form" data-testid="automation-rule-form" @submit.prevent="submitForm">
@@ -113,7 +110,6 @@ const isAdmin = computed(() =>
 )
 
 const rules = ref<AutomationRule[]>([])
-const masterEnabled = ref(false)
 const loading = ref(false)
 const loadError = ref('')
 
@@ -128,7 +124,6 @@ async function load(): Promise<void> {
     const response: any = await approvalTaskService.listAutomationRules()
     // 兼容 ActionResult 直接携带 data 与再包一层 data 两种信封。
     const data = response?.data?.rules ? response.data : (response?.data?.data ?? {})
-    masterEnabled.value = data.enabled === true
     rules.value = Array.isArray(data.rules) ? (data.rules as AutomationRule[]) : []
   } catch (error) {
     loadError.value = describeError(error)
@@ -253,7 +248,6 @@ onMounted(load)
 <style scoped>
 .automation-rules{display:flex;flex-direction:column;gap:var(--space-4)}
 .ar-toolbar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
-.ar-master{font-size:13px;color:var(--ink-muted)}
 .ar-form{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4)}
 .ar-form-title{margin:0 0 var(--space-2);font-size:16px}
 .ar-field{font-size:13px;color:var(--ink-secondary);margin-top:var(--space-2)}
