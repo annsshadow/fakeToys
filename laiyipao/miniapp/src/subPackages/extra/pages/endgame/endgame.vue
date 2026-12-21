@@ -19,25 +19,43 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { track } from '@/utils/telemetry'
 
+/** 平台永不回调 complete/fail 时的安全超时，避免入口永久锁死。 */
+const NAV_SAFETY_TIMEOUT_MS = 10_000
+
 /**
- * 防连点窗口：与 battle 页同一做法（600ms）。
- * 连点会让 navigateTo 叠两层同一个页面；子包 chunk 下载失败时也不能没反应。
+ * 导航守卫：以 navigateTo 的 complete/fail 复位（不是固定窗口）。
+ * 慢网分包下载期间 navBusy 一直为 true，连点不会叠页；
+ * 失败时给可见提示，卸载后迟到的回调不再生效。
  */
 const navBusy = ref(false)
-let navBusyTimer: ReturnType<typeof setTimeout> | null = null
+let navSafetyTimer: ReturnType<typeof setTimeout> | null = null
+let disposed = false
+
+function releaseNav(): void {
+  if (navSafetyTimer) {
+    clearTimeout(navSafetyTimer)
+    navSafetyTimer = null
+  }
+  navBusy.value = false
+}
 
 function go(path: string): void {
   if (navBusy.value) return
   navBusy.value = true
   uni.navigateTo({
     url: path,
-    fail: () => uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' }),
+    fail: () => {
+      if (disposed) return
+      uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' })
+      releaseNav()
+    },
+    complete: () => {
+      if (disposed) return
+      releaseNav()
+    },
   })
-  if (navBusyTimer) clearTimeout(navBusyTimer)
-  navBusyTimer = setTimeout(() => {
-    navBusy.value = false
-    navBusyTimer = null
-  }, 600)
+  if (navSafetyTimer) clearTimeout(navSafetyTimer)
+  navSafetyTimer = setTimeout(releaseNav, NAV_SAFETY_TIMEOUT_MS)
 }
 
 onMounted(() => {
@@ -45,7 +63,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (navBusyTimer) clearTimeout(navBusyTimer)
+  disposed = true
+  if (navSafetyTimer) {
+    clearTimeout(navSafetyTimer)
+    navSafetyTimer = null
+  }
 })
 </script>
 

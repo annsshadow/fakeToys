@@ -78,3 +78,22 @@ battle.vue:1862-1873 已有 600ms `guardedNav` 防连点；endgame 两者都没�
   但页面栈上限等其它失败仍可能静默。批量加 fail 无对应测试，本轮不扩散。
 - endgame 的 600ms 是时间启发式，不是服务端确认。
 - 无真实浏览器点击流（同 t100/t104 口径；miniapp 无 Playwright 依赖）。
+
+## 追加（t108）：导航守卫改为 complete/fail 复位
+
+背景：t107 复核低危 ①（固定 600ms 窗口不覆盖慢网分包下载）与 ②（卸载清理无测试）。
+
+变更（`endgame.vue`）：
+- 去掉固定 600ms 窗口；`navBusy` 改由 `uni.navigateTo` 的 `complete`/`fail` 回调复位。
+- `fail` 先给可见 toast（「页面加载失败，请检查网络后重试」）再复位。
+- 保留 10s 安全超时：平台永不回调时入口不会永久锁死。
+- `onUnmounted` 置 `disposed` 并清安全超时；迟到的 fail/complete 不再弹提示或改动状态。
+
+先红后绿（同一测试文件，现 7 条）：
+- 慢网下载未完成 → 连点仍只跳一次；`complete` 后才释放。
+- `fail`（不回调 complete）→ 立即释放且只提示一次。
+- 平台永不回调 → 10s 安全超时释放。
+- 卸载后迟到的 fail/complete → 不弹 toast。
+- 修复前 4 failed / 3 passed；修复后 7 passed。既有 5 条语义保留（固定窗口用例由更强的回调/超时用例替代）。
+
+门禁：`npx vitest run` → 2770 passed | 2 skipped；vue-tsc、tsc(vitest) 干净；H5 `uni build` 成功。

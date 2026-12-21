@@ -37,13 +37,12 @@ describe('endgame 终局与日常', () => {
   })
 
   it('「前往签到/任务」跳到签到分包页，「打开邮件」跳到邮件页', async () => {
-    vi.useFakeTimers()
+    // 平台在跳转结束时回调 complete，守卫据此释放
+    um.mock.navigateTo.mockImplementation((opts: any) => { opts?.complete?.({}) })
     const { wrapper } = mountPage(Endgame)
     const buttons = entryButtons(wrapper)
     expect(buttons).toHaveLength(2)
     await buttons[0].trigger('click')
-    // 防连点窗口过后第二个入口才可点
-    vi.advanceTimersByTime(601)
     await buttons[1].trigger('click')
     expect(um.mock.navigateTo).toHaveBeenNthCalledWith(1, expect.objectContaining({ url: '/subPackages/extra/pages/signin/signin' }))
     expect(um.mock.navigateTo).toHaveBeenNthCalledWith(2, expect.objectContaining({ url: '/subPackages/extra/pages/mail/mail' }))
@@ -57,24 +56,55 @@ describe('endgame 终局与日常', () => {
     expect(um.mock.navigateTo).toHaveBeenCalledTimes(1)
   })
 
-  it('跳转失败 → 明确提示，不静默', async () => {
-    um.mock.navigateTo.mockImplementation((opts: any) => {
-      opts?.fail?.({ errMsg: 'navigateTo:fail page limit exceeded' })
-    })
-    const { wrapper } = mountPage(Endgame)
-    await entryButtons(wrapper)[0].trigger('click')
-    expect(um.mock.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining('页面加载失败') }))
-  })
-
-  it('防连点窗口结束后可以再次跳转', async () => {
-    vi.useFakeTimers()
+  it('慢网：分包下载未完成时仍防连点，complete 后才释放', async () => {
+    let pending: any = null
+    um.mock.navigateTo.mockImplementation((opts: any) => { pending = opts })
     const { wrapper } = mountPage(Endgame)
     const btn = entryButtons(wrapper)[0]
     await btn.trigger('click')
     await btn.trigger('click')
     expect(um.mock.navigateTo).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(601)
+    pending?.complete?.({})
+    await flushPromises()
     await btn.trigger('click')
     expect(um.mock.navigateTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('跳转失败 → 明确提示，且立即释放守卫', async () => {
+    um.mock.navigateTo.mockImplementation((opts: any) => {
+      opts?.fail?.({ errMsg: 'navigateTo:fail page limit exceeded' })
+    })
+    const { wrapper } = mountPage(Endgame)
+    const btn = entryButtons(wrapper)[0]
+    await btn.trigger('click')
+    expect(um.mock.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining('页面加载失败') }))
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('平台永不回调时，安全超时释放守卫', async () => {
+    vi.useFakeTimers()
+    um.mock.navigateTo.mockImplementation(() => {})
+    const { wrapper } = mountPage(Endgame)
+    const btn = entryButtons(wrapper)[0]
+    await btn.trigger('click')
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(1)
+    // 安全超时 10s（见 endgame.vue），避免 complete 永不回调时入口永久锁死
+    vi.advanceTimersByTime(10_001)
+    await btn.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('卸载后迟到的 fail/complete 不弹提示、不复活守卫', async () => {
+    let pending: any = null
+    um.mock.navigateTo.mockImplementation((opts: any) => { pending = opts })
+    const { wrapper } = mountPage(Endgame)
+    await entryButtons(wrapper)[0].trigger('click')
+    wrapper.unmount()
+    pending?.fail?.({ errMsg: 'late' })
+    pending?.complete?.({})
+    await flushPromises()
+    expect(um.mock.showToast).not.toHaveBeenCalled()
   })
 })
