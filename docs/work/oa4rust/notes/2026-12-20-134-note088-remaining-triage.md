@@ -59,7 +59,7 @@
 | 46 | `apps/desktop/src/views/R579.announcementEdit.contract.test.ts` | AnnouncementAdmin.vue | 0 | 243 | L | 否 | 待读 | 跳过（L，无先例） |
 | 47 | `packages/apis/src/index.test.ts` | index.ts | 4 | ? | ? | 是 | 待读 | 可做 |
 | 48 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | ? | ? | 是 | 待读 | 合并 |
-| 49 | `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | ? | ? | 是 | 待读 | 合并 |
+| 49 | `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | ? | ? | 是 | 待读 | 合并 | 已处理（t1027，见 note `2026-12-21-t1027-note134-next-p1.md`）：4 条全为真调用/真挂载行为断言（t904 已行为化），无源码文本/CSS/元测试；无需改动 |
 | 50 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1026，见 note `2026-12-21-t1026-note134-next-p1.md`）：8 条全为真调用/真挂载行为断言，无源码文本/CSS/元测试；无需改动 |
 | 51 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1025，见 note `2026-12-21-t1025-note134-next-p1.md`）：模板全量 @click 结构不变量，DOM 不可枚举，保留为互补守卫；无需改动 |
 | 52 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | ? | ? | 是 | 待读 | 合并 | 已处理（t1024，见 note `2026-12-21-t1024-note134-next-p1.md`）：已是真挂载 DOM 断言，无源码文本/CSS/元测试，无需改动 |

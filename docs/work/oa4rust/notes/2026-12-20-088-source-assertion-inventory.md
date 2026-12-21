@@ -151,7 +151,7 @@
 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | 已处理（t1017）：2 条源码文本 it 迁到 `apps/desktop/src/views/domainFacadesWiring.behavior.test.ts` 真挂载行为断言，3 条调用级 it 保留；见 note `2026-12-21-t1017-note134-next-p1.md` |
 | `packages/apis/src/index.test.ts` | index.ts | 4 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | 部分 | 需逐个判断断言对象 | P1 |
-| `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | 部分 | 需逐个判断断言对象 | P1 | 已处理（t1027）：4 条全为真调用/真挂载行为断言（t904 已行为化），无源码文本/CSS/元测试；见 note `2026-12-21-t1027-note134-next-p1.md` |
 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t1016）**：4 条 meta 同步为真调用行为断言；index.html/manifest 2 条为构建期静态声明，保留并写理由；无元测试；注入精确红、格式无关绿；见 note `2026-12-21-t1016-note134-next-p1.md` |
 | `packages/ui/src/components/AppShell.aiShell.contract.test.ts` | AppShell.vue | 25 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t692 行为化 + t694 主题修复 + t700 核实，note 104/091） |
 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | 已处理（t1026）：8 条全为真调用/真挂载行为断言，无源码文本/CSS/元测试；注入与格式无关证明在案；见 note `2026-12-21-t1026-note134-next-p1.md` |
