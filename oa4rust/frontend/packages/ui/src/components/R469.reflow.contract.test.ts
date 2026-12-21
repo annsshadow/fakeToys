@@ -24,7 +24,7 @@ const source = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8'
 
 /** 提取 @media (max-width: 768px) 整块（含花括号配平） */
 function mediaBlock(src: string): string {
-  const m = src.match(/@media \(max-width: 768px\)\s*\{/)
+  const m = src.match(/@media\s*\(\s*max-width:\s*768px\s*\)\s*\{/)
   if (!m || m.index === undefined) return ''
   const start = m.index + m[0].length - 1
   let depth = 0
@@ -125,7 +125,7 @@ describe('AppShell 移动端 Reflow 抽屉态（R469）', () => {
 
   it('R293 过时移动端偏移补偿已移除（保留：CSS）', () => {
     expect(source, '不得再保留移动端 topbar/content 的 --sidebar-width 补偿').not.toMatch(
-      /@media \(max-width: 768px\)\s*\{[\s\S]*?\.topbar,\s*\.content\s*\{[^}]*margin-left:\s*var\(--sidebar-width\)/,
+      /@media\s*\(\s*max-width:\s*768px\s*\)\s*\{[\s\S]*?\.topbar,\s*\.content\s*\{[^}]*margin-left:\s*var\(--sidebar-width\)/,
     )
   })
 })

@@ -181,6 +181,7 @@ func TestSecurityGate(t *testing.T) {
 		{"go|idor|presets-list", "both", g.casePresetsList},
 		{"go|idor|presets-delete", "both", g.casePresetsDelete},
 		{"go|idor|presets-current", "both", g.casePresetsCurrent},
+		{"go|idor|mail-claim", "both", g.caseMailClaim},
 		{"go|idor|battles-page2", "both", g.caseBattlesPage2},
 		{"go|idor|battles-deep-page", "both", g.caseBattlesDeepPage},
 		{"go|idor|battles-list", "both", g.caseBattlesList},
@@ -941,6 +942,55 @@ func (g *gateCtx) casePresetsCurrent() gateOutcome {
 			return gateOK(fmt.Sprintf("拒绝 status=%d", r.status))
 		}
 		return gateUnknown(fmt.Sprintf("status=%d，期望 404", r.status))
+	})
+}
+
+// caseMailClaim：邮件领取的归属校验。
+//
+// mailboxes 行带 user_id，领取 SQL 必须 `WHERE m.id=$1 AND m.user_id=$2`。
+// 一旦归属条件丢失，A 就能用 B 的 mailbox id 读走 B 的 reward_json 并把奖励
+// 发进 A 的钱包（mail_items 也会留下 A 的已领取行）——本用例两种都观测。
+func (g *gateCtx) caseMailClaim() gateOutcome {
+	mailA, err := g.mkMailbox(g.uidA)
+	if err != nil {
+		return gateUnknown("SEED-ERR: " + err.Error())
+	}
+	mailB, err := g.mkMailbox(g.uidB)
+	if err != nil {
+		return gateUnknown("SEED-ERR: " + err.Error())
+	}
+	return g.tri("go|idor|mail-claim", func(side string) gateOutcome {
+		victim := mailB
+		if side == "rev" {
+			victim = mailA
+		}
+		r := g.req("POST", "/api/v1/mail/"+strconv.FormatInt(victim, 10)+"/claim",
+			g.attackerTok(side), nil, nil)
+		if r.err != nil {
+			return gateUnknown("TIMEOUT/REQ: " + r.err.Error())
+		}
+		if o, ok := g.admRejected(side, r.status); ok {
+			return o
+		}
+		if r.status >= 500 {
+			return gateUnknown(fmt.Sprintf("status=%d body=%s", r.status, r.body))
+		}
+		claimed, err := g.count(
+			`SELECT COUNT(*) FROM mail_items WHERE mailbox_id = $1 AND claimed`, victim)
+		if err != nil {
+			return gateUnknown("READ-ERR: " + err.Error())
+		}
+		if claimed > 0 {
+			return gateBad("对方邮件被领取（越权写成功）")
+		}
+		if r.status == fiber.StatusOK {
+			return gateUnknown("2xx 但对方邮件未被标记领取（无可观测副作用）")
+		}
+		if r.status == fiber.StatusBadRequest || r.status == fiber.StatusNotFound ||
+			r.status == fiber.StatusForbidden {
+			return gateOK(fmt.Sprintf("拒绝 status=%d，对方邮件未动", r.status))
+		}
+		return gateUnknown(fmt.Sprintf("status=%d，期望 400/404", r.status))
 	})
 }
 
@@ -1980,6 +2030,19 @@ func (g *gateCtx) mkUserGem(uid int64) (int64, error) {
 	err := g.e.pool.QueryRow(ctx,
 		`INSERT INTO user_gems (user_id, gem_id, quality, affixes)
 		 VALUES ($1,991001,'common','[]'::jsonb) RETURNING id`, uid).Scan(&id)
+	return id, err
+}
+
+// mkMailbox 给 uid 建一封一次性邮件，返回 mailbox id。
+// code 用 uniq 保证同一用户多次调用不撞唯一索引。
+func (g *gateCtx) mkMailbox(uid int64) (int64, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), gateCaseTimeout)
+	defer cancel()
+	var id int64
+	err := g.e.pool.QueryRow(ctx,
+		`INSERT INTO mailboxes (user_id, code, title, body, period, reward_json)
+		 VALUES ($1,$2,'门禁邮件','正文','onetime','{"coin":1}'::jsonb) RETURNING id`,
+		uid, g.uniq("gate_mail")).Scan(&id)
 	return id, err
 }
 

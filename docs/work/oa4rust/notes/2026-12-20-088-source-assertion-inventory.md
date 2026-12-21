@@ -167,7 +167,7 @@
 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | 部分 | 需逐个判断断言对象 | P1 |
-| `packages/ui/src/components/R469.reflow.contract.test.ts` | AppShell.vue | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **JS 半已行为化（t763，见 note 125）**；CSS/媒体查询半仍不可行为化（jsdom 无布局引擎，留给浏览器 spec，t760 审计）
+| `packages/ui/src/components/R469.reflow.contract.test.ts` | AppShell.vue | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **JS 半已行为化（t763，见 note 125）**；CSS/媒体查询半仍不可行为化（jsdom 无布局引擎，留给浏览器 spec，t760 审计） owner=oa4rust-oc3 已处理（t962）
 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
 
 ## Top 10 优先项（P0/P1 按条数）
