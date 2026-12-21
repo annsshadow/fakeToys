@@ -117,8 +117,18 @@ impl FsBlobStorage {
         Ok(self.root.join(rel))
     }
 
+    /// unix openat 路径用的相对 key（即 `root.join(rel)` 的逆）；只做词法切分。
+    #[cfg(unix)]
+    fn resolve_rel(&self, key: &str) -> Result<PathBuf, String> {
+        let path = self.resolve(key)?;
+        path.strip_prefix(&self.root)
+            .map(Path::to_path_buf)
+            .map_err(|_| format!("invalid blob key: {key:?}"))
+    }
+
     /// root 的真实绝对路径（已建目录）：canonicalize 消除 root 自身的 symlink/`..`，
-    /// 后续的包含判定才有意义。
+    /// 后续的包含判定才有意义。仅 Windows 保底路径使用；unix 走 openat 逐段打开。
+    #[cfg(not(unix))]
     fn canonical_root(&self) -> Result<PathBuf, String> {
         std::fs::create_dir_all(&self.root)
             .map_err(|e| format!("create storage root {:?}: {e}", self.root))?;
@@ -127,6 +137,7 @@ impl FsBlobStorage {
     }
 
     /// 只读操作：root 不存在时返回 None（不因读取而建目录）。
+    #[cfg(not(unix))]
     fn canonical_root_existing(&self) -> Result<Option<PathBuf>, String> {
         match std::fs::canonicalize(&self.root) {
             Ok(p) => Ok(Some(p)),
@@ -135,8 +146,9 @@ impl FsBlobStorage {
         }
     }
 
-    /// 包含判定（TOCTOU 的兜底）：candidate 必须是 root 之内，且两者都必须是
-    /// canonicalize 后的真实路径。独立成纯函数，便于在无 symlink 权限的环境做注入反证。
+    /// 包含判定（Windows 的 TOCTOU 兜底）：candidate 必须是 root 之内，且两者都必须
+    /// 是 canonicalize 后的真实路径。独立成纯函数，便于在无 symlink 权限的环境做注入反证。
+    #[cfg_attr(unix, allow(dead_code))]
     fn ensure_within_root(root: &Path, candidate: &Path) -> Result<(), String> {
         if candidate.starts_with(root) {
             Ok(())
@@ -148,20 +160,169 @@ impl FsBlobStorage {
     }
 
     /// unix 下把目录收紧到 0700（Windows 无对应语义）。
-    #[cfg(unix)]
-    async fn tighten_dir(path: &Path) -> Result<(), String> {
-        use std::os::unix::fs::PermissionsExt;
-        tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
-            .await
-            .map_err(|e| format!("tighten dir {:?}: {e}", path))
-    }
-
     #[cfg(not(unix))]
     async fn tighten_dir(_path: &Path) -> Result<(), String> {
         Ok(())
     }
 }
 
+// ── unix：openat + O_NOFOLLOW 逐段打开 ─────────────────────────────────────
+//
+// canonicalize + 前缀判定仍有 check-then-open 窗口（校验后、打开前路径被换成
+// symlink）。这里从已打开的根目录 fd 出发逐段 openat(O_NOFOLLOW)：任何一层是
+// symlink 都在打开时失败，「判定」与「使用」是同一个句柄，窗口消失。
+// rename/unlink 同样以 fd 为基准：最终段若是 symlink，只会被替换/删除链接本身。
+#[cfg(unix)]
+mod unix_openat {
+    use std::ffi::OsStr;
+    use std::io::{Read, Write};
+    use std::os::fd::OwnedFd;
+    use std::path::Path;
+
+    use rustix::fs::{self, AtFlags, Mode, OFlags};
+
+    /// 逐段打开 root 下的目录；`create` 时对缺失段 mkdirat(0700)。
+    /// 每一级都 O_NOFOLLOW|O_DIRECTORY，symlink 组件在 openat 处即失败。
+    fn open_dir_chain(root: &Path, rel: &Path, create: bool) -> Result<OwnedFd, String> {
+        let mut dir = fs::open(
+            root,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|e| format!("open storage root {root:?}: {e}"))?;
+        for comp in rel.components() {
+            let name = comp.as_os_str();
+            if create {
+                match fs::mkdirat(&dir, name, Mode::from_bits_truncate(0o700)) {
+                    Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+                    Err(e) => return Err(format!("create dir {name:?}: {e}")),
+                }
+            }
+            dir = fs::openat(
+                &dir,
+                name,
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .map_err(|e| format!("open dir {name:?} (no-follow): {e}"))?;
+        }
+        Ok(dir)
+    }
+
+    fn split(rel: &Path) -> Result<(&Path, &OsStr), String> {
+        let parent = rel
+            .parent()
+            .ok_or_else(|| format!("invalid blob key: {rel:?}"))?;
+        let name = rel
+            .file_name()
+            .ok_or_else(|| format!("invalid blob key: {rel:?}"))?;
+        Ok((parent, name))
+    }
+
+    pub(super) fn read(root: &Path, rel: &Path) -> Result<Vec<u8>, String> {
+        let (parent, name) = split(rel)?;
+        let dir = open_dir_chain(root, parent, false)?;
+        let fd = fs::openat(
+            &dir,
+            name,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|e| format!("open blob {rel:?} (no-follow): {e}"))?;
+        let mut file = std::fs::File::from(fd);
+        let mut out = Vec::new();
+        file.read_to_end(&mut out)
+            .map_err(|e| format!("read blob {rel:?}: {e}"))?;
+        Ok(out)
+    }
+
+    pub(super) fn write_atomic(
+        root: &Path,
+        rel: &Path,
+        bytes: &[u8],
+        seq: u64,
+    ) -> Result<(), String> {
+        let (parent, name) = split(rel)?;
+        let dir = open_dir_chain(root, parent, true)?;
+        // 既有目录可能来自更早版本（0755），这里收紧；失败不致命。
+        let _ = fs::fchmod(&dir, Mode::from_bits_truncate(0o700));
+
+        let tmp = format!(
+            ".{}.{}.{}.tmp",
+            name.to_string_lossy(),
+            std::process::id(),
+            seq
+        );
+        let tmp_path = Path::new(&tmp);
+        let fd = fs::openat(
+            &dir,
+            tmp_path,
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::from_bits_truncate(0o600),
+        )
+        .map_err(|e| format!("create temp blob {rel:?}: {e}"))?;
+        let mut file = std::fs::File::from(fd);
+        let written = file.write_all(bytes).and_then(|()| file.sync_all());
+        drop(file);
+        if let Err(e) = written {
+            let _ = fs::unlinkat(&dir, tmp_path, AtFlags::empty());
+            return Err(format!("write blob {rel:?}: {e}"));
+        }
+        // renameat 原子替换目录项：目标若为 symlink 只会被替换，不会跟随。
+        fs::renameat(&dir, tmp_path, &dir, name).map_err(|e| {
+            let _ = fs::unlinkat(&dir, tmp_path, AtFlags::empty());
+            format!("commit blob {rel:?}: {e}")
+        })
+    }
+
+    pub(super) fn remove(root: &Path, rel: &Path) -> Result<(), String> {
+        let (parent, name) = split(rel)?;
+        let dir = open_dir_chain(root, parent, false)?;
+        match fs::unlinkat(&dir, name, AtFlags::empty()) {
+            Ok(()) | Err(rustix::io::Errno::NOENT) => Ok(()),
+            Err(e) => Err(format!("delete blob {rel:?}: {e}")),
+        }
+    }
+}
+
+#[cfg(unix)]
+#[async_trait]
+impl BlobStorage for FsBlobStorage {
+    /// 原子写：在已 O_NOFOLLOW 打开的父目录 fd 里写临时文件（0600）→ renameat。
+    async fn put(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        let rel = self.resolve_rel(key)?;
+        std::fs::create_dir_all(&self.root)
+            .map_err(|e| format!("create storage root {:?}: {e}", self.root))?;
+        let root = self.root.clone();
+        let bytes = bytes.to_vec();
+        let seq = BLOB_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        tokio::task::spawn_blocking(move || unix_openat::write_atomic(&root, &rel, &bytes, seq))
+            .await
+            .map_err(|e| format!("join error: {e}"))?
+    }
+
+    async fn get(&self, key: &str) -> Result<Vec<u8>, String> {
+        let rel = self.resolve_rel(key)?;
+        let root = self.root.clone();
+        tokio::task::spawn_blocking(move || unix_openat::read(&root, &rel))
+            .await
+            .map_err(|e| format!("join error: {e}"))?
+    }
+
+    /// 幂等：删除不存在的 key 视为成功；父目录链全程 O_NOFOLLOW。
+    async fn delete(&self, key: &str) -> Result<(), String> {
+        let rel = self.resolve_rel(key)?;
+        let root = self.root.clone();
+        tokio::task::spawn_blocking(move || unix_openat::remove(&root, &rel))
+            .await
+            .map_err(|e| format!("join error: {e}"))?
+    }
+}
+
+/// Windows 保底：没有 openat/O_NOFOLLOW 语义，保留 canonicalize 前缀判定。
+/// 残余窗口（校验与打开之间可被替换）在根目录 0700/服务独占的前提下接受，
+/// 差异已记录在 `docs/work/oa4rust/notes/2026-12-21-t985-blob-openat.md`。
+#[cfg(not(unix))]
 #[async_trait]
 impl BlobStorage for FsBlobStorage {
     /// 原子写：同目录唯一临时文件（0600）→ rename 覆盖。
@@ -191,11 +352,6 @@ impl BlobStorage for FsBlobStorage {
         let result = async {
             let mut opts = tokio::fs::OpenOptions::new();
             opts.write(true).create_new(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                opts.mode(0o600);
-            }
             let mut f = opts.open(&tmp).await?;
             tokio::io::AsyncWriteExt::write_all(&mut f, bytes).await?;
             f.sync_all().await?;
