@@ -95,6 +95,8 @@ const leaveReason = ref('')
 const leaveBusy = ref(false)
 
 async function applyLeave(): Promise<void> {
+  // 在途守卫：按钮的 :disabled 要等下一次渲染才生效，连点仍会发两次申请。
+  if (leaveBusy.value) return
   if (!leaveDate.value) {
     uni.showToast({ title: '请选择假期日期', icon: 'none' })
     return
