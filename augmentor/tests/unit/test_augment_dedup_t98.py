@@ -169,3 +169,29 @@ def test_same_output_path_needs_no_copy(tmp_path):
 
     assert fake.calls == 1
     assert [r["output_file"] for r in results] == [str(target), str(target)]
+
+
+def test_missing_leader_output_makes_waiter_run(tmp_path):
+    fake = FakeModelRun(delay=0.1)
+    first, second = tmp_path / "first.json", tmp_path / "second.json"
+    results = []
+
+    def leader_run():
+        report = fake(first)
+        first.unlink()  # 先到者产物在完成前消失
+        return report
+
+    def waiter_run():
+        report = fake(second)
+        results.append(report)
+        return report
+
+    leader = _start(lambda: _run_deduped("tid", ("q",), str(first), leader_run))
+    time.sleep(0.02)
+    waiter = _start(lambda: _run_deduped("tid", ("q",), str(second), waiter_run))
+    leader.join(5)
+    waiter.join(5)
+
+    assert fake.calls == 2
+    assert results and results[0]["output_file"] == str(second)
+    assert second.exists()

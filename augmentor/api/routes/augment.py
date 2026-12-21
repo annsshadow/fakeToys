@@ -115,13 +115,15 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
 
     if not is_leader:
         leader.done.wait()
+        same_path = str(output_path) == leader.output_path
         if (
             leader.error is None
             and leader.options == options
             and leader.report is not None
             and not leader.report.get("failed_items")
+            and (same_path or Path(leader.output_path).exists())
         ):
-            if str(output_path) != leader.output_path and Path(leader.output_path).exists():
+            if not same_path:
                 with path_lock(Path(output_path)):
                     shutil.copyfile(leader.output_path, str(output_path))
             return dict(leader.report, output_file=str(output_path))

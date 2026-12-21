@@ -121,3 +121,24 @@ def test_streaming_peak_is_far_below_full_parse(tmp_path):
     )
     print(f"PEAK_MB stream={stream_peak / 1048576:.1f} full={full_peak / 1048576:.1f}")
     assert stream_peak < full_peak * 0.5
+
+
+def test_jsonl_upload_is_wired_to_the_streaming_writer(api_env, monkeypatch):
+    """接线：JSONL 必须真的走 _write_jsonl_upload_locked，而不是又落回整份读。
+
+    把路由里的分支改成 elif False 时，这条会精确变红（spy 一次都没被调用）。
+    """
+    from api.routes import data as data_module
+
+    http, root, _ = api_env
+    calls = []
+    real = data_module._write_jsonl_upload_locked
+
+    def spy(content, save_path, filename):
+        calls.append(filename)
+        return real(content, save_path, filename)
+
+    monkeypatch.setattr(data_module, "_write_jsonl_upload_locked", spy)
+    resp = post_upload(http, "wired.jsonl", JSONL_BYTES)
+    assert resp.status_code == 200, resp.text
+    assert calls == ["wired.jsonl"]
