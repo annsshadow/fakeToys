@@ -66,6 +66,15 @@ const DEPENDENCY_TYPE_OPTIONS = [
 ]
 
 /**
+ * 「校验问题」逐条展开的上限（t72）。
+ *
+ * 总数仍在三格计数与标题里，这里只是不把上千条 issue 一次铺进 DOM：超大图下每条都是一个
+ * <li>，全量渲染会先卡死页面、再把真正要紧的前几条挤出视野。超出的部分给一句汇总，
+ * 不假装它们不存在。
+ */
+const GRAPH_ISSUE_PREVIEW_LIMIT = 20
+
+/**
  * `stream` 的 `operation` 档：与 CLI `--operation` 的 choices、与 `/api/system/stream` 认的那
  * 四档**必须逐项相同**（三向对账由 `tests/unit/test_system_ops_wiring_l234.py` 钉住）。
  * 空串那一档是「页面不送、由服务端取默认」的哨兵，服务层把它丢成 `undefined`——送空串是
@@ -198,6 +207,10 @@ export default function System() {
   const [opsBusyActions, setOpsBusyActions] = useState<ReadonlySet<string>>(new Set())
   const syncOpsBusy = () => setOpsBusyActions(new Set(opsBusyRef.current))
   const [edgeLoading, setEdgeLoading] = useState(false)
+  // t72：注销是逐行的写动作，在途时同一行 loading、其它行 disabled。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const deletingDatasetRef = useRef<string | null>(null)
+  const [deletingDatasetId, setDeletingDatasetId] = useState<string | null>(null)
   const [qaFile, setQaFile] = useState('')
   const [snapshot, setSnapshot] = useState<QualitySnapshotResponse | null>(null)
   const [suiteResult, setSuiteResult] = useState<TestSuiteResponse | null>(null)
@@ -429,6 +442,15 @@ export default function System() {
     refreshLineage()
   }, [])
 
+  // t72：注册表一变就 prune 悬空选择。注销（本页或别的会话）之后下拉里不能再留着一个
+  // 已不存在的 id 假装还能建边；取列表失败时 datasets 为 null，此时不动用户已选的。
+  useEffect(() => {
+    if (!datasets) return
+    const ids = new Set(datasets.map((ds) => ds.dataset_id))
+    setEdgeSource((prev) => (prev && !ids.has(prev) ? '' : prev))
+    setEdgeTarget((prev) => (prev && !ids.has(prev) ? '' : prev))
+  }, [datasets])
+
   const handleRegisterDataset = async () => {
     if (!dsName) {
       message.warning('先填数据集名称——登记 id 只由名字算出来')
@@ -494,12 +516,22 @@ export default function System() {
   }
 
   const handleDeleteDataset = async (datasetId: string) => {
+    // t72：连点/多行并发时只放行一次 DELETE（ref 同步判定，state 更新是异步的）
+    if (deletingDatasetRef.current) return
+    deletingDatasetRef.current = datasetId
+    setDeletingDatasetId(datasetId)
     try {
       const receipt = await deleteDependencyDataset(datasetId)
       message.success(receipt.deleted ? '已注销（连边一起清掉）' : '这个 id 本来就不在注册表里')
+      // 不等刷新：即使列表重取失败，已注销的 id 也不能留在下拉与内部状态里
+      setEdgeSource((prev) => (prev === datasetId ? '' : prev))
+      setEdgeTarget((prev) => (prev === datasetId ? '' : prev))
       await refreshLineage()
     } catch (err) {
       message.error(apiErrorDetail(err, '注销失败'))
+    } finally {
+      deletingDatasetRef.current = null
+      setDeletingDatasetId(null)
     }
   }
 
@@ -1198,13 +1230,13 @@ export default function System() {
           </Button>
         </Space>
 
-        {datasets ? (
+        {datasets || datasetsLoading ? (
           <Table
             size="small"
             style={{ marginTop: 12 }}
             rowKey="dataset_id"
             loading={datasetsLoading}
-            dataSource={datasets}
+            dataSource={datasets ?? []}
             pagination={false}
             columns={[
               { title: '名称', dataIndex: 'name' },
@@ -1238,7 +1270,15 @@ export default function System() {
                     title="注销后与它相连的边会一起清掉"
                     onConfirm={() => handleDeleteDataset(record.dataset_id)}
                   >
-                    <Button size="small" danger aria-label={`注销数据集 ${record.name}`}>
+                    <Button
+                      size="small"
+                      danger
+                      aria-label={`注销数据集 ${record.name}`}
+                      loading={deletingDatasetId === record.dataset_id}
+                      disabled={
+                        deletingDatasetId !== null && deletingDatasetId !== record.dataset_id
+                      }
+                    >
                       注销
                     </Button>
                   </Popconfirm>
@@ -1284,11 +1324,17 @@ export default function System() {
             title={`依赖关系上有 ${graph.issues.length} 处问题`}
             description={
               <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {graph.issues.map((issue) => (
+                {graph.issues.slice(0, GRAPH_ISSUE_PREVIEW_LIMIT).map((issue) => (
                   <li key={`${issue.type}:${issue.message}`}>
                     {issue.type}：{issue.message}
                   </li>
                 ))}
+                {graph.issues.length > GRAPH_ISSUE_PREVIEW_LIMIT && (
+                  <li>
+                    还有 {graph.issues.length - GRAPH_ISSUE_PREVIEW_LIMIT}{' '}
+                    条未展开（总数见「校验问题」）
+                  </li>
+                )}
               </ul>
             }
           />

@@ -239,6 +239,41 @@ describe('System 数据集血缘列表与图', () => {
   })
 })
 
+describe('System 血缘卡状态反馈（t72 审计）', () => {
+  it('首载在途时是加载态，不提前报「已登记数据集未取到」', async () => {
+    let release!: (value: { datasets: (typeof LIST)['datasets'] }) => void
+    spies.listDependencyDatasets.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    spies.getDependencyGraph.mockReturnValue(new Promise(() => {}))
+    render(<System />)
+    await waitFor(() => expect(spies.listDependencyDatasets).toHaveBeenCalled())
+    // 还在飞：这不是失败，不许先亮警告
+    expect(screen.queryByText('已登记数据集未取到')).not.toBeInTheDocument()
+    release({ datasets: [fx.DS_A] })
+    expect(await screen.findByText('dsA')).toBeInTheDocument()
+  })
+
+  it('校验问题很多时只展开前 20 条，其余给总数（不全量铺 DOM）', async () => {
+    const base = GRAPH_DANGLING.issues[0]
+    const manyIssues = Array.from({ length: 25 }, (_, i) => ({
+      ...base,
+      dependency: { ...base.dependency, target_dataset: `ghost${i}` },
+      message: `目标数据集不存在: ghost${i}`,
+    }))
+    spies.getDependencyGraph.mockResolvedValue({ nodes: [], edges: [], issues: manyIssues })
+    render(<System />)
+    await waitDatasets()
+    await waitFor(() => expect(spies.getDependencyGraph).toHaveBeenCalled())
+
+    expect(await screen.findByText(/依赖关系上有 25 处问题/)).toBeInTheDocument()
+    expect(screen.getAllByText(/目标数据集不存在: ghost/)).toHaveLength(20)
+    expect(screen.getByText(/还有 5 条未展开/)).toBeInTheDocument()
+  })
+})
+
 describe('System 登记数据集', () => {
   it('未填名称就点登记：只给一句 warning，不发请求', async () => {
     const warn = vi.spyOn(message, 'warning').mockImplementation(() => DUMMY_MSG)
@@ -481,6 +516,66 @@ describe('System 建边与注销（t12：从已登记数据集里选，不再手
     ok.mockRestore()
   })
 
+  it('注销已选中的数据集后，下拉值与内部选择一起清空（不留悬空 id）', async () => {
+    const warn = vi.spyOn(message, 'warning').mockImplementation(() => DUMMY_MSG)
+    const { container } = render(<System />)
+    await waitDatasets()
+    pickOption(container, '源数据集', 'dsA（8c7f0201）')
+    pickOption(container, '目标数据集', 'dsB（0d2cace8）')
+    // 注销后服务端列表里不再有 dsA（刷新拿到的是新列表）
+    spies.listDependencyDatasets.mockResolvedValue({ datasets: [fx.DS_B] })
+
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsA' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+    await waitFor(() => expect(spies.deleteDependencyDataset).toHaveBeenCalledWith('8c7f0201'))
+    await waitFor(() => expect(screen.queryByText('dsA')).not.toBeInTheDocument())
+
+    const selected = Array.from(container.querySelectorAll('.ant-select-content[title]')).map(
+      (node) => node.getAttribute('title'),
+    )
+    expect(selected).not.toContain('dsA（8c7f0201）')
+    expect(selected).not.toContain('8c7f0201')
+    // 内部状态也失效了：只剩目标时建边只提示，不会拿已注销的 id 发请求
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+    expect(warn).toHaveBeenCalledWith('先选源数据集和目标数据集')
+    expect(spies.addDependencyEdge).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('注销在途：同一行 loading、其它行 disabled，极端连点只发一次 DELETE', async () => {
+    let release!: (value: { deleted: boolean; dataset_id: string }) => void
+    spies.deleteDependencyDataset.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    render(<System />)
+    await waitDatasets()
+
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsA' }))
+    const ok = screen.getByRole('button', { name: /OK|确定/ })
+    fireEvent.click(ok)
+    fireEvent.click(ok)
+    expect(spies.deleteDependencyDataset).toHaveBeenCalledTimes(1)
+
+    const rowButton = screen.getByRole('button', { name: '注销数据集 dsA' })
+    await waitFor(() => expect(rowButton.className).toContain('ant-btn-loading'))
+    expect(screen.getByRole('button', { name: '注销数据集 dsB' })).toBeDisabled()
+
+    release({ deleted: true, dataset_id: '8c7f0201' })
+    await waitFor(() => expect(rowButton.className).not.toContain('ant-btn-loading'))
+  })
+
+  it('注销确认框的按钮是原生 button 且可聚焦（Enter 激活属浏览器默认行为）', async () => {
+    render(<System />)
+    await waitDatasets()
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsA' }))
+    const ok = await screen.findByRole('button', { name: /OK|确定/ })
+    ok.focus()
+    expect(ok).toHaveFocus()
+    expect(ok.tagName).toBe('BUTTON')
+  })
+
   it('注销被拒时把服务端原话带出来', async () => {
     const err = vi.spyOn(message, 'error').mockImplementation(() => DUMMY_MSG)
     spies.deleteDependencyDataset.mockRejectedValue({
@@ -495,6 +590,27 @@ describe('System 建边与注销（t12：从已登记数据集里选，不再手
       expect(err).toHaveBeenCalledWith(expect.stringContaining('缺少或无效的 X-API-Key')),
     )
     err.mockRestore()
+  })
+
+  it('源数据集下拉可用键盘打开并选中（jsdom 能覆盖的键盘路径）', async () => {
+    const { container } = render(<System />)
+    await waitDatasets()
+    const input = container.querySelector('[aria-label="源数据集"]') as HTMLInputElement
+
+    input.focus()
+    // rc-select 的键位判定读的是 keyCode/which（React 合成事件），只给 key 不够
+    fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 40, which: 40 })
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, which: 13 })
+
+    await waitFor(() =>
+      expect(
+        container
+          .querySelector('[aria-label="源数据集"]')
+          ?.closest('.ant-select')
+          ?.querySelector('.ant-select-content')
+          ?.getAttribute('title'),
+      ).toBe('dsA（8c7f0201）'),
+    )
   })
 })
 
