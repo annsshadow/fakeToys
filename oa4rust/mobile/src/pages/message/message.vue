@@ -29,6 +29,8 @@ const hasMore = ref(false)
 const loadingMore = ref(false)
 // 失败来源：列表刷新失败与「加载更多」失败的可见位置/重试目标不同。
 const loadMoreFailed = ref(false)
+// 失败页显式记录：重试据此回到同一页，而不是靠 page+1 推断。
+const failedPage = ref(0)
 let loadSeq = 0
 let moreSeq = 0
 
@@ -142,6 +144,9 @@ async function load(): Promise<void> {
 function invalidateLoadMore(): void {
   moreSeq += 1
   loadingMore.value = false
+  // 整表重载后旧的「加载更多失败」不再成立：底部错误行必须随之消失。
+  loadMoreFailed.value = false
+  failedPage.value = 0
 }
 
 /** 加载更多：按消息 id 去重追加，保持服务端顺序（时间倒序）。 */
@@ -157,10 +162,10 @@ function mergeMessageRows(existing: MessageRow[], incoming: MessageRow[]): Messa
   return merged
 }
 
-async function loadMore(): Promise<void> {
+async function loadMore(targetPage: number = page.value + 1): Promise<void> {
   if (loading.value || loadingMore.value || !hasMore.value) return
   const token = ++moreSeq
-  const next = page.value + 1
+  const next = targetPage
   loadingMore.value = true
   loadMoreFailed.value = false
   loadError.value = ''
@@ -175,6 +180,7 @@ async function loadMore(): Promise<void> {
   } catch (e: unknown) {
     if (token === moreSeq) {
       loadMoreFailed.value = true
+      failedPage.value = next
       loadError.value = describeLoadError('加载更多消息失败', e)
     }
   } finally {
@@ -184,7 +190,8 @@ async function loadMore(): Promise<void> {
 
 /** 底部错误行的重试：加载更多失败就重试那一页，否则整表刷新。 */
 function retryFailedPage(): void {
-  if (loadMoreFailed.value && hasMore.value) void loadMore()
+  // 显式回到失败的那一页；没有可重试的页时退回整表刷新。
+  if (loadMoreFailed.value && failedPage.value > 0 && hasMore.value) void loadMore(failedPage.value)
   else void load()
 }
 
