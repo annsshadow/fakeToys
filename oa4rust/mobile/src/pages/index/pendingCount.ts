@@ -29,3 +29,15 @@ export function pendingBadge(total: number | null | undefined): PendingBadge {
   }
   return { text: String(Math.floor(total)), overflow: false }
 }
+
+/**
+ * 徽标数值（wd-badge 的 model-value 只接受数字）。
+ *
+ * 页面此前直接 `Number(pendingBadgeText) || 0`：溢出时文本是 '50+'，Number 得 NaN，
+ * `|| 0` 又把它变成 0，于是待办越多徽标反而消失；'–'（未知）同样变 0。
+ * 这里从原始 total 推导，溢出封顶到 PENDING_PAGE_SIZE，未知/非法按 0（不显示徽标）。
+ */
+export function pendingBadgeValue(total: number | null | undefined): number {
+  if (total === null || total === undefined || !Number.isFinite(total) || total < 0) return 0
+  return Math.min(Math.floor(total), PENDING_PAGE_SIZE)
+}
