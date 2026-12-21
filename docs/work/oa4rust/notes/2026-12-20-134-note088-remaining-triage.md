@@ -63,7 +63,7 @@
 | 50 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
 | 51 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
 | 52 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | ? | ? | 是 | 待读 | 合并 |
-| 53 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 53 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1023，见 note `2026-12-21-t1023-note134-next-p1.md`）：已是真挂载/卸载行为断言，无源码文本/CSS/元测试，无需改动 |
 | 54 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1022，见 note `2026-12-21-t1022-note134-next-p1.md`）：已是真渲染 DOM 断言，无源码文本/CSS/元测试，无需改动 |
 | 55 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | ? | ? | 是 | 待读 | 合并 | 已处理（t1020，见 note `2026-12-21-t1021-note134-next-p1.md`）：6 条均已是真挂载行为断言（t840），无源码文本/CSS/元测试，无需改动 |
 | 56 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1019，见 note `2026-12-21-t1019-note134-next-p1.md`）：3 条源码文本断言改为真挂载 DOM 断言（两处 nav aria-label 可区分 + 每处恰好一个 aria-current） |
