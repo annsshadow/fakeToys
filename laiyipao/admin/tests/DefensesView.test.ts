@@ -446,6 +446,38 @@ describe('DefensesView 挑战记录加载竞态（第 90 轮）', () => {
   })
 })
 
+describe('DefensesView 删除在途守卫（t88）', () => {
+  it('同一防线在途重复删除只发一次 DELETE', async () => {
+    const row = defenseFixture()
+    const wrapper = await mountDefenses([row])
+    const vm = wrapper.vm as unknown as { onDeleteDefense: (r: unknown) => Promise<void> }
+    box.confirm.mockResolvedValue(undefined)
+    let resolveDelete!: () => void
+    deleteDefense.mockImplementationOnce(() => new Promise<void>((resolve) => { resolveDelete = resolve }))
+
+    const p1 = vm.onDeleteDefense(row)
+    await flushPromises()
+    expect(deleteDefense).toHaveBeenCalledTimes(1)
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '删除')!.attributes('disabled'),
+      '请求在途时删除按钮应禁用',
+    ).toBeDefined()
+
+    const p2 = vm.onDeleteDefense(row)
+    await flushPromises()
+    expect(deleteDefense, '在途重复调用不得再发一次 DELETE').toHaveBeenCalledTimes(1)
+
+    resolveDelete()
+    await Promise.all([p1, p2])
+    expect(deleteDefense).toHaveBeenCalledTimes(1)
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '删除')!.attributes('disabled'),
+      '请求完成后按钮应恢复可用',
+    ).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
 describe('DefensesView 只读账号写守卫（t32）', () => {
   it('只读账号看不到「删除」按钮，直接调用删除也不发请求', async () => {
     const wrapper = await mountDefenses([defenseFixture()], 1, { readonly: true })

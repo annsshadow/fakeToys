@@ -29,6 +29,7 @@ const exportOrdersCsv = vi.hoisted(() => vi.fn())
 const updateShopItem = vi.hoisted(() => vi.fn())
 const reorderShopItems = vi.hoisted(() => vi.fn())
 const currentShopCategories = new Map<number, string>()
+let currentShopRows: Row[] = []
 const box = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn() }))
 
 vi.mock('@/api', () => ({
@@ -65,8 +66,9 @@ function shopFixture(overrides: Row = {}): Row {
 
 async function mountEconomy(flows: Row[] = [], shop: Row[] = [], orders: Row[] = []) {
   currentShopCategories.clear()
+  currentShopRows = shop
   for (const row of shop) currentShopCategories.set(Number(row.id), String(row.category ?? 'unknown'))
-  fetchEconomy.mockResolvedValue({ flows, shop })
+  fetchEconomy.mockImplementation(async () => ({ flows, shop: currentShopRows }))
   fetchAdminOrders.mockResolvedValue({ items: orders, total: orders.length })
   // 玩家列是 el-link（第 48 轮），点击跳转用户页 —— 必须注入真实 router
   const router = createRouter({
@@ -512,6 +514,11 @@ describe('EconomyView 商城商品排序（第 62 轮）', () => {
       row(4, 4, 'boost'),
     ])
     const rows = wrapper.findAll('.el-table__row')
+    const rowIds = () => wrapper.findAll('.el-table__row').map((r) => Number(r.findAll('td')[0]!.text().match(/\d+/)?.[0]))
+    const setReloadOrder = (ids: number[]) => {
+      const byId = new Map(currentShopRows.map((r) => [Number(r.id), r]))
+      currentShopRows = ids.map((id) => byId.get(id)!)
+    }
     const upOf = (i: number) => rows[i].findAll('button').find((b) => b.text() === '上移')!
     const downOf = (i: number) => rows[i].findAll('button').find((b) => b.text() === '下移')!
     expect(upOf(0).attributes('disabled'), 'currency 首项上移禁用').toBeDefined()
@@ -523,12 +530,21 @@ describe('EconomyView 商城商品排序（第 62 轮）', () => {
     expect(upOf(3).attributes('disabled'), 'boost 末项上移可用').toBeUndefined()
     expect(downOf(3).attributes('disabled'), 'boost 末项下移禁用').toBeDefined()
 
+    reorderShopItems.mockImplementationOnce(async (ids: number[]) => {
+      setReloadOrder([3, 2, 1, 4])
+      return { category: 'currency', ids, sort_orders: ids.map((_, i) => (i + 1) * 10) }
+    })
     await upOf(2).trigger('click')
     await flushPromises()
     expect(reorderShopItems, 'currency 重排只含本分类 id').toHaveBeenLastCalledWith([3, 1])
+    expect(rowIds(), '重拉后表格应展示 currency 新顺序').toEqual([3, 2, 1, 4])
     expect(document.body.textContent).toContain('排序已更新')
     expect(document.body.textContent).not.toContain('排序参数无效')
 
+    reorderShopItems.mockImplementationOnce(async (ids: number[]) => {
+      setReloadOrder([3, 4, 1, 2])
+      return { category: 'boost', ids, sort_orders: ids.map((_, i) => (i + 1) * 10) }
+    })
     const rows2 = wrapper.findAll('.el-table__row')
     await rows2[3].findAll('button').find((b) => b.text() === '上移')!.trigger('click')
     await flushPromises()

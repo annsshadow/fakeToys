@@ -41,6 +41,9 @@ const loadError = ref('')
 // 2026-10-21（P5-6）：readonly 账号看不到写按钮。
 const { isReadonly } = useAdminRole()
 const users = ref<AdminUserView[]>([])
+// t88：发资源是资金写操作；MessageBox 关闭后请求在途时按钮仍可点，
+// 用集合按用户锁住同一行的重复发放，避免一次手滑发两笔。
+const grantInFlight = ref(new Set<number>())
 
 /**
  * 玩家详情抽屉（2026-10-21 P5-7）。
@@ -345,70 +348,76 @@ async function onUnban(u: AdminUserView) {
 
 async function onGrant(u: AdminUserView) {
   if (isReadonly.value) return
+  if (grantInFlight.value.has(u.id)) return
+  grantInFlight.value.add(u.id)
   try {
-    const { value } = await ElMessageBox.prompt(
-      `给「${u.nickname}」发放资源。格式：coin 10000 / gem 500 / energy 200 / keys 5 / revive_token 1（货币为四货币或三种道具 revive_token/gem_wash_token/mastery_reset；数量为负 = 回收）`,
-      '发放资源',
-      { inputPlaceholder: 'coin 10000' },
-    )
-    //
-    // ⚠️ 第 109 轮：允许负数（回收场景），但文案必须说「回收」而不是「发放」。
-    // 服务端同轮把符号写进了审计事件（grant_currency / revoke_currency）
-    // 与钱包流水 reason（admin_grant / admin_revoke），
-    // UI 是唯一还知道运营「实际做了哪个动作」的界面，不能把回收显示成发放。
-    const m = value.trim().match(/^(\S+)\s+(-?\d+)$/)
-    if (!m) {
-      ElMessage.error('格式错误，应为「货币名 数量」（负数为回收）')
-      return
-    }
-    const currency = m[1]
-    if (!(currency in CURRENCY_LABEL)) {
-      ElMessage.error(`未知货币：${currency}`)
-      return
-    }
-    const amount = Number(m[2])
-
-    // 2026-10-21（P5-2）：**二次确认**。
-    //
-    // 此前发/回收资源只有一次输入弹窗，输入完直接提交 ——
-    // 一次手滑（`coin -1000000`）会直接回收玩家 100 万金币，
-    // 而唯一的反馈是一条几秒后就消失的 toast。
-    //
-    // 确认框里必须写清**净变化**（回收多少 / 发放多少），
-    // 让运营在点确认之前再看一眼那个负号。
-    const isRevoke = amount < 0
     try {
-      await ElMessageBox.confirm(
-        isRevoke
-          ? `回收「${u.nickname}」的 ${CURRENCY_LABEL[currency]} ${-amount}？` +
-              `该玩家的${CURRENCY_LABEL[currency]}余额会被扣掉这么多，且不可撤销。`
-          : `给「${u.nickname}」发放 ${CURRENCY_LABEL[currency]} ${amount}？`,
-        isRevoke ? '确认回收资源' : '确认发放资源',
-        { type: isRevoke ? 'warning' : 'info' },
+      const { value } = await ElMessageBox.prompt(
+        `给「${u.nickname}」发放资源。格式：coin 10000 / gem 500 / energy 200 / keys 5 / revive_token 1（货币为四货币或三种道具 revive_token/gem_wash_token/mastery_reset；数量为负 = 回收）`,
+        '发放资源',
+        { inputPlaceholder: 'coin 10000' },
       )
-    } catch {
-      return // 取消
-    }
+      //
+      // ⚠️ 第 109 轮：允许负数（回收场景），但文案必须说「回收」而不是「发放」。
+      // 服务端同轮把符号写进了审计事件（grant_currency / revoke_currency）
+      // 与钱包流水 reason（admin_grant / admin_revoke），
+      // UI 是唯一还知道运营「实际做了哪个动作」的界面，不能把回收显示成发放。
+      const m = value.trim().match(/^(\S+)\s+(-?\d+)$/)
+      if (!m) {
+        ElMessage.error('格式错误，应为「货币名 数量」（负数为回收）')
+        return
+      }
+      const currency = m[1]
+      if (!(currency in CURRENCY_LABEL)) {
+        ElMessage.error(`未知货币：${currency}`)
+        return
+      }
+      const amount = Number(m[2])
 
-    const res = await grantUser(u.id, currency, amount)
-    u.coin = res.wallet.coin
-    u.gem = res.wallet.gem
-    // 第 21 轮：道具发放的回显（服务端把余额装在 out[currency] 里）。
-    if (currency in (res.wallet as Record<string, number>)) {
-      const bal = (res.wallet as Record<string, number>)[currency]
-      ElMessage.info(
-        `${CURRENCY_LABEL[currency]} 当前余额：${bal}（道具余额不进四货币卡片，见用户详情钱包流水）`,
+      // 2026-10-21（P5-2）：**二次确认**。
+      //
+      // 此前发/回收资源只有一次输入弹窗，输入完直接提交 ——
+      // 一次手滑（`coin -1000000`）会直接回收玩家 100 万金币，
+      // 而唯一的反馈是一条几秒后就消失的 toast。
+      //
+      // 确认框里必须写清**净变化**（回收多少 / 发放多少），
+      // 让运营在点确认之前再看一眼那个负号。
+      const isRevoke = amount < 0
+      try {
+        await ElMessageBox.confirm(
+          isRevoke
+            ? `回收「${u.nickname}」的 ${CURRENCY_LABEL[currency]} ${-amount}？` +
+                `该玩家的${CURRENCY_LABEL[currency]}余额会被扣掉这么多，且不可撤销。`
+            : `给「${u.nickname}」发放 ${CURRENCY_LABEL[currency]} ${amount}？`,
+          isRevoke ? '确认回收资源' : '确认发放资源',
+          { type: isRevoke ? 'warning' : 'info' },
+        )
+      } catch {
+        return // 取消
+      }
+
+      const res = await grantUser(u.id, currency, amount)
+      u.coin = res.wallet.coin
+      u.gem = res.wallet.gem
+      // 第 21 轮：道具发放的回显（服务端把余额装在 out[currency] 里）。
+      if (currency in (res.wallet as Record<string, number>)) {
+        const bal = (res.wallet as Record<string, number>)[currency]
+        ElMessage.info(
+          `${CURRENCY_LABEL[currency]} 当前余额：${bal}（道具余额不进四货币卡片，见用户详情钱包流水）`,
+        )
+      }
+      ElMessage.success(
+        amount < 0
+          ? `已回收 ${CURRENCY_LABEL[currency]} ${-amount}`
+          : `已发放 ${CURRENCY_LABEL[currency]} ${amount}`,
       )
+    } catch (e) {
+      // 「取消」与「失败」分开（2026-10-21 二轮审计 P2-2）。
+      if (isCancel(e)) return
+      ElMessage.error(`发放失败：${(e as Error).message}`)
     }
-    ElMessage.success(
-      amount < 0
-        ? `已回收 ${CURRENCY_LABEL[currency]} ${-amount}`
-        : `已发放 ${CURRENCY_LABEL[currency]} ${amount}`,
-    )
-  } catch (e) {
-    // 「取消」与「失败」分开（2026-10-21 二轮审计 P2-2）。
-    if (isCancel(e)) return
-    ElMessage.error(`发放失败：${(e as Error).message}`)
+  } finally {
+    grantInFlight.value.delete(u.id)
   }
 }
 
@@ -673,7 +682,13 @@ const asRow = (r: unknown) => r as AdminUserView
             <!-- 复制 ID（2026-11-01 新一轮第 86 轮）：贴到工单/群聊 -->
             <el-button size="small" text type="primary" @click="copyUserId(row.id)">复制 ID</el-button>
             <el-button size="small" text @click="openDetail(asRow(row))">详情</el-button>
-            <el-button v-if="!isReadonly" size="small" text @click="onGrant(asRow(row))">
+            <el-button
+              v-if="!isReadonly"
+              size="small"
+              text
+              :disabled="grantInFlight.has(asRow(row).id)"
+              @click="onGrant(asRow(row))"
+            >
               发资源
             </el-button>
             <el-button

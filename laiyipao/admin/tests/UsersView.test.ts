@@ -1236,6 +1236,42 @@ describe('UsersView 加载失败不得伪装成空态', () => {
   })
 })
 
+describe('UsersView 发资源在途守卫（t88）', () => {
+  it('同一玩家在途重复调用只发一笔；完成后可再次发放', async () => {
+    const row = userFixture()
+    const wrapper = await mountUsers([row])
+    const vm = wrapper.vm as unknown as Vm
+    box.prompt.mockResolvedValue({ value: 'coin 100' })
+    box.confirm.mockResolvedValue(undefined)
+    let resolveGrant!: (v: { wallet: { coin: number; gem: number } }) => void
+    grantUser.mockImplementationOnce(() => new Promise((resolve) => { resolveGrant = resolve }))
+
+    const p1 = vm.onGrant(row)
+    await flushPromises()
+    expect(grantUser).toHaveBeenCalledTimes(1)
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '发资源')!.attributes('disabled'),
+      '请求在途时发资源按钮应禁用',
+    ).toBeDefined()
+
+    const p2 = vm.onGrant(row)
+    await flushPromises()
+    expect(grantUser, '在途重复调用不得再发一笔').toHaveBeenCalledTimes(1)
+
+    resolveGrant({ wallet: { coin: 1100, gem: 50 } })
+    await Promise.all([p1, p2])
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '发资源')!.attributes('disabled'),
+      '请求完成后按钮应恢复可用',
+    ).toBeUndefined()
+
+    grantUser.mockResolvedValueOnce({ wallet: { coin: 1200, gem: 50 } })
+    await vm.onGrant(row)
+    expect(grantUser, '完成后应允许再次发放').toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+})
+
 describe('UsersView 只读账号的函数级写守卫（t246）', () => {
   it('模板隐藏之外：直接调用封禁/解封/发放/重置密码都不发请求', async () => {
     box.prompt
