@@ -142,6 +142,9 @@ export const approvalTaskService = {
         `/processplatform/service/processing/automation/rule/${encodeURIComponent(String(id))}`,
       ),
     ),
+  // t21：全局 kill switch（持久化到库，admin 门）。POST 单数 /automation/enabled（routes.rs:68）。
+  setAutomationEnabled: (enabled: boolean) =>
+    guardEnvelope(api.post('/processplatform/service/processing/automation/enabled', { enabled })),
   // t418：转办给指定人员。后端真实实现（POST /task/{id}/transfer/{person}，
   // 会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）。
   transferTask: (taskId: string, person: string) =>
@@ -426,7 +429,7 @@ export type AutomationRule = {
   action: string
   action_config: Record<string, unknown>
 }
-/** 列表响应：进程内总开关 + 规则数组。 */
+/** 列表响应：全局开关（持久化，t21）+ 规则数组。 */
 export type AutomationRuleList = { enabled: boolean; rules: AutomationRule[] }
 /** 列表查询参数：enabled 过滤 + 分页。 */
 export type AutomationRuleListParams = { enabled?: boolean; limit?: number; offset?: number }

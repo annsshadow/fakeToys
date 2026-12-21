@@ -12,6 +12,22 @@
         <button type="button" class="o2-btn o2-btn--ghost" :disabled="loading" @click="load">刷新</button>
       </div>
 
+      <div class="ar-global" data-testid="automation-global-bar">
+        <span class="ar-global-label">全局自动化</span>
+        <button
+          type="button"
+          class="o2-btn o2-btn--ghost"
+          data-testid="automation-global-switch"
+          aria-label="切换全局自动化"
+          :disabled="globalSwitching || loading"
+          @click="toggleGlobal"
+        >
+          {{ globalSwitching ? '切换中…' : (globalEnabled ? '已启用' : '已停用') }}
+        </button>
+        <span v-if="!globalEnabled" class="ar-global-hint" role="status">关闭后审批完成不会再触发自动化动作</span>
+        <span v-if="globalSwitchError" class="error-msg" role="alert" data-testid="automation-global-error">{{ globalSwitchError }}</span>
+      </div>
+
       <form v-if="formOpen" class="o2-card ar-form" data-testid="automation-rule-form" @submit.prevent="submitForm">
         <h2 class="ar-form-title">{{ editingId === null ? '新建规则' : `编辑规则 #${editingId}` }}</h2>
 
@@ -112,6 +128,9 @@ const isAdmin = computed(() =>
 const rules = ref<AutomationRule[]>([])
 const loading = ref(false)
 const loadError = ref('')
+const globalEnabled = ref(true)
+const globalSwitching = ref(false)
+const globalSwitchError = ref('')
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -125,6 +144,7 @@ async function load(): Promise<void> {
     // 兼容 ActionResult 直接携带 data 与再包一层 data 两种信封。
     const data = response?.data?.rules ? response.data : (response?.data?.data ?? {})
     rules.value = Array.isArray(data.rules) ? (data.rules as AutomationRule[]) : []
+    globalEnabled.value = typeof data.enabled === 'boolean' ? data.enabled : true
   } catch (error) {
     loadError.value = describeError(error)
   } finally {
@@ -132,6 +152,23 @@ async function load(): Promise<void> {
   }
 }
 
+async function toggleGlobal(): Promise<void> {
+  if (globalSwitching.value || loading.value) return
+  const target = !globalEnabled.value
+  globalSwitchError.value = ''
+  globalSwitching.value = true
+  try {
+    await approvalTaskService.setAutomationEnabled(target)
+    globalEnabled.value = target
+    toast.success(target ? '全局自动化已开启' : '全局自动化已关闭')
+    await load()
+  } catch (error) {
+    globalSwitchError.value = describeError(error)
+    toast.error(describeError(error))
+  } finally {
+    globalSwitching.value = false
+  }
+}
 const formOpen = ref(false)
 const editingId = ref<number | null>(null)
 const saving = ref(false)
@@ -248,6 +285,9 @@ onMounted(load)
 <style scoped>
 .automation-rules{display:flex;flex-direction:column;gap:var(--space-4)}
 .ar-toolbar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.ar-global{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)}
+.ar-global-label{font-size:13px;color:var(--ink-secondary)}
+.ar-global-hint{font-size:12px;color:var(--ink-muted)}
 .ar-form{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4)}
 .ar-form-title{margin:0 0 var(--space-2);font-size:16px}
 .ar-field{font-size:13px;color:var(--ink-secondary);margin-top:var(--space-2)}

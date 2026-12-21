@@ -52,6 +52,8 @@ vi.mock('@oa4rust/sdk', () => {
       },
       post: async (path: string, body?: unknown) => {
         H.calls.push({ verb: 'post', path, body })
+        if (path.endsWith('/automation/enabled'))
+          return { type: 'success', data: { enabled: (body as { enabled?: boolean })?.enabled } }
         return { type: 'success', data: { id: 2 } }
       },
       put: async (path: string, body?: unknown) => {
@@ -126,4 +128,14 @@ describe('approvalTaskService 自动化规则门面（t1000）', () => {
     H.listResponse = { type: 'error', message: 'name: 已存在' }
     await expect(approvalTaskService.listAutomationRules()).rejects.toThrow('name: 已存在')
   })
+
+  it('setAutomationEnabled：POST 开关路径 + body + 响应解包（t21）', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = (await (approvalTaskService as any).setAutomationEnabled(false)) as { data: { enabled: boolean } }
+    expect(H.calls).toEqual([
+      { verb: 'post', path: '/processplatform/service/processing/automation/enabled', body: { enabled: false } },
+    ])
+    expect(res.data.enabled).toBe(false)
+  })
+
 })

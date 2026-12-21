@@ -13,8 +13,6 @@
 //!    「恰好到点」的语义显式钉死并测试。
 //! 4. **管理出口**：只读规则列表 + 进程内开关，挂 admin 门。
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use chrono::{DateTime, Duration, Utc};
 
 use super::*;
@@ -43,15 +41,55 @@ pub const AUTOMATION_RULES: &[AutomationRule] = &[AutomationRule {
     action: AutomationActionKind::InAppMessage,
 }];
 
-/// 进程内开关：管理 API 可关；不持久化（重启回默认开），见 note。
-static AUTOMATION_ENABLED: AtomicBool = AtomicBool::new(true);
+/// 全局自动化开关：持久化在 `x_system_config`（键 `automation.global_enabled`）。
+///
+/// 语义（t21，用户批准的真 kill switch）：关闭时 worker 不再为新事件匹配/入队自动化
+/// 规则；只影响新入队，不取消在途；per-rule `enabled` 仍各自生效。门控收口在
+/// [`crate::automation_outbox::enqueue_matching_rules`] 入口，读写都经数据库，
+/// 进程重启后状态保持（无库时默认开，与历史 AtomicBool 默认一致）。
+pub const AUTOMATION_GLOBAL_KEY: &str = "automation.global_enabled";
 
-pub fn automation_enabled() -> bool {
-    AUTOMATION_ENABLED.load(Ordering::Relaxed)
+/// 读取全局开关。缺少配置行时默认开（fail-open，保持历史行为）。
+pub async fn automation_globally_enabled(
+    client: &impl deadpool_postgres::GenericClient,
+) -> Result<bool, AppError> {
+    let row = client
+        .query_opt(
+            "SELECT value FROM x_system_config WHERE id = $1 AND deleted_at IS NULL",
+            &[&AUTOMATION_GLOBAL_KEY],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(match row {
+        Some(r) => r.get::<_, String>("value") == "true",
+        None => true,
+    })
 }
 
-pub fn set_automation_enabled(enabled: bool) {
-    AUTOMATION_ENABLED.store(enabled, Ordering::Relaxed);
+/// 写入全局开关（upsert）+ 审计日志。返回写入后的值。
+pub async fn set_automation_global_enabled(
+    client: &impl deadpool_postgres::GenericClient,
+    enabled: bool,
+    actor: &str,
+) -> Result<bool, AppError> {
+    let value = if enabled { "true" } else { "false" };
+    client
+        .execute(
+            "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time) \
+             VALUES ($1, $1, $2, 'automation', $3, NOW(), NOW()) \
+             ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, \
+             creator = EXCLUDED.creator, update_time = NOW(), deleted_at = NULL",
+            &[&AUTOMATION_GLOBAL_KEY, &value, &actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tracing::info!(
+        actor = %actor,
+        enabled = enabled,
+        config_key = AUTOMATION_GLOBAL_KEY,
+        "automation global switch changed"
+    );
+    Ok(enabled)
 }
 
 /// 一个待处理事件。`occurred_at` **不**进幂等键：重放时间不同也算同一事件。
@@ -323,14 +361,17 @@ pub async fn automation_rules_list(
         .collect();
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
-            // 进程内热开关保留（worker 不读它，仅管理面展示）。
-            ("enabled".to_string(), Value::Bool(automation_enabled())),
+            // 全局开关：从库读取真实值（t21），worker 与展示共用同一份持久化状态。
+            (
+                "enabled".to_string(),
+                Value::Bool(automation_globally_enabled(&client).await?),
+            ),
             ("rules".to_string(), Value::Array(rules)),
         ]),
     ))))
 }
 
-/// 管理出口：开关（进程内，不持久化）。
+/// 管理出口：全局开关（持久化到 x_system_config，t21，带审计日志）。
 #[allow(non_snake_case)]
 pub async fn automation_enabled_set(
     pool: Extension<Pool>,
@@ -345,7 +386,8 @@ pub async fn automation_enabled_set(
         .get("enabled")
         .and_then(Value::as_bool)
         .ok_or_else(|| AppError::BadRequest("enabled 必须是布尔值".to_string()))?;
-    set_automation_enabled(enabled);
+    let client = shared::db::acquire(&pool).await?;
+    set_automation_global_enabled(&client, enabled, &session.person_unique).await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("enabled".to_string(), Value::Bool(enabled))]),
     ))))

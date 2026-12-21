@@ -18,6 +18,8 @@ const H = vi.hoisted(() => ({
   creates: [] as Array<Record<string, unknown>>,
   updates: [] as Array<{ id: number; body: unknown }>,
   deletes: [] as number[],
+  switchCalls: [] as boolean[],
+  switchError: null as Error | null,
   createError: null as Error | null,
   roles: ['admin'] as string[],
   toast: [] as string[],
@@ -40,6 +42,12 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
     deleteAutomationRule: (id: number) => {
       H.deletes.push(id)
       return Promise.resolve({ type: 'success', data: { id } })
+    },
+    setAutomationEnabled: (enabled: boolean) => {
+      H.switchCalls.push(enabled)
+      if (H.switchError) return Promise.reject(H.switchError)
+      H.masterEnabled = enabled
+      return Promise.resolve({ type: 'success', data: { enabled } })
     },
   },
 }))
@@ -96,6 +104,8 @@ beforeEach(() => {
   H.creates = []
   H.updates = []
   H.deletes = []
+  H.switchCalls = []
+  H.switchError = null
   H.createError = null
   H.roles = ['admin']
   H.toast = []
@@ -204,4 +214,38 @@ describe('AutomationRulesView（t1002）', () => {
     app.unmount()
     host.remove()
   })
+
+  it('⑦ 真全局开关：反映后端状态，点击切换并重新拉取（t21）', async () => {
+    H.rules = RULES
+    H.masterEnabled = false
+    const { host, app } = await mount()
+    const toggle = host.querySelector('[data-testid="automation-global-switch"]') as HTMLButtonElement | null
+    expect(toggle, '必须渲染可操作的全局开关').not.toBeNull()
+    expect(host.textContent, '开关必须反映后端关闭态').toContain('已停用')
+    expect(host.textContent, '关闭态必须给出语义提示').toContain('不会再触发')
+    toggle!.click()
+    await flush()
+    expect(H.switchCalls, '点击必须以目标值调用后端一次').toEqual([true])
+    expect(host.textContent).toContain('已启用')
+    expect(H.listCalls, '切换成功后必须重新拉取').toBe(2)
+    expect(H.toast).toContain('success:全局自动化已开启')
+    app.unmount()
+    host.remove()
+  })
+
+  it('⑧ 全局开关切换失败：报错且不改状态（t21）', async () => {
+    H.rules = RULES
+    H.masterEnabled = true
+    H.switchError = new Error('网络异常')
+    const { host, app } = await mount()
+    const toggle = host.querySelector('[data-testid="automation-global-switch"]') as HTMLButtonElement
+    toggle.click()
+    await flush()
+    expect(H.switchCalls).toEqual([false])
+    expect(H.toast).toContain('error:网络异常')
+    expect(host.textContent, '失败后状态不变').toContain('已启用')
+    app.unmount()
+    host.remove()
+  })
+
 })

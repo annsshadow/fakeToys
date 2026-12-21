@@ -352,7 +352,7 @@ mod outbox_worker_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn success_marks_delivered() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -370,7 +370,7 @@ mod outbox_worker_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn failure_schedules_backoff() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -388,7 +388,7 @@ mod outbox_worker_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn max_attempts_marks_failed() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -404,7 +404,7 @@ mod outbox_worker_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn expired_lease_is_reclaimed() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -420,7 +420,7 @@ mod outbox_worker_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn concurrent_workers_do_not_double_claim() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(mut client_a) = pool.get().await else {
             return;
@@ -488,6 +488,11 @@ pub async fn enqueue_matching_rules(
     task_id: &str,
     payload: &Value,
 ) -> Result<usize, AppError> {
+    // 真全局 kill switch（t21）：关闭时不为新事件匹配/入队；门控收口在此唯一入口，
+    // per-rule enabled 与在途消息不受影响。读写都经库，与展示共用同一份状态。
+    if !crate::approval_automation::automation_globally_enabled(client).await? {
+        return Ok(0);
+    }
     let matches = match_rules_for_event(client, event_type, task_id).await?;
     let mut queued = 0;
     for (rule_id, event_key) in matches {
@@ -527,7 +532,7 @@ mod rule_match_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn matches_enabled_same_event_and_is_idempotent() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -570,7 +575,7 @@ mod rule_match_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn no_rules_enqueues_nothing() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         cleanup(&client).await;
@@ -611,7 +616,7 @@ mod savepoint_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn enqueue_commits_with_the_business_transaction() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(mut client) = pool.get().await else {
             return;
@@ -661,7 +666,7 @@ mod savepoint_tests {
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn enqueue_failure_rolls_back_to_savepoint_and_business_still_commits() {
-        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(mut client) = pool.get().await else {
             return;
@@ -722,5 +727,193 @@ mod savepoint_tests {
             .await
             .unwrap();
         cleanup(&client).await;
+    }
+}
+
+#[cfg(test)]
+mod kill_switch_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 直接以 SQL 设置全局开关（不依赖被测 helper，便于 RED 先行）。
+    async fn set_flag(client: &deadpool_postgres::Object, enabled: bool) {
+        let value = if enabled { "true" } else { "false" };
+        client
+            .execute(
+                "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time) \
+                 VALUES ('automation.global_enabled', 'automation.global_enabled', $1, 'automation', 't21-test', NOW(), NOW()) \
+                 ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, update_time = NOW(), deleted_at = NULL",
+                &[&value],
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn cleanup(client: &deadpool_postgres::Object) {
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE rule_id LIKE 't21-%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_automation_rule WHERE name LIKE 't21-%'", &[])
+            .await;
+        set_flag(client, true).await;
+    }
+
+    /// 带库（[ignore]）：全局关闭时新事件不入队；打开后恢复；per-rule enabled 仍生效。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_gates_enqueue_and_rule_enabled_still_applies() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES \
+                 ('t21-on', true, 'task_completed', 'message'), \
+                 ('t21-off', false, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // 关闭 → 零入队
+        set_flag(&client, false).await;
+        let blocked = enqueue_matching_rules(
+            &client,
+            EVENT_TASK_COMPLETED,
+            "t21-blocked",
+            &serde_json::json!({"task_id":"t21-blocked"}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(blocked, 0, "全局关闭时不得为新事件入队");
+
+        // 打开 → 恢复，且只匹配 enabled 的规则（per-rule 语义不变）
+        set_flag(&client, true).await;
+        let resumed = enqueue_matching_rules(
+            &client,
+            EVENT_TASK_COMPLETED,
+            "t21-resumed",
+            &serde_json::json!({"task_id":"t21-resumed"}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(resumed, 1, "打开后应恢复入队，且只匹配 enabled 的那一条");
+
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：并发下无绕过 —— 关闭时多个并发 enqueue 均不入队。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_no_bypass_under_concurrency() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) \
+                 VALUES ('t21-concurrent', true, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+        set_flag(&client, false).await;
+        let p1 = serde_json::json!({});
+        let p2 = serde_json::json!({});
+        let p3 = serde_json::json!({});
+        let results = tokio::join!(
+            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c1", &p1),
+            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c2", &p2),
+            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c3", &p3),
+        );
+        assert_eq!(results.0.as_ref().unwrap(), &0);
+        assert_eq!(results.1.as_ref().unwrap(), &0);
+        assert_eq!(results.2.as_ref().unwrap(), &0);
+        let count: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE rule_id LIKE 't21-%'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(count, 0, "并发下也不得有任一事件绕过门控");
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：helper 写入携带 actor（审计）且读回一致；缺失配置默认开。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn helper_write_read_and_audit_actor() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        // 缺失配置行 → 默认开
+        let _ = client
+            .execute(
+                "DELETE FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await;
+        assert!(
+            crate::approval_automation::automation_globally_enabled(&client)
+                .await
+                .unwrap()
+        );
+        // 写入关闭 + actor，读回一致，creator 落库
+        crate::approval_automation::set_automation_global_enabled(
+            &client,
+            false,
+            "t21-audit-actor",
+        )
+        .await
+        .unwrap();
+        assert!(
+            !crate::approval_automation::automation_globally_enabled(&client)
+                .await
+                .unwrap()
+        );
+        let creator: String = client
+            .query_one(
+                "SELECT creator FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(creator, "t21-audit-actor", "actor 必须落库以支持审计追溯");
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：持久化 —— 新连接读到关闭态（模拟进程重启后状态保持）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_state_survives_new_connection() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        set_flag(&client, false).await;
+        drop(client);
+        // 全新连接 = 进程重启后的读路径；状态必须仍在库里。
+        let fresh = pool.get().await.unwrap();
+        let value: String = fresh
+            .query_one(
+                "SELECT value FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(value, "false", "关闭态必须持久化，新连接仍读到 false");
+        cleanup(&fresh).await;
     }
 }
