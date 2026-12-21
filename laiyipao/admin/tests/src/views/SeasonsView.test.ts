@@ -190,3 +190,32 @@ describe('SeasonsView 改期日期先后即时校验（t54）', () => {
     wrapper.unmount()
   })
 })
+
+describe('SeasonsView 合法改期边界常驻用例（t55 观察）', () => {
+  it('同日 / 跨月 / 跨年均不误报，且提交原值（t55）', async () => {
+    updateSeason.mockResolvedValue({ item: seasonFixture() })
+    const cases: Array<[string, string]> = [
+      ['2026-03-01', '2026-03-01'],
+      ['2026-01-31', '2026-02-01'],
+      ['2026-12-31', '2027-01-01'],
+    ]
+    for (const [startsOn, endsOn] of cases) {
+      const wrapper = await mountView([seasonFixture()])
+      const vm = wrapper.vm as unknown as {
+        drafts: Record<number, { starts_on: string; ends_on: string }>
+        rows: Row[]
+        saveDates: (r: Row) => Promise<void>
+      }
+      vm.drafts[1]!.starts_on = startsOn
+      vm.drafts[1]!.ends_on = endsOn
+      await flushPromises()
+      expect(wrapper.find('.date-order-error').exists(), `${startsOn}~${endsOn} 不应误报先后颠倒`).toBe(false)
+      await vm.saveDates(vm.rows[0]!)
+      await flushPromises()
+      expect(updateSeason).toHaveBeenLastCalledWith(1, { starts_on: startsOn, ends_on: endsOn })
+      wrapper.unmount()
+    }
+    expect(updateSeason).toHaveBeenCalledTimes(3)
+    expect(messageError, '合法日期不应触发错误提示').not.toHaveBeenCalled()
+  })
+})

@@ -704,3 +704,66 @@ describe('EconomyView 商城排序写失败恢复（t47）', () => {
     wrapper.unmount()
   })
 })
+
+describe('EconomyView 商城排序在途守卫与提示时序（t64）', () => {
+  function shopRow(id: number, sortOrder: number): Row {
+    return shopFixture({ id, sort_order: sortOrder })
+  }
+
+  it('排序请求在途时再次触发被忽略，只发一次交换的两条 PUT（t64）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountEconomy([], [shopRow(1, 1), shopRow(2, 2), shopRow(3, 3)])
+    let resolveFirst: ((value: unknown) => void) | undefined
+    updateShopItem.mockImplementation(() => new Promise((resolve) => { resolveFirst = resolve }))
+    const rows = wrapper.findAll('.el-table__row')
+    const upBtn = rows[1].findAll('button').find((b) => b.text() === '上移')!
+    await upBtn.trigger('click')
+    await flushPromises()
+    expect(upBtn.attributes('disabled'), '在途时排序按钮应禁用').toBeDefined()
+    expect(updateShopItem).toHaveBeenCalledTimes(1)
+
+    // 绕过 disabled 直接调用写路径，函数级守卫也必须挡住。
+    const vm = wrapper.vm as unknown as { moveShopItem: (row: Row, dir: -1 | 1) => Promise<void> }
+    await vm.moveShopItem(shopRow(3, 3), -1)
+    await flushPromises()
+    expect(updateShopItem, '在途时不得发起第二次排序').toHaveBeenCalledTimes(1)
+
+    resolveFirst?.({})
+    await flushPromises()
+    expect(updateShopItem).toHaveBeenCalledTimes(2)
+    expect(upBtn.attributes('disabled'), '完成后按钮恢复').toBeFalsy()
+    wrapper.unmount()
+  })
+
+  it('成功提示在重拉完成后才出现（t64）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountEconomy([], [shopRow(1, 1), shopRow(2, 2)])
+    updateShopItem.mockResolvedValue({})
+    let resolveReload: ((value: unknown) => void) | undefined
+    fetchEconomy.mockReturnValueOnce(new Promise((resolve) => { resolveReload = resolve }))
+    const upBtn = wrapper.findAll('.el-table__row')[1].findAll('button').find((b) => b.text() === '上移')!
+    await upBtn.trigger('click')
+    await flushPromises()
+    expect(updateShopItem).toHaveBeenCalledTimes(2)
+    expect(document.body.textContent, '重拉未完成时不能先报成功').not.toContain('排序已更新')
+
+    resolveReload?.({ flows: [], shop: [shopRow(2, 1), shopRow(1, 2)] })
+    await flushPromises()
+    expect(document.body.textContent).toContain('排序已更新')
+    wrapper.unmount()
+  })
+
+  it('写成功但重拉失败时给出明确的部分失败信息（t64）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountEconomy([], [shopRow(1, 1), shopRow(2, 2)])
+    updateShopItem.mockResolvedValue({})
+    fetchEconomy.mockRejectedValueOnce(new Error('网络断了'))
+    const upBtn = wrapper.findAll('.el-table__row')[1].findAll('button').find((b) => b.text() === '上移')!
+    await upBtn.trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).not.toContain('排序已更新')
+    expect(document.body.textContent).toContain('排序请求已成功，但刷新最新列表失败')
+    expect(document.body.textContent).toContain('网络断了')
+    wrapper.unmount()
+  })
+})

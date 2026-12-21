@@ -8,8 +8,7 @@ import { useAdminRole } from '@/utils/adminRole'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { csvDataRowCount, exportDateLabel, isCancel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
-import { CURRENCY_LABEL as SHARED_CURRENCY_LABEL } from '@/utils/currency'
-const CURRENCY_LABEL: Record<string, string> = SHARED_CURRENCY_LABEL
+import { CURRENCY_LABEL } from '@/utils/currency'
 
 import {
   fetchEconomy,
@@ -31,6 +30,8 @@ const orderLoadError = ref('')
 const { isReadonly } = useAdminRole()
 const flows = ref<AdminEconomyFlowView[]>([])
 const shop = ref<AdminShopItemView[]>([])
+// t64：两次非原子 PUT 期间禁止再次排序，避免并发交错。
+const shopSorting = ref(false)
 // 订单列表（2026-10-31 实质优化第 33 轮）。
 const orders = ref<AdminOrderView[]>([])
 const orderTotal = ref(0)
@@ -157,19 +158,21 @@ function isOnSale(o: AdminShopItemView): boolean {
 // 写后整页重拉与 keep-alive 返回刷新可重叠（侧栏在 v-loading 遮罩外）：
 // 迟到的旧快照不得覆盖新数据，与 LevelsView/BattlesView 的 loadSeq 同款。
 let loadSeq = 0
-async function load() {
+async function load(silent = false): Promise<boolean> {
   const seq = ++loadSeq
   loading.value = true
   loadError.value = ''
   try {
     const res = await fetchEconomy()
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     flows.value = res.flows
     shop.value = res.shop
+    return true
   } catch (e) {
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     loadError.value = (e as Error).message
-    ElMessage.error(`经济数据加载失败：${(e as Error).message}`)
+    if (!silent) ElMessage.error(`经济数据加载失败：${(e as Error).message}`)
+    return false
   } finally {
     if (seq === loadSeq) loading.value = false
   }
@@ -352,20 +355,31 @@ function isLastShopItem(row: AdminShopItemView): boolean {
 }
 
 async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> {
-  if (isReadonly.value) return
+  if (isReadonly.value || shopSorting.value) return
   const idx = shop.value.findIndex((s) => s.id === row.id)
   const target = shop.value[idx + dir]
   if (!target) return
+  shopSorting.value = true
+  let wrote = false
+  let refreshed = false
+  let refreshError = ''
   try {
     await updateShopItem(row.id, { sort_order: target.sort_order })
     await updateShopItem(target.id, { sort_order: row.sort_order })
-    ElMessage.success('排序已更新')
+    wrote = true
   } catch (e) {
     ElMessage.error(`排序失败：${(e as Error).message}`)
   } finally {
-    // t47：两次 PUT 不是原子事务。第二写失败时真库可能只应用了一半
-    //（甚至留下重复 sort_order）；无论成败都重拉，别让表格停在乐观旧值。
-    await load()
+    // t47：两次 PUT 不是原子事务；t64：重拉完成前不报成功，失败要说清部分成功。
+    refreshed = await load(true)
+    refreshError = loadError.value
+    shopSorting.value = false
+  }
+  if (wrote) {
+    if (refreshed) ElMessage.success('排序已更新')
+    else ElMessage.warning(`排序请求已成功，但刷新最新列表失败：${refreshError || '未知错误'}；请点「重试」确认最终顺序`)
+  } else if (!refreshed) {
+    ElMessage.warning(`排序失败，且刷新最新列表失败：${refreshError || '未知错误'}；请重试确认当前顺序`)
   }
 }
 
@@ -510,7 +524,7 @@ loadOrders()
             <div class="empty-state-glyph" aria-hidden="true">◇</div>
             <div class="empty-state-title">{{ emptyText }}</div>
             <p class="empty-state-reason">当前筛选条件下没有货币流水；净流入 KPI 与 AI 诊断同样基于该数据。</p>
-            <el-button class="empty-state-action" size="small" @click="load">刷新流水</el-button>
+            <el-button class="empty-state-action" size="small" @click="load()">刷新流水</el-button>
           </div>
         </template>
 </el-table>
@@ -655,7 +669,7 @@ loadOrders()
               v-if="!isReadonly"
               size="small"
               text
-              :disabled="isFirstShopItem(asRow(row))"
+              :disabled="shopSorting || isFirstShopItem(asRow(row))"
               @click="moveShopItem(asRow(row), -1)"
             >
               上移
@@ -664,7 +678,7 @@ loadOrders()
               v-if="!isReadonly"
               size="small"
               text
-              :disabled="isLastShopItem(asRow(row))"
+              :disabled="shopSorting || isLastShopItem(asRow(row))"
               @click="moveShopItem(asRow(row), 1)"
             >
               下移

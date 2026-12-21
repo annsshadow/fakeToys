@@ -1664,7 +1664,7 @@ describe('ContentView 兑换码奖励安全解析（t47）', () => {
     vm.codeForm = { code: 'LYP-UNSAFE', reward: 'coin:9007199254740993', max_uses: 1, expires_at: '' }
     await vm.submitCode()
     expect(createRedeemCode).not.toHaveBeenCalled()
-    expect(document.body.textContent).toContain('奖励格式错误，应为「coin:10000, gem:100」')
+    expect(document.body.textContent).toContain('奖励数值必须是正的安全整数：「coin:9007199254740993」不合法（最大 9007199254740991）')
     wrapper.unmount()
   })
 })
@@ -1691,6 +1691,73 @@ describe('ContentView 兑换码货币键白名单（t54）', () => {
     expect(createRedeemCode, '未知货币键不得发请求').not.toHaveBeenCalled()
     expect(document.body.textContent).toContain('未知货币键「cino」')
     expect(document.body.textContent).toContain('revive_token')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码奖励错误分因提示（t64）', () => {
+  const cases: Array<{ name: string; reward: string; message: string }> = [
+    {
+      name: '格式错误',
+      reward: 'coin-100',
+      message: '奖励格式错误，应为「coin:10000, gem:100」，货币键与数量用半角或全角冒号分隔',
+    },
+    {
+      name: '数值不是正的安全整数',
+      reward: 'coin:0',
+      message: '奖励数值必须是正的安全整数：「coin:0」不合法（最大 9007199254740991）',
+    },
+    {
+      name: '货币键重复',
+      reward: 'coin:100, coin:200',
+      message: '货币键「coin」重复：同一奖励只能配置一次，请合并为一个「coin:总数」',
+    },
+    {
+      name: '未知货币键',
+      reward: 'cino:100',
+      message: '未知货币键「cino」：兑换码支持 coin / gem / energy / keys / revive_token / mastery_reset / gem_wash_token',
+    },
+  ]
+
+  for (const c of cases) {
+    it(`${c.name}：给出分因文案且不发请求（t64）`, async () => {
+      const wrapper = await mountContent()
+      const vm = wrapper.vm as unknown as Vm
+      vm.codeForm = { code: 'LYP-T64', reward: c.reward, max_uses: 1, expires_at: '' }
+      await vm.submitCode()
+      expect(createRedeemCode, '错误奖励不得发请求').not.toHaveBeenCalled()
+      expect(document.body.textContent).toContain(c.message)
+      wrapper.unmount()
+    })
+  }
+
+  it('合法输入保持兼容：半角/全角冒号、多币种、道具键、安全整数上界（t64）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    expect(vm.parseReward('coin:10000, gem:100')).toEqual({ coin: 10000, gem: 100 })
+    expect(vm.parseReward('coin：10，gem：20')).toEqual({ coin: 10, gem: 20 })
+    expect(vm.parseReward(' coin : 50 , energy:1 ')).toEqual({ coin: 50, energy: 1 })
+    expect(vm.parseReward('revive_token:1, mastery_reset:2, gem_wash_token:3')).toEqual({
+      revive_token: 1, mastery_reset: 2, gem_wash_token: 3,
+    })
+    expect(vm.parseReward('coin:9007199254740991')).toEqual({ coin: 9007199254740991 })
+    expect(vm.parseReward('coin:007')).toEqual({ coin: 7 })
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 批量兑换码货币键守卫（t55 观察）', () => {
+  it('批量生成遇到未知货币键也在提交前拦截并给出同一分因提示（t55）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as {
+      codeForm: { code: string; reward: string; max_uses: number; expires_at: string }
+      submitCodeBatch: () => Promise<void>
+    }
+    vm.codeForm.reward = 'cino:100'
+    await vm.submitCodeBatch()
+    expect(createRedeemCodesBatch, '未知货币键不得批量发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('未知货币键「cino」')
     wrapper.unmount()
   })
 })

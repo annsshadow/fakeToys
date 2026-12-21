@@ -593,38 +593,62 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
  * 重复货币键也会被后者静默覆盖。服务端只校验 map[string]int 的正数，
  * 精度丢失在 JSON 序列化之前就已经发生，必须在这一层拦住。
  */
-const REWARD_FORMAT_HINT = '奖励格式错误，应为「coin:10000, gem:100」'
+type RewardParseIssue = 'format' | 'unknown' | 'amount' | 'duplicate'
+type RewardParseResult =
+  | { ok: true; reward: Record<string, number> }
+  | { ok: false; reason: RewardParseIssue; key?: string; raw?: string }
 
-/** t54：把「写错货币键」和「格式写错」分开报错，避免运营只收到泛化提示。 */
-function rewardErrorText(s: string): string {
-  for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
-    const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
-    if (!m) continue
+const REWARD_FORMAT_HINT = '奖励格式错误，应为「coin:10000, gem:100」，货币键与数量用半角或全角冒号分隔'
+const MAX_REWARD_AMOUNT = Number.MAX_SAFE_INTEGER
+
+/**
+ * t64：解析一次，保留失败原因。此前所有失败都返回 null，运营只知道「格式错误」，
+ * 分不清是冒号写错、数量不合法、货币键重复还是未知键。
+ */
+function parseRewardDetail(s: string): RewardParseResult {
+  const out: Record<string, number> = {}
+  const parts = s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)
+  if (!parts.length) return { ok: false, reason: 'format' }
+  for (const part of parts) {
+    const m = part.match(/^(\w+)\s*[:：]\s*(\S+)$/)
+    if (!m) return { ok: false, reason: 'format' }
     const key = m[1]
-    if (!CURRENCY_KEYS.includes(key)) {
-      return `未知货币键「${key}」：兑换码支持 ${CURRENCY_KEYS.join(' / ')}，请按实际白名单填写，如「coin:10000, gem:100」`
+    const raw = m[2]
+    if (!CURRENCY_KEYS.includes(key)) return { ok: false, reason: 'unknown', key }
+    // 1.5 / 1e3 / -1 不是「数字」：即便 Number() 能算出值也不接受。
+    if (!/^\d+$/.test(raw)) return { ok: false, reason: 'amount', key, raw: part }
+    const amount = Number(raw)
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      return { ok: false, reason: 'amount', key, raw: part }
     }
+    if (Object.prototype.hasOwnProperty.call(out, key)) {
+      return { ok: false, reason: 'duplicate', key }
+    }
+    out[key] = amount
   }
-  return REWARD_FORMAT_HINT
+  return { ok: true, reward: out }
+}
+
+function rewardErrorText(s: string): string {
+  const parsed = parseRewardDetail(s)
+  if (parsed.ok) return ''
+  switch (parsed.reason) {
+    case 'unknown':
+      return `未知货币键「${parsed.key}」：兑换码支持 ${CURRENCY_KEYS.join(' / ')}，请按实际白名单填写，如「coin:10000, gem:100」`
+    case 'amount':
+      return `奖励数值必须是正的安全整数：「${parsed.raw}」不合法（最大 ${MAX_REWARD_AMOUNT}）`
+    case 'duplicate':
+      return `货币键「${parsed.key}」重复：同一奖励只能配置一次，请合并为一个「${parsed.key}:总数」`
+    case 'format':
+    default:
+      return REWARD_FORMAT_HINT
+  }
 }
 
 function parseReward(s: string): Record<string, number> | null {
-  const out: Record<string, number> = {}
-  for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
-    const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
-    if (!m) return null
-    const key = m[1]
-    // t54：服务端 validateRedeemReward 只认 walletColumns ∪ walletTokens。
-    // 商城 payload 键（equipment_*）在这里必须拒绝，否则创建成功、玩家兑换才 400。
-    if (!CURRENCY_KEYS.includes(key)) return null
-    const amount = Number(m[2])
-    if (!Number.isSafeInteger(amount) || amount <= 0) return null
-    if (Object.prototype.hasOwnProperty.call(out, key)) return null
-    out[key] = amount
-  }
-  return Object.keys(out).length ? out : null
+  const parsed = parseRewardDetail(s)
+  return parsed.ok ? parsed.reward : null
 }
-
 const codeSaving = ref(false)
 async function submitCode() {
   if (isReadonly.value) return
