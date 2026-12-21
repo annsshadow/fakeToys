@@ -324,3 +324,146 @@ mod outbox_worker_tests {
         cleanup(&client_b).await;
     }
 }
+
+/// 目前唯一接入的事件类型：task.completed。
+pub const EVENT_TASK_COMPLETED: &str = "task_completed";
+
+/// 匹配规则：`enabled = true` 且 `event_type` 相同，按 id 升序。
+///
+/// 返回 `(rule_id, event_key)`，`event_key` 由 [`crate::approval_automation::automation_key`]
+/// 生成（`automation:<rule>:<event>:<task_id>`），与 outbox 的幂等键同一格式。
+pub async fn match_rules_for_event(
+    client: &impl deadpool_postgres::GenericClient,
+    event_type: &str,
+    task_id: &str,
+) -> Result<Vec<(String, String)>, AppError> {
+    let rows = client
+        .query(
+            "SELECT id, event_type FROM x_automation_rule \
+              WHERE enabled = true AND event_type = $1 ORDER BY id",
+            &[&event_type],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(rows
+        .iter()
+        .map(|r| {
+            let rule_id = r.get::<_, i64>("id").to_string();
+            let event = crate::approval_automation::AutomationEvent {
+                event_type: r.get::<_, String>("event_type"),
+                task_id: task_id.to_string(),
+                person: String::new(),
+                occurred_at: chrono::Utc::now(),
+            };
+            let key = crate::approval_automation::automation_key(&rule_id, &event);
+            (rule_id, key)
+        })
+        .collect())
+}
+
+/// 事件 → 匹配规则 → 幂等入队。返回**新**入队条数。
+///
+/// 失败不吞：由调用方决定（task_complete 里只记日志，不破坏业务完成）。
+pub async fn enqueue_matching_rules(
+    client: &impl deadpool_postgres::GenericClient,
+    event_type: &str,
+    task_id: &str,
+    payload: &Value,
+) -> Result<usize, AppError> {
+    let matches = match_rules_for_event(client, event_type, task_id).await?;
+    let mut queued = 0;
+    for (rule_id, event_key) in matches {
+        if crate::approval_automation::enqueue_automation_event(
+            client, &rule_id, event_type, &event_key, payload,
+        )
+        .await?
+        {
+            queued += 1;
+        }
+    }
+    Ok(queued)
+}
+
+#[cfg(test)]
+mod rule_match_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    async fn cleanup(client: &deadpool_postgres::Object) {
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't974-%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE rule_id LIKE 't974-%'",
+                &[],
+            )
+            .await;
+    }
+
+    /// 带库（[ignore]）：只匹配 enabled 且同 event_type 的规则；重放幂等。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn matches_enabled_same_event_and_is_idempotent() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES \
+                 ('t974-match', true, 'task_completed', 'message'), \
+                 ('t974-other', true, 'task_started', 'message'), \
+                 ('t974-disabled', false, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        let payload = serde_json::json!({"task_id": "t-974"});
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-974", &payload)
+            .await
+            .unwrap();
+        assert_eq!(queued, 1, "只应匹配 enabled 且同 event_type 的那一条");
+
+        // 重放同一事件：仍只有一行。
+        let replay = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-974", &payload)
+            .await
+            .unwrap();
+        assert_eq!(replay, 0, "重放不得重复入队");
+        let count: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-974'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(count, 1);
+
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：没有规则时零入队。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn no_rules_enqueues_nothing() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        let queued = enqueue_matching_rules(
+            &client,
+            EVENT_TASK_COMPLETED,
+            "t-974-none",
+            &serde_json::json!({}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(queued, 0);
+    }
+}
