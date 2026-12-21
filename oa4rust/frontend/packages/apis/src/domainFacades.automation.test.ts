@@ -69,6 +69,9 @@ vi.mock('@oa4rust/sdk', () => {
 import { approvalTaskService } from './domainFacades'
 
 const BASE = '/processplatform/service/processing/automation/rule'
+// list 的 GET 注册在后端复数路径 /automation/rules（routes.rs:62、fixture backend-route-methods L2459）；
+// create/update/delete 仍走单数 BASE，勿把两者统一。
+const LIST_BASE = `${BASE}s`
 
 describe('approvalTaskService 自动化规则门面（t1000）', () => {
   beforeEach(() => {
@@ -87,7 +90,7 @@ describe('approvalTaskService 自动化规则门面（t1000）', () => {
       offset: 20,
     })) as unknown as { data: { enabled: boolean; rules: Array<{ name: string }> } }
     expect(H.calls).toEqual([
-      { verb: 'get', path: BASE, params: { enabled: 'true', limit: '10', offset: '20' } },
+      { verb: 'get', path: LIST_BASE, params: { enabled: 'true', limit: '10', offset: '20' } },
     ])
     expect(res.data.enabled).toBe(true)
     expect(res.data.rules[0].name).toBe('r1')
@@ -95,7 +98,7 @@ describe('approvalTaskService 自动化规则门面（t1000）', () => {
 
   it('listAutomationRules：不传参数时不带 query', async () => {
     await approvalTaskService.listAutomationRules()
-    expect(H.calls).toEqual([{ verb: 'get', path: BASE, params: {} }])
+    expect(H.calls).toEqual([{ verb: 'get', path: LIST_BASE, params: {} }])
   })
 
   it('createAutomationRule：POST + body 原样', async () => {
