@@ -29,4 +29,5 @@
 - 修复前基线 RED：`cargo test -p general_assemble_control --test r594_worktime_weekday_contract --test r595_forwarddays_days_contract -p jpush_core_entity --test r616a_jpush_device_delete_owner_contract --no-fail-fast` → 3 targets failed（错误见上）；`cargo test --test idor_matrix seeded_route_scan_handler500_ratchet` → 1 failed（23514）。
 - 修复后定向 GREEN：同上三条契约 `2 passed / 3 passed / 2 passed`，`seeded_route_scan_handler500_ratchet` `1 passed`。
 - 格式：`rustfmt --edition 2024` 仅对本人 4 个测试文件执行，`cargo fmt -- --check` 全后端 FMT_OK（exit 0）。
-- 全 workspace 回归：见本 note 末尾补记（t119 完成后执行）。
+- 全 workspace 回归 GREEN：`cargo test --workspace --no-fail-fast`（同容器/隔离库/工具链）240 个 test result 行，**7299 passed / 0 failed / 299 ignored**，无 `error: test failed`；基线 7295 passed / 4 failed / 299 ignored 的 4 条失败全部收口，且无新增失败。
+- 约束核对：未修改 t96/t102 游标逻辑；未改任何生产业务代码；未削弱既有断言；未 push 远端。
