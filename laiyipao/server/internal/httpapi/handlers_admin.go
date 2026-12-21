@@ -637,6 +637,19 @@ func (s *Server) adminResetPlayerPassword(c fiber.Ctx) error {
 	return c.JSON(fiber.Map{"ok": true})
 }
 
+// nextBattlesCursor 决定 /admin/battles 是否返回下一页游标。
+//
+// 判据必须是「本页已满」且用**生效后**的 limit 比较：服务层会把请求的
+// limit 夹到 [1,200]（service.AdminKeysetLimit）。此前这里直接用原始 limit
+// （`len(items) == limit`），请求 limit=0/-1/201/500 时该等式永远为假 →
+// next_cursor 恒空 → 尾部战报翻不到（R131 G1 在 /admin/users 上修过的同一课）。
+func nextBattlesCursor(items []service.AdminBattleView, requestedLimit int) int64 {
+	if len(items) == 0 || len(items) != service.AdminKeysetLimit(requestedLimit) {
+		return 0
+	}
+	return items[len(items)-1].ID
+}
+
 func (s *Server) adminBattles(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
@@ -684,10 +697,7 @@ func (s *Server) adminBattles(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var next int64
-	if len(items) == limit && len(items) > 0 {
-		next = items[len(items)-1].ID
-	}
+	next := nextBattlesCursor(items, limit)
 	return c.JSON(service.NormalizeNilSlices(service.AdminBattlesResp{Items: items, Total: total, NextCursor: next}))
 }
 

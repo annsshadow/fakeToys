@@ -475,7 +475,7 @@ func (s *Service) AdminListUsers(ctx context.Context, keyword string, limit, off
 
 // AdminListUsersPage 与 AdminListUsers 同一查询，额外返回 HasMore。
 func (s *Service) AdminListUsersPage(ctx context.Context, keyword string, limit, offset int, dateFrom, dateTo *time.Time, isGuest *bool, lastLoginFrom, lastLoginTo *time.Time, suspicious *bool, cursorArg ...int64) (AdminUsersPage, error) {
-	limit = clampLimit(limit, 50, 200)
+	limit = AdminKeysetLimit(limit)
 	if offset < 0 {
 		offset = 0
 	}
@@ -1152,7 +1152,7 @@ func (s *Service) battleTotalEnemies(ctx context.Context, levelID int) int {
 }
 
 func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID int, limit int, onlyMismatched bool, offset int, dateFrom, dateTo *time.Time, result string, cursorArg ...int64) ([]AdminBattleView, int64, error) {
-	limit = clampLimit(limit, 50, 200)
+	limit = AdminKeysetLimit(limit)
 	// ⚠️ 2026-10-21（二轮审计 P2）：负 offset 必须夹到 0。
 	//
 	// `queryInt` **不**拒绝负数（`Atoi("-1")` 成功）→ 负 offset 原样进 SQL
