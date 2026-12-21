@@ -125,15 +125,27 @@ func (s *Service) AllocateMastery(ctx context.Context, userID int64, nodeID int)
 // 派生，清节点不影响已挣点数）；清空后 `0 个选中 ≤ 点数` 恒成立，
 // 后续 `AllocateMastery` 的 `EvaluateMastery` 校验自然通过。
 //
-// ## 事务顺序：先扣道具、再清节点
+// ## 事务顺序：先锁节点判空、再扣道具、最后清节点
 //
-// 若先清节点再扣道具，「道具不足」时节点已清却没消耗道具 ——
-// 等于白送一次重铸。必须先扣（不足即整批回滚，节点不动），再清。
+//   - 「道具不足」时不得清节点，否则等于白送一次重铸：必须先扣（不足即整批回滚，节点不动），再清。
+//   - 「没有节点可清」时不得扣道具（t44）：网络重发、双端旧态、并发重提时，
+//     spendToken 的条件 UPDATE 只防透支余额，不防把已经清空的状态再扣一件付费券。
+//     所以扣券前先 FOR UPDATE 锁住该玩家的节点行并计数：并发重置会在行锁上排队，
+//     后到者在 READ COMMITTED 下重读已删除的行得到 0 → ErrBadInput，余额/流水/审计都不动。
 //
 // 返回值是**清掉的节点数**（供审计与回执），不是「还剩多少」。
 func (s *Service) ResetMastery(ctx context.Context, userID int64) (int, error) {
 	var cleared int
 	err := s.DB.Tx(ctx, func(tx txType) error {
+		var locked int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM (SELECT node_id FROM user_mastery_nodes WHERE user_id = $1 FOR UPDATE) locked_nodes`,
+			userID).Scan(&locked); err != nil {
+			return fmt.Errorf("lock mastery nodes: %w", err)
+		}
+		if locked == 0 {
+			return fmt.Errorf("%w: 当前没有已点亮的专精节点，无需重铸", ErrBadInput)
+		}
 		if err := spendToken(ctx, tx, userID, "mastery_reset", "mastery_reset_used", userID); err != nil {
 			return err
 		}

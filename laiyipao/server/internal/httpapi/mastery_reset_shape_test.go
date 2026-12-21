@@ -38,6 +38,15 @@ func TestE2EMasteryResetResponseMatchesGet(t *testing.T) {
 		t.Fatalf("发放重铸券失败（seed/表结构异常）：%v", err)
 	}
 
+	// t44：空节点重铸改为 400 且不扣券（空操作不得消耗付费道具）。
+	// 本用例要测的是「清空后的响应形状」，所以先真实点亮一个节点，让重铸有货可清。
+	if _, err := e.pool.Exec(context.Background(),
+		`INSERT INTO user_mastery_nodes (user_id, node_id)
+		 SELECT $1, id FROM mastery_nodes ORDER BY id LIMIT 1
+		 ON CONFLICT (user_id, node_id) DO NOTHING`, uid); err != nil {
+		t.Fatalf("预置专精节点失败：%v", err)
+	}
+
 	status, getBody := e.get(t, "/api/v1/mastery/", tok)
 	if status != 200 {
 		t.Fatalf("GET /mastery 应 200，实际 %d %v", status, getBody)
@@ -71,6 +80,50 @@ func TestE2EMasteryResetResponseMatchesGet(t *testing.T) {
 	}
 	if resetBody["families"] == nil {
 		t.Error("POST /mastery/reset 必须带 families（P3-7：此前缺这个字段）")
+	}
+}
+
+// TestE2EMasteryResetEmptyRejectedWithoutCharging 端到端钉住 t44：
+// 没有已点亮节点时 POST /mastery/reset 必须是 400 bad_input（可被客户端 toast 直接展示），
+// 而不是 200 + reset_cleared=0 静默再扣一件售价 80 宝石的 mastery_reset。
+func TestE2EMasteryResetEmptyRejectedWithoutCharging(t *testing.T) {
+	e := newE2E(t)
+	uid, tok := e.newPlayer(t, "mastery_reset_empty")
+	ctx := context.Background()
+	if _, err := e.pool.Exec(ctx,
+		`INSERT INTO user_tokens (user_id, token, balance) VALUES ($1, 'mastery_reset', 2)`,
+		uid); err != nil {
+		t.Fatalf("发放重铸券失败：%v", err)
+	}
+
+	status, body := e.post(t, "/api/v1/mastery/reset", tok, map[string]any{})
+	if status != 400 {
+		t.Fatalf("空节点重铸应 400 bad_input，实际 %d %v", status, body)
+	}
+	errObj, _ := body["error"].(map[string]any)
+	if errObj["code"] != "bad_input" {
+		t.Errorf("错误码应为 bad_input，实际 %v（body=%v）", errObj["code"], body)
+	}
+	if msg, _ := errObj["message"].(string); msg == "" {
+		t.Errorf("应返回可直接展示的中文原因，实际 %q", msg)
+	}
+	var balance int
+	if err := e.pool.QueryRow(ctx,
+		`SELECT COALESCE(SUM(balance),0) FROM user_tokens WHERE user_id=$1 AND token='mastery_reset'`,
+		uid).Scan(&balance); err != nil {
+		t.Fatalf("读重铸券余额失败：%v", err)
+	}
+	if balance != 2 {
+		t.Errorf("被拒绝的空重铸不得扣券：余额应为 2，实际 %d", balance)
+	}
+	var flows int
+	if err := e.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM wallet_flows WHERE user_id=$1 AND currency='mastery_reset' AND delta<0`,
+		uid).Scan(&flows); err != nil {
+		t.Fatalf("读消费流水失败：%v", err)
+	}
+	if flows != 0 {
+		t.Errorf("被拒绝的空重铸不得写消费流水，实际 %d 条", flows)
 	}
 }
 
