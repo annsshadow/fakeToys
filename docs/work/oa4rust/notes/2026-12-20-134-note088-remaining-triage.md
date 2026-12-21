@@ -61,7 +61,7 @@
 | 48 | `packages/core/src/loginLanding.contract.test.ts` | (slice/var) | 5 | ? | ? | 是 | 待读 | 合并 |
 | 49 | `packages/core/src/safeRedirect.contract.test.ts` | (slice/var) | 2 | ? | ? | 是 | 待读 | 合并 |
 | 50 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
-| 51 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
+| 51 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1025，见 note `2026-12-21-t1025-note134-next-p1.md`）：模板全量 @click 结构不变量，DOM 不可枚举，保留为互补守卫；无需改动 |
 | 52 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | ? | ? | 是 | 待读 | 合并 | 已处理（t1024，见 note `2026-12-21-t1024-note134-next-p1.md`）：已是真挂载 DOM 断言，无源码文本/CSS/元测试，无需改动 |
 | 53 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1023，见 note `2026-12-21-t1023-note134-next-p1.md`）：已是真挂载/卸载行为断言，无源码文本/CSS/元测试，无需改动 |
 | 54 | `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | ? | ? | 是 | 待读 | 合并 | 已处理（t1022，见 note `2026-12-21-t1022-note134-next-p1.md`）：已是真渲染 DOM 断言，无源码文本/CSS/元测试，无需改动 |
