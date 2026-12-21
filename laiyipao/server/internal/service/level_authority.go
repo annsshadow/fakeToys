@@ -201,24 +201,39 @@ func (c *levelAuthorityCache) get(ctx context.Context) (playerLevelSnapshot, err
 		c.mu.Unlock()
 
 		// 关键：加载（DB I/O + 每关一次生成）在锁外进行，读方不再被它挡住。
-		snap, err := c.load(ctx)
-
-		c.mu.Lock()
-		if err == nil && c.gen == gen {
-			c.gen++
-			snap.gen = c.gen
-			c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
-		} else {
-			// 没写回缓存：带上旧代次，记忆化方不会把它当新快照复用。
-			snap.gen = gen
-			if err != nil {
-				c.lastErr = err
-			}
-		}
-		c.loading = nil
-		close(wait)
-		prev := c.snapshot
-		c.mu.Unlock()
+		//
+		// 收尾必须走 defer：加载 panic 时若跳过 c.loading = nil / close(wait)，
+		// 之后每个读都会卡在 <-wait 上直到各自 ctx 超时（HTTP 层 recover 后
+		// 进程还活着，但关卡权威已死到重启）。与 ttlcache.getOrLoad 同一形状。
+		var snap playerLevelSnapshot
+		var err error
+		var prev playerLevelSnapshot
+		loaded := false
+		func() {
+			defer func() {
+				c.mu.Lock()
+				if loaded && err == nil && c.gen == gen {
+					c.gen++
+					snap.gen = c.gen
+					c.snapshot, c.loadedAt, c.lastErr = snap, time.Now(), nil
+				} else {
+					// 没写回缓存：带上旧代次，记忆化方不会把它当新快照复用。
+					snap.gen = gen
+					if err != nil {
+						c.lastErr = err
+					} else if !loaded {
+						// panic 展开：等待者要拿到明确错误，而不是零值快照当成功。
+						c.lastErr = errCacheLoadPanicked
+					}
+				}
+				c.loading = nil
+				close(wait)
+				prev = c.snapshot
+				c.mu.Unlock()
+			}()
+			snap, err = c.load(ctx)
+			loaded = true
+		}()
 		if err != nil {
 			return prev, err
 		}
