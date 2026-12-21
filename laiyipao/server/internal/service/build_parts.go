@@ -220,6 +220,9 @@ func skillsRowsToMaps(rows pgx.Rows) (map[string]any, []string, map[int]bool, er
 		}
 		elements[element] = true
 	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, nil, fmt.Errorf("iterate skills rows: %w", err)
+	}
 	list := make([]string, 0, len(elements))
 	for e := range elements {
 		list = append(list, e)
