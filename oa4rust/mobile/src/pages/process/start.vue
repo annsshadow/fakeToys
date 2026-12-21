@@ -207,6 +207,14 @@ async function submit(): Promise<void> {
     uni.switchTab({ url: '/pages/process/process' })
   } catch (e) {
     const reason = e instanceof Error ? e.message : '未知错误'
+    // 服务端权威判定实例已不存在：续作记录失效，清掉后允许重新发起，
+    // 否则重试永远保存到一个不存在的单上，用户也没有手动退出口。
+    if (createdWorkId.value && isWorkGone(e)) {
+      createdWorkId.value = ''
+      dropPendingWork()
+      submitTip.value = `上次创建的工作实例已不存在（${reason}），已清除续作记录，可重新发起。`
+      return
+    }
     // 已建单时落盘：用户离开页面再回来仍能续作（同一实例），不会重复建单。
     if (createdWorkId.value) {
       savePendingWork(uni, {
@@ -225,6 +233,10 @@ async function submit(): Promise<void> {
   }
 }
 
+/** 服务端明确说目标不存在（404）时才判定续作实例已失效。 */
+function isWorkGone(error: unknown): boolean {
+  return (error as { status?: unknown } | null | undefined)?.status === 404
+}
 function onFieldInput(field: MobileFormField, e: { detail: { value: string } }): void {
   values.value[field.key] = e.detail.value
   if (errors.value[field.key]) delete errors.value[field.key]
@@ -255,6 +267,11 @@ function myFolder(): string {
 }
 function pickAttachment(field: MobileFormField): void {
   if (field.readonly) return
+  // 单槽在途守卫：上传中再开一个选择器，选完的文件会被 uploadAttachment 的守卫静默丢弃。
+  if (uploadingKey.value) {
+    uni.showToast({ title: '请等待当前附件上传完成', icon: 'none' })
+    return
+  }
   const picker = (uni as unknown as { chooseMessageFile?: (o: unknown) => void }).chooseMessageFile
   const useFilePicker = typeof picker === 'function'
   const onPicked = (path: string, name: string) => void uploadAttachment(field, path, name)
@@ -282,6 +299,9 @@ function pickAttachment(field: MobileFormField): void {
   }
 }
 async function uploadAttachment(field: MobileFormField, filePath: string, fileName: string): Promise<void> {
+  // 函数级在途守卫：uploadingKey 是单槽，并发上传会互相覆盖，
+  // 先完成的请求会把后一个的「上传中」状态提前清空。
+  if (uploadingKey.value) return
   const folder = myFolder()
   if (!folder || !filePath) {
     uni.showToast({ title: '未登录或无文件', icon: 'none' })

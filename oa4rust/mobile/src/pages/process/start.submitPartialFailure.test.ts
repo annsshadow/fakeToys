@@ -179,6 +179,50 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     expect(h.storage.data.has(PENDING_WORK_KEY), '彻底成功后必须清除').toBe(false)
   })
 
+  it('服务端说实例不存在（404）时清除续作记录并允许重新发起', async () => {
+    let saveAttempts = 0
+    const h = run({
+      saveWorkData: () => {
+        saveAttempts += 1
+        if (saveAttempts === 1) {
+          const gone = new Error('请求的资源不存在或已被删除') as Error & { status?: number }
+          gone.status = 404
+          return Promise.reject(gone)
+        }
+        return Promise.resolve({})
+      },
+    })
+    await h.submit()
+    await flush()
+    expect(h.storage.data.has(PENDING_WORK_KEY), '失效实例不得继续占用续作槽').toBe(false)
+    expect(h.tip.value).toContain('重新发起')
+
+    await h.submit()
+    await flush()
+    expect(h.calls.starts, '失效后重试必须重新建单').toBe(2)
+    expect(h.calls.switched).toBe(1)
+  })
+
+  it('非 404 失败仍复用实例，不因普通网络错误重开新单', async () => {
+    let saveAttempts = 0
+    const h = run({
+      saveWorkData: () => {
+        saveAttempts += 1
+        if (saveAttempts === 1) {
+          const err = new Error('网络连接失败') as Error & { status?: number }
+          err.status = 0
+          return Promise.reject(err)
+        }
+        return Promise.resolve({})
+      },
+    })
+    await h.submit()
+    await flush()
+    await h.submit()
+    await flush()
+    expect(h.calls.starts).toBe(1)
+  })
+
   it('建单失败不落盘（没有可复用的实例）', async () => {
     const h = run({ startWork: () => Promise.reject(new Error('server error')) })
     await h.submit()
