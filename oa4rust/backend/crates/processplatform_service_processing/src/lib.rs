@@ -4417,6 +4417,18 @@ pub async fn task_complete(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
+    // 审批自动化（t974/t978）：事件 → 规则匹配 → 幂等入队，与业务同事务。
+    // 入队失败只回滚到 savepoint 并记日志：事务不会被打成 aborted，业务照样 commit。
+    if let Err(err) = crate::automation_outbox::enqueue_with_savepoint(
+        &tx,
+        crate::automation_outbox::EVENT_TASK_COMPLETED,
+        &id,
+        &serde_json::json!({ "task_id": id, "work": work_id }),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "automation enqueue failed (rolled back to savepoint)");
+    }
     tx.commit().await?;
     let row = client
         .query_opt(
@@ -4441,18 +4453,6 @@ pub async fn task_complete(
     .await
     {
         tracing::warn!(error = %err, "approval timeout tick after action failed");
-    }
-    // 审批自动化（t974）：事件 → 规则匹配 → 幂等入队。放在提交之后，失败只记日志，
-    // 不影响本次完成（若要与业务严格同事务，可后续用 savepoint 收口）。
-    if let Err(err) = crate::automation_outbox::enqueue_matching_rules(
-        &client,
-        crate::automation_outbox::EVENT_TASK_COMPLETED,
-        &id,
-        &serde_json::json!({ "task_id": id, "work": work_id }),
-    )
-    .await
-    {
-        tracing::warn!(error = %err, "automation enqueue after task complete failed");
     }
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }

@@ -154,6 +154,35 @@ pub async fn run_outbox_once(
     Ok((delivered, retried, failed))
 }
 
+/// 在调用方事务内用 SAVEPOINT 包住入队（t978）。
+///
+/// 成功 → RELEASE 并返回新入队条数；失败 → ROLLBACK TO SAVEPOINT 后把错误交还调用方。
+/// 这样入队与业务同事务原子，而失败也不会把事务打成 aborted（后续 commit 仍可成功）。
+pub async fn enqueue_with_savepoint(
+    tx: &deadpool_postgres::Transaction<'_>,
+    event_type: &str,
+    task_id: &str,
+    payload: &Value,
+) -> Result<usize, AppError> {
+    tx.execute("SAVEPOINT automation_enqueue", &[])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    match enqueue_matching_rules(tx, event_type, task_id, payload).await {
+        Ok(queued) => {
+            tx.execute("RELEASE SAVEPOINT automation_enqueue", &[])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Ok(queued)
+        }
+        Err(err) => {
+            tx.execute("ROLLBACK TO SAVEPOINT automation_enqueue", &[])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Err(err)
+        }
+    }
+}
+
 #[cfg(test)]
 mod outbox_worker_tests {
     use super::*;
@@ -465,5 +494,144 @@ mod rule_match_tests {
         .await
         .unwrap();
         assert_eq!(queued, 0);
+    }
+}
+
+#[cfg(test)]
+mod savepoint_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    async fn cleanup(client: &deadpool_postgres::Object) {
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE payload->>'task_id' LIKE 't-978%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't978-%'",
+                &[],
+            )
+            .await;
+    }
+
+    /// 带库（[ignore]）：入队成功与业务同事务提交，事务内可见。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn enqueue_commits_with_the_business_transaction() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(mut client) = pool.get().await else {
+            return;
+        };
+        cleanup(&client).await;
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) \
+                 VALUES ('t978-ok', true, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+        let tx = client.transaction().await.unwrap();
+        let queued = enqueue_with_savepoint(
+            &tx,
+            EVENT_TASK_COMPLETED,
+            "t-978-ok",
+            &serde_json::json!({"task_id": "t-978-ok"}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(queued, 1);
+        let inside: i64 = tx
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE payload->>'task_id' = 't-978-ok'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(inside, 1, "同事务内可见");
+        tx.commit().await.unwrap();
+        let after: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE payload->>'task_id' = 't-978-ok'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(after, 1);
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：入队失败 → 回到 savepoint，业务仍可 commit，outbox 无残留。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn enqueue_failure_rolls_back_to_savepoint_and_business_still_commits() {
+        let _guard = DB_TEST_LOCK.lock().unwrap();
+        let pool = shared::testing::test_pool();
+        let Ok(mut client) = pool.get().await else {
+            return;
+        };
+        cleanup(&client).await;
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) \
+                 VALUES ('t978-fail', true, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "CREATE OR REPLACE FUNCTION t978_fail() RETURNS trigger AS $$ \
+                 BEGIN RAISE EXCEPTION 't978 injected failure'; END; $$ LANGUAGE plpgsql",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "CREATE TRIGGER t978_fail_trg BEFORE INSERT ON x_automation_outbox \
+                 FOR EACH ROW EXECUTE FUNCTION t978_fail()",
+                &[],
+            )
+            .await
+            .unwrap();
+        let tx = client.transaction().await.unwrap();
+        let result = enqueue_with_savepoint(
+            &tx,
+            EVENT_TASK_COMPLETED,
+            "t-978-fail",
+            &serde_json::json!({"task_id": "t-978-fail"}),
+        )
+        .await;
+        assert!(result.is_err(), "注入后入队必须失败");
+        let inside: i64 = tx
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE payload->>'task_id' = 't-978-fail'",
+                &[],
+            )
+            .await
+            .expect("savepoint 回滚后事务必须仍可用")
+            .get(0);
+        assert_eq!(inside, 0, "outbox 不得有残留");
+        tx.commit().await.expect("业务事务必须仍能提交");
+        client
+            .execute(
+                "DROP TRIGGER IF EXISTS t978_fail_trg ON x_automation_outbox",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute("DROP FUNCTION IF EXISTS t978_fail()", &[])
+            .await
+            .unwrap();
+        cleanup(&client).await;
     }
 }
