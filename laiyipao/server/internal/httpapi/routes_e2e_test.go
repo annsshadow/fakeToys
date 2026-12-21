@@ -514,7 +514,10 @@ func TestE2EMeConfigLeaderboard(t *testing.T) {
 	// 现在反过来：`?type=bogus` 与 `?limit=abc` 都必须 **400**。
 	// 理由见 `leaderboard` 上方注释：回显未知的 type 会让客户端
 	// 在错误的标题下显示另一个榜单的数据，且**察觉不到**。
-	for _, q := range []string{"?type=bogus", "?type=", "?limit=abc"} {
+	for _, q := range []string{"?type=bogus", "?type=", "?limit=abc",
+		// 注入 payload 同样必须 400：kind 会进 SQL 标识符位置（service 侧白名单），
+		// 路由层先挡下，绝不能被当成某个榜单名。
+		"?type=power%27%3B%20DROP%20TABLE%20users%3B--"} {
 		status, body = e.get(t, "/api/v1/leaderboard"+q, "")
 		if status != 400 {
 			t.Errorf("leaderboard%s 应 400（非法输入不得被静默重解释），实际 %d：%v",
