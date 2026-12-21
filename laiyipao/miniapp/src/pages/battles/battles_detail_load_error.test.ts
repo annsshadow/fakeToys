@@ -132,4 +132,49 @@ describe('battles.vue 战报详情加载失败（t6）', () => {
     expect(panel.text()).toContain("hash1")
     expect(panel.text()).not.toContain("加载失败")
   })
+
+  // t22：t17 复核遗留 —— 反向乱序：旧请求先成功、新请求后失败。
+  // 旧成功结果必须被丢弃，最终呈现新请求的失败态，且失败态可按 id 一键重试。
+  it('乱序响应：旧请求先成功、新请求后失败，最终显示失败态并可重试', async () => {
+    let resolveA!: (v: any) => void
+    let rejectB!: (e: Error) => void
+    const pendingA = new Promise<any>((res) => { resolveA = res })
+    const pendingB = new Promise<any>((_, rej) => { rejectB = rej })
+    mockApi.myBattleDetail
+      .mockReturnValueOnce(pendingA as any)
+      .mockReturnValueOnce(pendingB as any)
+      .mockResolvedValueOnce(detail(1) as any)
+
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    const row = wrapper.findAll(".battle-row")[0]!
+
+    await row.trigger("click") // 请求 A 在飞
+    await flushPromises()
+    await row.trigger("click") // 收起
+    await flushPromises()
+    await row.trigger("click") // 再次展开：请求 B 在飞
+    await flushPromises()
+    expect(mockApi.myBattleDetail).toHaveBeenCalledTimes(2)
+
+    // 旧请求 A 先成功：B 仍在飞，旧结果不得写进详情，面板保持加载中。
+    resolveA(detail(1))
+    await flushPromises()
+    const panel = wrapper.find(".battle-detail")
+    expect(panel.text()).toContain("加载中")
+    expect(panel.text()).not.toContain("hash1")
+
+    // 新请求 B 后失败：最终必须是失败态，而不是旧的成功详情。
+    rejectB(new Error("network"))
+    await flushPromises()
+    expect(panel.text()).toContain("加载失败")
+    expect(panel.text()).not.toContain("hash1")
+
+    // 失败态按 id 可一键重试，成功后恢复详情。
+    await panel.find(".detail-retry").trigger("click")
+    await flushPromises()
+    expect(mockApi.myBattleDetail).toHaveBeenCalledTimes(3)
+    expect(wrapper.find(".battle-detail").text()).toContain("hash1")
+    expect(wrapper.find(".battle-detail").text()).not.toContain("加载失败")
+  })
 })
