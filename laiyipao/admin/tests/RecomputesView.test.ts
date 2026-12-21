@@ -607,4 +607,40 @@ describe('RecomputesView 档位切换的只读守卫（t13）', () => {
       .not.toHaveBeenCalled()
     wrapper.unmount()
   })
+
+  // t24：t20 复核发现可写路径没有常驻用例（临时用例验证后已删）。这里补一条，
+  // 钉住「守卫只拦只读」：可写账号仍必须先确认、再以期望档位发一次写请求。
+  it('可写账号调用 switchMode：先弹确认，再以目标档位发一次写请求', async () => {
+    setRecomputeMode.mockResolvedValue({
+      mode: 'off',
+      engine_mode: 'off',
+      skills_mode: 'off',
+      enforcing: false,
+      configured_mode: 'off',
+      demoted: false,
+      demoted_reason: '',
+    })
+    const wrapper = mount(RecomputesView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('admin'),
+            name: ref('管理员'),
+            isReadonly: computed(() => false),
+          },
+        },
+      },
+    })
+    await settle(wrapper)
+    const vm = wrapper.vm as unknown as { switchMode: (next: string) => Promise<void> }
+
+    await vm.switchMode('off')
+    await flushPromises()
+
+    expect(box.confirm, '可写账号切档前必须有一次显式确认').toHaveBeenCalledTimes(1)
+    expect(setRecomputeMode, '可写账号应恰好发出一次切档写请求').toHaveBeenCalledTimes(1)
+    expect(setRecomputeMode).toHaveBeenCalledWith('off')
+    wrapper.unmount()
+  })
 })
