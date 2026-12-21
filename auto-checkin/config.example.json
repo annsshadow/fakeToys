@@ -10,8 +10,7 @@
     "timeoutMs": 45000
   },
   "sites": {
-    "vyceai": { "enabled": true },
     "agentrouter": { "enabled": true },
-    "justwoker": { "enabled": true }
+    "xingchi": { "enabled": true }
   }
 }

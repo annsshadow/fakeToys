@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 // 第 38 轮：面板 XSS 守卫。
 //
 // 面板曾把 `r.message` / `s.lastMessage` / `s.siteName` / `s.lastScreenshot`
-// 直接 innerHTML 插值 —— 这些字段来自**远端站点响应**（justwoker 的
+// 直接 innerHTML 插值 —— 这些字段来自**远端站点响应**（如 xingchi 的
 // api.message 等），站点返回 `<img onerror=...>` 就能在 localhost 面板执行
 // 脚本。修复后所有不可信插值必须过 `esc()`。本守卫用源码扫描钉住：
 // 裸插值模式一旦复活即红。

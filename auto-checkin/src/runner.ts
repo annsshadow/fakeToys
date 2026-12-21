@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AppConfig, CheckinResult, SiteAdapter } from "./types.js";
-import { getCredentials } from "./config.js";
 import { openSiteContext, closeContext, saveScreenshot } from "./browser.js";
 import { addRecord } from "./store.js";
 import { createLogger } from "./logger.js";
@@ -127,15 +126,6 @@ async function runOne(
     return result;
   }
 
-  // 凭据检查：password 类站点需 .env 账号密码；oauth 类站点靠持久化会话（login 命令建立），无需凭据
-  const credentials = getCredentials(adapter.id) ?? { email: "", password: "" };
-  if (adapter.authType === "password" && (!credentials.email || !credentials.password)) {
-    siteLog.warn("未配置账号密码，跳过（在 .env 中填写后生效）");
-    const result: CheckinResult = { ...base, status: "skipped", reward: null, balance: null, currency: null, message: "未配置账号密码", screenshot: null, durationMs: 0 };
-    addRecord(result);
-    return result;
-  }
-
   siteLog.info("开始签到…");
   let context: Awaited<ReturnType<typeof openSiteContext>> | undefined = existingContext;
   const ownsContext = !existingContext;
@@ -143,7 +133,6 @@ async function runOne(
     // 浏览器启动也必须纳入单站故障边界：某一站启动失败不能阻断后续站点。
     if (!context) context = await openSiteContext(adapter.id, config);
     const out = await adapter.checkin({
-      credentials,
       config,
       browserContext: context,
       log: (m) => siteLog.info(m),

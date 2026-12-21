@@ -3,13 +3,13 @@
 
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT_DIR } from "./config.js";
+import { ROOT_DIR, SESSIONS_DIR } from "./config.js";
 import type { AppConfig } from "./types.js";
 // 只做类型导入：Playwright 在模块加载时就会缓存 PLAYWRIGHT_BROWSERS_PATH，
 // 必须先在下方清理无效路径，再通过动态 import 触发它真正加载。
 import type { BrowserContext, Page } from "playwright";
 
-const SESSION_DIR = join(ROOT_DIR, "sessions");
+const SESSION_DIR = SESSIONS_DIR;
 const SHOT_DIR = join(ROOT_DIR, "screenshots");
 mkdirSync(SESSION_DIR, { recursive: true });
 mkdirSync(SHOT_DIR, { recursive: true });

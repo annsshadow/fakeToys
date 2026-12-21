@@ -3,23 +3,26 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import dotenv from "dotenv";
-import type { AppConfig, SiteCredentials } from "./types.js";
+import type { AppConfig } from "./types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = join(__dirname, "..");
+/** 浏览器持久化会话根目录；测试可用 AUTO_CHECKIN_SESSIONS_DIR 隔离，避免触碰真实登录态 */
+export const SESSIONS_DIR = process.env.AUTO_CHECKIN_SESSIONS_DIR
+  ? resolve(process.env.AUTO_CHECKIN_SESSIONS_DIR)
+  : join(ROOT_DIR, "sessions");
 
-// 加载 .env（不存在也不报错，交由各站点凭据缺失时跳过）
+// 加载 .env（不存在也不报错；面板口令等由环境变量覆盖）
 dotenv.config({ path: join(ROOT_DIR, ".env") });
 
 const DEFAULT_CONFIG: AppConfig = {
   schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: true },
   browser: { headless: true, timeoutMs: 45000 },
   sites: {
-    vyceai: { enabled: true },
     agentrouter: { enabled: true },
-    justwoker: { enabled: true },
+    xingchi: { enabled: true },
   },
   panel: { host: "127.0.0.1", port: 8787, token: "" },
   // 第 60 轮：默认关闭重试 —— 网络/站点故障立即落一条 failed 记录并留痕，
@@ -68,13 +71,4 @@ export function loadConfig(configPath: string = join(ROOT_DIR, "config.json")): 
   config.panel.port = Number(process.env.PANEL_PORT) || config.panel.port;
   config.panel.token = process.env.PANEL_TOKEN || config.panel.token;
   return config;
-}
-
-/** 从环境变量读取某站点的凭据；未配置则返回 null（该站点将被跳过） */
-export function getCredentials(siteId: string): SiteCredentials | null {
-  const prefix = siteId.toUpperCase();
-  const email = process.env[`${prefix}_EMAIL`];
-  const password = process.env[`${prefix}_PASSWORD`];
-  if (!email || !password) return null;
-  return { email, password };
 }

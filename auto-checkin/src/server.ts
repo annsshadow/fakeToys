@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import type { AppConfig, CheckinResult } from "./types.js";
 import { adapters } from "./sites/index.js";
-import { getCredentials } from "./config.js";
+import { SESSIONS_DIR } from "./config.js";
 import { computeSiteStatsBatch, computeTrend, getAllRecords, getStoreVersion, type StatsSummary } from "./store.js";
 import { runAll, runSite, isRunning } from "./runner.js";
 import { notifyResults } from "./notify.js";
@@ -45,10 +45,9 @@ function redactRecord(r: CheckinResult): CheckinResult {
   };
 }
 
-/** 站点是否已就绪：password 类看 .env 凭据；oauth 类看是否已建立持久化会话 */
-function isSiteReady(siteId: string, authType: "password" | "oauth"): boolean {
-  if (authType === "password") return getCredentials(siteId) !== null;
-  return existsSync(join(ROOT_DIR, "sessions", siteId));
+/** 站点是否已就绪：看是否已用 `npm run login -- <id>` 建立持久化会话 */
+function isSiteReady(siteId: string): boolean {
+  return existsSync(join(SESSIONS_DIR, siteId));
 }
 
 let nextRunAt: string | null = null;
@@ -62,13 +61,13 @@ export function setNextRunAt(iso: string | null, note: string | null = null): vo
 
 // 统计摘要缓存：记录库版本号不变就复用上次计算结果，
 // 只有发生写入（签到落库）后才重新计算。
-// 第 92 轮：`sitesConfigured` 还依赖凭据 / oauth 会话目录，仅按记录版本缓存会把
-// 「刚配好凭据」或「刚建好会话」冻结成旧值（无签到写入时永远不刷新），改为把
+// 第 92 轮：`sitesConfigured` 还依赖 oauth 会话目录，仅按记录版本缓存会把
+// 「刚建好会话」冻结成旧值（无签到写入时永远不刷新），改为把
 // 就绪站点数一并纳入缓存键。
 let summaryCache: { version: number; sitesConfigured: number; summary: StatsSummary } | null = null;
 
 function countReadySites(): number {
-  return adapters.filter((a) => isSiteReady(a.id, a.authType)).length;
+  return adapters.filter((a) => isSiteReady(a.id)).length;
 }
 
 /** 记录状态全集：面板筛选片与 ?status= 只认这四个值 */

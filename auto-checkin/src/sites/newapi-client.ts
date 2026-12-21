@@ -7,13 +7,13 @@ import type { SiteCredentials } from "../types.js";
 /**
  * new-api / one-api 系面板的通用客户端。
  *
- * 这三个公益站都是 new-api/one-api 的分支，共享接口约定：
+ * 这类公益站面板（new-api / one-api 分支）共享接口约定：
  *   - GET  /api/user/self           读取当前用户信息（含 quota 余额）
  *   - POST /api/user/logout         退出登录
  *   - POST /api/user/check_in       部分分支的签到接口
  *
  * ⚠️ 登录必须走「真实登录页表单」而非纯接口：
- *   实测三个站的登录页都需要真实浏览器环境——JustWoker 有 Cloudflare
+ *   实测部分站的登录页需要真实浏览器环境——例如有 Cloudflare
  *   Turnstile（需等页面 JS 算出 token），纯 page.request.post 会因
  *   "Turnstile token 为空" 被拒。因此统一用 domLogin() 填表登录。
  *
@@ -30,7 +30,7 @@ export interface LoginOptions {
   loginPath?: string;
   /** 登录前需先点击的"展开表单"按钮文案（如 agentrouter 的"使用 邮箱或用户名 登录"） */
   expandButtonText?: string;
-  /** 是否需要等待 Turnstile token（JustWoker=true） */
+  /** 是否需要等待 Turnstile token（登录页带 Turnstile 的面板=true） */
   waitTurnstile?: boolean;
 }
 
@@ -108,7 +108,7 @@ export function isWafChallengeBody(text: string): boolean {
 
 /**
  * 读取当前登录用户信息；未登录返回 null。
- * 兼容两类 new-api 分支：Cookie 会话，以及 localStorage token + 请求头鉴权（如 JustWoker）。
+ * 兼容两类 new-api 分支：Cookie 会话，以及 localStorage token + 请求头鉴权的面板。
  *
  * @param log 可选诊断回调。接口被 WAF 挑战页拦截时会回报原因，避免把"被风控拦截"
  *            伪装成"余额读不到"。
@@ -173,7 +173,7 @@ export async function fetchSelf(
       }
     } catch {}
 
-    // token 刷新型分支（如 JustWoker）：先用 refresh cookie 换 access_token，再带头重试。
+    // token 刷新型分支（localStorage token + refresh cookie）：先用 refresh cookie 换 access_token，再带头重试。
     // 先查状态码：agentrouter 等站点没有这个端点（404），不解析错误体、不产生噪音。
     try {
       const rr = await requestText("/api/user/auth/refresh", { method: "POST", credentials: "include" });
@@ -566,7 +566,7 @@ export async function oauthLogin(
       log("已是登录态（复用会话）");
       return { user: self, needManual: false };
     }
-    // 兜底：token 类分支（如 JustWoker）fetchSelf 读不到，用「访问受保护页是否被踢回登录页」判断
+    // 兜底：token 类分支 fetchSelf 读不到，用「访问受保护页是否被踢回登录页」判断
     const reused = await isSessionAlive(page, baseUrl);
     if (reused) {
       log("已是登录态（会话复用，接口读取受限）");

@@ -29,28 +29,30 @@ npm run setup:browser        # 装 Chromium
 npm run verify:browser       # 验证实际 headless executable，退出码 20 = 缺失
 ```
 
-### 1.1 配置密码类站点
+### 1.1 准备环境变量（可选）
 
 ```powershell
 Copy-Item .env.example .env
-# 编辑 .env，至少填 VYCEAI_EMAIL / VYCEAI_PASSWORD
+# 按需编辑 .env 里的 PANEL_HOST / PANEL_PORT / PANEL_TOKEN
 ```
+
+当前两个站点（agentrouter、xingchi）都在浏览器里登录，**不需要**在 `.env` 里填站点账号或密码。
 
 `.env`、`config.json`、`sessions/`、`data/`、`logs/`、`screenshots/` **全部已在 `.gitignore` 中**，换机器时不会被 git 带过去，需要各自重建。
 
-### 1.2 建立 OAuth 站点会话（各跑一次，必须在弹出的窗口里登录）
+### 1.2 建立站点登录会话（各跑一次，必须在弹出的窗口里登录）
 
 ```powershell
-npm run login -- justwoker
+npm run login -- xingchi
 npm run login -- agentrouter --checkin
 ```
 
-- **JustWoker**：Cloudflare Turnstile，真浏览器自动过。
+- **星驰API**：登录页有 Cloudflare Turnstile，脚本直接调登录接口会被拒。在弹出的窗口里手动登录一次（Linux.do 一键登录，或邮箱密码 + Turnstile）。会话存在 `sessions/xingchi/`（localStorage 里的 `refresh_token`）；之后每次签到适配器会刷新令牌并把轮换后的 `refresh_token` 写回，无需再次登录；若日志提示重新登录，重跑 `npm run login -- xingchi` 即可。登录页不需要滑块，这条命令不用带 `--checkin`。
 - **AgentRouter**：余额接口 `/api/user/self` 被阿里云 WAF 单点保护，会弹**滑块人机验证**。
   工具不做自动绕过（反爬绕过不在本项目范围），`--checkin` 的作用是：
   **登录 → 等你手动拖滑块 → 在同一个浏览器上下文里立即签到**。
   WAF 放行窗口只有十几秒，拆成"先 login 再 run-site"两步会来不及，所以必须带 `--checkin`。
-- GitHub 密码只在官方页面输入，工具不接触、不存储。
+- GitHub 密码、星驰的邮箱密码都只在各自官方页面输入，工具不接触、不存储。
 
 ### 1.3 可选：运行配置
 
@@ -62,7 +64,7 @@ Copy-Item config.example.json config.json
 {
   "schedule": { "cron": "0 9 * * *", "timezone": "Asia/Shanghai", "runOnStartup": true },
   "browser":  { "headless": true, "timeoutMs": 45000 },
-  "sites":    { "vyceai": {"enabled":true}, "agentrouter": {"enabled":true}, "justwoker": {"enabled":true} }
+  "sites":    { "agentrouter": {"enabled":true}, "xingchi": {"enabled":true} }
 }
 ```
 
@@ -244,12 +246,13 @@ Get-Content <auto-checkin>\logs\task-wrapper.log -Tail 40
 # 4. 锁已释放（不应残留）
 Get-ChildItem <auto-checkin>\sessions -Force | Where-Object Name -match 'lock'
 
-# 5. 三站结果逐条核对
+# 5. 两站结果逐条核对
 Get-Content <auto-checkin>\data\records.json -Tail 60
 ```
 
-首次验收时 `LastTaskResult` 很可能非 0，**这是预期行为**：AgentRouter 需要人工过滑块，
-无人值守跑必然失败。确认其余两站 `success`/`already` 即可视为部署成功。
+首次验收时 `LastTaskResult` 可能非 0：AgentRouter 需要人工过滑块，无人值守跑会失败。
+先确认 `xingchi` 的结果是 `success`/`already`（会话建立后可无人值守），再用
+`npm run login -- agentrouter --checkin` 手动完成 AgentRouter。
 
 ---
 
@@ -262,7 +265,8 @@ Get-Content <auto-checkin>\data\records.json -Tail 60
 | 日志报 `browser_verify_failed; forcing reinstall` | Playwright 缓存被清 | 脚本会自动重装；持续失败则手动 `npm run repair:browser` |
 | 报"已有其他签到/登录进程在运行（PID=xxx）" | 上次进程被强杀，锁未过期 | 确认 PID 已死后删 `sessions/.run.lock`，或等 5 分钟 |
 | `LastTaskResult=3221225786`（0xC000013A） | 任务控制台被 Ctrl+C 人工终止，非脚本错误 | 属正常中断语义；清掉残留锁后重新触发即可 |
-| vyceai 账号密码已填，但登录页停在原状最终 failed | 站点按浏览器 locale/IP 输出中文 UI，登录按钮可访问名是「登录」而非 "Login"，点击选择器不命中被 catch 吞掉 | 已在 `src/sites/vyceai.ts` 修复为双语兼容 `/^(Login|登录)$/`；若日志出现「未找到登录按钮…」说明页面结构又变了 |
+| xingchi 报「未检测到登录会话（refresh_token 缺失）」或「刷新登录令牌失败」 | 还没建立会话，或 `refresh_token` 已过期/被其它页面轮换 | 重新跑 `npm run login -- xingchi` 并在弹出窗口里登录一次 |
+| xingchi 报「签到接口返回成功，但未能确认落账」 | 领取后复查 3 次（约 2 秒）仍显示今日未签到 | 看 `screenshots/xingchi-claim-unconfirmed-*.png` 与站点实际状态；偶发延迟可稍后手动再跑 `npm run run-site -- xingchi` |
 | Chromium 启动即崩溃，退出码 `0xC00000FD` | **系统提交内存耗尽**，非代码问题 | 关掉占内存的大进程（实测 MuMu 模拟器 6.9 GB、Tabbit 2.8 GB）后重试 |
 | AgentRouter 报 WAF 人机验证 | 站点反爬，余额接口被拦 | `npm run login -- agentrouter --checkin`，手动拖滑块 |
 

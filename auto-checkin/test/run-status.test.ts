@@ -36,6 +36,6 @@ test("successful, already, and intentionally disabled sites do not fail the run"
   );
 });
 
-test("an enabled site skipped for missing credentials fails the run", () => {
-  assert.equal(shouldFailRun([result("skipped", "未配置账号密码")]), true);
+test("a site skipped for a reason other than being disabled fails the run", () => {
+  assert.equal(shouldFailRun([result("skipped", "登录会话不可用")]), true);
 });

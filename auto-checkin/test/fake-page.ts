@@ -21,7 +21,18 @@ export interface FetchStubResult {
   body: string;
 }
 
-export type FetchRouter = (url: string, init: RequestInit | undefined) => FetchStubResult;
+/** 沙箱内 localStorage 的最小形状（供路由模拟并发标签页改写会话） */
+export interface SandboxStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export type FetchRouter = (
+  url: string,
+  init: RequestInit | undefined,
+  storage?: SandboxStorage,
+) => FetchStubResult;
 
 export interface LocatorBehavior {
   /** count() 返回值，默认 0 */
@@ -40,7 +51,7 @@ export interface FakePageOptions {
    * fetch 路由：键为「匹配子串」，值为响应。evaluate 回调里发起的
    * fetch(url) 按子串最长匹配命中；未命中返回 404 空体。
    */
-  fetchRoutes?: Record<string, FetchStubResult | ((url: string, init?: RequestInit) => FetchStubResult)>;
+  fetchRoutes?: Record<string, FetchStubResult | FetchRouter>;
   /** evaluate 回调里可见的 localStorage 内容 */
   localStorage?: Record<string, string>;
   /**
@@ -54,6 +65,8 @@ export interface FakePageOptions {
   gotoUrls?: Record<string, string>;
   /** document 里 cf-turnstile-response 的值；默认是「已算出 token」（30 字符） */
   turnstileToken?: string;
+  /** localStorage.setItem 的写入记录（断言令牌轮换是否写回） */
+  storageWrites?: Array<{ key: string; value: string }>;
 }
 
 /** 定位器描述串：由 page.locator/getByRole/getByPlaceholder 归一化而来 */
@@ -274,6 +287,7 @@ async function withBrowserSandbox<T>(
     setItem: (k: unknown, v: unknown): void => {
       storageBag[k as string] = String(v);
       storeObj[k as string] = String(v);
+      opts.storageWrites?.push({ key: k as string, value: String(v) });
     },
     removeItem: (k: unknown): void => {
       delete storageBag[k as string];
@@ -299,7 +313,7 @@ async function withBrowserSandbox<T>(
     let best: { matchLen: number; res: FetchStubResult } | null = null;
     for (const [match, res] of Object.entries(table)) {
       if (url.includes(match)) {
-        const r = typeof res === "function" ? res(url, init) : res;
+        const r = typeof res === "function" ? res(url, init, storeObj as unknown as SandboxStorage) : res;
         if (!best || match.length > best.matchLen) best = { matchLen: match.length, res: r };
       }
     }
@@ -347,7 +361,6 @@ export function makeAdapterCtx(
   const logs: string[] = [];
   const screenshots: string[] = [];
   return {
-    credentials: { email: "user@test", password: "pass" },
     config: {
       schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: false },
       browser: { headless: true, timeoutMs: 45000 },
