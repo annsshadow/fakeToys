@@ -323,16 +323,16 @@ func requestLogger() fiber.Handler {
 			// 5xx 的真实原因由 httperr.Render 按 error/warn 级落日志，不重复；
 			// 这里只补一行「哪个端点、耗时多少」的访问记录。
 			logAt(logError, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		case status >= 400:
 			logAt(logWarn, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		case dur >= slowRequestThreshold:
 			logAt(logInfo, "[http] req=%s id=%s %s %s -> %d (%s，慢请求)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		default:
 			logAt(logDebug, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		}
 		return err
 	}
@@ -400,7 +400,7 @@ func recoverPanic() fiber.Handler {
 	return func(c fiber.Ctx) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Printf("[panic] %s %s: %v\n%s", c.Method(), c.OriginalURL(), r, debug.Stack())
+				log.Printf("[panic] %s %s: %v\n%s", c.Method(), redactForLog(c.OriginalURL()), r, debug.Stack())
 				err = httperr.New(fiber.StatusInternalServerError, httperr.CodeInternalError, "服务内部错误")
 			}
 		}()
