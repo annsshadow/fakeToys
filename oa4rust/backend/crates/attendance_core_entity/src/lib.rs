@@ -18,6 +18,7 @@ pub mod entities;
 pub mod routes;
 
 use crate::dto::data_list_row::DataListRow;
+use crate::dto::id_deleted_row::IdDeletedRow;
 use entities::{attendance_record, attendance_rule};
 
 /// 安全审计（round4-b82）：attendance 实体 4 把 sea_orm CRUD 真写收"会话存在档"门禁。
@@ -303,12 +304,10 @@ pub async fn record_delete(
         return Err(ownership_error(&db.0, &id).await);
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow { id, deleted: true })
+            .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 /// 创建考勤规则
@@ -444,15 +443,13 @@ pub async fn rule_delete(
         return Ok(Json(ActionResult::error("attendance rule not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            (
-                "deleted".to_string(),
-                Value::Bool(deleted.rows_affected > 0),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted.rows_affected > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 /// 创建考勤核心实体路由
