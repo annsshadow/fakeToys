@@ -1073,6 +1073,8 @@ async function toggleBattleDetail(b: api.BattleHistoryItem) {
   } catch {
     if (seq !== battleDetailReqSeq) return
     battleDetail.value = null
+    // 此前静默清空：玩家点了「详情」却什么都不发生，无法区分「失败」与「没点到」。
+    uni.showToast({ title: '战报详情加载失败，请重试', icon: 'none' })
   }
 }
 

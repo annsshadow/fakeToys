@@ -354,6 +354,8 @@ async function doLoadPage(): Promise<void> {
     try {
       await store.loadConfig()
     } catch {
+      // 此前静默 return：页面停在「配置未加载」的空表上，玩家无从知道是网络失败。
+      uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })
       return
     }
   }

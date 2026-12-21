@@ -63,4 +63,20 @@ describe('敌人图鉴冷启动加载（R3）', () => {
     expect(wrapper.text()).toContain('游荡者')
     expect(wrapper.text()).not.toContain('敌人表为空（配置未加载？）')
   })
+
+  it('拉 /config 失败：给出可读提示（不静默吞掉），下次进入仍会重试', async () => {
+    fetchConfigIfVersion.mockRejectedValue(new Error('网络不可用'))
+
+    mountPage(Enemies, (s) => {
+      s.loggedIn = true
+      s.config = null
+    })
+    await flushPromises()
+
+    const showToast = (globalThis as any).uni.showToast as ReturnType<typeof vi.fn>
+    expect(fetchConfigIfVersion, '必须真的发起过配置请求').toHaveBeenCalledTimes(1)
+    expect(showToast, '配置加载失败必须给用户可见提示').toHaveBeenCalledWith(
+      expect.objectContaining({ title: expect.stringContaining('配置加载失败'), icon: 'none' }),
+    )
+  })
 })
