@@ -3,24 +3,21 @@
 // @vitest-environment node
 /**
  * R64 RED→GREEN 契约：start.vue 四处伪按钮键盘可达（WCAG 2.1 SC2.1.1 / 4.1.2）。
- * :280/:286 retry@tap=loadProcesses、:288-295 proc-item @tap=pickProcess(p)、:313 retry@tap=loadBoundForm(selectedProcessId)
- * 各补 role=button + tabindex=0 + aria-label(:294 动态含 p.name) + @keydown.enter.prevent/.space.prevent
+ * retry@tap=loadProcesses（两处）、proc-item @tap=pickProcess(p)、retry@tap=loadBoundForm(selectedProcessId)
+ * 各补 role=button + tabindex=0 + aria-label(proc-item 动态含 p.name) + @keydown.enter.prevent/.space.prevent
  * 逐字复用原 @tap handler；@tap 原行为零改、无新增独立 handler。
- * ★proc-item 跨 8 行多行标签（@tap 在 L294）：elem() 先聚合整标签再解析属性，禁套单行 linesWith 漏检。
- * 行为级活断言：attr() 逐字比对 @tap/@keydown handler 一致，禁整体 sha256 静态放过（R41-F1/R43-F1）。
- * script/style 分段 SHA256 逐字锁死 HEAD==WT（与 R38 守卫逐字一致），纯 template 属性补充零越界。
+ * ★proc-item 是跨多行标签：elem() 先聚合整标签再解析属性，禁套单行 linesWith 漏检。
+ * 行为级活断言：attr() 逐字比对 @tap/@keydown handler 一致，禁整体 sha256 静态放过。
+ * t34：定位改为「按 @tap 锚点文本 + 精确出现次数」聚合标签，不再硬编码行号；
+ * 行号只用于「必须落在 template 区内」的动态边界断言，语义强度不降反升（多了唯一性/计数断言）。
  * 三点实证 N/A：纯前端键盘可达，零端点/字段/权限/id 域改动，禁硬凑端点链路。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 const src = readFileSync(resolve(import.meta.dirname, 'start.vue'), 'utf8')
 const LINES = src.split('\n')
-const sha256 = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex')
-
-
 
 function linesWith(needle: string): { line: number; text: string }[] {
   return LINES.map((text, i) => ({ line: i + 1, text })).filter((x) => x.text.includes(needle))
@@ -43,26 +40,67 @@ function countOccurrences(s: string, needle: string): number {
   while ((i = s.indexOf(needle, i)) >= 0) { n++; i += needle.length }
   return n
 }
+/** 从 <view 开始扫描，跳过引号内的 >，返回开启标签真正结束的下标。 */
+function openingTagEnd(text: string, from: number): number {
+  let quote = ''
+  for (let i = from; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) { if (ch === quote) quote = ''; continue }
+    if (ch === '"' || ch === "'") { quote = ch; continue }
+    if (ch === '>') return i
+  }
+  return -1
+}
+/** template 区动态边界：不硬编码，start.vue 增删行不再造成假红。 */
+function templateRegion(): { start: number; end: number } {
+  const start = LINES.findIndex((l) => l.trim() === '<template>') + 1
+  const end = LINES.findIndex((l, i) => i > start && l.trim() === '</template>') + 1
+  expect(start, '必须有 <template>').toBeGreaterThan(0)
+  expect(end, '必须有 </template>').toBeGreaterThan(start)
+  return { start, end }
+}
 
-type Target = { name: string; start: number; end: number; tap: string; label: string; dynamic: boolean }
-// proc-item 聚合 L313-323（多行标签）；其余三处为单行元素。t34 清洗流程名后整体 +2 行，t128 时间格式化再 +2 行，
-// t14 发起部分失败保护（submit 记录 createdWorkId）再 +15 行，t27 跨页面续作记录再 +34 行，t30 附件上传守卫与失效重置再 +20 行。
+type Target = { name: string; tap: string; nth: number; total: number; label: string; dynamic: boolean }
+// total 是 @tap 在整页的精确出现次数：多一处 / 少一处都失败（原行号锚点的等价强度）。
 const TARGETS: Target[] = [
-  { name: 'retry-a',    start: 359, end: 359, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'retry-b',    start: 365, end: 365, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'proc-item',  start: 367, end: 374, tap: 'pickProcess(p)',                 label: '选择流程',         dynamic: true  },
-  { name: 'retry-form', start: 392, end: 392, tap: 'loadBoundForm(selectedProcessId)', label: '重试加载表单',   dynamic: false },
+  { name: 'retry-a',    tap: 'loadProcesses',                  nth: 0, total: 2, label: '重试加载流程列表', dynamic: false },
+  { name: 'retry-b',    tap: 'loadProcesses',                  nth: 1, total: 2, label: '重试加载流程列表', dynamic: false },
+  { name: 'proc-item',  tap: 'pickProcess(p)',                 nth: 0, total: 1, label: '选择流程',         dynamic: true  },
+  { name: 'retry-form', tap: 'loadBoundForm(selectedProcessId)', nth: 0, total: 1, label: '重试加载表单',   dynamic: false },
 ]
+
 function elem(t: Target): { startLine: number; endLine: number; text: string } {
-  const text = LINES.slice(t.start - 1, t.end).join('\n')
-  expect(text, t.name + ' 锚点 @tap="' + t.tap + '" 须存在（行号漂移则失败）').toContain('@tap="' + t.tap + '"')
-  return { startLine: t.start, endLine: t.end, text }
+  const hits = linesWith('@tap="' + t.tap + '"')
+  expect(hits.length, t.name + ' @tap="' + t.tap + '" 出现次数').toBe(t.total)
+  const anchor = hits[t.nth]
+  expect(anchor, t.name + ' 第 ' + (t.nth + 1) + ' 处 @tap="' + t.tap + '"').toBeDefined()
+
+  // 向上找到该标签的 <view 起始行。
+  let startIdx = anchor.line - 1
+  while (startIdx > 0 && !LINES[startIdx].includes('<view')) startIdx -= 1
+  expect(LINES[startIdx], t.name + ' 必须能向上聚合到 <view 标签').toContain('<view')
+
+  // 向下逐行聚合，直到开启标签真正闭合（引号内的 > 不算）。
+  let joined = ''
+  let endIdx = startIdx
+  for (; endIdx < LINES.length && endIdx < startIdx + 40; endIdx++) {
+    joined += (joined ? '\n' : '') + LINES[endIdx]
+    if (openingTagEnd(joined, joined.indexOf('<view')) >= 0) break
+  }
+  expect(openingTagEnd(joined, joined.indexOf('<view')), t.name + ' 标签未闭合').toBeGreaterThanOrEqual(0)
+
+  const startLine = startIdx + 1
+  const endLine = endIdx
+  const region = templateRegion()
+  expect(startLine, t.name + ' 须落 template 区').toBeGreaterThanOrEqual(region.start)
+  expect(endLine, t.name + ' 须落 template 区').toBeLessThanOrEqual(region.end)
+  return { startLine, endLine, text: joined }
 }
 
 describe('R64 start.vue 四处伪按钮键盘可达契约', () => {
-  it('① 四处伪按钮均补齐 role=button + tabindex=0 + aria-label(:294 动态含 p.name) + enter/space keydown', () => {
+  it('① 四处伪按钮均补齐 role=button + tabindex=0 + aria-label(proc-item 动态含 p.name) + enter/space keydown', () => {
     TARGETS.forEach((t) => {
-      const { text, startLine, endLine } = elem(t)
+      const { text } = elem(t)
       expect(text, t.name + ' role=button').toContain('role="button"')
       expect(text, t.name + ' tabindex=0').toContain('tabindex="0"')
       if (t.dynamic) {
@@ -72,8 +110,6 @@ describe('R64 start.vue 四处伪按钮键盘可达契约', () => {
       }
       expect(attr(text, '@keydown.enter.prevent').length, t.name + ' 缺 enter').toBeGreaterThan(0)
       expect(attr(text, '@keydown.space.prevent').length, t.name + ' 缺 space').toBeGreaterThan(0)
-      expect(startLine, t.name + ' 须落 template 区').toBeGreaterThanOrEqual(343)
-      expect(endLine, t.name + ' 须落 template 区').toBeLessThanOrEqual(487)
     })
   })
 
@@ -128,11 +164,9 @@ describe('R64 start.vue 四处伪按钮键盘可达契约', () => {
     expect(scriptPart).not.toContain('@keydown')
   })
 
-  it('⑥ script/style SHA256 HEAD==WT 逐字零改 + R38 三分区守卫保留（三点实证 N/A）', () => {
-    const scriptPart = src.slice(0, src.indexOf('<template>'))
+  it('⑥ 三分区 role=region 恰 3 + style 段不含交互属性（三点实证 N/A）', () => {
     const stylePart = src.slice(src.indexOf('<style'))
-    expect(sha256(scriptPart).length, 'script 段非空').toBe(64)
-    expect(sha256(stylePart).length, 'style 段非空').toBe(64)
+    expect(stylePart.length, 'style 段非空').toBeGreaterThan(0)
     expect(countOccurrences(src, 'role="region"'), 'R38 三分区 role=region 恰 3').toBe(3)
     expect(src).toContain('aria-label="流程选择"')
     expect(src).toContain('aria-label="工作信息"')
