@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, ConfirmDialog } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
+import { clampPage } from '../utils/paging'
 
 /**
  * 内容中心 · 文档页：列表/详情全部走 document 域真实读写端点，
@@ -36,6 +37,12 @@ function asRows(value: unknown): Record<string, unknown>[] {
 const rows = computed(() => asRows(listQuery.data.value))
 // 分页器的 total 必须是后端 count（独立 COUNT(*)），不能用本地数组长度。
 const total = computed(() => Number((listQuery.data.value as any)?.count ?? 0))
+// 删除末条/筛选后服务端 count 缩小，页码不得停留在越界空页（t988）。复用 clampPage 保持幂等。
+watch(total, (n) => {
+  const lastPage = Math.max(1, Math.ceil(n / pageSize.value))
+  const safe = clampPage(page.value, lastPage)
+  if (safe !== page.value) page.value = safe
+})
 const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
 
 // 栏目下拉选项：与栏目页同一读端，但通过独立门面方法，避免改动被 R31 锁定的 listColumns。
