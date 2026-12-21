@@ -23,6 +23,13 @@ const PAGES = {
 
 type PageName = keyof typeof PAGES
 
+// 「裸空态文案」判据：没有主语的占位提示才算违规。
+// - 「暂无数据」一律禁止；
+// - 「加载失败」只有在前面没有中文主语时才违规，例如 `title="加载失败"`、`>加载失败<`、`'加载失败'`；
+// - 带主语或后续动作的失败文案是合法反馈，必须保留：
+//   「配置加载失败，请稍后重试」（t979 gems/skills/equipment）、「商城加载失败」（t971 LoadErrorCard）。
+const BARE_EMPTY_COPY = /暂无数据|(?<![\u4e00-\u9fff])加载失败(?!\s*[：，,。])/
+
 describe('R3 次级页结构性升级契约（六页）', () => {
   it('令牌包与全局组件层已落地', () => {
     const tokens = read('styles/tokens.css')
@@ -55,7 +62,7 @@ describe('R3 次级页结构性升级契约（六页）', () => {
       expect(src, page + ' 必须有分区眉题或指标带').toMatch(/section-kicker|kpi-strip|r3-kpi/)
       expect(src, page + ' 必须有数据容器').toMatch(/data-grid|progress-tree|list-row|r3-data-grid|r3-progress/)
       expect(src, page + ' 必须有可见 AI + 依据线索').toMatch(/AI[\s\S]{0,40}(依据|建议|提示|诊断)/)
-      expect(src, page + ' 不得保留裸空态文案').not.toMatch(/暂无数据|加载失败(?!：)/)
+      expect(src, page + ' 不得保留裸空态文案').not.toMatch(BARE_EMPTY_COPY)
       expect(src, page + ' 缺少专用 AI computed').toContain('const ' + aiComputed + ' = computed')
       expect(src, page + ' 模板未消费 AI computed').toContain(aiComputed)
       expect(src, page + ' AI 线索必须标注为规则引擎').toMatch(/规则引擎/)
@@ -87,6 +94,28 @@ describe('R3 次级页结构性升级契约（六页）', () => {
       expect(src, page + ' 缺少智能空态').toMatch(/r3-empty|empty-state--ai/)
       expect(src, page + ' 空态缺少可访问状态').toMatch(/aria-live|role="status"/)
       expect(src, page + ' 空态缺少动作按钮').toMatch(/@click="[^"]*"/)
+    }
+  })
+
+  it('裸空态判据：拦截无主语占位文案，放行带主语的失败反馈', () => {
+    // 真正的裸占位（历史写法）仍必须被拦截
+    for (const bare of [
+      '<text>暂无数据</text>',
+      '<LoadErrorCard title="加载失败" />',
+      "<text>'加载失败'</text>",
+      '>加载失败<',
+      '提示：加载失败',
+    ]) {
+      expect(bare, '应拦截裸文案：' + bare).toMatch(BARE_EMPTY_COPY)
+    }
+    // 带主语/后续动作的真实错误反馈不得误伤（t971 / t979 已落地）
+    for (const contextual of [
+      "uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })",
+      '<LoadErrorCard title="商城加载失败" :message="loadError" @retry="load" />',
+      '数据加载失败，点击重试',
+      '战斗记录加载失败：网络异常',
+    ]) {
+      expect(contextual, '不得误伤带上下文的反馈：' + contextual).not.toMatch(BARE_EMPTY_COPY)
     }
   })
 
