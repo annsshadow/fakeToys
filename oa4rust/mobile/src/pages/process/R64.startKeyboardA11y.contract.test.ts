@@ -45,12 +45,13 @@ function countOccurrences(s: string, needle: string): number {
 }
 
 type Target = { name: string; start: number; end: number; tap: string; label: string; dynamic: boolean }
-// proc-item 聚合 L298-308（多行标签）；其余三处为单行元素。t34 清洗流程名后整体 +2 行，t128 时间格式化再 +2 行。
+// proc-item 聚合 L313-323（多行标签）；其余三处为单行元素。t34 清洗流程名后整体 +2 行，t128 时间格式化再 +2 行，
+// t14 发起部分失败保护（submit 记录 createdWorkId）再 +15 行。
 const TARGETS: Target[] = [
-  { name: 'retry-a',    start: 290, end: 290, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'retry-b',    start: 296, end: 296, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
-  { name: 'proc-item',  start: 298, end: 308, tap: 'pickProcess(p)',                 label: '选择流程',         dynamic: true  },
-  { name: 'retry-form', start: 323, end: 323, tap: 'loadBoundForm(selectedProcessId)', label: '重试加载表单',   dynamic: false },
+  { name: 'retry-a',    start: 305, end: 305, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
+  { name: 'retry-b',    start: 311, end: 311, tap: 'loadProcesses',                  label: '重试加载流程列表', dynamic: false },
+  { name: 'proc-item',  start: 313, end: 323, tap: 'pickProcess(p)',                 label: '选择流程',         dynamic: true  },
+  { name: 'retry-form', start: 338, end: 338, tap: 'loadBoundForm(selectedProcessId)', label: '重试加载表单',   dynamic: false },
 ]
 function elem(t: Target): { startLine: number; endLine: number; text: string } {
   const text = LINES.slice(t.start - 1, t.end).join('\n')
@@ -71,8 +72,8 @@ describe('R64 start.vue 四处伪按钮键盘可达契约', () => {
       }
       expect(attr(text, '@keydown.enter.prevent').length, t.name + ' 缺 enter').toBeGreaterThan(0)
       expect(attr(text, '@keydown.space.prevent').length, t.name + ' 缺 space').toBeGreaterThan(0)
-      expect(startLine, t.name + ' 须落 template 区').toBeGreaterThanOrEqual(269)
-      expect(endLine, t.name + ' 须落 template 区').toBeLessThanOrEqual(413)
+      expect(startLine, t.name + ' 须落 template 区').toBeGreaterThanOrEqual(289)
+      expect(endLine, t.name + ' 须落 template 区').toBeLessThanOrEqual(433)
     })
   })
 

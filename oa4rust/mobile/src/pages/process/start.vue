@@ -39,6 +39,9 @@ const groups = ref<MobileFormGroup[]>([])
 const values = ref<Record<string, string>>({})
 const errors = ref<Record<string, string>>({})
 const submitting = ref(false)
+// 部分失败保护：startWork 已建单、saveWorkData 失败时保留工作 ID。
+// 重试只重试保存，绝不会因为用户再点一次「发起」而建出第二个工作实例。
+const createdWorkId = ref('')
 const draftNotice = ref(''), draftError = ref('')
 const formGate = createLatestGate()
 
@@ -79,6 +82,8 @@ async function loadProcesses() {
 
 function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
+  // 换流程就是换业务单：上一流程的部分成功状态不能带到新流程上。
+  createdWorkId.value = ''
   selectedProcessId.value = p.id
   selectedProcessName.value = p.name
   values.value = {}
@@ -153,9 +158,14 @@ async function submit(): Promise<void> {
   submitTip.value = ''
   submitting.value = true
   try {
-    const created = await processApi.startWork(selectedProcessId.value, title.value.trim())
-    const workId = String(created?.data?.id ?? '')
-    if (!workId) throw new Error('后端未返回工作 ID')
+    // 已建单（上一次保存表单失败）时跳过建单，直接重试保存，避免重复审批单。
+    let workId = createdWorkId.value
+    if (!workId) {
+      const created = await processApi.startWork(selectedProcessId.value, title.value.trim())
+      workId = String(created?.data?.id ?? '')
+      if (!workId) throw new Error('后端未返回工作 ID')
+      createdWorkId.value = workId
+    }
     if (fields.value.length) {
       // 附件字段：把已上传的 FILE_FILE 附件 id 列表写回 values（后端 saveWorkData 接收）。
       const payload: Record<string, unknown> = { ...values.value }
@@ -166,11 +176,16 @@ async function submit(): Promise<void> {
       }
       await processApi.saveWorkData(workId, payload)
     }
+    createdWorkId.value = ''
     feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
   } catch (e) {
-    submitTip.value = `发起失败：${e instanceof Error ? e.message : '未知错误'}`
+    const reason = e instanceof Error ? e.message : '未知错误'
+    // 已建单时如实说明：流程已存在，只是表单数据没保存；再点一次只重试保存。
+    submitTip.value = createdWorkId.value
+      ? `流程已创建（${createdWorkId.value}），但表单保存失败：${reason}。再次点击「发起」只重试保存，不会重复建单。`
+      : `发起失败：${reason}`
   } finally {
     submitting.value = false
   }
