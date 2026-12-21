@@ -98,22 +98,22 @@ describe('api/index 认证与看板', () => {
 })
 
 describe('api/index 关卡', () => {
-  it('fetchLevels：无条件时不拼 query（避免出现 ?chapter=undefined）', async () => {
+  it('fetchLevels：无条件时只带 limit（t956：服务端缺省 50，前端要全量必须显式 200）', async () => {
     echoArgs()
-    await expect(fetchLevels()).resolves.toEqual({ __args: ['/admin/levels'] })
+    await expect(fetchLevels()).resolves.toEqual({ __args: ['/admin/levels?limit=200'] })
   })
 
   it('fetchLevels：章节与关键词都拼接', async () => {
     echoArgs()
     await expect(fetchLevels({ chapter: 3, keyword: '火' })).resolves.toEqual({
-      __args: ['/admin/levels?chapter=3&keyword=%E7%81%AB'],
+      __args: ['/admin/levels?chapter=3&keyword=%E7%81%AB&limit=200'],
     })
   })
 
   it('fetchLevels：chapter=0 是合法过滤值吗？——不是，0 按未选处理被丢弃（现有契约）', async () => {
     echoArgs()
     await fetchLevels({ chapter: 0, keyword: '冰' })
-    expect(apiMock.get).toHaveBeenCalledWith('/admin/levels?keyword=%E5%86%B0')
+    expect(apiMock.get).toHaveBeenCalledWith('/admin/levels?keyword=%E5%86%B0&limit=200')
   })
 
   it('updateLevel：PUT 具体关卡，patch 作为 body', async () => {

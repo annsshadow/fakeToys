@@ -280,6 +280,10 @@ export function fetchLevels(params: { chapter?: number; keyword?: string } = {})
   const q = new URLSearchParams()
   if (params.chapter) q.set('chapter', String(params.chapter))
   if (params.keyword) q.set('keyword', params.keyword)
+  // t956：服务端 limit 缺省 50、上限 200。关卡总数 ~100，这里一次取满，
+  // 保持「表格展示全部关卡、章节下拉完整」的旧行为；
+  // 关卡超过 200 时这里必须改成真正的分页器。
+  q.set('limit', '200')
   const qs = q.toString()
   return api.get<AdminLevelsResp>(`/admin/levels${qs ? `?${qs}` : ''}`)
 }

@@ -22,15 +22,18 @@ import (
 //
 // # 三条判据
 //
-//  1. 不带 limit 时 total == 真实关卡数（回归守卫）；
+//  1. 取满一页（limit=200，t956 后的上限）时 total == 真实关卡数（回归守卫）；
 //  2. 带 limit 时**返回的行数**变少，但 **total 不变**（仍是真实总数）；
 //  3. offset 能翻到后面的行，且翻页内容不重复。
+//
+// t956：limit<=0 不再表示「全量」，而是走统一 clamp（缺省 50、上限 200），
+// 见 admin_levels_limit_test.go。这里要全量就必须显式给上限。
 func TestAdminListLevelsPaginatesWithARealTotal(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
 
 	// 1) 全量
-	all, total, err := ts.AdminListLevels(ctx, 0, "", 0, 0)
+	all, total, err := ts.AdminListLevels(ctx, 0, "", 200, 0)
 	if err != nil {
 		t.Fatalf("列关卡失败：%v", err)
 	}

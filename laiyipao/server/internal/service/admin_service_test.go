@@ -791,7 +791,7 @@ func TestAdminListLevelsAndWaves(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
 
-	items, total, err := ts.AdminListLevels(ctx, 0, "", 0, 0)
+	items, total, err := ts.AdminListLevels(ctx, 0, "", 200, 0)
 	if err != nil || total != int64(domain.TotalLevels) {
 		t.Fatalf("关卡列表应 %d 关：%d, %v", domain.TotalLevels, total, err)
 	}

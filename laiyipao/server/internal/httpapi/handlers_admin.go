@@ -164,8 +164,9 @@ func (s *Server) adminLevels(c fiber.Ctx) error {
 	}
 	keyword := c.Query("keyword")
 	// ⚠️ 2026-10-21（P3-4）：分页参数。
-	// limit=0 表示「不限制」（保持旧行为：一次拉全部 100 关）。
-	limit, err := queryInt(c, "limit", 0)
+	// t956：limit 由 service 统一夹取（缺省 50、上限 200），offset 始终生效。
+	// 前端需要全量时显式传 limit=200（关卡总数 ~100）。
+	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
 	}

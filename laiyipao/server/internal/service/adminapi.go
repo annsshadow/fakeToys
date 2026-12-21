@@ -72,7 +72,16 @@ func trimAdminKeyword(keyword string) (string, error) {
 // 此前 `total` 就是 `len(out)` —— 在没有分页时它恰好等于真实总数，
 // 看起来是对的；但一旦加了 limit，它就变成了「这次返回了几行」，
 // 于是前端分页器会显示「共 50 条」而实际有 100 关。
+//
+// ⚠️ t956：与其它后台列表统一分页口径（clampLimit：缺省 50、上限 200）。
+// 此前 limit<=0 表示「不限制」（负数也算），且 offset 只在 limit>0 时
+// 拼进 SQL —— 客户端发 `?offset=50` 不带 limit 时，offset 被静默忽略，
+// 永远拿到第一页。现在 offset 负数归零并始终生效。
 func (s *Service) AdminListLevels(ctx context.Context, chapter int, keyword string, limit, offset int) ([]AdminLevelView, int64, error) {
+	limit = clampLimit(limit, 50, 200)
+	if offset < 0 {
+		offset = 0
+	}
 	// 第 64 轮：`LEFT JOIN battle_records` + `GROUP BY level_id` 实测 245ms
 	//（单跑）/ 501ms（并发 10），是管理端按总耗时排序的第一名。
 	// 改为读 R63 建立的 `dashboard_battle_stats`（迁移 00025/00026），
@@ -129,13 +138,11 @@ func (s *Service) AdminListLevels(ctx context.Context, chapter int, keyword stri
 		`SELECT COUNT(*) FROM levels l`+whereClause, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("admin levels count: %w", err)
 	}
-	if limit > 0 {
-		args = append(args, limit)
-		query += fmt.Sprintf("\n LIMIT $%d", len(args))
-		if offset > 0 {
-			args = append(args, offset)
-			query += fmt.Sprintf(" OFFSET $%d", len(args))
-		}
+	args = append(args, limit)
+	query += fmt.Sprintf("\n LIMIT $%d", len(args))
+	if offset > 0 {
+		args = append(args, offset)
+		query += fmt.Sprintf(" OFFSET $%d", len(args))
 	}
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
