@@ -9,11 +9,13 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { csvDataRowCount, exportDateLabel, isCancel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
 import { CURRENCY_LABEL } from '@/utils/currency'
+import { ApiError } from '@/api/client'
 
 import {
   fetchEconomy,
   fetchAdminOrders,
   updateShopItem,
+  reorderShopItems,
   exportOrdersCsv,
   type AdminEconomyFlowView,
   type AdminOrderView,
@@ -342,9 +344,9 @@ async function patchShop(row: AdminShopItemView, field: string, label: string) {
 }
 
 /**
- * 商城商品上下移排序（2026-11-01 新一轮第 62 轮）。
- * 列表按服务端 sort_order 升序；与相邻商品交换 sort_order（各更新一次），
- * 然后整页重拉对齐真库。
+ * 商城商品上下移排序（2026-11-01 新一轮第 62 轮；t68/t80 原子化）。
+ * 列表按服务端 sort_order 升序；一次 PUT /admin/shop/reorder 提交整组新顺序，
+ * 服务端在同一事务里校验并落库，然后整页重拉对齐真库。
  */
 function isFirstShopItem(row: AdminShopItemView): boolean {
   return shop.value.length === 0 || shop.value[0].id === row.id
@@ -354,35 +356,52 @@ function isLastShopItem(row: AdminShopItemView): boolean {
   return shop.value.length === 0 || shop.value[shop.value.length - 1].id === row.id
 }
 
+/** t80：把 ApiError.code 翻成运营能照着做的文案，不再一律显示原始英文。 */
+function reorderErrorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    switch (e.code) {
+      case 'not_found': return '目标商品已不存在，请刷新列表后重试'
+      case 'bad_input': return '排序参数无效，请刷新列表后重试'
+      case 'bad_json': return '服务端返回无效数据，请稍后重试'
+      default: break
+    }
+  }
+  return (e as Error)?.message || '未知错误'
+}
+
 async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> {
   if (isReadonly.value || shopSorting.value) return
   const idx = shop.value.findIndex((s) => s.id === row.id)
   const target = shop.value[idx + dir]
   if (!target) return
+  // t68 契约：body 是新顺序的整组 id（同分类、无重复），不是两条单条 PUT。
+  const ids = shop.value.map((s) => s.id)
+  ;[ids[idx], ids[idx + dir]] = [ids[idx + dir], ids[idx]]
   shopSorting.value = true
   let wrote = false
+  let writeError = ''
   let refreshed = false
   let refreshError = ''
   try {
-    await updateShopItem(row.id, { sort_order: target.sort_order })
-    await updateShopItem(target.id, { sort_order: row.sort_order })
+    await reorderShopItems(ids)
     wrote = true
   } catch (e) {
-    ElMessage.error(`排序失败：${(e as Error).message}`)
+    writeError = reorderErrorText(e)
+    ElMessage.error(`排序失败：${writeError}`)
   } finally {
-    // t47：两次 PUT 不是原子事务；t64：重拉完成前不报成功，失败要说清部分成功。
+    // t47/t64：重拉完成前不报成功；t65：load 被抢占时不把「取消」当成未知错误。
     refreshed = await load(true)
     refreshError = loadError.value
     shopSorting.value = false
   }
+  const refreshReason = refreshError || (refreshed ? '' : '并发刷新已取消')
   if (wrote) {
     if (refreshed) ElMessage.success('排序已更新')
-    else ElMessage.warning(`排序请求已成功，但刷新最新列表失败：${refreshError || '未知错误'}；请点「重试」确认最终顺序`)
+    else ElMessage.warning(`排序请求已成功，但刷新最新列表失败：${refreshReason}；请点「重试」确认最终顺序`)
   } else if (!refreshed) {
-    ElMessage.warning(`排序失败，且刷新最新列表失败：${refreshError || '未知错误'}；请重试确认当前顺序`)
+    ElMessage.warning(`排序失败，且刷新最新列表失败：${writeError}；刷新失败原因：${refreshReason}；请重试确认当前顺序`)
   }
 }
-
 /**
  * P5-5：上架 / 下架。
  *

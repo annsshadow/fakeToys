@@ -56,6 +56,7 @@ import type {
   AdminRegenerateResp,
   AdminShopItemResp,
   AdminShopItemView,
+  AdminShopReorderResp,
   AdminSkillResp,
   AdminSkillView,
   AdminSkillsResp,
@@ -754,6 +755,14 @@ export function exportOrdersCsv(params: {
 
 export function updateShopItem(id: number, patch: AdminShopPatch) {
   return api.put<AdminShopItemResp>(`/admin/shop/${id}`, patch)
+}
+
+/**
+ * t68 server 原子批量重排：body 字段名必须是 ids（新顺序），一次请求完成整组重排。
+ * 与两次 updateShopItem 不同，服务端在同一事务里校验并落库，失败不会留半套 sort_order。
+ */
+export function reorderShopItems(ids: number[]) {
+  return api.put<AdminShopReorderResp>('/admin/shop/reorder', { ids })
 }
 
 export function fetchAnnouncements(

@@ -315,6 +315,12 @@ export interface AdminShopItemView {
   enabled: boolean
 }
 
+export interface AdminShopReorderResp {
+  category: string
+  ids: number[]
+  sort_orders: number[]
+}
+
 export interface AdminShopUpdateResp {
   id: number
   updated: string[]

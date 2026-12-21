@@ -32,6 +32,7 @@ import {
   fetchDashboard,
   fetchDefenses,
   fetchEconomy,
+  reorderShopItems,
   fetchEquipment,
   fetchLevelWaves,
   updateLevelWaves,
@@ -246,13 +247,17 @@ describe('api/index 战报与防线', () => {
 })
 
 describe('api/index 经济与运营内容', () => {
-  it('fetchEconomy / updateShopItem', async () => {
+  it('fetchEconomy / updateShopItem / reorderShopItems', async () => {
     echoArgs()
     await expect(fetchEconomy()).resolves.toEqual({ __args: ['/admin/economy'] })
     // ⚠️ price 是「货币 → 数量」的 map（服务端 JSONB），不是数字 ——
     // 发数字过去服务端会整单拒绝。
     await expect(updateShopItem(4, { price: { coin: 120 } })).resolves.toEqual({
       __args: ['/admin/shop/4', { price: { coin: 120 } }],
+    })
+    // t68 server 契约：一次原子重排，body 字段名必须是 ids（不是 order/items）。
+    await expect(reorderShopItems([3, 1, 2])).resolves.toEqual({
+      __args: ['/admin/shop/reorder', { ids: [3, 1, 2] }],
     })
   })
 

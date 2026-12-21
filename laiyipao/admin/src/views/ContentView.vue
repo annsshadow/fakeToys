@@ -629,8 +629,8 @@ function parseRewardDetail(s: string): RewardParseResult {
   return { ok: true, reward: out }
 }
 
-function rewardErrorText(s: string): string {
-  const parsed = parseRewardDetail(s)
+/** t80：失败文案直接来自第一次解析结果，避免提交路径再解析一遍。 */
+function rewardErrorFrom(parsed: RewardParseResult): string {
   if (parsed.ok) return ''
   switch (parsed.reason) {
     case 'unknown':
@@ -645,6 +645,10 @@ function rewardErrorText(s: string): string {
   }
 }
 
+function rewardErrorText(s: string): string {
+  return rewardErrorFrom(parseRewardDetail(s))
+}
+
 function parseReward(s: string): Record<string, number> | null {
   const parsed = parseRewardDetail(s)
   return parsed.ok ? parsed.reward : null
@@ -653,11 +657,12 @@ const codeSaving = ref(false)
 async function submitCode() {
   if (isReadonly.value) return
   if (codeSaving.value) return
-  const reward = parseReward(codeForm.value.reward)
-  if (!reward) {
-    ElMessage.error(rewardErrorText(codeForm.value.reward))
+  const parsed = parseRewardDetail(codeForm.value.reward)
+  if (!parsed.ok) {
+    ElMessage.error(rewardErrorFrom(parsed))
     return
   }
+  const reward = parsed.reward
   if (editingCodeId.value === null && !codeForm.value.code.trim()) {
     ElMessage.error('兑换码不能为空')
     return
@@ -703,11 +708,12 @@ const batchCodesVisible = ref(false)
 async function submitCodeBatch() {
   if (isReadonly.value) return
   if (batchLoading.value) return
-  const reward = parseReward(codeForm.value.reward)
-  if (!reward) {
-    ElMessage.error(rewardErrorText(codeForm.value.reward))
+  const parsed = parseRewardDetail(codeForm.value.reward)
+  if (!parsed.ok) {
+    ElMessage.error(rewardErrorFrom(parsed))
     return
   }
+  const reward = parsed.reward
   const count = Math.floor(batchCount.value)
   if (!count || count < 1 || count > 100) {
     ElMessage.error('批量数量必须在 1..100')
@@ -921,6 +927,7 @@ onActivated(() => {
   }
 loadAll()
 })
+defineExpose({ parseReward, rewardErrorText })
 </script>
 
 <template>

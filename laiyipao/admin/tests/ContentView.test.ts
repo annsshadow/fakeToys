@@ -1761,3 +1761,33 @@ describe('ContentView 批量兑换码货币键守卫（t55 观察）', () => {
     wrapper.unmount()
   })
 })
+
+describe('ContentView 兑换码奖励只解析一次（t80）', () => {
+  it('submitCode 对 reward 表单值只读取一次，避免重复解析（t65 观察④）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    vm.codeForm = { code: 'LYP-T80', reward: 'coin:100', max_uses: 1, expires_at: '' }
+    let reads = 0
+    let raw = 'coin:100'
+    let tracking = false
+    Object.defineProperty(vm.codeForm, 'reward', {
+      configurable: true,
+      get() { if (tracking) reads++; return raw },
+      set(v: string) { raw = v },
+    })
+    createRedeemCode.mockResolvedValue({ item: { id: 1 } })
+    tracking = true
+    const submit = vm.submitCode()
+    tracking = false
+    await submit
+    expect(createRedeemCode).toHaveBeenCalledTimes(1)
+    expect(createRedeemCode).toHaveBeenCalledWith({
+      code: 'LYP-T80',
+      reward: { coin: 100 },
+      max_uses: 1,
+    })
+    expect(reads, 'reward 只应读取/解析一次').toBe(1)
+    wrapper.unmount()
+  })
+})
