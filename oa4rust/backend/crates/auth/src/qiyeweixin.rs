@@ -277,7 +277,9 @@ pub async fn qiyeweixin_update_person_detail(
 
     if let (Some(n), Some(m), Some(e)) = (&name, &mobile, &email) {
         if !n.is_empty() || !m.is_empty() || !e.is_empty() {
-            let _ = client
+            // t951：资料同步失败不阻断登录（用户已通过企业微信认证），但必须留痕，
+            // 否则写入丢失后无从排查。
+            if let Err(err) = client
                 .execute(
                     "UPDATE auth_person SET name = COALESCE(NULLIF($1, ''), name), \
                      mobile = COALESCE(NULLIF($2, ''), mobile), \
@@ -286,7 +288,14 @@ pub async fn qiyeweixin_update_person_detail(
                      WHERE unique_id = $4",
                     &[n, m, e, &unique_id],
                 )
-                .await;
+                .await
+            {
+                tracing::warn!(
+                    error = %err,
+                    unique_id = %unique_id,
+                    "企业微信登录同步资料失败（登录继续）"
+                );
+            }
         }
     }
 

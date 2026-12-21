@@ -345,12 +345,17 @@ pub async fn login(
     // 密码哈希 rehash：检测旧算法（MD5/DES），自动升级为 bcrypt
     if password::needs_rehash(&password_hash) {
         let new_hash = password::rehash_password(&req.password);
-        let _ = client
+        // t951：rehash 只是渐进式加固，失败不影响本次登录（旧哈希仍可验证），
+        // 但必须留痕，避免升级永远静默失败。
+        if let Err(err) = client
             .execute(
                 "UPDATE auth_person SET password_hash = $1, updated_at = NOW() WHERE id = $2",
                 &[&new_hash, &person_id],
             )
-            .await;
+            .await
+        {
+            tracing::warn!(error = %err, person_id = %person_id, "密码哈希 rehash 写库失败（登录继续）");
+        }
     }
 
     // 检查密码是否过期（简化实现：如果 change_password_time 为 NULL 则密码过期）
