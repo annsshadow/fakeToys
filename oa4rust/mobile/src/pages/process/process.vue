@@ -40,6 +40,8 @@ const detailAttachments = ref<Record<string, unknown>[]>([])
 const detailRecords = ref<Record<string, unknown>[]>([])
 const detailWorklogs = ref<Record<string, unknown>[]>([])
 const detailError = ref('')
+// 申请人填写的表单数据（x_data）：审批人必须先看到内容再决定通过/驳回。
+const detailData = ref<Record<string, unknown>>({})
 const detailTarget = ref<{ row: Record<string, unknown>; i: number } | null>(null)
 
 function workIdOf(row: Record<string, unknown>): string {
@@ -62,6 +64,7 @@ async function openDetail(row: Record<string, unknown>, i: number) {
   detailAttachments.value = []
   detailRecords.value = []
   detailWorklogs.value = []
+  detailData.value = {}
   const settle = async <T>(p: Promise<{ data?: T[] }>, label: string): Promise<T[]> => {
     try {
       return (await p).data ?? []
@@ -71,15 +74,18 @@ async function openDetail(row: Record<string, unknown>, i: number) {
       return []
     }
   }
-  const [att, rec, log] = await Promise.all([
+  const [att, rec, log, data] = await Promise.all([
     settle(processApi.attachments(id), '附件加载失败'),
     settle(processApi.records(id), '流转记录加载失败'),
     settle(processApi.worklogs(id), '工作日志加载失败'),
+    settle(processApi.workData(id), '表单数据加载失败'),
   ])
   if (!detailGate.isLatest(token)) return
   detailAttachments.value = att
   detailRecords.value = rec
   detailWorklogs.value = log
+  // workData 成功时 data 是对象；失败时 settle 返回 []，按「无数据」处理而不是伪造字段。
+  detailData.value = Array.isArray(data) ? {} : (data as Record<string, unknown>)
   detailLoading.value = false
 }
 
@@ -93,6 +99,7 @@ function closeDetail() {
   detailOpen.value = false
   detailLoading.value = false
   detailError.value = ''
+  detailData.value = {}
   detailTarget.value = null
 }
 
@@ -189,6 +196,23 @@ const personOrgRows = computed(() => {
     .map((f) => ({ label: f.label, value: textOf(row, f.keys) }))
     .filter((f) => f.value)
 })
+
+/** 表单值可能是标量 / 数组 / 嵌套对象：统一转可读文本，键一个都不丢。 */
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'string') return value.trim() || '（空）'
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
+}
+
+/** 表单数据行（顺序同服务端 JSON 键顺序）。 */
+const detailDataRows = computed(() =>
+  Object.entries(detailData.value).map(([key, value]) => ({ key, text: displayValue(value) })),
+)
 
 /** 详情动作大按钮复用同一审批入口，保留 busy / 意见弹窗 / 幂等守卫，不新增端点。 */
 function actDetail(action: 'approve' | 'reject') {
@@ -450,6 +474,11 @@ async function runRollback(workId: string, reason: string) {
               <view class="sec-title">人员 / 组织</view>
               <view v-if="personOrgRows.length === 0" class="sec-empty">—</view>
               <view v-for="po in personOrgRows" :key="po.label" class="o2-kv-row"><text class="k">{{ po.label }}</text><text class="v">{{ po.value }}</text></view>
+            </view>
+            <view class="detail-sec">
+              <view class="sec-title">表单数据</view>
+              <view v-if="detailDataRows.length === 0" class="sec-empty">无表单数据</view>
+              <view v-for="d in detailDataRows" :key="d.key" class="o2-kv-row"><text class="k">{{ d.key }}</text><text class="v">{{ d.text }}</text></view>
             </view>
             <!-- 本节数据源是 processApi.attachments(workId)：标题必须写「附件」，不得标成人员 / 组织。 -->
             <view class="detail-sec">
