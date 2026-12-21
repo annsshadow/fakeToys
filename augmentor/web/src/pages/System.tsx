@@ -55,6 +55,17 @@ import type {
 import type { StatusResponse, VectorStatusResponse } from '../types/api'
 
 /**
+ * 依赖边的四档类型：与 `augmentor/dependency.py` 的 `DEPENDENCY_TYPES` 逐项相同（t12）。
+ * 以前页面只会送服务端默认的 `derived`，另外三档从界面上根本送不出去。
+ */
+const DEPENDENCY_TYPE_OPTIONS = [
+  { value: 'derived', label: 'derived · 派生' },
+  { value: 'merged', label: 'merged · 合并' },
+  { value: 'filtered', label: 'filtered · 过滤' },
+  { value: 'transformed', label: 'transformed · 转换' },
+]
+
+/**
  * `stream` 的 `operation` 档：与 CLI `--operation` 的 choices、与 `/api/system/stream` 认的那
  * 四档**必须逐项相同**（三向对账由 `tests/unit/test_system_ops_wiring_l234.py` 钉住）。
  * 空串那一档是「页面不送、由服务端取默认」的哨兵，服务层把它丢成 `undefined`——送空串是
@@ -178,6 +189,10 @@ export default function System() {
   const [dsDesc, setDsDesc] = useState('')
   const [dsTags, setDsTags] = useState('')
   const [dsBusy, setDsBusy] = useState(false)
+  // t12：建边不再让人手敲两个 md5——源/目标从已登记数据集里选，类型从服务端认的四档里选
+  const [edgeSource, setEdgeSource] = useState('')
+  const [edgeTarget, setEdgeTarget] = useState('')
+  const [edgeType, setEdgeType] = useState('derived')
   // 第五、六张卡（监控/自测 与 迁移/流式）的动作忙态同样按动作记账（t488）。
   const opsBusyRef = useRef<Set<string>>(new Set())
   const [opsBusyActions, setOpsBusyActions] = useState<ReadonlySet<string>>(new Set())
@@ -442,6 +457,49 @@ export default function System() {
       message.error(apiErrorDetail(err, '登记数据集失败'))
     } finally {
       setDsBusy(false)
+    }
+  }
+
+  // 下拉只列已登记的数据集：手敲一个不存在的 id 后端也会收下（开放 SDK），页面却会说「已建立」
+  const edgeDatasetOptions = (datasets ?? []).map((ds) => ({
+    value: ds.dataset_id,
+    label: `${ds.name}（${ds.dataset_id}）`,
+  }))
+
+  const handleAddEdge = async () => {
+    if (!edgeSource || !edgeTarget) {
+      message.warning('先选源数据集和目标数据集')
+      return
+    }
+    if (edgeSource === edgeTarget) {
+      message.warning('源数据集和目标数据集不能是同一个——那会形成自环')
+      return
+    }
+    setEdgeLoading(true)
+    try {
+      await addDependencyEdge({
+        sourceDataset: edgeSource,
+        targetDataset: edgeTarget,
+        dependencyType: edgeType,
+      })
+      message.success('依赖边已建立')
+      setEdgeSource('')
+      setEdgeTarget('')
+      await refreshLineage()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '建边失败'))
+    } finally {
+      setEdgeLoading(false)
+    }
+  }
+
+  const handleDeleteDataset = async (datasetId: string) => {
+    try {
+      const receipt = await deleteDependencyDataset(datasetId)
+      message.success(receipt.deleted ? '已注销（连边一起清掉）' : '这个 id 本来就不在注册表里')
+      await refreshLineage()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '注销失败'))
     }
   }
 
@@ -1109,47 +1167,35 @@ export default function System() {
         </Space>
 
         <Space size="small" wrap style={{ marginTop: 12 }}>
-          <Button
+          <Select
             size="small"
-            loading={edgeLoading}
-            onClick={async () => {
-              const source = window.prompt('源数据集 id')
-              const target = window.prompt('目标数据集 id')
-              if (!source || !target) return
-              setEdgeLoading(true)
-              try {
-                await addDependencyEdge({ sourceDataset: source, targetDataset: target })
-                message.success('依赖边已建立')
-                await refreshLineage()
-              } catch (err) {
-                message.error(apiErrorDetail(err, '建边失败'))
-              } finally {
-                setEdgeLoading(false)
-              }
-            }}
-          >
+            style={{ width: 250 }}
+            aria-label="源数据集"
+            placeholder="源数据集（从已登记的里选）"
+            value={edgeSource || undefined}
+            options={edgeDatasetOptions}
+            onChange={(value: string) => setEdgeSource(value)}
+          />
+          <Select
+            size="small"
+            style={{ width: 250 }}
+            aria-label="目标数据集"
+            placeholder="目标数据集（从已登记的里选）"
+            value={edgeTarget || undefined}
+            options={edgeDatasetOptions}
+            onChange={(value: string) => setEdgeTarget(value)}
+          />
+          <Select
+            size="small"
+            style={{ width: 170 }}
+            aria-label="依赖类型"
+            value={edgeType}
+            options={DEPENDENCY_TYPE_OPTIONS}
+            onChange={(value: string) => setEdgeType(value)}
+          />
+          <Button size="small" type="primary" loading={edgeLoading} onClick={handleAddEdge}>
             建立依赖边
           </Button>
-          <Popconfirm
-            title="注销后与它相连的边会一起清掉"
-            onConfirm={async () => {
-              const id = window.prompt('要注销的数据集 id')
-              if (!id) return
-              try {
-                const receipt = await deleteDependencyDataset(id)
-                message.success(
-                  receipt.deleted ? '已注销（连边一起清掉）' : '这个 id 本来就不在注册表里',
-                )
-                await refreshLineage()
-              } catch (err) {
-                message.error(apiErrorDetail(err, '注销失败'))
-              }
-            }}
-          >
-            <Button size="small" danger>
-              注销数据集
-            </Button>
-          </Popconfirm>
         </Space>
 
         {datasets ? (
@@ -1183,6 +1229,21 @@ export default function System() {
               },
               { title: '服务端路径', dataIndex: 'path', ellipsis: true },
               { title: '更新时间', dataIndex: 'updated_at', width: 190 },
+              {
+                title: '操作',
+                key: 'actions',
+                width: 90,
+                render: (_: unknown, record: DatasetRegistryEntry) => (
+                  <Popconfirm
+                    title="注销后与它相连的边会一起清掉"
+                    onConfirm={() => handleDeleteDataset(record.dataset_id)}
+                  >
+                    <Button size="small" danger aria-label={`注销数据集 ${record.name}`}>
+                      注销
+                    </Button>
+                  </Popconfirm>
+                ),
+              },
             ]}
           />
         ) : (

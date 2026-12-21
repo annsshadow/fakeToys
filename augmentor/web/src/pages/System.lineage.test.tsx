@@ -141,6 +141,11 @@ vi.mock('../services/api', async (importOriginal) => {
   // 状态里那一份，本份用例的渲染结果与 L236 之前逐格相同
   s.systemDependencies = vi.fn()
   s.registerDependencyDataset = vi.fn().mockResolvedValue(fx.REGISTER_OK)
+  // t12：建边与注销从「手敲 id」改成下拉/行内按钮后，这一份菜单要能观察这两只写入口
+  s.addDependencyEdge = vi.fn().mockResolvedValue({
+    edge: { source_dataset: '8c7f0201', target_dataset: '0d2cace8', dependency_type: 'derived' },
+  })
+  s.deleteDependencyDataset = vi.fn().mockResolvedValue({ deleted: true, dataset_id: '8c7f0201' })
   return {
     ...actual,
     getServiceStatus: s.getServiceStatus,
@@ -151,6 +156,8 @@ vi.mock('../services/api', async (importOriginal) => {
     getDependencyGraph: s.getDependencyGraph,
     systemDependencies: s.systemDependencies,
     registerDependencyDataset: s.registerDependencyDataset,
+    addDependencyEdge: s.addDependencyEdge,
+    deleteDependencyDataset: s.deleteDependencyDataset,
   }
 })
 
@@ -165,6 +172,12 @@ afterEach(() => {
   spies.listDependencyDatasets.mockClear().mockResolvedValue(LIST)
   spies.getDependencyGraph.mockClear().mockResolvedValue(GRAPH_EMPTY)
   spies.registerDependencyDataset.mockClear().mockResolvedValue(REGISTER_OK)
+  spies.addDependencyEdge.mockClear().mockResolvedValue({
+    edge: { source_dataset: '8c7f0201', target_dataset: '0d2cace8', dependency_type: 'derived' },
+  })
+  spies.deleteDependencyDataset
+    .mockClear()
+    .mockResolvedValue({ deleted: true, dataset_id: '8c7f0201' })
 })
 
 /** 等已登记数据集落地（挂载即取，所以只需等第一条的名字渲染出来） */
@@ -291,6 +304,195 @@ describe('System 登记数据集', () => {
     fireEvent.click(screen.getByLabelText('登记数据集'))
     await waitFor(() =>
       expect(err).toHaveBeenCalledWith(expect.stringContaining('路径超出允许的数据目录范围')),
+    )
+    err.mockRestore()
+  })
+})
+
+/**
+ * 在 `label` 那一只 Select 里挑一项（t12）
+ *
+ * 与 System.ops.test.tsx 的 pickOption 同构：按 aria-label 落到那一格自己的
+ * `.ant-select`，只认还没被收起的下拉。建边入口现在只有下拉，没有手敲 id 的输入框。
+ */
+function pickOption(container: HTMLElement, label: string, optionLabel: string) {
+  const holder = container.querySelector(`[aria-label="${label}"]`)
+  expect(holder, `页面上没有「${label}」这一格`).toBeTruthy()
+  const select = holder!.closest('.ant-select')
+  expect(select, `「${label}」不是一只 Select`).toBeTruthy()
+  fireEvent.mouseDown(select!)
+  const dropdowns = document.querySelectorAll(
+    '.ant-select-dropdown:not(.ant-select-dropdown-hidden)',
+  )
+  expect(dropdowns.length, `「${label}」的下拉没打开`).toBeGreaterThan(0)
+  const option = Array.from(
+    dropdowns[dropdowns.length - 1].querySelectorAll('.ant-select-item-option'),
+  ).find((node) => node.textContent === optionLabel)
+  expect(option, `下拉里没有「${optionLabel}」这一项`).toBeTruthy()
+  fireEvent.click(option!)
+}
+
+describe('System 建边与注销（t12：从已登记数据集里选，不再手敲 id）', () => {
+  it('源/目标/类型都从下拉里选，建边送两个 id 与所选类型，成功后清空选择并重取血缘', async () => {
+    const ok = vi.spyOn(message, 'success').mockImplementation(() => DUMMY_MSG)
+    const { container } = render(<System />)
+    await waitDatasets()
+    const dsBefore = spies.listDependencyDatasets.mock.calls.length
+    const graphBefore = spies.getDependencyGraph.mock.calls.length
+
+    pickOption(container, '源数据集', 'dsA（8c7f0201）')
+    pickOption(container, '目标数据集', 'dsB（0d2cace8）')
+    pickOption(container, '依赖类型', 'merged · 合并')
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+
+    await waitFor(() =>
+      expect(spies.addDependencyEdge).toHaveBeenCalledWith({
+        sourceDataset: '8c7f0201',
+        targetDataset: '0d2cace8',
+        dependencyType: 'merged',
+      }),
+    )
+    expect(ok).toHaveBeenCalledWith('依赖边已建立')
+    // 建完列表与图都要重取（不是只刷一边）
+    await waitFor(() =>
+      expect(spies.listDependencyDatasets.mock.calls.length).toBeGreaterThan(dsBefore),
+    )
+    await waitFor(() =>
+      expect(spies.getDependencyGraph.mock.calls.length).toBeGreaterThan(graphBefore),
+    )
+    // 成功后清空两个数据集选择（类型保留，方便连续建同类边）
+    const selected = Array.from(container.querySelectorAll('.ant-select-content[title]')).map(
+      (node) => node.getAttribute('title'),
+    )
+    expect(selected).not.toContain('dsA（8c7f0201）')
+    expect(selected).not.toContain('dsB（0d2cace8）')
+    ok.mockRestore()
+  })
+
+  it('注册表为空时建边只提示，不发请求', async () => {
+    spies.listDependencyDatasets.mockResolvedValue([])
+    const warn = vi.spyOn(message, 'warning').mockImplementation(() => DUMMY_MSG)
+    render(<System />)
+    await waitFor(() => expect(spies.listDependencyDatasets).toHaveBeenCalled())
+
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+
+    expect(warn).toHaveBeenCalledWith('先选源数据集和目标数据集')
+    expect(spies.addDependencyEdge).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('请求在途时按钮 loading，重复点击不会再发一次', async () => {
+    let release!: (value: { edge: Record<string, unknown> }) => void
+    spies.addDependencyEdge.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve
+      }),
+    )
+    const { container } = render(<System />)
+    await waitDatasets()
+    pickOption(container, '源数据集', 'dsA（8c7f0201）')
+    pickOption(container, '目标数据集', 'dsB（0d2cace8）')
+    const button = screen.getByRole('button', { name: '建立依赖边' })
+
+    fireEvent.click(button)
+    await waitFor(() => expect(button.className).toContain('ant-btn-loading'))
+    fireEvent.click(button)
+    expect(spies.addDependencyEdge).toHaveBeenCalledTimes(1)
+
+    release({ edge: {} })
+    await waitFor(() => expect(button.className).not.toContain('ant-btn-loading'))
+  })
+
+  it('没选齐就不发请求；源与目标选成同一个也不发（自环）', async () => {
+    const warn = vi.spyOn(message, 'warning').mockImplementation(() => DUMMY_MSG)
+    const { container } = render(<System />)
+    await waitDatasets()
+
+    // 一个都没选
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+    expect(warn).toHaveBeenCalledWith('先选源数据集和目标数据集')
+    expect(spies.addDependencyEdge).not.toHaveBeenCalled()
+
+    // 只选了源
+    warn.mockClear()
+    pickOption(container, '源数据集', 'dsA（8c7f0201）')
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+    expect(warn).toHaveBeenCalledWith('先选源数据集和目标数据集')
+    expect(spies.addDependencyEdge).not.toHaveBeenCalled()
+
+    // 源与目标同一个：自环
+    warn.mockClear()
+    pickOption(container, '目标数据集', 'dsA（8c7f0201）')
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+    expect(warn).toHaveBeenCalledWith('源数据集和目标数据集不能是同一个——那会形成自环')
+    expect(spies.addDependencyEdge).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('建边被拒时把服务端判决原话带出来，而不是只说「建边失败」', async () => {
+    const err = vi.spyOn(message, 'error').mockImplementation(() => DUMMY_MSG)
+    spies.addDependencyEdge.mockRejectedValue({
+      response: { status: 400, data: { detail: 'dependency_type 不合法' } },
+    })
+    const { container } = render(<System />)
+    await waitDatasets()
+    pickOption(container, '源数据集', 'dsA（8c7f0201）')
+    pickOption(container, '目标数据集', 'dsB（0d2cace8）')
+    fireEvent.click(screen.getByRole('button', { name: '建立依赖边' }))
+    await waitFor(() =>
+      expect(err).toHaveBeenCalledWith(expect.stringContaining('dependency_type 不合法')),
+    )
+    // 失败不清选择：用户改一下类型就能重试，不该从头再选
+    const selected = Array.from(container.querySelectorAll('.ant-select-content[title]')).map(
+      (node) => node.getAttribute('title'),
+    )
+    expect(selected).toContain('dsA（8c7f0201）')
+    expect(selected).toContain('dsB（0d2cace8）')
+    err.mockRestore()
+  })
+
+  it('每一行都能直接注销：确认前不发，确认后按该行 id 注销并重取血缘', async () => {
+    const ok = vi.spyOn(message, 'success').mockImplementation(() => DUMMY_MSG)
+    render(<System />)
+    await waitDatasets()
+    const dsBefore = spies.listDependencyDatasets.mock.calls.length
+    const graphBefore = spies.getDependencyGraph.mock.calls.length
+
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsB' }))
+    expect(spies.deleteDependencyDataset).not.toHaveBeenCalled()
+    expect(await screen.findByText('注销后与它相连的边会一起清掉')).toBeInTheDocument()
+    // 先取消：什么都不该发生（Popconfirm 的浮层仍挂在 DOM 里，只看有没有落请求）
+    fireEvent.click(screen.getByRole('button', { name: /Cancel|取消/ }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(spies.deleteDependencyDataset).not.toHaveBeenCalled()
+    // 再确认
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsB' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+
+    await waitFor(() => expect(spies.deleteDependencyDataset).toHaveBeenCalledWith('0d2cace8'))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith('已注销（连边一起清掉）'))
+    await waitFor(() =>
+      expect(spies.listDependencyDatasets.mock.calls.length).toBeGreaterThan(dsBefore),
+    )
+    await waitFor(() =>
+      expect(spies.getDependencyGraph.mock.calls.length).toBeGreaterThan(graphBefore),
+    )
+    ok.mockRestore()
+  })
+
+  it('注销被拒时把服务端原话带出来', async () => {
+    const err = vi.spyOn(message, 'error').mockImplementation(() => DUMMY_MSG)
+    spies.deleteDependencyDataset.mockRejectedValue({
+      response: { status: 401, data: { detail: '缺少或无效的 X-API-Key' } },
+    })
+    render(<System />)
+    await waitDatasets()
+    fireEvent.click(screen.getByRole('button', { name: '注销数据集 dsA' }))
+    fireEvent.click(screen.getByRole('button', { name: /OK|确定/ }))
+    await waitFor(() => expect(spies.deleteDependencyDataset).toHaveBeenCalledWith('8c7f0201'))
+    await waitFor(() =>
+      expect(err).toHaveBeenCalledWith(expect.stringContaining('缺少或无效的 X-API-Key')),
     )
     err.mockRestore()
   })
