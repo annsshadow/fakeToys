@@ -610,8 +610,8 @@ export interface MessageRow {
 export const messageApi = {
   unreadCount: (_consume?: string) =>
     mapi.get<{ count?: number; person?: string }>('/message/assemble/communicate/message/inbox/unread/count'),
-  listMine: (count = 20) =>
-    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`),
+  listMine: (count = 20, page = 1) =>
+    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/${page}/size/${count}`),
   markConversationRead: (conversationId: string) =>
     mapi.post<{ updated?: number; person?: string }>(
       '/message/assemble/communicate/message/inbox/read',

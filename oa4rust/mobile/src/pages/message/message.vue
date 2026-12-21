@@ -22,7 +22,13 @@ const expandedRow = ref<MessageRow | null>(null)
 const markingId = ref('')
 const markError = ref('')
 const readIds = ref<Set<string>>(new Set())
+// 分页：此前只拉最近 20 条，更早的消息在移动端完全不可达。
+const PAGE_SIZE = 20
+const page = ref(1)
+const hasMore = ref(false)
+const loadingMore = ref(false)
 let loadSeq = 0
+let moreSeq = 0
 
 function idOf(row: MessageRow): string {
   const id = row.id
@@ -91,6 +97,9 @@ const unreadText = computed(() => {
 
 async function load(): Promise<void> {
   const seq = ++loadSeq
+  // 整表重载会替换 rows：作废在途的「加载更多」，避免旧页追加到新列表。
+  moreSeq += 1
+  loadingMore.value = false
   loading.value = true
   loadError.value = ''
   markError.value = ''
@@ -98,6 +107,8 @@ async function load(): Promise<void> {
     const listResp = await messageApi.listMine(20)
     if (seq !== loadSeq) return
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
+    page.value = 1
+    hasMore.value = rows.value.length >= PAGE_SIZE
     // 行对象已整体替换：把展开态迁移到同 id 的新行，详情不因重拉而收起。
     expandedRow.value = reattachExpanded(expandedRow.value, rows.value)
     // 重拉成功即服务器权威态：清空本地乐观桥接，之后只看后端 isRead。
@@ -124,6 +135,40 @@ async function load(): Promise<void> {
       loading.value = false
       loaded.value = true
     }
+  }
+}
+
+/** 加载更多：按消息 id 去重追加，保持服务端顺序（时间倒序）。 */
+function mergeMessageRows(existing: MessageRow[], incoming: MessageRow[]): MessageRow[] {
+  const seen = new Set(existing.map(idOf))
+  const merged = [...existing]
+  for (const row of incoming) {
+    const id = idOf(row)
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    merged.push(row)
+  }
+  return merged
+}
+
+async function loadMore(): Promise<void> {
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  const token = ++moreSeq
+  const next = page.value + 1
+  loadingMore.value = true
+  loadError.value = ''
+  try {
+    const resp = await messageApi.listMine(PAGE_SIZE, next)
+    // 期间整表重载过（load 重置 page=1）或又有一次加载更多：丢弃这次结果。
+    if (token !== moreSeq) return
+    const incoming = (Array.isArray(resp?.data) ? resp.data : []) as MessageRow[]
+    page.value = next
+    hasMore.value = incoming.length >= PAGE_SIZE
+    rows.value = mergeMessageRows(rows.value, incoming)
+  } catch (e: unknown) {
+    if (token === moreSeq) loadError.value = describeLoadError('加载更多消息失败', e)
+  } finally {
+    if (token === moreSeq) loadingMore.value = false
   }
 }
 
@@ -225,6 +270,11 @@ onShow(async () => {
           >{{ markingId === conversationIdOf(row) ? '标记中…' : '标记已读' }}</view>
         </view>
       </view>
+      <view v-if="rows.length > 0" class="load-more">
+        <view v-if="loadingMore" class="o2-empty-hint" role="status">加载更多…</view>
+        <view v-else-if="hasMore" class="o2-retry" role="button" tabindex="0" aria-label="加载更早的消息" @tap="loadMore" @keydown.enter.prevent="loadMore" @keydown.space.prevent="loadMore">加载更早的消息</view>
+        <view v-else class="o2-empty-hint">已显示全部 {{ rows.length }} 条消息</view>
+      </view>
     </view>
   </view>
 </template>
@@ -260,6 +310,11 @@ onShow(async () => {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
+}
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 20rpx 0 8rpx;
 }
 .card-expand {
   display: flex;

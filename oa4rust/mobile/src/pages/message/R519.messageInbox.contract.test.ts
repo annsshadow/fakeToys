@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 const services = readFileSync(resolve(import.meta.dirname, '../../services/index.ts'), 'utf8')
 const page = readFileSync(resolve(import.meta.dirname, './message.vue'), 'utf8')
 
-const INBOX_LIST = '/message/assemble/communicate/message/inbox/paging/1/size/'
+const INBOX_LIST = '/message/assemble/communicate/message/inbox/paging/${page}/size/${count}'
 const INBOX_UNREAD = '/message/assemble/communicate/message/inbox/unread/count'
 const INBOX_READ = '/message/assemble/communicate/message/inbox/read'
 
@@ -30,11 +30,11 @@ function marksByMessageId(source: string): boolean {
 }
 
 describe('t125 R519 消息收件箱契约', () => {
-  it('① 三个收件箱端点逐字接入，listMine 走 page=1/size=count', () => {
+  it('① 三个收件箱端点逐字接入，listMine 走 page/size 分页参数', () => {
     expect(services).toContain(INBOX_LIST)
     expect(services).toContain(INBOX_UNREAD)
     expect(services).toContain(INBOX_READ)
-    expect(services).toContain('listMine: (count = 20) =>')
+    expect(services).toContain('listMine: (count = 20, page = 1) =>')
     expect(services).toContain('unreadCount: (_consume?: string) =>')
     expect(services).toContain('markConversationRead: (conversationId: string) =>')
     expect(services).toContain('{ conversationId },')
