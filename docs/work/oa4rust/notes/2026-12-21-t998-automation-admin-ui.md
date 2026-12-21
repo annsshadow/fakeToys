@@ -73,3 +73,17 @@ deleteAutomationRule: (id: number) =>
 
 
 > 更正（同轮）：`api` 的 `params` 只接受 `Record<string, string>`，所以 `listAutomationRules` 把 query 值统一转字符串（`enabled=true&limit=10&offset=20`），测试相应断言 `{ enabled: 'true', limit: '10', offset: '20' }`。typecheck 因此为 0。
+
+## 视图节（t1002，已实施）
+
+- 新视图 `oa4rust/frontend/apps/desktop/src/views/AutomationRulesView.vue`：`PageHeader` + `AsyncState`（loading/error + 重试）+ `EmptyState` + `o2-table`；行 `data-testid="automation-rule-row"`；`data-testid="automation-admin-view"`。
+- 表单 `data-testid="automation-rule-form"`：名称、event_type 下拉（`task_completed`）、action_type 下拉（`webhook`/`message`），按类型渲染 `url` 或 `title`/`body`；错误 `data-testid="automation-form-error" role="alert"`，直接显示后端 400 原文。
+- enabled 开关的语义与后端一致：创建接口不接受 `enabled`（表单里禁用并提示「新规则默认启用」）；编辑时只提交 `{ enabled }`（更新接口目前只开放该字段），其余字段只读并提示。
+- 删除走 `ConfirmDialog`（`@cancel` 不发请求；`busy` 时不可取消/重复提交）。
+- 权限：`useSession()` 的 roles 含 admin 才渲染管理界面，否则只显示「仅管理员可访问」；路由层还有 `/admin` 守卫兜底。
+- 路由/导航：`main.ts` 注册 `/admin/automation-rules`（name `AdminAutomationRules`）；`packages/ui/src/components/pcPrimaryNav.ts` 系统管理组加入口（icon `clock`）。
+- 测试 `AutomationRulesView.test.ts`（真挂载，mock 门面/登录态/toast）：①列表渲染（行、动作描述、启用状态）②创建成功后第二次 GET ③400 原文进 role=alert 且表单不关闭 ④删除取消不发请求、确认发一次并刷新 ⑤非 admin 不渲染。5 passed。
+- 注入反证：catch 里 `formError.value = describeError(error)` → `formError.value = ''`，仅 ③ 红（1 failed | 4 passed）；还原后 SHA256 `3973C2496DC031F919F61E1F3436839AEE6E22F3878AD80C66FC171AF7810D19` 前后一致。
+- 门禁：desktop `pnpm typecheck` EXIT=0；定向 vitest 5 passed；docs-integrity EXIT=0。
+- 并行冲突（非本单）：`packages/ui/src/components/navActive.contract.test.ts` 的「旧路径不得出现在唯一导航源」因并行任务在同一文件新增 `/admin/process-bpmn`（含子串 `/process`）而红；本单新增的 `/admin/automation-rules` 不含任何旧路径片段。
+
