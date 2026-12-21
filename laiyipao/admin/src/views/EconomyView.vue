@@ -344,16 +344,22 @@ async function patchShop(row: AdminShopItemView, field: string, label: string) {
 }
 
 /**
- * 商城商品上下移排序（2026-11-01 新一轮第 62 轮；t68/t80 原子化）。
- * 列表按服务端 sort_order 升序；一次 PUT /admin/shop/reorder 提交整组新顺序，
- * 服务端在同一事务里校验并落库，然后整页重拉对齐真库。
+ * 商城商品上下移排序（2026-11-01 新一轮第 62 轮；t68/t80/t84 原子化）。
+ * 表格一次展示全部分类，但 t68 服务的 reorder 只接受**同一分类**的 id 组；
+ * 所以首尾判定和提交序列都必须按 category 子序列，而不是全局 shop 数组。
  */
+function rowsOfCategory(category: string): AdminShopItemView[] {
+  return shop.value.filter((s) => s.category === category)
+}
+
 function isFirstShopItem(row: AdminShopItemView): boolean {
-  return shop.value.length === 0 || shop.value[0].id === row.id
+  const rows = rowsOfCategory(row.category)
+  return rows.length === 0 || rows[0].id === row.id
 }
 
 function isLastShopItem(row: AdminShopItemView): boolean {
-  return shop.value.length === 0 || shop.value[shop.value.length - 1].id === row.id
+  const rows = rowsOfCategory(row.category)
+  return rows.length === 0 || rows[rows.length - 1].id === row.id
 }
 
 /** t80：把 ApiError.code 翻成运营能照着做的文案，不再一律显示原始英文。 */
@@ -362,7 +368,7 @@ function reorderErrorText(e: unknown): string {
     switch (e.code) {
       case 'not_found': return '目标商品已不存在，请刷新列表后重试'
       case 'bad_input': return '排序参数无效，请刷新列表后重试'
-      case 'bad_json': return '服务端返回无效数据，请稍后重试'
+      case 'bad_json': return '排序请求格式有误，请刷新列表后重试'
       default: break
     }
   }
@@ -371,11 +377,12 @@ function reorderErrorText(e: unknown): string {
 
 async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> {
   if (isReadonly.value || shopSorting.value) return
-  const idx = shop.value.findIndex((s) => s.id === row.id)
-  const target = shop.value[idx + dir]
-  if (!target) return
-  // t68 契约：body 是新顺序的整组 id（同分类、无重复），不是两条单条 PUT。
-  const ids = shop.value.map((s) => s.id)
+  // t84：服务端只接受同分类 id 组；表格虽然混排，操作必须落在分类子序列内。
+  const categoryRows = rowsOfCategory(row.category)
+  const idx = categoryRows.findIndex((s) => s.id === row.id)
+  if (idx < 0 || !categoryRows[idx + dir]) return
+  // t68 契约：body 是新顺序的同分类 id 组（无重复），不是两条单条 PUT。
+  const ids = categoryRows.map((s) => s.id)
   ;[ids[idx], ids[idx + dir]] = [ids[idx + dir], ids[idx]]
   shopSorting.value = true
   let wrote = false

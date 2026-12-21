@@ -28,6 +28,7 @@ const fetchAdminOrders = vi.hoisted(() => vi.fn())
 const exportOrdersCsv = vi.hoisted(() => vi.fn())
 const updateShopItem = vi.hoisted(() => vi.fn())
 const reorderShopItems = vi.hoisted(() => vi.fn())
+const currentShopCategories = new Map<number, string>()
 const box = vi.hoisted(() => ({ prompt: vi.fn(), confirm: vi.fn() }))
 
 vi.mock('@/api', () => ({
@@ -63,6 +64,8 @@ function shopFixture(overrides: Row = {}): Row {
 }
 
 async function mountEconomy(flows: Row[] = [], shop: Row[] = [], orders: Row[] = []) {
+  currentShopCategories.clear()
+  for (const row of shop) currentShopCategories.set(Number(row.id), String(row.category ?? 'unknown'))
   fetchEconomy.mockResolvedValue({ flows, shop })
   fetchAdminOrders.mockResolvedValue({ items: orders, total: orders.length })
   // 玩家列是 el-link（第 48 轮），点击跳转用户页 —— 必须注入真实 router
@@ -87,6 +90,15 @@ beforeEach(() => {
   // reset 而不是 clear：clear 只清调用记录，不清 mockResolvedValueOnce 队列；
   // 前序用例若提前断言失败，未消费的 once 会串到后续用例（实测踩过）。
   vi.resetAllMocks()
+  // t84：mock 像 server t68 一样拒绝跨分类 ids，避免「发了整组 ids」的假绿。
+  reorderShopItems.mockImplementation((ids: number[]) => {
+    const cats = new Set(ids.map((id) => currentShopCategories.get(id) ?? 'unknown'))
+    if (cats.size !== 1 || cats.has('unknown')) {
+      return Promise.reject(new ApiError(400, 'bad_input', 'ids must be one category'))
+    }
+    const category = [...cats][0]!
+    return Promise.resolve({ category, ids, sort_orders: ids.map((_, i) => (i + 1) * 10) })
+  })
 })
 
 describe('EconomyView 通胀监控', () => {
@@ -487,6 +499,44 @@ describe('EconomyView 商城商品排序（第 62 轮）', () => {
     expect(lastBtns.find((b) => b.text() === '下移')!.attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
+
+  it('多分类商城：只在本分类内重排，首尾按分类判定（t84）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const row = (id: number, sortOrder: number, category: string) =>
+      shopFixture({ id, sort_order: sortOrder, category })
+    // 交错展示：currency/boost 各两项，表格不是按分类聚在一起的。
+    const wrapper = await mountEconomy([], [
+      row(1, 1, 'currency'),
+      row(2, 2, 'boost'),
+      row(3, 3, 'currency'),
+      row(4, 4, 'boost'),
+    ])
+    const rows = wrapper.findAll('.el-table__row')
+    const upOf = (i: number) => rows[i].findAll('button').find((b) => b.text() === '上移')!
+    const downOf = (i: number) => rows[i].findAll('button').find((b) => b.text() === '下移')!
+    expect(upOf(0).attributes('disabled'), 'currency 首项上移禁用').toBeDefined()
+    expect(downOf(0).attributes('disabled'), 'currency 首项下移可用').toBeUndefined()
+    expect(upOf(1).attributes('disabled'), 'boost 首项上移禁用').toBeDefined()
+    expect(downOf(1).attributes('disabled'), 'boost 首项下移可用').toBeUndefined()
+    expect(upOf(2).attributes('disabled'), 'currency 末项上移可用').toBeUndefined()
+    expect(downOf(2).attributes('disabled'), 'currency 末项下移禁用').toBeDefined()
+    expect(upOf(3).attributes('disabled'), 'boost 末项上移可用').toBeUndefined()
+    expect(downOf(3).attributes('disabled'), 'boost 末项下移禁用').toBeDefined()
+
+    await upOf(2).trigger('click')
+    await flushPromises()
+    expect(reorderShopItems, 'currency 重排只含本分类 id').toHaveBeenLastCalledWith([3, 1])
+    expect(document.body.textContent).toContain('排序已更新')
+    expect(document.body.textContent).not.toContain('排序参数无效')
+
+    const rows2 = wrapper.findAll('.el-table__row')
+    await rows2[3].findAll('button').find((b) => b.text() === '上移')!.trigger('click')
+    await flushPromises()
+    expect(reorderShopItems, 'boost 重排只含本分类 id').toHaveBeenLastCalledWith([4, 2])
+    expect(reorderShopItems).toHaveBeenCalledTimes(2)
+    expect(document.body.textContent).not.toContain('排序参数无效')
+    wrapper.unmount()
+  })
 })
 
 describe('EconomyView 订单渠道筛选（第 67 轮）', () => {
@@ -800,7 +850,7 @@ describe('EconomyView 原子重排契约与错误分因（t80）', () => {
   const errorCases: Array<{ name: string; error: Error; message: string }> = [
     { name: '404 not_found', error: new ApiError(404, 'not_found', 'shop item not found'), message: '目标商品已不存在，请刷新列表后重试' },
     { name: '400 bad_input', error: new ApiError(400, 'bad_input', 'ids must be unique'), message: '排序参数无效，请刷新列表后重试' },
-    { name: '400 bad_json', error: new ApiError(400, 'bad_json', 'invalid json'), message: '服务端返回无效数据' },
+    { name: '400 bad_json', error: new ApiError(400, 'bad_json', 'invalid json'), message: '排序请求格式有误，请刷新列表后重试' },
     { name: '网络失败', error: new ApiError(0, 'network_error', '无法连接后端服务：断网'), message: '无法连接后端服务' },
   ]
   for (const c of errorCases) {

@@ -1763,31 +1763,28 @@ describe('ContentView 批量兑换码货币键守卫（t55 观察）', () => {
 })
 
 describe('ContentView 兑换码奖励只解析一次（t80）', () => {
-  it('submitCode 对 reward 表单值只读取一次，避免重复解析（t65 观察④）', async () => {
+  it('submitCode 对非法 reward 只读取一次，旧双解析实现会精确变红（t84）', async () => {
     document.querySelectorAll('.el-message').forEach((el) => el.remove())
     const wrapper = await mountContent()
     const vm = wrapper.vm as unknown as Vm
-    vm.codeForm = { code: 'LYP-T80', reward: 'coin:100', max_uses: 1, expires_at: '' }
+    // 关键：用非法值走失败分支。旧实现会先 parseReward 再 rewardErrorText(reward)，
+    // 合法奖励只走前者；只有非法奖励才能让「双解析」精确读出两次。
+    vm.codeForm = { code: 'LYP-T84', reward: 'coin:0', max_uses: 1, expires_at: '' }
     let reads = 0
-    let raw = 'coin:100'
+    let raw = 'coin:0'
     let tracking = false
     Object.defineProperty(vm.codeForm, 'reward', {
       configurable: true,
       get() { if (tracking) reads++; return raw },
       set(v: string) { raw = v },
     })
-    createRedeemCode.mockResolvedValue({ item: { id: 1 } })
     tracking = true
     const submit = vm.submitCode()
     tracking = false
     await submit
-    expect(createRedeemCode).toHaveBeenCalledTimes(1)
-    expect(createRedeemCode).toHaveBeenCalledWith({
-      code: 'LYP-T80',
-      reward: { coin: 100 },
-      max_uses: 1,
-    })
-    expect(reads, 'reward 只应读取/解析一次').toBe(1)
+    expect(createRedeemCode, '非法奖励不得发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('奖励数值必须是正的安全整数')
+    expect(reads, '失败分支也只能读取/解析一次').toBe(1)
     wrapper.unmount()
   })
 })
