@@ -59,7 +59,9 @@ pub(crate) fn encode_inbox_cursor(create_time: &str, id: &str) -> String {
 
 pub(crate) fn decode_inbox_cursor(cursor: &str) -> Result<(String, String), AppError> {
     let invalid = || AppError::BadRequest("invalid inbox cursor".to_string());
-    let b64 = cursor.strip_prefix(INBOX_CURSOR_PREFIX).ok_or_else(invalid)?;
+    let b64 = cursor
+        .strip_prefix(INBOX_CURSOR_PREFIX)
+        .ok_or_else(invalid)?;
     let bytes = base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, b64)
         .map_err(|_| invalid())?;
     let text = String::from_utf8(bytes).map_err(|_| invalid())?;
@@ -68,12 +70,10 @@ pub(crate) fn decode_inbox_cursor(cursor: &str) -> Result<(String, String), AppE
         || create_time.len() > 64
         || id.is_empty()
         || id.len() > 128
-        || create_time
+        || create_time.bytes().any(|b| b < 0x20 || b == 0x7f)
+        || !id
             .bytes()
-            .any(|b| b < 0x20 || b == 0x7f)
-        || !id.bytes().all(|b| {
-            b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':' | b'@')
-        })
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':' | b'@'))
     {
         return Err(invalid());
     }
@@ -2709,14 +2709,13 @@ pub async fn message_inbox_paging_page_size_size(
 
     // t102：复合游标自带 (create_time, id)，游标行被硬删也能续页；
     // 旧 id 游标反查同一行的排序键保持兼容，行不存在时沿用空页口径。
-    let (cursor_ct, cursor_id, first_page): (String, String, bool) =
-        if cursor.is_empty() {
-            (String::new(), String::new(), true)
-        } else if cursor.starts_with(INBOX_CURSOR_PREFIX) {
-            let (ct, id) = decode_inbox_cursor(cursor)?;
-            (ct, id, false)
-        } else {
-            match client
+    let (cursor_ct, cursor_id, first_page): (String, String, bool) = if cursor.is_empty() {
+        (String::new(), String::new(), true)
+    } else if cursor.starts_with(INBOX_CURSOR_PREFIX) {
+        let (ct, id) = decode_inbox_cursor(cursor)?;
+        (ct, id, false)
+    } else {
+        match client
                 .query_opt(
                     "SELECT COALESCE(create_time, ''), COALESCE(id, '') FROM x_message m WHERE m.id = $1 LIMIT 1",
                     &[&cursor],
@@ -2733,7 +2732,7 @@ pub async fn message_inbox_paging_page_size_size(
                     )));
                 }
             }
-        };
+    };
     let offset = if first_page { offset } else { 0 };
     let cursor_ct_opt = (!first_page).then_some(cursor_ct);
 
@@ -2745,10 +2744,7 @@ pub async fn message_inbox_paging_page_size_size(
         INBOX_KEYSET.order_by(false),
     );
     let rows = client
-        .query(
-            &sql,
-            &[&actor, &limit, &cursor_ct_opt, &cursor_id, &offset],
-        )
+        .query(&sql, &[&actor, &limit, &cursor_ct_opt, &cursor_id, &offset])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 

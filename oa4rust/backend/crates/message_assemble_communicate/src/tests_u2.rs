@@ -1413,8 +1413,8 @@ mod u2_tests {
         );
         // 非法复合游标（损坏 base64 / 缺分隔符）400。
         for bad in ["c1_!!!", "c1_YWJj", "c1_AAAA"] {
-            let (status, resp) = get_json(app.clone(), &format!("{base}/1/size/3?cursor={bad}"))
-                .await;
+            let (status, resp) =
+                get_json(app.clone(), &format!("{base}/1/size/3?cursor={bad}")).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "cursor={bad}: {resp}");
         }
 
@@ -1432,20 +1432,31 @@ mod u2_tests {
             crate::INBOX_KEYSET.order_by(false),
             "COALESCE(m.create_time, '') DESC, COALESCE(m.id, '') DESC"
         );
-        assert!(crate::INBOX_COMPOSITE_PREDICATE.contains(
-            "COALESCE(m.create_time, ''), COALESCE(m.id, '')"
-        ));
-        let cursor = crate::encode_inbox_cursor("2000-01-01 00:01:00", "t102-cur-m04");
-        assert_eq!(
-            cursor,
-            "c1_MjAwMC0wMS0wMSAwMDowMTowMAB0MTAyLWN1ci1tMDQ"
+        assert!(
+            crate::INBOX_COMPOSITE_PREDICATE
+                .contains("COALESCE(m.create_time, ''), COALESCE(m.id, '')")
         );
+        let cursor = crate::encode_inbox_cursor("2000-01-01 00:01:00", "t102-cur-m04");
+        assert_eq!(cursor, "c1_MjAwMC0wMS0wMSAwMDowMTowMAB0MTAyLWN1ci1tMDQ");
         assert_eq!(
             crate::decode_inbox_cursor(&cursor).unwrap(),
-            ("2000-01-01 00:01:00".to_string(), "t102-cur-m04".to_string())
+            (
+                "2000-01-01 00:01:00".to_string(),
+                "t102-cur-m04".to_string()
+            )
         );
-        for bad in ["c1_!!!", "c1_YWJj", "c1_AAAA", "c1_AAAAAAAA", "c1_", "c1_MQAAAQID"] {
-            assert!(crate::decode_inbox_cursor(bad).is_err(), "bad cursor: {bad}");
+        for bad in [
+            "c1_!!!",
+            "c1_YWJj",
+            "c1_AAAA",
+            "c1_AAAAAAAA",
+            "c1_",
+            "c1_MQAAAQID",
+        ] {
+            assert!(
+                crate::decode_inbox_cursor(bad).is_err(),
+                "bad cursor: {bad}"
+            );
         }
     }
 

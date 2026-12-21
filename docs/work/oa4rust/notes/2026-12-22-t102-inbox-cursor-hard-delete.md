@@ -21,3 +21,8 @@
 ## 遗留风险
 - 独立复核者若在 Windows 新建 target 链接 `printpdf v0.13.1` cdylib 会撞 mingw ld `export ordinal too large: 78491`；本轮验证在 Linux 容器 `oa4rust-t115-rust` 使用共享 `CARGO_TARGET_DIR=target-linux` 完成，无 RUSTFLAGS/linker 覆盖。
 - 复合游标前缀 `c1_` 对旧客户端为未知格式，旧客户端会按 offset 回退；新旧客户端混跑时分页不会跳条（旧 offset 分支仍保持兼容）。
+
+## t115 收口（rustfmt）
+- t103 复核唯一 finding F1（low）：`message_assemble_communicate/src/lib.rs:59` 与 `src/tests_u2.rs` 未过 rustfmt。
+- 仅对这两文件执行 `rustfmt --edition 2024`（与 backend `edition = "2024"` 一致），无逻辑改动；`cargo fmt -- --check` 全后端干净（FMT_EXIT=0）。
+- 定向带库复跑 `cargo test -p message_assemble_communicate t102_inbox_cursor`：2 passed / 0 failed（95 filtered out）。
