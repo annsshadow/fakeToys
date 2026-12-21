@@ -197,6 +197,32 @@ describe('消息中心分页（t46/t56/t66）', () => {
     expect(h.failedPage.value).toBe(0)
   })
 
+  it('模板直绑的事件对象不会被当成页码（t67 F1 回归）', async () => {
+    const h = run()
+    // Vue 的 @tap="loadMore" 会把事件对象作为第一个实参传入。
+    await h.loadMore({ type: 'tap' } as unknown as number)
+    expect(h.requests).toEqual([{ count: PAGE_SIZE, page: 2 }])
+  })
+
+  it('非正整数参数一律回到下一页，显式正整数才指定页', async () => {
+    for (const bad of [0, -1, 1.5, Number.NaN, '3' as unknown as number]) {
+      const h = run()
+      await h.loadMore(bad)
+      expect(h.requests, String(bad)).toEqual([{ count: PAGE_SIZE, page: 2 }])
+    }
+    const h = run()
+    await h.loadMore(3)
+    expect(h.requests).toEqual([{ count: PAGE_SIZE, page: 3 }])
+  })
+
+  it('模板入口显式无参调用 loadMore()，不把事件对象传进页码', () => {
+    const line = source.split('\n').find((l) => l.includes('加载更早的消息'))
+    expect(line, '缺少加载更早消息入口').toBeTruthy()
+    expect(line).toContain('@tap="loadMore()"')
+    expect(line).toContain('@keydown.enter.prevent="loadMore()"')
+    expect(line).toContain('@keydown.space.prevent="loadMore()"')
+  })
+
   it('按消息 id 去重合并，空 id 不入列表', () => {
     const h = run()
     expect(h.merge([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }, { id: '' }])).toEqual([

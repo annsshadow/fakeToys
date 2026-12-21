@@ -165,7 +165,9 @@ function mergeMessageRows(existing: MessageRow[], incoming: MessageRow[]): Messa
 async function loadMore(targetPage: number = page.value + 1): Promise<void> {
   if (loading.value || loadingMore.value || !hasMore.value) return
   const token = ++moreSeq
-  const next = targetPage
+  // 模板直绑（@tap="loadMore"）时 Vue 会传事件对象：只接受正整数页码，
+  // 其余（事件对象 / 字符串 / 小数 / 非正数）一律忽略并按「下一页」处理。
+  const next = Number.isInteger(targetPage) && targetPage > 0 ? targetPage : page.value + 1
   loadingMore.value = true
   loadMoreFailed.value = false
   loadError.value = ''
@@ -300,7 +302,7 @@ onShow(async () => {
           <text class="o2-error-text">{{ loadError }}</text>
           <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载消息" @tap="retryFailedPage" @keydown.enter.prevent="retryFailedPage" @keydown.space.prevent="retryFailedPage">重试</view>
         </view>
-        <view v-else-if="hasMore" class="o2-retry" role="button" tabindex="0" aria-label="加载更早的消息" @tap="loadMore" @keydown.enter.prevent="loadMore" @keydown.space.prevent="loadMore">加载更早的消息</view>
+        <view v-else-if="hasMore" class="o2-retry" role="button" tabindex="0" aria-label="加载更早的消息" @tap="loadMore()" @keydown.enter.prevent="loadMore()" @keydown.space.prevent="loadMore()">加载更早的消息</view>
         <view v-else class="o2-empty-hint">已显示全部 {{ rows.length }} 条消息</view>
       </view>
     </view>
