@@ -132,6 +132,24 @@
         </view>
       </view>
 
+      <!--
+        公告失败可重试（t963）：失败时此前只有 console.warn，玩家看到的是
+        「公告区整块消失」—— 与「运营没发公告」不可分，也没有重来入口。
+        拉不到 ≠ 没有：如实说明失败原因，并给一个能重来的按钮。
+      -->
+      <view v-if="annError" class="card ann-error" role="alert">
+        <text class="muted">公告加载失败：{{ annError }}</text>
+        <text
+          class="ann-retry"
+          role="button"
+          tabindex="0"
+          aria-label="重新加载公告"
+          @click="loadAnnouncements()"
+          @keydown.enter="loadAnnouncements()"
+          @keydown.space.prevent="loadAnnouncements()"
+        >重试 →</text>
+      </view>
+
       <!-- 构筑评分（I-7）：主指标不是"战力 9999" -->
       <view class="card">
         <view class="card-title">
@@ -376,6 +394,8 @@ watch(
  * 并在控制台留一条 warn。判据是「不显示假数据」，而不是「永不报错」。
  */
 const announcements = ref<Announcement[]>([])
+/** 公告最近一次拉取的失败原因；成功即清空（t963：失败不再只进 console）。 */
+const annError = ref('')
 // 首页只铺最新 3 条；announcements 本身是全量（用于「全部 N 条」计数）。
 const visibleAnnouncements = computed(() => announcements.value.slice(0, 3))
 const expanded = ref<Set<number>>(new Set())
@@ -397,12 +417,17 @@ async function loadAnnouncements(): Promise<void> {
     // 此前拉 3 条又把 length 当总数，6 条公告会显示成「全部 3 条」——用户可见的假话。
     const res = await api.fetchAnnouncements(20)
     announcements.value = res.items ?? []
+    annError.value = ''
   } catch (e) {
     // ⚠️ 失败时**保留已有内容**，不清空。
     //
     // 清空会让一次网络抖动把玩家正在看的公告抹掉 —— 而「公告消失」
     // 看起来像运营撤了公告，不像网络问题。服务端不可达时首页本身
     // 会走 loginError 分支，这里只留一条 warn。
+    //
+    // t963：但也不能只留 warn —— 失败要在页面上如实说明并可重试，
+    // 否则「拉取失败」与「没有公告」在 UI 上完全一样。
+    annError.value = (e as Error)?.message || '请稍后重试'
     console.warn('[公告] 拉取失败，保留已有内容：', (e as Error).message)
   } finally {
     annInflight = false
@@ -1240,6 +1265,19 @@ onShareAppMessage(() => indexShare())
   color: var(--fire);
   padding: 4rpx 0 4rpx 16rpx;
   min-height: 88rpx;
+}
+
+/* 公告失败态与重试入口（t963） */
+.ann-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.ann-retry {
+  font-size: 24rpx;
+  color: var(--accent);
+  min-height: 44rpx;
 }
 
 .ann-body {

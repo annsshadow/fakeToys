@@ -401,6 +401,29 @@ describe('index.vue 首页', () => {
     expect(wrapper.text()).not.toContain('全部 0 条')
   })
 
+  it('公告拉取失败且无内容 → 显示失败原因与重试入口；重试成功后错误消失并渲染公告', async () => {
+    mockApi.fetchAnnouncements.mockRejectedValueOnce(new Error('network down'))
+    mountPage()
+    await flushPromises()
+
+    // 拉不到 ≠ 没有：必须与「没有公告」在 UI 上可分，并给一个能重来的入口。
+    const errCard = wrapper.find('.ann-error')
+    expect(errCard.exists()).toBe(true)
+    expect(errCard.text()).toContain('公告加载失败')
+    expect(errCard.text()).toContain('network down')
+    expect(wrapper.text()).not.toContain('全部 0 条')
+
+    // 点重试：只发一次请求，成功后错误卡片消失、公告正常渲染。
+    mockApi.fetchAnnouncements.mockResolvedValue({
+      items: [{ id: 1, title: '维护公告', body: '今晚停机', published_at: null }],
+    })
+    await wrapper.find('.ann-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchAnnouncements).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.ann-error').exists()).toBe(false)
+    expect(wrapper.text()).toContain('维护公告')
+  })
+
   // ── R42 资源变动高亮（X 批）────────────────────────────────────────
   it('R42 钱包数值变化时对应资源胶囊高亮', async () => {
     mountPage()
