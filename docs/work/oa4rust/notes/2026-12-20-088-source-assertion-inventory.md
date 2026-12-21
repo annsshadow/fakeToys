@@ -156,7 +156,7 @@
 | `packages/ui/src/components/AppShell.aiShell.contract.test.ts` | AppShell.vue | 25 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | 已处理（t692 行为化 + t694 主题修复 + t700 核实，note 104/091） |
 | `packages/ui/src/components/AppShell.focusTrap.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/AppShell.keyboardA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `packages/ui/src/components/AppShell.layoutTokens.contract.test.ts` | AppShell.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **不可行为化（jsdom 无布局引擎，需浏览器或视觉断言）**（t757 收线）
+| `packages/ui/src/components/AppShell.layoutTokens.contract.test.ts` | AppShell.vue | 11 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **不可行为化（jsdom 无布局引擎，需浏览器或视觉断言）**（t757 收线） owner=oa4rust-oc3 t999：11 条均为 CSS/模板语义守卫，jsdom 不可观测 → 保留并写理由；注入已证有牙
 | `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | AppShell.vue, main.ts, pcPrimaryNav.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/AppShell.offsetGeometry.contract.test.ts` | AppShell.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **不可行为化（jsdom 无布局引擎，需浏览器或视觉断言）**（t757 收线） owner=oa4rust-oc3 t966：① 真挂载 DOM 断言已落地，其余 3 条 CSS 保留并写理由
 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
