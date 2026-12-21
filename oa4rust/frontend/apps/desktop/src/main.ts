@@ -224,6 +224,12 @@ const router = createRouter({
           component: () => import('./views/AnnouncementAdmin.vue'),
           meta: { title: '公告管理' },
         },
+        {
+          path: '/admin/process-bpmn',
+          name: 'AdminProcessBpmn',
+          component: () => import('./views/ProcessBpmnView.vue'),
+          meta: { title: '流程 BPMN 导入导出' },
+        },
 
         // 日志与审计：独立一级域，唯一权威路径，不再内嵌系统管理或保留 /admin/logs 别名。
         {

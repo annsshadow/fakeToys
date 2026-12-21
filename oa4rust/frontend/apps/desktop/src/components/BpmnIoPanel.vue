@@ -1,0 +1,133 @@
+<!-- Copyright (C) 2026 annsshadow -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script setup lang="ts">
+/**
+ * BPMN 导入/导出面板：导出当前画布为 .bpmn 文件；导入 .bpmn 成功后替换画布并走保存回调，
+ * 失败只显示原因、不动画布（导入是原子的：importBpmn 完整解析成功才 emit）。
+ */
+import { ref } from 'vue'
+import {
+  type BpmnCanvasDefinition,
+  exportBpmn,
+} from '../../../../packages/core/src/bpmn-export'
+import { BpmnImportError, importBpmn } from '../../../../packages/core/src/bpmn-import'
+
+const props = defineProps<{
+  definition: BpmnCanvasDefinition
+  processName: string
+}>()
+
+const emit = defineEmits<{
+  'update:definition': [definition: BpmnCanvasDefinition]
+  save: [definition: BpmnCanvasDefinition]
+}>()
+
+const error = ref('')
+const notice = ref('')
+const fileInput = ref<HTMLInputElement>()
+
+/** 文件名清洗：去掉 Windows/Unix 非法字符，压空白，限长，空名兜底。 */
+function sanitizeFileName(name: string): string {
+  const cleaned = name
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+  return cleaned || 'process'
+}
+
+function exportFile(): void {
+  error.value = ''
+  notice.value = ''
+  try {
+    const xml = exportBpmn(props.definition, { includeDiagram: true })
+    const blob = new Blob([xml], { type: 'application/xml' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `${sanitizeFileName(props.processName)}.bpmn`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+    notice.value = `已导出 BPMN：${anchor.download}`
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
+async function onFileChange(event: Event): Promise<void> {
+  error.value = ''
+  notice.value = ''
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // 立刻清空，允许再次选择同一个文件。
+  input.value = ''
+  if (!file) return
+  try {
+    const imported = importBpmn(await file.text())
+    emit('update:definition', imported)
+    emit('save', imported)
+    notice.value = `已导入 ${imported.nodes.length} 个节点`
+  } catch (e) {
+    error.value = e instanceof BpmnImportError ? e.message : `导入失败：${e instanceof Error ? e.message : String(e)}`
+  }
+}
+</script>
+
+<template>
+  <div class="bpmn-io" data-testid="bpmn-io-panel">
+    <div class="bpmn-io-actions">
+      <button type="button" class="bpmn-io-button" data-testid="bpmn-export" @click="exportFile">导出 BPMN</button>
+      <button type="button" class="bpmn-io-button" data-testid="bpmn-import-trigger" @click="fileInput?.click()">
+        导入 BPMN
+      </button>
+      <input
+        ref="fileInput"
+        class="bpmn-io-file"
+        type="file"
+        accept=".bpmn,.xml,application/xml,text/xml"
+        data-testid="bpmn-import-input"
+        @change="onFileChange"
+      />
+    </div>
+    <p v-if="notice" class="bpmn-io-notice" role="status" data-testid="bpmn-notice">{{ notice }}</p>
+    <p v-if="error" class="bpmn-io-error" role="alert" data-testid="bpmn-error">{{ error }}</p>
+  </div>
+</template>
+
+<style scoped>
+.bpmn-io-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bpmn-io-button {
+  padding: 6px 12px;
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+.bpmn-io-button:hover {
+  border-color: var(--primary, #2563eb);
+}
+.bpmn-io-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.bpmn-io-notice {
+  margin: 8px 0 0;
+  color: var(--success, #15803d);
+}
+.bpmn-io-error {
+  margin: 8px 0 0;
+  color: var(--danger, #b91c1c);
+}
+</style>
