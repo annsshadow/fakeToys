@@ -468,7 +468,7 @@ import { api } from '@oa4rust/sdk'
 import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
-import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
+import { businessTodayYM, businessTodayYMD, formatBusinessDate, monthEndYMD } from '../utils/date'
 import { downloadBlob } from '../utils/download'
 import { toCsv } from '../utils/csv'
 import { clampPage } from '../utils/paging'
@@ -640,8 +640,7 @@ function workHoursText(value?: number | null): string {
 }
 function fmtDate(d?: string) {
   if (!d) return '—'
-  const date = parseServerDate(d)
-  return date ? date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) : String(d)
+  return formatBusinessDate(d, String(d))
 }
 function statusTxt(s?: string) {
   if (s === 'normal' || s === '1') return '正常'
@@ -1487,8 +1486,9 @@ async function loadStatisticShow() {
   const c = '20'
   const nm = '0'
   const dt = businessTodayYMD()
-  const yr = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const yr = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const results = await Promise.all([
@@ -1628,8 +1628,9 @@ async function loadAttendanceDetails() {
 async function loadStatisticAggregates() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const name = '0'
-  const y = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const y = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   try {
     const [person, personsUnit, topDay, unitDay, unitSum, ddUnit, qywxUnit] = await Promise.all([
       s(api.get(`/attendance/assemble/control/statisticshow/person/${name}/${y}/${mo}`)),
@@ -1651,8 +1652,9 @@ async function loadStatisticAggregates() {
 async function loadPersonMonthStats() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const id = '0'
-  const y = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const y = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   try {
     const [ddPerson, ddPersonUnit, qyPerson, qyPersonUnit, selfHoliday] = await Promise.all([
       s(api.get(`/attendance/assemble/control/dingdingstatistic/person/${id}/${y}/${mo}`)),
@@ -1735,8 +1737,8 @@ const configForm = ref({
   leaveEnd: '',
   holidayDate: '',
   holidayReason: '',
-  cycleYear: String(new Date().getFullYear()),
-  cycleMonth: String(new Date().getMonth() + 1),
+  cycleYear: businessTodayYM().slice(0, 4),
+  cycleMonth: String(Number(businessTodayYM().slice(5, 7))),
   userId: '',
   checkInTime: '',
   id: '',
@@ -2022,8 +2024,9 @@ async function syncQywx() {
 
 // 钉钉个人月统计触发（GET dingding/statistic/person/year/{year}/month/{month}，admin）
 async function statDingdingPerson() {
-  const year = await prompt('年份 (YYYY):', String(new Date().getFullYear())) || ''
-  const month = await prompt('月份 (MM):', String(new Date().getMonth() + 1).padStart(2, '0')) || ''
+  const ym = businessTodayYM()
+  const year = await prompt('年份 (YYYY):', ym.slice(0, 4)) || ''
+  const month = await prompt('月份 (MM):', ym.slice(5, 7)) || ''
   if (!year || !month) return
   try {
     await guardedWrite(

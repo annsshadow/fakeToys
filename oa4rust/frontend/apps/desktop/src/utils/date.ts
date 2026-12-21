@@ -63,7 +63,11 @@ export function parseServerDate(value: unknown): Date | null {
     }
     return date
   }
-  const parsed = new Date(text)
+  // 后端会输出只带小时的历史偏移（如 `+08`）。ISO 解析器要求 `±hh:mm`，对
+  // `2026-12-10T09:44:13+08` 直接返回 Invalid Date（空格分隔的老格式反而能容忍）。
+  // 只在「时间部分 + 偏移」同时出现时补齐，避免把纯日期 `2026-12-10` 尾部的 `-10` 误当偏移。
+  const normalized = text.replace(/(\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?)([+-]\d{2})$/, '$1$2:00')
+  const parsed = new Date(normalized)
   return Number.isNaN(parsed.valueOf()) ? null : parsed
 }
 
@@ -99,24 +103,66 @@ export function formatServerDateTime(value: unknown, options?: Intl.DateTimeForm
 const pad2 = (n: number): string => String(n).padStart(2, '0')
 
 /**
- * 业务时间（YYYY-MM-DD HH:mm）：列表时间戳的统一展示形态。
+ * 业务时区：固定 UTC+8（Asia/Shanghai）。
  *
- * formatServerDateTime 的默认形态沿用 zh-CN「月/日 时:分」，不含年份，跨年数据
- * 无法区分；列表时间需要完整日期并截到分（秒与微秒不展示）。解析复用
- * parseServerDate（失败回落原始值），字段直接取自 Date 并补零，不新建
- * Intl.DateTimeFormat 单例，保持格式化器缓存契约（dateFormatterCache）不变。
+ * 理由：后端是北京时间业务系统（业务日界、签到、定时器都用 UTC+8 口径），
+ * 且 Asia/Shanghai 自 1991 年起无夏令时，固定 +8 偏移与 IANA 时区在业务数据
+ * 覆盖的日期上等价。全仓唯一的偏移常量在此，views/timerStart.ts 复用。
  */
-export function formatBusinessDateTime(value: unknown): string {
-  const date = parseServerDate(value)
-  if (!date) return String(value)
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+export const BUSINESS_UTC_OFFSET_HOURS = 8
+const BUSINESS_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000
+
+/**
+ * 业务墙钟（UTC+8），返回值的 UTC 字段即北京墙钟，只允许用 getUTC* 读取。
+ *
+ * - 无时区串（后端返回的北京时间墙钟，含 `/` 分隔）原样取字段，不做时区换算：
+ *   浏览器在哪个时区都显示同一个墙钟；
+ * - 带 `Z`/`±hh:mm` 的串、数字时间戳与 Date 实例是「瞬时」，先解析再换算到
+ *   UTC+8 展示。
+ *
+ * 这样输出与浏览器时区无关，避免同一数据在上海机器显示 09:44、在 UTC CI 显示
+ * 01:44 的不稳定行为。
+ */
+function businessWallClock(value: unknown): Date | null {
+  if (typeof value === 'string' && LOCAL_DATETIME_PATTERN.test(value.trim())) {
+    const local = parseServerDate(value)
+    if (!local) return null
+    // 无时区串已验证为合法墙钟：把字段原样搬到 UTC 字段上，不做本地时区换算。
+    return new Date(
+      Date.UTC(local.getFullYear(), local.getMonth(), local.getDate(), local.getHours(), local.getMinutes(), local.getSeconds()),
+    )
+  }
+  const instant = parseServerDate(value)
+  if (!instant) return null
+  return new Date(instant.getTime() + BUSINESS_OFFSET_MS)
 }
 
 /**
- * 业务日界常量：业务时区固定 UTC+8（与 views/timerStart.ts 的 beijingNow 一致）。
+ * 业务时间（YYYY-MM-DD HH:mm）：列表时间戳的统一展示形态。
+ *
+ * formatServerDateTime 的默认形态沿用 zh-CN「月/日 时:分」，不含年份，跨年数据
+ * 无法区分；列表时间需要完整日期并截到分（秒与微秒不展示）。解析走
+ * businessWallClock（失败回落原始值），不新建 Intl.DateTimeFormat 单例，
+ * 保持格式化器缓存契约（dateFormatterCache）不变。
  */
-const BUSINESS_UTC_OFFSET_HOURS = 8
-const BUSINESS_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000
+export function formatBusinessDateTime(value: unknown): string {
+  const wall = businessWallClock(value)
+  if (!wall) return String(value)
+  return `${wall.getUTCFullYear()}-${pad2(wall.getUTCMonth() + 1)}-${pad2(wall.getUTCDate())} ${pad2(wall.getUTCHours())}:${pad2(wall.getUTCMinutes())}`
+}
+
+/**
+ * 业务日期（YYYY-MM-DD，UTC+8 墙钟），与 formatBusinessDateTime 同一口径、只到日。
+ *
+ * 无效/空值返回 fallback（默认空串）：日期筛选直接拿它和 `<input type="date">`
+ * 的 YYYY-MM-DD 做字符串比较，无效行返回空串即可被排除；需要展示时传自己的
+ * 占位符（如「—」）。
+ */
+export function formatBusinessDate(value: unknown, fallback = ''): string {
+  const wall = businessWallClock(value)
+  if (!wall) return fallback
+  return `${wall.getUTCFullYear()}-${pad2(wall.getUTCMonth() + 1)}-${pad2(wall.getUTCDate())}`
+}
 
 /**
  * 业务今日 / 本月（固定 UTC+8 口径）。

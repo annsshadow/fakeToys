@@ -11,7 +11,8 @@
 // 两者相差 8 小时：直接提交本地时间会让任务晚 8 小时触发，故在此统一换算。
 // 业务时区固定 UTC+8，与业务日界口径一致。
 
-export const BUSINESS_UTC_OFFSET_HOURS = 8
+import { BUSINESS_UTC_OFFSET_HOURS } from '../utils/date'
+
 const BUSINESS_OFFSET_MS = BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000
 const FIRE_AT_RE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/
 

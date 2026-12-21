@@ -83,7 +83,7 @@ import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
 import { liveQueryItems } from './liveQueryItems'
 import { isLogOperationMapped, logOperationText, logOperationTypeText } from '../utils/logOperation'
-import { formatBusinessDateTime } from '../utils/date'
+import { formatBusinessDate, formatBusinessDateTime } from '../utils/date'
 import { toCsv } from '../utils/csv'
 
 interface Item {
@@ -160,11 +160,20 @@ const filtered = computed(() => {
   if (levelFilter.value) {
     rows = rows.filter((i) => (i.operation_level || '') === levelFilter.value)
   }
+  // 按业务日 YYYY-MM-DD 归一后再比较：create_time 可能是「YYYY-MM-DD HH:mm:ss」
+  // 或带 T/斜杠的写法，直接 slice(0,10) 在斜杠日期上会与 <input type="date"> 的
+  // 值错位；无法解析的行在设了日期筛选时一律排除。
   if (dateFrom.value) {
-    rows = rows.filter((i) => String(i.create_time ?? '').slice(0, 10) >= dateFrom.value)
+    rows = rows.filter((i) => {
+      const key = formatBusinessDate(i.create_time)
+      return key !== '' && key >= dateFrom.value
+    })
   }
   if (dateTo.value) {
-    rows = rows.filter((i) => String(i.create_time ?? '').slice(0, 10) <= dateTo.value)
+    rows = rows.filter((i) => {
+      const key = formatBusinessDate(i.create_time)
+      return key !== '' && key <= dateTo.value
+    })
   }
   return rows
 })
