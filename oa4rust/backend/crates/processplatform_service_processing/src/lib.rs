@@ -535,6 +535,20 @@ pub(crate) async fn resolve_application_name<C: deadpool_postgres::GenericClient
     Ok(name)
 }
 
+/// completed_time 一类「无时区 TIMESTAMP 文本列」的统一时间源（t998）。
+///
+/// 无时区列存的是 UTC 裸墙钟：docs/plans/f2e-endpoint-tracker.md 的时区同族扫描
+/// 明确 `x_record.create_time（UTC 裸时间）`，同 crate 另有大量
+/// `Utc::now().naive_utc()` 写入。用 `Local::now().naive_local()` 会在 +08 主机上
+/// 写出快 8 小时的 completedTime，与其它时间列按字符串排序/比较时错位。
+/// 展示层需要本地时间请按偏移自行转换，不要污染存储。
+pub(crate) fn completed_time_now() -> String {
+    chrono::Utc::now()
+        .naive_utc()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string()
+}
+
 /// t113：把「审批完成 → 已办投影 `pp_c_taskcompleted`」收成单一写入口，三条完成路径共用。
 ///
 /// 此前只有 `task_complete` 写这张表；`work_complete` 与 u2 `work_processing_signal`
@@ -4179,10 +4193,7 @@ pub async fn work_complete(
         .iter()
         .map(|r| r.get::<_, String>("id"))
         .collect();
-    let completed_time = chrono::Local::now()
-        .naive_local()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let completed_time = completed_time_now();
     for pending_id in &pending_task_ids {
         insert_taskcompleted_projection(
             &tx,
@@ -4364,10 +4375,7 @@ pub async fn task_complete(
     // R314 D1 + t113：已办投影统一走 insert_taskcompleted_projection（同一事务内补写），
     // 三条完成路径共用一份列映射；xapplicationName / xprocessName 由 helper 解析成可读名，
     // xperson 存任务负责人，xcreatorPerson 用会话操作人（真实审批人，与 x_record.creator 同口径）。
-    let completed_time = chrono::Local::now()
-        .naive_local()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let completed_time = completed_time_now();
     insert_taskcompleted_projection(
         &tx,
         &id,
@@ -5129,3 +5137,6 @@ mod tests_u2;
 
 #[cfg(test)]
 mod t210_null_row_tests;
+
+#[cfg(test)]
+mod completed_time_tests;

@@ -2671,10 +2671,7 @@ pub async fn work_processing_signal(
     // t113：完成信号同样是审批完成的一种，必须补已办投影 —— 否则这条路径完成的
     // 任务在「已办」列表里缺席，surface 的撤回门禁（按 xjob + xperson 查该表）随之失效。
     if !was_completed {
-        let completed_time = chrono::Local::now()
-            .naive_local()
-            .format("%Y-%m-%d %H:%M:%S")
-            .to_string();
+        let completed_time = crate::completed_time_now();
         crate::insert_taskcompleted_projection(
             &tx,
             &task_id,
