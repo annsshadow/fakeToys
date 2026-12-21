@@ -13,6 +13,7 @@
 //! 不写 ticker 启动接线（下一单），不改任何 handler。
 
 use serde_json::Value;
+use std::sync::OnceLock;
 
 use super::*;
 
@@ -25,6 +26,21 @@ pub const OUTBOX_LEASE_SECONDS: f64 = 300.0;
 /// 单次投递的超时。必须远小于 [`OUTBOX_LEASE_SECONDS`]（300s），
 /// 否则慢 sender 会让行在自己手里过期、被另一个 worker 重领再投一次。
 pub const OUTBOX_SEND_TIMEOUT_SECS: u64 = 60;
+
+/// F4: 认领一批时的租约必须覆盖整批最坏投递耗时（limit × 单次超时 + 余量），
+/// 否则前序慢投递会让后序行在自己手里过期、被另一实例重复认领。
+pub fn outbox_lease_seconds(limit: i64) -> f64 {
+    ((limit.max(1) as f64) * (OUTBOX_SEND_TIMEOUT_SECS as f64) + 60.0).max(OUTBOX_LEASE_SECONDS)
+}
+
+/// F4: 单批总超时预算（小于租约，留出落库与网络抖动余量）。
+pub fn outbox_batch_deadline(limit: i64) -> std::time::Duration {
+    std::time::Duration::from_secs(
+        (limit.max(1) as u64)
+            .saturating_mul(OUTBOX_SEND_TIMEOUT_SECS)
+            .saturating_add(30),
+    )
+}
 
 /// 投递接口。生产实现留空（TODO：webhook POST + 签名），测试用假 sender。
 pub trait OutboxSender {
@@ -72,7 +88,7 @@ pub async fn claim_outbox_batch(
                      AND (lease_until IS NULL OR lease_until < now()) \
                    ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1) \
               RETURNING o.id, o.event_key, o.payload, o.attempts",
-            &[&limit, &OUTBOX_LEASE_SECONDS],
+            &[&limit, &outbox_lease_seconds(limit)],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -106,7 +122,13 @@ pub async fn settle_outbox_delivery(
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
             Ok("delivered")
         }
-        Err(_err) if row.attempts >= MAX_OUTBOX_ATTEMPTS => {
+        Err(err) if row.attempts >= MAX_OUTBOX_ATTEMPTS => {
+            tracing::warn!(
+                outbox_id = row.id,
+                attempts = row.attempts,
+                error = %err,
+                "automation outbox delivery permanently failed"
+            );
             client
                 .execute(
                     "UPDATE x_automation_outbox \
@@ -118,7 +140,13 @@ pub async fn settle_outbox_delivery(
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
             Ok("failed")
         }
-        Err(_err) => {
+        Err(err) => {
+            tracing::warn!(
+                outbox_id = row.id,
+                attempts = row.attempts,
+                error = %err,
+                "automation outbox delivery failed, scheduling retry"
+            );
             let backoff = outbox_backoff_seconds(row.attempts);
             client
                 .execute(
@@ -153,26 +181,105 @@ pub async fn deliver_with_timeout(
 /// 签名 material = body + 换行 + event_key，secret 取自 AUTOMATION_WEBHOOK_SECRET；
 /// header X-Automation-Signature: sha256=<hex>、X-Automation-Event-Id=<event_key>。
 /// 所有错误与日志都不带原始 url（目标可能含敏感 token），只泄状态码。
+/// F2：默认拒绝回环/私网/链路本地地址、禁用重定向、DNS 解析结果同样校验（防 DNS rebinding）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebhookUrlPolicy {
+    /// 生产默认：拒绝私网/回环/链路本地及解析到这些地址的目标。
+    DenyPrivate,
+    /// 显式放通（仅本地 fake webhook / 私有部署显式配置时）。
+    AllowPrivate,
+}
+
+/// 判断 IP 是否属于不应作为 webhook 目标的保留/内网区间。
+fn is_disallowed_ip(ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr::{V4, V6};
+    match ip {
+        V4(v4) => {
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || (v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 0x40) // CGNAT 100.64/10
+        }
+        V6(v6) => {
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (v6.segments()[0] & 0xfe00) == 0xfc00 // ULA fc00::/7
+                || (v6.segments()[0] & 0xffc0) == 0xfe80 // link-local fe80::/10
+                || matches!(v6.to_ipv4_mapped(), Some(v4) if is_disallowed_ip(std::net::IpAddr::V4(v4)))
+        }
+    }
+}
+
+/// 自定义解析器：把 DNS 解析结果一次性交还 reqwest，杜绝解析→连接二次 DNS 造成的 rebinding。
+#[derive(Clone, Copy)]
+struct GuardedResolver {
+    policy: WebhookUrlPolicy,
+}
+
+impl reqwest::dns::Resolve for GuardedResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let policy = self.policy;
+        Box::pin(async move {
+            let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((name.as_str(), 0))
+                .await
+                .map_err(|_| "webhook 目标 DNS 解析失败")?
+                .collect();
+            let safe: Vec<_> = addrs
+                .into_iter()
+                .filter(|a| policy == WebhookUrlPolicy::AllowPrivate || !is_disallowed_ip(a.ip()))
+                .collect();
+            if safe.is_empty() {
+                return Err("webhook 目标解析到私网/回环/链路本地地址".into());
+            }
+            Ok(Box::new(safe.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
 pub struct HttpOutboxSender {
     client: reqwest::Client,
     secret: Option<String>,
+    /// 目标地址策略（F2）。
+    policy: WebhookUrlPolicy,
 }
 
 impl HttpOutboxSender {
-    /// 读环境变量构造；未配置 secret 时仍投递但不带签名（由运维显式选择）。
+    /// 读环境变量构造；未配置 secret 时明确告警并投递不带签名（F5）。
+    /// 默认拒绝私网/回环目标；私有部署可显式设置 AUTOMATION_WEBHOOK_ALLOW_PRIVATE=true。
     pub fn from_env() -> Self {
-        Self::new(std::env::var("AUTOMATION_WEBHOOK_SECRET").ok())
+        let secret = std::env::var("AUTOMATION_WEBHOOK_SECRET").ok();
+        if secret.is_none() {
+            tracing::warn!("AUTOMATION_WEBHOOK_SECRET 未配置：webhook 将不带 HMAC 签名投递");
+        }
+        let policy = match std::env::var("AUTOMATION_WEBHOOK_ALLOW_PRIVATE").as_deref() {
+            Ok("true") | Ok("1") => WebhookUrlPolicy::AllowPrivate,
+            _ => WebhookUrlPolicy::DenyPrivate,
+        };
+        Self::new_with_policy(secret, policy)
     }
 
     pub fn new(secret: Option<String>) -> Self {
+        Self::new_with_policy(secret, WebhookUrlPolicy::DenyPrivate)
+    }
+
+    pub fn new_with_policy(secret: Option<String>, policy: WebhookUrlPolicy) -> Self {
         let client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS))
+            .redirect(reqwest::redirect::Policy::none())
+            .dns_resolver(GuardedResolver { policy })
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
-        Self { client, secret }
+            .expect("构建受约束的 webhook HTTP client");
+        Self {
+            client,
+            secret,
+            policy,
+        }
     }
 }
-
 /// HMAC-SHA256 签名的十六进制串（可独立单测，不触网）。
 pub fn webhook_signature(secret: &str, body: &str, event_key: &str) -> String {
     use hmac::{Hmac, KeyInit, Mac};
@@ -185,21 +292,41 @@ pub fn webhook_signature(secret: &str, body: &str, event_key: &str) -> String {
     hex::encode(mac.finalize().into_bytes())
 }
 
-/// SSRF 最小防线：只接受 http(s)，拒绝带用户名密码的 url。
+/// SSRF 防线（F2）：无凭据 http(s)，默认拒绝私网/回环/链路本地/保留地址。
 fn validate_webhook_url(url: &str) -> Result<(), String> {
-    match reqwest::Url::parse(url) {
-        Ok(parsed)
-            if matches!(parsed.scheme(), "http" | "https") && parsed.username().is_empty() =>
-        {
-            Ok(())
-        }
-        _ => Err("webhook url 必须是无凭据的 http(s) 地址".to_string()),
-    }
+    validate_webhook_url_with_policy(url, WebhookUrlPolicy::DenyPrivate)
 }
 
+fn validate_webhook_url_with_policy(url: &str, policy: WebhookUrlPolicy) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(url)
+        .map_err(|_| "webhook url 必须是无凭据的 http(s) 地址".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err("webhook url 必须是无凭据的 http(s) 地址".to_string());
+    }
+    if policy == WebhookUrlPolicy::DenyPrivate {
+        let host = parsed
+            .host_str()
+            .ok_or_else(|| "webhook url 缺少主机".to_string())?;
+        let bare = host.trim_start_matches('[').trim_end_matches(']');
+        if let Ok(ip) = bare.parse::<std::net::IpAddr>() {
+            if is_disallowed_ip(ip) {
+                return Err("webhook url 不得指向回环/私网/链路本地地址".to_string());
+            }
+        } else if bare.eq_ignore_ascii_case("localhost")
+            || bare.ends_with(".localhost")
+            || bare.ends_with(".local")
+        {
+            return Err("webhook url 不得指向本机/内网主机名".to_string());
+        }
+    }
+    Ok(())
+}
 impl OutboxSender for HttpOutboxSender {
     async fn send(&self, url: &str, payload: &Value) -> Result<(), String> {
-        validate_webhook_url(url)?;
+        validate_webhook_url_with_policy(url, self.policy)?;
         let body =
             serde_json::to_string(payload).map_err(|_| "webhook payload 序列化失败".to_string())?;
         let event_key = payload
@@ -254,11 +381,21 @@ pub async fn dispatch_outbox_row(
             if url.is_empty() {
                 return Err("payload 缺少投递地址 url".to_string());
             }
+            // F7：老行 payload 无 event_key 时回退到行级 event_key，
+            // 保证 X-Automation-Event-Id 与 HMAC 签名 material 非空且可追溯。
+            let mut delivery_payload = row.payload.clone();
+            if delivery_payload
+                .get("event_key")
+                .and_then(Value::as_str)
+                .is_none_or(str::is_empty)
+            {
+                delivery_payload["event_key"] = Value::String(row.event_key.clone());
+            }
             deliver_with_timeout(
                 sender,
                 std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS),
                 url,
-                &row.payload,
+                &delivery_payload,
             )
             .await
         }
@@ -314,33 +451,76 @@ fn outbox_interval_secs() -> u64 {
         .unwrap_or(DEFAULT_OUTBOX_INTERVAL_SECS)
 }
 
+/// 全局停机信号：main.rs 收到 SIGINT/SIGTERM 后调用 `request_outbox_worker_shutdown()`。
+fn outbox_shutdown_tx() -> &'static tokio::sync::watch::Sender<bool> {
+    static TX: OnceLock<tokio::sync::watch::Sender<bool>> = OnceLock::new();
+    TX.get_or_init(|| tokio::sync::watch::channel(false).0)
+}
+
+/// 请求 outbox worker 在当前轮次结束后优雅退出（F3）。
+pub fn request_outbox_worker_shutdown() {
+    let _ = outbox_shutdown_tx().send(true);
+}
+
+fn outbox_worker_done_tx() -> &'static tokio::sync::watch::Sender<bool> {
+    static DONE: OnceLock<tokio::sync::watch::Sender<bool>> = OnceLock::new();
+    DONE.get_or_init(|| tokio::sync::watch::channel(false).0)
+}
+
+/// 等待后台 outbox worker 退出（最多 `timeout`）；供 main.rs 优雅停机调用。
+pub async fn await_outbox_worker_drain(timeout: std::time::Duration) {
+    let mut done = outbox_worker_done_tx().subscribe();
+    if *done.borrow() {
+        return;
+    }
+    if tokio::time::timeout(timeout, done.changed()).await.is_err() {
+        tracing::warn!("automation outbox worker 未在停机窗口内退出");
+    }
+}
+
 /// 启动投递后台循环（t25-C）：与 maintenance::start_background 同模式，
 /// router() 构造时 spawn。首轮消费立即 tick 后再等一个周期，避免启动瞬间写库。
 /// 使用生产 sender（HttpOutboxSender::from_env），周期调用 run_outbox_once。
+/// F3：订阅停机信号，收到后跳出循环并让 JoinHandle 可被 main.rs await 排空。
 pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandle<()> {
     let secs = outbox_interval_secs();
     let sender = HttpOutboxSender::from_env();
+    let mut shutdown = outbox_shutdown_tx().subscribe();
+    let done = outbox_worker_done_tx();
+    let _ = done.send(false);
     let handle = tokio::spawn(async move {
         tracing::info!(interval_secs = secs, "automation outbox background started");
         let mut ticker = tokio::time::interval(std::time::Duration::from_secs(secs));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         ticker.tick().await;
         loop {
-            ticker.tick().await;
-            let Ok(client) = pool.get().await else {
-                tracing::warn!("automation outbox: 无法从池取连接，跳过本轮");
-                continue;
-            };
-            match run_outbox_once(&client, &sender, 20).await {
-                Ok((delivered, retried, failed)) => {
-                    if delivered + retried + failed > 0 {
-                        tracing::info!(delivered, retried, failed, "automation outbox run done");
+            tokio::select! {
+                biased;
+                _ = shutdown.changed() => {
+                    if *shutdown.borrow() {
+                        tracing::info!("automation outbox background stopping");
+                        break;
                     }
                 }
-                Err(e) => tracing::warn!(error = %e, "automation outbox run failed"),
+                _ = ticker.tick() => {
+                    let Ok(client) = pool.get().await else {
+                        tracing::warn!("automation outbox: 无法从池取连接，跳过本轮");
+                        continue;
+                    };
+                    match run_outbox_once(&client, &sender, 20).await {
+                        Ok((delivered, retried, failed)) => {
+                            if delivered + retried + failed > 0 {
+                                tracing::info!(delivered, retried, failed, "automation outbox run done");
+                            }
+                        }
+                        Err(e) => tracing::warn!(error = %e, "automation outbox run failed"),
+                    }
+                }
             }
         }
+        let _ = done.send(true);
     });
+    // 返回句柄保持原有签名兼容；优雅退出通过 outbox_worker_done_tx 信号观察。
     handle
 }
 /// 跑一轮：认领一批 → 逐条投递 → 落库。返回 `(delivered, retry, failed)`。
@@ -351,8 +531,14 @@ pub async fn run_outbox_once(
 ) -> Result<(usize, usize, usize), AppError> {
     let rows = claim_outbox_batch(client, limit).await?;
     let (mut delivered, mut retried, mut failed) = (0, 0, 0);
+    let started = std::time::Instant::now();
+    let deadline = outbox_batch_deadline(limit);
     for row in rows {
-        let result = dispatch_outbox_row(client, sender, &row).await;
+        let result = if started.elapsed() >= deadline {
+            Err("batch deadline exceeded, will retry".to_string())
+        } else {
+            dispatch_outbox_row(client, sender, &row).await
+        };
         match settle_outbox_delivery(client, &row, result).await? {
             "delivered" => delivered += 1,
             "failed" => failed += 1,
@@ -1434,27 +1620,29 @@ mod delivery_tests {
 
     static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-    async fn cleanup(client: &deadpool_postgres::Object) {
-        // 清掉所有 enqueue_matching_rules 产生的行：其它测试模块可能残留未投递的 message 行，
-        // 它们没有 url，会被本测试的 run_outbox_once 一并认领成 retry，污染 stats 断言。
+    /// F6：每次运行生成唯一前缀，清理仅限本用例行，不误删共享库其它测试残留。
+    fn unique_tag(label: &str) -> String {
+        static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        format!(
+            "t58-{}-{}-{label}",
+            std::process::id(),
+            SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        )
+    }
+
+    async fn cleanup(client: &deadpool_postgres::Object, tag: &str) {
+        let like = format!("%{tag}%");
         let _ = client
             .execute(
-                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%'",
-                &[],
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&like],
             )
             .await;
         let _ = client
-            .execute(
-                "DELETE FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
-                &[],
-            )
+            .execute("DELETE FROM x_message_instant WHERE id LIKE $1", &[&like])
             .await;
-        // 其它测试模块可能残留 enabled 的 task_completed 规则，会让匹配数 >1。
         let _ = client
-            .execute(
-                "DELETE FROM x_automation_rule WHERE name LIKE 't25-%' OR name LIKE 't974-%'",
-                &[],
-            )
+            .execute("DELETE FROM x_automation_rule WHERE name LIKE $1", &[&like])
             .await;
     }
 
@@ -1486,7 +1674,7 @@ mod delivery_tests {
     #[test]
     fn validate_webhook_url_rejects_non_http_and_credentials() {
         assert!(validate_webhook_url("https://hooks.example.com/x").is_ok());
-        assert!(validate_webhook_url("http://127.0.0.1:9000/hook").is_ok());
+        assert!(validate_webhook_url("http://127.0.0.1:9000/hook").is_err());
         assert!(validate_webhook_url("file:///etc/passwd").is_err());
         assert!(validate_webhook_url("ftp://x/y").is_err());
         assert!(validate_webhook_url("https://u:p@hooks.example.com/x").is_err());
@@ -1541,15 +1729,15 @@ mod delivery_tests {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
-        cleanup(&client).await;
+        let tag = unique_tag("delivery");
+        cleanup(&client, &tag).await;
         client.execute(
-            r#"INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config) VALUES
-               ('t25-message', true, 'task_completed', 'message', '{"title":"完成提醒","body":"任务 t-25-msg 已完成"}'::jsonb)"#,
-            &[],
+            r#"INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config) VALUES ($1, true, 'task_completed', 'message', '{"title":"完成提醒","body":"任务 t-25-msg 已完成"}'::jsonb)"#,
+            &[&format!("t25-message-{tag}")],
         ).await.unwrap();
 
-        let payload = serde_json::json!({"task_id": "t-25-msg", "person": "alice"});
-        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-msg", &payload)
+        let payload = serde_json::json!({"task_id": tag, "person": "alice"});
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, &tag, &payload)
             .await
             .unwrap();
         assert_eq!(queued, 1, "应入队一条 message 动作");
@@ -1564,20 +1752,27 @@ mod delivery_tests {
             "message 动作不得调用 webhook sender"
         );
 
-        let row = client.query_one(
-            "SELECT person, title, body, consumed FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
-            &[],
-        ).await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT person, title, body, consumed FROM x_message_instant WHERE id LIKE $1",
+                &[&format!("%{tag}%")],
+            )
+            .await
+            .unwrap();
         assert_eq!(row.get::<_, String>(0), "alice");
         assert_eq!(row.get::<_, String>(1), "完成提醒");
         assert_eq!(row.get::<_, String>(2), "任务 t-25-msg 已完成");
         assert_eq!(row.get::<_, bool>(3), false);
 
         // 重放：再入队一条同键行并跑一轮，站内信仍只有一行（幂等键确定性派生）。
-        let key: String = client.query_one(
-            "SELECT event_key FROM x_automation_outbox WHERE event_key LIKE '%t-25-msg%' LIMIT 1",
-            &[],
-        ).await.unwrap().get(0);
+        let key: String = client
+            .query_one(
+                "SELECT event_key FROM x_automation_outbox WHERE event_key LIKE $1 LIMIT 1",
+                &[&format!("%{tag}%")],
+            )
+            .await
+            .unwrap()
+            .get(0);
         let _ = client.execute(
             "UPDATE x_automation_outbox SET status = 'pending', attempts = 0, next_attempt_at = now() WHERE event_key = $1",
             &[&key],
@@ -1586,15 +1781,15 @@ mod delivery_tests {
         assert_eq!(stats2, (1, 0, 0));
         let count: i64 = client
             .query_one(
-                "SELECT count(*) FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
-                &[],
+                "SELECT count(*) FROM x_message_instant WHERE id LIKE $1",
+                &[&format!("%{tag}%")],
             )
             .await
             .unwrap()
             .get(0);
         assert_eq!(count, 1, "重放不得重复插站内信");
 
-        cleanup(&client).await;
+        cleanup(&client, &tag).await;
     }
 }
 
@@ -1639,6 +1834,29 @@ mod webhook_e2e_tests {
     use std::sync::{Arc, Mutex};
 
     static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// F6：唯一前缀隔离，清理仅针对本用例行。
+    fn unique_tag(label: &str) -> String {
+        static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        format!(
+            "t58-{}-{}-{label}",
+            std::process::id(),
+            SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        )
+    }
+
+    async fn cleanup_tagged(client: &deadpool_postgres::Object, tag: &str) {
+        let like = format!("%{tag}%");
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&like],
+            )
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_automation_rule WHERE name LIKE $1", &[&like])
+            .await;
+    }
 
     fn read_request(stream: &mut std::net::TcpStream) -> Option<(String, String)> {
         let mut buf = Vec::new();
@@ -1702,39 +1920,32 @@ mod webhook_e2e_tests {
         let Ok(client) = pool.get().await else { return };
         let (url, got) = start_fake_webhook();
         let secret = "e2e-secret";
+        let tag = unique_tag("e2e");
 
         // 隔离：清掉本测试残留行/规则，确保全局开关为开（fail-open 基线）。
-        let _ = client
-            .execute(
-                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-25-e2e%'",
-                &[],
-            )
-            .await;
-        let _ = client
-            .execute(
-                "DELETE FROM x_automation_rule WHERE name LIKE 't25-e2e%'",
-                &[],
-            )
-            .await;
+        cleanup_tagged(&client, &tag).await;
         let _ = client.execute(
             "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time)              VALUES ('automation.global_enabled', 'automation.global_enabled', $1, 'automation', 't25-e2e', NOW(), NOW())              ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, update_time = NOW(), deleted_at = NULL",
             &[&"true"],
         ).await;
         let url_json = serde_json::json!({ "url": url });
         client.execute(
-            "INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config)              VALUES ('t25-e2e-hook', true, 'task_completed', 'webhook', $1::jsonb)",
-            &[&url_json],
+            "INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config)              VALUES ($1, true, 'task_completed', 'webhook', $2::jsonb)",
+            &[&format!("t25-e2e-hook-{tag}"), &url_json],
         ).await.unwrap();
 
         // 真入队（payload 固化 url/action_type/event_key）。
-        let payload = serde_json::json!({"task_id":"t-25-e2e","person":"alice"});
-        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-e2e", &payload)
+        let payload = serde_json::json!({"task_id":tag,"person":"alice"});
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, &tag, &payload)
             .await
             .unwrap();
         assert_eq!(queued, 1, "应入队一条 webhook 动作");
 
         // 真 sender + 真 run_outbox_once（唯一生产投递路径）。
-        let sender = HttpOutboxSender::new(Some(secret.to_string()));
+        let sender = HttpOutboxSender::new_with_policy(
+            Some(secret.to_string()),
+            WebhookUrlPolicy::AllowPrivate,
+        );
         let (delivered, retried, failed) = run_outbox_once(&client, &sender, 10).await.unwrap();
         assert_eq!(
             (delivered, retried, failed),
@@ -1767,7 +1978,7 @@ mod webhook_e2e_tests {
             .nth(1)
             .and_then(|s| s.split('\"').next())
             .unwrap_or("");
-        assert!(event_key.contains("t-25-e2e"), "body 含事件键");
+        assert!(event_key.contains(&tag), "body 含事件键");
         let sig = webhook_signature(secret, &body, event_key);
         assert!(
             head.contains(&format!("sha256={sig}")),
@@ -1777,25 +1988,557 @@ mod webhook_e2e_tests {
         // 落库状态必须是 delivered。
         let status: String = client
             .query_one(
-                "SELECT status FROM x_automation_outbox WHERE event_key LIKE '%t-25-e2e%' LIMIT 1",
-                &[],
+                "SELECT status FROM x_automation_outbox WHERE event_key LIKE $1 LIMIT 1",
+                &[&format!("%{tag}%")],
             )
             .await
             .unwrap()
             .get(0);
         assert_eq!(status, "delivered");
 
+        cleanup_tagged(&client, &tag).await;
+    }
+}
+
+/// t58 复核修复 F1–F8 的回归与反证测试。
+#[cfg(test)]
+mod t58_hardening_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 本地假 webhook 测试显式放通回环地址（生产默认 DenyPrivate）。
+    fn local_sender(secret: Option<String>) -> HttpOutboxSender {
+        HttpOutboxSender::new_with_policy(secret, WebhookUrlPolicy::AllowPrivate)
+    }
+
+    fn unique_tag(label: &str) -> String {
+        static SEQ: AtomicUsize = AtomicUsize::new(0);
+        format!(
+            "t58-{}-{}-{label}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+
+    async fn cleanup_tagged(client: &deadpool_postgres::Object, tag: &str) {
+        let like = format!("%{tag}%");
         let _ = client
             .execute(
-                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-25-e2e%'",
-                &[],
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&like],
             )
             .await;
         let _ = client
-            .execute(
-                "DELETE FROM x_automation_rule WHERE name LIKE 't25-e2e%'",
-                &[],
+            .execute("DELETE FROM x_message_instant WHERE id LIKE $1", &[&like])
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_automation_rule WHERE name LIKE $1", &[&like])
+            .await;
+    }
+
+    /// 本模块测试串行持有 DB_TEST_LOCK；把共享 scratch 库里其它残留 pending 行隔离掉，
+    /// 保证 run_outbox_once 的统计只反映本用例的行（不清删其它模块数据）。
+    async fn isolate_pending_rows(client: &deadpool_postgres::Object, tag: &str) {
+        let _ = client.execute(
+            "UPDATE x_automation_outbox SET status = 'failed', lease_until = NULL, next_attempt_at = now() + interval '1 day' WHERE status = 'pending' AND event_key NOT LIKE $1",
+            &[&format!("%{tag}%")],
+        ).await;
+    }
+
+    fn read_request(stream: &mut std::net::TcpStream) -> Option<(String, String)> {
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 2048];
+        loop {
+            let n = stream.read(&mut chunk).ok()?;
+            if n == 0 {
+                return None;
+            }
+            buf.extend_from_slice(&chunk[..n]);
+            let Some(he) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+                continue;
+            };
+            let head = String::from_utf8_lossy(&buf[..he]).to_string();
+            let bs = he + 4;
+            let cl = head
+                .lines()
+                .find_map(|l| {
+                    l.to_ascii_lowercase()
+                        .strip_prefix("content-length:")
+                        .and_then(|v| v.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
+            if buf.len() < bs + cl {
+                continue;
+            }
+            let body = String::from_utf8_lossy(&buf[bs..bs + cl]).to_string();
+            return Some((head, body));
+        }
+    }
+
+    /// 可控假 webhook：按调用次序返回指定状态码，302 时指向云元数据地址。
+    fn start_status_webhook(statuses: Vec<u16>) -> (String, Arc<Mutex<Vec<(String, String)>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake webhook");
+        let port = listener.local_addr().unwrap().port();
+        let hits = Arc::new(Mutex::new(Vec::new()));
+        let rec = hits.clone();
+        std::thread::spawn(move || {
+            for (i, stream) in listener.incoming().enumerate() {
+                let Ok(mut stream) = stream else { continue };
+                if let Some(req) = read_request(&mut stream) {
+                    rec.lock().unwrap().push(req);
+                    let code = statuses.get(i).copied().unwrap_or(200);
+                    let reason = match code {
+                        200 => "OK",
+                        302 => "Found",
+                        400 => "Bad Request",
+                        500 => "Internal Server Error",
+                        _ => "Status",
+                    };
+                    let loc = if code == 302 {
+                        "Location: http://169.254.169.254/latest/meta-data/\r\n"
+                    } else {
+                        ""
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 {code} {reason}\r\n{loc}Content-Length: 2\r\nConnection: close\r\n\r\nok"
+                    );
+                    let _ = stream.write_all(resp.as_bytes());
+                    let _ = stream.flush();
+                }
+            }
+        });
+        (format!("http://127.0.0.1:{port}/hook"), hits)
+    }
+
+    /// 只接受连接、永不回应的假 webhook（超时用例）。
+    fn start_hanging_webhook() -> (String, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind hanging webhook");
+        let port = listener.local_addr().unwrap().port();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let rec = hits.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                rec.fetch_add(1, Ordering::SeqCst);
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf);
+                std::thread::sleep(std::time::Duration::from_secs(10));
+            }
+        });
+        (format!("http://127.0.0.1:{port}/hook"), hits)
+    }
+
+    async fn insert_outbox(
+        client: &deadpool_postgres::Object,
+        event_key: &str,
+        payload: &Value,
+    ) -> i64 {
+        let row = client.query_one(
+            "INSERT INTO x_automation_outbox (rule_id, event_type, event_key, payload, status, attempts, next_attempt_at)
+             VALUES ($1, $2, $3, $4::jsonb, 'pending', 0, now()) RETURNING id",
+            &[&"t58-rule", &EVENT_TASK_COMPLETED, &event_key, &payload],
+        ).await.unwrap();
+        row.get(0)
+    }
+
+    // ---- F2: SSRF 防护（非带库，纯函数） ----
+    #[test]
+    fn validate_webhook_url_rejects_private_loopback_and_link_local_targets() {
+        assert!(validate_webhook_url("https://hooks.example.com/x").is_ok());
+        for bad in [
+            "http://127.0.0.1:9000/hook",
+            "http://localhost:9000/hook",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://10.0.0.1/hook",
+            "http://172.16.0.1/hook",
+            "http://192.168.1.1/hook",
+            "http://[::1]/hook",
+            "http://[fe80::1]/hook",
+            "http://[fc00::1]/hook",
+            "http://0.0.0.0/hook",
+            "http://[::ffff:127.0.0.1]/hook",
+        ] {
+            assert!(
+                validate_webhook_url(bad).is_err(),
+                "应拒绝私网/回环/链路本地地址: {bad}"
+            );
+        }
+    }
+
+    // ---- F3: 优雅退出接线护栏 ----
+    #[test]
+    fn main_wires_outbox_worker_graceful_shutdown() {
+        const MAIN: &str = include_str!("../../../src/main.rs");
+        assert!(
+            MAIN.contains("request_outbox_worker_shutdown"),
+            "SIGINT/SIGTERM 必须请求 outbox worker 优雅退出"
+        );
+    }
+
+    // ---- F8: 失败原因必须记日志 ----
+    #[test]
+    fn settle_outbox_delivery_logs_failure_reason() {
+        const SELF: &str = include_str!("automation_outbox.rs");
+        let section = SELF
+            .split("pub async fn settle_outbox_delivery")
+            .nth(1)
+            .unwrap()
+            .split("/// 带超时的投递")
+            .next()
+            .unwrap();
+        assert!(
+            section.contains("tracing::warn!"),
+            "投递失败原因必须记日志，不得静默丢弃"
+        );
+    }
+
+    // ---- F4: 租约必须覆盖整批最坏投递耗时 ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn claim_batch_lease_covers_max_batch_send_time() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("lease");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let url = format!("automation:{tag}");
+        for i in 0..20 {
+            insert_outbox(
+                &client,
+                &format!("{url}-{i}"),
+                &serde_json::json!({"action_type":"webhook","url":"http://example.invalid/hook"}),
             )
             .await;
+        }
+        let claimed = claim_outbox_batch(&client, 20).await.unwrap();
+        assert_eq!(claimed.len(), 20, "应认领整批 20 行");
+        let lease: f64 = client.query_one(
+            "SELECT EXTRACT(EPOCH FROM (lease_until - now()))::float8 FROM x_automation_outbox WHERE id = $1",
+            &[&claimed[0].id],
+        ).await.unwrap().get(0);
+        assert!(
+            lease >= (20 * OUTBOX_SEND_TIMEOUT_SECS) as f64,
+            "租约 {lease}s 必须覆盖整批 20×{}s 最坏耗时，否则前序慢投递会让后序行在手中过期被重复认领",
+            OUTBOX_SEND_TIMEOUT_SECS
+        );
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    // ---- F1: 500 / 4xx / 超时必须进入退避重试 ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_5xx_schedules_retry_and_eventually_delivers() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("5xx");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_status_webhook(vec![500, 200]);
+        let key = format!("automation:{tag}");
+        let id = insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url,"event_key":key}),
+        )
+        .await;
+        let sender = local_sender(Some("t58-secret".to_string()));
+        assert_eq!(
+            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            (0, 1, 0),
+            "500 必须计入 retry"
+        );
+        let row = client
+            .query_one(
+                "SELECT status, attempts, next_attempt_at FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap();
+        let status: String = row.get(0);
+        let attempts: i32 = row.get(1);
+        let next_at: chrono::DateTime<chrono::Utc> = row.get(2);
+        assert_eq!(status, "pending");
+        assert_eq!(attempts, 1);
+        assert!(next_at > chrono::Utc::now(), "500 后必须设置未来退避时间");
+        client
+            .execute(
+                "UPDATE x_automation_outbox SET next_attempt_at = now() WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            (1, 0, 0),
+            "重试后 200 应 delivered"
+        );
+        let row = client
+            .query_one(
+                "SELECT status, attempts FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap();
+        let status: String = row.get(0);
+        let attempts: i32 = row.get(1);
+        assert_eq!(status, "delivered");
+        assert_eq!(attempts, 2);
+        assert_eq!(hits.lock().unwrap().len(), 2, "应真实发出两次请求");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_4xx_schedules_retry() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("4xx");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_status_webhook(vec![400]);
+        let key = format!("automation:{tag}");
+        let id = insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url,"event_key":key}),
+        )
+        .await;
+        let sender = local_sender(Some("t58-secret".to_string()));
+        assert_eq!(
+            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            (0, 1, 0),
+            "400 必须计入 retry"
+        );
+        let row = client
+            .query_one(
+                "SELECT status, attempts FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap();
+        let status: String = row.get(0);
+        let attempts: i32 = row.get(1);
+        assert_eq!(status, "pending");
+        assert_eq!(attempts, 1);
+        assert_eq!(hits.lock().unwrap().len(), 1);
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_timeout_schedules_retry() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("timeout");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_hanging_webhook();
+        let key = format!("automation:{tag}");
+        let id = insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url,"event_key":key}),
+        )
+        .await;
+        let sender = local_sender(Some("t58-secret".to_string()));
+        let payload = serde_json::json!({"action_type":"webhook","url":url,"event_key":key});
+        let err = deliver_with_timeout(
+            &sender,
+            std::time::Duration::from_millis(400),
+            &url,
+            &payload,
+        )
+        .await
+        .unwrap_err();
+        assert!(err.contains("timed out"), "超时应明确报超时: {err}");
+        assert!(hits.load(Ordering::SeqCst) >= 1, "应真实连到挂起的服务");
+        assert_eq!(
+            settle_outbox_delivery(
+                &client,
+                &OutboxRow {
+                    id,
+                    event_key: key,
+                    payload,
+                    attempts: 1
+                },
+                Err(err)
+            )
+            .await
+            .unwrap(),
+            "retry"
+        );
+        let status: String = client
+            .query_one(
+                "SELECT status FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(status, "pending");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    // ---- F2: 重定向不得把请求带向私网/元数据 ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_302_never_follows_to_metadata() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("302");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_status_webhook(vec![302]);
+        let key = format!("automation:{tag}");
+        let id = insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url,"event_key":key}),
+        )
+        .await;
+        let sender = local_sender(Some("t58-secret".to_string()));
+        assert_eq!(
+            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            (0, 1, 0),
+            "302 不得视为成功"
+        );
+        assert_eq!(hits.lock().unwrap().len(), 1, "不得跟随 302 发起第二次请求");
+        let status: String = client
+            .query_one(
+                "SELECT status FROM x_automation_outbox WHERE id = $1",
+                &[&id],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(status, "pending");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    // ---- F7: 事件 id 头必须回退到 row.event_key ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_event_id_header_falls_back_to_row_event_key() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("eventid");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_status_webhook(vec![200]);
+        let key = format!("automation:{tag}");
+        // 老行 payload 无 event_key，只有行级 event_key。
+        insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url}),
+        )
+        .await;
+        let secret = "t58-secret";
+        let sender = local_sender(Some(secret.to_string()));
+        assert_eq!(
+            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            (1, 0, 0)
+        );
+        let (head, body) = hits.lock().unwrap().clone().pop().expect("应收到一次请求");
+        let expected = format!("x-automation-event-id: {key}");
+        assert!(
+            head.to_ascii_lowercase().contains(&expected),
+            "事件 id 头应回退到 row.event_key: {head}"
+        );
+        let sig = webhook_signature(secret, &body, &key);
+        assert!(
+            head.contains(&format!("sha256={sig}")),
+            "签名 material 应含 row.event_key"
+        );
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    // ---- F5: 无 secret 时明确无签名（不是静默成功假签名） ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_without_secret_sends_unsigned_post() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag = unique_tag("nosecret");
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+        let (url, hits) = start_status_webhook(vec![200]);
+        let key = format!("automation:{tag}");
+        insert_outbox(
+            &client,
+            &key,
+            &serde_json::json!({"action_type":"webhook","url":url,"event_key":key}),
+        )
+        .await;
+        assert_eq!(
+            run_outbox_once(&client, &local_sender(None), 1)
+                .await
+                .unwrap(),
+            (1, 0, 0)
+        );
+        let (head, _) = hits.lock().unwrap().clone().pop().unwrap();
+        assert!(
+            !head
+                .to_ascii_lowercase()
+                .contains("x-automation-signature:"),
+            "无 secret 时不得带签名头"
+        );
+        cleanup_tagged(&client, &tag).await;
+        isolate_pending_rows(&client, &tag).await;
+    }
+
+    // ---- F6: 测试清理按唯一前缀，不误删共享库其它行 ----
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn cleanup_tagged_only_removes_own_rows() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let tag_a = unique_tag("a");
+        let tag_b = unique_tag("b");
+        cleanup_tagged(&client, &tag_a).await;
+        cleanup_tagged(&client, &tag_b).await;
+        let payload =
+            serde_json::json!({"action_type":"webhook","url":"http://example.invalid/hook"});
+        insert_outbox(&client, &format!("automation:{tag_a}"), &payload).await;
+        insert_outbox(&client, &format!("automation:{tag_b}"), &payload).await;
+        cleanup_tagged(&client, &tag_a).await;
+        let left: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&format!("%{tag_a}%")],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(left, 0, "本测试行必须清干净");
+        let kept: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&format!("%{tag_b}%")],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(kept, 1, "不得误删其它测试行");
+        cleanup_tagged(&client, &tag_b).await;
     }
 }
