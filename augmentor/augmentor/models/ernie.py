@@ -167,6 +167,9 @@ class ERNIEBackend(ModelBackend):
                     "client_id": self.config.api_key,
                     "client_secret": self.config.secret_key,
                 },
+                # 与同步 _get_access_token 同口径：鉴权档是 10 秒常数，
+                # 不跟 augmentation.request_timeout 的推理旋钮走（A74）。
+                timeout=self.TOKEN_REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             data = response.json()
