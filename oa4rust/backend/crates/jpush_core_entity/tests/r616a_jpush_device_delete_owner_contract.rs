@@ -157,11 +157,16 @@ async fn source_guard_owner_gate_present() {
     let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
         .expect("source");
     // device_create keeps its bare require_session by design (guarded, unchanged).
-    // device_get + device_delete must keep the session value (2 occurrences).
+    // R626a 起 device_list 也按 user_id 校归属，故 device_list + device_get +
+    // device_delete 共 3 处保留 session 值（原 R616a 为 2 处）。
     assert_eq!(
         src.matches("let sess = require_session(session)?;").count(),
-        2,
-        "device_get + device_delete must keep session value"
+        3,
+        "device_list + device_get + device_delete must keep session value"
+    );
+    assert!(
+        src.contains("DEVICE_LIST_OWNER_PREDICATE"),
+        "device_list owner gate (R626a)"
     );
     let dd = src
         .split("pub async fn device_delete(")
