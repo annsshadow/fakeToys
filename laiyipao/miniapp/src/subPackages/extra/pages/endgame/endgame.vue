@@ -16,15 +16,36 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { track } from '@/utils/telemetry'
 
+/**
+ * 防连点窗口：与 battle 页同一做法（600ms）。
+ * 连点会让 navigateTo 叠两层同一个页面；子包 chunk 下载失败时也不能没反应。
+ */
+const navBusy = ref(false)
+let navBusyTimer: ReturnType<typeof setTimeout> | null = null
+
 function go(path: string): void {
-  uni.navigateTo({ url: path })
+  if (navBusy.value) return
+  navBusy.value = true
+  uni.navigateTo({
+    url: path,
+    fail: () => uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' }),
+  })
+  if (navBusyTimer) clearTimeout(navBusyTimer)
+  navBusyTimer = setTimeout(() => {
+    navBusy.value = false
+    navBusyTimer = null
+  }, 600)
 }
 
 onMounted(() => {
   track('page_view', { page: 'endgame' })
+})
+
+onUnmounted(() => {
+  if (navBusyTimer) clearTimeout(navBusyTimer)
 })
 </script>
 
