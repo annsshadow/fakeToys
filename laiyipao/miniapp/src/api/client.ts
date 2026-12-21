@@ -442,6 +442,34 @@ function newIdempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rnd()}${rnd()}`
 }
 
+/**
+ * 同一意图在「结果未知」的失败后保留幂等键。
+ *
+ * 断网/超时（status 0）与 5xx 时请求可能已经在服务端生效，只是响应丢了；
+ * 用户再点一次若换新键，服务端会当成第二笔成交（购买/洗练/升级/熔炼重复扣资产）。
+ * 所以按意图（商品/宝石/技能/材料对）记住本次的键：
+ *   - 成功或 4xx（服务端明确拒绝、未生效）→ 丢弃，下次点击是新意图；
+ *   - status 0 / 5xx → 保留，重试命中服务端重放而不是第二笔。
+ * 401 刷新后的自动重发在 request() 内部已复用首请求键，与这里互补。
+ */
+const pendingWriteKeys = new Map<string, string>()
+
+function idempotentWrite<T>(intent: string, prefix: string, run: (key: string) => Promise<T>): Promise<T> {
+  const key = pendingWriteKeys.get(intent) ?? newIdempotencyKey(prefix)
+  pendingWriteKeys.set(intent, key)
+  return run(key).then(
+    (r) => {
+      pendingWriteKeys.delete(intent)
+      return r
+    },
+    (e: { status?: number }) => {
+      const status = e?.status ?? 0
+      if (status >= 400 && status < 500) pendingWriteKeys.delete(intent)
+      throw e
+    },
+  )
+}
+
 /** 统一错误响应体，与服务端 httpapi.APIError 对应。 */
 interface ApiPayload {
   error?: { code: string; message: string }
@@ -949,12 +977,11 @@ export function fetchGems() {
  * 自动洗等于替玩家做决定。
  */
 export function washGem(gemId: number) {
-  // 幂等键：一次点击 = 一个 key；网络重试/401 刷新后的重发由 request 复用同一 key，
-  // 服务端据此只扣一次券。用户真点两次 → 两次调用 → 两个 key → 两次洗练（合法）。
-  return request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, {
-    method: 'POST',
-    idempotencyKey: newIdempotencyKey('gemwash'),
-  })
+  // 幂等键：一次点击 = 一个 key；结果未知的失败后重试复用（idempotentWrite），
+  // 服务端据此只扣一次券。用户真点两次（前一次已成功）→ 两个 key → 两次洗练（合法）。
+  return idempotentWrite(`gemwash:${gemId}`, 'gemwash', (key) =>
+    request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, { method: 'POST', idempotencyKey: key }),
+  )
 }
 
 /**
@@ -1074,14 +1101,14 @@ export function saveLoadout(skillIds: number[]) {
  * （玩家连点两次会看到中间态余额）。
  */
 export function upgradeSkill(skillId: number) {
-  return request<{
+  return idempotentWrite(`skillup:${skillId}`, 'skillup', (key) => request<{
     skill_id: number
     level: number
     wallet: { coin: number; gem: number; energy: number; keys: number }
   }>(`/me/skills/${skillId}/upgrade`, {
     method: 'POST',
-    idempotencyKey: newIdempotencyKey('skillup'),
-  })
+    idempotencyKey: key,
+  }))
 }
 
 /**
@@ -1094,11 +1121,13 @@ export function upgradeSkill(skillId: number) {
  * 产物未拥有 —— 客户端只负责「材料不齐就不给入口」这一层（约束 19）。
  */
 export function synthesizeSkills(a: number, b: number) {
-  return request<{ output: number; build: unknown }>('/me/skills/synthesize', {
-    method: 'POST',
-    body: { a, b },
-    idempotencyKey: newIdempotencyKey('skillmerge'),
-  })
+  return idempotentWrite(`skillmerge:${a}:${b}`, 'skillmerge', (key) =>
+    request<{ output: number; build: unknown }>('/me/skills/synthesize', {
+      method: 'POST',
+      body: { a, b },
+      idempotencyKey: key,
+    }),
+  )
 }
 
 /** 开局凭证。seed 是字符串 —— 服务端刻意不用 number，避免 JS 精度损失。 */
@@ -1241,11 +1270,11 @@ export function fetchShop() {
 }
 
 export function buyItem(itemId: number) {
-  // 每次「发起购买」生成一个 key，401 重试由 request() 复用同一枚。
-  return request<any>(`/shop/${itemId}/buy`, {
-    method: 'POST',
-    idempotencyKey: newIdempotencyKey('buy'),
-  })
+  // 每次「发起购买」生成一个 key；401 重试由 request() 复用，
+  // 断网/5xx 后的手动重试由 idempotentWrite 按商品复用（可能已成交）。
+  return idempotentWrite(`buy:${itemId}`, 'buy', (key) =>
+    request<any>(`/shop/${itemId}/buy`, { method: 'POST', idempotencyKey: key }),
+  )
 }
 
 export function redeem(code: string) {

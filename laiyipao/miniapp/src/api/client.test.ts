@@ -41,6 +41,8 @@ import {
   signIn,
   fetchShop,
   buyItem,
+  washGem,
+  synthesizeSkills,
   redeem,
   fetchShareCard,
   fetchLeaderboard,
@@ -632,6 +634,57 @@ describe('购买幂等键', () => {
     queueResponses([{ statusCode: 200, data: {} }])
     await request('/signin', { method: 'POST' })
     expect(callOf(0).header['Idempotency-Key']).toBeUndefined()
+  })
+})
+
+/**
+ * 结果未知的失败（断网/超时/5xx）后，用户再点同一动作必须复用幂等键。
+ *
+ * 服务端同 key + 同请求 24h 内只执行一次：首请求可能已经成交、只是响应丢了。
+ * 换新键重试 = 第二笔购买/洗练/升级/熔炼，玩家资产被重复扣减。
+ * 4xx 是服务端明确拒绝（未生效），下次点击必须是新键。
+ */
+describe('写操作幂等键：结果未知的失败后重试复用', () => {
+  it('buyItem 断网失败后重试同一商品复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail timeout' }, { statusCode: 200, data: {} }])
+    await expect(buyItem(501)).rejects.toMatchObject({ status: 0 })
+    await buyItem(501)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('buyItem 5xx 后重试同一商品复用 key', async () => {
+    queueResponses([{ statusCode: 503, data: {} }, { statusCode: 200, data: {} }])
+    await expect(buyItem(502)).rejects.toMatchObject({ status: 503 })
+    await buyItem(502)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('buyItem 4xx 明确拒绝后重试换新 key（上一笔未生效）', async () => {
+    queueResponses([{ statusCode: 400, data: {} }, { statusCode: 200, data: {} }])
+    await expect(buyItem(503)).rejects.toMatchObject({ status: 400 })
+    await buyItem(503)
+    expect(callOf(1).header['Idempotency-Key']).not.toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('washGem 断网失败后重试同一颗宝石复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: { gem: {} } }])
+    await expect(washGem(701)).rejects.toMatchObject({ status: 0 })
+    await washGem(701)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('upgradeSkill 断网失败后重试同一技能复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: {} }])
+    await expect(upgradeSkill(801)).rejects.toMatchObject({ status: 0 })
+    await upgradeSkill(801)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('synthesizeSkills 断网失败后重试同一对材料复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: {} }])
+    await expect(synthesizeSkills(901, 902)).rejects.toMatchObject({ status: 0 })
+    await synthesizeSkills(901, 902)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
   })
 })
 
