@@ -98,6 +98,9 @@ async function saveDates(row: SeasonView) {
 
 /** 统一写路径：失败弹可读错误（含 400 冲突），绝不误标成功；成功重拉整页。 */
 async function applyPatch(row: SeasonView, patch: SeasonPatch, okText: string) {
+  // t13：两个调用方都判过 readonly，但真正的写边界在这里。
+  // 把守卫收口到 applyPatch，未来新增入口/程序化触发也不会漏。
+  if (isReadonly.value) return
   savingId.value = row.id
   try {
     await updateSeason(row.id, patch)

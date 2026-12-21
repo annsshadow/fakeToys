@@ -15,15 +15,24 @@
  * 而反复误报的告警等于没有告警。
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
+import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { mountEl, settle, bodyText } from './helpers'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchRecomputes = vi.fn()
 const fetchRecomputeStats = vi.fn()
 const fetchRecomputeMode = vi.fn()
 const setRecomputeMode = vi.fn()
 const exportRecomputesCsv = vi.fn()
+const box = vi.hoisted(() => ({ confirm: vi.fn() }))
+
+vi.mock('element-plus', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('element-plus')>()
+  return { ...mod, ElMessageBox: box }
+})
 
 vi.mock('@/api', () => ({
   fetchRecomputes: (...a: unknown[]) => fetchRecomputes(...a),
@@ -81,6 +90,8 @@ beforeEach(() => {
   fetchRecomputeMode.mockReset()
   setRecomputeMode.mockReset()
   exportRecomputesCsv.mockReset()
+  box.confirm.mockReset()
+  box.confirm.mockResolvedValue(true)
   fetchRecomputes.mockResolvedValue({ items: [row()], total: 1 })
   fetchRecomputeStats.mockResolvedValue(summary())
   fetchRecomputeMode.mockResolvedValue({
@@ -567,6 +578,33 @@ describe('RecomputesView 加载失败不得伪装成空态（t242）', () => {
     fetchRecomputes.mockResolvedValue({ items: [row()], total: 120 })
     const wrapper = await mountView()
     expect(wrapper.text(), '数据未触顶时不该出现误导性的封顶提示').not.toContain('仅能浏览前')
+    wrapper.unmount()
+  })
+})
+
+describe('RecomputesView 档位切换的只读守卫（t13）', () => {
+  it('readonly 账号直接调用 switchMode：不弹确认、不发写请求', async () => {
+    const wrapper = mount(RecomputesView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await settle(wrapper)
+    const vm = wrapper.vm as unknown as { switchMode: (next: string) => Promise<void> }
+
+    await vm.switchMode('off')
+    await flushPromises()
+
+    expect(box.confirm, '只读账号连切档确认都不该出现').not.toHaveBeenCalled()
+    expect(setRecomputeMode, '只读账号不得发出切档写请求，守卫必须在函数级 fail-closed')
+      .not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

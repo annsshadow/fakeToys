@@ -222,6 +222,10 @@ async function loadMode() {
 }
 
 async function switchMode(next: string) {
+  // t13：模板里的 v-if 只是界面提示，不是权限边界。
+  // 直接调函数（键盘快捷键、状态竞态重渲染、未来的代码路径）时也必须 fail-closed，
+  // 否则只读账号仍能把反作弊档位切到 off —— 这是全站最危险的写操作之一。
+  if (isReadonly.value) return
   if (modeSaving.value || next === modeState.value?.mode) return
   const info = MODE_LABEL[next]
   try {
