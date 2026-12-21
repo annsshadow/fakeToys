@@ -28,8 +28,9 @@ beforeEach(async () => {
   const body = source.slice(open + 1, close)
   const start = body.indexOf('async function approve')
   expect(start, 'review.vue 必须有 approve').toBeGreaterThan(-1)
-  const end = body.indexOf('\nasync function reject', start)
-  expect(end, 'approve 之后必须有 reject 边界').toBeGreaterThan(start)
+  const end = body.length
+  expect(end, 'approve 之后必须有脚本结尾').toBeGreaterThan(start)
+  expect(body.slice(start, end), 'review.vue 必须有 reject').toContain('async function reject')
   const code = (
     await transformWithEsbuild(body.slice(start, end), 't27-review.ts', {
       loader: 'ts',
@@ -37,20 +38,21 @@ beforeEach(async () => {
       target: 'es2022',
     })
   ).code
-  approveCode = `${code}\nmodule.exports = { approve }`
+  approveCode = `${code}\nmodule.exports = { approve, reject }`
 })
 
 interface Harness {
   approve: (row: Record<string, unknown>) => Promise<void>
+  reject: (row: Record<string, unknown>) => Promise<void>
   modals: Array<(confirmed: boolean) => void>
-  calls: { approve: number }
+  calls: { approve: number; reject: number }
   busy: { value: boolean }
   actionError: { value: string }
 }
 
-function run(opts: { approve?: () => Promise<unknown> } = {}): Harness {
+function run(opts: { approve?: () => Promise<unknown>; reject?: () => Promise<unknown>; reason?: string } = {}): Harness {
   const modals: Array<(confirmed: boolean) => void> = []
-  const calls = { approve: 0 }
+  const calls = { approve: 0, reject: 0 }
   const busy = { value: false }
   const actionError = { value: '' }
   const sandbox: Record<string, any> = {
@@ -61,6 +63,7 @@ function run(opts: { approve?: () => Promise<unknown> } = {}): Harness {
     busy,
     error: { value: '' },
     actionError,
+    rejectReason: { value: opts.reason ?? '材料不全' },
     idOf: (row: Record<string, unknown>) => String(row.id ?? ''),
     titleOf: () => '文档标题',
     closeDetail: () => {},
@@ -76,11 +79,15 @@ function run(opts: { approve?: () => Promise<unknown> } = {}): Harness {
         calls.approve += 1
         return opts.approve ? opts.approve() : Promise.resolve({})
       },
+      reject: () => {
+        calls.reject += 1
+        return opts.reject ? opts.reject() : Promise.resolve({})
+      },
     },
   }
   vm.createContext(sandbox)
   new vm.Script(approveCode).runInContext(sandbox)
-  return { approve: sandbox.module.exports.approve, modals, calls, busy, actionError }
+  return { approve: sandbox.module.exports.approve, reject: sandbox.module.exports.reject, modals, calls, busy, actionError }
 }
 
 async function flush(): Promise<void> {
@@ -126,5 +133,26 @@ describe('内容审核动作防重入（t27）', () => {
     await first
     expect(h.actionError.value).toContain('文档已发布，不能重复审核')
     expect(h.busy.value).toBe(false)
+  })
+
+  it('reject 与 approve 对称：确认框未关闭时再次触发只发一次退回请求', async () => {
+    const h = run()
+    const first = h.reject({ id: 'doc-1' })
+    const second = h.reject({ id: 'doc-1' })
+    await flush()
+    expect(h.modals.length, '在途期间不得叠第二个确认框').toBe(1)
+    h.modals[0](true)
+    await Promise.all([first, second])
+    await flush()
+    expect(h.calls.reject).toBe(1)
+    expect(h.busy.value).toBe(false)
+  })
+
+  it('reject 意见必填：空白意见不弹确认框也不发请求', async () => {
+    const h = run({ reason: '   ' })
+    await h.reject({ id: 'doc-1' })
+    expect(h.modals.length).toBe(0)
+    expect(h.calls.reject).toBe(0)
+    expect(h.actionError.value).toBe('退回意见必填')
   })
 })
