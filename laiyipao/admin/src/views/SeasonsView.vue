@@ -75,6 +75,19 @@ function draftFor(row: SeasonView): Draft {
   return drafts.value[row.id]!
 }
 
+/**
+ * t54：YYYY-MM-DD 是定宽字符串，字典序等同于日期先后。
+ * 服务端只接受 ends_on >= starts_on；这里在提交前拦截，减少无效请求与来回试错，
+ * 不替代服务端的最终校验（并发改期仍由服务端 400 兜底）。
+ */
+function dateOrderError(d: Draft): string {
+  if (!d.starts_on || !d.ends_on) return ''
+  if (d.starts_on > d.ends_on) {
+    return `结束日 ${d.ends_on} 不能早于开始日 ${d.starts_on}，请调整后再保存`
+  }
+  return ''
+}
+
 /** 启停：Popconfirm 已二次确认，这里直接提交 enabled 布尔值。 */
 async function toggleEnabled(row: SeasonView) {
   if (isReadonly.value) return
@@ -87,6 +100,11 @@ async function saveDates(row: SeasonView) {
   const d = draftFor(row)
   if (!d.starts_on || !d.ends_on) {
     ElMessage.error('开始日期和结束日期都要填')
+    return
+  }
+  const orderError = dateOrderError(d)
+  if (orderError) {
+    ElMessage.error(orderError)
     return
   }
   await applyPatch(
@@ -185,6 +203,9 @@ onActivated(() => {
               size="small"
               class="date-input"
             />
+            <div v-if="dateOrderError(draftFor(asRow(row)))" class="date-order-error" role="alert">
+              {{ dateOrderError(draftFor(asRow(row))) }}
+            </div>
             <el-button
               size="small"
               :loading="savingId === row.id"
@@ -231,5 +252,11 @@ onActivated(() => {
 
 .date-input {
   width: 130px;
+}
+
+.date-order-error {
+  flex-basis: 100%;
+  color: var(--el-color-danger);
+  font-size: 12px;
 }
 </style>

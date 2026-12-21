@@ -8,6 +8,9 @@ import { useAdminRole } from '@/utils/adminRole'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { csvDataRowCount, exportDateLabel, isCancel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { CURRENCY_LABEL as SHARED_CURRENCY_LABEL } from '@/utils/currency'
+const CURRENCY_LABEL: Record<string, string> = SHARED_CURRENCY_LABEL
+
 import {
   fetchEconomy,
   fetchAdminOrders,
@@ -63,15 +66,6 @@ const orderProvider = ref('')
  * 而服务端 Buy 链路本身是支持的。守卫：`scripts/check-warnings.mjs` 的
  * `admin-config-drift` 会和服务端集合双向比对。
  */
-const CURRENCY_LABEL: Record<string, string> = {
-  coin: '金币',
-  gem: '钻石',
-  energy: '体力',
-  keys: '钥匙',
-  revive_token: '复活币',
-  mastery_reset: '专精重置',
-  gem_wash_token: '宝石洗练',
-}
 const REASON_LABEL: Record<string, string> = {
   battle_loot: '战斗掉落',
   signin: '签到',

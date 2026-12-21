@@ -32,6 +32,7 @@ import {
 } from '@/api'
 import { auditDetailFull, auditDetailPreview, csvDataRowCount, exportDateLabel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { CURRENCY_KEYS } from '@/utils/currency'
 import { useAdminRole } from '@/utils/adminRole'
 
 // t32：只读账号不得看到任何写入口（服务端仍会 403，这里只是提前提示）。
@@ -592,12 +593,30 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
  * 重复货币键也会被后者静默覆盖。服务端只校验 map[string]int 的正数，
  * 精度丢失在 JSON 序列化之前就已经发生，必须在这一层拦住。
  */
+const REWARD_FORMAT_HINT = '奖励格式错误，应为「coin:10000, gem:100」'
+
+/** t54：把「写错货币键」和「格式写错」分开报错，避免运营只收到泛化提示。 */
+function rewardErrorText(s: string): string {
+  for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
+    const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
+    if (!m) continue
+    const key = m[1]
+    if (!CURRENCY_KEYS.includes(key)) {
+      return `未知货币键「${key}」：兑换码支持 ${CURRENCY_KEYS.join(' / ')}，请按实际白名单填写，如「coin:10000, gem:100」`
+    }
+  }
+  return REWARD_FORMAT_HINT
+}
+
 function parseReward(s: string): Record<string, number> | null {
   const out: Record<string, number> = {}
   for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
     const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
     if (!m) return null
     const key = m[1]
+    // t54：服务端 validateRedeemReward 只认 walletColumns ∪ walletTokens。
+    // 商城 payload 键（equipment_*）在这里必须拒绝，否则创建成功、玩家兑换才 400。
+    if (!CURRENCY_KEYS.includes(key)) return null
     const amount = Number(m[2])
     if (!Number.isSafeInteger(amount) || amount <= 0) return null
     if (Object.prototype.hasOwnProperty.call(out, key)) return null
@@ -612,7 +631,7 @@ async function submitCode() {
   if (codeSaving.value) return
   const reward = parseReward(codeForm.value.reward)
   if (!reward) {
-    ElMessage.error('奖励格式错误，应为「coin:10000, gem:100」')
+    ElMessage.error(rewardErrorText(codeForm.value.reward))
     return
   }
   if (editingCodeId.value === null && !codeForm.value.code.trim()) {
@@ -662,7 +681,7 @@ async function submitCodeBatch() {
   if (batchLoading.value) return
   const reward = parseReward(codeForm.value.reward)
   if (!reward) {
-    ElMessage.error('奖励格式错误，应为「coin:10000, gem:100」')
+    ElMessage.error(rewardErrorText(codeForm.value.reward))
     return
   }
   const count = Math.floor(batchCount.value)
@@ -1060,6 +1079,7 @@ loadAll()
             </el-form-item>
             <el-form-item label="奖励">
               <el-input v-model="codeForm.reward" placeholder="coin:10000, gem:100" style="width: 220px" />
+              <div class="muted" style="font-size: 12px; margin-top: 4px">支持货币键：{{ CURRENCY_KEYS.join(' / ') }}</div>
             </el-form-item>
             <el-form-item label="次数上限">
               <el-input-number v-model="codeForm.max_uses" :min="1" :max="100000" />

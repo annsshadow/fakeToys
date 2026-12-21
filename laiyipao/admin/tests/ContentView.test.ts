@@ -1668,3 +1668,29 @@ describe('ContentView 兑换码奖励安全解析（t47）', () => {
     wrapper.unmount()
   })
 })
+
+describe('ContentView 兑换码货币键白名单（t54）', () => {
+  it('货币键必须对齐服务端兑换发奖白名单，道具 payload 键不接受（t54）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    // 来自 service.go:1306-1308 walletColumns 与 :1348-1352 walletTokens。
+    expect(vm.parseReward('coin:1, gem:2, energy:3, keys:4')).toEqual({ coin: 1, gem: 2, energy: 3, keys: 4 })
+    expect(vm.parseReward('revive_token:1, mastery_reset:2, gem_wash_token:3')).toEqual({
+      revive_token: 1, mastery_reset: 2, gem_wash_token: 3,
+    })
+    expect(vm.parseReward('cino:1')).toBeNull() // 打错字不能进到服务端才报 400
+    expect(vm.parseReward('equipment_5:1')).toBeNull() // 商城 payload 键不是兑换码奖励键
+    wrapper.unmount()
+  })
+
+  it('未知货币键在提交前拦截并给出可读提示（t54）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    vm.codeForm = { code: 'LYP-CINO', reward: 'cino:100', max_uses: 1, expires_at: '' }
+    await vm.submitCode()
+    expect(createRedeemCode, '未知货币键不得发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('未知货币键「cino」')
+    expect(document.body.textContent).toContain('revive_token')
+    wrapper.unmount()
+  })
+})

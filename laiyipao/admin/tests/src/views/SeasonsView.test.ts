@@ -162,3 +162,31 @@ describe('SeasonsView 错误与只读守卫', () => {
     wrapper.unmount()
   })
 })
+
+describe('SeasonsView 改期日期先后即时校验（t54）', () => {
+  it('结束日早于开始日：即时提示含当前起止值，且不发 PUT', async () => {
+    updateSeason.mockResolvedValue({ item: seasonFixture() })
+    const wrapper = await mountView([seasonFixture()])
+    const vm = wrapper.vm as unknown as {
+      drafts: Record<number, { starts_on: string; ends_on: string }>
+      rows: Row[]
+      saveDates: (r: Row) => Promise<void>
+    }
+    const draft = vm.drafts[1]!
+    draft.starts_on = '2026-03-31'
+    draft.ends_on = '2026-03-01'
+    await flushPromises()
+    expect(wrapper.find('.date-order-error').text(), '日期改错时应立刻在行内提示')
+      .toContain('结束日 2026-03-01 不能早于开始日 2026-03-31')
+    await vm.saveDates(vm.rows[0]!)
+    await flushPromises()
+    expect(updateSeason, '先后颠倒不得发送到服务端').not.toHaveBeenCalled()
+    expect(
+      messageError.mock.calls.some(([m]) =>
+        String(m).includes('结束日 2026-03-01 不能早于开始日 2026-03-31'),
+      ),
+      '错误提示必须带上当前起止值，运营不用猜哪一行填错',
+    ).toBe(true)
+    wrapper.unmount()
+  })
+})
