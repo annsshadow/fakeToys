@@ -95,4 +95,41 @@ describe('battles.vue 战报详情加载失败（t6）', () => {
     expect(wrapper.find(".battle-detail").text()).toContain("hash1")
     expect(wrapper.find(".battle-detail").text()).not.toContain("加载失败")
   })
+
+  // t8：t7 遗留 —— 同行开→收→再开使两个请求同时在飞，旧请求先失败、新请求后成功时，
+  // 失败态不能永久盖住已经成功落地的详情（修前只能刷新恢复）。
+  it('乱序响应：旧请求先失败、新请求后成功，面板必须显示详情而不是失败态', async () => {
+    let rejectA!: (e: Error) => void
+    let resolveB!: (v: any) => void
+    const pendingA = new Promise<any>((_, rej) => { rejectA = rej })
+    const pendingB = new Promise<any>((res) => { resolveB = res })
+    mockApi.myBattleDetail
+      .mockReturnValueOnce(pendingA as any)
+      .mockReturnValueOnce(pendingB as any)
+
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    const row = wrapper.findAll(".battle-row")[0]!
+
+    await row.trigger("click") // 请求 A 在飞
+    await flushPromises()
+    await row.trigger("click") // 收起
+    await flushPromises()
+    await row.trigger("click") // 再次展开：请求 B 在飞
+    await flushPromises()
+    expect(mockApi.myBattleDetail).toHaveBeenCalledTimes(2)
+
+    // 旧请求 A 先失败：B 仍在飞，面板应继续显示加载中，而不是闪出失败态。
+    rejectA(new Error("network"))
+    await flushPromises()
+    expect(wrapper.find(".battle-detail").text()).toContain("加载中")
+    expect(wrapper.find(".battle-detail").text()).not.toContain("加载失败")
+
+    // 新请求 B 后成功：详情必须胜出，失败态不得残留。
+    resolveB(detail(1))
+    await flushPromises()
+    const panel = wrapper.find(".battle-detail")
+    expect(panel.text()).toContain("hash1")
+    expect(panel.text()).not.toContain("加载失败")
+  })
 })
