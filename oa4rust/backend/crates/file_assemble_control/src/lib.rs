@@ -2893,6 +2893,16 @@ pub async fn file_id_download(
         shared::middleware::require_owner(&pool, &sess, &creator).await?;
         let name: String = row.get::<_, Option<String>>("name").unwrap_or_default();
         let key: String = row.get::<_, Option<String>>("path").unwrap_or_default();
+        // 越权下载护栏：x_file.path 由 create/update 接口接受客户端写入，若直接当
+        // BlobStorage key 读取，持有他人 blob key 的用户可凭自建行读走他人字节。
+        // 只允许读「归属全集都是调用者」的 key（admin 除外），孤儿 key fail closed。
+        if !key.is_empty() {
+            let owners = u2_blob_key_owners(&pool, &key).await?;
+            let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
+            if !u2_blob_read_allowed(&sess.person_unique, admin, &owners) {
+                return Err(AppError::Forbidden);
+            }
+        }
         let storage = shared::storage::storage_with_pool(pool.0.clone());
         // 元数据在、字节读不到：如实 404，绝不回空 body 200。
         let bytes = u2_read_blob(storage.as_ref(), &key).await?;
@@ -4008,6 +4018,31 @@ async fn u2_read_blob(
         tracing::warn!(key, error = %e, "blob read failed");
         AppError::NotFound
     })
+}
+
+/// 收集某个 blob key 的全部元数据归属（x_file.path 与 FILE_FILE.storage_key 两个域）。
+/// 同一 key 可能被多行引用（复制 / 另存），所以必须收全集，不能 LIMIT 1。
+async fn u2_blob_key_owners(pool: &Pool, key: &str) -> Result<Vec<String>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT creator AS owner FROM x_file WHERE path = $1 AND deleted_at IS NULL \
+             UNION \
+             SELECT person AS owner FROM FILE_FILE WHERE storage_key = $1 AND deleted_at IS NULL",
+            &[&key],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(rows
+        .iter()
+        .map(|r| r.get::<_, Option<String>>("owner").unwrap_or_default())
+        .collect())
+}
+
+/// 越权下载判定：key 必须至少有一个归属行，且**所有**归属都是调用者（admin 除外）。
+/// 空归属（孤儿字节）按不存在处理，fail closed；任一归属不符即拒绝。
+fn u2_blob_read_allowed(caller: &str, admin: bool, owners: &[String]) -> bool {
+    !owners.is_empty() && (admin || owners.iter().all(|o| o == caller))
 }
 
 /// put + 回读校验。DB 占位后端 put 无副作用且 get 必然 Err —— 在此显式失败，

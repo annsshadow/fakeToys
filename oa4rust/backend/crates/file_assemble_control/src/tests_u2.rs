@@ -417,6 +417,32 @@ mod u2_tests {
         assert_eq!(crate::u2_ext_of("noext"), "noext");
     }
 
+    /// 越权下载判定：只有「归属全集都是调用者」才放行。
+    /// 同一 key 被多行引用时，任一行属于别人就拒绝（all 不是 any）。
+    #[test]
+    fn u2_blob_read_allowed_requires_every_owner_to_match() {
+        let me = "p-me";
+        let other = "p-other";
+        assert!(crate::u2_blob_read_allowed(me, false, &[me.to_string()]));
+        // 他人独占的 key：拒绝
+        assert!(!crate::u2_blob_read_allowed(
+            me,
+            false,
+            &[other.to_string()]
+        ));
+        // 混合归属（自己的复制行 + 他人原始行）：必须拒绝，any 语义会放行
+        assert!(!crate::u2_blob_read_allowed(
+            me,
+            false,
+            &[me.to_string(), other.to_string()]
+        ));
+        // 孤儿字节（无任何元数据行）：fail closed
+        assert!(!crate::u2_blob_read_allowed(me, false, &[]));
+        // admin 旁路（与 require_owner 同口径），但空归属仍拒绝
+        assert!(crate::u2_blob_read_allowed(me, true, &[other.to_string()]));
+        assert!(!crate::u2_blob_read_allowed(me, true, &[]));
+    }
+
     /// 红线：STORAGE_BACKEND=db 占位后端下，put 是 no-op —— 上传必须显式失败，
     /// 绝不能返回"看起来成功但内容丢失"的假成功。
     #[tokio::test]
