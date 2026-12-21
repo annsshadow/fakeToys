@@ -5068,18 +5068,20 @@ pub async fn cancel_timer(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 第五十三批：取消定时任务按该 job 所属 work 的发起人校归属（job 不存在则保留幂等语义）。
     let session = u4_session(session)?;
-    if let Ok(client) = pool.get().await {
-        if let Ok(Some(row)) = client
-            .query_opt(
-                "SELECT w.creator AS creator FROM x_timer_job j \
-                 LEFT JOIN x_work w ON w.id = j.work_id WHERE j.id = $1",
-                &[&job_id],
-            )
-            .await
-        {
-            let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
-            u4_require_actor(&pool.0, &session, &creator).await?;
-        }
+    // t950：归属校验的取连接/查询失败必须向上传播。此前 `if let Ok(..)` 在 DB
+    // 故障时静默跳过校验、照常取消他人的定时任务（错误即鉴权旁路）。
+    let client = shared::db::acquire(&pool).await?;
+    if let Some(row) = client
+        .query_opt(
+            "SELECT w.creator AS creator FROM x_timer_job j \
+             LEFT JOIN x_work w ON w.id = j.work_id WHERE j.id = $1",
+            &[&job_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        u4_require_actor(&pool.0, &session, &creator).await?;
     }
     timer.cancel(&job_id).await?;
     Ok(Json(ActionResult::success(Value::Object(
@@ -5093,6 +5095,8 @@ pub async fn cancel_timer(
     ))))
 }
 
+#[cfg(test)]
+mod cancel_timer_error_tests;
 #[cfg(test)]
 mod security_gate_tests;
 #[cfg(test)]
