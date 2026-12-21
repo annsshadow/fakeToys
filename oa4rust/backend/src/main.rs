@@ -268,10 +268,15 @@ async fn main() -> anyhow::Result<()> {
         shutdown,
     )
     .await?;
-    processplatform_service_processing::automation_outbox::await_outbox_worker_drain(
-        std::time::Duration::from_secs(5),
+    // 排空窗口默认覆盖单次最大投递超时（60s）+ 余量，可由 AUTOMATION_OUTBOX_DRAIN_SECS 覆盖；
+    // 超时返回 false 时记 error（租约到期后由其它 worker 重试，不静默截断在途投递）。
+    if !processplatform_service_processing::automation_outbox::await_outbox_worker_drain(
+        processplatform_service_processing::automation_outbox::outbox_drain_timeout(),
     )
-    .await;
+    .await
+    {
+        tracing::error!("automation outbox worker 未在排空窗口内退出，进程即将退出");
+    }
 
     Ok(())
 }

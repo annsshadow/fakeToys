@@ -451,6 +451,39 @@ fn outbox_interval_secs() -> u64 {
         .unwrap_or(DEFAULT_OUTBOX_INTERVAL_SECS)
 }
 
+/// t86：停机排空窗口的落库/调度余量；默认窗口必须覆盖单次最大投递超时（60s）+ 余量。
+pub const OUTBOX_DRAIN_MARGIN_SECS: u64 = 30;
+pub const DEFAULT_OUTBOX_DRAIN_SECS: u64 = OUTBOX_SEND_TIMEOUT_SECS + OUTBOX_DRAIN_MARGIN_SECS;
+
+/// 解析 AUTOMATION_OUTBOX_DRAIN_SECS；缺省/非法/0 回退到安全默认值。
+/// 显式配置短于单次投递超时 + 5s 时仍按运维选择执行，但打 warn 说明在途投递可能被截断
+/// （租约到期后由其它 worker 重试，不会丢消息）。
+pub fn parse_outbox_drain_secs(raw: Option<String>) -> u64 {
+    match raw
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|v| *v >= 1)
+    {
+        Some(secs) => {
+            if secs < OUTBOX_SEND_TIMEOUT_SECS + 5 {
+                tracing::warn!(
+                    configured_secs = secs,
+                    min_safe_secs = OUTBOX_SEND_TIMEOUT_SECS + 5,
+                    "自动化 outbox 停机排空窗口短于单次投递超时，在途 webhook 可能被中断（租约到期后会重试）"
+                );
+            }
+            secs
+        }
+        None => DEFAULT_OUTBOX_DRAIN_SECS,
+    }
+}
+
+/// main.rs 优雅停机等待后台 worker 退出的窗口（可由 AUTOMATION_OUTBOX_DRAIN_SECS 覆盖）。
+pub fn outbox_drain_timeout() -> std::time::Duration {
+    std::time::Duration::from_secs(parse_outbox_drain_secs(
+        std::env::var("AUTOMATION_OUTBOX_DRAIN_SECS").ok(),
+    ))
+}
+
 /// 全局停机信号：main.rs 收到 SIGINT/SIGTERM 后调用 `request_outbox_worker_shutdown()`。
 fn outbox_shutdown_tx() -> &'static tokio::sync::watch::Sender<bool> {
     static TX: OnceLock<tokio::sync::watch::Sender<bool>> = OnceLock::new();
@@ -467,15 +500,46 @@ fn outbox_worker_done_tx() -> &'static tokio::sync::watch::Sender<bool> {
     DONE.get_or_init(|| tokio::sync::watch::channel(false).0)
 }
 
-/// 等待后台 outbox worker 退出（最多 `timeout`）；供 main.rs 优雅停机调用。
-pub async fn await_outbox_worker_drain(timeout: std::time::Duration) {
-    let mut done = outbox_worker_done_tx().subscribe();
+/// 等待完成信号；返回 true 表示在窗口内退出，false 表示超时。
+pub async fn await_drain_signal(
+    done: &mut tokio::sync::watch::Receiver<bool>,
+    timeout: std::time::Duration,
+) -> bool {
     if *done.borrow() {
-        return;
+        return true;
     }
-    if tokio::time::timeout(timeout, done.changed()).await.is_err() {
-        tracing::warn!("automation outbox worker 未在停机窗口内退出");
+    match tokio::time::timeout(timeout, done.changed()).await {
+        Ok(Ok(_)) => *done.borrow(),
+        _ => {
+            tracing::warn!(
+                timeout_secs = timeout.as_secs(),
+                "automation outbox worker 未在停机窗口内退出；在途投递可能被中断，租约到期后会重试"
+            );
+            false
+        }
     }
+}
+
+/// 等待后台 outbox worker 退出（最多 `timeout`）；供 main.rs 优雅停机调用。
+pub async fn await_outbox_worker_drain(timeout: std::time::Duration) -> bool {
+    let mut done = outbox_worker_done_tx().subscribe();
+    await_drain_signal(&mut done, timeout).await
+}
+
+/// t86：停机时把已认领但尚未开始投递的行立即放回 pending（清租约、无退避），
+/// 避免白等最长 1260s 租约过期才能重试。
+async fn release_claimed_for_shutdown(
+    client: &impl deadpool_postgres::GenericClient,
+    row: &OutboxRow,
+) -> Result<(), AppError> {
+    client
+        .execute(
+            "UPDATE x_automation_outbox                 SET status = 'pending', lease_until = NULL, next_attempt_at = now(), updated_at = now()               WHERE id = $1",
+            &[&row.id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(())
 }
 
 /// 启动投递后台循环（t25-C）：与 maintenance::start_background 同模式，
@@ -507,7 +571,7 @@ pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandl
                         tracing::warn!("automation outbox: 无法从池取连接，跳过本轮");
                         continue;
                     };
-                    match run_outbox_once(&client, &sender, 20).await {
+                    match run_outbox_once(&client, &sender, 20, Some(&shutdown)).await {
                         Ok((delivered, retried, failed)) => {
                             if delivered + retried + failed > 0 {
                                 tracing::info!(delivered, retried, failed, "automation outbox run done");
@@ -528,12 +592,25 @@ pub async fn run_outbox_once(
     client: &impl deadpool_postgres::GenericClient,
     sender: &impl OutboxSender,
     limit: i64,
+    shutdown: Option<&tokio::sync::watch::Receiver<bool>>,
 ) -> Result<(usize, usize, usize), AppError> {
+    let is_shutdown = || shutdown.is_some_and(|rx| *rx.borrow());
+    if is_shutdown() {
+        return Ok((0, 0, 0));
+    }
     let rows = claim_outbox_batch(client, limit).await?;
     let (mut delivered, mut retried, mut failed) = (0, 0, 0);
     let started = std::time::Instant::now();
     let deadline = outbox_batch_deadline(limit);
     for row in rows {
+        if is_shutdown() {
+            // 停机：不再发起新投递；已认领行立即释放，避免留在租约里等过期。
+            release_claimed_for_shutdown(client, &row).await?;
+            retried += 1;
+            continue;
+        }
+        // 在途投递仍受 OUTBOX_SEND_TIMEOUT_SECS（60s）约束，停机不抢占已发出的请求，
+        // 保证在途 webhook 的结果能落库；排空窗口默认 >= 60s + 余量。
         let result = if started.elapsed() >= deadline {
             Err("batch deadline exceeded, will retry".to_string())
         } else {
@@ -728,7 +805,7 @@ mod outbox_worker_tests {
         cleanup(&client).await;
         let id = seed(&client, "t972:ok", 0, false).await;
         let sender = FakeSender::new(Ok(()));
-        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats, (1, 0, 0));
         assert_eq!(sender.sent(), vec!["/hooks/x".to_string()]);
         let (st, attempts, _) = status(&client, id).await;
@@ -746,7 +823,7 @@ mod outbox_worker_tests {
         cleanup(&client).await;
         let id = seed(&client, "t972:retry", 0, false).await;
         let sender = FakeSender::new(Err("boom".to_string()));
-        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats, (0, 1, 0));
         let (st, attempts, future) = status(&client, id).await;
         assert_eq!((st.as_str(), attempts), ("pending", 1));
@@ -764,7 +841,7 @@ mod outbox_worker_tests {
         cleanup(&client).await;
         let id = seed(&client, "t972:dead", MAX_OUTBOX_ATTEMPTS - 1, false).await;
         let sender = FakeSender::new(Err("boom".to_string()));
-        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats, (0, 0, 1));
         assert_eq!(status(&client, id).await.0, "failed");
         cleanup(&client).await;
@@ -780,7 +857,7 @@ mod outbox_worker_tests {
         cleanup(&client).await;
         let id = seed(&client, "t972:lease", 1, true).await;
         let sender = FakeSender::new(Ok(()));
-        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats, (1, 0, 0));
         assert_eq!(status(&client, id).await.0, "delivered");
         cleanup(&client).await;
@@ -1745,7 +1822,7 @@ mod delivery_tests {
         let sender = SpySender {
             sent: std::sync::Mutex::new(Vec::new()),
         };
-        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats, (1, 0, 0), "message 动作应成功投递");
         assert!(
             sender.sent.lock().unwrap().is_empty(),
@@ -1777,7 +1854,7 @@ mod delivery_tests {
             "UPDATE x_automation_outbox SET status = 'pending', attempts = 0, next_attempt_at = now() WHERE event_key = $1",
             &[&key],
         ).await;
-        let stats2 = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let stats2 = run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(stats2, (1, 0, 0));
         let count: i64 = client
             .query_one(
@@ -1946,7 +2023,8 @@ mod webhook_e2e_tests {
             Some(secret.to_string()),
             WebhookUrlPolicy::AllowPrivate,
         );
-        let (delivered, retried, failed) = run_outbox_once(&client, &sender, 10).await.unwrap();
+        let (delivered, retried, failed) =
+            run_outbox_once(&client, &sender, 10, None).await.unwrap();
         assert_eq!(
             (delivered, retried, failed),
             (1, 0, 0),
@@ -2251,7 +2329,7 @@ mod t58_hardening_tests {
         .await;
         let sender = local_sender(Some("t58-secret".to_string()));
         assert_eq!(
-            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            run_outbox_once(&client, &sender, 1, None).await.unwrap(),
             (0, 1, 0),
             "500 必须计入 retry"
         );
@@ -2276,7 +2354,7 @@ mod t58_hardening_tests {
             .await
             .unwrap();
         assert_eq!(
-            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            run_outbox_once(&client, &sender, 1, None).await.unwrap(),
             (1, 0, 0),
             "重试后 200 应 delivered"
         );
@@ -2315,7 +2393,7 @@ mod t58_hardening_tests {
         .await;
         let sender = local_sender(Some("t58-secret".to_string()));
         assert_eq!(
-            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            run_outbox_once(&client, &sender, 1, None).await.unwrap(),
             (0, 1, 0),
             "400 必须计入 retry"
         );
@@ -2412,7 +2490,7 @@ mod t58_hardening_tests {
         .await;
         let sender = local_sender(Some("t58-secret".to_string()));
         assert_eq!(
-            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            run_outbox_once(&client, &sender, 1, None).await.unwrap(),
             (0, 1, 0),
             "302 不得视为成功"
         );
@@ -2452,7 +2530,7 @@ mod t58_hardening_tests {
         let secret = "t58-secret";
         let sender = local_sender(Some(secret.to_string()));
         assert_eq!(
-            run_outbox_once(&client, &sender, 1).await.unwrap(),
+            run_outbox_once(&client, &sender, 1, None).await.unwrap(),
             (1, 0, 0)
         );
         let (head, body) = hits.lock().unwrap().clone().pop().expect("应收到一次请求");
@@ -2489,7 +2567,7 @@ mod t58_hardening_tests {
         )
         .await;
         assert_eq!(
-            run_outbox_once(&client, &local_sender(None), 1)
+            run_outbox_once(&client, &local_sender(None), 1, None)
                 .await
                 .unwrap(),
             (1, 0, 0)
@@ -2540,5 +2618,202 @@ mod t58_hardening_tests {
             .get(0);
         assert_eq!(kept, 1, "不得误删其它测试行");
         cleanup_tagged(&client, &tag_b).await;
+    }
+}
+
+/// t86: 停机排空窗口与最大投递超时对齐 + DenyPrivate 部署要求。
+#[cfg(test)]
+mod t86_drain_tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn unique_tag(label: &str) -> String {
+        static SEQ: AtomicUsize = AtomicUsize::new(0);
+        format!(
+            "t86-{}-{}-{label}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+
+    /// main.rs 停机排空窗口必须由 outbox_drain_timeout() 提供（默认 >= 单次投递 60s + 余量），
+    /// 不得写死 5s：5s 短于最长 60s 投递，SIGTERM 会截断在途 webhook。
+    #[test]
+    fn main_drain_window_covers_max_single_delivery_timeout() {
+        const MAIN: &str = include_str!("../../../src/main.rs");
+        let call = MAIN
+            .split("await_outbox_worker_drain")
+            .nth(1)
+            .expect("main.rs 必须调用 await_outbox_worker_drain");
+        let call = call.split(";").next().unwrap();
+        assert!(
+            call.contains("outbox_drain_timeout()"),
+            "停机排空窗口必须调用 outbox_drain_timeout()，不得写死 5s：{call}"
+        );
+    }
+
+    /// 默认排空窗口必须覆盖单次最大投递超时（60s）+ 落库与调度余量。
+    #[test]
+    fn default_drain_window_covers_single_delivery_and_margin() {
+        assert!(
+            DEFAULT_OUTBOX_DRAIN_SECS >= OUTBOX_SEND_TIMEOUT_SECS + 15,
+            "默认排空窗口 {DEFAULT_OUTBOX_DRAIN_SECS}s 必须 >= 单次投递超时 {OUTBOX_SEND_TIMEOUT_SECS}s + 15s"
+        );
+        assert!(
+            outbox_drain_timeout() >= std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS + 15),
+            "有效排空窗口不得短于单次投递超时 + 余量"
+        );
+    }
+
+    /// 显式配置可缩短/延长排空；缺省/非法/0 回退到安全默认值。
+    #[test]
+    fn drain_env_parse_falls_back_safely() {
+        assert_eq!(parse_outbox_drain_secs(None), DEFAULT_OUTBOX_DRAIN_SECS);
+        assert_eq!(
+            parse_outbox_drain_secs(Some(String::new())),
+            DEFAULT_OUTBOX_DRAIN_SECS
+        );
+        assert_eq!(
+            parse_outbox_drain_secs(Some("abc".into())),
+            DEFAULT_OUTBOX_DRAIN_SECS
+        );
+        assert_eq!(
+            parse_outbox_drain_secs(Some("0".into())),
+            DEFAULT_OUTBOX_DRAIN_SECS
+        );
+        assert_eq!(
+            parse_outbox_drain_secs(Some("-5".into())),
+            DEFAULT_OUTBOX_DRAIN_SECS
+        );
+        assert_eq!(parse_outbox_drain_secs(Some("120".into())), 120);
+        assert_eq!(parse_outbox_drain_secs(Some("1".into())), 1);
+    }
+
+    /// await_drain_signal：done=true 立即返回 true；超时返回 false。
+    #[tokio::test]
+    async fn await_drain_signal_reports_done_vs_timeout() {
+        let (tx, mut rx) = tokio::sync::watch::channel(false);
+        assert!(!await_drain_signal(&mut rx, std::time::Duration::from_millis(20)).await);
+        tx.send(true).unwrap();
+        assert!(await_drain_signal(&mut rx, std::time::Duration::from_secs(1)).await);
+        let (_tx2, mut rx2) = tokio::sync::watch::channel(false);
+        assert!(!await_drain_signal(&mut rx2, std::time::Duration::from_millis(20)).await);
+    }
+
+    /// 停机信号在途：当前行投递完成并落库，剩余已认领行立即放回 pending（无退避、清租约），
+    /// 且 worker 在排空窗口内退出。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn shutdown_completes_inflight_and_releases_remaining_claimed_rows() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let Ok(worker_client) = pool.get().await else {
+            return;
+        };
+        let tag = unique_tag("shutdown");
+        let like = format!("%{tag}%");
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&like],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "UPDATE x_automation_outbox SET status = 'failed', lease_until = NULL, next_attempt_at = now() + interval '1 day' WHERE status = 'pending' AND event_key NOT LIKE $1",
+                &[&like],
+            )
+            .await;
+        let keys: Vec<String> = (0..3).map(|i| format!("automation:{tag}:{i}")).collect();
+        for key in &keys {
+            client
+                .execute(
+                    "INSERT INTO x_automation_outbox (rule_id, event_type, event_key, payload, attempts) \
+                     VALUES ('t86-test', 'task_completed', $1, $2::jsonb, 0)",
+                    &[
+                        &key,
+                        &serde_json::json!({"action_type":"webhook","url":"https://hooks.example.invalid/t86","event_key":key}),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        struct ControlledSender {
+            started: tokio::sync::mpsc::UnboundedSender<()>,
+            gate: Arc<tokio::sync::Notify>,
+        }
+        impl OutboxSender for ControlledSender {
+            async fn send(&self, _url: &str, _payload: &Value) -> Result<(), String> {
+                let _ = self.started.send(());
+                self.gate.notified().await;
+                Ok(())
+            }
+        }
+        let (started_tx, mut started_rx) = tokio::sync::mpsc::unbounded_channel();
+        let gate = Arc::new(tokio::sync::Notify::new());
+        let sender = ControlledSender {
+            started: started_tx,
+            gate: gate.clone(),
+        };
+        let worker = tokio::spawn(async move {
+            run_outbox_once(&worker_client, &sender, 3, Some(&shutdown_rx)).await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(5), started_rx.recv())
+            .await
+            .expect("sender 应开始投递第一行")
+            .expect("started channel 不应关闭");
+        shutdown_tx.send(true).unwrap();
+        gate.notify_one();
+        let stats = tokio::time::timeout(outbox_drain_timeout(), worker)
+            .await
+            .expect("worker 必须在排空窗口内退出")
+            .unwrap()
+            .unwrap();
+        assert_eq!(stats.0, 1, "在途行必须完成投递并落库");
+        let remaining: Vec<(String, String, bool, i32)> = client
+            .query(
+                "SELECT event_key, status, (lease_until IS NULL) AS no_lease, attempts FROM x_automation_outbox WHERE event_key LIKE $1 ORDER BY event_key",
+                &[&like],
+            )
+            .await
+            .unwrap()
+            .iter()
+            .map(|r| (r.get(0), r.get(1), r.get(2), r.get(3)))
+            .collect();
+        assert_eq!(remaining.len(), 3);
+        assert_eq!(remaining[0].1, "delivered");
+        for row in &remaining[1..] {
+            assert_eq!(
+                row.1, "pending",
+                "未投递的已认领行必须立即回到 pending，不得留租约等待过期：{row:?}"
+            );
+            assert!(row.2, "停机释放的行必须清除 lease_until：{row:?}");
+            assert_eq!(row.3, 1, "只认领一次，不得提前计失败");
+        }
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&like],
+            )
+            .await;
+    }
+
+    /// DenyPrivate 部署要求必须文档化（不只是代码默认值）。
+    #[test]
+    fn deny_private_deployment_requirements_are_documented() {
+        const DOC: &str = include_str!("../../../docs/security/automation-webhook-outbox.md");
+        for required in [
+            "AUTOMATION_WEBHOOK_SECRET",
+            "AUTOMATION_WEBHOOK_ALLOW_PRIVATE",
+            "DenyPrivate",
+            "AUTOMATION_OUTBOX_DRAIN_SECS",
+        ] {
+            assert!(DOC.contains(required), "部署文档缺少 {required}");
+        }
     }
 }
