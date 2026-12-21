@@ -22,6 +22,7 @@ use crate::dto::id_row::IdRow;
 use crate::dto::id_saved::IdSaved;
 use crate::dto::id_updated::IdUpdated;
 use crate::dto::queryview_search_row::QueryviewSearchRow;
+use crate::dto::totaled_list_row::TotaledListRow;
 use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -376,13 +377,7 @@ async fn list_from_table(
     params: &[(&(dyn ToSql + Sync), &str)],
 ) -> Result<Value, AppError> {
     let (count, data) = list_from_table_inner(pool, table, where_clause, params).await?;
-    Ok(Value::Object(serde_json::Map::from_iter([
-        (
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        ),
-        ("data".to_string(), Value::Array(data)),
-    ])))
+    Ok(serde_json::to_value(TotaledListRow { count, data }).expect("TotaledListRow 必须可序列化"))
 }
 
 // 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
@@ -473,13 +468,7 @@ async fn list_from_table_filtered(
     params: &[&(dyn ToSql + Sync)],
 ) -> Result<Value, AppError> {
     let (count, data) = list_from_table_filtered_inner(pool, table, where_clause, params).await?;
-    Ok(Value::Object(serde_json::Map::from_iter([
-        (
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count)),
-        ),
-        ("data".to_string(), Value::Array(data)),
-    ])))
+    Ok(serde_json::to_value(TotaledListRow { count, data }).expect("TotaledListRow 必须可序列化"))
 }
 
 // 裸数组契约（行为对齐）：data 为数组、count 入信封、size 恒 0。
@@ -9260,15 +9249,13 @@ pub async fn document_u2_fields(
         .iter()
         .map(|r| Value::String(r.get::<_, String>("name")))
         .collect();
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(names.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(names)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(TotaledListRow {
+            count: names.len() as i64,
+            data: names,
+        })
+        .expect("TotaledListRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]

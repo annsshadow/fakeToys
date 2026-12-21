@@ -18,3 +18,4 @@ pub mod id_row;
 pub mod id_saved;
 pub mod id_updated;
 pub mod queryview_search_row;
+pub mod totaled_list_row;
