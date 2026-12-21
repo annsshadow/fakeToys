@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+from ..exceptions import DataFormatError
+
 
 def harden_stdio():
     """把 stdout / stderr 的编码错误处理从 `strict` 换成 `replace`（A98）
@@ -38,7 +40,7 @@ def _load_items(path: str):
         数据列表
 
     Raises:
-        ValueError: `.jsonl` 的某一行不是合法 JSON（消息带行号）
+        DataFormatError: `.jsonl` 的某一行不是合法 JSON（仍是 ValueError；消息带文件与行号，原始 JSONDecodeError 在 __cause__）
     """
     with open(path, 'r', encoding='utf-8') as f:
         if Path(path).suffix.lower() != '.jsonl':
@@ -50,7 +52,9 @@ def _load_items(path: str):
             try:
                 items.append(json.loads(line))
             except json.JSONDecodeError as e:
-                raise ValueError(f"{path} 第 {lineno} 行不是合法 JSON: {e}") from e
+                raise DataFormatError(
+                    f"{path} 第 {lineno} 行不是合法 JSON: {e}"
+                ) from e
         return items
 
 
