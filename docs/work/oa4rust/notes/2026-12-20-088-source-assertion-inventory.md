@@ -161,7 +161,7 @@
 | `packages/ui/src/components/AppShell.offsetGeometry.contract.test.ts` | AppShell.vue | 5 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **不可行为化（jsdom 无布局引擎，需浏览器或视觉断言）**（t757 收线） owner=oa4rust-oc3 t966：① 真挂载 DOM 断言已落地，其余 3 条 CSS 保留并写理由
 | `packages/ui/src/components/LoginScreen.errorAnnouncement.contract.test.ts` | (slice/var) | 3 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/ui/src/components/LoginScreen.lifecycle.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
-| `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
+| `packages/ui/src/components/LoginScreen.passwordA11y.contract.test.ts` | LoginScreen.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | 已处理（t1022）：已是真渲染（ssrLoadModule+SSR）DOM 断言，无源码文本/CSS/元测试，无需改动；见 note `2026-12-21-t1022-note134-next-p1.md` |
 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | —— **已处理（t1011）**：5 条真挂载行为断言保留；UnoCSS 1 条为构建期配置、jsdom 不可观测，保留并写理由；无元测试；两种注入均精确红、格式无关绿；见 note `2026-12-21-t1011-note134-next-p1.md` |
 | `packages/ui/src/components/navActive.contract.test.ts` | AppShell.vue, pcPrimaryNav.ts | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 | —— **已处理（t755）**：旧路径守卫改读导出的 pcPrimaryNavGroups 数据（行为）；it4 的 AppShell 接线断言保留（需整页挂载）
 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 | 已处理（t1019）：改为真挂载 AppShell 的 DOM 断言（两处 nav aria-label 可区分、每处恰好一个 aria-current=page）；见 note `2026-12-21-t1019-note134-next-p1.md` |
