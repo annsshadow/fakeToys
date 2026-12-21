@@ -662,3 +662,102 @@ mod timeout_tick_tests {
         assert_eq!(out[0].target, "p2");
     }
 }
+
+/// 事务内幂等入队：同一个 `event_key` 只入队一次，返回是否**新**入队。
+///
+/// `event_key` 用 [`automation_key`] 生成（`automation:<rule>:<event>:<task_id>`）。
+/// 在业务事务里调用：业务回滚 → 事件一起回滚；业务提交 → 事件与状态原子一致
+/// （事务性 outbox，迁移 125）。本函数不发网络请求。
+pub async fn enqueue_automation_event(
+    client: &impl deadpool_postgres::GenericClient,
+    rule_id: &str,
+    event_type: &str,
+    event_key: &str,
+    payload: &serde_json::Value,
+) -> Result<bool, AppError> {
+    let inserted = client
+        .execute(
+            "INSERT INTO x_automation_outbox (rule_id, event_type, event_key, payload) \
+             VALUES ($1, $2, $3, $4) ON CONFLICT (event_key) DO NOTHING",
+            &[&rule_id, &event_type, &event_key, payload],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(inserted > 0)
+}
+
+#[cfg(test)]
+mod outbox_tests {
+    use super::*;
+
+    /// 带库（[ignore]）：同键两次只入队一次；不同键两次入队两次；payload 原样；status 初始 pending。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn outbox_enqueue_is_idempotent() {
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else {
+            eprintln!("skip outbox test: database unreachable");
+            return;
+        };
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE rule_id = 't969-test'",
+                &[],
+            )
+            .await;
+        let payload = serde_json::json!({"task": "t-1", "nested": [1, 2]});
+        let key1 = "automation:t969-test:task_completed:t-1";
+        let key2 = "automation:t969-test:task_completed:t-2";
+
+        assert!(
+            enqueue_automation_event(&client, "t969-test", "task_completed", key1, &payload)
+                .await
+                .unwrap(),
+            "首次必须入队"
+        );
+        assert!(
+            !enqueue_automation_event(&client, "t969-test", "task_completed", key1, &payload)
+                .await
+                .unwrap(),
+            "同键第二次不得入队"
+        );
+        assert!(
+            enqueue_automation_event(&client, "t969-test", "task_completed", key2, &payload)
+                .await
+                .unwrap(),
+            "不同键必须入队"
+        );
+
+        let count: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE rule_id = 't969-test'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(count, 2, "同键去重、不同键各自一行");
+
+        let row = client
+            .query_one(
+                "SELECT payload, status FROM x_automation_outbox WHERE event_key = $1",
+                &[&key1],
+            )
+            .await
+            .unwrap();
+        let stored: serde_json::Value = row.get("payload");
+        assert_eq!(stored, payload, "payload 必须原样保存");
+        assert_eq!(
+            row.get::<_, String>("status"),
+            "pending",
+            "初始状态必须是 pending"
+        );
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE rule_id = 't969-test'",
+                &[],
+            )
+            .await;
+    }
+}
