@@ -450,14 +450,21 @@ pub const EVENT_TASK_COMPLETED: &str = "task_completed";
 ///
 /// 返回 `(rule_id, event_key)`，`event_key` 由 [`crate::approval_automation::automation_key`]
 /// 生成（`automation:<rule>:<event>:<task_id>`），与 outbox 的幂等键同一格式。
+pub struct MatchedRule {
+    pub rule_id: String,
+    pub event_key: String,
+    pub action_type: String,
+    pub action_config: Value,
+}
+
 pub async fn match_rules_for_event(
     client: &impl deadpool_postgres::GenericClient,
     event_type: &str,
     task_id: &str,
-) -> Result<Vec<(String, String)>, AppError> {
+) -> Result<Vec<MatchedRule>, AppError> {
     let rows = client
         .query(
-            "SELECT id, event_type FROM x_automation_rule \
+            "SELECT id, event_type, action_type, action_config FROM x_automation_rule \
               WHERE enabled = true AND event_type = $1 ORDER BY id",
             &[&event_type],
         )
@@ -467,6 +474,8 @@ pub async fn match_rules_for_event(
         .iter()
         .map(|r| {
             let rule_id = r.get::<_, i64>("id").to_string();
+            let action_type = r.get::<_, String>("action_type");
+            let action_config: Value = r.get("action_config");
             let event = crate::approval_automation::AutomationEvent {
                 event_type: r.get::<_, String>("event_type"),
                 task_id: task_id.to_string(),
@@ -474,7 +483,12 @@ pub async fn match_rules_for_event(
                 occurred_at: chrono::Utc::now(),
             };
             let key = crate::approval_automation::automation_key(&rule_id, &event);
-            (rule_id, key)
+            MatchedRule {
+                rule_id,
+                event_key: key,
+                action_type,
+                action_config,
+            }
         })
         .collect())
 }
@@ -495,9 +509,39 @@ pub async fn enqueue_matching_rules(
     }
     let matches = match_rules_for_event(client, event_type, task_id).await?;
     let mut queued = 0;
-    for (rule_id, event_key) in matches {
+    for matched in matches {
+        // t25：把动作类型与目标固化进 payload。投递时只读 payload，不再回查规则表——
+        // 规则在途被改/删不会改变已入队消息的去处（与幂等键同一「事件快照」口径）。
+        let mut rule_payload = payload.clone();
+        rule_payload["action_type"] = Value::String(matched.action_type.clone());
+        rule_payload["event_key"] = Value::String(matched.event_key.clone());
+        match matched.action_type.as_str() {
+            "webhook" => {
+                let url = matched
+                    .action_config
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                rule_payload["url"] = Value::String(url.to_string());
+            }
+            "message" => {
+                if let Some(title) = matched.action_config.get("title") {
+                    rule_payload["title"] = title.clone();
+                }
+                if let Some(body) = matched.action_config.get("body") {
+                    rule_payload["body"] = body.clone();
+                }
+            }
+            _ => {
+                // 未知动作原样入队，worker 投递时明确报错进入退避/死信，不静默丢弃。
+            }
+        }
         if crate::approval_automation::enqueue_automation_event(
-            client, &rule_id, event_type, &event_key, payload,
+            client,
+            &matched.rule_id,
+            event_type,
+            &matched.event_key,
+            &rule_payload,
         )
         .await?
         {
@@ -520,9 +564,11 @@ mod rule_match_tests {
                 &[],
             )
             .await;
+        // outbox 的 rule_id 是规则数字 id，不是 't974-%'；必须按 event_key 的 task_id 清理，
+        // 否则上一轮失败运行残留的行会让 count 断言假红（t25 实测）。
         let _ = client
             .execute(
-                "DELETE FROM x_automation_outbox WHERE rule_id LIKE 't974-%'",
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-974%'",
                 &[],
             )
             .await;
@@ -568,6 +614,85 @@ mod rule_match_tests {
             .get(0);
         assert_eq!(count, 1);
 
+        cleanup(&client).await;
+    }
+
+    /// 带库（[ignore]）：入队 payload 必须携带动作类型与目标（t25），
+    /// 否则 worker 无从知道往哪投、投什么。webhook 带 action_config.url，
+    /// message 带 title/body 且保留基础 payload 的 person 作为收件人。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn payload_carries_action_type_and_target() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else {
+            return;
+        };
+        cleanup(&client).await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-974-payload'",
+                &[],
+            )
+            .await;
+        client
+            .execute(
+                r#"INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config) VALUES
+                 ('t974-webhook', true, 'task_completed', 'webhook', '{"url":"https://hooks.example.invalid/a"}'::jsonb),
+                 ('t974-message', true, 'task_completed', 'message', '{"title":"完成","body":"任务已完成"}'::jsonb)"#,
+                &[],
+            )
+            .await
+            .unwrap();
+
+        let payload = serde_json::json!({"task_id": "t-974-payload", "person": "alice"});
+        let queued =
+            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-974-payload", &payload)
+                .await
+                .unwrap();
+        assert_eq!(queued, 2, "两条启用规则都应入队");
+
+        let rows = client
+            .query(
+                "SELECT payload FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-974-payload'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 2);
+        let mut by_action = std::collections::HashMap::new();
+        for r in rows {
+            let p: serde_json::Value = r.get("payload");
+            let action = p
+                .get("action_type")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            by_action.insert(action, p);
+        }
+        let webhook = by_action.get("webhook").expect("webhook 入队行");
+        assert_eq!(
+            webhook.get("url").and_then(|v| v.as_str()),
+            Some("https://hooks.example.invalid/a"),
+            "webhook payload 必须带 action_config.url"
+        );
+        let message = by_action.get("message").expect("message 入队行");
+        assert_eq!(message.get("title").and_then(|v| v.as_str()), Some("完成"));
+        assert_eq!(
+            message.get("body").and_then(|v| v.as_str()),
+            Some("任务已完成")
+        );
+        assert_eq!(
+            message.get("person").and_then(|v| v.as_str()),
+            Some("alice"),
+            "message 投递需要基础 payload 的 person 作为收件人"
+        );
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-974-payload'",
+                &[],
+            )
+            .await;
         cleanup(&client).await;
     }
 

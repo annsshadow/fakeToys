@@ -4425,13 +4425,14 @@ pub async fn task_complete(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
-    // 审批自动化（t974/t978）：事件 → 规则匹配 → 幂等入队，与业务同事务。
+    // 审批自动化（t974/t978/t25）：事件 → 规则匹配 → 幂等入队，与业务同事务。
+    // payload 带 person（任务负责人），message 动作据此投递站内信。
     // 入队失败只回滚到 savepoint 并记日志：事务不会被打成 aborted，业务照样 commit。
     if let Err(err) = crate::automation_outbox::enqueue_with_savepoint(
         &tx,
         crate::automation_outbox::EVENT_TASK_COMPLETED,
         &id,
-        &serde_json::json!({ "task_id": id, "work": work_id }),
+        &serde_json::json!({ "task_id": id, "work": work_id, "person": task_person }),
     )
     .await
     {
