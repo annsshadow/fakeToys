@@ -68,7 +68,7 @@
 | 55 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | ? | ? | 是 | 待读 | 合并 |
 | 56 | `packages/ui/src/components/navLandmarkA11y.contract.test.ts` | AppShell.vue | 0 | ? | ? | 是 | 待读 | 合并 |
 | 57 | `packages/apis/src/domainFacades.contract.test.ts` | StartedWorkView.vue, WorkbenchToday.vue | 0 | ? | ? | 否 | 待读 | 可做 |
-| 58 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+| 58 | `packages/sdk/src/theme.themeColor.contract.test.ts` | theme.ts | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1016，见 note `2026-12-21-t1016-note134-next-p1.md`）：行为断言保留，静态声明断言保留并写理由，无需改动 |
 | 59 | `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | AppShell.vue, main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1013，见 note `2026-12-21-t1013-note134-next-p1.md`）：路由注册断言迁到 apps/desktop 行为测试，死代码断言保留 |
 | 60 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1011，见 note `2026-12-21-t1011-note134-next-p1.md`）：5 条真挂载行为断言保留，UnoCSS 构建期配置断言保留并写理由，无需改动 |
 | 61 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1010，见 note `2026-12-21-t1010-note134-next-p1.md`）：t840 已是真挂载行为断言，无源码文本/CSS/元测试，无需改动 |
