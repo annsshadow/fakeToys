@@ -1427,3 +1427,174 @@ mod worker_startup_tests {
         assert!(SELF.contains(&n3), "后台 worker 未按生产 sender 周期投递");
     }
 }
+
+/// 端到端（t25-D）：真 enqueue → 真 HttpOutboxSender → 本地假 webhook → 真落库。
+/// 证明生产链路确实能把规则动作投递出去并留下 HMAC 签名与 delivered 状态。
+#[cfg(test)]
+mod webhook_e2e_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::{Arc, Mutex};
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn read_request(stream: &mut std::net::TcpStream) -> Option<(String, String)> {
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 2048];
+        loop {
+            let n = stream.read(&mut chunk).ok()?;
+            if n == 0 {
+                return None;
+            }
+            buf.extend_from_slice(&chunk[..n]);
+            let Some(he) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+                continue;
+            };
+            let head = String::from_utf8_lossy(&buf[..he]).to_string();
+            let bs = he + 4;
+            let cl = head
+                .lines()
+                .find_map(|l| {
+                    l.to_ascii_lowercase()
+                        .strip_prefix("content-length:")
+                        .and_then(|v| v.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
+            if buf.len() < bs + cl {
+                continue;
+            }
+            let body = String::from_utf8_lossy(&buf[bs..bs + cl]).to_string();
+            return Some((head, body));
+        }
+    }
+
+    /// 本地假 webhook：接受一条 POST，记录 head+body，回 200。
+    fn start_fake_webhook() -> (String, Arc<Mutex<Option<(String, String)>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake webhook");
+        let port = listener.local_addr().unwrap().port();
+        let got = Arc::new(Mutex::new(None));
+        let rec = got.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                if let Some(req) = read_request(&mut stream) {
+                    *rec.lock().unwrap() = Some(req);
+                    let resp =
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+                    let _ = stream.write_all(resp.as_bytes());
+                    let _ = stream.flush();
+                }
+                break;
+            }
+        });
+        (format!("http://127.0.0.1:{port}/hook"), got)
+    }
+
+    /// 带库 + 本地 HTTP（[ignore]）：任务完成事件 → 匹配 webhook 规则 → 入队 →
+    /// 真 sender 投递到假 webhook → 落库 delivered，且请求带正确 HMAC 签名与事件 id。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn webhook_full_chain_delivers_signed_post_and_marks_delivered() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let (url, got) = start_fake_webhook();
+        let secret = "e2e-secret";
+
+        // 隔离：清掉本测试残留行/规则，确保全局开关为开（fail-open 基线）。
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-25-e2e%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't25-e2e%'",
+                &[],
+            )
+            .await;
+        let _ = client.execute(
+            "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time)              VALUES ('automation.global_enabled', 'automation.global_enabled', $1, 'automation', 't25-e2e', NOW(), NOW())              ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, update_time = NOW(), deleted_at = NULL",
+            &[&"true"],
+        ).await;
+        let url_json = serde_json::json!({ "url": url });
+        client.execute(
+            "INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config)              VALUES ('t25-e2e-hook', true, 'task_completed', 'webhook', $1::jsonb)",
+            &[&url_json],
+        ).await.unwrap();
+
+        // 真入队（payload 固化 url/action_type/event_key）。
+        let payload = serde_json::json!({"task_id":"t-25-e2e","person":"alice"});
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-e2e", &payload)
+            .await
+            .unwrap();
+        assert_eq!(queued, 1, "应入队一条 webhook 动作");
+
+        // 真 sender + 真 run_outbox_once（唯一生产投递路径）。
+        let sender = HttpOutboxSender::new(Some(secret.to_string()));
+        let (delivered, retried, failed) = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(
+            (delivered, retried, failed),
+            (1, 0, 0),
+            "应成功投递且无重试/失败"
+        );
+
+        // 假 webhook 必须收到带签名的 POST。
+        let captured = got.lock().unwrap().clone().expect("webhook 应收到请求");
+        let (head, body) = captured;
+        assert!(
+            head.to_ascii_lowercase().starts_with("post /hook"),
+            "应为 POST /hook"
+        );
+        assert!(
+            head.to_ascii_lowercase().contains("x-automation-event-id:"),
+            "应带事件 id 头"
+        );
+        assert!(
+            head.to_ascii_lowercase()
+                .contains("x-automation-signature: sha256="),
+            "应带签名头"
+        );
+        assert!(
+            body.contains("\"action_type\":\"webhook\""),
+            "body 含动作类型"
+        );
+        let event_key = body
+            .split("\"event_key\":\"")
+            .nth(1)
+            .and_then(|s| s.split('\"').next())
+            .unwrap_or("");
+        assert!(event_key.contains("t-25-e2e"), "body 含事件键");
+        let sig = webhook_signature(secret, &body, event_key);
+        assert!(
+            head.contains(&format!("sha256={sig}")),
+            "签名头应与 body+event_key 的 HMAC 一致"
+        );
+
+        // 落库状态必须是 delivered。
+        let status: String = client
+            .query_one(
+                "SELECT status FROM x_automation_outbox WHERE event_key LIKE '%t-25-e2e%' LIMIT 1",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(status, "delivered");
+
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%t-25-e2e%'",
+                &[],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't25-e2e%'",
+                &[],
+            )
+            .await;
+    }
+}
