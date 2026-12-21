@@ -250,6 +250,18 @@ mod outbox_worker_tests {
         (r.get(0), r.get(1), r.get(2))
     }
 
+    /// 退避单调不减、前五档就是 1m/5m/30m/2h/12h，超出后钉在最后一档（毒消息不会热循环）。
+    #[test]
+    fn backoff_is_monotonic_and_capped() {
+        let secs: Vec<i64> = (1..=8).map(outbox_backoff_seconds).collect();
+        assert_eq!(&secs[..5], &[60, 300, 1800, 7200, 43200]);
+        for w in secs.windows(2) {
+            assert!(w[0] <= w[1], "退避必须单调不减：{secs:?}");
+        }
+        assert_eq!(outbox_backoff_seconds(99), 43200);
+        assert_eq!(outbox_backoff_seconds(0), 60);
+    }
+
     async fn cleanup(client: &deadpool_postgres::Object) {
         let _ = client
             .execute(
