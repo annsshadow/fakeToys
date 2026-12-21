@@ -725,15 +725,32 @@ def assert_dataset_shape(data: Any, subject: str = "数据文件") -> list:
             detail=f"{subject}的顶层必须是 JSON 数组，当前是{_json_kind(data)}",
         )
     for index, item in enumerate(data):
-        if not isinstance(item, dict):
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"{subject}的第 {index + 1} 个数据项必须是 JSON 对象，"
-                    f"当前是{_json_kind(item)}"
-                ),
-            )
+        assert_dataset_item(item, index, subject)
     return data
+
+
+def assert_dataset_item(item: Any, index: int, subject: str = "数据文件") -> None:
+    """单条数据项的形态判据：必须是 JSON 对象
+
+    流式上传边逐条解析、写完就丢，拿不到整份列表，所以把「第 N 个数据项」这一判
+    收成一条可单独调用的判据；文案仍只住一处，两条路给用户的措辞不会漂移。
+
+    Args:
+        item: 已解析的一条记录
+        index: 它在数据集里的 0 基下标（文案里显示为 1 基）
+        subject: 文案里的主体名
+
+    Raises:
+        HTTPException: 400 该条不是 JSON 对象
+    """
+    if not isinstance(item, dict):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{subject}的第 {index + 1} 个数据项必须是 JSON 对象，"
+                f"当前是{_json_kind(item)}"
+            ),
+        )
 
 
 def read_items(file_path: Path) -> list:

@@ -4,7 +4,9 @@
 """数据管理 API 路由"""
 
 import asyncio
+import io
 import json
+import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -17,6 +19,7 @@ from augmentor.converter import (
     INPUT_FORMAT_CHOICES,
     read_records,
 )
+from augmentor.atomic_write import atomic_replace, path_lock
 from augmentor.exceptions import DataValidationError
 from augmentor.validation import require_count
 from ..deps import (
@@ -24,6 +27,7 @@ from ..deps import (
     raise_boundary_error,
     mutate_json_file,
     allowed_data_roots,
+    assert_dataset_item,
     assert_dataset_shape,
     default_visualization_dir,
     get_pipeline,
@@ -371,6 +375,15 @@ def _upload_records(content: bytes, source: str, filename: str) -> Any:
         HTTPException: 400 内容其实是一份 JSON / 解析出 0 条
         其余异常由调用方映射（`DataFormatError` 等都是 `ValueError` 子类 ⇒ 400）
     """
+    _reject_table_input_lies(content, source)
+    records = read_records(content, source, filename)
+    if not records and content.strip():
+        raise _empty_records_error(source, filename)
+    return records
+
+
+def _reject_table_input_lies(content: bytes, source: str) -> None:
+    """内容其实是一份 JSON、却被按表格 / JSONL 解析时 400（两条上传边共用）"""
     if _table_input_lies(content, source):
         raise HTTPException(
             status_code=400,
@@ -380,16 +393,17 @@ def _upload_records(content: bytes, source: str, filename: str) -> Any:
                 f"JSONL 请每行一条记录"
             ),
         )
-    records = read_records(content, source, filename)
-    if not records and content.strip():
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                f"按 {source} 解析 {filename or '上传内容'} 得到 0 条记录："
-                f"字节非空却一行也没读出来，通常是只有表头、整行注释或空行"
-            ),
-        )
-    return records
+
+
+def _empty_records_error(source: str, filename: str) -> HTTPException:
+    """字节非空却解析出 0 条记录时的 400（两条上传边共用同一句文案）"""
+    return HTTPException(
+        status_code=400,
+        detail=(
+            f"按 {source} 解析 {filename or '上传内容'} 得到 0 条记录："
+            f"字节非空却一行也没读出来，通常是只有表头、整行注释或空行"
+        ),
+    )
 
 
 def _upload_landing_path(filename: str, source: Optional[str]) -> Path:
@@ -430,6 +444,59 @@ def _upload_landing_path(filename: str, source: Optional[str]) -> Path:
     if source is not None and path.suffix.lower() != ".json":
         path = path.with_suffix(".json")
     return path
+
+
+def _write_jsonl_upload_locked(content: bytes, save_path: Path, filename: str) -> int:
+    """JSONL 上传的流式落盘：逐行解析、逐条写出，整份记录列表不驻留
+
+    为什么要有这一条：30 MB 的 JSONL（20 万条）一次性解析成 items 再写盘，实测
+    RSS 从 120.8 MB 峰值到 392.6 MB（约 9×，t90）。JSONL 的语义本来就是一行一条，
+    边解析边写就能把「全部记录」这最大的一份从内存里拿掉，落盘字节与
+    `atomic_write_json` 的紧凑格式逐字节相同（同一个序列化口径）。
+
+    原子性仍由 `atomic_replace` 保证：临时件写完整才替换，坏行 / 形态错误时目标
+    文件保持原样。文件互斥与整份写共用 `path_lock`，但只在替换那一下持有。
+
+    Args:
+        content: 原始上传字节（UTF-8 JSONL）
+        save_path: 目标路径
+        filename: 只用于错误文案
+
+    Returns:
+        写入的记录条数
+
+    Raises:
+        HTTPException: 某行不是合法 JSON、某条不是对象、或字节非空却 0 条记录
+        UnicodeDecodeError: 内容不是 UTF-8（调用方映射成 400）
+        ValueError: 记录里有 NaN/Infinity（调用方经 to_http_error 映射成 400）
+    """
+    tmp = save_path.with_name(f".{save_path.name}.tmp-{secrets.token_hex(4)}")
+    count = 0
+    try:
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as out:
+            out.write("[")
+            lines = io.TextIOWrapper(io.BytesIO(content), encoding="utf-8")
+            for line in lines:
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                assert_dataset_item(item, count, "上传内容")
+                if count:
+                    out.write(",")
+                out.write(json.dumps(item, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
+                count += 1
+            out.write("]")
+        if not count and content.strip():
+            raise _empty_records_error("jsonl", filename)
+        with path_lock(save_path):
+            atomic_replace(tmp, save_path)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return count
 
 
 async def _read_upload_body(file: UploadFile, limit: int) -> bytes:
@@ -560,6 +627,11 @@ async def upload_data(
     try:
         if source is None:
             items = json.loads(content.decode("utf-8"))
+        elif source == "jsonl":
+            # t98：JSONL 走流式落盘，不把全部记录攒在内存里再写一遍。
+            _reject_table_input_lies(content, source)
+            count = await run_in_thread(_write_jsonl_upload_locked, content, save_path, name)
+            return {"success": True, "path": str(save_path), "count": count}
         else:
             items = await run_in_thread(_upload_records, content, source, name)
     except HTTPException:
@@ -570,6 +642,8 @@ async def upload_data(
         raise to_http_error(e) from e
 
     assert_dataset_shape(items, "上传内容")
+    # t98：整份字节已经解析完，写盘前放掉它，别让 bytes 与 items 同时常驻。
+    content = b""
 
     try:
         await write_json_file_locked(save_path, items)
