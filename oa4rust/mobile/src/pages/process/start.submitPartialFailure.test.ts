@@ -49,10 +49,12 @@ interface Calls {
   success: string[]
 }
 
-function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Promise<unknown> }): {
+function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Promise<unknown> } = {}): {
   submit: () => Promise<void>
   calls: Calls
   tip: { value: string }
+  selectedProcessId: { value: string }
+  createdWorkId: { value: string }
   storage: { data: Map<string, unknown>; getStorageSync: (k: string) => unknown; setStorageSync: (k: string, v: unknown) => void; removeStorageSync: (k: string) => void }
 } {
   const calls: Calls = { starts: 0, saves: 0, switched: 0, success: [] }
@@ -104,11 +106,13 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
     },
     savePendingWork,
     clearPendingWork,
+    // 抽取片段里的 dropPendingWorkIfOwned 会调用这两个；绑到同一份假 storage。
+    readPendingWork: (s: unknown, processId?: string) => readPendingWork(storage, processId),
     dropPendingWork: (processId?: string) => clearPendingWork(storage, processId),
   }
   vm.createContext(sandbox)
   new vm.Script(submitCode).runInContext(sandbox)
-  return { submit: sandbox.module.exports.submit, calls, tip, storage }
+  return { submit: sandbox.module.exports.submit, calls, tip, storage, selectedProcessId: sandbox.selectedProcessId, createdWorkId: sandbox.createdWorkId }
 }
 
 async function flush(): Promise<void> {
@@ -222,6 +226,42 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     await h.submit()
     await flush()
     expect(h.calls.starts).toBe(1)
+  })
+
+  it('提交在途时切走：失败仍按本次流程/实例落盘，不写进别的流程的槽', async () => {
+    let rejectSave!: (e: Error) => void
+    const h = run({
+      saveWorkData: () => new Promise((_, reject) => { rejectSave = reject }),
+    })
+    const task = h.submit()
+    await flush()
+    // 切到 process-2（UI 已有守护，这里直接改状态验证快照兜底）。
+    h.selectedProcessId.value = 'process-2'
+    h.createdWorkId.value = ''
+    rejectSave(new Error('network timeout'))
+    await task
+    const stored = readPendingWork(h.storage, 'process-1', Date.now())
+    expect(stored?.workId, '自己的实例不能因切走而丢').toBe('work-1')
+    expect(readPendingWork(h.storage, 'process-2', Date.now()), '不得写进别的流程').toBeNull()
+  })
+
+  it('重试成功只清自己的槽：切到别的流程时不误删它的未完成续作', async () => {
+    let resolveSave!: () => void
+    const h = run({ saveWorkData: () => new Promise<void>((resolve) => { resolveSave = resolve }) })
+    // 用真实时间戳：生产代码的读路径按 Date.now() 判 TTL，写死过去的时间会被当成过期。
+    const now = Date.now()
+    savePendingWork(h.storage, { workId: 'work-1', processId: 'process-1', processName: '报销', title: '单 A' }, now)
+    savePendingWork(h.storage, { workId: 'work-2', processId: 'process-2', processName: '采购', title: '单 B' }, now + 1)
+    h.createdWorkId.value = 'work-1'
+    const task = h.submit()
+    await flush()
+    // 在保存请求真正在途时切走：修复前成功分支会用「当前选中」清掉 p2 的槽。
+    h.selectedProcessId.value = 'process-2'
+    resolveSave()
+    await task
+    await flush()
+    expect(readPendingWork(h.storage, 'process-1', Date.now()), '本次实例已成功应清除').toBeNull()
+    expect(readPendingWork(h.storage, 'process-2', Date.now())?.workId, '别的流程的续作不得被误删').toBe('work-2')
   })
 
   it('建单失败不落盘（没有可复用的实例）', async () => {

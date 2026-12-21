@@ -132,13 +132,21 @@ function runRestore(storage: SyncStorage, now = 2_000): Refs {
   return refs
 }
 
-function runPick(storage: SyncStorage, processId: string, now = 2_000): { refs: Refs; loaded: string[] } {
+function runPick(
+  storage: SyncStorage,
+  processId: string,
+  now = 2_000,
+  submitting = false,
+): { refs: Refs; loaded: string[]; toasts: string[] } {
   const refs = baseRefs()
   const loaded: string[] = []
+  const toasts: string[] = []
   const sandbox: Record<string, any> = {
     exports: {},
     module: { exports: {} },
     uni: storage,
+    submitting: { value: submitting },
+    feedback: { error: (m: string) => toasts.push(m) },
     readPendingWork: (s: SyncStorage, pid?: string) => realReadPendingWork(s, pid, now),
     values: { value: {} },
     errors: { value: {} },
@@ -153,7 +161,7 @@ function runPick(storage: SyncStorage, processId: string, now = 2_000): { refs: 
   vm.createContext(sandbox)
   new vm.Script(pickCode).runInContext(sandbox)
   sandbox.module.exports.pickProcess({ id: processId, name: '流程 ' + processId })
-  return { refs, loaded }
+  return { refs, loaded, toasts }
 }
 
 describe('start 页跨页面续作（t27/t34）', () => {
@@ -195,6 +203,16 @@ describe('start 页跨页面续作（t27/t34）', () => {
     // 切走再切回，p1 的记录仍在（不再互相覆盖）。
     const back = runPick(storage, 'p1', 2_500)
     expect(back.refs.createdWorkId.value).toBe('work-1')
+  })
+
+  it('提交在途时禁止切换流程：状态不变并给出提示（t50 F1）', () => {
+    const storage = fakeStorage()
+    savePendingWork(storage, { workId: 'work-2', processId: 'p2', processName: '报销', title: '单 B' }, 1_000)
+    const { refs, loaded, toasts } = runPick(storage, 'p2', 2_000, true)
+    expect(refs.selectedProcessId.value, '在途时不得切走').toBe('')
+    expect(refs.createdWorkId.value).toBe('')
+    expect(loaded, '不得触发新表单加载').toEqual([])
+    expect(toasts.join(' ')).toContain('正在提交')
   })
 
   it('切到没有续作记录的流程时清空实例与标题', () => {

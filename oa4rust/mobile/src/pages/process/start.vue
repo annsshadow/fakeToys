@@ -113,6 +113,11 @@ async function loadProcesses() {
 
 function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
+  // 提交在途时切换会让落盘/清槽指向错的流程（t50 F1）：函数级守卫（按钮同时置灰）。
+  if (submitting.value) {
+    feedback.error('正在提交，请稍候再切换流程')
+    return
+  }
   selectedProcessId.value = p.id
   selectedProcessName.value = p.name
   values.value = {}
@@ -237,27 +242,35 @@ async function submit(): Promise<void> {
   }
   submitTip.value = ''
   submitting.value = true
+  // 提交在途期间用户仍可能切流程 / 改表单：落盘与清槽必须用本次快照，
+  // 不能用「当前选中」，否则会丢掉自己的实例或误删别的流程的续作（t50 F1）。
+  const processId = selectedProcessId.value
+  const processName = selectedProcessName.value
+  const workTitle = title.value.trim()
+  const valuesSnapshot = { ...values.value }
+  const attachmentsSnapshot = { ...attachments.value }
+  // 已建单（上一次保存表单失败）时跳过建单，直接重试保存，避免重复审批单。
+  let workId = createdWorkId.value
   try {
-    // 已建单（上一次保存表单失败）时跳过建单，直接重试保存，避免重复审批单。
-    let workId = createdWorkId.value
     if (!workId) {
-      const created = await processApi.startWork(selectedProcessId.value, title.value.trim())
+      const created = await processApi.startWork(processId, workTitle)
       workId = String(created?.data?.id ?? '')
       if (!workId) throw new Error('后端未返回工作 ID')
-      createdWorkId.value = workId
+      // 在途期间用户没切走才同步页面状态；切走了就只靠续作记录。
+      if (processId === selectedProcessId.value) createdWorkId.value = workId
     }
     if (fields.value.length) {
       // 附件字段：把已上传的 FILE_FILE 附件 id 列表写回 values（后端 saveWorkData 接收）。
-      const payload: Record<string, unknown> = { ...values.value }
+      const payload: Record<string, unknown> = { ...valuesSnapshot }
       for (const f of fields.value) {
         if (f.type !== 'attachment') continue
-        const list = attachments.value[f.key] ?? []
+        const list = attachmentsSnapshot[f.key] ?? []
         payload[f.key] = list.map((a) => a.id).join(',')
       }
       await processApi.saveWorkData(workId, payload)
     }
-    createdWorkId.value = ''
-    dropPendingWork(selectedProcessId.value)
+    if (createdWorkId.value === workId) createdWorkId.value = ''
+    dropPendingWorkIfOwned(processId, workId)
     feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
@@ -265,31 +278,38 @@ async function submit(): Promise<void> {
     const reason = e instanceof Error ? e.message : '未知错误'
     // 服务端权威判定实例已不存在：续作记录失效，清掉后允许重新发起，
     // 否则重试永远保存到一个不存在的单上，用户也没有手动退出口。
-    if (createdWorkId.value && isWorkGone(e)) {
-      createdWorkId.value = ''
-      dropPendingWork(selectedProcessId.value)
+    if (workId && isWorkGone(e)) {
+      if (createdWorkId.value === workId) createdWorkId.value = ''
+      dropPendingWorkIfOwned(processId, workId)
       submitTip.value = `上次创建的工作实例已不存在（${reason}），已清除续作记录，可重新发起。`
       return
     }
-    // 已建单时落盘：用户离开页面再回来仍能续作（同一实例），不会重复建单。
-    if (createdWorkId.value) {
+    // 已建单时落盘（用快照，不用当前选中）：用户离开页面再回来仍能续作同一实例。
+    if (workId) {
       savePendingWork(uni, {
-        workId: createdWorkId.value,
-        processId: selectedProcessId.value,
-        processName: selectedProcessName.value,
-        title: title.value.trim(),
+        workId,
+        processId,
+        processName,
+        title: workTitle,
         // 表单值与已上传附件一并落盘：否则恢复后重试会用空白值覆盖服务端数据。
-        values: { ...values.value },
-        attachments: { ...attachments.value },
+        values: valuesSnapshot,
+        attachments: attachmentsSnapshot,
       })
     }
     // 已建单时如实说明：流程已存在，只是表单数据没保存；再点一次只重试保存。
-    submitTip.value = createdWorkId.value
-      ? `流程已创建（${createdWorkId.value}），但表单保存失败：${reason}。再次点击「发起」只重试保存，不会重复建单。`
+    submitTip.value = workId
+      ? `流程已创建（${workId}），但表单保存失败：${reason}。再次点击「发起」只重试保存，不会重复建单。`
       : `发起失败：${reason}`
   } finally {
     submitting.value = false
   }
+}
+
+/** 只清自己的续作槽：槽里若已换成别的实例（并发 / 多标签页），不能误删（t50 F1）。 */
+function dropPendingWorkIfOwned(processId: string, workId: string): void {
+  const pending = readPendingWork(uni, processId)
+  if (pending && pending.workId !== workId) return
+  clearPendingWork(uni, processId)
 }
 
 /** 服务端明确说目标不存在（404）时才判定续作实例已失效。 */
@@ -427,7 +447,8 @@ function removeAttachment(field: MobileFormField, id: string): void {
             v-for="p in processes"
             :key="p.id"
             class="o2-list-row"
-            :class="{ 'is-active': selectedProcessId === p.id }"
+            :class="{ 'is-active': selectedProcessId === p.id, disabled: submitting }"
+            :aria-disabled="submitting"
             data-testid="h5-start-process-item"
             @tap="pickProcess(p)" role="button" tabindex="0" :aria-label="'选择流程 ' + p.name" @keydown.enter.prevent="pickProcess(p)" @keydown.space.prevent="pickProcess(p)"
           >
@@ -646,6 +667,9 @@ async function applyDraft(draftProcessId: string, draftValues: Record<string, st
   font-size: 28rpx;
 }
 .proc-name { display: block; color: var(--color-text-primary); font-weight: 600; }
+.proc-list .o2-list-row.disabled {
+  opacity: 0.6;
+}
 .proc-id { display: block; margin-top: 6rpx; font-size: 22rpx; color: var(--color-text-muted); }
 .proc-item.on {
   border-color: var(--color-primary);

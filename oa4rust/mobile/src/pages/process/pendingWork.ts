@@ -22,7 +22,9 @@ export const PENDING_WORK_TTL_MS = 30 * 60 * 1000
 export const MAX_PENDING_WORKS = 5
 
 /**
- * 表单值 + 附件引用的持久化上限（字符数，约 64KB）。
+ * 表单值 + 附件引用的持久化上限，单位是 **UTF-16 码元数（JSON 文本 .length），不是字节**。
+ * 选码元而非字节是因为 uni storage / localStorage 的配额本身就按码元计：
+ * 中文每字 1 码元（UTF-8 下最多 3 字节），emoji 等增补平面字符 2 码元。
  * 超过时不写业务内容，只保留实例 id 并置 payloadDropped，让页面明确要求重填，
  * 既不撑爆 storage，也不把大段（可能含个人信息的）表单内容长期留在设备上。
  */
@@ -157,7 +159,9 @@ export function readPendingWorks(storage: SyncStorage, now: number = Date.now())
   const fresh = parsed.filter((r): r is PendingWork => r !== null && isFresh(r, now)).sort((a, b) => b.savedAt - a.savedAt)
   // 同一流程只留最新一条（旧格式数组可能重复）。
   const seen = new Set<string>()
-  const valid = fresh.filter((r) => (seen.has(r.processId) ? false : (seen.add(r.processId), true)))
+  const deduped = fresh.filter((r) => (seen.has(r.processId) ? false : (seen.add(r.processId), true)))
+  // 上限不只靠写路径：旧数据 / 被篡改的 storage 可能超过槽数，读时就裁掉最旧的并回写。
+  const valid = deduped.slice(0, MAX_PENDING_WORKS)
   const legacyShape = raw !== undefined && raw !== null && !Array.isArray((raw as { records?: unknown })?.records)
   if (raw !== undefined && raw !== null && (legacyShape || valid.length !== parsed.length)) write(storage, valid)
   return valid

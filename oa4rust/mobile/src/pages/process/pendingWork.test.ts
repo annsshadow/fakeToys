@@ -88,6 +88,22 @@ describe('pendingWork 多槽（t34）', () => {
     expect((storage.data.get(PENDING_WORK_KEY) as { records?: unknown[] }).records?.length).toBe(1)
   })
 
+  it('设备时钟回拨（savedAt 在未来）按过期处理，不常驻', () => {
+    const storage = fakeStorage({ [PENDING_WORK_KEY]: { records: [{ ...rec(1), savedAt: 9_000_000 }] } })
+    expect(readPendingWorks(storage, 1_000)).toEqual([])
+    expect(storage.data.has(PENDING_WORK_KEY), '过期记录必须被删除').toBe(false)
+  })
+
+  it('读路径也封顶 MAX_PENDING_WORKS，旧数据/被篡改 storage 不会超过上限', () => {
+    const records = Array.from({ length: MAX_PENDING_WORKS + 3 }, (_, i) => ({ ...rec(i + 1), savedAt: (i + 1) * 1_000 }))
+    const storage = fakeStorage({ [PENDING_WORK_KEY]: { records } })
+    const all = readPendingWorks(storage, 20_000)
+    expect(all.length).toBe(MAX_PENDING_WORKS)
+    expect(all[0].processId, '保留最新的').toBe('process-' + (MAX_PENDING_WORKS + 3))
+    const persisted = (storage.data.get(PENDING_WORK_KEY) as { records?: unknown[] }).records
+    expect(persisted?.length, '回写后的存储也必须封顶').toBe(MAX_PENDING_WORKS)
+  })
+
   it('表单值与附件引用可跨页面恢复', () => {
     const storage = fakeStorage()
     savePendingWork(
@@ -108,6 +124,18 @@ describe('pendingWork 多槽（t34）', () => {
     expect(restored?.workId, '实例 id 仍可复用').toBe('work-1')
     expect(restored?.values).toBeUndefined()
     expect(restored?.payloadDropped, '页面必须据此提示重填').toBe(true)
+  })
+
+  it('载荷上限按 UTF-16 码元计，不是 UTF-8 字节（中文不被误判成 3 倍）', () => {
+    // 若按 UTF-8 字节，MAX-200 个汉字会被当成 3*(MAX-200) 直接丢弃。
+    const cjkUnder = '中'.repeat(MAX_PENDING_PAYLOAD_CHARS - 200)
+    const kept = fakeStorage()
+    savePendingWork(kept, { ...rec(1), values: { f1: cjkUnder } }, 1_000)
+    expect(readPendingWork(kept, 'process-1', 2_000)?.values?.f1?.length).toBe(cjkUnder.length)
+
+    const over = fakeStorage()
+    savePendingWork(over, { ...rec(1), values: { f1: '中'.repeat(MAX_PENDING_PAYLOAD_CHARS) } }, 1_000)
+    expect(readPendingWork(over, 'process-1', 2_000)?.payloadDropped).toBe(true)
   })
 
   it('没有业务内容的记录读取时也标记需重填，不静默空白保存', () => {
