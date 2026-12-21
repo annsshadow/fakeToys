@@ -136,10 +136,15 @@ impl AppError {
         }
     }
 
-    /// 响应体 message。新变体固定文案，避免把内部 source 泄给客户端。
+    /// 响应体 message。**所有内部错误变体**都用固定文案，避免把内部 source 泄给客户端
+    /// （t1031：此前只洗了 InternalWithSource，Database/InternalAnyhow 的 Display 会带出
+    /// sqlx/anyhow 原文，即 SQL 文本与表名）。详细内容只进 5xx 日志（source_for_log）。
     fn response_message(&self) -> String {
         match self {
-            AppError::InternalWithSource { .. } => "internal server error".to_string(),
+            AppError::InternalWithSource { .. }
+            | AppError::Database(_)
+            | AppError::InternalAnyhow(_)
+            | AppError::Internal => "internal server error".to_string(),
             _ => self.to_string(),
         }
     }
@@ -424,5 +429,30 @@ mod o23_tests {
             logged.contains("unit:9"),
             "日志缺 file:line 上下文: {logged}"
         );
+    }
+}
+
+#[cfg(test)]
+mod t1031_error_leak_tests {
+    use super::*;
+
+    /// 500 的响应文案不得带 SQL 文本/表名/driver 原文（细节只进日志）。
+    #[test]
+    fn internal_errors_do_not_leak_sql_or_driver_text() {
+        let anyhow_err = AppError::InternalAnyhow(anyhow::anyhow!(
+            "SQL: SELECT secret FROM x_person WHERE id = 1"
+        ));
+        let msg = anyhow_err.response_message();
+        assert!(!msg.contains("x_person"), "不得泄漏表名: {msg}");
+        assert!(!msg.contains("SELECT"), "不得泄漏 SQL: {msg}");
+        assert_eq!(msg, "internal server error");
+
+        let db_err = AppError::Database(sqlx::Error::RowNotFound);
+        let msg = db_err.response_message();
+        assert!(
+            !msg.contains("no rows returned"),
+            "不得透出 driver 原文: {msg}"
+        );
+        assert_eq!(msg, "internal server error");
     }
 }
