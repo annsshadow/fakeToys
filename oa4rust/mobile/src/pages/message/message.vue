@@ -10,6 +10,7 @@ import { ensureAuthenticated } from '@/utils/auth-guard'
 import { parseServerDate } from '@/utils/datetime'
 import { describeLoadError } from '@/utils/loadList'
 import { feedback } from '@/ux/actionFeedback'
+import { inboxCursorOf } from '@/utils/inboxCursor'
 
 const session = useSession()
 const rows = ref<MessageRow[]>([])
@@ -31,7 +32,8 @@ const loadingMore = ref(false)
 const loadMoreFailed = ref(false)
 // 失败页显式记录：重试据此回到同一页，而不是靠 page+1 推断。
 const failedPage = ref(0)
-// t96：游标 = 当前已加载末行 id；顶部插入新消息时按 keyset 续页不跳条。
+// t96/t102：游标 = 当前已加载末行的自包含复合键 (createTime, id)；
+// 顶部插入新消息或末行被硬删时按 keyset 续页不跳条。
 const cursor = ref('')
 let loadSeq = 0
 let moreSeq = 0
@@ -113,7 +115,7 @@ async function load(): Promise<void> {
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
     page.value = 1
     hasMore.value = rows.value.length >= PAGE_SIZE
-    cursor.value = hasMore.value ? idOf(rows.value[rows.value.length - 1]) : ''
+    cursor.value = hasMore.value ? inboxCursorOf(rows.value[rows.value.length - 1]) : ''
     // 行对象已整体替换：把展开态迁移到同 id 的新行，详情不因重拉而收起。
     expandedRow.value = reattachExpanded(expandedRow.value, rows.value)
     // 重拉成功即服务器权威态：清空本地乐观桥接，之后只看后端 isRead。
@@ -185,7 +187,7 @@ async function loadMore(targetPage: number = page.value + 1): Promise<void> {
     const incoming = (Array.isArray(resp?.data) ? resp.data : []) as MessageRow[]
     page.value = next
     hasMore.value = incoming.length >= PAGE_SIZE
-    cursor.value = hasMore.value ? idOf(incoming[incoming.length - 1]) : ''
+    cursor.value = hasMore.value ? inboxCursorOf(incoming[incoming.length - 1]) : ''
     rows.value = mergeMessageRows(rows.value, incoming)
   } catch (e: unknown) {
     if (token === moreSeq) {

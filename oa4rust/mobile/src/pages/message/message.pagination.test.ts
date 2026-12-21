@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { encodeInboxCursor } from '../../utils/inboxCursor'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const source = readFileSync(path.join(here, 'message.vue'), 'utf8')
@@ -91,6 +92,11 @@ function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: bool
     loadSeq: 0,
     describeLoadError: (label: string, e: unknown) => label + '：' + (e instanceof Error ? e.message : String(e)),
     idOf: (row: { id?: unknown }) => (typeof row?.id === 'string' ? row.id : ''),
+    inboxCursorOf: (row: { createTime?: unknown; id?: unknown }) => {
+      const createTime = typeof row?.createTime === 'string' ? row.createTime : ''
+      const id = typeof row?.id === 'string' ? row.id : ''
+      return createTime && id ? encodeInboxCursor(createTime, id) : ''
+    },
     reattachExpanded: (prev: unknown) => prev,
     ...h,
     messageApi: {
