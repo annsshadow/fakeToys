@@ -168,7 +168,7 @@
 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P1 |
 | `packages/ui/src/components/OrganizationSelector.test.ts` | (slice/var) | 6 | 部分 | 需逐个判断断言对象 | P1 |
 | `packages/ui/src/components/R469.reflow.contract.test.ts` | AppShell.vue | 3 | 是 | 真挂载视图 + mock 门面/vue-query（harness 先例 R613/R91） | P0 |  —— **JS 半已行为化（t763，见 note 125）**；CSS/媒体查询半仍不可行为化（jsdom 无布局引擎，留给浏览器 spec，t760 审计） owner=oa4rust-oc3 已处理（t962）
-| `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | 部分 | 需逐个判断断言对象 | P1 |
+| `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | 部分 | 需逐个判断断言对象 | P1 | —— **已处理（t1008）**：导航 3 条本就对真实数据断言保留；页头 meta.title 源码正则改为真实路由记录断言（`apps/desktop/src/R49.pcLabels.mainTitle.behavior.test.ts`，mock createRouter 捕获真实路由表，先例 R487）；无 CSS 项、无元测试；注入精确红、格式无关绿；见 note `2026-12-21-t1008-note134-next-p1.md` |
 
 ## Top 10 优先项（P0/P1 按条数）
 

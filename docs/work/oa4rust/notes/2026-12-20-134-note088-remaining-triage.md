@@ -72,7 +72,7 @@
 | 59 | `packages/ui/src/components/AppShell.navIntegrity.contract.test.ts` | AppShell.vue, main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 |
 | 60 | `packages/ui/src/components/LoginScreen.performance.contract.test.ts` | LoginScreen.vue, unocss.config.ts | 0 | ? | ? | 否 | 待读 | 可做 |
 | 61 | `packages/ui/src/components/OrganizationSelector.ariaState.contract.test.ts` | OrganizationSelector.vue | 0 | ? | ? | 否 | 待读 | 可做 |
-| 62 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 |
+| 62 | `packages/ui/src/components/R49.pcLabels.contract.test.ts` | main.ts, pcPrimaryNav.ts | 0 | ? | ? | 否 | 待读 | 可做 | 已处理（t1008，见 note `2026-12-21-t1008-note134-next-p1.md`）：meta.title 转真实路由记录断言（新 behavior 文件），导航真实数据断言保留 |
 
 ## 读数提示
 
