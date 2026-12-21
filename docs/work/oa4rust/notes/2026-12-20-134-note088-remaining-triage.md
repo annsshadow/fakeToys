@@ -17,7 +17,7 @@
 | 4 | `apps/desktop/src/views/Settings.saveGuard.test.ts` | Settings.vue | 1 | 43 | S | 是 | 待读 | 合并 |
 | 5 | `apps/desktop/src/views/R484.orgPersonCreate.contract.test.ts` | OrgDirectoryView.vue, domainFacades.ts | 0 | 26 | S | 否 | 待读 | 可做 |
 | 6 | `apps/desktop/src/views/SearchApp.business.contract.test.ts` | SearchApp.vue | 1 | 43 | S | 否 | 待读 | 合并 |
-| 7 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 55 | S | 否 | 待读 | 合并 |
+| 7 | `apps/desktop/src/views/SearchApp.searchEnvelope.R315.contract.test.ts` | SearchApp.vue | 0 | 55 | S | 否 | 待读 | 合并 | 已处理（t1005，见 note `2026-12-21-t1005-note088-next-p1.md`）：5 条转行为断言，契约留真调用守卫 |
 | 8 | `apps/desktop/src/views/R23.logViewerSections.contract.test.ts` | LogViewerApp.vue | 0 | 98 | M | 是 | 待读 | 可做 |
 | 9 | `apps/desktop/src/views/R496.rawKeyTitles.contract.test.ts` | (slice/var) | 2 | 93 | M | 是 | 待读 | 合并 |
 | 10 | `apps/desktop/src/views/R497.processListNames.contract.test.ts` | (slice/var) | 4 | 93 | M | 是 | 待读 | 合并 |

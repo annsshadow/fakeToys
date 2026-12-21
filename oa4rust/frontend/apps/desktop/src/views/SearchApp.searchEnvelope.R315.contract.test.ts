@@ -5,10 +5,17 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * R315 D1 真 bug 回归契约：后端 /queryview/search 返回
- * { data: { designList: [{id,name,category}], viewList: [...] } } 分组信封，
- * 旧实现把整个 r.data 对象塞进 results（ref<any[]>），模板 .length 为 undefined，
- * 三个结果分支全不命中，用户看到「有数据却不渲染」。
+ * R315 D1 真 bug 回归契约（t1005 精简版）。
+ *
+ * 原 5 条纯源码文本断言已全部转为行为断言，覆盖者 =
+ * SearchApp.business.behavior.test.ts：
+ * - 信封不得整体赋给 results / 必须解包 designList+viewList / 扁平映射字段 /
+ *   results 必须是合并数组 → 「R315 D1：后端分组信封解包后真的渲染出设计/视图结果」
+ *   （注入旧实现 results.value = envelope 时该用例精确红）；
+ * - 失败提示 describeListError → 「搜索失败时渲染 describeListError 的提示」。
+ *
+ * 此处只保留「真调用」级接线守卫：搜索端点与 Runner 必须仍被真实调用。
+ * 本文件无 CSS/样式断言，故无 jsdom 不可观测项需保留。
  */
 const src = readFileSync(fileURLToPath(new URL('./SearchApp.vue', import.meta.url)), 'utf8')
 
@@ -21,36 +28,11 @@ function doSearchBody(source: string): string {
   return source.slice(start, next ? start + 1 + next.index : source.indexOf('</script>', start))
 }
 
-describe('SearchApp 搜索结果信封解包契约（R315 D1）', () => {
+describe('SearchApp 搜索接线契约（R315 D1）', () => {
   const body = doSearchBody(src)
 
-  it('回归守卫：不得把整个 r.data 信封直接赋给 results', () => {
-    // t876：容忍空白/可选链写法差异。
-    expect(body).not.toMatch(/results\.value\s*=\s*\(?\s*r\?\.data\s*\?\?\s*\[\]\s*\)?\s*as\s*any\[\]/)
-    expect(body).not.toMatch(/results\.value\s*=\s*\(?\s*r\?\.data\s*\?\?\s*\[\]/)
-  })
-
-  it('必须解包 designList 与 viewList 两个真实分组字段', () => {
-    expect(body).toMatch(/\bdesignList\b/)
-    expect(body).toMatch(/\bviewList\b/)
-  })
-
-  it('每项映射为扁平数组字段：title<-name、desc<-category、type 区分 design/view', () => {
-    expect(body).toMatch(/title:\s*\w+\.name/)
-    expect(body).toMatch(/desc:\s*\w+\.category/)
-    expect(body).toMatch(/type:\s*'design'/)
-    expect(body).toMatch(/type:\s*'view'/)
-  })
-
-  it('results 必须赋值为合并后的真正的数组', () => {
-    expect(body).toMatch(/results\.value\s*=\s*\[/)
-    expect(body).toMatch(/\.\.\.designList\.map\(/)
-    expect(body).toMatch(/\.\.\.viewList\.map\(/)
-  })
-
-  it('不回退：保留搜索端点、取消 Runner 与失败提示', () => {
-    expect(src).toMatch(/api\.post\(\s*'\/queryview\/search'/)
+  it('真调用：搜索端点与 Runner 仍在 doSearch 内', () => {
+    expect(body).toMatch(/api\.post\(\s*'\/queryview\/search'/)
     expect(body).toMatch(/searchRun\.run\(/)
-    expect(src).toMatch(/\bdescribeListError\b/)
   })
 })
