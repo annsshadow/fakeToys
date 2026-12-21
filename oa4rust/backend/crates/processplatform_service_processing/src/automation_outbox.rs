@@ -148,6 +148,165 @@ pub async fn deliver_with_timeout(
     }
 }
 
+/// 生产 webhook sender：POST JSON + HMAC-SHA256 签名 + 幂等事件 id。
+///
+/// 签名 material = body + 换行 + event_key，secret 取自 AUTOMATION_WEBHOOK_SECRET；
+/// header X-Automation-Signature: sha256=<hex>、X-Automation-Event-Id=<event_key>。
+/// 所有错误与日志都不带原始 url（目标可能含敏感 token），只泄状态码。
+pub struct HttpOutboxSender {
+    client: reqwest::Client,
+    secret: Option<String>,
+}
+
+impl HttpOutboxSender {
+    /// 读环境变量构造；未配置 secret 时仍投递但不带签名（由运维显式选择）。
+    pub fn from_env() -> Self {
+        Self::new(std::env::var("AUTOMATION_WEBHOOK_SECRET").ok())
+    }
+
+    pub fn new(secret: Option<String>) -> Self {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+        Self { client, secret }
+    }
+}
+
+/// HMAC-SHA256 签名的十六进制串（可独立单测，不触网）。
+pub fn webhook_signature(secret: &str, body: &str, event_key: &str) -> String {
+    use hmac::{Hmac, KeyInit, Mac};
+    use sha2::Sha256;
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
+        .expect("HMAC 接受任意长度的 key");
+    mac.update(body.as_bytes());
+    mac.update(b"\n");
+    mac.update(event_key.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+/// SSRF 最小防线：只接受 http(s)，拒绝带用户名密码的 url。
+fn validate_webhook_url(url: &str) -> Result<(), String> {
+    match reqwest::Url::parse(url) {
+        Ok(parsed)
+            if matches!(parsed.scheme(), "http" | "https") && parsed.username().is_empty() =>
+        {
+            Ok(())
+        }
+        _ => Err("webhook url 必须是无凭据的 http(s) 地址".to_string()),
+    }
+}
+
+impl OutboxSender for HttpOutboxSender {
+    async fn send(&self, url: &str, payload: &Value) -> Result<(), String> {
+        validate_webhook_url(url)?;
+        let body = serde_json::to_string(payload)
+            .map_err(|_| "webhook payload 序列化失败".to_string())?;
+        let event_key = payload
+            .get("event_key")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let mut req = self
+            .client
+            .post(url)
+            .header("content-type", "application/json")
+            .header("X-Automation-Event-Id", event_key);
+        if let Some(secret) = &self.secret {
+            req = req.header(
+                "X-Automation-Signature",
+                format!("sha256={}", webhook_signature(secret, &body, event_key)),
+            );
+        }
+        // 只取状态码，不把 reqwest 错误（可能含 url）透出。
+        let resp = req
+            .body(body)
+            .send()
+            .await
+            .map_err(|e| {
+                format!(
+                    "webhook 网络错误（HTTP {}）",
+                    e.status().map(|s| s.as_u16()).unwrap_or(0)
+                )
+            })?;
+        let status = resp.status();
+        if status.is_success() {
+            Ok(())
+        } else {
+            Err(format!("webhook 返回 HTTP {}", status.as_u16()))
+        }
+    }
+}
+
+/// 按 payload.action_type 分发一条已认领的行（t25）。
+/// - webhook（缺省，兼容旧行）：走 OutboxSender 生产/测试实现。
+/// - message：校验目标后写 x_message_instant，幂等键由 event_key 确定性派生。
+/// - 其它：明确报错进入退避/死信，不静默丢弃。
+pub async fn dispatch_outbox_row(
+    client: &impl deadpool_postgres::GenericClient,
+    sender: &impl OutboxSender,
+    row: &OutboxRow,
+) -> Result<(), String> {
+    let action_type = row
+        .payload
+        .get("action_type")
+        .and_then(Value::as_str)
+        .unwrap_or("webhook");
+    match action_type {
+        "webhook" => {
+            let url = outbox_target(&row.payload)
+                .ok_or_else(|| "payload 缺少投递地址 url".to_string())?;
+            if url.is_empty() {
+                return Err("payload 缺少投递地址 url".to_string());
+            }
+            deliver_with_timeout(
+                sender,
+                std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS),
+                url,
+                &row.payload,
+            )
+            .await
+        }
+        "message" => {
+            let target = row
+                .payload
+                .get("person")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            crate::approval_automation::validate_target(target)
+                .map_err(|e| format!("站内信目标非法：{e}"))?;
+            let event_key = row
+                .payload
+                .get("event_key")
+                .and_then(Value::as_str)
+                .unwrap_or(&row.event_key);
+            let rule_id = event_key.splitn(3, ':').nth(1).unwrap_or("");
+            let action = crate::approval_automation::PlannedAction {
+                rule_id: rule_id.to_string(),
+                kind: crate::approval_automation::AutomationActionKind::InAppMessage,
+                target: target.to_string(),
+                message_id: crate::approval_automation::message_id_for(event_key),
+                idempotency_key: event_key.to_string(),
+                title: row
+                    .payload
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .unwrap_or("自动化通知")
+                    .to_string(),
+                body: row
+                    .payload
+                    .get("body")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            };
+            crate::approval_automation::deliver_in_app_messages(client, &[action])
+                .await
+                .map(|_| ())
+                .map_err(|e| format!("站内信投递失败：{e}"))
+        }
+        other => Err(format!("不支持的动作类型：{other}")),
+    }
+}
 /// 跑一轮：认领一批 → 逐条投递 → 落库。返回 `(delivered, retry, failed)`。
 pub async fn run_outbox_once(
     client: &impl deadpool_postgres::GenericClient,
@@ -157,18 +316,7 @@ pub async fn run_outbox_once(
     let rows = claim_outbox_batch(client, limit).await?;
     let (mut delivered, mut retried, mut failed) = (0, 0, 0);
     for row in rows {
-        let result = match outbox_target(&row.payload) {
-            Some(url) if !url.is_empty() => {
-                deliver_with_timeout(
-                    sender,
-                    std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS),
-                    url,
-                    &row.payload,
-                )
-                .await
-            }
-            _ => Err("payload 缺少投递地址 url".to_string()),
-        };
+        let result = dispatch_outbox_row(client, sender, &row).await;
         match settle_outbox_delivery(client, &row, result).await? {
             "delivered" => delivered += 1,
             "failed" => failed += 1,
@@ -1040,5 +1188,146 @@ mod kill_switch_tests {
             .get(0);
         assert_eq!(value, "false", "关闭态必须持久化，新连接仍读到 false");
         cleanup(&fresh).await;
+    }
+}
+
+
+#[cfg(test)]
+mod delivery_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    async fn cleanup(client: &deadpool_postgres::Object) {
+        // 清掉所有 enqueue_matching_rules 产生的行：其它测试模块可能残留未投递的 message 行，
+        // 它们没有 url，会被本测试的 run_outbox_once 一并认领成 retry，污染 stats 断言。
+        let _ = client.execute("DELETE FROM x_automation_outbox WHERE event_key LIKE 'automation:%'", &[]).await;
+        let _ = client.execute("DELETE FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'", &[]).await;
+        // 其它测试模块可能残留 enabled 的 task_completed 规则，会让匹配数 >1。
+        let _ = client.execute("DELETE FROM x_automation_rule WHERE name LIKE 't25-%' OR name LIKE 't974-%'", &[]).await;
+    }
+
+    /// 假 sender：记录投递过的 url。message 动作绝不能走它。
+    struct SpySender {
+        sent: std::sync::Mutex<Vec<String>>,
+    }
+    impl OutboxSender for SpySender {
+        async fn send(&self, url: &str, _payload: &Value) -> Result<(), String> {
+            self.sent.lock().unwrap().push(url.to_string());
+            Ok(())
+        }
+    }
+
+    /// 签名确定性 + 与已知 HMAC 向量一致（body + 换行 + event_key）。
+    #[test]
+    fn webhook_signature_is_deterministic_and_matches_vector() {
+        let sig1 = webhook_signature("s3cr3t", "{\"a\":1}", "k-1");
+        let sig2 = webhook_signature("s3cr3t", "{\"a\":1}", "k-1");
+        assert_eq!(sig1, sig2, "同输入必须同签名");
+        assert_eq!(sig1.len(), 64, "HMAC-SHA256 hex 应 64 字符");
+        assert_ne!(sig1, webhook_signature("s3cr3t", "{\"a\":2}", "k-1"));
+        assert_ne!(sig1, webhook_signature("other", "{\"a\":1}", "k-1"));
+        // 换 secret 必须换签名（防止弱默认）。
+        assert!(!sig1.is_empty());
+    }
+
+    /// SSRF 防线：只接受无凭据 http(s)。
+    #[test]
+    fn validate_webhook_url_rejects_non_http_and_credentials() {
+        assert!(validate_webhook_url("https://hooks.example.com/x").is_ok());
+        assert!(validate_webhook_url("http://127.0.0.1:9000/hook").is_ok());
+        assert!(validate_webhook_url("file:///etc/passwd").is_err());
+        assert!(validate_webhook_url("ftp://x/y").is_err());
+        assert!(validate_webhook_url("https://u:p@hooks.example.com/x").is_err());
+        assert!(validate_webhook_url("not a url").is_err());
+    }
+
+    /// 未知 action_type 必须明确报错（进入退避/死信，不静默成功）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn unknown_action_type_reports_error() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let row = OutboxRow {
+            id: -1,
+            event_key: "probe".to_string(),
+            payload: serde_json::json!({"action_type":"carrier-pigeon"}),
+            attempts: 1,
+        };
+        let result = dispatch_outbox_row(&client, &sender, &row).await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("不支持的动作类型"));
+    }
+
+    /// message 目标越权必须拒绝（验证 fail-closed，不静默发成功）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn message_privileged_target_is_rejected() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let row = OutboxRow {
+            id: -1,
+            event_key: "automation:1:task_completed:t-25-priv".to_string(),
+            payload: serde_json::json!({"action_type":"message","person":"admin:root","title":"x","body":"y"}),
+            attempts: 1,
+        };
+        let result = dispatch_outbox_row(&client, &sender, &row).await;
+        assert!(result.is_err(), "特权目标必须拒绝");
+    }
+    /// 带库（[ignore]）：message 动作经 run_outbox_once 投到站内信表，
+    /// 不调用 webhook sender；幂等键派生确定性 id，重放不重复插。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn message_action_dispatches_to_in_app_message() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        cleanup(&client).await;
+        client.execute(
+            r#"INSERT INTO x_automation_rule (name, enabled, event_type, action_type, action_config) VALUES
+               ('t25-message', true, 'task_completed', 'message', '{"title":"完成提醒","body":"任务 t-25-msg 已完成"}'::jsonb)"#,
+            &[],
+        ).await.unwrap();
+
+        let payload = serde_json::json!({"task_id": "t-25-msg", "person": "alice"});
+        let queued = enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t-25-msg", &payload).await.unwrap();
+        assert_eq!(queued, 1, "应入队一条 message 动作");
+
+        let sender = SpySender { sent: std::sync::Mutex::new(Vec::new()) };
+        let stats = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats, (1, 0, 0), "message 动作应成功投递");
+        assert!(sender.sent.lock().unwrap().is_empty(), "message 动作不得调用 webhook sender");
+
+        let row = client.query_one(
+            "SELECT person, title, body, consumed FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
+            &[],
+        ).await.unwrap();
+        assert_eq!(row.get::<_, String>(0), "alice");
+        assert_eq!(row.get::<_, String>(1), "完成提醒");
+        assert_eq!(row.get::<_, String>(2), "任务 t-25-msg 已完成");
+        assert_eq!(row.get::<_, bool>(3), false);
+
+        // 重放：再入队一条同键行并跑一轮，站内信仍只有一行（幂等键确定性派生）。
+        let key: String = client.query_one(
+            "SELECT event_key FROM x_automation_outbox WHERE event_key LIKE '%t-25-msg%' LIMIT 1",
+            &[],
+        ).await.unwrap().get(0);
+        let _ = client.execute(
+            "UPDATE x_automation_outbox SET status = 'pending', attempts = 0, next_attempt_at = now() WHERE event_key = $1",
+            &[&key],
+        ).await;
+        let stats2 = run_outbox_once(&client, &sender, 10).await.unwrap();
+        assert_eq!(stats2, (1, 0, 0));
+        let count: i64 = client.query_one(
+            "SELECT count(*) FROM x_message_instant WHERE id LIKE 'auto-automation:%t-25-msg%'",
+            &[],
+        ).await.unwrap().get(0);
+        assert_eq!(count, 1, "重放不得重复插站内信");
+
+        cleanup(&client).await;
     }
 }

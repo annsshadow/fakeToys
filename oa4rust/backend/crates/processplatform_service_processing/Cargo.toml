@@ -19,6 +19,10 @@ uuid.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 urlencoding.workspace = true
+reqwest.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
 tower.workspace = true
 
 [lints]
