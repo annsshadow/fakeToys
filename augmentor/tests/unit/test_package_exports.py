@@ -158,6 +158,118 @@ class TestSymbolIntegrity:
             "ReportGenerator.generate() 的返回值必须能通过包级导出的类型做 isinstance 判定"
         )
 
+
+class TestModuleLevelAllResolvable:
+    """模块级 `__all__` 的逐条可解析性
+
+    包级 `__all__` 有 `TestSymbolIntegrity` 守着，模块级没有：
+    `augmentor/visualizer.py` 曾把从未定义的 `DataVisualizationConfig` 写进
+    `__all__`，`api/__init__.py` 曾把未导入的子模块 `main` 写进 `__all__`。
+    两者的后果一样：`from <module> import *` 在用户手里直接 `AttributeError`，
+    而模块本身 `import` 一切正常，所以平时没人发现。
+
+    判据是静态的（只解析源码、不导入模块）：导入全部模块会把可选依赖与
+    模块级副作用带进这条守卫，它就不稳定了。静态口径的已知近似是只看
+    「模块里有没有这个名字的绑定」，不区分绑定发生在哪个作用域。
+    """
+
+    #: 沙箱/缓存/归档目录里的脚本不是发布面，扫进来只会让判据随临时文件漂
+    _SKIP_DIRS = frozenset({"Temp", "__pycache__", ".pytest_cache", "node_modules", "archive"})
+
+    @staticmethod
+    def _project_root():
+        from pathlib import Path
+
+        return Path(__file__).resolve().parents[2]
+
+    @classmethod
+    def _source_files(cls):
+        root = cls._project_root()
+        files = []
+        for package in ("augmentor", "api"):
+            for path in sorted((root / package).rglob("*.py")):
+                if not cls._SKIP_DIRS.intersection(path.parts):
+                    files.append(path)
+        return files
+
+    @staticmethod
+    def _all_names(tree):
+        """取模块 `__all__` 的字符串条目；不可静态求值（如由变量拼出）时返回 None"""
+        import ast
+
+        names = None
+        for node in tree.body:
+            is_all = isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets
+            )
+            if not is_all:
+                continue
+            value = node.value
+            if (
+                isinstance(value, ast.BinOp)
+                and isinstance(value.op, ast.Add)
+                and isinstance(value.left, (ast.List, ast.Tuple))
+                and isinstance(value.right, (ast.List, ast.Tuple))
+            ):
+                value = ast.List(elts=list(value.left.elts) + list(value.right.elts))
+            if not isinstance(value, (ast.List, ast.Tuple)):
+                return None
+            names = [
+                elt.value
+                for elt in value.elts
+                if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+            ]
+        return names
+
+    @staticmethod
+    def _bound_names(tree):
+        """模块源码里出现过的全部绑定名（导入、定义、赋值、循环/with/except 目标）"""
+        import ast
+
+        bound = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bound.add(node.name)
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                bound.update(a.asname or a.name.split(".")[0] for a in node.names)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for target in targets:
+                    bound.update(n.id for n in ast.walk(target) if isinstance(n, ast.Name))
+            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+                bound.update(n.id for n in ast.walk(node.target) if isinstance(n, ast.Name))
+            elif isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    if item.optional_vars is not None:
+                        bound.update(
+                            n.id for n in ast.walk(item.optional_vars) if isinstance(n, ast.Name)
+                        )
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                bound.add(node.name)
+        return bound
+
+    def test_every_module_level_all_entry_resolves(self):
+        import ast
+
+        checked = 0
+        problems = []
+        root = self._project_root()
+        for path in self._source_files():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            names = self._all_names(tree)
+            if not names:
+                continue
+            checked += 1
+            bound = self._bound_names(tree)
+            rel = path.relative_to(root).as_posix()
+            problems.extend(
+                f"{rel}: __all__ 里的 {name!r} 在模块里没有绑定"
+                for name in names
+                if name not in bound
+            )
+        assert checked >= 5, f"只扫到 {checked} 个声明 __all__ 的模块，扫描面可能失效"
+        assert problems == [], "模块级 __all__ 有幽灵导出: " + "; ".join(problems)
+
     def test_dataset_quality_report_points_to_quality_report_module(self):
         """QualityReporter 产出的类必须就是包级导出的那个"""
         import augmentor

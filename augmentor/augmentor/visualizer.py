@@ -207,7 +207,7 @@ class DataVisualizer:
             
             # 绘制散点图
             fig, ax = self._matplotlib.subplots()
-            scatter = ax.scatter(X_tsne[:, 0], X_tsne[:, 1], c='blue', alpha=0.6, s=10)
+            ax.scatter(X_tsne[:, 0], X_tsne[:, 1], c='blue', alpha=0.6, s=10)
             ax.set_title('话题聚类图 (t-SNE)')
             ax.set_xlabel('t-SNE 维度 1')
             ax.set_ylabel('t-SNE 维度 2')
@@ -401,6 +401,5 @@ def generate_statistics(items: List[Dict], text_key: str = "instruction") -> Dic
 
 __all__ = [
     "DataVisualizer",
-    "DataVisualizationConfig",
     "generate_statistics",
 ]
