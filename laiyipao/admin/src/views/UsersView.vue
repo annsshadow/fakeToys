@@ -261,6 +261,15 @@ async function load() {
     if (seq !== listReqSeq) return // 旧筛选的迟到响应不得覆盖新结果
     users.value = res.items
     total.value = res.total
+    // total 变小（并发删除/统计口径变化）后 offset 可能越界：页签会显示
+    // 「第 N / M 页」（N > M）而表格空白。夹回最后一页并用新 offset 重拉，
+    // 不停在已不存在的页上。每次夹取都让 offset 严格变小，必然收敛。
+    const lastOffset = res.total > 0 ? Math.floor((res.total - 1) / limit.value) * limit.value : 0
+    if (offset.value > lastOffset) {
+      offset.value = lastOffset
+      await load()
+      return
+    }
   } catch (e) {
     if (seq !== listReqSeq) return
     loadError.value = (e as Error).message

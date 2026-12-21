@@ -342,6 +342,23 @@ describe('UsersView 分页', () => {
     wrapper.unmount()
   })
 
+  it('total 缩小后 offset 越界：夹回最后一页重拉，不停在「第 N / M 页」的空表', async () => {
+    const wrapper = await mountUsers([userFixture()], 120)
+    const vm = wrapper.vm as unknown as Vm
+
+    // 运营已在第 3 页（offset=100）；并发数据变化让服务端总数缩到 10。
+    vm.offset = 100
+    fetchUsers.mockImplementation(async () => ({ items: [], total: 10 }))
+    await vm.load()
+    await flushPromises()
+
+    expect(vm.offset, '越界 offset 必须夹回合法页').toBe(0)
+    expect(fetchUsers, '夹取后必须用新 offset 重拉').toHaveBeenLastCalledWith(
+      expect.objectContaining({ offset: 0 }),
+    )
+    wrapper.unmount()
+  })
+
   it('搜索按钮重置 offset 到第一页并携带关键词', async () => {
     const wrapper = await mountUsers([userFixture()], 120)
     const vm = wrapper.vm as unknown as Vm
