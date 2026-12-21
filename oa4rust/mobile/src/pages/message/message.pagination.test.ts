@@ -3,8 +3,8 @@
 /**
  * t46 · 消息中心分页：此前只拉最近 20 条，更早的消息不可达。
  *
- * 抽取真实 mergeMessageRows/loadMore 片段，在 vm 里用门面桩驱动：
- * 追加去重、短页即到底、并发只发一次、失败保留已有行。
+ * 抽取真实 invalidateLoadMore/mergeMessageRows/loadMore/retryFailedPage 片段，在 vm 驱动：
+ * 追加去重、短页即到底、并发只发一次、失败保留已有行并在底部可重试、整表重载作废在途页。
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -23,8 +23,8 @@ beforeEach(async () => {
   const open = source.indexOf('>', source.indexOf('<script setup'))
   const close = source.indexOf('</script>', open)
   const body = source.slice(open + 1, close)
-  const start = body.indexOf('function mergeMessageRows')
-  expect(start, 'message.vue 必须有 mergeMessageRows').toBeGreaterThan(-1)
+  const start = body.indexOf('function invalidateLoadMore')
+  expect(start, 'message.vue 必须有 invalidateLoadMore').toBeGreaterThan(-1)
   const end = body.indexOf('async function markRead', start)
   expect(end, 'loadMore 之后必须有 markRead 边界').toBeGreaterThan(start)
   const js = (
@@ -34,7 +34,7 @@ beforeEach(async () => {
       target: 'es2022',
     })
   ).code
-  code = `${js}\nmodule.exports = { loadMore, mergeMessageRows }`
+  code = `${js}\nmodule.exports = { loadMore, mergeMessageRows, invalidateLoadMore, retryFailedPage }`
 })
 
 interface Harness {
@@ -45,12 +45,18 @@ interface Harness {
   page: { value: number }
   loadingMore: { value: boolean }
   loadError: { value: string }
+  loadMoreFailed: { value: boolean }
   requests: Array<{ count: number; page: number }>
+  loads: number
+  invalidateLoadMore: () => void
+  retryFailedPage: () => void
   release: () => void
 }
 
-function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: boolean; fail?: boolean; gate?: boolean } = {}): Harness {
+function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: boolean; fail?: boolean; failOnce?: boolean; gate?: boolean } = {}): Harness {
   const requests: Array<{ count: number; page: number }> = []
+  let failures = 0
+  let loads = 0
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
     release = resolve
@@ -62,6 +68,7 @@ function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: bool
     loadingMore: { value: false },
     loading: { value: false },
     loadError: { value: '' },
+    loadMoreFailed: { value: false },
   }
   const sandbox: Record<string, any> = {
     exports: {},
@@ -72,12 +79,15 @@ function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: bool
     moreSeq: 0,
     describeLoadError: (label: string, e: unknown) => label + '：' + (e instanceof Error ? e.message : String(e)),
     idOf: (row: { id?: unknown }) => (typeof row?.id === 'string' ? row.id : ''),
+    load: () => {
+      loads += 1
+    },
     ...h,
     messageApi: {
       listMine: async (count: number, page: number) => {
         requests.push({ count, page })
         if (opts.gate) await gate
-        if (opts.fail) throw new Error('boom')
+        if (opts.fail || (opts.failOnce && failures++ === 0)) throw new Error('boom')
         // 第 2 页满页、第 3 页短页：验证 hasMore 的计算。
         const size = page >= 3 ? 3 : PAGE_SIZE
         return { data: Array.from({ length: size }, (_, i) => ({ id: 'p' + page + '-' + i })) }
@@ -86,7 +96,16 @@ function run(opts: { rows?: Array<{ id: string }>; page?: number; hasMore?: bool
   }
   vm.createContext(sandbox)
   new vm.Script(code).runInContext(sandbox)
-  return { loadMore: sandbox.module.exports.loadMore, merge: sandbox.module.exports.mergeMessageRows, requests, release, ...h }
+  return {
+    loadMore: sandbox.module.exports.loadMore,
+    merge: sandbox.module.exports.mergeMessageRows,
+    invalidateLoadMore: sandbox.module.exports.invalidateLoadMore,
+    retryFailedPage: sandbox.module.exports.retryFailedPage,
+    requests,
+    loads,
+    release,
+    ...h,
+  }
 }
 
 async function flush(): Promise<void> {
@@ -129,6 +148,41 @@ describe('消息中心分页（t46）', () => {
     expect(h.hasMore.value).toBe(true)
     expect(h.loadingMore.value, '失败后必须释放加载态').toBe(false)
     expect(h.loadError.value).toContain('加载更多消息失败')
+    expect(h.loadMoreFailed.value, '底部错误行据此显示').toBe(true)
+  })
+
+  it('底部重试只重试失败的那一页，成功后清错误并追加', async () => {
+    const h = run({ failOnce: true })
+    await h.loadMore()
+    expect(h.loadError.value).toContain('加载更多消息失败')
+    h.retryFailedPage()
+    await flush()
+    expect(h.requests.map((r) => r.page), '重试必须是同一页，不是 page+1').toEqual([2, 2])
+    expect(h.loadError.value).toBe('')
+    expect(h.rows.value.length).toBe(PAGE_SIZE * 2)
+  })
+
+  it('整表重载作废在途的加载更多：旧页不追加、页码不前进', async () => {
+    const h = run({ gate: true })
+    const task = h.loadMore()
+    await flush()
+    h.invalidateLoadMore()
+    h.release()
+    await task
+    expect(h.rows.value.length, '旧页不得追加').toBe(PAGE_SIZE)
+    expect(h.page.value, '页码不得前进').toBe(1)
+    expect(h.loadingMore.value).toBe(false)
+  })
+
+  it('已有行时错误行在列表底部可见（不只靠空列表横幅）', () => {
+    const tpl = source.slice(source.indexOf('<template>'))
+    const blockStart = tpl.indexOf('class="load-more"')
+    expect(blockStart, '必须有底部加载区').toBeGreaterThan(-1)
+    const block = tpl.slice(blockStart, tpl.indexOf('</template>', blockStart))
+    expect(block).toContain('v-else-if="loadError"')
+    expect(block).toContain('@tap="retryFailedPage"')
+    // 顶部横幅仍只服务空列表：有行时的可见性只能靠底部错误行。
+    expect(tpl).toContain('v-else-if="rows.length === 0 && loadError"')
   })
 
   it('按消息 id 去重合并，空 id 不入列表', () => {

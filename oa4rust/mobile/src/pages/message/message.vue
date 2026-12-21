@@ -27,6 +27,8 @@ const PAGE_SIZE = 20
 const page = ref(1)
 const hasMore = ref(false)
 const loadingMore = ref(false)
+// 失败来源：列表刷新失败与「加载更多」失败的可见位置/重试目标不同。
+const loadMoreFailed = ref(false)
 let loadSeq = 0
 let moreSeq = 0
 
@@ -97,14 +99,12 @@ const unreadText = computed(() => {
 
 async function load(): Promise<void> {
   const seq = ++loadSeq
-  // 整表重载会替换 rows：作废在途的「加载更多」，避免旧页追加到新列表。
-  moreSeq += 1
-  loadingMore.value = false
+  invalidateLoadMore()
   loading.value = true
   loadError.value = ''
   markError.value = ''
   try {
-    const listResp = await messageApi.listMine(20)
+    const listResp = await messageApi.listMine(PAGE_SIZE)
     if (seq !== loadSeq) return
     rows.value = (Array.isArray(listResp?.data) ? listResp.data : []) as MessageRow[]
     page.value = 1
@@ -138,6 +138,12 @@ async function load(): Promise<void> {
   }
 }
 
+/** 整表重载会替换 rows：作废在途的「加载更多」，避免旧页追加到新列表。 */
+function invalidateLoadMore(): void {
+  moreSeq += 1
+  loadingMore.value = false
+}
+
 /** 加载更多：按消息 id 去重追加，保持服务端顺序（时间倒序）。 */
 function mergeMessageRows(existing: MessageRow[], incoming: MessageRow[]): MessageRow[] {
   const seen = new Set(existing.map(idOf))
@@ -156,6 +162,7 @@ async function loadMore(): Promise<void> {
   const token = ++moreSeq
   const next = page.value + 1
   loadingMore.value = true
+  loadMoreFailed.value = false
   loadError.value = ''
   try {
     const resp = await messageApi.listMine(PAGE_SIZE, next)
@@ -166,10 +173,19 @@ async function loadMore(): Promise<void> {
     hasMore.value = incoming.length >= PAGE_SIZE
     rows.value = mergeMessageRows(rows.value, incoming)
   } catch (e: unknown) {
-    if (token === moreSeq) loadError.value = describeLoadError('加载更多消息失败', e)
+    if (token === moreSeq) {
+      loadMoreFailed.value = true
+      loadError.value = describeLoadError('加载更多消息失败', e)
+    }
   } finally {
     if (token === moreSeq) loadingMore.value = false
   }
+}
+
+/** 底部错误行的重试：加载更多失败就重试那一页，否则整表刷新。 */
+function retryFailedPage(): void {
+  if (loadMoreFailed.value && hasMore.value) void loadMore()
+  else void load()
 }
 
 async function markRead(row: MessageRow): Promise<void> {
@@ -272,6 +288,11 @@ onShow(async () => {
       </view>
       <view v-if="rows.length > 0" class="load-more">
         <view v-if="loadingMore" class="o2-empty-hint" role="status">加载更多…</view>
+        <!-- 已有行时顶部横幅（rows.length === 0）不渲染：失败提示与重试必须在这里可见。 -->
+        <view v-else-if="loadError" class="o2-error-banner" role="alert">
+          <text class="o2-error-text">{{ loadError }}</text>
+          <view class="o2-retry" role="button" tabindex="0" aria-label="重试加载消息" @tap="retryFailedPage" @keydown.enter.prevent="retryFailedPage" @keydown.space.prevent="retryFailedPage">重试</view>
+        </view>
         <view v-else-if="hasMore" class="o2-retry" role="button" tabindex="0" aria-label="加载更早的消息" @tap="loadMore" @keydown.enter.prevent="loadMore" @keydown.space.prevent="loadMore">加载更早的消息</view>
         <view v-else class="o2-empty-hint">已显示全部 {{ rows.length }} 条消息</view>
       </view>
