@@ -507,12 +507,14 @@ async function loadCalEvents(): Promise<void> {
 const creatingEvent = ref(false)
 async function createEvent(): Promise<void> {
   if (!activeCal.value || creatingEvent.value) return
-  creatingEvent.value = true
   const f = evtForm.value
+  // t991：校验必须在置 busy 之前。此前先 `creatingEvent = true` 再校验，缺字段
+  // return 时 try/finally 还没开始 → 按钮永久禁用，本次会话内再也建不了日程。
   if (!f.title || !f.startTime || !f.endTime) {
     toast.error('标题与起止时间必填')
     return
   }
+  creatingEvent.value = true
   try {
     // POST event/create —— 与日历创建/列表同轨（legacy Pool 轨）
     await api.post('/calendar/event/create', {
