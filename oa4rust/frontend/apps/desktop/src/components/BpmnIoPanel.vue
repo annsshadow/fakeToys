@@ -24,6 +24,7 @@ const emit = defineEmits<{
 
 const error = ref('')
 const notice = ref('')
+const warnings = ref<string[]>([])
 const fileInput = ref<HTMLInputElement>()
 
 /** 文件名清洗：去掉 Windows/Unix 非法字符，压空白，限长，空名兜底。 */
@@ -59,6 +60,7 @@ function exportFile(): void {
 async function onFileChange(event: Event): Promise<void> {
   error.value = ''
   notice.value = ''
+  warnings.value = []
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   // 立刻清空，允许再次选择同一个文件。
@@ -66,8 +68,10 @@ async function onFileChange(event: Event): Promise<void> {
   if (!file) return
   try {
     const imported = importBpmn(await file.text())
-    emit('update:definition', imported)
-    emit('save', imported)
+    const canvas: BpmnCanvasDefinition = { nodes: imported.nodes, edges: imported.edges }
+    emit('update:definition', canvas)
+    emit('save', canvas)
+    warnings.value = (imported.warnings ?? []).map((warning) => warning.message)
     notice.value = `已导入 ${imported.nodes.length} 个节点`
   } catch (e) {
     error.value = e instanceof BpmnImportError ? e.message : `导入失败：${e instanceof Error ? e.message : String(e)}`
@@ -93,6 +97,10 @@ async function onFileChange(event: Event): Promise<void> {
     </div>
     <p v-if="notice" class="bpmn-io-notice" role="status" data-testid="bpmn-notice">{{ notice }}</p>
     <p v-if="error" class="bpmn-io-error" role="alert" data-testid="bpmn-error">{{ error }}</p>
+    <ul v-if="warnings.length" class="bpmn-io-warnings" role="status" data-testid="bpmn-warnings">
+      <li v-for="warning in warnings.slice(0, 5)" :key="warning">{{ warning }}</li>
+      <li v-if="warnings.length > 5" class="bpmn-io-warnings-more">另有 {{ warnings.length - 5 }} 条</li>
+    </ul>
   </div>
 </template>
 
@@ -129,5 +137,15 @@ async function onFileChange(event: Event): Promise<void> {
 .bpmn-io-error {
   margin: 8px 0 0;
   color: var(--danger, #b91c1c);
+}
+.bpmn-io-warnings {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--warning, #b45309);
+}
+.bpmn-io-warnings-more {
+  list-style: none;
+  margin-left: -20px;
+  font-weight: 600;
 }
 </style>

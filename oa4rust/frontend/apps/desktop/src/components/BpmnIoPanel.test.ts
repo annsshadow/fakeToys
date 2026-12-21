@@ -91,6 +91,7 @@ describe('BpmnIoPanel', () => {
     expect(state.definition).toEqual(canvasB)
     expect(state.saved[0]).toEqual(canvasB)
     expect(host.querySelector('[data-testid="bpmn-notice"]')?.textContent).toContain('已导入 2 个节点')
+    expect(host.querySelector('[data-testid="bpmn-warnings"]')).toBeNull()
   })
 
   it('导入非法 XML：显示 BpmnImportError 原因，画布不变且不保存', async () => {
@@ -101,5 +102,44 @@ describe('BpmnIoPanel', () => {
     expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('BPMN 导入拒绝元素')
     expect(state.definition).toEqual(canvasA)
     expect(state.saved).toEqual([])
+  })
+
+  it('导入重复 id 的 XML：错误提示出现，画布原子不变', async () => {
+    const state = mountPanel()
+    const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
+    dropFile(input, new File([`<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d"><bpmn:process id="p"><bpmn:startEvent id="dup" /><bpmn:endEvent id="dup" /></bpmn:process></bpmn:definitions>`], 'dup.bpmn', { type: 'application/xml' }))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('id 重复'))
+    expect(state.definition).toEqual(canvasA)
+    expect(state.saved).toEqual([])
+  })
+
+  it('导入悬空连线的 XML：错误提示出现，画布原子不变', async () => {
+    const state = mountPanel()
+    const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
+    dropFile(input, new File([`<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d"><bpmn:process id="p"><bpmn:startEvent id="s" /><bpmn:sequenceFlow id="f" sourceRef="s" targetRef="ghost" /></bpmn:process></bpmn:definitions>`], 'dangling.bpmn', { type: 'application/xml' }))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('不存在'))
+    expect(state.definition).toEqual(canvasA)
+    expect(state.saved).toEqual([])
+  })
+
+  it('导入不健康但合法的 XML：role=status 列出 warnings（最多 5 条 + 计数）', async () => {
+    mountPanel()
+    const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
+    const xml = `<?xml version="1.0"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:oa4="http://oa4rust.local/schema/bpmn/extension" id="d">
+  <bpmn:process id="p">
+    <bpmn:startEvent id="s1" />
+    <bpmn:exclusiveGateway id="gw" />
+    <bpmn:task id="t1"><bpmn:extensionElements><oa4:unknown flag="x" /></bpmn:extensionElements></bpmn:task>
+    <bpmn:task id="t2" />
+    <bpmn:task id="t3" />
+  </bpmn:process>
+</bpmn:definitions>`
+    dropFile(input, new File([xml], 'unhealthy.bpmn', { type: 'application/xml' }))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-warnings"]')).not.toBeNull())
+    const bar = host.querySelector('[data-testid="bpmn-warnings"]') as HTMLElement
+    expect(bar.getAttribute('role')).toBe('status')
+    expect(bar.querySelectorAll('li').length).toBe(6)
+    expect(bar.textContent).toContain('另有 2 条')
   })
 })

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { type BpmnCanvasDefinition, exportBpmn } from './bpmn-export'
-import { BpmnImportError, importBpmn } from './bpmn-import'
+import { BpmnImportError, importBpmn, validateCanvas } from './bpmn-import'
 
 const canvasA: BpmnCanvasDefinition = {
   nodes: [
@@ -113,5 +113,40 @@ describe('BPMN 2.0 导入（XML → 画布 JSON）', () => {
     <bpmn:startEvent id="dup" />
     <bpmn:endEvent id="dup" />`)
     expect(() => importBpmn(xml)).toThrowError(/dup.*id 重复/)
+  })
+
+  it('导入携带未知扩展与健康问题时在结果里给出 warnings', () => {
+    const xml = bpmnDocument(`
+    <bpmn:startEvent id="start" />
+    <bpmn:exclusiveGateway id="gw">
+      <bpmn:extensionElements xmlns:oa4="http://oa4rust.local/schema/bpmn/extension">
+        <oa4:unknown flag="x" />
+      </bpmn:extensionElements>
+    </bpmn:exclusiveGateway>`)
+    const result = importBpmn(xml)
+    expect(result.warnings?.map((warning) => warning.code)).toEqual(
+      expect.arrayContaining(['unknown-extension', 'gateway-without-outgoing', 'isolated-node']),
+    )
+  })
+})
+
+describe('画布健康检查 validateCanvas', () => {
+  it('报告重复节点 id、悬空连线、网关无出边、孤立节点', () => {
+    const warnings = validateCanvas({
+      nodes: [
+        { id: 'a', type: 'start', x: 0, y: 0 },
+        { id: 'a', type: 'task', x: 80, y: 0 },
+        { id: 'g', type: 'gate_xor', x: 160, y: 0 },
+        { id: 'lone', type: 'task', x: 240, y: 0 },
+      ],
+      edges: [{ id: 'e1', from: 'a', to: 'ghost' }],
+    })
+    expect(warnings.map((warning) => warning.code)).toEqual(
+      expect.arrayContaining(['duplicate-node-id', 'dangling-edge', 'gateway-without-outgoing', 'isolated-node']),
+    )
+  })
+
+  it('健康画布没有告警', () => {
+    expect(validateCanvas(canvasA)).toEqual([])
   })
 })

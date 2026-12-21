@@ -33,6 +33,21 @@ export class BpmnImportError extends Error {
   }
 }
 
+/** 导入告警：不阻断导入，但需要让用户看见（未知扩展、被忽略元素、画布健康问题）。 */
+export interface BpmnImportWarning {
+  code: string
+  message: string
+}
+
+export interface BpmnImportResult extends BpmnCanvasDefinition {
+  /** 仅在确有告警时出现，避免污染既有深度相等断言。 */
+  warnings?: BpmnImportWarning[]
+}
+
+export interface CanvasHealthWarning extends BpmnImportWarning {
+  elementId?: string
+}
+
 const BPMN_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/MODEL'
 const BPMNDI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI'
 const DC_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DC'
@@ -42,6 +57,9 @@ const OA4_EXTENSION_NAMESPACE = 'http://oa4rust.local/schema/bpmn/extension'
 
 /** 已由 BPMN 语义/图示承载的节点键；同名扩展字段视为未知扩展。 */
 const CORE_NODE_KEYS = new Set(['id', 'type', 'label', 'x', 'y', 'w', 'h'])
+
+/** 画布上带网关语义的类型：必须有至少一条出边。 */
+const GATEWAY_TYPES = new Set(['gate_xor', 'gate_and', 'gate_or', 'parallel', 'merge', 'split'])
 
 /** BPMN 流元素 → 画布节点类型；parallelGateway 统一还原为 gate_and（导出时 parallel 与之同义）。 */
 const TAG_TO_NODE: Readonly<Record<string, string>> = {
@@ -133,12 +151,57 @@ function decodeExtensionValue(type: string, text: string, nodeId: string, field:
 }
 
 /**
+ * 画布健康检查（纯函数，只报告不拒绝）。
+ *
+ * 覆盖：节点 id 唯一、连线 source/target 存在、网关至少一条出边、无孤立节点。
+ */
+export function validateCanvas(canvas: BpmnCanvasDefinition): CanvasHealthWarning[] {
+  const warnings: CanvasHealthWarning[] = []
+  const nodeIds = new Set<string>()
+  for (const node of canvas.nodes) {
+    if (nodeIds.has(node.id)) {
+      warnings.push({ code: 'duplicate-node-id', elementId: node.id, message: `节点 id「${node.id}」重复` })
+    }
+    nodeIds.add(node.id)
+  }
+  const connected = new Set<string>()
+  const outgoing = new Map<string, number>()
+  for (const edge of canvas.edges) {
+    if (!nodeIds.has(edge.from)) {
+      warnings.push({ code: 'dangling-edge', elementId: edge.id, message: `连线「${edge.id}」起点「${edge.from}」不存在` })
+    } else {
+      connected.add(edge.from)
+      outgoing.set(edge.from, (outgoing.get(edge.from) ?? 0) + 1)
+    }
+    if (!nodeIds.has(edge.to)) {
+      warnings.push({ code: 'dangling-edge', elementId: edge.id, message: `连线「${edge.id}」终点「${edge.to}」不存在` })
+    } else {
+      connected.add(edge.to)
+    }
+  }
+  for (const node of canvas.nodes) {
+    if (GATEWAY_TYPES.has(node.type) && !(outgoing.get(node.id) ?? 0)) {
+      warnings.push({ code: 'gateway-without-outgoing', elementId: node.id, message: `网关「${node.id}」没有出边` })
+    }
+    if (!connected.has(node.id)) {
+      warnings.push({ code: 'isolated-node', elementId: node.id, message: `节点「${node.id}」没有任何连线（孤立节点）` })
+    }
+  }
+  return warnings
+}
+
+/**
  * 读取节点上的 bpmn:extensionElements。
  *
  * oa4:field 还原为节点业务字段（保留键名与类型）；其余未知扩展元素序列化后
  * 放进节点的 _extensions 并告警，导出时再原样回写，避免静默丢弃。
  */
-function readExtensions(element: Element, nodeId: string, node: BpmnCanvasNode): void {
+function readExtensions(
+  element: Element,
+  nodeId: string,
+  node: BpmnCanvasNode,
+  warnings: BpmnImportWarning[],
+): void {
   const extensions: BpmnUnknownExtension[] = Array.isArray(node._extensions)
     ? (node._extensions as BpmnUnknownExtension[])
     : []
@@ -155,6 +218,10 @@ function readExtensions(element: Element, nodeId: string, node: BpmnCanvasNode):
     }
     extensions.push({ name: child.tagName, xml: new XMLSerializer().serializeToString(child) })
     console.warn(`BPMN 导入：节点「${nodeId}」的扩展元素「${child.tagName}」无法识别，已保留到 _extensions`)
+    warnings.push({
+      code: 'unknown-extension',
+      message: `未知扩展元素「${child.tagName}」已保留到 _extensions`,
+    })
   }
   if (extensions.length) node._extensions = extensions
 }
@@ -243,7 +310,7 @@ function readDiagram(
  *
  * 节点与连线保持文档顺序；节点坐标来自 BPMN DI，缺失时使用默认网格。
  */
-export function importBpmn(xml: string): BpmnCanvasDefinition {
+export function importBpmn(xml: string): BpmnImportResult {
   const document = new DOMParser().parseFromString(xml, 'application/xml')
   const parseError = document.querySelector('parsererror')
   if (parseError) {
@@ -264,6 +331,8 @@ export function importBpmn(xml: string): BpmnCanvasDefinition {
 
   const nodes: BpmnCanvasNode[] = []
   const edges: BpmnCanvasEdge[] = []
+  const warnings: BpmnImportWarning[] = []
+  let ignoredAuxiliary = 0
   const nodeById = new Map<string, BpmnCanvasNode>()
   const edgeById = new Map<string, BpmnCanvasEdge>()
   const ids = new Set<string>()
@@ -276,7 +345,10 @@ export function importBpmn(xml: string): BpmnCanvasDefinition {
     if (child.namespaceURI !== BPMN_NAMESPACE) {
       throw new BpmnImportError(elementId(child) || '<无 id>', `不支持的元素「${child.tagName}」`)
     }
-    if (child.localName === 'documentation') continue
+    if (child.localName === 'documentation') {
+      ignoredAuxiliary += 1
+      continue
+    }
     if (child.localName === 'sequenceFlow') {
       const id = requireId(child)
       registerId(id)
@@ -303,10 +375,11 @@ export function importBpmn(xml: string): BpmnCanvasDefinition {
     if (name) node.label = name
     for (const grandchild of childElements(child)) {
       if (isBpmn(grandchild, 'documentation') || isBpmn(grandchild, 'incoming') || isBpmn(grandchild, 'outgoing')) {
+        ignoredAuxiliary += 1
         continue
       }
       if (isBpmn(grandchild, 'extensionElements')) {
-        readExtensions(grandchild, id, node)
+        readExtensions(grandchild, id, node, warnings)
         continue
       }
       throw new BpmnImportError(id, `不支持的子元素「${grandchild.tagName}」`)
@@ -321,5 +394,12 @@ export function importBpmn(xml: string): BpmnCanvasDefinition {
   }
 
   readDiagram(definitions, nodeById, edgeById)
-  return { nodes, edges }
+  if (ignoredAuxiliary) {
+    warnings.push({
+      code: 'ignored-elements',
+      message: `忽略了 ${ignoredAuxiliary} 个 BPMN 辅助元素（documentation/incoming/outgoing）`,
+    })
+  }
+  warnings.push(...validateCanvas({ nodes, edges }))
+  return warnings.length ? { nodes, edges, warnings } : { nodes, edges }
 }
