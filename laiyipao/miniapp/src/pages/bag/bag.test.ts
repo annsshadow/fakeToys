@@ -805,6 +805,25 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(mockApi.deletePreset).toHaveBeenCalledWith(1)
   })
 
+  it('删除预设后重拉列表：已删项从界面消失（防「本地删了、列表还挂着」）', async () => {
+    mockApi.fetchPresets
+      .mockResolvedValueOnce({ presets: [preset({ id: 1, name: '套A' }), preset({ id: 2, name: '套B' })] })
+      .mockResolvedValue({ presets: [preset({ id: 2, name: '套B' })] })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    expect(wrapper.text()).toContain('套A')
+
+    mockApi.deletePreset.mockResolvedValue({ ok: true })
+    await wrapper.findAll('.preset-item')[0].find('.preset-delete')!.trigger('click')
+    await flushPromises()
+
+    expect(mockApi.deletePreset).toHaveBeenCalledWith(1)
+    // 删除成功后必须重拉：只改本地数组的话，服务端残留行会在下次进入时复活
+    expect(mockApi.fetchPresets).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).not.toContain('套A')
+    expect(wrapper.text()).toContain('套B')
+  })
+
   it('空预设名：本地拦截不发请求', async () => {
     mockApi.fetchPresets.mockResolvedValue({ presets: [] })
     const { wrapper } = mountPage(Bag)
