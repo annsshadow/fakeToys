@@ -168,7 +168,7 @@ class TestModuleLevelAllResolvable:
     而模块本身 `import` 一切正常，所以平时没人发现。
 
     判据是静态的（只解析源码、不导入模块）：一个条目要么在模块源码里有绑定，
-    要么是包 `__init__.py` 的 `__all__` 里列出、且同目录真实存在的子模块。
+    要么是包根 `augmentor/__init__.py` 的 `__all__` 里列出、且同目录真实存在的子模块。
     后一条是对 CPython 3.12.10 实测行为的如实建模：包的 `__all__` 写
     `["main"]`、同目录有 `main.py` 而包内并未绑定 `main` 时，
     `from pkg import *` 仍会成功——导入系统会把该子模块自动导入并带回命名空间，
@@ -263,10 +263,10 @@ class TestModuleLevelAllResolvable:
 
     @staticmethod
     def _submodule_names(path):
-        """包 `__init__.py` 里 star-import 能自动解析的子模块名；非包返回空集
+        """包根 `augmentor/__init__.py` 里 star-import 能自动解析的子模块名；非包返回空集
 
         只有真子模块才放行：同目录下存在 `<name>.py` 或 `<name>/__init__.py`。
-        名字写错、或者模块根本不是包（非 `__init__.py`）时都不豁免。
+        名字写错、或者模块根本不是包（目录里没有初始化文件）时都不豁免。
         依据是 CPython 3.12.10 的实测（见类文档）：真实子模块名写在 `__all__`
         里会被导入系统自动导入，不算幽灵导出；幽灵名才会抛 AttributeError。
         """
