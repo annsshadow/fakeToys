@@ -22,6 +22,9 @@ pub const MAX_OUTBOX_ATTEMPTS: i32 = 5;
 pub const OUTBOX_BACKOFF_SECONDS: [i64; 5] = [60, 300, 1800, 7200, 43200];
 /// 认领后的租约时长：worker 崩溃时行在这里过期后可被重新认领。
 pub const OUTBOX_LEASE_SECONDS: f64 = 300.0;
+/// 单次投递的超时。必须远小于 [`OUTBOX_LEASE_SECONDS`]（300s），
+/// 否则慢 sender 会让行在自己手里过期、被另一个 worker 重领再投一次。
+pub const OUTBOX_SEND_TIMEOUT_SECS: u64 = 60;
 
 /// 投递接口。生产实现留空（TODO：webhook POST + 签名），测试用假 sender。
 pub trait OutboxSender {
@@ -132,6 +135,19 @@ pub async fn settle_outbox_delivery(
     }
 }
 
+/// 带超时的投递：超时视为失败（返回可读错误），不会拖过租约。
+pub async fn deliver_with_timeout(
+    sender: &impl OutboxSender,
+    timeout: std::time::Duration,
+    url: &str,
+    payload: &Value,
+) -> Result<(), String> {
+    match tokio::time::timeout(timeout, sender.send(url, payload)).await {
+        Ok(result) => result,
+        Err(_) => Err("sender timed out".to_string()),
+    }
+}
+
 /// 跑一轮：认领一批 → 逐条投递 → 落库。返回 `(delivered, retry, failed)`。
 pub async fn run_outbox_once(
     client: &impl deadpool_postgres::GenericClient,
@@ -142,7 +158,15 @@ pub async fn run_outbox_once(
     let (mut delivered, mut retried, mut failed) = (0, 0, 0);
     for row in rows {
         let result = match outbox_target(&row.payload) {
-            Some(url) if !url.is_empty() => sender.send(url, &row.payload).await,
+            Some(url) if !url.is_empty() => {
+                deliver_with_timeout(
+                    sender,
+                    std::time::Duration::from_secs(OUTBOX_SEND_TIMEOUT_SECS),
+                    url,
+                    &row.payload,
+                )
+                .await
+            }
             _ => Err("payload 缺少投递地址 url".to_string()),
         };
         match settle_outbox_delivery(client, &row, result).await? {
@@ -269,6 +293,59 @@ mod outbox_worker_tests {
                 &[],
             )
             .await;
+    }
+
+    /// 挂住的 sender：超时后必须返回可读错误，而不是一直等。
+    struct HangSender;
+
+    impl OutboxSender for HangSender {
+        async fn send(&self, _url: &str, _payload: &Value) -> Result<(), String> {
+            tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn deliver_with_timeout_aborts_a_hanging_sender() {
+        let started = std::time::Instant::now();
+        let result = deliver_with_timeout(
+            &HangSender,
+            std::time::Duration::from_millis(50),
+            "/hooks/x",
+            &Value::Null,
+        )
+        .await;
+        assert_eq!(result, Err("sender timed out".to_string()));
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "超时必须真的中断，而不是等到 sender 自己结束"
+        );
+    }
+
+    #[tokio::test]
+    async fn deliver_with_timeout_returns_the_sender_result() {
+        let ok = FakeSender::new(Ok(()));
+        assert!(
+            deliver_with_timeout(
+                &ok,
+                std::time::Duration::from_secs(1),
+                "/hooks/x",
+                &Value::Null
+            )
+            .await
+            .is_ok()
+        );
+        let boom = FakeSender::new(Err("boom".to_string()));
+        assert_eq!(
+            deliver_with_timeout(
+                &boom,
+                std::time::Duration::from_secs(1),
+                "/hooks/x",
+                &Value::Null
+            )
+            .await,
+            Err("boom".to_string())
+        );
     }
 
     /// 带库（[ignore]）：成功投递 → delivered。
