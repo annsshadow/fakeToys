@@ -1094,3 +1094,24 @@ describe('LevelsView 编辑后筛选结果同步', () => {
     wrapper.unmount()
   })
 })
+
+// t964：固定 limit=200 的关卡表在 total > 已加载条数时曾是「静默截断」——
+// 页签显示真实 total，表格却只显示前若干条，运营以为关卡丢了。
+describe('LevelsView 列表截断提示（t964）', () => {
+  it('total 超过已加载条数：显示「仅显示前 N 条，请用筛选」提示', async () => {
+    const items = Array.from({ length: 3 }, (_, i) => levelFixture({ id: i + 1 }))
+    const wrapper = await mountLevels(items, 250)
+    const text = wrapper.text()
+    expect(text, '被截断时必须给出可见提示，不能让运营以为关卡丢失').toContain('仅显示前')
+    expect(text).toContain('3 条')
+    expect(text, '必须引导用户用筛选缩小范围，而不是误以为数据不全').toContain('筛选')
+    wrapper.unmount()
+  })
+
+  it('total 不超过已加载条数：不显示截断提示', async () => {
+    const items = Array.from({ length: 3 }, (_, i) => levelFixture({ id: i + 1 }))
+    const wrapper = await mountLevels(items, 3)
+    expect(wrapper.text(), '数据完整时不该出现误导性的截断提示').not.toContain('仅显示前')
+    wrapper.unmount()
+  })
+})

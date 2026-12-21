@@ -2,6 +2,7 @@
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRoute } from 'vue-router'
@@ -630,6 +631,7 @@ const asRow = (r: unknown) => r as AdminUserView
           <el-button size="small" :disabled="offset <= 0" @click="prevPage">上一页</el-button>
           <el-button size="small" :disabled="!canGoNext(offset, limit, total)" @click="nextPage">下一页</el-button>
         </span>
+        <OffsetCapHint :total="total" :page-size="limit" />
       </div>
       </div>
 

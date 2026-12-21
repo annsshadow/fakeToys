@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -380,6 +381,7 @@ load()
           background
           @current-change="load"
         />
+        <OffsetCapHint :total="total" :page-size="PAGE_SIZE" />
         <el-button @click="load">刷新</el-button>
         <el-button @click="openChallenges">挑战记录</el-button>
         <span class="toolbar-spacer" />
@@ -539,6 +541,7 @@ load()
         background
         @current-change="loadChallenges"
       />
+      <OffsetCapHint :total="challengeTotal" :page-size="50" />
     </el-dialog>
   </div>
 </template>

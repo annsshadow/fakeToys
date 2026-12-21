@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { useAdminRole } from '@/utils/adminRole'
@@ -602,6 +603,7 @@ loadOrders()
         background
         @current-change="loadOrders"
       />
+      <OffsetCapHint :total="orderTotal" :page-size="ORDER_PAGE_SIZE" />
     </el-card>
 
     <el-card shadow="never" header="商城商品" class="mt-2">

@@ -2,6 +2,7 @@
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
@@ -474,6 +475,7 @@ const asRow = (r: unknown) => r as AdminBattleView
           background
           @current-change="load"
         />
+        <OffsetCapHint :total="total" :page-size="PAGE_SIZE" />
         <el-input-number
           v-model="userId"
           :controls="false"

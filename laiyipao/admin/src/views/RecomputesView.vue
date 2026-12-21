@@ -19,6 +19,7 @@
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {computed, onMounted, ref, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
@@ -481,6 +482,7 @@ const asLevel = (r: unknown) => r as RecomputeLevelStat
           background
           @current-change="load"
         />
+        <OffsetCapHint :total="total" :page-size="LEDGER_PAGE_SIZE" />
         <span class="muted">统计窗口</span>
         <el-select v-model="hours" size="small" style="width: 130px" @change="loadStats">
           <el-option :value="1" label="最近 1 小时" />

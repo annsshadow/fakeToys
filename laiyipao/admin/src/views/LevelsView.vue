@@ -630,6 +630,9 @@ const asRow = (r: unknown) => r as AdminLevelView
       </div>
 
       <LoadErrorAlert :error="loadError" what="关卡列表" @retry="load" />
+      <div v-if="total > levels.length" class="truncation-hint" role="status">
+        仅显示前 {{ levels.length }} 条，共 {{ total }} 关；请用章节或名称筛选缩小范围。
+      </div>
       <el-table class="data-grid" :data="levels" size="small" stripe>
         <el-table-column prop="id" label="ID" width="60" />
         <el-table-column prop="chapter" label="章节" width="64" />
@@ -822,4 +825,5 @@ const asRow = (r: unknown) => r as AdminLevelView
 .wave-spawn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px dashed var(--el-border-color-lighter); }
 .wave-enemy-select { width: 180px; }
 .wave-card-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.truncation-hint { color: var(--el-text-color-secondary); background: var(--el-color-warning-light-9); border: 1px solid var(--el-color-warning-light-7); border-radius: 4px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
 </style>

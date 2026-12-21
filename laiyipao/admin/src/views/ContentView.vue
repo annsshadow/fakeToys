@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, onActivated, computed} from 'vue'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
@@ -1014,6 +1015,7 @@ loadAll()
                 background
                 @current-change="loadAnnouncements"
               />
+              <OffsetCapHint :total="annTotal" :page-size="PAGE_SIZE" />
             </el-card>
           </el-col>
         </el-row>
@@ -1159,6 +1161,7 @@ loadAll()
             background
             @current-change="loadCodes"
           />
+          <OffsetCapHint :total="codeTotal" :page-size="PAGE_SIZE" />
         </el-card>
 
         <!-- 兑换码使用记录（2026-10-31 新一轮第 17 轮） -->
@@ -1228,6 +1231,7 @@ loadAll()
             background
             @current-change="loadRedeemUsages"
           />
+          <OffsetCapHint :total="redeemUsageTotal" :page-size="PAGE_SIZE" />
         </el-dialog>
 
         <!-- 批量生成的码（2026-11-01 新一轮第 72 轮）：生成后展示并支持复制分发 -->
@@ -1375,6 +1379,7 @@ loadAll()
             background
             @current-change="loadLogs"
           />
+          <OffsetCapHint :total="logTotal" :page-size="PAGE_SIZE" />
           <!-- R98：审计详情抽屉——列表预览之外唯一能看到完整 before/after 的地方 -->
           <el-drawer v-model="auditDetailVisible" title="审计详情" size="46%">
             <template v-if="auditDetailRow">

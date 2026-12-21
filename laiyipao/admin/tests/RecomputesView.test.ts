@@ -550,4 +550,23 @@ describe('RecomputesView 加载失败不得伪装成空态（t242）', () => {
     expect(fetchRecomputes).toHaveBeenCalledTimes(2)
     wrapper.unmount()
   })
+
+  // t964：深分页 offset 封顶后，视图必须解释「为什么翻不下去」，而不是静默截断。
+  // 与前端 R97 口径一致：offset > 25,000 会被后端 400，页码排在最后一页合法起点，
+  // 但用户看不到原因 —— 这里要求出现一行中文提示，引导用筛选缩小范围。
+  it('total 超过 offset 上界：出现 role=status 的封顶提示并引导筛选', async () => {
+    fetchRecomputes.mockResolvedValue({ items: [row()], total: 1_000_000 })
+    const wrapper = await mountView()
+    const hint = wrapper.findAll('[role="status"]').find((n) => n.text().includes('仅能浏览前'))
+    expect(hint, '封顶后必须给出可见提示，不能让运营以为没有更早的数据').toBeTruthy()
+    expect(hint!.text()).toContain('筛选')
+    wrapper.unmount()
+  })
+
+  it('total 未超上界：不出现封顶提示（不误报）', async () => {
+    fetchRecomputes.mockResolvedValue({ items: [row()], total: 120 })
+    const wrapper = await mountView()
+    expect(wrapper.text(), '数据未触顶时不该出现误导性的封顶提示').not.toContain('仅能浏览前')
+    wrapper.unmount()
+  })
 })
