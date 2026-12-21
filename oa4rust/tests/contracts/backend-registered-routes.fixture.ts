@@ -2419,6 +2419,8 @@ export const REGISTERED_BACKEND_ROUTES: string[] = [
   '/processplatform/service/processing/attachment/{id}/workcompleted/{workCompletedId}',
   '/processplatform/service/processing/attachment/{id}/{work}/{workId}',
   '/processplatform/service/processing/automation/enabled',
+  '/processplatform/service/processing/automation/rule',
+  '/processplatform/service/processing/automation/rule/{id}',
   '/processplatform/service/processing/automation/rules',
   '/processplatform/service/processing/cancel/{executionId}',
   '/processplatform/service/processing/create',

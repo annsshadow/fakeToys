@@ -66,6 +66,90 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_automation_rule_create() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "automation_rule_create route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_automation_rule_update() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "automation_rule_update route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_automation_rule_delete() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule/test-id")
+                    .method("DELETE")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "automation_rule_delete route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_get_process() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -4491,6 +4575,13 @@ mod tests {
 
     // SKIPPED: deliver_in_app_messages not accessible
     // SKIPPED: run_timeout_tick not accessible
+    // SKIPPED: enqueue_automation_event not accessible
+    // SKIPPED: claim_outbox_batch not accessible
+    // SKIPPED: settle_outbox_delivery not accessible
+    // SKIPPED: run_outbox_once not accessible
+    // SKIPPED: enqueue_with_savepoint not accessible
+    // SKIPPED: match_rules_for_event not accessible
+    // SKIPPED: enqueue_matching_rules not accessible
     // SKIPPED: touch_cleanevent not accessible
     // SKIPPED: touch_deletedraft not accessible
     // SKIPPED: touch_handoverjob not accessible

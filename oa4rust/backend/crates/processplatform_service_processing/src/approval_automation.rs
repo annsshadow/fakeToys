@@ -268,31 +268,62 @@ pub async fn deliver_in_app_messages(
     Ok(delivered)
 }
 
-/// 管理出口：规则表 + 进程内开关（只读）。
+/// 管理出口：规则列表（读数据库 x_automation_rule，t986）。
+///
+/// 可选 query：`enabled=true` 只看启用规则；`limit`（1..=200，默认 50）/ `offset`。
+/// JSON 键保持 {enabled, rules}；每条规则含 id/name/enabled/event/action/action_config
+/// （event/action 对应旧的 event_type/action_type 键名，另新增 name/enabled）。
 #[allow(non_snake_case)]
 pub async fn automation_rules_list(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let session = u4_session(session)?;
     if !shared::middleware::is_admin(&pool, &session.person_unique).await {
         return Err(AppError::Forbidden);
     }
-    let rules: Vec<Value> = AUTOMATION_RULES
+    let enabled_only = query.get("enabled").map(String::as_str) == Some("true");
+    let limit = query
+        .get("limit")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(50)
+        .clamp(1, 200);
+    let offset = query
+        .get("offset")
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(0)
+        .max(0);
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, name, enabled, event_type, action_type, action_config \
+             FROM x_automation_rule \
+             WHERE ($1::bool IS FALSE OR enabled = true) \
+             ORDER BY id LIMIT $2 OFFSET $3",
+            &[&enabled_only, &limit, &offset],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let rules: Vec<Value> = rows
         .iter()
-        .map(|rule| {
+        .map(|row| {
             Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(rule.id.to_string())),
-                ("event".to_string(), Value::String(rule.event.to_string())),
                 (
-                    "action".to_string(),
-                    Value::String(format!("{:?}", rule.action)),
+                    "id".to_string(),
+                    Value::Number(row.get::<_, i64>("id").into()),
                 ),
+                ("name".to_string(), Value::String(row.get("name"))),
+                ("enabled".to_string(), Value::Bool(row.get("enabled"))),
+                ("event".to_string(), Value::String(row.get("event_type"))),
+                ("action".to_string(), Value::String(row.get("action_type"))),
+                ("action_config".to_string(), row.get("action_config")),
             ]))
         })
         .collect();
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
+            // 进程内热开关保留（worker 不读它，仅管理面展示）。
             ("enabled".to_string(), Value::Bool(automation_enabled())),
             ("rules".to_string(), Value::Array(rules)),
         ]),
@@ -552,6 +583,101 @@ mod rule_write_tests {
         )
         .await;
         assert!(matches!(res, Err(AppError::Forbidden)), "非 admin 必须 403");
+    }
+
+    /// 非 admin 访问列表：同样 403。
+    #[tokio::test]
+    async fn list_rejects_non_admin() {
+        let pool = shared::testing::test_pool();
+        let session = shared::testing::test_session("non-admin-person");
+        let res = automation_rules_list(
+            Extension(pool),
+            Some(Extension(session)),
+            axum::extract::Query(std::collections::HashMap::new()),
+        )
+        .await;
+        assert!(matches!(res, Err(AppError::Forbidden)), "非 admin 必须 403");
+    }
+
+    /// 带库（[ignore]）：列表读库；enabled=true 时只返回启用规则。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn list_filters_enabled_rules() {
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't986-%'",
+                &[],
+            )
+            .await;
+        // is_admin 夹具：人员行（含真 NOT NULL 列）+ admin 角色 + 关联。
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) \
+                 VALUES ('t986-admin', 't986-admin-person', 'T986 Admin', 'x', false) \
+                 ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+                &[],
+            )
+            .await
+            .expect("admin 人员夹具");
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name, disable) VALUES ('t986-role', 'admin', false) \
+                 ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+                &[],
+            )
+            .await
+            .expect("admin 角色夹具");
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                 VALUES ('t986-admin', 't986-role', '') ON CONFLICT DO NOTHING",
+                &[],
+            )
+            .await
+            .expect("人员-角色夹具");
+        client
+            .execute(
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES \
+                 ('t986-on', true, 'task_completed', 'message'), \
+                 ('t986-off', false, 'task_completed', 'message')",
+                &[],
+            )
+            .await
+            .unwrap();
+        let session = shared::testing::test_session("t986-admin-person");
+        let res = automation_rules_list(
+            Extension(pool.clone()),
+            Some(Extension(session)),
+            axum::extract::Query(std::collections::HashMap::from([(
+                "enabled".to_string(),
+                "true".to_string(),
+            )])),
+        )
+        .await
+        .expect("列表应成功");
+        let rules = res
+            .0
+            .data
+            .unwrap()
+            .get("rules")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .clone();
+        let names: Vec<String> = rules
+            .iter()
+            .filter_map(|r| r.get("name").and_then(Value::as_str).map(str::to_string))
+            .filter(|n| n.starts_with("t986-"))
+            .collect();
+        assert_eq!(names, vec!["t986-on".to_string()], "禁用规则不得出现");
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE 't986-%'",
+                &[],
+            )
+            .await;
     }
 
     /// 带库（[ignore]）：创建 → 更新 enabled → 删除 的往返 + name 冲突。

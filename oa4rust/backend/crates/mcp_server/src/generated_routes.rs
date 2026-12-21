@@ -24302,6 +24302,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_automation_rule_id_delete",
+        method: HttpMethod::Delete,
+        path: "/processplatform/service/processing/automation/rule/{id}",
+        description: "automation_rule_delete handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_job_job_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/service/processing/job/{job}",
@@ -25062,6 +25070,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_automation_rule",
+        method: HttpMethod::Post,
+        path: "/processplatform/service/processing/automation/rule",
+        description: "automation_rule_create handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_cancel_executionid",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/cancel/{executionId}",
@@ -25682,6 +25698,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Put,
         path: "/processplatform/service/processing/attachment/{id}",
         description: "u2::att_edit_id handler",
+        path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_automation_rule_id_put",
+        method: HttpMethod::Put,
+        path: "/processplatform/service/processing/automation/rule/{id}",
+        description: "automation_rule_update handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -26392,4 +26416,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3298;
+pub const GENERATED_TOOL_COUNT: usize = 3301;

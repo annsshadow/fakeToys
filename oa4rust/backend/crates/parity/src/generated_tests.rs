@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 37   Routes: 2815   Tests: 2814
+// Crates: 37   Routes: 2818   Tests: 2817
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -55383,7 +55383,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_service_processing → processplatform_service_processing (207 routes) ──
+    // ── x_processplatform_service_processing → processplatform_service_processing (210 routes) ──
     #[tokio::test]
     async fn parity__processplatform_service_processing__gateway_join() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
@@ -56262,6 +56262,72 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on processplatform_service_processing: /processplatform/service/processing/automation/enabled (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__automation_rule_create() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /processplatform/service/processing/automation/rule (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__automation_rule_delete() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule/test-id")
+                    .method(axum::http::Method::DELETE)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /processplatform/service/processing/automation/rule/{{id}} (DELETE)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__automation_rule_update() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/service/processing/automation/rule/test-id")
+                    .method(axum::http::Method::PUT)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /processplatform/service/processing/automation/rule/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -60192,5 +60258,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2814 > 0, "no parity tests generated — check the Python script output");
+    assert!(2817 > 0, "no parity tests generated — check the Python script output");
 }
