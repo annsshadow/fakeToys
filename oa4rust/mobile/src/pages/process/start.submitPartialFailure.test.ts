@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { PENDING_WORK_KEY, clearPendingWork, readPendingWork, savePendingWork } from './pendingWork'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const source = readFileSync(path.join(here, 'start.vue'), 'utf8')
@@ -52,9 +53,17 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
   submit: () => Promise<void>
   calls: Calls
   tip: { value: string }
+  storage: { data: Map<string, unknown>; getStorageSync: (k: string) => unknown; setStorageSync: (k: string, v: unknown) => void; removeStorageSync: (k: string) => void }
 } {
   const calls: Calls = { starts: 0, saves: 0, switched: 0, success: [] }
   const tip = { value: '' }
+  const data = new Map<string, unknown>()
+  const storage = {
+    data,
+    getStorageSync: (key: string) => data.get(key),
+    setStorageSync: (key: string, value: unknown) => void data.set(key, value),
+    removeStorageSync: (key: string) => void data.delete(key),
+  }
   const sandbox: Record<string, any> = {
     exports: {},
     module: { exports: {} },
@@ -62,6 +71,7 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
     submitting: { value: false },
     onceAction: () => true,
     selectedProcessId: { value: 'process-1' },
+    selectedProcessName: { value: '差旅报销' },
     title: { value: '差旅报销' },
     submitTip: tip,
     fields: { value: [{ key: 'f1', type: 'text', label: '事由', required: false }] },
@@ -85,15 +95,20 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
       error: () => {},
     },
     uni: {
-      setStorageSync: () => {},
+      setStorageSync: storage.setStorageSync,
+      getStorageSync: storage.getStorageSync,
+      removeStorageSync: storage.removeStorageSync,
       switchTab: () => {
         calls.switched += 1
       },
     },
+    savePendingWork,
+    clearPendingWork,
+    dropPendingWork: () => clearPendingWork(storage),
   }
   vm.createContext(sandbox)
   new vm.Script(submitCode).runInContext(sandbox)
-  return { submit: sandbox.module.exports.submit, calls, tip }
+  return { submit: sandbox.module.exports.submit, calls, tip, storage }
 }
 
 async function flush(): Promise<void> {
@@ -140,6 +155,34 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     await flush()
     expect(h.calls.starts).toBe(2)
     expect(h.calls.saves).toBe(1)
-    expect(h.calls.switched).toBe(1)
+    expect(h.calls.switched, 'tip=' + h.tip.value).toBe(1)
+  })
+
+  it('部分失败把已创建实例落盘，重试成功后清除（跨页面幂等）', async () => {
+    let saveAttempts = 0
+    const h = run({
+      saveWorkData: () => {
+        saveAttempts += 1
+        return saveAttempts === 1 ? Promise.reject(new Error('network timeout')) : Promise.resolve({})
+      },
+    })
+    await h.submit()
+    await flush()
+    const stored = readPendingWork(h.storage, Date.now())
+    expect(stored, '部分失败必须留下续作记录').not.toBeNull()
+    expect(stored?.workId).toBe('work-1')
+    expect(stored?.processId).toBe('process-1')
+    expect(stored?.title).toBe('差旅报销')
+
+    await h.submit()
+    await flush()
+    expect(h.storage.data.has(PENDING_WORK_KEY), '彻底成功后必须清除').toBe(false)
+  })
+
+  it('建单失败不落盘（没有可复用的实例）', async () => {
+    const h = run({ startWork: () => Promise.reject(new Error('server error')) })
+    await h.submit()
+    await flush()
+    expect(h.storage.data.has(PENDING_WORK_KEY)).toBe(false)
   })
 })

@@ -20,6 +20,7 @@ import {
 } from '@/utils/form'
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError, loadList } from '@/utils/loadList'
+import { clearPendingWork, readPendingWork, savePendingWork } from './pendingWork'
 
 const session = useSession()
 
@@ -49,12 +50,34 @@ const formGate = createLatestGate()
 const attachments = ref<Record<string, Array<{ id: string; name: string }>>>({})
 const uploadingKey = ref('')
 
+/**
+ * 进入页面时复用上次「已建单、未保存表单」的续作记录（t27）：
+ * createdWorkId 只活在内存里，离开页面再回来就会丢，重试会重复建单。
+ */
+function restorePendingWork(): void {
+  const pending = readPendingWork(uni)
+  if (!pending) return
+  selectedProcessId.value = pending.processId
+  selectedProcessName.value = pending.processName
+  title.value = pending.title
+  createdWorkId.value = pending.workId
+  submitTip.value = `上次发起已创建流程（${pending.workId}），但表单数据未保存成功：再次点击「发起」只重试保存，不会重复建单。`
+}
+
+/** 放弃续作记录：换流程或彻底成功时调用。 */
+function dropPendingWork(): void {
+  clearPendingWork(uni)
+}
+
 onLoad(async (options?: Record<string, unknown>) => {
   if (!(await ensureAuthenticated())) { uni.navigateBack(); return }
   const raw = options?.draft
   const draftId = String(Array.isArray(raw) ? raw[0] : (raw ?? '')).trim()
+  // 草稿有自己的续作路径：草稿场景不恢复半成品记录，避免把 A 流程的实例套到 B 流程上。
+  if (!draftId) restorePendingWork()
   await loadProcesses()
   if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
+  else if (selectedProcessId.value) void loadBoundForm(selectedProcessId.value)
 })
 
 async function loadProcesses() {
@@ -84,6 +107,7 @@ function pickProcess(p: { id: string; name: string }): void {
   if (p.id === selectedProcessId.value) return
   // 换流程就是换业务单：上一流程的部分成功状态不能带到新流程上。
   createdWorkId.value = ''
+  dropPendingWork()
   selectedProcessId.value = p.id
   selectedProcessName.value = p.name
   values.value = {}
@@ -177,11 +201,21 @@ async function submit(): Promise<void> {
       await processApi.saveWorkData(workId, payload)
     }
     createdWorkId.value = ''
+    dropPendingWork()
     feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
   } catch (e) {
     const reason = e instanceof Error ? e.message : '未知错误'
+    // 已建单时落盘：用户离开页面再回来仍能续作（同一实例），不会重复建单。
+    if (createdWorkId.value) {
+      savePendingWork(uni, {
+        workId: createdWorkId.value,
+        processId: selectedProcessId.value,
+        processName: selectedProcessName.value,
+        title: title.value.trim(),
+      })
+    }
     // 已建单时如实说明：流程已存在，只是表单数据没保存；再点一次只重试保存。
     submitTip.value = createdWorkId.value
       ? `流程已创建（${createdWorkId.value}），但表单保存失败：${reason}。再次点击「发起」只重试保存，不会重复建单。`
