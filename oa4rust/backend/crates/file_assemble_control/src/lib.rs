@@ -5060,6 +5060,13 @@ pub async fn u2_config_save_system_config(
         if name.is_empty() {
             continue;
         }
+        // t41/F4：全局自动化 kill switch 是受保护键，只能经带审计的
+        // /automation/global-enabled 端点改写；通用配置端点绕过会丢审计，直接拒绝。
+        if name == "automation.global_enabled" {
+            return Err(AppError::BadRequest(
+                "automation.global_enabled 只能通过自动化管理接口修改".to_string(),
+            ));
+        }
         let value = match item.get("value") {
             Some(Value::String(v)) => v.clone(),
             Some(other) => other.to_string(),

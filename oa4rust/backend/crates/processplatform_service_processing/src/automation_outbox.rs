@@ -1042,8 +1042,14 @@ mod savepoint_tests {
 #[cfg(test)]
 mod kill_switch_tests {
     use super::*;
+    use std::time::Duration;
 
     static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 每次运行唯一前缀：不同用例/不同 worker 互不污染（t41/F3）。
+    fn tag() -> String {
+        format!("t41-{}", uuid::Uuid::new_v4().simple())
+    }
 
     /// 直接以 SQL 设置全局开关（不依赖被测 helper，便于 RED 先行）。
     async fn set_flag(client: &deadpool_postgres::Object, enabled: bool) {
@@ -1051,7 +1057,7 @@ mod kill_switch_tests {
         client
             .execute(
                 "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time) \
-                 VALUES ('automation.global_enabled', 'automation.global_enabled', $1, 'automation', 't21-test', NOW(), NOW()) \
+                 VALUES ('automation.global_enabled', 'automation.global_enabled', $1, 'automation', 't41-test', NOW(), NOW()) \
                  ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value, update_time = NOW(), deleted_at = NULL",
                 &[&value],
             )
@@ -1059,10 +1065,34 @@ mod kill_switch_tests {
             .unwrap();
     }
 
-    async fn cleanup(client: &deadpool_postgres::Object) {
+    /// 完整清理（t41/F3）：按唯一前缀删除 outbox（旧 cleanup 用 rule_id LIKE 't21-%' 从不命中）、
+    /// rule、审计行；并顺带清掉旧版 t21 用例遗留的 outbox/rule（共享库残留）。
+    async fn cleanup(client: &deadpool_postgres::Object, prefix: &str) {
+        let key_pat = format!("automation:%:{}%", prefix);
+        let task_pat = format!("{}%", prefix);
+        let detail_pat = format!("%{}%", prefix);
         let _ = client
             .execute(
-                "DELETE FROM x_automation_outbox WHERE rule_id LIKE 't21-%'",
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE $1 OR payload->>'task_id' LIKE $2",
+                &[&key_pat, &task_pat],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_rule WHERE name LIKE $1",
+                &[&task_pat],
+            )
+            .await;
+        // 审计落在通用日志表 x_cms_log（t41/F4）；按唯一前缀 + 操作类型清理，不误删他人日志。
+        let _ = client
+            .execute(
+                "DELETE FROM x_cms_log WHERE operation_type = 'automation.global_switch' AND (person_id LIKE $1 OR operation_detail LIKE $2)",
+                &[&task_pat, &detail_pat],
+            )
+            .await;
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE '%t21-%' OR payload->>'task_id' LIKE 't21-%'",
                 &[],
             )
             .await;
@@ -1079,127 +1109,176 @@ mod kill_switch_tests {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
-        cleanup(&client).await;
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        let et = format!("{}-evt", prefix);
+        let on = format!("{}-on", prefix);
+        let off = format!("{}-off", prefix);
         client
             .execute(
-                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES \
-                 ('t21-on', true, 'task_completed', 'message'), \
-                 ('t21-off', false, 'task_completed', 'message')",
-                &[],
+                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES ($1, true, $2, 'message'), ($3, false, $2, 'message')",
+                &[&on, &et, &off],
             )
             .await
             .unwrap();
 
-        // 关闭 → 零入队
         set_flag(&client, false).await;
+        let blocked_task = format!("{}-blocked", prefix);
         let blocked = enqueue_matching_rules(
             &client,
-            EVENT_TASK_COMPLETED,
-            "t21-blocked",
-            &serde_json::json!({"task_id":"t21-blocked"}),
+            &et,
+            &blocked_task,
+            &serde_json::json!({"task_id": &blocked_task}),
         )
         .await
         .unwrap();
         assert_eq!(blocked, 0, "全局关闭时不得为新事件入队");
 
-        // 打开 → 恢复，且只匹配 enabled 的规则（per-rule 语义不变）
         set_flag(&client, true).await;
+        let resumed_task = format!("{}-resumed", prefix);
         let resumed = enqueue_matching_rules(
             &client,
-            EVENT_TASK_COMPLETED,
-            "t21-resumed",
-            &serde_json::json!({"task_id":"t21-resumed"}),
+            &et,
+            &resumed_task,
+            &serde_json::json!({"task_id": &resumed_task}),
         )
         .await
         .unwrap();
         assert_eq!(resumed, 1, "打开后应恢复入队，且只匹配 enabled 的那一条");
 
-        cleanup(&client).await;
+        cleanup(&client, &prefix).await;
     }
 
-    /// 带库（[ignore]）：并发下无绕过 —— 关闭时多个并发 enqueue 均不入队。
+    /// 带库（[ignore]）：两真实连接并发（t41/F2）——先证明开时确有入队（非空转），
+    /// 再证明关闭后两个连接均不得入队，且 outbox 实际计数不变。
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn global_switch_no_bypass_under_concurrency() {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
-        let Ok(client) = pool.get().await else { return };
-        cleanup(&client).await;
-        client
-            .execute(
-                "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) \
-                 VALUES ('t21-concurrent', true, 'task_completed', 'message')",
-                &[],
-            )
-            .await
-            .unwrap();
-        set_flag(&client, false).await;
-        let p1 = serde_json::json!({});
-        let p2 = serde_json::json!({});
-        let p3 = serde_json::json!({});
-        let results = tokio::join!(
-            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c1", &p1),
-            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c2", &p2),
-            enqueue_matching_rules(&client, EVENT_TASK_COMPLETED, "t21-c3", &p3),
-        );
-        assert_eq!(results.0.as_ref().unwrap(), &0);
-        assert_eq!(results.1.as_ref().unwrap(), &0);
-        assert_eq!(results.2.as_ref().unwrap(), &0);
-        let count: i64 = client
-            .query_one(
-                "SELECT count(*) FROM x_automation_outbox WHERE rule_id LIKE 't21-%'",
-                &[],
-            )
-            .await
-            .unwrap()
-            .get(0);
-        assert_eq!(count, 0, "并发下也不得有任一事件绕过门控");
-        cleanup(&client).await;
-    }
-
-    /// 带库（[ignore]）：helper 写入携带 actor（审计）且读回一致；缺失配置默认开。
-    #[tokio::test]
-    #[ignore = "requires a running PostgreSQL server"]
-    async fn helper_write_read_and_audit_actor() {
-        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let pool = shared::testing::test_pool();
-        let Ok(client) = pool.get().await else { return };
-        cleanup(&client).await;
-        // 缺失配置行 → 默认开
-        let _ = client
-            .execute(
-                "DELETE FROM x_system_config WHERE id = 'automation.global_enabled'",
-                &[],
-            )
-            .await;
-        assert!(
-            crate::approval_automation::automation_globally_enabled(&client)
-                .await
-                .unwrap()
-        );
-        // 写入关闭 + actor，读回一致，creator 落库
-        crate::approval_automation::set_automation_global_enabled(
-            &client,
-            false,
-            "t21-audit-actor",
+        let Ok(ca) = pool.get().await else { return };
+        let Ok(cb) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&cb, &prefix).await;
+        let et = format!("{}-evt", prefix);
+        let rule = format!("{}-rule", prefix);
+        cb.execute(
+            "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES ($1, true, $2, 'message')",
+            &[&rule, &et],
         )
         .await
         .unwrap();
-        assert!(
-            !crate::approval_automation::automation_globally_enabled(&client)
-                .await
-                .unwrap()
+        let key_pat = format!("automation:%:{}%", prefix);
+
+        set_flag(&cb, true).await;
+        let t1 = format!("{}-c1", prefix);
+        let t2 = format!("{}-c2", prefix);
+        let r1 = enqueue_matching_rules(&ca, &et, &t1, &serde_json::json!({"task_id": &t1}))
+            .await
+            .unwrap();
+        let r2 = enqueue_matching_rules(&cb, &et, &t2, &serde_json::json!({"task_id": &t2}))
+            .await
+            .unwrap();
+        assert_eq!(r1, 1, "开关开时连接 A 必须真实入队一条");
+        assert_eq!(r2, 1, "开关开时连接 B 必须真实入队一条");
+        assert_eq!(
+            cb.query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&key_pat]
+            )
+            .await
+            .unwrap()
+            .get::<_, i64>(0),
+            2,
+            "两连接实际入队计数必须为 2（旧测试名不命中 rule_id，空转）"
         );
-        let creator: String = client
+
+        set_flag(&cb, false).await;
+        let t3 = format!("{}-c3", prefix);
+        let t4 = format!("{}-c4", prefix);
+        let p3 = serde_json::json!({"task_id": &t3});
+        let p4 = serde_json::json!({"task_id": &t4});
+        let (r3, r4) = tokio::join!(
+            enqueue_matching_rules(&ca, &et, &t3, &p3),
+            enqueue_matching_rules(&cb, &et, &t4, &p4),
+        );
+        assert_eq!(r3.unwrap(), 0, "关闭后连接 A 不得入队");
+        assert_eq!(r4.unwrap(), 0, "关闭后连接 B 不得入队");
+        assert_eq!(
+            cb.query_one(
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&key_pat]
+            )
+            .await
+            .unwrap()
+            .get::<_, i64>(0),
+            2,
+            "关闭后不得新增任何入队行"
+        );
+
+        cleanup(&cb, &prefix).await;
+    }
+
+    /// 带库（[ignore] / t41-F1）：连接 A 事务内把开关翻成 false 但未提交时，
+    /// 连接 B 的门控读必须被行锁阻塞；A 提交后 B 读到关闭态，零入队。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn kill_switch_flip_uncommitted_blocks_other_connection() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(mut ca) = pool.get().await else { return };
+        let Ok(cb) = pool.get().await else { return };
+        let Ok(cc) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&cc, &prefix).await;
+        let et = format!("{}-evt", prefix);
+        let rule = format!("{}-rule", prefix);
+        cc.execute(
+            "INSERT INTO x_automation_rule (name, enabled, event_type, action_type) VALUES ($1, true, $2, 'message')",
+            &[&rule, &et],
+        )
+        .await
+        .unwrap();
+        set_flag(&cc, true).await;
+        cb.execute("SET statement_timeout = '4s'", &[])
+            .await
+            .unwrap();
+
+        let tx_a = ca.transaction().await.unwrap();
+        tx_a.execute(
+            "UPDATE x_system_config SET value = 'false', update_time = NOW() WHERE id = 'automation.global_enabled' AND deleted_at IS NULL",
+            &[],
+        )
+        .await
+        .unwrap();
+
+        let task = format!("{}-race", prefix);
+        let b = tokio::spawn(async move {
+            enqueue_matching_rules(&cb, &et, &task, &serde_json::json!({"task_id": &task})).await
+        });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            !b.is_finished(),
+            "A 未提交时 B 的门控读必须阻塞，不得读到旧值绕过"
+        );
+        tx_a.commit().await.unwrap();
+        let queued = tokio::time::timeout(Duration::from_secs(5), b)
+            .await
+            .expect("A 提交后 B 必须完成")
+            .unwrap()
+            .unwrap();
+        assert_eq!(queued, 0, "A 提交关闭态后 B 不得入队");
+        let count: i64 = cc
             .query_one(
-                "SELECT creator FROM x_system_config WHERE id = 'automation.global_enabled'",
-                &[],
+                "SELECT count(*) FROM x_automation_outbox WHERE event_key LIKE $1",
+                &[&format!("automation:%:{}%", prefix)],
             )
             .await
             .unwrap()
             .get(0);
-        assert_eq!(creator, "t21-audit-actor", "actor 必须落库以支持审计追溯");
-        cleanup(&client).await;
+        assert_eq!(count, 0, "竞态路径不得产生任何入队行");
+
+        cleanup(&cc, &prefix).await;
     }
 
     /// 带库（[ignore]）：持久化 —— 新连接读到关闭态（模拟进程重启后状态保持）。
@@ -1209,10 +1288,10 @@ mod kill_switch_tests {
         let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
-        cleanup(&client).await;
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
         set_flag(&client, false).await;
         drop(client);
-        // 全新连接 = 进程重启后的读路径；状态必须仍在库里。
         let fresh = pool.get().await.unwrap();
         let value: String = fresh
             .query_one(
@@ -1223,7 +1302,129 @@ mod kill_switch_tests {
             .unwrap()
             .get(0);
         assert_eq!(value, "false", "关闭态必须持久化，新连接仍读到 false");
-        cleanup(&fresh).await;
+        cleanup(&fresh, &prefix).await;
+    }
+
+    /// 带库（[ignore]）：F4 —— 每次翻转都在 x_cms_log 持久化审计（actor/from/to），
+    /// 新连接仍可读；删除写入审计会直接让本用例变红。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_flip_persists_verifiable_audit() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        let actor_a = format!("{}-actor-a", prefix);
+        let actor_b = format!("{}-actor-b", prefix);
+        crate::approval_automation::set_automation_global_enabled(&client, false, &actor_a)
+            .await
+            .unwrap();
+        crate::approval_automation::set_automation_global_enabled(&client, true, &actor_b)
+            .await
+            .unwrap();
+        drop(client);
+        let fresh = pool.get().await.unwrap();
+        let detail_pat = format!("%{}%", prefix);
+        let rows = fresh
+            .query(
+                "SELECT person_id, operation_detail FROM x_cms_log                  WHERE operation_type = 'automation.global_switch' AND operation_detail LIKE $1                  ORDER BY create_time ASC",
+                &[&detail_pat],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            rows.len(),
+            2,
+            "两次翻转必须各留一条持久化审计，缺日志必须变红"
+        );
+        let d0: serde_json::Value = serde_json::from_str(rows[0].get("operation_detail")).unwrap();
+        let d1: serde_json::Value = serde_json::from_str(rows[1].get("operation_detail")).unwrap();
+        assert_eq!(d0["actor"], serde_json::Value::String(actor_a.clone()));
+        assert_eq!(d0["from"], "true");
+        assert_eq!(d0["to"], "false");
+        assert_eq!(d1["actor"], serde_json::Value::String(actor_b.clone()));
+        assert_eq!(d1["from"], "false");
+        assert_eq!(d1["to"], "true");
+        cleanup(&fresh, &prefix).await;
+    }
+
+    /// 带库（[ignore]）：F5 —— 门控读对历史/异形值容错（"1"/" TRUE " 视为开），
+    /// 纯字符串比较会把开关误判为关。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_tolerates_truthy_value_encodings() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        for raw in ["1", " TRUE ", "yes", "ON"] {
+            client
+                .execute(
+                    "UPDATE x_system_config SET value = $1 WHERE id = 'automation.global_enabled'",
+                    &[&raw],
+                )
+                .await
+                .unwrap();
+            let on = crate::approval_automation::automation_globally_enabled(&client)
+                .await
+                .unwrap();
+            assert!(on, "值 {raw} 应被容错解析为开");
+        }
+        cleanup(&client, &prefix).await;
+    }
+
+    /// 带库（[ignore]）：缺失配置行默认开；setter 写入后 actor 落 creator 且审计可追溯。
+    /// 保留 t21 既有断言（默认开 / actor 落库），改用唯一 actor 隔离（t41/F3）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn global_switch_missing_row_defaults_open_and_actor_persisted() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        // 缺失配置行 → 默认开（既有断言，不得削弱）
+        client
+            .execute(
+                "DELETE FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(
+            crate::approval_automation::automation_globally_enabled(&client)
+                .await
+                .unwrap(),
+            "缺失配置行必须默认开"
+        );
+        // setter 写入关闭 + actor，读回 creator 一致（既有断言，不得削弱）
+        let actor = format!("{}-audit-actor", prefix);
+        crate::approval_automation::set_automation_global_enabled(&client, false, &actor)
+            .await
+            .unwrap();
+        let creator: String = client
+            .query_one(
+                "SELECT creator FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(creator, actor, "actor 必须落库以支持审计追溯");
+        // 审计行同样带该 actor（F4）
+        let detail_pat = format!("%{}%", prefix);
+        let n: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_cms_log WHERE operation_type = 'automation.global_switch' AND operation_detail LIKE $1",
+                &[&detail_pat],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert!(n >= 1, "翻转必须留下可追溯审计行");
+        cleanup(&client, &prefix).await;
     }
 }
 

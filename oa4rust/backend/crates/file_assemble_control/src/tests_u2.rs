@@ -277,11 +277,121 @@ mod u2_tests {
             .unwrap();
         let nv: String = num.get(0);
         assert_eq!(nv, "8", "numeric value lands as TEXT");
+    }
+
+    // t41/F4：通用 /config 端点不得绕过带审计的 kill switch 专用端点。
+    // 绕过写必须先被 admin 门通过、再由受保护键守卫拒绝（400），且 DB 值与审计都不变。
+    #[tokio::test]
+    async fn u2_system_config_save_rejects_automation_global_switch_bypass() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let admin = "t41-cfg-admin@u2@P";
         client
             .execute(
-                "DELETE FROM x_system_config WHERE name LIKE 'u2.save.%'",
+                "INSERT INTO auth_role (id, name, disable) VALUES ('t41-cfg-role','admin',false)                  ON CONFLICT (id) DO NOTHING",
                 &[],
             )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_person WHERE id = 't41-cfg-person' OR unique_id = $1",
+                &[&admin],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash)                  VALUES ('t41-cfg-person',$1,'t41 cfg admin','x')",
+                &[&admin],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_person_role WHERE person_id = 't41-cfg-person'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id)                  VALUES ('t41-cfg-person','t41-cfg-role','t41-unit')",
+                &[],
+            )
+            .await
+            .unwrap();
+        let admin_sess = Session {
+            token: "t41-cfg-token".to_string(),
+            person_unique: admin.to_string(),
+            created_at: chrono::Utc::now().naive_utc(),
+            expires_at: (chrono::Utc::now() + chrono::Duration::hours(1)).naive_utc(),
+        };
+        // 记录翻转前的值（受保护键当前应为 true）
+        let before: String = client
+            .query_one(
+                "SELECT value FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        let response = crate::router(pool.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/config")
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .extension(admin_sess.clone())
+                    .body(Body::from(
+                        r#"{"configs":[{"name":"automation.global_enabled","value":"false","category":"automation"}]}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::BAD_REQUEST,
+            "通用配置端点必须拒绝改写受保护键"
+        );
+        let after: String = client
+            .query_one(
+                "SELECT value FROM x_system_config WHERE id = 'automation.global_enabled'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(after, before, "绕过写不得改变开关值");
+        let audit: i64 = client
+            .query_one(
+                "SELECT COUNT(*) FROM x_cms_log WHERE operation_type = 'automation.global_switch' AND person_id LIKE 't41-cfg%'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(audit, 0, "绕过写不得产生审计行");
+        client
+            .execute(
+                "DELETE FROM auth_person WHERE id = 't41-cfg-person' OR unique_id = $1",
+                &[&admin],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_person_role WHERE person_id = 't41-cfg-person'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM auth_role WHERE id = 't41-cfg-role'", &[])
             .await
             .unwrap();
     }

@@ -49,30 +49,58 @@ pub const AUTOMATION_RULES: &[AutomationRule] = &[AutomationRule {
 /// 进程重启后状态保持（无库时默认开，与历史 AtomicBool 默认一致）。
 pub const AUTOMATION_GLOBAL_KEY: &str = "automation.global_enabled";
 
+/// 容错解析持久化开关值（t41 F5）：trim + 小写后 `true|1|yes|on` 视为开，其余视为关。
+/// 配置值可能被历史数据或通用配置端点写成 `"1"` / `" TRUE "` 等，不再只认字面 `"true"`。
+fn parse_switch_value(raw: &str) -> bool {
+    matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "true" | "1" | "yes" | "on"
+    )
+}
+
 /// 读取全局开关。缺少配置行时默认开（fail-open，保持历史行为）。
+///
+/// 门控读加 `FOR SHARE`（t41 F1）：与关闭方未提交的 `UPDATE` 行排他锁冲突，
+/// `READ COMMITTED` 下会阻塞到对方提交并按 EvalPlanQual 重读到最新值，
+/// 避免跨连接读到旧值绕过 kill switch。FOR SHARE 之间不互斥，不阻塞并发门控读。
+/// DB 不可读时返回 Err 由调用方 enqueue 失败关闭（fail-closed）：运维已明确关闭
+/// 自动化时，DB 故障不能变成“偷偷继续入队”。
 pub async fn automation_globally_enabled(
     client: &impl deadpool_postgres::GenericClient,
 ) -> Result<bool, AppError> {
     let row = client
         .query_opt(
-            "SELECT value FROM x_system_config WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT value FROM x_system_config WHERE id = $1 AND deleted_at IS NULL FOR SHARE",
             &[&AUTOMATION_GLOBAL_KEY],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(match row {
-        Some(r) => r.get::<_, String>("value") == "true",
+        Some(r) => parse_switch_value(&r.get::<_, String>("value")),
         None => true,
     })
 }
 
-/// 写入全局开关（upsert）+ 审计日志。返回写入后的值。
+/// 写入全局开关（upsert）+ 持久化审计日志。返回写入后的值。
+///
+/// 每次翻转都在 `x_cms_log` 落一行审计（operation_type=`automation.global_switch`），
+/// 记录 actor / from / to（t41 F4）：只更新 `creator` 会丢历史，删除日志应可被检出。
 pub async fn set_automation_global_enabled(
     client: &impl deadpool_postgres::GenericClient,
     enabled: bool,
     actor: &str,
 ) -> Result<bool, AppError> {
     let value = if enabled { "true" } else { "false" };
+    let old_value: Option<String> = client
+        .query_opt(
+            "SELECT value FROM x_system_config WHERE id = $1 AND deleted_at IS NULL",
+            &[&AUTOMATION_GLOBAL_KEY],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map(|r| r.get::<_, String>("value"));
+    let from = old_value.unwrap_or_else(|| "true".to_string());
+
     client
         .execute(
             "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time) \
@@ -83,6 +111,26 @@ pub async fn set_automation_global_enabled(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    let detail = serde_json::json!({
+        "actor": actor,
+        "from": from,
+        "to": value,
+        "key": AUTOMATION_GLOBAL_KEY,
+    });
+    client
+        .execute(
+            "INSERT INTO x_cms_log (id, person_id, operation_type, operation_detail, create_time) \
+             VALUES ($1, $2, 'automation.global_switch', $3, NOW())",
+            &[
+                &uuid::Uuid::new_v4().simple().to_string(),
+                &actor,
+                &detail.to_string(),
+            ],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
     tracing::info!(
         actor = %actor,
         enabled = enabled,
@@ -541,6 +589,25 @@ pub async fn automation_rule_delete(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
+}
+
+#[cfg(test)]
+mod switch_value_tests {
+    use super::parse_switch_value;
+
+    #[test]
+    fn tolerant_parse_accepts_truthy_encodings() {
+        for raw in ["true", " TRUE ", "True", "1", " yes ", "ON"] {
+            assert!(parse_switch_value(raw), "{raw} 应解析为开");
+        }
+    }
+
+    #[test]
+    fn tolerant_parse_rejects_falsy_and_unknown() {
+        for raw in ["false", "FALSE", "0", "no", "off", "", "  ", "truthy"] {
+            assert!(!parse_switch_value(raw), "{raw} 应解析为关");
+        }
+    }
 }
 
 #[cfg(test)]
