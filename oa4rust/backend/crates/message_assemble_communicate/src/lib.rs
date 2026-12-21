@@ -26,6 +26,15 @@ mod tests_u2;
 // create_time 为 TEXT（见 006/032 migration），NULL 归一为 ''。
 const CREATED_AT_COL: &[KeyColumn] = &[KeyColumn::text("create_time")];
 
+// t96：收件箱 keyset 排序键与并列裁决键。table 带别名 m，令 predicate/order_by
+// 生成的表达式在含 JOIN 的外查询与子查询中都带 m. 限定，避免列名歧义。
+const INBOX_KEYSET: KeySet<'static> = KeySet {
+    table: "x_message m",
+    columns: &[KeyColumn::text("m.create_time")],
+    dir: SortDir::Desc,
+    tiebreak: "m.id",
+};
+
 // R237：批量 idList 端点上限，防 N+1 授权往返耗尽资源（与 express/organization 100 口径一致）
 const MAX_BATCH_IDS: usize = 100;
 
@@ -2630,17 +2639,39 @@ pub async fn message_inbox_paging_page_size_size(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 会话门先于任何 pool.get()：无会话直接 401（离线可证）。
     let actor = require_session(session)?.person_unique;
     let (limit, offset) = shared::response::page_window(page, size)?;
+    // t96：cursor = 上一页末行 id（与 shared::db::keyset 既有契约一致）。
+    // 传了非空 cursor 即走 keyset 续页（忽略 offset），否则保留旧 offset 分页兼容。
+    let cursor = params
+        .get("cursor")
+        .map(|s| s.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("");
+    // 非法游标（超长或含空白/控制符）须 400，不能静默当成首页或空页。
+    if !cursor.is_empty()
+        && (cursor.len() > 128
+            || !cursor.bytes().all(|b| {
+                b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':' | b'@')
+            }))
+    {
+        return Err(AppError::BadRequest("invalid inbox cursor".to_string()));
+    }
+    let offset = if cursor.is_empty() { offset } else { 0 };
     let client = shared::db::acquire(&pool).await?;
 
+    // 排序与游标谓词共用同一组复合键（create_time DESC, id DESC），
+    // 避免顶部插入新消息时 offset 跳条、以及同 create_time 时并列乱序。
+    let sql = format!(
+        "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $4 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $4 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $4) AND ($1 = '' OR {}) ORDER BY {} LIMIT $2 OFFSET $3",
+        INBOX_KEYSET.predicate(true),
+        INBOX_KEYSET.order_by(false),
+    );
     let rows = client
-        .query(
-            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $3 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
-            &[&limit, &offset, &actor],
-        )
+        .query(&sql, &[&cursor, &limit, &offset, &actor])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
