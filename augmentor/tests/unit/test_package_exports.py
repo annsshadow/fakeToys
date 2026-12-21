@@ -168,12 +168,22 @@ class TestModuleLevelAllResolvable:
     而模块本身 `import` 一切正常，所以平时没人发现。
 
     判据是静态的（只解析源码、不导入模块）：一个条目要么在模块源码里有绑定，
-    要么是包 `__init__.py` 的 `__all__` 里列出、且同目录真实存在的子模块——
-    `api/__init__.py` 的 `main` 属后者：包 `__all__` 里的子模块名由
-    star-import 自动导入，不要求包属性预先绑定（Python 3.12 实测 `from api import *`
-    之后 `main` 就在命名空间里）。导入全部模块会把可选依赖与模块级副作用带进
-    这条守卫，所以不取「逐个 import」做判据。静态口径的已知近似是只看「模块里
-    有没有这个名字的绑定」，不区分绑定发生在哪个作用域。
+    要么是包 `__init__.py` 的 `__all__` 里列出、且同目录真实存在的子模块。
+    后一条是对 CPython 3.12.10 实测行为的如实建模：包的 `__all__` 写
+    `["main"]`、同目录有 `main.py` 而包内并未绑定 `main` 时，
+    `from pkg import *` 仍会成功——导入系统会把该子模块自动导入并带回命名空间，
+    **不会**抛 AttributeError。只有既没绑定、又不是真实子模块的「幽灵名」
+    （如 `visualizer.__all__` 里的 `DataVisualizationConfig`）才会让
+    star-import 抛 AttributeError。这条结论只在 3.12.10 上实测过，不外推到
+    其他版本。
+
+    现行 `api/__init__.py` 取的是显式契约 `__all__: list[str] = []`：包级不声明
+    未绑定导出，star-import 不靠自动导入子模块充数。这是更保守的选择，并不
+    表示原来的 `["main"]` 会报错（它不会）。
+
+    导入全部模块会把可选依赖与模块级副作用带进这条守卫，所以不取「逐个 import」
+    做判据。静态口径的已知近似是只看「模块里有没有这个名字的绑定」，不区分绑定
+    发生在哪个作用域。
     """
 
     #: 沙箱/缓存/归档目录里的脚本不是发布面，扫进来只会让判据随临时文件漂
@@ -257,6 +267,8 @@ class TestModuleLevelAllResolvable:
 
         只有真子模块才放行：同目录下存在 `<name>.py` 或 `<name>/__init__.py`。
         名字写错、或者模块根本不是包（非 `__init__.py`）时都不豁免。
+        依据是 CPython 3.12.10 的实测（见类文档）：真实子模块名写在 `__all__`
+        里会被导入系统自动导入，不算幽灵导出；幽灵名才会抛 AttributeError。
         """
         if path.name != "__init__.py":
             return set()
@@ -290,12 +302,60 @@ class TestModuleLevelAllResolvable:
         assert checked >= 5, f"只扫到 {checked} 个声明 __all__ 的模块，扫描面可能失效"
         assert problems == [], "模块级 __all__ 有幽灵导出: " + "; ".join(problems)
 
-    def test_star_import_resolves_a_package_submodule_listed_in_all(self):
-        """反证臂：包 `__all__` 里的子模块名确实能被 star-import 解析，不是幽灵导出"""
+    def test_api_package_does_not_declare_unbound_exports(self):
+        """api 的显式契约：`__all__` 为空，star-import 不靠自动导入子模块充数"""
+        import api
+
+        assert api.__all__ == [], "api.__all__ 应保持空列表：包级不声明未绑定导出"
         namespace = {}
         exec("from api import *", namespace)  # noqa: S102 - 被测语义就是 star-import 本身
-        assert "main" in namespace, "from api import * 之后没有拿到 main 子模块"
-        assert hasattr(namespace["main"], "app"), "api.main 应该是带 app 的模块"
+        assert "main" not in namespace, (
+            "from api import * 不应再带出 main；需要请显式 from api import main"
+        )
+        # 显式子模块导入这条路不受影响
+        namespace = {}
+        exec("from api import main", namespace)  # noqa: S102 - 被测语义就是显式子模块导入
+        assert hasattr(namespace["main"], "app"), "from api import main 仍应拿到带 app 的模块"
+
+    def test_star_import_semantics_for_submodule_and_ghost_names(self, tmp_path, monkeypatch):
+        """在隔离的合成包上钉住真实导入语义（CPython 3.12.10 实测）
+
+        - `__all__` 里的名字是同包真实子模块：star-import 自动导入该子模块并成功，
+          不抛 AttributeError（所以这种写法是合法的，静态 ratchet 不该误报）；
+        - `__all__` 里的名字既没绑定、也不是子模块（幽灵名）：star-import 抛
+          AttributeError——这才是 ratchet 要拦的情况，对应 visualizer 的旧问题。
+        """
+        import sys
+        import uuid
+
+        prefix = f"_aug_pkg_probe_{uuid.uuid4().hex[:8]}"
+        for suffix, init_source, files in (
+            ("real", '__all__ = ["main"]\n', {"main.py": "VALUE = 42\n"}),
+            ("ghost", '__all__ = ["ghost"]\n', {"other.py": "VALUE = 1\n"}),
+        ):
+            pkg_dir = tmp_path / f"{prefix}_{suffix}"
+            pkg_dir.mkdir()
+            (pkg_dir / "__init__.py").write_text(init_source, encoding="utf-8")
+            for name, content in files.items():
+                (pkg_dir / name).write_text(content, encoding="utf-8")
+        monkeypatch.syspath_prepend(str(tmp_path))
+
+        real_name = f"{prefix}_real"
+        ghost_name = f"{prefix}_ghost"
+        try:
+            namespace = {}
+            exec(f"from {real_name} import *", namespace)  # noqa: S102 - 被测语义就是 star-import 本身
+            assert "main" in namespace, (
+                "真实子模块列进 __all__ 时 star-import 会自动导入它（3.12.10 实测）"
+            )
+            assert namespace["main"].VALUE == 42
+
+            namespace = {}
+            with pytest.raises(AttributeError):
+                exec(f"from {ghost_name} import *", namespace)  # noqa: S102 - 被测语义就是 star-import 本身
+        finally:
+            for module_name in (real_name, f"{real_name}.main", ghost_name):
+                sys.modules.pop(module_name, None)
 
     def test_submodule_exemption_only_covers_real_sibling_submodules(self):
         """判据不放水：同包真实子模块才认，写错的名字与非包模块都不认"""
