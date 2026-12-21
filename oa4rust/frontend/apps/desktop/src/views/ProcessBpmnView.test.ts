@@ -85,4 +85,14 @@ describe('ProcessBpmnView', () => {
     expect(host.querySelector('[data-testid="bpmn-canvas-summary"]')?.textContent).toBe(before)
     expect(H.save).not.toHaveBeenCalled()
   })
+
+  it('导入后保存失败：明确提示已导入但保存失败，且保留已导入画布', async () => {
+    H.save.mockRejectedValueOnce(new Error('网络断开'))
+    const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
+    dropFile(input, new File([exportBpmn(importedCanvas, { includeDiagram: true })], 'a.bpmn', { type: 'application/xml' }))
+    await vi.waitFor(() => expect(H.save).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-page-error"]')).not.toBeNull())
+    expect(host.querySelector('[data-testid="bpmn-page-error"]')?.textContent).toContain('已导入但保存失败')
+    expect(host.querySelector('[data-testid="bpmn-canvas-summary"]')?.textContent).toContain('2 个节点')
+  })
 })

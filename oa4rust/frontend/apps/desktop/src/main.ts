@@ -225,6 +225,12 @@ const router = createRouter({
           meta: { title: '公告管理' },
         },
         {
+          path: '/admin/automation-rules',
+          name: 'AdminAutomationRules',
+          component: () => import('./views/AutomationRulesView.vue'),
+          meta: { title: '自动化规则' },
+        },
+        {
           path: '/admin/process-bpmn',
           name: 'AdminProcessBpmn',
           component: () => import('./views/ProcessBpmnView.vue'),

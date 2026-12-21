@@ -96,7 +96,8 @@ async function onSave(imported: BpmnCanvasDefinition): Promise<void> {
     baseDefinition.value = definition
     notice.value = '已保存流程定义'
   } catch (e) {
-    error.value = `保存失败：${messageOf(e)}`
+    // 画布已由 BpmnIoPanel 的 update:definition 替换：保存失败时保留导入结果供重试，并明确告知未落库。
+    error.value = `已导入但保存失败：${messageOf(e)}（画布已保留，可重新导入或稍后重试）`
   } finally {
     saving.value = false
   }
