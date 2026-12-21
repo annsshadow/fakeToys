@@ -1570,9 +1570,9 @@ export const registerDependencyDataset = async (
  *
  * 三键恒在：`nodes` / `edges` / `issues`。`registry_path` 的档位判决与列表那一支逐字相同。
  * `issues` 报三类：`missing_source` / `missing_target`（悬空端点）与 **`cycle`（依赖成环，
- * A310 / L311 加的）** ⇒ 这一格**可以**渲染成「校验通过」了（改前成环时它是空的）。`edges` 对纯前端
- * 用户恒为空——三条端点里没有建边入口，CLI 的 `dependency --action` 也只有
- * register/list/graph/validate，边只能由 SDK 的 `add_dependency` 建立（A309）。
+ * A310 / L311 加的）** ⇒ 这一格**可以**渲染成「校验通过」了（改前成环时它是空的）。`edges` 可以非空：
+ * HTTP 自 A309 起有 `POST …/edges` 建边与 `DELETE …/datasets/{id}` 注销入口（页面已接），
+ * CLI 的 `dependency --action` 仍只有 register/list/graph/validate，SDK 的 `add_dependency` 也在。
  */
 export const getDependencyGraph = async (
   registryPath?: string,

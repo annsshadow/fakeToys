@@ -110,9 +110,9 @@ const MIGRATION_RULE_OPTIONS = [
  * 第四张卡是数据集血缘那一族三条（A279 第八批接线，L232）：`GET` / `POST
  * /api/system/dependency/datasets` 与 `GET /api/system/dependency/graph`。它跟上面那张
  * 「依赖明细」不是一件事——那张讲的是**可选依赖包**装没装，这张讲的是**数据集之间**谁由谁
- * 派生，所以标题刻意不叫「依赖」。这一族最要紧的一条实测脾气是：边在产品面上建不出来
- * （没有建边端点，CLI 的 `dependency --action` 也没有），因此这张卡的 `edges` 对纯前端用户
- * 恒为空，页面把这句写在正文里而不是装作画了一张图。
+ * 派生，所以标题刻意不叫「依赖」。这一族最要紧的一条实测脾气是：L338/A309 之后 HTTP 已有
+ * 建边与注销入口（`POST …/edges`、`DELETE …/datasets/{id}`），页面上的两只按钮就是入口；
+ * CLI 的 `dependency --action` 仍只有 register/list/graph/validate。
  *
  * 第五张卡是监控与自测两只（A279 第九批接线，L234）：`POST /api/system/monitor` 与
  * `POST /api/system/auto-test`。两支都**不写盘、不挂门禁**，但都是 POST——这一族没有 GET。
