@@ -119,6 +119,13 @@
           <text v-if="chaseGap.toAbove !== null">距上一名还差 {{ chaseGap.toAbove }} 分</text>
           <text v-if="chaseGap.toBelow !== null">领先下一名 {{ chaseGap.toBelow }} 分</text>
         </view>
+        <!-- t61：有成绩但上下都没有可比对象时，不能渲染空块，也不能把「怎么上榜」
+             的提示挂在已经上榜的玩家身上。 -->
+        <text v-else-if="myRank.rank > 0" class="dim">
+          {{ myRank.rank > items.length && items.length > 0
+            ? `你的名次在前 ${items.length} 名之外，分差暂不可见。`
+            : '分差暂不可用。' }}
+        </text>
         <text v-else class="dim">{{ noScoreHint }}</text>
       </view>
       <!-- 第六批 R39：拉取失败与「没成绩」此前都让整块消失，用户分不清。
@@ -183,14 +190,16 @@ const chaseGap = computed(() => {
   // 其余榜 DESC。分差必须按**当前榜**的排序方向取绝对值，否则效率榜上
   // Math.max(0, ...) 会把两侧都夹成 0，显示「还差 0 分 / 领先 0 分」。
   const ascending = curType.value === 'efficiency'
-  return {
-    toAbove: above
-      ? Math.max(0, ascending ? myScore - Number(above.score) : Number(above.score) - myScore)
-      : null,
-    toBelow: below
-      ? Math.max(0, ascending ? Number(below.score) - myScore : myScore - Number(below.score))
-      : null,
-  }
+  const toAbove = above
+    ? Math.max(0, ascending ? myScore - Number(above.score) : Number(above.score) - myScore)
+    : null
+  const toBelow = below
+    ? Math.max(0, ascending ? Number(below.score) - myScore : myScore - Number(below.score))
+    : null
+  // t61：两个方向都没有可比对象（名次在已加载榜单之外，或名单只有我）时返回
+  // null，让模板走说明分支；返回空对象会渲染一个空 .chase-gap 并把说明 v-else 掉。
+  if (toAbove === null && toBelow === null) return null
+  return { toAbove, toBelow }
 })
 
 /** G106 分数区间直方图：把前 N 名分数分桶，我的分数所在桶高亮。 */

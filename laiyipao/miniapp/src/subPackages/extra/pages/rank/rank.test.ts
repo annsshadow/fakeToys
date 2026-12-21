@@ -355,4 +355,40 @@ describe('rank.vue 追赶分差必须遵循榜单排序方向', () => {
     expect(gap).toContain('距上一名还差30分')
     expect(gap).toContain('领先下一名20分')
   })
+
+  it('名次在已加载榜单之外 → 不渲染空分差块，给出可读说明', async () => {
+    // 榜单只回前 N 名，而我的名次可能远在其后（rank=10 > items.length=3）。
+    // 修前 chaseGap 仍返回 { toAbove: null, toBelow: null }（对象恒真），
+    // 模板渲染出一个空的 .chase-gap，并把下面的提示 v-else 掉：
+    // 有成绩的玩家既看不到分差，也看不到任何说明。
+    mockApi.fetchLeaderboard.mockResolvedValue({
+      items: [
+        { user_id: 1, nickname: '甲', score: 100 },
+        { user_id: 2, nickname: '乙', score: 90 },
+        { user_id: 3, nickname: '丙', score: 80 },
+      ],
+    })
+    mockApi.fetchMyRank.mockResolvedValue({ kind: 'power', rank: 10, total: 99, score: 50 })
+
+    const { wrapper } = mountPage(Rank)
+    await flushPromises()
+
+    expect(wrapper.find('.chase-gap').exists()).toBe(false)
+    expect(wrapper.text()).toContain('前 3 名之外')
+  })
+
+  it('名单里只有自己 → 分差不可用时不能说成「还没上榜」', async () => {
+    // rank=1 且只有一条：上下都没有可比的人。此时不能回落到 noScoreHint
+    // （「打一局战斗积累成长值后就会出现在战力榜上」）—— 玩家已经上榜了。
+    mockApi.fetchLeaderboard.mockResolvedValue({
+      items: [{ user_id: 7, nickname: '我', score: 50 }],
+    })
+    mockApi.fetchMyRank.mockResolvedValue({ kind: 'power', rank: 1, total: 1, score: 50 })
+
+    const { wrapper } = mountPage(Rank)
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('打一局战斗积累成长值')
+    expect(wrapper.text()).toContain('分差暂不可用')
+  })
 })
