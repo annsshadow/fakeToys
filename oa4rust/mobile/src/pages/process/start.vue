@@ -21,6 +21,7 @@ import {
 import { createLatestGate } from '@/utils/latest'
 import { describeLoadError, loadList } from '@/utils/loadList'
 import { clearPendingWork, readPendingWork, readPendingWorks, savePendingWork } from './pendingWork'
+import { clearStartIdempotencyKey, getOrCreateStartIdempotencyKey } from './startIdempotency'
 
 const session = useSession()
 
@@ -253,7 +254,9 @@ async function submit(): Promise<void> {
   let workId = createdWorkId.value
   try {
     if (!workId) {
-      const created = await processApi.startWork(processId, workTitle)
+      // t31：建单前取稳定幂等键；建单响应丢失时重试复用同键，服务端按 (creator,key) 去重只建一单。
+      const idempotencyKey = getOrCreateStartIdempotencyKey(uni, processId)
+      const created = await processApi.startWork(processId, workTitle, idempotencyKey)
       workId = String(created?.data?.id ?? '')
       if (!workId) throw new Error('后端未返回工作 ID')
       // 在途期间用户没切走才同步页面状态；切走了就只靠续作记录。
@@ -271,6 +274,7 @@ async function submit(): Promise<void> {
     }
     if (createdWorkId.value === workId) createdWorkId.value = ''
     dropPendingWorkIfOwned(processId, workId)
+    clearStartIdempotencyKey(uni, processId)
     feedback.success('流程已发起')
     uni.setStorageSync('oa_process_active_tab', 'started')
     uni.switchTab({ url: '/pages/process/process' })
@@ -281,6 +285,7 @@ async function submit(): Promise<void> {
     if (workId && isWorkGone(e)) {
       if (createdWorkId.value === workId) createdWorkId.value = ''
       dropPendingWorkIfOwned(processId, workId)
+      clearStartIdempotencyKey(uni, processId)
       submitTip.value = `上次创建的工作实例已不存在（${reason}），已清除续作记录，可重新发起。`
       return
     }

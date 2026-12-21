@@ -145,6 +145,15 @@ describe('processApi request shapes', () => {
       body: { a: 1 },
     })
   })
+
+  it('startWork 带 idempotencyKey 时请求体包含该键（t31 幂等建单）', async () => {
+    await processApi.startWork('p-1', '我的流程', 'w-idem-abc')
+    expect(last()).toMatchObject({
+      verb: 'post',
+      path: '/processplatform/service/processing/work',
+      body: { process: 'p-1', title: '我的流程', idempotencyKey: 'w-idem-abc' },
+    })
+  })
 })
 
 describe('fileApi + attachment request shapes', () => {

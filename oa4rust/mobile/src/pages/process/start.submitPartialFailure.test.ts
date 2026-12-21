@@ -18,6 +18,7 @@ import vm from 'node:vm'
 import { transformWithEsbuild } from 'vite'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PENDING_WORK_KEY, clearPendingWork, readPendingWork, savePendingWork } from './pendingWork'
+import { START_IDEMPOTENCY_KEY, clearStartIdempotencyKey, getOrCreateStartIdempotencyKey } from './startIdempotency'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const source = readFileSync(path.join(here, 'start.vue'), 'utf8')
@@ -44,6 +45,7 @@ beforeEach(async () => {
 
 interface Calls {
   starts: number
+  startKeys: Array<string | undefined>
   saves: number
   switched: number
   success: string[]
@@ -57,7 +59,7 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
   createdWorkId: { value: string }
   storage: { data: Map<string, unknown>; getStorageSync: (k: string) => unknown; setStorageSync: (k: string, v: unknown) => void; removeStorageSync: (k: string) => void }
 } {
-  const calls: Calls = { starts: 0, saves: 0, switched: 0, success: [] }
+  const calls: Calls = { starts: 0, startKeys: [], saves: 0, switched: 0, success: [] }
   const tip = { value: '' }
   const data = new Map<string, unknown>()
   const storage = {
@@ -83,8 +85,9 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
     createdWorkId: { value: '' },
     validateSimpleForm: () => ({}),
     processApi: {
-      startWork: () => {
+      startWork: (_pid: string, _title: string, idemKey?: string) => {
         calls.starts += 1
+        calls.startKeys.push(idemKey)
         return opts.startWork ? opts.startWork() : Promise.resolve({ data: { id: 'work-1' } })
       },
       saveWorkData: () => {
@@ -106,6 +109,9 @@ function run(opts: { startWork?: () => Promise<unknown>; saveWorkData?: () => Pr
     },
     savePendingWork,
     clearPendingWork,
+    // t31：抽取片段里的 submit 会调用建单幂等键函数，绑到同一份假 storage。
+    getOrCreateStartIdempotencyKey: () => getOrCreateStartIdempotencyKey(storage, 'process-1'),
+    clearStartIdempotencyKey: () => clearStartIdempotencyKey(storage, 'process-1'),
     // 抽取片段里的 dropPendingWorkIfOwned 会调用这两个；绑到同一份假 storage。
     readPendingWork: (s: unknown, processId?: string) => readPendingWork(storage, processId),
     dropPendingWork: (processId?: string) => clearPendingWork(storage, processId),
@@ -269,5 +275,31 @@ describe('发起流程部分失败不重复建单（t14）', () => {
     await h.submit()
     await flush()
     expect(h.storage.data.has(PENDING_WORK_KEY)).toBe(false)
+  })
+
+  it('t31: 建单响应丢失重试复用同一幂等键，成功后清除', async () => {
+    let startAttempts = 0
+    const h = run({
+      startWork: () => {
+        startAttempts += 1
+        // 第一次：服务端已建单但响应丢失（客户端拿不到 id）。
+        return startAttempts === 1
+          ? Promise.reject(new Error('response lost'))
+          : Promise.resolve({ data: { id: 'work-k' } })
+      },
+    })
+    await h.submit()
+    await flush()
+    expect(h.calls.starts).toBe(1)
+    const key1 = h.calls.startKeys[0]
+    expect(key1, '建单请求必须带幂等键').toBeTruthy()
+    expect(h.storage.data.has(START_IDEMPOTENCY_KEY), '键须持久化以供重试复用').toBe(true)
+
+    await h.submit()
+    await flush()
+    expect(h.calls.starts, '重试仍会请求建单（客户端无法确知上次是否成功）').toBe(2)
+    expect(h.calls.startKeys[1], '重试必须复用同一键，服务端才能按 (creator,key) 去重').toBe(key1)
+    expect(h.calls.switched, '重试成功后回到列表').toBe(1)
+    expect(h.storage.data.has(START_IDEMPOTENCY_KEY), '成功后清除幂等键').toBe(false)
   })
 })

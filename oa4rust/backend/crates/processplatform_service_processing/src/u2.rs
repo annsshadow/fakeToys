@@ -2346,35 +2346,72 @@ async fn work_start_impl(
     if exists == 0 {
         return biz_err("process not found");
     }
-    let id = Uuid::new_v4().to_string();
     // 发起人以会话为权威：原取请求体 creator / person，任一登录用户可替他人建 work 并
     // 把首个待办塞给对方
     let creator = person.to_string();
-    tx.execute(
-        "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time) \
-         VALUES ($1, $2, $3, '', 'pending', $4, NOW(), NOW())",
-        &[&id, &title, &process_id, &creator],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let task_id = Uuid::new_v4().to_string();
-    let app_name = crate::resolve_application_name(&tx, &id).await?;
-    tx.execute(
-        "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
-         VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
-        &[&task_id, &format!("start:{title}"), &id, &creator, &app_name],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    // 初始化该 work 的数据 bundle（scope='work'），使前端填报数据可 PUT/GET（update 需行存在）
-    tx.execute(
-        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{}'::jsonb)",
-        &[&id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t31：建单幂等键。客户端提交时携带 idempotencyKey；同一 creator + 键只建一单。
+    // 用 ON CONFLICT DO NOTHING + 部分唯一索引（uq_x_work_creator_idempotency_key）
+    // 让顺序重试与并发竞态都在一条 INSERT 内收敛：命中冲突时不抛错、不新增 task/data，
+    // 而是回读原单返回原 id/taskId；无键流量（key_opt=None）行为完全不变。
+    let idempotency_key = body_str(&body, &["idempotencyKey", "idempotency_key"]);
+    let key_opt: Option<&str> = if idempotency_key.is_empty() {
+        None
+    } else {
+        Some(&idempotency_key)
+    };
+    let id = Uuid::new_v4().to_string();
+    let inserted = tx
+        .query_opt(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time, idempotency_key) \
+             VALUES ($1, $2, $3, '', 'pending', $4, NOW(), NOW(), $5) \
+             ON CONFLICT (creator, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING \
+             RETURNING id",
+            &[&id, &title, &process_id, &creator, &key_opt],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let (work_id, task_id) = if let Some(row) = inserted {
+        // 新单：初始化 start 待办 + 数据 bundle
+        let work_id: String = row.get("id");
+        let task_id = Uuid::new_v4().to_string();
+        let app_name = crate::resolve_application_name(&tx, &work_id).await?;
+        tx.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
+             VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
+            &[&task_id, &format!("start:{title}"), &work_id, &creator, &app_name],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        // 初始化该 work 的数据 bundle（scope='work'），使前端填报数据可 PUT/GET（update 需行存在）
+        tx.execute(
+            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{}'::jsonb)",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        (work_id, task_id)
+    } else {
+        // 同 creator+键已存在（顺序重试或并发胜出者）：回读原单与原 start 待办，不新增任何行。
+        let existing: String = tx
+            .query_one(
+                "SELECT id FROM x_work WHERE creator = $1 AND idempotency_key = $2",
+                &[&creator, &idempotency_key],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .get("id");
+        let original_task: Option<String> = tx
+            .query_opt(
+                "SELECT id FROM x_task WHERE work = $1 AND activity = 'start' ORDER BY start_time LIMIT 1",
+                &[&existing],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .map(|r| r.get("id"));
+        (existing, original_task.unwrap_or_default())
+    };
     tx.commit().await?;
-    ok(json!({ "id": id, "taskId": task_id }))
+    ok(json!({ "id": work_id, "taskId": task_id }))
 }
 
 /// GET work/{id}
@@ -3152,5 +3189,130 @@ mod security_gate_tests {
         )
         .await
         .unwrap();
+    }
+}
+
+
+
+// ── t31：startWork 建单幂等键测试 ─────────────────────────────────────────────
+// 同一 creator + 幂等键只建一单；重试返回原单（同 id/taskId），不同键/无键各自建单。
+#[cfg(test)]
+mod work_idempotency_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn tag() -> String {
+        format!("t31-{}", uuid::Uuid::new_v4().simple())
+    }
+
+    async fn insert_process(client: &deadpool_postgres::Object, pid: &str) {
+        client
+            .execute(
+                "INSERT INTO x_process_definition (id, name, status) VALUES ($1, $1, 'enabled') \
+                 ON CONFLICT (id) DO NOTHING",
+                &[&pid],
+            )
+            .await
+            .unwrap();
+    }
+
+    /// 完整清理：按唯一前缀删除 work 及其 task / data bundle / 流程定义，互不污染。
+    async fn cleanup(client: &deadpool_postgres::Object, prefix: &str) {
+        let pat = format!("{prefix}%");
+        let _ = client.execute("DELETE FROM x_task WHERE work LIKE $1", &[&pat]).await;
+        let _ = client.execute("DELETE FROM x_data WHERE bundle LIKE $1 AND scope='work'", &[&pat]).await;
+        let _ = client.execute("DELETE FROM x_work WHERE id LIKE $1", &[&pat]).await;
+        let _ = client.execute("DELETE FROM x_process_definition WHERE id LIKE $1", &[&pat]).await;
+    }
+
+    /// 从 work_start_impl 返回值里取 id/taskId 信封数据。
+    fn data_of(res: H) -> Value {
+        res.unwrap().0.data.expect("成功信封必须带 data")
+    }
+
+    /// 带库（[ignore]）：同一幂等键重复提交只建一单，第二次返回原 id/taskId。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn same_key_replay_returns_original_work() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        let pid = format!("{prefix}-proc");
+        insert_process(&client, &pid).await;
+
+        let body = serde_json::json!({"title": "idem-title", "idempotencyKey": "key-A"});
+        let r1 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, body.clone(), "u-t31").await);
+        let r2 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, body.clone(), "u-t31").await);
+        assert_eq!(r1["id"], r2["id"], "同一幂等键重复提交必须返回同一 work id");
+        assert_eq!(r1["taskId"], r2["taskId"], "重放必须返回原 start task id");
+
+        let cnt: i64 = client
+            .query_one("SELECT count(*) FROM x_work WHERE creator='u-t31' AND idempotency_key='key-A'", &[])
+            .await.unwrap().get(0);
+        assert_eq!(cnt, 1, "同一 creator+键只能有 1 条 work");
+        let task_cnt: i64 = client
+            .query_one("SELECT count(*) FROM x_task WHERE work=$1 AND activity='start'", &[&r1["id"].as_str().unwrap()])
+            .await.unwrap().get(0);
+        assert_eq!(task_cnt, 1, "重放不得新增第二个 start task");
+
+        cleanup(&client, &prefix).await;
+    }
+
+    /// 带库（[ignore]）：不同键各自建单；无键保留旧行为（每次新建）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn different_and_absent_keys_create_separate_works() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&client, &prefix).await;
+        let pid = format!("{prefix}-proc");
+        insert_process(&client, &pid).await;
+
+        let k1 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, serde_json::json!({"idempotencyKey":"k1"}), "u-t31b").await);
+        let k2 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, serde_json::json!({"idempotencyKey":"k2"}), "u-t31b").await);
+        assert_ne!(k1["id"], k2["id"], "不同幂等键必须各建一单");
+        let n1 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, serde_json::json!({}), "u-t31b").await);
+        let n2 = data_of(work_start_impl(Extension(pool.clone()), pid.clone(), None, serde_json::json!({}), "u-t31b").await);
+        assert_ne!(n1["id"], n2["id"], "无键必须保留旧行为：每次新建");
+
+        cleanup(&client, &prefix).await;
+    }
+
+    /// 带库（[ignore]）：两真实连接并发同键，仍只建一单（DB 唯一索引兜底竞态）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn concurrent_same_key_creates_single_work() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(ca) = pool.get().await else { return };
+        let prefix = tag();
+        cleanup(&ca, &prefix).await;
+        let pid = format!("{prefix}-proc");
+        insert_process(&ca, &pid).await;
+        let key = format!("{prefix}-race-key");
+        let body = serde_json::json!({"title":"race", "idempotencyKey": key});
+
+        let p = Extension(pool.clone());
+        let body_a = body.clone();
+        let pid_a = pid.clone();
+        let a = tokio::spawn(async move { data_of(work_start_impl(p, pid_a, None, body_a, "u-t31c").await) });
+        let p = Extension(pool.clone());
+        let pid_b = pid.clone();
+        let body_b = body.clone();
+        let b = tokio::spawn(async move { data_of(work_start_impl(p, pid_b, None, body_b, "u-t31c").await) });
+        let (ra, rb) = (a.await.unwrap(), b.await.unwrap());
+        assert_eq!(ra["id"], rb["id"], "并发同键必须收敛到同一 work id");
+
+        let cnt: i64 = ca.query_one("SELECT count(*) FROM x_work WHERE creator='u-t31c' AND idempotency_key=$1", &[&key])
+            .await.unwrap().get(0);
+        assert_eq!(cnt, 1, "并发同键 DB 中只应有 1 条 work");
+        drop(ca);
+        let Ok(cc) = pool.get().await else { return };
+        cleanup(&cc, &prefix).await;
     }
 }

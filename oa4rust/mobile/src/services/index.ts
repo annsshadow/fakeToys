@@ -138,8 +138,13 @@ export const processApi = {
   /** 表单定义（moduleList JSON；移动端做简版渲染）。 */
   getForm: (formFlag: string) => mapi.get<Record<string, unknown>>(`/form/${formFlag}`),
   /** 发起：创建工作实例，返回 work id（与桌面 submitStart 一致）。 */
-  startWork: (processId: string, title: string) =>
-    mapi.post<{ id?: string }>('/processplatform/service/processing/work', { process: processId, title }),
+  /** idempotencyKey（t31）：客户端稳定键，服务端按 (creator, key) 去重，失败重试复用同键只建一单。 */
+  startWork: (processId: string, title: string, idempotencyKey?: string) =>
+    mapi.post<{ id?: string }>('/processplatform/service/processing/work', {
+      process: processId,
+      title,
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+    }),
   /** 填报：把表单数据写回工作实例（仅当流程绑定了表单时调用）。 */
   saveWorkData: (workId: string, values: Record<string, unknown>) =>
     mapi.put<never>(`/processplatform/service/processing/data/work/${workId}`, values, { discardResponse: true }),
