@@ -29,8 +29,10 @@ function list<T>(p: Promise<ApiResponse<T[]>>): Promise<EnvelopeList<T>> {
 // 认证（移动端登录/会话）
 // ─────────────────────────────────────────────────────────────
 export const authApi = {
+  // 不丢弃响应：登录失败是 HTTP 200 + ActionResult 错误信封（type:'error'+message），
+  // 由 http.ts parseEnvelope 拦截抛出，store 才能提示真实原因。
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
-    mapi.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
+    mapi.post<never>('/authentication/login', data, { requireAuth: false }),
   logout: () => mapi.post<never>('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
   who: () => mapi.get<OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => mapi.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),

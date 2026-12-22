@@ -78,13 +78,28 @@ export const useSessionStore = defineStore('mobile-session', () => {
     return task
   }
 
+  /** 服务端登录错误 → 用户可读中文（未知错误原样透出，不吞）。与桌面 SDK 同口径。 */
+  function loginErrorMessage(serverError: string): string {
+    const e = serverError.toLowerCase()
+    if (e.includes('invalid credentials')) return '账号或密码错误'
+    if (e.includes('captcha')) return '验证码错误或已过期'
+    return serverError
+  }
+
   async function login(
     credential: string,
     password: string,
     captchaId?: string,
     captchaAnswer?: string,
   ): Promise<OAUser> {
-    await authApi.login({ credential, password, captchaId, captchaAnswer })
+    try {
+      await authApi.login({ credential, password, captchaId, captchaAnswer })
+    } catch (e) {
+      // 错误信封已被 http.ts 拦截成 ApiError(message)；这里只做文案映射，
+      // 网络/HTTP 错误保持原样，避免掩盖真实故障。
+      if (e instanceof Error && e.message) throw new Error(loginErrorMessage(e.message))
+      throw e
+    }
     await init(true)
     if (!user.value) throw new Error('Login did not create a session')
     return user.value

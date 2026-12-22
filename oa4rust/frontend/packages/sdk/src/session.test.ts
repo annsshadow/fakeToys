@@ -85,16 +85,27 @@ describe('session store (cookie-only)', () => {
 
   it('login surfaces the 200 error envelope and does not ask current-user', async () => {
     const { store, getSpy, postSpy } = await freshStore()
-    // t659 起登录失败是 HTTP 200 + {"error":"invalid credentials"}（防枚举）。
-    postSpy.mockResolvedValue({ error: 'invalid credentials' } as never)
+    // 登录失败是 HTTP 200 + ActionResult 错误信封：type='error' + message，
+    // 没有 error 字段（shared_http/src/response.rs ActionResult::error）。
+    postSpy.mockResolvedValue({
+      type: 'error',
+      message: 'invalid credentials',
+      prompt: 'ExceptionEntityNotExist',
+    } as never)
     await expect(store.login('it-login', 'pw')).rejects.toThrow('账号或密码错误')
-    expect(getSpy).not.toHaveBeenCalled()
+    expect(getSpy, '登录失败不得再去问 who').not.toHaveBeenCalled()
   })
 
   it('login maps captcha errors to a readable message', async () => {
     const { store, postSpy } = await freshStore()
-    postSpy.mockResolvedValue({ error: 'invalid captcha' } as never)
+    postSpy.mockResolvedValue({ type: 'error', message: 'invalid captcha' } as never)
     await expect(store.login('it-login', 'pw', 'cid', 'ans')).rejects.toThrow('验证码错误或已过期')
+  })
+
+  it('login passes an unmapped envelope message through unchanged', async () => {
+    const { store, postSpy } = await freshStore()
+    postSpy.mockResolvedValue({ type: 'error', message: '账号已被锁定' } as never)
+    await expect(store.login('it-login', 'pw')).rejects.toThrow('账号已被锁定')
   })
 
   it('login posts the credential contract and resolves the user from current-user', async () => {

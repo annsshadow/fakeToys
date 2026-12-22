@@ -139,6 +139,16 @@ describe('login', () => {
     const session = useSession()
     await expect(session.login('admin', 'x')).rejects.toThrow('HTTP 500')
   })
+
+  it('maps the login error envelope to readable Chinese and keeps unknown messages', async () => {
+    const session = useSession()
+    mocked.login.mockRejectedValue(new Error('invalid credentials'))
+    await expect(session.login('admin', 'wrong')).rejects.toThrow('账号或密码错误')
+    mocked.login.mockRejectedValue(new Error('invalid captcha'))
+    await expect(session.login('admin', 'wrong', 'cid', 'ans')).rejects.toThrow('验证码错误或已过期')
+    mocked.login.mockRejectedValue(new Error('账号已被锁定'))
+    await expect(session.login('admin', 'wrong')).rejects.toThrow('账号已被锁定')
+  })
 })
 
 describe('logout', () => {

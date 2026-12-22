@@ -60,7 +60,7 @@ describe('authApi request shapes', () => {
       verb: 'post',
       path: '/authentication/login',
       body: { credential: 'u', password: 'p' },
-      options: { requireAuth: false, discardResponse: true },
+      options: { requireAuth: false },
     })
   })
 
