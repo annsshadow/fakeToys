@@ -335,6 +335,57 @@ func validateHPLeft(gl GeneratedLevel, hpLeft int) error {
 	return nil
 }
 
+// leakDamageNoArmor 复刻引擎「一只怪漏进防线」的未减甲伤害。
+//
+// 公式与 engine_enemy.go:164-173 的 leakDamageFor 一致，护甲参数取 0：
+//   - 有攻击力的远程怪：baseHpMax × attack / LeakAttackerDivisor；
+//   - 无攻击力的杂兵：baseHpMax / LeakDamageDivisor。
+//
+// ⚠️ 这是结算侧的唯一副本，两处不一致时校验只会变松或变紧、不会报错。
+// 守卫：settle_hpleft_leak_test.go 用引擎自己的常量钉住数值。
+func leakDamageNoArmor(baseHP, attack int64) int64 {
+	if attack <= 0 {
+		if baseHP > 0 {
+			return baseHP / LeakDamageDivisor
+		}
+		return BreachDamageFallback
+	}
+	return baseHP * attack / LeakAttackerDivisor
+}
+
+// minLeakDamageFor 返回该关一只怪漏进防线时可能造成的**最小**伤害。
+//
+// 漏怪伤害不是常数（engine_enemy.go:164-173）：它随敌人攻击力变化，
+// 还要再过防线护甲 applyArmor（damage.go:475-494）。护甲来自玩家装备与
+// 局内卡牌（engine_enemy.go:207-209），而结算请求里没有构筑，
+// 所以这里只能取「该关最弱敌人 + 护甲拉满」这个与玩家无关的下界。
+//
+// 未知敌人 ID 返回 0（不收紧）：宁可少校验，也不误杀真实玩家。
+func minLeakDamageFor(gl GeneratedLevel) int64 {
+	min := int64(-1)
+	byID := EnemiesByID()
+	for _, w := range gl.Waves {
+		for _, sp := range w.Spawns {
+			if sp.Count <= 0 {
+				continue
+			}
+			en, ok := byID[sp.EnemyID]
+			if !ok {
+				return 0
+			}
+			d := applyArmor(leakDamageNoArmor(gl.BaseHP, en.Attack), MaxArmorPermille)
+			if min < 0 || d < min {
+				min = d
+			}
+		}
+	}
+	if min < 0 {
+		// 空关卡：按无攻击力杂兵算（结算侧本来也没有更好的信息）。
+		min = applyArmor(leakDamageNoArmor(gl.BaseHP, 0), MaxArmorPermille)
+	}
+	return min
+}
+
 // scoreCapFor 返回给定秒数下的得分上界。
 //
 // 规则：线性插值到**理论满分**，满分需 `speedAnchorSec(gl)` 秒。
@@ -591,6 +642,29 @@ func ValidateSettle(
 	}
 	if err := validateHPLeft(checkGL, in.HPLeft); err != nil {
 		return SettleResult{}, err
+	}
+	// 2c) hp_left 与漏怪伤害的交叉校验。
+	//
+	// 每一只漏进防线的怪都会扣血（engine_enemy.go:68、:95），扣多少见
+	// leakDamageNoArmor / minLeakDamageFor。这里只能校验**上界**：
+	// 护甲是玩家侧未知量，所以用「最弱敌人、护甲拉满」的最保守下界。
+	// 精确的等式校验在重放比对里（recompute_engine.go 对 hp_left 精确比较），
+	// 那条路径才有引擎的真值。
+	//
+	// 利用方式：漏怪 L 只却报满血，让「胜利且防线还活着」的血量判据
+	// （:665-667）与「全部漏怪」判据（:670-673）同时失去意义。
+	if in.Leaked > 0 {
+		if minDmg := minLeakDamageFor(gl); minDmg > 0 {
+			maxHP := checkGL.BaseHP - int64(in.Leaked)*minDmg
+			if maxHP < 0 {
+				maxHP = 0
+			}
+			if int64(in.HPLeft) > maxHP {
+				return SettleResult{}, fmt.Errorf(
+					"2c) 漏怪 %d 只，剩余血量 %d 超过可能上界 %d（每只至少扣 %d）: %w",
+					in.Leaked, in.HPLeft, maxHP, minDmg, ErrInvalidField)
+			}
+		}
 	}
 	// 集合类字段（元素/反应/地形/选牌/哈希）的边界。
 	//
