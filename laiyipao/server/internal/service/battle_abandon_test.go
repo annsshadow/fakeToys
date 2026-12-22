@@ -154,3 +154,98 @@ func TestAbandonBattleRefundsTableEnergyCost(t *testing.T) {
 		t.Errorf("放弃后体力应回到 %d，实际 %d", before.Energy, after.Energy)
 	}
 }
+
+// TestAbandonRefundsActualEnergySpendNotCurrentPrice 钉住 L-1（t166）：
+// 退款真值是 wallet_flows 里开局那笔**实扣**，不是 levels 表的**当前**价。
+//
+// 区分性：开局后把那笔 battle_start 流水的 delta 再减 3（模拟「扣的时候是
+// 旧价、现在表里是新价」）。按现价退的实现会退 gl.EnergyCost；按流水退的实现
+// 必须退 gl.EnergyCost+3。两种实现对这个用例的返回值不同，所以它能失败。
+func TestAbandonRefundsActualEnergySpendNotCurrentPrice(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
+
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	gl := domain.GenerateLevel(1)
+
+	const extra = 3
+	ts.exec(t, `UPDATE wallet_flows SET delta = delta - $3
+		WHERE user_id = $1 AND currency = 'energy' AND reason = 'battle_start' AND ref_id = $2`,
+		uid, tp.TokenID, extra)
+	wantRefund := int64(gl.EnergyCost) + extra
+
+	before := ts.wallet(t, ctx, uid)
+	refunded, err := ts.AbandonBattle(ctx, uid, tp.TokenID)
+	if err != nil {
+		t.Fatalf("放弃失败：%v", err)
+	}
+	if refunded != wantRefund {
+		t.Errorf("应按流水退 %d 体力，实际 %d（按现价退是 %d）", wantRefund, refunded, gl.EnergyCost)
+	}
+	after := ts.wallet(t, ctx, uid)
+	if after.Energy != before.Energy+wantRefund {
+		t.Errorf("钱包应 %d → %d，实际 %d", before.Energy, before.Energy+wantRefund, after.Energy)
+	}
+}
+
+// TestAbandonRefundsReviveToken 钉住 L-1（t166）：开战扣掉的复活币，放弃时退回。
+//
+// 判定依据是 wallet_flows 里 `revive_token / battle_start / ref_id=tokenID`
+// 那条流水，与 StartBattle 扣币写的是同一条路径。
+func TestAbandonRefundsReviveToken(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 100, "revive_token": 1})
+
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	if !tp.Revived {
+		t.Fatalf("有复活币却没用上（Revived=false）")
+	}
+	if got := ts.tokenBalance(t, ctx, uid, "revive_token"); got != 0 {
+		t.Fatalf("开战后复活币应为 0，实际 %d", got)
+	}
+
+	if _, err := ts.AbandonBattle(ctx, uid, tp.TokenID); err != nil {
+		t.Fatalf("放弃失败：%v", err)
+	}
+	if got := ts.tokenBalance(t, ctx, uid, "revive_token"); got != 1 {
+		t.Errorf("放弃后复活币应回到 1，实际 %d", got)
+	}
+}
+
+// TestAbandonFallsBackToLevelPriceWithoutFlow 钉住无流水老数据：
+// 没有 battle_start 流水时按 levels 现价退（不是退 0）。
+//
+// 区分性：删掉流水后，若实现只认 SUM（把 NULL 当 0），会退 0；
+// 正确实现必须回退到 gl.EnergyCost。
+func TestAbandonFallsBackToLevelPriceWithoutFlow(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
+
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	ts.exec(t, `DELETE FROM wallet_flows
+		WHERE user_id = $1 AND reason = 'battle_start' AND ref_id = $2`, uid, tp.TokenID)
+
+	gl := domain.GenerateLevel(1)
+	refunded, err := ts.AbandonBattle(ctx, uid, tp.TokenID)
+	if err != nil {
+		t.Fatalf("放弃失败：%v", err)
+	}
+	if refunded != int64(gl.EnergyCost) {
+		t.Errorf("无流水时应回退现价 %d，实际 %d", gl.EnergyCost, refunded)
+	}
+}

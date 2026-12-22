@@ -553,6 +553,12 @@ func TestKillsPlusLeakedConserved(t *testing.T) {
 		in.Leaked = tc.leaked
 		in.WaveReached = gl.WaveCount
 		in.Hits = 0
+		// t166：hp_left 必须与漏怪数一致（每只至少扣「最弱敌人、护甲拉满」的血，
+		// 见 battle.go 第 2c 步）。这里取无护甲的规范值，落在合法区间内。
+		in.HPLeft = int(gl.BaseHP) - tc.leaked*(int(gl.BaseHP)/LeakDamageDivisor)
+		if in.HPLeft < 0 {
+			in.HPLeft = 0
+		}
 		// t126：有击杀就必须有发射（守恒），否则上报不可能来自真实战斗。
 		if tc.kills > 0 {
 			in.Shots = legalShots(gl, in.DurationMs)
@@ -639,6 +645,8 @@ func TestLoseFastAllowed(t *testing.T) {
 	in.Reactions = 0
 	in.Kills = 0
 	in.Leaked = 1
+	// 漏 1 只就有对应的扣血（t166 第 2c 步），不能报满血。
+	in.HPLeft = int(gl.BaseHP) - int(gl.BaseHP)/LeakDamageDivisor
 	res := settleOK(t, gl, in)
 	if res.Win {
 		t.Fatal("失败局不应判为胜利")
@@ -736,9 +744,11 @@ func TestBoundaryExactValuesAccepted(t *testing.T) {
 	for _, c := range []struct {
 		name          string
 		kills, leaked int
+		hpLeft        int
 	}{
-		{name: "kills 上界", kills: MaxKillsFor(gl), leaked: 0},
-		{name: "leaked 上界", kills: 0, leaked: MaxKillsFor(gl)},
+		{name: "kills 上界", kills: MaxKillsFor(gl), leaked: 0, hpLeft: int(gl.BaseHP)},
+		// 全部漏怪时防线必然被打穿：hp_left 取 0（第 2c 步的上界会随漏怪数收紧）。
+		{name: "leaked 上界", kills: 0, leaked: MaxKillsFor(gl), hpLeft: 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			in := baseInput(gl)
@@ -749,6 +759,7 @@ func TestBoundaryExactValuesAccepted(t *testing.T) {
 			in.HeatMax = MaxReportedHeat                // 恰好等于上界
 			in.Kills = c.kills
 			in.Leaked = c.leaked
+			in.HPLeft = c.hpLeft
 			settleOK(t, gl, in)
 		})
 	}
