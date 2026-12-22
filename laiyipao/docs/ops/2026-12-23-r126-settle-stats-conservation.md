@@ -37,12 +37,15 @@ enforce 档 fail-closed、shadow/off 计数告警；score_rules 本轮只记录�
 3. `migrations/00043_settle_recomputes_mode_off.sql`：`chk_settle_recomputes_mode` 扩为
    `off / shadow / enforce`。
 4. `internal/domain/battle.go`：`kills > 0 && shots == 0 -> ErrInvalidHitRate`；
-   `kills + leaked > maxKills -> ErrTooManyLeaked`；胜利局 `hp_left <= 0 -> ErrInvalidField`。
+   `kills + leaked > maxKills -> ErrTooManyLeaked`；胜利局 `hp_left <= 0 -> ErrInvalidField`；
+   胜利局不得「全部漏怪」（`leaked >= maxKills` 等价于零击杀的胜利，空关卡除外）。
+   同步修正第 8 步里「守恒由上界保证」的过期注释。
 5. `internal/domain/replay.go`：`ReplayStats` 增加 `HPLeft`（`ReplayWithExtraBaseHp` 填 `BaseHP`），
    使 hp 可比。
 6. `internal/service/game.go`（M-2）：任务进度仅在 `res.Win` 时累加 `max_stage`，失败局不再推进。
 7. `internal/service/battleabandon.go`（L-1）：退体力改为 `SUM(-delta)` 聚合 `wallet_flows`
    （`reason='battle_start' AND ref_id=<token>`），无流水行才回退当前价。
+8. `laiyipao/README.md`：迁移数 42 -> 43（readme_drift_test 守卫）。
 
 ## 3. 测试
 
