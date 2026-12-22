@@ -62,9 +62,9 @@ describe('processApi approval bodies (真实审批引擎 /task/{id}/complete|rej
 
 describe('fileApi download URLs (原生 App / 小程序绝对地址)', () => {
   it('joins the configured apiBase so offline targets reach the backend', () => {
-    setApiBase('http://10.0.0.8:5432/')
-    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://10.0.0.8:5432/file/assemble/control/file/f-1/download')
-    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://10.0.0.8:5432/attachment/a-1/download')
+    setApiBase('http://192.0.2.8:5432/')
+    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://192.0.2.8:5432/file/assemble/control/file/f-1/download')
+    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://192.0.2.8:5432/attachment/a-1/download')
     setApiBase('')
     expect(fileApi.fileDownloadUrl('f-2')).toBe('/file/assemble/control/file/f-2/download')
     expect(getApiBase()).toBe('')

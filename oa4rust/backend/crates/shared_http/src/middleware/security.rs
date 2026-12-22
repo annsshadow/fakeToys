@@ -1153,13 +1153,13 @@ mod cov_middleware_tests {
     #[test]
     fn trusted_proxy_ips_from_env_branches() {
         assert_eq!(
-            trusted_proxy_ips_from("10.0.0.1, 10.0.0.2".to_string()),
-            vec!["10.0.0.1".to_string(), "10.0.0.2".to_string()],
+            trusted_proxy_ips_from("192.0.2.1, 192.0.2.2".to_string()),
+            vec!["192.0.2.1".to_string(), "192.0.2.2".to_string()],
             "显式配置的可信代理列表"
         );
         assert_eq!(
-            trusted_proxy_ips_from(" 10.0.0.1 , ".to_string()),
-            vec!["10.0.0.1".to_string()],
+            trusted_proxy_ips_from(" 192.0.2.1 , ".to_string()),
+            vec!["192.0.2.1".to_string()],
             "trim 并过滤空段"
         );
         assert_eq!(

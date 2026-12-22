@@ -1356,10 +1356,10 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
 
     // 同一 stream：本人 2 行 + 他人 2 行。
     for (id, person, ip) in [
-        ("t108-login-self-1", SELF, "10.108.0.1"),
-        ("t108-login-self-2", SELF, "10.108.0.2"),
-        ("t108-login-other-1", OTHER, "10.108.0.3"),
-        ("t108-login-other-2", OTHER, "10.108.0.4"),
+        ("t108-login-self-1", SELF, "192.0.2.1"),
+        ("t108-login-self-2", SELF, "192.0.2.2"),
+        ("t108-login-other-1", OTHER, "192.0.2.3"),
+        ("t108-login-other-2", OTHER, "192.0.2.4"),
     ] {
         client
             .execute(
@@ -1388,7 +1388,7 @@ async fn loginrecord_stream_narrows_to_self_unless_admin() {
     );
     let mut ips: Vec<&str> = arr.iter().filter_map(|r| r["ip"].as_str()).collect();
     ips.sort();
-    assert_eq!(ips, vec!["10.108.0.1", "10.108.0.2"], "只能出现本人 IP");
+    assert_eq!(ips, vec!["192.0.2.1", "192.0.2.2"], "只能出现本人 IP");
 
     // 他人会话：同样只看得到自己的。
     let theirs = t108_read(pool.clone(), Some(OTHER), STREAM).await.unwrap();

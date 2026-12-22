@@ -119,7 +119,7 @@ describe('BPMN 2.0 导入（XML → 画布 JSON）', () => {
     const xml = bpmnDocument(`
     <bpmn:startEvent id="start" />
     <bpmn:exclusiveGateway id="gw">
-      <bpmn:extensionElements xmlns:oa4="http://oa4rust.local/schema/bpmn/extension">
+      <bpmn:extensionElements xmlns:oa4="http://example.test/schema/bpmn/extension">
         <oa4:unknown flag="x" />
       </bpmn:extensionElements>
     </bpmn:exclusiveGateway>`)
@@ -151,7 +151,7 @@ describe('画布健康检查 validateCanvas', () => {
   })
 })
 
-const OA4 = 'xmlns:oa4="http://oa4rust.local/schema/bpmn/extension"'
+const OA4 = 'xmlns:oa4="http://example.test/schema/bpmn/extension"'
 
 function diDocument(body: string, diagram: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -180,7 +180,7 @@ describe('BPMN 2.0 导入：非法输入与扩展字段边界', () => {
   })
 
   it('process 下非 BPMN 命名空间子元素与不支持子元素均拒绝', () => {
-    expect(() => importBpmn(bpmnDocument(`    <oa4:field xmlns:oa4="http://oa4rust.local/schema/bpmn/extension" name="x" />`))).toThrowError(/不支持的元素/)
+    expect(() => importBpmn(bpmnDocument(`    <oa4:field xmlns:oa4="http://example.test/schema/bpmn/extension" name="x" />`))).toThrowError(/不支持的元素/)
     expect(() => importBpmn(bpmnDocument('    <bpmn:startEvent id="s"><bpmn:conditionalEventDefinition /></bpmn:startEvent>'))).toThrowError(/s.*不支持的子元素/)
   })
 

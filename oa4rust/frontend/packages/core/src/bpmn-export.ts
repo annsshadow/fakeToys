@@ -77,7 +77,7 @@ const DC_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DC'
 const DI_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DI'
 const XSI_NAMESPACE = 'http://www.w3.org/2001/XMLSchema-instance'
 /** oa4 业务扩展命名空间：节点级业务字段以 oa4:field 承载。 */
-const OA4_EXTENSION_NAMESPACE = 'http://oa4rust.local/schema/bpmn/extension'
+const OA4_EXTENSION_NAMESPACE = 'http://example.test/schema/bpmn/extension'
 
 /** 已由 BPMN 语义/图示承载的节点键；其余键都作为业务字段写入 extensionElements。 */
 const CORE_NODE_KEYS = new Set(['id', 'type', 'label', 'x', 'y', 'w', 'h', '_extensions'])

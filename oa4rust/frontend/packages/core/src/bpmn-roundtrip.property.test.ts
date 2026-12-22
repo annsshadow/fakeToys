@@ -20,7 +20,7 @@ const BPMN_NS = 'http://www.omg.org/spec/BPMN/20100524/MODEL'
 const BPMNDI_NS = 'http://www.omg.org/spec/BPMN/20100524/DI'
 const DC_NS = 'http://www.omg.org/spec/DD/20100524/DC'
 const DI_NS = 'http://www.omg.org/spec/DD/20100524/DI'
-const OA4_NS = 'http://oa4rust.local/schema/bpmn/extension'
+const OA4_NS = 'http://example.test/schema/bpmn/extension'
 
 /** 画布节点类型全集；parallel 在导入时归一为 gate_and（文档化），XML 层仍是 parallelGateway。 */
 const NODE_TYPES = ['start', 'end', 'task', 'approval', 'gate_xor', 'gate_and', 'parallel'] as const

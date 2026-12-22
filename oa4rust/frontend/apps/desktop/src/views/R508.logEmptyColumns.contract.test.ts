@@ -20,10 +20,10 @@ import { createApp, nextTick } from 'vue'
 const VIEW = resolve(import.meta.dirname, 'LogViewerApp.vue')
 
 const ROWS = [
-  { id: 'r508-full', app_id: 'app-oa', category_id: 'cat-oa', person_id: 'p1', operation_type: 'create', operation_level: 'info', operation_detail: 'd1', ip_address: '10.0.0.9', create_time: '2026-12-03 09:00:00' },
+  { id: 'r508-full', app_id: 'app-oa', category_id: 'cat-oa', person_id: 'p1', operation_type: 'create', operation_level: 'info', operation_detail: 'd1', ip_address: '192.0.2.9', create_time: '2026-12-03 09:00:00' },
   { id: 'r508-empty', app_id: '', category_id: '', person_id: 'p2', operation_type: 'publish', operation_level: 'info', operation_detail: 'd2', ip_address: '', create_time: '2026-12-03 09:01:00' },
   { id: 'r508-absent', person_id: 'p3', operation_type: 'delete', operation_level: 'warn', operation_detail: 'd3', create_time: '2026-12-03 09:02:00' },
-  { id: 'r508-notime', app_id: 'app-x', category_id: 'cat-x', person_id: 'p4', operation_type: 'view', operation_level: 'info', operation_detail: 'd4', ip_address: '10.0.0.10' },
+  { id: 'r508-notime', app_id: 'app-x', category_id: 'cat-x', person_id: 'p4', operation_type: 'view', operation_level: 'info', operation_detail: 'd4', ip_address: '192.0.2.10' },
 ]
 let listRows: any[] = ROWS
 
@@ -85,7 +85,7 @@ describe('R508 日志页应用/IP 空列如实标注', () => {
       // 时间列插到第一列后，其余列索引整体后移一位。
       expect(rows[0][0]).toBe('2026-12-03 09:00')
       expect(rows[0][1]).toBe('app-oa')
-      expect(rows[0][5]).toBe('10.0.0.9')
+      expect(rows[0][5]).toBe('192.0.2.9')
       expect(rows[1][1]).toBe('未关联应用')
       expect(rows[1][5]).toBe('IP 为空')
       expect(rows[2][1]).toBe('未采集应用')

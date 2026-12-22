@@ -2233,6 +2233,7 @@ mod t58_hardening_tests {
     #[test]
     fn validate_webhook_url_rejects_private_loopback_and_link_local_targets() {
         assert!(validate_webhook_url("https://hooks.example.com/x").is_ok());
+        // 私网/链路本地目标是被测对象（SSRF 拒绝语义），保留 RFC1918 等地址。
         for bad in [
             "http://127.0.0.1:9000/hook",
             "http://localhost:9000/hook",
