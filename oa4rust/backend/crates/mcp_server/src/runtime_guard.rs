@@ -27,7 +27,7 @@ pub fn validate_bind_security(bind_addr: &str, key: Option<&str>) -> Result<(), 
         return Ok(());
     }
     Err(format!(
-        "REFUSED to bind {bind_addr}: non-loopback MCP server requires OA4RUST_API_KEY; \
+        "REFUSED to bind {bind_addr}: non-loopback MCP server requires MCP_API_KEY; \
          set a key or bind to 127.0.0.1/localhost/[::1]"
     ))
 }
@@ -58,10 +58,13 @@ mod tests {
         assert!(!is_loopback_bind("0.0.0.0:3000"));
     }
 
+    /// t178：独立 MCP server 读取的是 MCP_API_KEY（main.rs 常量），文案不得再写
+    /// 主应用的 OA4RUST_API_KEY，否则运维会去配错变量。
     #[test]
-    fn non_loopback_without_key_hard_fails() {
+    fn runtime_guard_message_names_mcp_api_key() {
         let err = validate_bind_security("0.0.0.0:3000", None).unwrap_err();
-        assert!(err.contains("OA4RUST_API_KEY"), "{err}");
+        assert!(err.contains("MCP_API_KEY"), "{err}");
+        assert!(!err.contains("OA4RUST_API_KEY"), "{err}");
         assert!(err.contains("REFUSED"), "{err}");
     }
 

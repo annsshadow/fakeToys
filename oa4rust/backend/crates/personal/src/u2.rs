@@ -126,9 +126,7 @@ async fn write_icon(
 /// GET /person/regist/mode —— 注册开关（对齐 Config.person().getRegister()）
 #[allow(non_snake_case)]
 pub async fn regist_mode() -> Result<Json<ActionResult<Value>>, AppError> {
-    let enabled = std::env::var("PERSON_REGISTER")
-        .map(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
-        .unwrap_or(false);
+    let enabled = crate::regist::registration_enabled();
     // Wo 为 WrapString："true"/"false"
     Ok(Json(ActionResult::success(
         json!({ "value": if enabled { "enable" } else { "disable" } }),
@@ -312,21 +310,59 @@ pub async fn custom_delete(
     Ok(Json(ActionResult::success(Value::Object(data))))
 }
 
-/// 解析人员标识（unique_id / name / id）→ unique_id；不存在返回 None
+/// 解析人员标识（unique_id / name / id）→ unique_id；不存在返回 None。
+/// t178：unique_id 优先；跨列碰撞 400；仅 name 命中时多行也 400（不再静默取一行）。
 async fn resolve_person_flag(
     client: &deadpool_postgres::Client,
     flag: &str,
 ) -> Result<Option<String>, AppError> {
-    let row = client
-        .query_opt(
-            "SELECT unique_id FROM auth_person \
-             WHERE (unique_id = $1 OR name = $1 OR id = $1) \
-             AND locked = false AND deleted_at IS NULL",
-            &[&flag.to_string()],
-        )
+    let lookup = client
+        .query_one(shared::identity::IDENTITY_LOOKUP_SQL, &[&flag.to_string()])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(row.map(|r| r.get::<_, String>("unique_id")))
+    let by_unique_id: Option<String> = lookup
+        .try_get("by_unique_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let by_id: Option<String> = lookup
+        .try_get("by_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    match shared::identity::classify(by_unique_id, by_id) {
+        shared::identity::IdentityResolution::Ambiguous => Err(AppError::BadRequest(
+            "person flag is ambiguous: unique_id collides with another person's id".to_string(),
+        )),
+        shared::identity::IdentityResolution::Resolved(person_id) => {
+            let row = client
+                .query_opt(
+                    "SELECT unique_id FROM auth_person \
+                     WHERE id = $1 AND locked = false AND deleted_at IS NULL",
+                    &[&person_id],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            Ok(row.map(|r| r.get::<_, String>("unique_id")))
+        }
+        shared::identity::IdentityResolution::NotFound => {
+            let rows = client
+                .query(
+                    "SELECT unique_id FROM auth_person \
+                     WHERE name = $1 AND locked = false AND deleted_at IS NULL \
+                     ORDER BY id LIMIT 2",
+                    &[&flag.to_string()],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            match rows.len() {
+                0 => Ok(None),
+                1 => Ok(rows
+                    .into_iter()
+                    .next()
+                    .map(|r| r.get::<_, String>("unique_id"))),
+                _ => Err(AppError::BadRequest(
+                    "person flag is ambiguous: several people share this name".to_string(),
+                )),
+            }
+        }
+    }
 }
 
 async fn require_admin(

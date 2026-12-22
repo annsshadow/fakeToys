@@ -37,15 +37,53 @@ pub async fn get(
         .ok_or(AppError::Unauthorized)?;
 
     let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT icon, id, unique_id FROM auth_person \
-             WHERE (unique_id = $1 OR name = $1 OR id = $1) \
-             AND locked = false AND deleted_at IS NULL",
-            &[&person],
-        )
+    // t178：三段 OR 解析统一——unique_id 优先；跨列碰撞 400；仅 name 命中时多行也
+    // 400，绝不再由 query_opt 静默取任意一行。
+    let lookup = client
+        .query_one(shared::identity::IDENTITY_LOOKUP_SQL, &[&person])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let by_unique_id: Option<String> = lookup
+        .try_get("by_unique_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let by_id: Option<String> = lookup
+        .try_get("by_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let row = match shared::identity::classify(by_unique_id, by_id) {
+        shared::identity::IdentityResolution::Ambiguous => {
+            return Err(AppError::BadRequest(
+                "person is ambiguous: unique_id collides with another person's id".to_string(),
+            ));
+        }
+        shared::identity::IdentityResolution::Resolved(person_id) => client
+            .query_opt(
+                "SELECT icon, id, unique_id FROM auth_person \
+                 WHERE id = $1 AND locked = false AND deleted_at IS NULL",
+                &[&person_id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?,
+        shared::identity::IdentityResolution::NotFound => {
+            let rows = client
+                .query(
+                    "SELECT icon, id, unique_id FROM auth_person \
+                     WHERE name = $1 AND locked = false AND deleted_at IS NULL \
+                     ORDER BY id LIMIT 2",
+                    &[&person],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            match rows.len() {
+                0 => None,
+                1 => rows.into_iter().next(),
+                _ => {
+                    return Err(AppError::BadRequest(
+                        "person is ambiguous: several people share this name".to_string(),
+                    ));
+                }
+            }
+        }
+    };
 
     match row {
         Some(r) => {

@@ -13,6 +13,19 @@ use shared::response::ActionResult;
 
 use crate::reset::{ResetCodeStore, is_password_acceptable};
 
+/// 注册开关解析（t178）：只有显式 1/true/yes/on 才开放，未设置默认关闭。
+/// GET /person/regist/mode 与 POST /person/regist 共用同一口径。
+pub fn parse_registration_switch(value: Option<&str>) -> bool {
+    value
+        .map(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        .unwrap_or(false)
+}
+
+/// 当前注册开关（读 PERSON_REGISTER 环境变量）。
+pub fn registration_enabled() -> bool {
+    parse_registration_switch(std::env::var("PERSON_REGISTER").ok().as_deref())
+}
+
 // ──────────────────────────────────────────────────────────────────────────────
 // regist — 用户注册
 //
@@ -42,6 +55,20 @@ pub async fn register(
     reset_store: Extension<ResetCodeStore>,
     Json(req): Json<RegisterRequest>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    register_with_switch(pool, reset_store, req, registration_enabled()).await
+}
+
+/// 注册主体（t178）：开关显式传入，测试不必改进程环境变量。
+pub(crate) async fn register_with_switch(
+    pool: Extension<Pool>,
+    reset_store: Extension<ResetCodeStore>,
+    req: RegisterRequest,
+    registration_open: bool,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t178：注册开关此前只影响 GET /person/regist/mode，POST 未校验。
+    if !registration_open {
+        return Ok(Json(ActionResult::error("registration is disabled")));
+    }
     // 参数校验
     if req.credential.is_empty() || req.password.is_empty() || req.name.is_empty() {
         return Ok(Json(ActionResult::error(
@@ -75,6 +102,20 @@ pub async fn register(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     if name_exists.is_some() {
+        return Ok(Json(ActionResult::error("username already exists")));
+    }
+
+    // t178：unique_id 与 id 是两列独立唯一键。credential 若等于任何既有
+    // auth_person.id（含软删行，身份解析不看 deleted_at），日后会话解析必然跨列
+    // 歧义（unique_id 优先/歧义拒绝）。注册入口直接拒绝。
+    let id_collision = client
+        .query_opt(
+            "SELECT 1 FROM auth_person WHERE id = $1",
+            &[&req.credential],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if id_collision.is_some() {
         return Ok(Json(ActionResult::error("username already exists")));
     }
 
@@ -149,15 +190,20 @@ pub async fn check_name(
     Path(name): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let exists = client
+    let unique_exists = client
         .query_opt(
             "SELECT id FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
             &[&name],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t178：id 碰撞同样不可用（register 会拒绝）。
+    let id_exists = client
+        .query_opt("SELECT id FROM auth_person WHERE id = $1", &[&name])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(Json(ActionResult::success(serde_json::json!({
-        "available": exists.is_none(),
+        "available": unique_exists.is_none() && id_exists.is_none(),
     }))))
 }
 
