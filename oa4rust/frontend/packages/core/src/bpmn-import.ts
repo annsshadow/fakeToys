@@ -311,6 +311,8 @@ function readDiagram(
  * 节点与连线保持文档顺序；节点坐标来自 BPMN DI，缺失时使用默认网格。
  */
 export function importBpmn(xml: string): BpmnImportResult {
+  // codeql[js/xss-through-dom]
+  // 仅以 application/xml 解析本地导入的 BPMN 文件，不执行脚本、不写回 HTML；DOMParser 的 HTML 污点规则不适用于此。
   const document = new DOMParser().parseFromString(xml, 'application/xml')
   const parseError = document.querySelector('parsererror')
   if (parseError) {

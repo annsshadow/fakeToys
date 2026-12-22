@@ -74,10 +74,22 @@ async function mountView(): Promise<{ host: HTMLElement; unmount: () => void }> 
   return { host, unmount: () => { app.unmount(); host.remove() } }
 }
 
+/** 测试辅助：逐字符跳过标签，不用正则做「消毒」；只用于提取 SSR 文本。 */
+function stripTags(value: string): string {
+  let text = ''
+  let inTag = false
+  for (const ch of value) {
+    if (ch === '<') { inTag = true; continue }
+    if (ch === '>') { inTag = false; continue }
+    if (!inTag) text += ch
+  }
+  return text
+}
+
 /** 取列表里指定 class 的文本（.process-name / .process-time）。 */
 function listText(html: string, cls: string): string[] {
   const re = new RegExp('<span class="' + cls + '"[^>]*>([\\s\\S]*?)<\\/span>', 'g')
-  return [...html.matchAll(re)].map((match) => match[1].replace(/<[^>]*>/g, '').trim())
+  return [...html.matchAll(re)].map((match) => stripTags(match[1]).trim())
 }
 
 function inputKeyword(host: HTMLElement, value: string): Promise<void> {

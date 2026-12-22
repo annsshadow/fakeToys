@@ -13,7 +13,10 @@ let wsBasePath = ''
 
 /** 设置 WebSocket URL 前缀，须在首次 connect() 前调用。 */
 export function setWebSocketBase(base: string): void {
-  wsBasePath = base.replace(/\/+$/, '')
+  // 逐字符去掉尾部斜杠：等价 /\/+$/，但对任意长度输入保持 O(n)。
+  let normalized = base
+  while (normalized.endsWith('/')) normalized = normalized.slice(0, -1)
+  wsBasePath = normalized
 }
 
 type MessageHandler = (data: unknown) => void

@@ -17,7 +17,21 @@ const src = readFileSync(resolve(import.meta.dirname, 'SearchApp.vue'), 'utf8')
 
 /** 去掉模板注释与整行 // 注释，避免「注释里写了就算过」。 */
 function stripComments(text: string): string {
-  return text.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
+  // 用 indexOf 成对剥离 HTML 注释，等价于 /<!--[\s\S]*?-->/g，但不是多字符正则「消毒」。
+  let out = ''
+  let rest = text
+  for (;;) {
+    const start = rest.indexOf('<!--')
+    if (start < 0) break
+    const end = rest.indexOf('-->', start + 4)
+    if (end < 0) break
+    out += rest.slice(0, start)
+    rest = rest.slice(end + 3)
+  }
+  return (out + rest)
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n')
 }
 const code = stripComments(src)
 

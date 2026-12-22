@@ -13,6 +13,7 @@
   ],
   "exemptions": {},
   "files": [
+    "dto/appeal_row.rs",
     "dto/attendance_admin_row.rs",
     "dto/attendance_detail_row.rs",
     "dto/group_row.rs",
@@ -20,8 +21,10 @@
     "dto/schedule_setting_row.rs",
     "dto/self_holiday_row.rs",
     "dto/setting_row.rs",
+    "dto/shift_row.rs",
     "dto/statistic_day_row.rs",
     "dto/statistic_month_row.rs",
+    "dto/statistic_show_top_unit_row.rs",
     "dto/statistic_show_unit_row.rs",
     "dto/statistical_cycle_row.rs",
     "dto/unit_day_row.rs",
@@ -239,7 +242,6 @@
       "select_columns": [
         "appeal_status",
         "create_time",
-        "creator",
         "id",
         "person_id"
       ],
@@ -254,8 +256,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator"
+        "create_time"
       ]
     },
     "attendanceappealInfo_filter_list_id_prev_count": {
@@ -268,7 +269,6 @@
       "select_columns": [
         "appeal_status",
         "create_time",
-        "creator",
         "id",
         "person_id"
       ],
@@ -283,8 +283,7 @@
       ],
       "unbacked_keys": [],
       "unused_columns": [
-        "create_time",
-        "creator"
+        "create_time"
       ]
     },
     "attendanceappealInfo_id": {
@@ -4486,15 +4485,11 @@
         "work_time"
       ],
       "select_columns": [
-        "create_time",
         "id",
         "off_duty_time",
         "on_duty_time",
-        "operator",
-        "properties_json",
         "serial_no",
         "shift_name",
-        "update_time",
         "work_time"
       ],
       "select_count": 1,
@@ -4510,12 +4505,7 @@
         "workTime"
       ],
       "unbacked_keys": [],
-      "unused_columns": [
-        "create_time",
-        "operator",
-        "properties_json",
-        "update_time"
-      ]
+      "unused_columns": []
     },
     "v2_shift_list_page_size": {
       "route_handler": true,
@@ -4764,7 +4754,7 @@
     "serialized_keys": 133,
     "unbacked_keys": 187,
     "unparsed": 66,
-    "unused_columns": 115
+    "unused_columns": 109
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [

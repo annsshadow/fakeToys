@@ -8,7 +8,7 @@
  * 房间/ presence 上行帧形状，以及 send 仅在 OPEN 时发出的门控。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addImListener, OAWebSocketClient, useWebSocket } from './websocket'
+import { addImListener, OAWebSocketClient, setWebSocketBase, useWebSocket } from './websocket'
 
 class FakeWebSocket {
   static readonly OPEN = 1
@@ -432,5 +432,18 @@ describe('reconnect backoff / jitter (R135)', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(FakeWebSocket.instances).toHaveLength(3)
     vi.useRealTimers()
+  })
+})
+
+describe('setWebSocketBase', () => {
+  afterEach(() => setWebSocketBase(''))
+
+  it('去掉所有尾斜杠后拼出子路径 WebSocket URL', async () => {
+    setWebSocketBase('/oa4rust-ws///')
+    const p = client.connect()
+    const ws = FakeWebSocket.instances[0]
+    expect(ws.url).toBe('wss://oa.example/oa4rust-ws/ws/realtime')
+    ws.simulateOpen()
+    await p
   })
 })
