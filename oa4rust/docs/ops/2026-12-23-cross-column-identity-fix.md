@@ -65,3 +65,37 @@
   可能操作错行，建议后续统一。
 - 登录/认证类单列 `unique_id = $N` 查询语义正确，未改。
 - `AdminCache` 已无引用，删除不影响行为；若未来要缓存，必须以解析后的 id 为键。
+
+## attempt 2（⑦ A2/B2 补齐）
+
+- `crates/mcp_server/src/tool_bridge.rs` 末尾新增 `#[cfg(test)] mod a2_session_dispatch`：
+  `mcp_tools_call_attaches_caller_session` 用自定义 `Router` + `RouteDef`，内部 handler 直接读
+  `Request::extensions().get::<Session>()`。断言：`call_tool_with_session(..., Some(session))`
+  让 handler 读到同一身份（`session:a2-user`）；`call_tool`（stdio/API-key）必须读到
+  `no-session`，不得伪造。RED（修前）：不附 `Extension<Session>`，首条断言
+  `内部请求必须携带调用者 Session，实际: HTTP 200:\nno-session` 失败。
+- 新增 `tests/r656d_mcp_session_dispatch_contract.rs` 源级守卫
+  `every_tool_dispatch_attaches_caller_session`：`src/main.rs` 有且仅有 1 处
+  `call_tool_with_session(`（当前 :336）且三行窗口内含 `Some(session)`；
+  `tool_bridge.rs` 的 `call_tool` 必须显式 `None`；`req_builder.extension(session)`
+  必须在 `if let Some(session) = session` 分支内。反证：同一判定逻辑对
+  「main 的 Some 改 None」「bridge 的 Some 分支改 is_some」两种变异文本均报 FAIL。
+- 验证（`RUSTFLAGS='-C link-arg=-Wl,--exclude-all-symbols'`）：
+  - `cargo test -p mcp_server --lib` → 31 passed / 0 failed（含新 A2）。
+  - `cargo test -p oa4rust --test r656d_mcp_session_dispatch_contract` → 1 passed。
+  - `cargo test -p oa4rust --test r656c_identity_resolution_contract identity_resolution_has_no_cross_column_or` → 1 passed。
+  - `cargo test -p oa4rust --test r656c_identity_resolution_contract admin_cache_is_not_keyed_by_raw_session_string` → 1 passed。
+  - `cargo test -p oa4rust --bin oa4rust` → 12 passed。
+  - `cargo test -p shared_db --lib identity` → 7 passed（真库碰撞用例无库时静默 SKIP）。
+  - `cargo test -p auth --lib` → 116 passed / 4 ignored；`cargo test -p personal_extend --lib` → 25 passed / 1 ignored。
+  - `cargo fmt --check` 通过；`cargo clippy -p mcp_server --all-targets -- -D warnings` 与
+    `cargo clippy -p oa4rust --test r656d_mcp_session_dispatch_contract -- -D warnings` 通过。
+  - `cargo test -p shared_http --lib` → 202 passed / 2 failed：`t210_null_created_at_does_not_panic_validate_session`
+    与 `t210_null_locked_does_not_panic_validate_session`，均为 `session.rs:631` 取 admin 连接
+    `ConnectionRefused`（本机无 PostgreSQL），与 t204 记录的「纯缺 scratch DB」一致，非本次改动引入。
+- 未完成/未验证（如实列出）：t189 卡中 ①③ 的命名 RED 用例
+  （`bind_session_of_locked_person_must_be_rejected`、`login_session_role_gate_uses_person_id`、
+  `require_owner_does_not_match_colliding_identifier`、`avatar_lookup_requires_identity_gate`）
+  及 22 处逐 crate 的 `<crate>_gate_rejects_unique_id_collision` 尚未落地；它们都依赖 scratch DB
+  才能有效运行，当前环境只能记 UNVERIFIED。身份解析的碰撞语义已由
+  `shared_db::identity` 的纯逻辑用例与真库用例（有库时）覆盖。

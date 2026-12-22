@@ -1802,3 +1802,82 @@ async fn handle_json_rpc(bridge: &Arc<ToolBridge>, req: JsonRpcRequest) -> Resul
         ))),
     }
 }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// A2（t180 / t188 ⑦）：tools/call 派发必须把调用者 Session 带进内部路由。
+// ──────────────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod a2_session_dispatch {
+    use super::*;
+    use axum::Router;
+    use axum::routing::get;
+    use shared::session::{Session, SessionManager};
+
+    /// 内部 handler 直接观察请求扩展：有 Session 回显身份，没有则明确报无。
+    async fn echo_session(req: axum::extract::Request) -> String {
+        match req.extensions().get::<Session>() {
+            Some(session) => format!("session:{}", session.person_unique),
+            None => "no-session".to_string(),
+        }
+    }
+
+    fn bridge() -> ToolBridge {
+        let app = Router::new().route("/__a2_echo", get(echo_session));
+        let def = RouteDef {
+            tool_name: "a2_echo",
+            method: HttpMethod::Get,
+            path: "/__a2_echo",
+            description: "A2 session echo",
+            path_params: &[],
+            body_params: &[],
+        };
+        ToolBridge {
+            app,
+            route_map: HashMap::from([("a2_echo".to_string(), def)]),
+        }
+    }
+
+    fn text_of(resp: &CallToolResponse) -> &str {
+        match &resp.content[0] {
+            ToolContent::Text { text } => text,
+        }
+    }
+
+    /// RED（修前）：`call_tool_with_session` 不附 `Extension<Session>`，内部路由拿到的是
+    /// 无身份请求，per-route RBAC 退化为匿名 → handler 读到 "no-session"。
+    /// GREEN：带 Session 派发必须让 handler 读到同一身份；`call_tool`（stdio/API-key）
+    /// 保持显式无 Session，不得伪造。
+    #[tokio::test]
+    async fn mcp_tools_call_attaches_caller_session() {
+        let session_manager = SessionManager::new();
+        let session = session_manager
+            .create_session("a2-user".to_string(), "a2-token".to_string())
+            .await
+            .expect("内存会话创建不应失败");
+        let params = ToolCallParams {
+            name: "a2_echo".to_string(),
+            arguments: HashMap::new(),
+        };
+
+        let with_session = bridge()
+            .call_tool_with_session(params.clone(), Some(session))
+            .await
+            .expect("带 Session 派发应成功");
+        assert!(
+            text_of(&with_session).contains("session:a2-user"),
+            "内部请求必须携带调用者 Session，实际: {}",
+            text_of(&with_session)
+        );
+
+        let without_session = bridge()
+            .call_tool(params)
+            .await
+            .expect("无 Session 派发应成功");
+        assert!(
+            text_of(&without_session).contains("no-session"),
+            "stdio/API-key 路径不得伪造 Session，实际: {}",
+            text_of(&without_session)
+        );
+    }
+}
