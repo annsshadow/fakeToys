@@ -85,12 +85,17 @@ const MAX_BATCH_IDS: usize = 100;
 
 /// 读归属谓词：`creator` 为本人 OR 调用者管理员。**写进 SQL WHERE**，不做先查后判；
 /// `creator` 为 NULL 时不命中（fail-closed）。
-const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn creator_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (creator = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 fn created_at_keyset(table: &'static str) -> KeySet<'static> {
     KeySet {
@@ -2399,8 +2404,9 @@ pub async fn mass_list_id_next_count(
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {} ORDER BY {} LIMIT $2",
                 next_where(&created_at_keyset("x_message")),
+                message_sender_owner_predicate("$3"),
                 created_at_keyset("x_message").order_by(false),
             ),
             &[&id, &count, &actor],
@@ -2460,8 +2466,9 @@ pub async fn mass_list_id_prev_count(
     let rows = client
         .query(
             &format!(
-                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {MESSAGE_SENDER_OWNER_PREDICATE} ORDER BY {} LIMIT $2",
+                "SELECT id, mass_id, content, sender, create_time FROM x_message WHERE {} AND {} ORDER BY {} LIMIT $2",
                 created_at_keyset("x_message").predicate(false),
+                message_sender_owner_predicate("$3"),
                 created_at_keyset("x_message").order_by(true),
             ),
             &[&id, &count, &actor],
@@ -2523,7 +2530,8 @@ pub async fn mass_id(
     let row = client
         .query_opt(
             &format!(
-                "SELECT id, title, content, sender, create_time FROM x_message_mass WHERE {CREATOR_OWNER_PREDICATE}"
+                "SELECT id, title, content, sender, create_time FROM x_message_mass WHERE {}",
+                creator_owner_predicate("$2")
             ),
             &[&id, &actor],
         )
@@ -2624,12 +2632,17 @@ pub async fn message_custom_create(
 // 安全审计（读 IDOR 批次 2）：消息列表的读归属「本人 OR 管理员」。
 // `x_message` 的写路径只落 `sender`（不写 creator/creator_person），故以 sender 为 owner；
 // 归属谓词直接进 SQL 的 WHERE，先授权后取数。
-pub(crate) const MESSAGE_SENDER_OWNER_PREDICATE: &str = "(sender = $3 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $3 OR p.id = $3) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+pub(crate) fn message_sender_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(sender = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[allow(non_snake_case)]
 pub async fn message_list_paging_page_size_size(
@@ -2645,8 +2658,9 @@ pub async fn message_list_paging_page_size_size(
         .query(
             &format!(
                 "SELECT id, conversation_id, content, sender, type, create_time \
-                   FROM x_message WHERE {MESSAGE_SENDER_OWNER_PREDICATE} \
-                  ORDER BY create_time DESC LIMIT $1 OFFSET $2"
+                   FROM x_message WHERE {} \
+                  ORDER BY create_time DESC LIMIT $1 OFFSET $2",
+                message_sender_owner_predicate("$3")
             ),
             &[&limit, &offset, &actor],
         )

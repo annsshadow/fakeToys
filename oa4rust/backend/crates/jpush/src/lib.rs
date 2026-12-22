@@ -20,13 +20,18 @@ fn require_session(
 }
 
 /// 读面归属谓词（批次 7）：设备归属列 `user_id` 命中本人，或调用方是管理员；
-/// 归属列为空时只有管理员可读（fail-closed）。`$2` = 会话 person_unique。
-const DEVICE_READ_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(user_id), '') = $2 \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $2 OR p.id = $2) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// 归属列为空时只有管理员可读（fail-closed）。`actor_ph` = 会话 person_unique 占位符。
+fn device_read_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(NULLIF(BTRIM(user_id), '') = {actor_ph} \
+          OR EXISTS(SELECT 1 FROM auth_person p \
+                      JOIN auth_person_role pr ON pr.person_id = p.id \
+                      JOIN auth_role r ON r.id = pr.role_id \
+                     WHERE {} \
+                       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 pub fn jpush_router(pool: Pool) -> Router {
     routes::jpush_router(pool)
@@ -84,7 +89,8 @@ pub async fn device_get(
     let client = shared::db::acquire(&pool).await?;
     let sql = format!(
         "SELECT id, user_id, platform, token FROM x_jpush_device \
-         WHERE id = $1 AND {DEVICE_READ_OWNER_PREDICATE}"
+         WHERE id = $1 AND {}",
+        device_read_owner_predicate("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &sess.person_unique])

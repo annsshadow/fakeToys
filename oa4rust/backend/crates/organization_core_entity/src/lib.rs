@@ -41,12 +41,17 @@ fn require_session(
 
 /// 归属谓词：`creator` 为本人 OR 调用者管理员。**写进 SQL WHERE**，不做先查后判；
 /// `creator` 为 NULL 时不命中（fail-closed）。
-const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn creator_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (creator = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 写语句影响 0 行时区分「不存在」(404) 与「无权」(403)。
 /// 此处读只用于选错误码，授权判定已在写语句的 WHERE 内。
@@ -110,7 +115,8 @@ async fn ensure_identity_owner(
     identity_id: &str,
 ) -> Result<(), AppError> {
     let sql = format!(
-        "SELECT EXISTS(SELECT 1 FROM x_org_identity WHERE {CREATOR_OWNER_PREDICATE}) AS ok"
+        "SELECT EXISTS(SELECT 1 FROM x_org_identity WHERE {}) AS ok",
+        creator_owner_predicate("$2")
     );
     let allowed = db
         .query_one_raw(Statement::from_sql_and_values(
@@ -494,7 +500,8 @@ pub async fn definition_update(
     // 归属条件在 WHERE 内：非本人且非管理员时影响 0 行（无 TOCTOU 窗口）。
     let sql = format!(
         "UPDATE x_org_definition SET name = $3, category = $4, type = $5 \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let updated =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -535,7 +542,8 @@ pub async fn definition_delete(
     // 归属条件在 WHERE 内；0 行时再区分 403/404。
     let sql = format!(
         "UPDATE x_org_definition SET deleted_at = NOW() \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let deleted =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -716,7 +724,8 @@ pub async fn identity_update(
     // 归属条件在 WHERE 内：非本人且非管理员时影响 0 行。
     let sql = format!(
         "UPDATE x_org_identity SET person_id = $3, name = $4, type = $5 \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let updated =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -757,7 +766,8 @@ pub async fn identity_delete(
     // 归属条件在 WHERE 内；0 行时再区分 403/404。
     let sql = format!(
         "UPDATE x_org_identity SET deleted_at = NOW() \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let deleted =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -987,8 +997,9 @@ pub async fn bind_create(
     // 父资源归属在 WHERE 内：identity 非本人且调用者非管理员时影响 0 行，
     // 再区分 403（行在）/404（行不存在），防止把他人身份绑进组。
     let ownership_sql = format!(
-        "SELECT EXISTS(SELECT 1 FROM x_org_identity WHERE {CREATOR_OWNER_PREDICATE} \
-         AND deleted_at IS NULL) AS allowed"
+        "SELECT EXISTS(SELECT 1 FROM x_org_identity WHERE {} \
+         AND deleted_at IS NULL) AS allowed",
+        creator_owner_predicate("$2")
     );
     let allowed =
         db.0.query_one_raw(Statement::from_sql_and_values(

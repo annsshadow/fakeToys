@@ -300,7 +300,7 @@ pub async fn calendar_list_my(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let actor = require_session(session)?.person_unique;
     // 复用既有读归属谓词（本人 OR target 共享 OR 管理员 OR 公开），占位符从 $2 归一到 $1。
-    let predicate = CALENDAR_READ_PREDICATE.replace("$2", "$1");
+    let predicate = CALENDAR_READ_PREDICATE("$2").replace("$2", "$1");
     let sql = format!(
         "SELECT id, name, type AS type_, target, color, description, createor, is_public, status \
          FROM x_cal_calendar \
@@ -384,12 +384,18 @@ pub async fn calendar_list_my(
 
 // 安全审计（读 IDOR 批次 2）：日历读归属「本人 OR 管理员」，is_public 视为已公开发布。
 // t159：与 SQL 版对齐，target 指向本人也算共享可见。归属谓词直接进 SQL 的 WHERE，先授权后取数。
-pub(crate) const CALENDAR_READ_PREDICATE: &str = "(is_public OR createor = $2 OR target = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+#[allow(non_snake_case)]
+pub(crate) fn CALENDAR_READ_PREDICATE(actor_ph: &str) -> String {
+    format!(
+        "(is_public OR createor = {actor_ph} OR target = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[allow(non_snake_case)]
 pub async fn calendar_get(

@@ -74,6 +74,21 @@ pub fn resolve_expr(ph: &str) -> String {
     )
 }
 
+/// 直接嵌入 `auth_person` 查询的谓词：`<alias>.id = {resolved caller}`。
+///
+/// 替代历史写法 `<alias>.unique_id = $N OR <alias>.id = $N`（跨列 OR 会在碰撞时
+/// 把攻击者当成被撞者）。`alias` 只能是代码内常量表别名。
+pub fn caller_id_is(alias: &str, ph: &str) -> String {
+    debug_assert!(
+        !alias.is_empty()
+            && alias
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_'),
+        "caller_id_is alias must be a plain identifier, got {alias:?}"
+    );
+    format!("{alias}.id = {}", resolve_expr(ph))
+}
+
 /// 在 SeaORM 连接上解析；DB 错误、歧义、缺失一律 None（fail-closed）。
 pub async fn resolve_person_id(db: &DatabaseConnection, ident: &str) -> Option<String> {
     let row = match db

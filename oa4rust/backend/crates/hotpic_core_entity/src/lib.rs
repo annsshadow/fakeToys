@@ -35,14 +35,19 @@ fn require_session(
 /// 热点图（见 `visible_scope`），全局内容只允许管理员写，与 `create_hotpic` /
 /// `save_hotpic` 的 admin-only 口径一致；具体键行则本人或管理员可写。
 /// `creator` 为 NULL 时不命中（fail-closed）。谓词写进 SQL WHERE，不做先查后判。
-const HOTPIC_OWNER_PREDICATE: &str = "(\
-    (application <> '' OR info_id <> '') AND creator = $2\
-  ) OR EXISTS(\
-    SELECT 1 FROM auth_person p \
-      JOIN auth_person_role pr ON pr.person_id = p.id \
-      JOIN auth_role r ON r.id = pr.role_id \
-     WHERE (p.unique_id = $2 OR p.id = $2) \
-       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)";
+fn hotpic_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(\
+            (application <> '' OR info_id <> '') AND creator = {actor_ph}\
+          ) OR EXISTS(\
+            SELECT 1 FROM auth_person p \
+              JOIN auth_person_role pr ON pr.person_id = p.id \
+              JOIN auth_role r ON r.id = pr.role_id \
+             WHERE {} \
+               AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 0 行命中时区分 403/404。该读**不参与授权**：判定已由带谓词的写语句完成。
 async fn ownership_error(db: &DatabaseConnection, table: &str, id: &str) -> AppError {
@@ -278,8 +283,9 @@ pub async fn delete_by_id(
     let session = require_session(session)?;
     let actor = session.person_unique;
     let sql = format!(
-        "UPDATE x_hotpic SET deleted_at = NOW() WHERE id = $1 AND ({HOTPIC_OWNER_PREDICATE}) \
-         AND deleted_at IS NULL RETURNING id"
+        "UPDATE x_hotpic SET deleted_at = NOW() WHERE id = $1 AND ({}) \
+         AND deleted_at IS NULL RETURNING id",
+        hotpic_owner_predicate("$2")
     );
     let stmt =
         Statement::from_sql_and_values(DbBackend::Postgres, sql, [id.clone().into(), actor.into()]);

@@ -27,14 +27,19 @@ fn require_session(
 /// 热点图，全局内容只允许管理员写（与 `create_hotpic` / `save_hotpic` 的
 /// admin-only 口径一致）；具体键行则本人或管理员可写。`creator` 为 NULL 时
 /// 不命中（fail-closed）。谓词写进 SQL WHERE，不做先查后判。
-const HOTPIC_OWNER_PREDICATE: &str = "(\
-    (application <> '' OR info_id <> '') AND creator = $2\
-  ) OR EXISTS(\
-    SELECT 1 FROM auth_person p \
-      JOIN auth_person_role pr ON pr.person_id = p.id \
-      JOIN auth_role r ON r.id = pr.role_id \
-     WHERE (p.unique_id = $2 OR p.id = $2) \
-       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)";
+fn hotpic_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(\
+            (application <> '' OR info_id <> '') AND creator = {actor_ph}\
+          ) OR EXISTS(\
+            SELECT 1 FROM auth_person p \
+              JOIN auth_person_role pr ON pr.person_id = p.id \
+              JOIN auth_role r ON r.id = pr.role_id \
+             WHERE {} \
+               AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 0 行命中时区分 403/404。该读**不参与授权**：判定已由带谓词的写语句完成。
 async fn ownership_error(pool: &Pool, table: &str, id: &str) -> AppError {
@@ -662,12 +667,15 @@ pub async fn user_hotpic_filter_list_page_page_count_count(
     let (count, offset) = shared::response::page_window(page, count)?;
     let rows = client
         .query(
-            "SELECT id, title, image_url, creator, create_time::text AS create_time FROM x_hotpic \
-             WHERE deleted_at IS NULL AND (creator = $3 OR (application = '' AND info_id = '') OR EXISTS(\
-             SELECT 1 FROM auth_person p JOIN auth_person_role pr ON pr.person_id = p.id \
-             JOIN auth_role r ON r.id = pr.role_id WHERE (p.unique_id = $3 OR p.id = $3) \
-             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)) \
-             ORDER BY create_time DESC LIMIT $2 OFFSET $1",
+            &format!(
+                "SELECT id, title, image_url, creator, create_time::text AS create_time FROM x_hotpic \
+                 WHERE deleted_at IS NULL AND (creator = $3 OR (application = '' AND info_id = '') OR EXISTS(\
+                 SELECT 1 FROM auth_person p JOIN auth_person_role pr ON pr.person_id = p.id \
+                 JOIN auth_role r ON r.id = pr.role_id WHERE {} \
+                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)) \
+                 ORDER BY create_time DESC LIMIT $2 OFFSET $1",
+                shared::identity::caller_id_is("p", "$3")
+            ),
             &[&offset, &count, &actor],
         )
         .await
@@ -820,7 +828,8 @@ pub async fn user_hotpic_delete_by_ids(
     let ids = vec![id.clone(), id2.clone()];
     let sql = format!(
         "UPDATE x_hotpic SET deleted_at = NOW() WHERE id = ANY($1) \
-         AND ({HOTPIC_OWNER_PREDICATE}) AND deleted_at IS NULL"
+         AND ({}) AND deleted_at IS NULL",
+        hotpic_owner_predicate("$2")
     );
     let n = client
         .execute(&sql, &[&ids, &actor])

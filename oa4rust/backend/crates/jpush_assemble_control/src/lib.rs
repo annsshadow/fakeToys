@@ -34,13 +34,18 @@ fn require_session(
 /// 读面归属谓词（批次 7）：推送配置归属列 `creator` 命中本人，或管理员；
 /// `target = 'all'` 是面向全体用户的广播，保留全员可读（共享语义）。
 /// 归属列为空且非广播时只有管理员可读（fail-closed）。`$2` = 会话 person_unique。
-const JPUSH_READ_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(creator), '') = $2 \
-      OR target = 'all' \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $2 OR p.id = $2) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn jpush_read_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(NULLIF(BTRIM(creator), '') = {actor_ph} \
+          OR target = 'all' \
+          OR EXISTS(SELECT 1 FROM auth_person p \
+                      JOIN auth_person_role pr ON pr.person_id = p.id \
+                      JOIN auth_role r ON r.id = pr.role_id \
+                     WHERE {} \
+                       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[cfg(test)]
 mod security_gate_tests;
@@ -221,7 +226,8 @@ pub async fn get_jpush(
     let client = shared::db::acquire(&pool).await?;
     let sql = format!(
         "SELECT id, title, content, target, creator, create_time FROM x_jpush \
-         WHERE id = $1 AND deleted_at IS NULL AND {JPUSH_READ_OWNER_PREDICATE}"
+         WHERE id = $1 AND deleted_at IS NULL AND {}",
+        jpush_read_owner_predicate("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &sess.person_unique])

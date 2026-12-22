@@ -165,6 +165,28 @@ pub async fn get_current_icon(
     load_icon_for_unique(&pool, &session.person_unique).await
 }
 
+/// 目标解析（t188 ⑥）：unique_id/id 经统一口径解析（unique_id 优先、歧义拒绝），
+/// name 仅在唯一命中时兜底；绝不跨列 OR 猜测。
+fn target_person_sql() -> String {
+    format!(
+        "SELECT id FROM auth_person \
+         WHERE id = {} AND locked = false AND deleted_at IS NULL",
+        shared::identity::resolve_expr("$1")
+    )
+}
+
+/// 读权限（t188 ⑥）：目标行只对本人或管理员可见。
+fn icon_read_sql() -> String {
+    let caller = shared::identity::resolve_expr("$2");
+    format!(
+        "SELECT icon FROM auth_person ap WHERE ap.id = $1 \
+         AND (ap.id = {caller} OR EXISTS(\
+              SELECT 1 FROM auth_person_role pr JOIN auth_role r ON r.id = pr.role_id \
+              WHERE pr.person_id = {caller} AND r.name = 'admin' \
+                AND r.deleted_at IS NULL AND r.disable = false))"
+    )
+}
+
 /// 获取指定用户头像（GET /icon/{person}，flag 支持 unique_id/name/id）
 pub async fn get_icon(
     pool: Extension<Pool>,
@@ -175,18 +197,41 @@ pub async fn get_icon(
     // 校验请求方已登录
     let token =
         shared::middleware::extract_token_from_headers(&headers).ok_or(AppError::Unauthorized)?;
-    let _session = session_manager
+    let session = session_manager
         .validate_session(&token)
         .await
         .ok_or(AppError::Unauthorized)?;
 
     let client = shared::db::acquire(&pool).await?;
+    let target = match client
+        .query_opt(&target_person_sql(), &[&person])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    {
+        Some(row) => Some(row.get::<_, String>("id")),
+        None => {
+            // name 兜底：只在恰好一人时命中，多人同名不猜。
+            let rows = client
+                .query(
+                    "SELECT id FROM auth_person WHERE name = $1 \
+                     AND locked = false AND deleted_at IS NULL ORDER BY id LIMIT 2",
+                    &[&person],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            if rows.len() == 1 {
+                Some(rows[0].get::<_, String>("id"))
+            } else {
+                None
+            }
+        }
+    };
+    let Some(target_id) = target else {
+        return Ok(Json(ActionResult::error("用户不存在")));
+    };
+
     let row = client
-        .query_opt(
-            "SELECT icon, unique_id FROM auth_person \
-             WHERE (unique_id = $1 OR name = $1 OR id = $1) AND locked = false AND deleted_at IS NULL",
-            &[&person],
-        )
+        .query_opt(&icon_read_sql(), &[&target_id, &session.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -195,7 +240,7 @@ pub async fn get_icon(
             let icon: Option<String> = r.get("icon");
             Ok(render_icon(icon).await)
         }
-        None => Ok(Json(ActionResult::error("用户不存在"))),
+        None => Err(AppError::Forbidden),
     }
 }
 
@@ -327,5 +372,34 @@ mod avatar_security_tests {
         assert!(!is_safe_avatar_rel("other/x.png"));
         assert!(!is_safe_avatar_rel(""));
         assert!(!is_safe_avatar_rel("data/avatar/a\0b.png"));
+    }
+
+    /// t188 ⑥：头像读 SQL 不得跨列 OR 猜测身份，且必须带本人/管理员门。
+    #[test]
+    fn avatar_identity_sql_is_resolved_and_guarded() {
+        let target = target_person_sql();
+        assert!(
+            target.contains("id = (SELECT"),
+            "目标须经统一解析: {target}"
+        );
+        assert!(
+            !target.contains("unique_id = $1 OR"),
+            "不得跨列 OR: {target}"
+        );
+
+        let read = icon_read_sql();
+        assert!(
+            read.contains("ap.id = $1"),
+            "必须锚定解析后的目标行: {read}"
+        );
+        assert!(
+            read.contains("ap.id = (SELECT"),
+            "调用者须经统一解析: {read}"
+        );
+        assert!(
+            read.contains("r.name = 'admin'"),
+            "须保留管理员正向: {read}"
+        );
+        assert!(!read.contains("unique_id = $2 OR"), "不得跨列 OR: {read}");
     }
 }

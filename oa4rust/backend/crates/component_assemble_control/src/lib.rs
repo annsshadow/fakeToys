@@ -33,15 +33,20 @@ async fn require_admin(pool: &Pool, session: &shared::session::Session) -> Resul
 
 /// 读面归属谓词（批次 7）：自定义组件按 `creator` 校归属（本人或管理员）；
 /// `type = 'system'` 与 `visible = true` 是共享给全员的内置组件，保留可读。
-/// 归属为空且非共享时仅管理员（fail-closed）。`$2` = 会话 person_unique。
-const COMPONENT_READ_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(creator), '') = $2 \
-      OR type = 'system' \
-      OR visible = true \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $2 OR p.id = $2) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// 归属为空且非共享时仅管理员（fail-closed）。`actor_ph` = 会话 person_unique 占位符。
+fn component_read_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(NULLIF(BTRIM(creator), '') = {actor_ph} \
+          OR type = 'system' \
+          OR visible = true \
+          OR EXISTS(SELECT 1 FROM auth_person p \
+                      JOIN auth_person_role pr ON pr.person_id = p.id \
+                      JOIN auth_role r ON r.id = pr.role_id \
+                     WHERE {} \
+                       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -275,7 +280,8 @@ pub async fn get_component(
     let client = shared::db::acquire(&pool).await?;
     let sql = format!(
         "SELECT id, name, type, creator, create_time::text FROM x_component \
-         WHERE id = $1 AND deleted_at IS NULL AND {COMPONENT_READ_OWNER_PREDICATE}"
+         WHERE id = $1 AND deleted_at IS NULL AND {}",
+        component_read_owner_predicate("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &sess.person_unique])

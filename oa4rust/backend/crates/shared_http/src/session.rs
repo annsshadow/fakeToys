@@ -354,7 +354,13 @@ impl SessionManager {
         let row = match pool.get().await {
             Ok(client) => match client
                 .query_opt(
-                    "SELECT locked, deleted_at FROM auth_person WHERE unique_id = $1",
+                    // t188 T2：会话串可能是 unique_id（login）或 id（bind）。
+                    // 统一经 shared_db::identity 解析（unique_id 优先、歧义拒绝），
+                    // 绝不跨列 OR 猜测；解析不到 → 无行 → fail-closed。
+                    &format!(
+                        "SELECT locked, deleted_at FROM auth_person WHERE id = {}",
+                        shared_db::identity::resolve_expr("$1")
+                    ),
                     &[&person_unique],
                 )
                 .await

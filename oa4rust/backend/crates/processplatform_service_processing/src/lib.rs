@@ -722,11 +722,16 @@ pub(crate) async fn resolve_activity_name<C: deadpool_postgres::GenericClient>(
 }
 
 /// 管理员判定（`$2` = 会话身份）。与写面 `u4_require_actor` 同一张表/同一口径。
-const U4_ADMIN_EXISTS: &str = "EXISTS(SELECT 1 FROM auth_person p \
-      JOIN auth_person_role pr ON pr.person_id = p.id \
-      JOIN auth_role r ON r.id = pr.role_id \
-     WHERE (p.unique_id = $2 OR p.id = $2) \
-       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)";
+fn u4_admin_exists(actor_ph: &str) -> String {
+    format!(
+        "EXISTS(SELECT 1 FROM auth_person p \
+          JOIN auth_person_role pr ON pr.person_id = p.id \
+          JOIN auth_role r ON r.id = pr.role_id \
+         WHERE {} \
+           AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 读归属门（`x_task`）：负责人或发起人等于本人、或管理员。归属列空 → 不命中（fail-closed）。
 /// 谓词写进 `WHERE`，行不存在与无权访问由 `u4_row_exists_error` 事后区分。
@@ -741,7 +746,8 @@ async fn u4_task_read_row(
           WHERE t.id = $1 \
             AND (NULLIF(BTRIM(t.person), '') = $2 \
                  OR NULLIF(BTRIM(w.creator), '') = $2 \
-                 OR {U4_ADMIN_EXISTS})"
+                 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -758,7 +764,8 @@ async fn u4_attachment_read_row(
     let sql = format!(
         "SELECT id, work_id, name, content, creator, create_time FROM x_attachment \
           WHERE id = $1 \
-            AND (NULLIF(BTRIM(creator), '') = $2 OR {U4_ADMIN_EXISTS})"
+            AND (NULLIF(BTRIM(creator), '') = $2 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -778,7 +785,8 @@ async fn u4_owner_read_row(
 ) -> Result<Option<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let sql = format!(
         "{select_sql} WHERE id = $1 \
-           AND (NULLIF(BTRIM({owner_col}), '') = $2 OR {U4_ADMIN_EXISTS})"
+           AND (NULLIF(BTRIM({owner_col}), '') = $2 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -3290,7 +3298,8 @@ pub async fn record_job_job(
             &format!(
                 "SELECT id, work_id, task_id, record_type, content, creator, create_time FROM x_record \
                   WHERE record_type = $1 \
-                    AND (NULLIF(BTRIM(creator), '') = $2 OR {U4_ADMIN_EXISTS})"
+                    AND (NULLIF(BTRIM(creator), '') = $2 OR {})",
+                u4_admin_exists("$2")
             ),
             &[&job_id, &session.person_unique],
         )

@@ -223,8 +223,9 @@ fn owner_scope(owner_cols: &[&str], actor_ph: &str) -> String {
            SELECT 1 FROM auth_person ap \
              JOIN auth_person_role apr ON apr.person_id = ap.id \
              JOIN auth_role ar ON ar.id = apr.role_id \
-            WHERE (ap.unique_id = {actor_ph} OR ap.id = {actor_ph}) \
-              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))"
+            WHERE {} \
+              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))",
+        shared::identity::caller_id_is("ap", actor_ph)
     )
 }
 
@@ -591,15 +592,16 @@ pub async fn attendanceappealInfo_appeal_id(
 
     let result = client
         .execute(
-            "UPDATE x_attendance_appeal_info SET appeal_status = $1, update_time = NOW() \
+            &format!("UPDATE x_attendance_appeal_info SET appeal_status = $1, update_time = NOW() \
               WHERE id = $2 \
                 AND (NULLIF(BTRIM(person_id), '') = $3 \
                      OR NULLIF(BTRIM(creator), '') = $3 \
                      OR EXISTS(SELECT 1 FROM auth_person p \
                                  JOIN auth_person_role pr ON pr.person_id = p.id \
                                  JOIN auth_role r ON r.id = pr.role_id \
-                                WHERE (p.unique_id = $3 OR p.id = $3) \
+                                WHERE {} \
                                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+                shared::identity::caller_id_is("p", "$3")),
             &[&status, &id, &me],
         )
         .await

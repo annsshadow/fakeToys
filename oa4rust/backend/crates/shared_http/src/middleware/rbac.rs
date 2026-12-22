@@ -54,21 +54,6 @@ pub enum PermissionLevel {
     Forbidden,
 }
 
-/// 请求级 admin 缓存：避免同一请求内多次 is_admin 调用
-#[derive(Clone, Default)]
-pub struct AdminCache {
-    pub cache: HashMap<String, bool>,
-}
-
-impl AdminCache {
-    pub fn get(&self, person_unique: &str) -> Option<bool> {
-        self.cache.get(person_unique).copied()
-    }
-    pub fn set(&mut self, person_unique: String, is_admin: bool) {
-        self.cache.insert(person_unique, is_admin);
-    }
-}
-
 /// 当前用户是否具备 admin 角色：查 auth_person 关联 auth_role（name = 'admin'）。
 ///
 /// person_unique 可能是 unique_id（login 会话）也可能是 id（bind 会话）。
@@ -79,8 +64,7 @@ impl AdminCache {
 /// 因此先解析调用者：unique_id 命中优先；仅当 id 也命中且指向**另一个**
 /// 人时视为歧义并拒绝（fail-closed），绝不 OR 混用。查询失败同样拒绝。
 ///
-/// 请求级缓存：同一请求内多次调用共享结果，避免重复 DB 查询。
-/// 缓存通过 AdminCache 扩展注入，key 为 person_unique。
+/// 每次调用都直接查库：不做请求级缓存，避免原始会话串作 key 且无失效路径。
 pub async fn is_admin(pool: &Pool, person_unique: &str) -> bool {
     let client = match pool.get().await {
         Ok(c) => c,
@@ -867,18 +851,6 @@ mod tests {
         }
         // 不能因为注册了 "/log/" 就把认证入口 "/login" 一起收紧成 Admin。
         assert_ne!(reg.get_permission("/login"), Some(PermissionLevel::Admin));
-    }
-
-    #[test]
-    fn admin_cache_roundtrip() {
-        let mut cache = AdminCache::default();
-        assert_eq!(cache.get("u-1"), None);
-        cache.set("u-1".to_string(), true);
-        cache.set("u-2".to_string(), false);
-        assert_eq!(cache.get("u-1"), Some(true));
-        assert_eq!(cache.get("u-2"), Some(false));
-        // 同一请求内重复查 admin 命中缓存，避免重复 DB 查询。
-        assert_eq!(cache.get("u-1"), Some(true));
     }
 }
 
