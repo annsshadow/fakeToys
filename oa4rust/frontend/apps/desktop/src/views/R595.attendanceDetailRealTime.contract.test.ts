@@ -39,22 +39,52 @@ function runMonthChange(src: string): { page: number; loads: number } {
   return { page: page.value, loads }
 }
 
-function unpackBlock(src: string): string {
-  const anchor = src.indexOf('attendancedetail/filter/list?month=')
-  if (anchor < 0) return ''
-  const thenAt = src.indexOf('.then((r: any) => {', anchor)
-  if (thenAt < 0) return ''
-  const blockStart = src.indexOf('\n', thenAt) + 1
-  const clampComment = src.indexOf('// 切换月份', blockStart)
-  if (clampComment < blockStart) return ''
-  return src.slice(blockStart, clampComment)
+/** 取出包含指定文本的顶层函数体（用于从真实源码执行查询回调）。 */
+/** 取出包含指定文本的 useQuery queryFn 函数体（调用级行为断言）。 */
+function extractFunctionBody(src: string, marker: string): string {
+  const at = src.indexOf(marker)
+  if (at < 0) return ''
+  const qf = 'queryFn: async () => {'
+  const qfAt = src.lastIndexOf(qf, at)
+  if (qfAt < 0) return ''
+  const brace = qfAt + qf.length - 1
+  let depth = 0
+  let quote = ''
+  for (let i = brace; i < src.length; i++) {
+    const c = src[i]!
+    if (quote) {
+      if (c === '\\') { i++; continue }
+      if (c === quote) quote = ''
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue }
+    if (c === '{') depth++
+    else if (c === '}') { depth--; if (depth === 0) return src.slice(brace + 1, i) }
+  }
+  return ''
 }
 
 function runUnpack(src: string, resp: unknown): number {
-  const block = unpackBlock(src)
+  // 明细查询现为 useQuery({ queryFn: async () => { ... } })，抽取真实源码块，
+  // 去掉 await / TS 标注后同步执行，验证 totalPages 来自信封 count。
+  const block = extractFunctionBody(src, 'attendancedetail/filter/list?month=')
+    .replace(/\bawait\s+/g, '')
+    .replace(/:\s*any/g, '')
   if (!block) throw new Error('未找到明细解包块')
-  const fn = new Function('r', 'records', 'totalPages', block + '\nreturn totalPages.value;') as (r: unknown, rec: { value: unknown[] }, tp: { value: number }) => number
-  return fn(resp, { value: [] }, { value: 0 })
+  const records = { value: [] as unknown[] }
+  const totalPages = { value: 0 }
+  const totalCount = { value: 0 }
+  const recsError = { value: '' }
+  const page = { value: 1 }
+  const fn = new Function(
+    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'api', 'clampPage', 'describeListError',
+    block,
+  ) as (...args: unknown[]) => void
+  fn(
+    { value: '2026-12' }, '2026-12', page, records, totalPages, totalCount, recsError,
+    { get: () => resp }, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err',
+  )
+  return totalPages.value
 }
 
 type Guard = { id: string; run: (src: string) => string }

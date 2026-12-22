@@ -30,6 +30,360 @@
       "name": "@tybys/wasm-util",
       "reason": "vite 8.3.x 安全升级引入的 rolldown wasm 运行时传递依赖",
       "source": "oa4rust/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@cacheable/memory",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@cacheable/utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint-community/eslint-utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint-community/regexpp",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/config-array",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/config-helpers",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/core",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/js",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/object-schema",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@eslint/plugin-kit",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@humanfs/core",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@humanfs/node",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@humanfs/types",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@humanwhocodes/module-importer",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@humanwhocodes/retry",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@keyv/bigmap",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@keyv/serialize",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@types/json-schema",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/eslint-plugin",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/parser",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/project-service",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/scope-manager",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/tsconfig-utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/type-utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/types",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/typescript-estree",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@typescript-eslint/visitor-keys",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "acorn-jsx",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ajv",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "cacheable",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "deep-is",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "eslint-scope",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "eslint-visitor-keys",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "eslint",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "espree",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "esquery",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "fast-deep-equal",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "fast-levenshtein",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "file-entry-cache",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "flat-cache",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "flatted",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "globals",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "hashery",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "hookified",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ignore",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "json-schema-traverse",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "json-stable-stringify-without-jsonify",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "keyv",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "levn",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "optionator",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "prelude-ls",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "qified",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ts-api-utils",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "type-check",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "typescript-eslint",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "uri-js",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "word-wrap",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "yocto-queue",
+      "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
+      "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
     }
   ]
 }

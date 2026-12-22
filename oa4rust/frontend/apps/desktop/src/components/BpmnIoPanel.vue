@@ -2,7 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup lang="ts">
 /**
- * BPMN 导入/导出面板：导出当前画布为 .bpmn 文件；导入 .bpmn 成功后替换画布并走保存回调，
+ * BPMN 导入/导出面板：导出当前画布为 .bpmn 文件；导入 .bpmn 成功后仅替换本地画布。
+ * 后端 designer/save 端点已在安全整改中下线，本面板不再触发保存请求。
  * 失败只显示原因、不动画布（导入是原子的：importBpmn 完整解析成功才 emit）。
  */
 import { ref } from 'vue'
@@ -19,7 +20,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:definition': [definition: BpmnCanvasDefinition]
-  save: [definition: BpmnCanvasDefinition]
 }>()
 
 const error = ref('')
@@ -70,9 +70,8 @@ async function onFileChange(event: Event): Promise<void> {
     const imported = importBpmn(await file.text())
     const canvas: BpmnCanvasDefinition = { nodes: imported.nodes, edges: imported.edges }
     emit('update:definition', canvas)
-    emit('save', canvas)
     warnings.value = (imported.warnings ?? []).map((warning) => warning.message)
-    notice.value = `已导入 ${imported.nodes.length} 个节点`
+    notice.value = `已导入 ${imported.nodes.length} 个节点（仅本地预览；后端流程定义保存端点已下线，未落库）`
   } catch (e) {
     error.value = e instanceof BpmnImportError ? e.message : `导入失败：${e instanceof Error ? e.message : String(e)}`
   }
@@ -108,44 +107,44 @@ async function onFileChange(event: Event): Promise<void> {
 .bpmn-io-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 .bpmn-io-button {
-  padding: 6px 12px;
-  border: 1px solid var(--border, #d0d5dd);
-  border-radius: 6px;
-  background: var(--surface, #fff);
+  padding: var(--space-2) var(--space-3);
+  border: calc(var(--space-1) / 4) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: inherit;
   cursor: pointer;
 }
 .bpmn-io-button:hover {
-  border-color: var(--primary, #2563eb);
+  border-color: var(--brand);
 }
 .bpmn-io-file {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: calc(var(--space-1) / 4);
+  height: calc(var(--space-1) / 4);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 .bpmn-io-notice {
-  margin: 8px 0 0;
-  color: var(--success, #15803d);
+  margin: var(--space-2) 0 0;
+  color: var(--success);
 }
 .bpmn-io-error {
-  margin: 8px 0 0;
-  color: var(--danger, #b91c1c);
+  margin: var(--space-2) 0 0;
+  color: var(--danger);
 }
 .bpmn-io-warnings {
-  margin: 8px 0 0;
-  padding-left: 20px;
-  color: var(--warning, #b45309);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  color: var(--warning);
 }
 .bpmn-io-warnings-more {
   list-style: none;
-  margin-left: -20px;
+  margin-left: calc(-1 * var(--space-5));
   font-weight: 600;
 }
 </style>

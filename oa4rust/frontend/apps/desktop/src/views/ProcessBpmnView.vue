@@ -4,20 +4,14 @@
 /**
  * 流程 BPMN 导入/导出（管理工作台）。
  *
- * 画布 JSON 从流程定义接口装载（parseProcessDefinition），导入成功后用
- * serializeProcessDefinition 回到同一份定义结构，再走既有的
- * POST /processplatform/assemble/designer/save/{id} 保存路径。
+ * 画布 JSON 从流程定义接口装载（parseProcessDefinition），导入成功后仅替换本地画布。
+ * 后端 designer/save 端点已在安全整改（commit 4d0ef4531）中下线，本页不再调用已删除的保存接口。
  */
 import { onMounted, ref } from 'vue'
 import { processStartService } from '../../../../packages/apis/src/domainFacades'
 import type { BpmnCanvasDefinition } from '../../../../packages/core/src/bpmn-export'
 import BpmnIoPanel from '../components/BpmnIoPanel.vue'
-import {
-  type JsonObject,
-  type ProcessCanvasDefinition,
-  parseProcessDefinition,
-  serializeProcessDefinition,
-} from '../contracts/process-definition'
+import { type ProcessCanvasDefinition, parseProcessDefinition } from '../contracts/process-definition'
 
 interface ProcessRow {
   id: string
@@ -28,11 +22,8 @@ const processes = ref<ProcessRow[]>([])
 const selectedId = ref('')
 const processName = ref('')
 const canvas = ref<ProcessCanvasDefinition | null>(null)
-const baseDefinition = ref<JsonObject>({})
 const loading = ref(false)
-const saving = ref(false)
 const error = ref('')
-const notice = ref('')
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -59,7 +50,6 @@ async function loadProcesses(): Promise<void> {
 
 async function selectProcess(): Promise<void> {
   canvas.value = null
-  notice.value = ''
   error.value = ''
   if (!selectedId.value) return
   loading.value = true
@@ -68,7 +58,6 @@ async function selectProcess(): Promise<void> {
     const payload = envelope?.data ?? envelope
     const parsed = parseProcessDefinition(payload)
     canvas.value = parsed.canvas
-    baseDefinition.value = parsed.definition
     processName.value = processes.value.find((row) => row.id === selectedId.value)?.name ?? ''
   } catch (e) {
     error.value = `流程定义加载失败：${messageOf(e)}`
@@ -81,27 +70,6 @@ function onCanvasUpdate(next: BpmnCanvasDefinition): void {
   canvas.value = next as unknown as ProcessCanvasDefinition
 }
 
-async function onSave(imported: BpmnCanvasDefinition): Promise<void> {
-  if (!selectedId.value || saving.value) return
-  saving.value = true
-  error.value = ''
-  notice.value = ''
-  try {
-    const definition = serializeProcessDefinition(imported as unknown as ProcessCanvasDefinition, {
-      id: selectedId.value,
-      name: processName.value,
-      base: baseDefinition.value,
-    })
-    await processStartService.saveProcessDefinition(selectedId.value, definition)
-    baseDefinition.value = definition
-    notice.value = '已保存流程定义'
-  } catch (e) {
-    // 画布已由 BpmnIoPanel 的 update:definition 替换：保存失败时保留导入结果供重试，并明确告知未落库。
-    error.value = `已导入但保存失败：${messageOf(e)}（画布已保留，可重新导入或稍后重试）`
-  } finally {
-    saving.value = false
-  }
-}
 
 onMounted(loadProcesses)
 </script>
@@ -110,7 +78,7 @@ onMounted(loadProcesses)
   <section class="bpmn-page">
     <header class="bpmn-page-header">
       <h1>流程 BPMN 导入导出</h1>
-      <p class="bpmn-page-hint">选择流程后导出 .bpmn 文件；导入成功会替换画布并保存。</p>
+      <p class="bpmn-page-hint">选择流程后导出 .bpmn 文件；导入成功仅替换本地画布，不会写回服务器。</p>
     </header>
 
     <label class="bpmn-page-field">
@@ -122,7 +90,6 @@ onMounted(loadProcesses)
     </label>
 
     <p v-if="loading" role="status">加载中…</p>
-    <p v-if="notice" class="bpmn-page-notice" role="status" data-testid="bpmn-page-notice">{{ notice }}</p>
     <p v-if="error" class="bpmn-page-error" role="alert" data-testid="bpmn-page-error">{{ error }}</p>
 
     <template v-if="canvas">
@@ -133,7 +100,6 @@ onMounted(loadProcesses)
         :definition="canvas"
         :process-name="processName || selectedId"
         @update:definition="onCanvasUpdate"
-        @save="onSave"
       />
     </template>
   </section>
@@ -143,29 +109,29 @@ onMounted(loadProcesses)
 .bpmn-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 .bpmn-page-header h1 {
-  margin: 0 0 4px;
-  font-size: 18px;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
 }
 .bpmn-page-hint {
   margin: 0;
-  color: var(--text-secondary, #667085);
+  color: var(--ink-secondary);
 }
 .bpmn-page-field {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
-  max-width: 420px;
+  max-width: calc(var(--space-8) * 8);
 }
 .bpmn-page-field select {
   flex: 1;
-  padding: 6px 8px;
-  border: 1px solid var(--border, #d0d5dd);
-  border-radius: 6px;
-  background: var(--surface, #fff);
+  padding: var(--space-2);
+  border: calc(var(--space-1) / 4) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: inherit;
 }
 .bpmn-page-summary {
@@ -174,10 +140,10 @@ onMounted(loadProcesses)
 }
 .bpmn-page-notice {
   margin: 0;
-  color: var(--success, #15803d);
+  color: var(--success);
 }
 .bpmn-page-error {
   margin: 0;
-  color: var(--danger, #b91c1c);
+  color: var(--danger);
 }
 </style>

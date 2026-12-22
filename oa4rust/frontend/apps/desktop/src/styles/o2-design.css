@@ -37,6 +37,7 @@
   --brand-soft: var(--color-brand-soft);
   --success: var(--color-success);
   --danger: var(--color-danger);
+  --warning: var(--color-warning);
   --text-primary: var(--ink);
   --text-secondary: var(--ink-secondary);
   --text-muted: var(--ink-muted);

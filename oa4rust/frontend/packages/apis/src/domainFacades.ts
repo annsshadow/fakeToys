@@ -359,9 +359,6 @@ export const processStartService = {
     guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title })),
   saveWorkData: (workId: string, data: Record<string, unknown>) =>
     guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
-  /** 保存流程定义（POST /processplatform/assemble/designer/save/{id}，body 为 serializeProcessDefinition 结果）。 */
-  saveProcessDefinition: (processId: string, definition: Record<string, unknown>) =>
-    guardEnvelope(api.post(`/processplatform/assemble/designer/save/${encodeURIComponent(processId)}`, definition)),
 }
 
 // t24/B1：栏目维护写门面（cms_core_entity/src/lib.rs:907-926 注册；软删由后端处理）。

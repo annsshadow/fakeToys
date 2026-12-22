@@ -53,7 +53,7 @@ vi.mock('@tanstack/vue-query', async () => {
       void Promise.resolve().then(async () => {
         data.value = await opts.queryFn()
       })
-      return { data }
+      return { data, error: ref<unknown>(null), refetch: async () => {} }
     },
   }
 })

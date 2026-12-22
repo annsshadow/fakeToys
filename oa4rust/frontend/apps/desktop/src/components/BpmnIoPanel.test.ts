@@ -3,8 +3,8 @@
 // @vitest-environment jsdom
 /**
  * BPMN 导入/导出面板：真挂载 BpmnIoPanel，验证
- * ① 导出触发 .bpmn 下载且内容是 BPMN XML；② 导入成功替换画布并保存；
- * ③ 导入非法 XML 显示错误、画布不变、不保存。
+ * ① 导出触发 .bpmn 下载且内容是 BPMN XML；② 导入成功替换本地画布并明示未落库；
+ * ③ 导入非法 XML 显示错误、画布不变。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, type App } from 'vue'
@@ -31,15 +31,12 @@ let app: App | null = null
 let host: HTMLElement
 
 function mountPanel(definition: BpmnCanvasDefinition = canvasA) {
-  const state = { definition, saved: [] as BpmnCanvasDefinition[] }
+  const state = { definition }
   app = createApp(BpmnIoPanel, {
     definition,
     processName: '请假 流程/A',
     'onUpdate:definition': (next: BpmnCanvasDefinition) => {
       state.definition = next
-    },
-    onSave: (next: BpmnCanvasDefinition) => {
-      state.saved.push(next)
     },
   })
   host = document.createElement('div')
@@ -83,25 +80,25 @@ describe('BpmnIoPanel', () => {
     expect(host.querySelector('[data-testid="bpmn-notice"]')?.textContent).toContain('已导出')
   })
 
-  it('导入成功：替换画布并走保存回调', async () => {
+  it('导入成功：替换画布，并明示仅本地预览未落库', async () => {
     const state = mountPanel()
     const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
     dropFile(input, new File([exportBpmn(canvasB, { includeDiagram: true })], 'b.bpmn', { type: 'application/xml' }))
-    await vi.waitFor(() => expect(state.saved.length).toBe(1))
-    expect(state.definition).toEqual(canvasB)
-    expect(state.saved[0]).toEqual(canvasB)
-    expect(host.querySelector('[data-testid="bpmn-notice"]')?.textContent).toContain('已导入 2 个节点')
+    await vi.waitFor(() => expect(state.definition).toEqual(canvasB))
+    const notice = host.querySelector('[data-testid="bpmn-notice"]')?.textContent ?? ''
+    expect(notice).toContain('已导入 2 个节点')
+    expect(notice).toContain('未落库')
+    expect(host.querySelector('[data-testid="bpmn-error"]')).toBeNull()
     expect(host.querySelector('[data-testid="bpmn-warnings"]')).toBeNull()
   })
 
-  it('导入非法 XML：显示 BpmnImportError 原因，画布不变且不保存', async () => {
+  it('导入非法 XML：显示 BpmnImportError 原因，画布不变', async () => {
     const state = mountPanel()
     const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
     dropFile(input, new File(['<not-bpmn />'], 'bad.bpmn', { type: 'application/xml' }))
     await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-error"]')).not.toBeNull())
     expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('BPMN 导入拒绝元素')
     expect(state.definition).toEqual(canvasA)
-    expect(state.saved).toEqual([])
   })
 
   it('导入重复 id 的 XML：错误提示出现，画布原子不变', async () => {
@@ -110,7 +107,6 @@ describe('BpmnIoPanel', () => {
     dropFile(input, new File([`<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d"><bpmn:process id="p"><bpmn:startEvent id="dup" /><bpmn:endEvent id="dup" /></bpmn:process></bpmn:definitions>`], 'dup.bpmn', { type: 'application/xml' }))
     await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('id 重复'))
     expect(state.definition).toEqual(canvasA)
-    expect(state.saved).toEqual([])
   })
 
   it('导入悬空连线的 XML：错误提示出现，画布原子不变', async () => {
@@ -119,7 +115,6 @@ describe('BpmnIoPanel', () => {
     dropFile(input, new File([`<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d"><bpmn:process id="p"><bpmn:startEvent id="s" /><bpmn:sequenceFlow id="f" sourceRef="s" targetRef="ghost" /></bpmn:process></bpmn:definitions>`], 'dangling.bpmn', { type: 'application/xml' }))
     await vi.waitFor(() => expect(host.querySelector('[data-testid="bpmn-error"]')?.textContent).toContain('不存在'))
     expect(state.definition).toEqual(canvasA)
-    expect(state.saved).toEqual([])
   })
 
   it('导入不健康但合法的 XML：role=status 列出 warnings（最多 5 条 + 计数）', async () => {

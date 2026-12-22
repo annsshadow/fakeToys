@@ -56,6 +56,7 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/processplatform/assemble/designer/get/{id}',
   '/form/{id}',
   '/processplatform/service/processing/work',
+  '/processplatform/service/processing/work/v2/{id}/rollback',
   '/processplatform/service/processing/data/work/{id}',
   // 工作详情侧栏（processplatform_assemble_surface/routes.rs：data/attachment/record/worklog）
   '/processplatform/assemble/surface/data/work/{id}',
@@ -173,15 +174,46 @@ function collectMobileEndpointPaths(): string[] {
   }
   walk(mobileSrcRoot)
   const paths = new Set<string>()
+  /** 把模板字面量里的 ${...} 表达式（含嵌套括号）归一为 ${}，避免路径被 '(' 截断。 */
+  const normalizeTemplate = (raw: string): string => {
+    let out = ''
+    let i = 0
+    while (i < raw.length) {
+      if (raw.startsWith('${', i)) {
+        let depth = 0
+        let quote = ''
+        let j = i + 2
+        for (; j < raw.length; j++) {
+          const c = raw[j]!
+          if (quote) {
+            if (c === '\\') { j++; continue }
+            if (c === quote) quote = ''
+            continue
+          }
+          if (c === "'" || c === '"' || c === '`') { quote = c; continue }
+          if (c === '(' || c === '[' || c === '{') depth++
+          else if (c === ')' || c === ']' || c === '}') {
+            if (depth === 0) break
+            depth--
+          }
+        }
+        out += '${}'
+        i = raw[j] === '}' ? j + 1 : j
+        continue
+      }
+      out += raw[i++]
+    }
+    return out
+  }
   for (const file of files) {
     const text = readFileSync(file, 'utf8')
     // HTTP 方法调用与上传调用（首参为端点路径）
-    for (const m of text.matchAll(/\b(?:mapi|api)\.(?:get|post|put|delete|upload)[^(`'"]*\(\s*[`'"](\/[A-Za-z0-9_\-\/${}.]+)/g)) {
-      paths.add(m[1]!)
+    for (const m of text.matchAll(/\b(?:mapi|api)\.(?:get|post|put|delete|upload)[^(`'"]*\(\s*[`'"](\/[A-Za-z0-9_\-\/${}.()?=&]+)/g)) {
+      paths.add(normalizeTemplate(m[1]!))
     }
     // URL 构造器：getApiBase() 拼接的 downloadUrl 等端点
     for (const m of text.matchAll(/getApiBase\(\)\}\s*(\/[A-Za-z0-9_\-\/${}.]+)/g)) {
-      paths.add(m[1]!)
+      paths.add(normalizeTemplate(m[1]!))
     }
   }
   return [...paths]

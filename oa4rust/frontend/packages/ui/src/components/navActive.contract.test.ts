@@ -43,9 +43,19 @@ describe('侧边栏导航高亮段边界契约（六域唯一路径）', () => {
       expect(active, current + ' 命中多个: ' + active.join(', ')).toEqual([current])
     }
   })
-  it('旧路径不得出现在唯一导航源（行为：直接读导出的导航数据）', () => {
-    const serialized = JSON.stringify(pcPrimaryNavGroups)
+  it('旧路径不得出现在唯一导航源（按路由段匹配，不误伤 /admin/process-bpmn）', () => {
+    const paths: string[] = []
+    const collect = (node: unknown): void => {
+      if (Array.isArray(node)) { for (const item of node) collect(item); return }
+      if (!node || typeof node !== 'object') return
+      for (const [key, value] of Object.entries(node)) {
+        if (key === 'path' && typeof value === 'string') paths.push(value)
+        else collect(value)
+      }
+    }
+    collect(pcPrimaryNavGroups)
+    expect(paths.length).toBeGreaterThan(0)
     for (const legacy of ['/dashboard', '/process', '/im', '/bbs', '/meeting', '/queryview', '/fileinfo'])
-      expect(serialized, legacy).not.toContain(legacy)
+      expect(paths.filter((p) => p === legacy || p.startsWith(legacy + '/')), legacy).toEqual([])
   })
 })

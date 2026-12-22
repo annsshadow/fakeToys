@@ -47,8 +47,8 @@ describe('t454 状态组件统一', () => {
     expect(detail, '附件空态须用 EmptyState（t570）').toContain(
       '<EmptyState v-else-if="attachments.length === 0" title="暂无附件" />',
     )
-    expect(detail, '流转空态须用 EmptyState（t570）').toContain(
-      '<EmptyState v-if="flowLogs.length === 0" title="暂无流转记录" />',
+    expect(detail, '流转空态须用 EmptyState（t570）').toMatch(
+      /<EmptyState\s+v-(?:else-)?if="flowLogs\.length === 0"\s+title="暂无流转记录"\s*\/>/,
     )
   })
 
