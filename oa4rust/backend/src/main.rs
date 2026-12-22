@@ -180,8 +180,9 @@ async fn main() -> anyhow::Result<()> {
     // ── 静态文件服务（前端构建产物）─────────────────────────────────────
     // OA4RUST_WEB_DIST 环境变量指定 dist 目录，默认相对于二进制位置
     // （backend/target/{debug,release}/）向上三级到 oa4rust/，再进 frontend/dist/web。
-    // SPA 深链回退：/login、/app/** 等前端路由刷新时回 index.html；/** 与
-    // /ws/** 未知路径保持 404（API 客户端不应收到 HTML）。
+    // SPA 深链回退：/login、/app/** 等前端路由刷新时回 index.html；
+    // /api/** 与 /ws/** 未知路径保持 404（API 客户端不应收到 HTML）。
+    // 前端构建产物以 /oa4rust/ 为 base，静态托管兼顾带前缀与经 nginx 去前缀的路径。
     let web_dist =
         env::var("OA4RUST_WEB_DIST").unwrap_or_else(|_| "../../../frontend/dist/web".to_string());
     let web_dist_root = std::path::PathBuf::from(&web_dist);
@@ -192,8 +193,8 @@ async fn main() -> anyhow::Result<()> {
         let web_dist_root = web_dist_root.clone();
         let index_cache = index_cache.clone();
         async move {
-            let path = req.uri().path();
-            if path.starts_with("/") || path.starts_with("/ws/") {
+            let path = strip_frontend_base(req.uri().path());
+            if spa_returns_404_for(path) {
                 return Ok::<_, std::convert::Infallible>(
                     axum::http::StatusCode::NOT_FOUND.into_response(),
                 );
@@ -429,6 +430,34 @@ fn mime_for_path(path: &std::path::Path) -> &'static str {
 /// `(mtime, 缓存字节)` 的锁保护可选项，包装在 Arc 里供闭包共享。
 type SpaIndexCacheState = Arc<tokio::sync::Mutex<Option<(std::time::SystemTime, Vec<u8>)>>>;
 
+/// SPA 回退服务必须为哪些未知路径返回 404（不匹配任何业务路由时）。
+/// 同时覆盖网关剥离 `/oa4rust-api`、`/oa4rust-ws` 前缀前后的写法，
+/// 避免未命中业务路由的 API/WS 请求被回退成 index.html。
+fn spa_returns_404_for(path: &str) -> bool {
+    path == "/api"
+        || path.starts_with("/api/")
+        || path == "/ws"
+        || path.starts_with("/ws/")
+        || path == "/oa4rust-api"
+        || path.starts_with("/oa4rust-api/")
+        || path == "/oa4rust-ws"
+        || path.starts_with("/oa4rust-ws/")
+}
+
+/// 去掉前端 Vite base（`/oa4rust`），让二进制直接托管构建产物时
+/// `/oa4rust/assets/*` 与 `/oa4rust/login` 也能命中 dist 与深链回退。
+/// 经 nginx 去掉前缀后的 `/assets/*`、`/login` 保持原样。
+fn strip_frontend_base(path: &str) -> &str {
+    if path == "/oa4rust" {
+        "/"
+    } else if path.starts_with("/oa4rust/") {
+        // 原串第 8 字节起即带前导斜杠，直接返回借用切片
+        &path["/oa4rust".len()..]
+    } else {
+        path
+    }
+}
+
 struct SpaIndexCache {
     path: std::path::PathBuf,
     state: SpaIndexCacheState,
@@ -475,6 +504,39 @@ mod tests {
 #[cfg(test)]
 mod spa_cache_tests {
     use super::*;
+
+    #[test]
+    fn spa_fallback_serves_frontend_routes_and_rejects_api_ws() {
+        assert!(
+            spa_returns_404_for("/api/unknown"),
+            "未知 API 不应返回 HTML"
+        );
+        assert!(spa_returns_404_for("/ws/unknown"), "未知 WS 不应返回 HTML");
+        assert!(
+            spa_returns_404_for("/oa4rust-api/unknown"),
+            "带网关前缀的未知 API 不应返回 HTML"
+        );
+        assert!(
+            spa_returns_404_for("/oa4rust-ws/unknown"),
+            "带网关前缀的未知 WS 不应返回 HTML"
+        );
+        assert!(!spa_returns_404_for("/login"), "登录深链必须回 index.html");
+        assert!(
+            !spa_returns_404_for("/assets/app.js"),
+            "静态资源必须可被读取"
+        );
+    }
+
+    #[test]
+    fn spa_fallback_strips_frontend_base() {
+        assert_eq!(strip_frontend_base("/oa4rust"), "/");
+        assert_eq!(strip_frontend_base("/oa4rust/login"), "/login");
+        assert_eq!(
+            strip_frontend_base("/oa4rust/assets/index-DxbkZrsd.js"),
+            "/assets/index-DxbkZrsd.js"
+        );
+        assert_eq!(strip_frontend_base("/api/unknown"), "/api/unknown");
+    }
 
     #[tokio::test]
     async fn index_cache_serves_cached_bytes_until_mtime_changes() {
