@@ -1,7 +1,7 @@
 # t80 — laiyipao admin 接入原子商城重排端点
 
 - 日期：2026-12-22
-- 范围：`D:\WORKSPACE\fakeToys\laiyipao\admin`（Vue3 后台）及其 API 契约；不改 server/miniapp 源码。
+- 范围：`<WORKSPACE>\laiyipao\admin`（Vue3 后台）及其 API 契约；不改 server/miniapp 源码。
 - 依赖：server t68 已提供 `PUT /api/v1/admin/shop/reorder`，契约见 `docs/work/laiyipao/notes/2026-12-21-t68-server-shop-reorder.md` §3。
 
 ## 1. 盘点结论与证据

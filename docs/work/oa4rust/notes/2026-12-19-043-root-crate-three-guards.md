@@ -10,7 +10,7 @@
 （`ld: export ordinal too large`），所以三个守卫都在 Linux 容器里跑：
 
 ```
-docker run --rm -v D:\WORKSPACE\fakeToys:/work \
+docker run --rm -v <WORKSPACE>:/work \
   -v <HOME>\.cargo\registry:/usr/local/cargo/registry \
   -w /work/oa4rust/backend \
   -e RUSTUP_TOOLCHAIN=1.100.1-x86_64-unknown-linux-gnu \

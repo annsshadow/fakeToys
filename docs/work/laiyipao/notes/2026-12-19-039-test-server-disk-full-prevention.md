@@ -22,7 +22,7 @@ df -h /
 du -x -h -d 2 / 2>/dev/null | sort -rh | head -30
 
 # 2) 任务点名的路径：大小 + 最近修改（判断是否仍在增长）
-for p in /usr/local/xgdBI/logs /root/dbbackup /data/LLMAsst/log /usr/local/oa4rust /usr/local/laiyipao/logs /var/log/nginx /var/lib/pgsql /var/lib/postgresql; do
+for p in /usr/local/xgdBI/logs <ROOT_HOME>/dbbackup /data/LLMAsst/log /usr/local/oa4rust /usr/local/laiyipao/logs /var/log/nginx /var/lib/pgsql /var/lib/postgresql; do
   [ -e "$p" ] && { echo "== $p"; du -sh "$p"; find "$p" -xdev -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null | sort -r | head -10; }
 done
 
@@ -85,7 +85,7 @@ MaxRetentionSec=14day
 | 路径 | 已知/待测 | 建议（不擅自删） |
 |---|---|---|
 | `/usr/local/xgdBI/logs` | captain 提到单个 8.3G 旧日志 | 用户确认后可 `truncate -s 0 <file>`（先确认无进程持有）或归档到外部存储；长期需 logrotate |
-| `/root/dbbackup` | 备份目录（pgbackrest/pg_dump？） | 按保留策略清理旧备份；先确认最新一份可用 |
+| `<ROOT_HOME>/dbbackup` | 备份目录（pgbackrest/pg_dump？） | 按保留策略清理旧备份；先确认最新一份可用 |
 | `/data/LLMAsst/log/app.log` | 单文件日志 | 先 `du -sh` + `lsof` 看谁持有，再 truncate 或轮转 |
 | `/usr/local/oa4rust` 备份目录 | 部署备份 | 保留最近 N 份，其余归档 |
 
@@ -136,7 +136,7 @@ done
 ### 根因判定
 
 1. **本次占满的主因不在 laiyipao/oa4rust**，而是其它项目无上限日志：
-   - `Xgd_amd64` 进程仍持有**约 25G 已删除文件**（fd1/fd2 各 8.95G 指向已 rm 的 xgdBI 旧日志；fd3 16.8G 指向 `/root/logs/app-2026-08-05T08-24-03.320.log`）。
+   - `Xgd_amd64` 进程仍持有**约 25G 已删除文件**（fd1/fd2 各 8.95G 指向已 rm 的 xgdBI 旧日志；fd3 16.8G 指向 `<ROOT_HOME>/logs/app-2026-08-05T08-24-03.320.log`）。
      **`df` 只有重启该进程后才释放这 25G** —— 这是当前 87% 占用里最大的一块，需用户/运维决定何时重启。
    - 最近 10 分钟仍在增长：`/data/etcd` WAL、`/data/postgres/pg-meta-17`（base + pgbouncer.log）、
      `/usr/local/sbhacs/logs/{stdout,sbhacs}.log`、`/usr/local/xgdBI/logs/xgd_service_check.log`、`/var/log/messages`。
@@ -147,7 +147,7 @@ done
 
 - 重启 `Xgd_amd64` 释放 ~25G；
 - sbhacs / xgdBI 日志加轮转（先确认 owner）；
-- `/root/dbbackup` 保留策略、`/data/LLMAsst/log/app.log` 与 `/usr/local/oa4rust` 备份的清理。
+- `<ROOT_HOME>/dbbackup` 保留策略、`/data/LLMAsst/log/app.log` 与 `/usr/local/oa4rust` 备份的清理。
 
 ### 已入库的防线配置（服务器侧部署由运维执行）
 

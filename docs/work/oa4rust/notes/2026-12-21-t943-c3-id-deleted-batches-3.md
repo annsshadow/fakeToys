@@ -47,7 +47,7 @@ pub struct IdDeletedRow {
 
 ## 4. GREEN（基线）
 
-容器 `oa4rust-t115-rust`（`rust:1.100-bookworm`，挂载 `D:/WORKSPACE/fakeToys`→`/workspace`，`CARGO_NET_OFFLINE=true`，`bash -c` 非 login；`bash -lc` 会重置 PATH 报 cargo not found）：
+容器 `oa4rust-t115-rust`（`rust:1.100-bookworm`，挂载 `<WORKSPACE>`→`/workspace`，`CARGO_NET_OFFLINE=true`，`bash -c` 非 login；`bash -lc` 会重置 PATH 报 cargo not found）：
 
 ```
 docker exec oa4rust-t115-rust bash -c 'cd /workspace/oa4rust/backend && CARGO_NET_OFFLINE=true /usr/local/cargo/bin/cargo test -p attendance_core_entity -p search --lib id_deleted --no-fail-fast'

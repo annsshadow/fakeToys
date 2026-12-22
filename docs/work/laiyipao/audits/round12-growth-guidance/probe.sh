@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-AB="/c/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/node_modules/agent-browser/bin/agent-browser-win32-x64.exe"
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r12probe
 D=docs/laiyipao/audits/round12-growth-guidance/screenshots
 mkdir -p "$D"

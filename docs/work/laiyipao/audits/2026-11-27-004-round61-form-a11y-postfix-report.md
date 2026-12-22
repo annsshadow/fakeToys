@@ -1,7 +1,7 @@
 # R61 表单输入语义与错误播报 — 修复后真浏览器重查报告（POSTFIX）
 
 - 任务：t113 / attempt `cfd1fce5-7bf7-47b8-9402-971d99c76580`；QA：same-route-qa；日期：2026-11-26
-- 工作树：`D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`，起点 HEAD `eead131e6`；只读业务源码、仅写审计报告、零真值入库。
+- 工作树：`<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`，起点 HEAD `eead131e6`；只读业务源码、仅写审计报告、零真值入库。
 - 背景：t110（REPORT.md）判定 **FAIL** —— 17 处 `aria-label` 静态契约 4/4 过，但 uni-app H5 把 `aria-label` 编译到外层 `<uni-input>`，原生 `<input class="uni-input-input">` 无名称，真 Chromium AX 树 11 页 textbox 全裸名。t111（规范 RED）+ t112（实施）以 `v-aria-native` 指令在 `mounted/updated` 时把 label 桥接到 native input。本报告复查该修复。
 
 ## 0. 结论

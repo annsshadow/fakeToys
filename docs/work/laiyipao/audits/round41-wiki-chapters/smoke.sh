@@ -1,6 +1,6 @@
 #!/bin/bash
 set -u
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round41-wiki-chapters
 DATA=$D/data
 AB=agent-browser

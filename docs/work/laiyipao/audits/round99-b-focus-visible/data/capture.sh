@@ -1,7 +1,7 @@
 #!/bin/bash
 AB=agent-browser
-D=/d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/data
-SH=/d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/screenshots
+D=${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/data
+SH=${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/screenshots
 URL=http://127.0.0.1:5174/#/pages
 capture() {
   local VP=$1 W=$2 H=$3 PG=$4

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 测试环境 H5 复查（真值内存读取，输出全部脱敏；PLAYER_LOGIN_REQUIRED=true 需真实登录）
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E '^DOMAIN=' "$KEYS" | head -1 | sed 's/^DOMAIN=//;s/[[:space:]]*$//' | tr -d '\r')"
 ADMIN_PASS="$(grep -E '^ADMIN_PASS=' "$KEYS" | head -1 | sed 's/^ADMIN_PASS=//;s/[[:space:]]*$//' | tr -d '\r')"
 BASE="https://$DOMAIN/laiyipao-h5/#"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+cd ${WORKSPACE:-$(git rev-parse --show-toplevel)}
 PD="docs/laiyipao/audits/round72-search-empty-overflow-postdeploy"
 QA="docs/laiyipao/audits/round72-search-empty-overflow"
 D="$PD/data"; S="$PD/screenshots"; QD="$QA/data"

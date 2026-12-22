@@ -1,5 +1,5 @@
 #!/bin/bash
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN=$(grep -E '^DOMAIN=' "$KEYS"|head -1|sed 's/^DOMAIN=//;s/[[:space:]]*$//'|tr -d '\r')
 echo "=== PNG binary domain scan ==="
 for f in docs/laiyipao/audits/round3-postdeploy/screenshots/*.png; do if strings "$f" 2>/dev/null | grep -qF "$DOMAIN"; then echo "LEAK: $(basename $f)"; fi; done; echo "PNG_SCAN_DONE"

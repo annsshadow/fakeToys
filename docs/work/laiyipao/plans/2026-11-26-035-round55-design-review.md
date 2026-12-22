@@ -1,7 +1,7 @@
 # R55 独立终审：视觉可读性修复
 
 > 终审任务 t89（attempt=2，attempt_id=0d4201cf-5a1d-4ec1-a13e-565e5c1aa838），审阅 t86 规范 + t87 实施 + t88 真浏览器复查全链。
-> 终审角色：same-route-reviewer（独立终审）。工作根：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248。
+> 终审角色：same-route-reviewer（独立终审）。工作根：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248。
 > 唯一落盘：本文件；全程只读取证，未改业务源码、未执行 git 写操作、未写入任何真值。
 
 ## 结论

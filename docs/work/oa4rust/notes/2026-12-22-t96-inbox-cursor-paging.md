@@ -23,7 +23,7 @@
 ## 验证
 - 后端（Linux 容器 `oa4rust-t115-rust`，rustc/cargo 1.100.1，`CARGO_TARGET_DIR=target-linux`，`DATABASE_URL=postgres://postgres:postgres@192.0.2.1:5432/oa4rust_t96`，无自定义 RUSTFLAGS/linker）：
   `cargo test -p message_assemble_communicate --lib` → 95 passed; 0 failed；`cargo fmt --all -- --check` 绿。
-- 移动端：`node D:/WORKSPACE/fakeToys/oa4rust/node_modules/vitest/vitest.mjs run` → 144 files / 1014 tests passed；`node .../typescript/bin/tsc --noEmit` 绿。
+- 移动端：`node <WORKSPACE>/oa4rust/node_modules/vitest/vitest.mjs run` → 144 files / 1014 tests passed；`node .../typescript/bin/tsc --noEmit` 绿。
 - 未覆盖：H5/真机端与后端联调（需运行服务与真实会话），此项为未验证。
 
 ## 遗留风险

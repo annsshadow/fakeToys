@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-ROOT="$(cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248 && pwd)"
+ROOT="$(cd ${WORKSPACE:-$(git rev-parse --show-toplevel)} && pwd)"
 cd "$ROOT/laiyipao/server"
 echo GO_INFRA
 go test ./internal/domain -run TestNoInfraIdentifiersInRepo -v 2>&1 | tail -12

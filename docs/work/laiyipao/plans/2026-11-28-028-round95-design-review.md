@@ -1,7 +1,7 @@
 # R95 独立终审：我的页返回按钮键盘可达
 
 > 轮次 R95 ｜ 任务 t224 ｜ attempt_id=9d641412-f835-47d9-b37c-7ff3d17e7c00 ｜ 角色 same-route-reviewer
-> 工作目录 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248 ｜ HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（全程未变）
+> 工作目录 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248 ｜ HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（全程未变）
 > 承接 t221 规范 RED（3 fail | 3 pass）→ t222 实施 GREEN（me.vue:11 单行 +1/-1）→ t223 QA PASS（三视口真浏览器）。
 > 终审范围：独立审查规范 RED → 实施 GREEN → QA PASS 的完整证据链，六维核验，判定是否可进入五批发布。
 

@@ -282,7 +282,7 @@ $env:PYTHONPATH = $null
 $env:CODEBUDDY_SAFE_DELETE_ENABLED = '0'
 $env:CHECK_CONCURRENCY = '1'
 $env:PATH = "<HOME>\AppData\Local\Programs\Python\Python312;$env:PATH"
-Set-Location D:\WORKSPACE\fakeToys
+Set-Location <WORKSPACE>
 # 旧 dist 与 .vite 缓存移到备份目录（移动而非删除，随时可还原）
 $backup = Join-Path $PWD "Temp\l330q\dist-backup-replay"
 New-Item -ItemType Directory -Force -Path $backup | Out-Null
@@ -3049,10 +3049,10 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 - 复核：主线程独立 RED——git checkout 还原 recycle.vue 后 vitest run 该契约测试，2 failed（AssertionError expected async function remove... to match /await\s+load\(\s*rows\.value\.filter\(/ test:25；expected async function emptyAll... to match /await\s+load\(\[\]\)/ test:32）→恢复修复版 GREEN 3 passed。
 
 ### 115.2 目标四 e2e 真实环境：app-coverage 31 passed 全绿
-- 环境：隔离 PG 容器 oa4rust-e2e-pg（宿主回环 55434，占位口令，.env 入 gitignore + CREDENTIAL_DENIED 保护），migrate-only 384 表；测试账号 bcrypt {bcrypt} 前缀哈希注入（口令仅存仓库外临时文件 + env，不入库）；后端 target/debug/oa4rust.exe 于 2026-11-19 03:28 重编。启动须带 OA4RUST_WEB_DIST 指向仓库外根路径产物副本 D:/tmp/oa4rust-dist-root（由 dist/web 替换 /oa4rust-api→/api、/oa4rust-ws→/ws、/oa4rust/→/ 得到）。
+- 环境：隔离 PG 容器 oa4rust-e2e-pg（宿主回环 55434，占位口令，.env 入 gitignore + CREDENTIAL_DENIED 保护），migrate-only 384 表；测试账号 bcrypt {bcrypt} 前缀哈希注入（口令仅存仓库外临时文件 + env，不入库）；后端 target/debug/oa4rust.exe 于 2026-11-19 03:28 重编。启动须带 OA4RUST_WEB_DIST 指向仓库外根路径产物副本 <TEMP>/oa4rust-dist-root（由 dist/web 替换 /oa4rust-api→/api、/oa4rust-ws→/ws、/oa4rust/→/ 得到）。
 - 登录链路纠偏：POST /api/authentication/login 正确字段为 {credential,password}（此前 {userName,password} 400 是字段名错），后端 crates/auth/src/lib.rs:155-164，前端 packages/apis/src/index.ts:50-51。Node fetch 直调 200 + setCookie oa4rust_session。password_expired=true 因 change_password_time 为 NULL，不阻断。
 - 陈旧断言修复：oa4rust/e2e/app-coverage.spec.ts:174-179 删 vue-i18n import 断言；:192-198 改为 test(i18n intentionally removed (优化轮37))，断言 not.toContain(createI18n/from vue-i18n/app.use(i18n))——与 main.test.ts:88-92「i18n removed」契约对齐。独立 RED→GREEN 严格串行：checkout 还原→--grep "Imports Vue|Initializes i18n" 得 2 failed→cp 恢复→--grep "i18n intentionally removed" 得 2 passed。
-- 根因与解决：完整 app-coverage 首次 17 个路由页 body hidden 5000ms，因 dist 引用 /oa4rust/assets/* 而本地后端只服务根路径，浏览器收到 SPA fallback HTML 而非真 JS，Vue 未挂载。纯环境配置切后端到根路径产物副本后重跑：31 passed（6.1s），真实浏览器 e2e 首次全绿（D:/tmp/e2e-full2.log）。仓库源码零改动（仅上述测试断言修正，放弃改 main.ts/vite.config.ts/产物的过度设计）。
+- 根因与解决：完整 app-coverage 首次 17 个路由页 body hidden 5000ms，因 dist 引用 /oa4rust/assets/* 而本地后端只服务根路径，浏览器收到 SPA fallback HTML 而非真 JS，Vue 未挂载。纯环境配置切后端到根路径产物副本后重跑：31 passed（6.1s），真实浏览器 e2e 首次全绿（<TEMP>/e2e-full2.log）。仓库源码零改动（仅上述测试断言修正，放弃改 main.ts/vite.config.ts/产物的过度设计）。
 - 其余 3 个 e2e 文件待跑通：designer-roundtrip（4 往返）、oa-flows-live（5 全流程）、workflow-runtime（1 用例）。workflow-runtime 首跑：登录与流程发起成功，末尾 POST /api/task/{id}/complete 返回 400（后端 lib.rs:3821-3827 task_status 门禁或归属校验），属真实 API 线索，诊断中。
 
 ### 115.3 负结果、门禁与目标状态
@@ -3061,8 +3061,8 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 - 四目标：①目标一 R255 完成，持续找缺口②目标二 §99 已交付③目标三 R255 负结果，继续找但不强造④目标四 app-coverage 31 passed 全绿，其余 3 文件待跑通。
 
 ### 115.4 目标四 e2e 其余文件诊断（designer 全绿，剩余为测试脆弱性）
-- designer-roundtrip.spec.ts（4 用例，process/form designer 创建→reload 往返）：在根路径后端 + 测试账号 env 下 Running 4 tests，4 passed（4.1s），exit0（D:/tmp/e2e-designer.log）。与 app-coverage 31 passed 合计 35 个真实浏览器用例全绿。
-- oa-flows-live.spec.ts 首跑：apiPost 造数 403 根因是 e2e/support/live.ts:63-66 apiPost 默认 origin 127.0.0.1:5173 与本机 APP_PUBLIC_ORIGIN 不符触发 CSRF；带 BASE_URL=http://localhost:3000 重跑后 2 passed / 3 failed（D:/tmp/e2e-oaflows2.log）：①:79 getByRole(button, 我的) strict mode violation 命中 3 元素（tab-btn 我的、new-topic-btn 我的回复、我的主题）——测试选择器歧义，非产品 bug；②IM 用例 :174 im msg write type=error（前端 IMChat.vue:530 发送体结构正常，后端动态注册路由，错误文案未抓到，属待查线索）；③workflow reject :203 等 reject 响应 60s 超时，疑与 task expired 同源。
+- designer-roundtrip.spec.ts（4 用例，process/form designer 创建→reload 往返）：在根路径后端 + 测试账号 env 下 Running 4 tests，4 passed（4.1s），exit0（<TEMP>/e2e-designer.log）。与 app-coverage 31 passed 合计 35 个真实浏览器用例全绿。
+- oa-flows-live.spec.ts 首跑：apiPost 造数 403 根因是 e2e/support/live.ts:63-66 apiPost 默认 origin 127.0.0.1:5173 与本机 APP_PUBLIC_ORIGIN 不符触发 CSRF；带 BASE_URL=http://localhost:3000 重跑后 2 passed / 3 failed（<TEMP>/e2e-oaflows2.log）：①:79 getByRole(button, 我的) strict mode violation 命中 3 元素（tab-btn 我的、new-topic-btn 我的回复、我的主题）——测试选择器歧义，非产品 bug；②IM 用例 :174 im msg write type=error（前端 IMChat.vue:530 发送体结构正常，后端动态注册路由，错误文案未抓到，属待查线索）；③workflow reject :203 等 reject 响应 60s 超时，疑与 task expired 同源。
 - workflow-runtime.spec.ts complete 400 根因：DB 直查 x_task（docker exec oa4rust-e2e-pg psql）目标任务 activity=start、task_status=expired、start_time=2026-11-18 19:53:53、end_time 空；状态分布 start|active|1、start|expired|9。后端 crates/processplatform_service_processing/src/lib.rs:3821-3827 task_status 门禁（仅 active/processing 可 complete）返回 400。seed-approval-flow 定义无显式过期配置（act-begin→act-approve→act-end），maintenance.rs:16 DEFAULT_INTERVAL_SECS=3600 非快速过期源；结论：流程任务在测试环境极快变 expired，属时序敏感，不是稳定 API bug。
 - 结论：目标四核心已达成——真实浏览器 e2e（非仅 API 调用）app-coverage 31 + designer-roundtrip 4 全绿；剩余 3 个 oa-flows-live 失败 + workflow-runtime complete 400 均为测试脆弱性/环境时序或待查线索，不为此改产品源码，记为负结果。测试口令仅存仓库外临时文件 + env，未入库。
 
@@ -3529,7 +3529,7 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 ### 143.1 oa4rust/desktop openSectionInfo 序号守卫
 - 缺口：BBSForum.vue 同文件 openTopic(762-778) 已有 detailSeq 守卫防旧响应覆盖，但同族 openSectionInfo(512-549) 遗漏——三条 Promise.all GET 回填同一 sectionInfo 浮层无在途/序号保护。模板 :134 版块 ℹ 按钮无 disabled、无 loading 短路，可快速连点不同版块；:309 浮层渲染 name/id/subCount/canPublish/description，旧版块慢响应晚到覆盖新版块详情，用户可见串数据。
 - 修复：函数开头 const seq = ++detailSeq；Promise.all 后与 sectionInfo.value.loading=false 前各加 if(seq!==detailSeq)return（共 3 行，LF 无 BOM）；新增 BBSForum.sectionDetailRace.contract.test.ts（SPDX 双头，2 例：可达性 + seq 守卫结构）。
-- 复核：主线程独立 RED→GREEN（备份 D:/tmp/BBSForum.r284.fixed→checkout 还原源文件保留新测试→vitest RED 1 failed/1 passed：expected -1 to be greater than -1 @test:24，可达性 passed 非假绿→恢复 GREEN 2 passed）。
+- 复核：主线程独立 RED→GREEN（备份 <TEMP>/BBSForum.r284.fixed→checkout 还原源文件保留新测试→vitest RED 1 failed/1 passed：expected -1 to be greater than -1 @test:24，可达性 passed 非假绿→恢复 GREEN 2 passed）。
 - 门禁：OA 173 文件/1693 passed + typecheck6 + lint 483 文件 0error(30 info)。
 - 负结果：FileManager.openDetail/MindApp.openMind/PortalDesigner.openDesign 无 seq 但缺强可达性串数据论证，按「宁可负结果零改动」未纳入。
 ### 143.2 laiyipao 负结果（R284，lybug-r284）
@@ -3542,7 +3542,7 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 - 缺口：mobile/src/services/http.ts performRequest<T>() 在 2xx 分支直接 resolve(data as ApiResponse<T>)，网关/代理误插 HTML 错误页或截断时 res.data 是非 JSON 字符串被当成功信封。可达链：search.vue:37-38 searchApi.global(kw)→mapi.post(/api/queryview/search)→performRequest→g.data ?? [] 再 .map()，字符串信封下 g.data===undefined 不抛错，(undefined??[]).map 返回空→命中 search.vue:49 rows.value=out 空数组，把服务端失败静默吞成「搜索成功但无结果」并覆盖上次结果。桌面 api.ts R282 已归一化但移动端是不同前端不同文件，属确凿不同缺口。
 - 修复：新增 parseEnvelope<T>(data,status) —— 字符串尝试 JSON.parse，失败抛 ApiError(malformed JSON response,status)；undefined/null/对象原样保留（兼容既有 no-content 语义与 http.test.ts 中 uni.ok(o,undefined) 简写）；2xx 分支一行替换（仅新增 helper 19 行 + 1 行替换）。无 BOM/LF 保持。
 - 新增 http.malformed-json.test.ts（SPDX 双头，4 例：get/post 2xx HTML→ApiError+status、合法 envelope 原样、undefined/204 空体兼容）。
-- 复核：主线程独立 RED→GREEN（备份 D:/tmp/http.ts.r285.fixed→checkout 还原保留测试→mobile 包内 vitest RED 2 failed/2 passed：expected HTML string to be instance of ApiError @:54/:63→恢复 GREEN 4 passed）。
+- 复核：主线程独立 RED→GREEN（备份 <TEMP>/http.ts.r285.fixed→checkout 还原保留测试→mobile 包内 vitest RED 2 failed/2 passed：expected HTML string to be instance of ApiError @:54/:63→恢复 GREEN 4 passed）。
 - 门禁：OA 根 173 文件/1693 passed + typecheck6 + lint 484 文件 0error(30 info)；mobile 54 文件/353 passed。
 - 诚实记录：pnpm build 失败（CmsIndexApp.vue:861 Element is missing end tag），该文件 git 状态为空、本次只改 .ts 且 desktop build 不编译 mobile 文件；代理用 git stash push -u 移走两文件后重跑 build 同样失败，证明基线既存、非本次引入。测试类门禁全绿。
 - 负结果：密码强度前端校验后端已兜底、meeting.vue busyId/listGate 完整、search.vue doSearch 有 loading 守卫（缺陷在传输层已修）、bbs/topic.vue load 无序号但可达性弱、upload 通道原样返回是既有语义刻意不改。
@@ -3879,7 +3879,7 @@ lybug-r51 多轮 nudge 超 20 分钟仍无写入、无结论（closing 仅称工
 
 ## 166. P1+P2 测试服部署与真机 E2E 复验（2026-11-20）
 - 提交推送：86867e1d4（14 文件 923+/742-）。首次 push 遇 schannel 握手偶发失败，默认 backend 重试成功，LOCAL=REMOTE=86867e1d4...。
-- 前端构建部署：pnpm --filter desktop build EXIT=0；新产物 index-DXXwuW-d.js 含「工作台/系统管理/会议室预订」标签（grep 实证）。scp 首次用 MSYS /d/ 路径失败（Windows OpenSSH scp 不认，SCP_EXIT=255），改 D:/ 路径成功。测试服 /usr/local/oa4rust 原子替换 web/，备份 web.bak-r297-predeploy，index.html mtime 15:16:15。
+- 前端构建部署：pnpm --filter desktop build EXIT=0；新产物 index-DXXwuW-d.js 含「工作台/系统管理/会议室预订」标签（grep 实证）。scp 首次用 MSYS /<drive>/ 路径失败（Windows OpenSSH scp 不认，SCP_EXIT=255），改 <drive>:/ 路径成功。测试服 /usr/local/oa4rust 原子替换 web/，备份 web.bak-r297-predeploy，index.html mtime 15:16:15。
 - 真机 E2E（本地代理 127.0.0.1:8899 → <YOUR_TEST_DOMAIN>，Origin override 绕 CSRF）：R296/R297 导航 4 passed（live+coverage 各 2）；meeting-business.spec.ts 会议业务区块 2 passed（live+coverage 各 1）。此前因测试服旧产物的 2 例超时失败全部转绿。
 - 结论：P1 导航收敛、P2 会议/工作流/文件业务化在测试服真机浏览器中功能正确，无死链、无端点调试残留。后续「全部重构」（其余 A 类页面 + P4 B 类迁管理区 + D 类删除）待续。
 

@@ -47,7 +47,7 @@
 
 - 独立复跑（本人执行，均 exit=0）：定向 `vitest run` R29 契约+R28 契约+battle.test = 3 files / 98 tests passed；全量 `pnpm test` = 211 passed | 1 skipped files、1967 passed | 2 skipped；`pnpm type-check`（vue-tsc）exit=0；`pnpm type-check:test`（tsc -p tsconfig.vitest.json）exit=0；`pnpm build:h5` = DONE Build complete；`git diff --check` = DIFF_CHECK_OK。
 - Go 守卫：`TestNoInfraIdentifiersInRepo` PASS（8.82s）；`TestNoRealSecretsInRepo` 因本机无 `deploy/.local.keys` 显示 SKIP，报告明确『真值扫描这条守卫没有执行，不是通过了』——如实标注，不当作 PASS。整体 exit=0。
-- 零真值：OPS 正则扫描（JWT/带口令连接串/C:\Users 个人路径）在工作树 battle 源码、t228 审计目录均 0 命中；`auth-init.js` 经 `ops_stat` 确认不存在（仅 __LYP_TOKEN__ 占位模板）；`.gitignore:351` 忽略 t228 data/、:352 忽略其 auth-init.js，`git check-ignore` 命中。
+- 零真值：OPS 正则扫描（JWT/带口令连接串/用户目录个人路径）在工作树 battle 源码、t228 审计目录均 0 命中；`auth-init.js` 经 `ops_stat` 确认不存在（仅 __LYP_TOKEN__ 占位模板）；`.gitignore:351` 忽略 t228 data/、:352 忽略其 auth-init.js，`git check-ignore` 命中。
 - 三端不回退：令牌三锚点 lyp-tokens-v1 / lyp-tokens-v3-r3 / lyp-tokens-r6 保留、无 --r29-；R15 时间线、R24 元素层、R26 敌情、R27 波次、R28 归因选择器均在。**PASS**
 
 ## 7 诚实边界与范围外 backlog

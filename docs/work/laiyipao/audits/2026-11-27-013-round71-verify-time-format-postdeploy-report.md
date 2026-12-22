@@ -1,7 +1,7 @@
 # R71 验真页记录时间本地化 — 部署后真浏览器回归报告
 
 - 任务：t149 / attempt 418bd146-351b-433b-9d38-ce4aab033ad2
-- 工作树：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作树：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 起点 HEAD：a0e1ead084f7a0e1165af403919abfa936776406（R69 收官）
 - 执行日期：2026-11-27（Asia/Shanghai，UTC+8）
 - 结论：**PASS**（带诚实边界）。R71 修复在重建后的 H5 产物上、三视口真 Chromium 点击复验全部符合预期，回归锚点与门禁无回退。

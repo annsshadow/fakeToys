@@ -1,7 +1,7 @@
 # R95 真浏览器 QA 复查报告：我的页返回按钮键盘可达
 
 > 轮次 R95 ｜ 任务 t223 ｜ attempt_id=c374e255-1eb9-44d1-b689-8ab00d90e0e9 ｜ 角色 same-route-qa
-> 工作目录 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248 ｜ HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（未变）
+> 工作目录 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248 ｜ HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（未变）
 > 承接 t221 规范 RED（3 fail / 3 pass）+ t222 实施 GREEN（me.vue:11 单行 +1/-1，契约 6/6）。唯一业务写域 laiyipao/miniapp/src/pages/me/me.vue。
 
 ## 1. 范围与方法

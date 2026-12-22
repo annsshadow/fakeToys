@@ -1,6 +1,6 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-D='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round10-after'
+AB="${AGENT_BROWSER:-agent-browser}"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round10-after"
 INIT="$D/auth-init.js"
 DOM="$D/dom.js"
 echo "=== PAGE skills ==="

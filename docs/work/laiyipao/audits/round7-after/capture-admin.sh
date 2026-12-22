@@ -1,6 +1,6 @@
 #!/bin/bash
 # t67 R7 admin 不回退复查（本地回环，非物理真机 1258x588）
-AB="C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd"
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r7-admin; BASE="http://127.0.0.1:5175/laiyipao-admin/#"; D="."
 run(){ $AB --session "$S" "$@" 2>&1; }
 run --init-script "$D/probe-init.js" open "$BASE/admin/login" >/dev/null; sleep 5

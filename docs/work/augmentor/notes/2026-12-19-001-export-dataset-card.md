@@ -46,7 +46,7 @@
 ```
 =================================== ERRORS ====================================
 ______________ ERROR collecting tests/unit/test_dataset_card.py _______________
-ImportError while importing test module 'D:\WORKSPACE\fakeToys\augmentor\tests\unit\test_dataset_card.py'.
+ImportError while importing test module '<WORKSPACE>\augmentor\tests\unit\test_dataset_card.py'.
 Traceback:
 tests\unit\test_dataset_card.py:25: in <module>
     from augmentor.dataset_card import (

@@ -10,7 +10,7 @@
 
 ```text
 
- RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+ RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 
  × src/styles/r101SemanticA11y.contract.test.ts > R101 语义可访问性补全契约 > index.vue .ann-item 开标签含 :aria-expanded 且与展开态同源 6ms
    → 须补 :aria-expanded="String(expanded.has(a.id))": expected '<view\n          v-for="(a, i) in vis…' to contain ':aria-expanded="String(expanded.has(a…'

@@ -2,7 +2,7 @@
 
 - 轮次：R121 · 任务来源：captain 直接消息（无共享 task id）
 - QA 身份：same-route-qa · 日期：2026-11-29
-- 工作目录：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作目录：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 基线 HEAD：d1810c62ebddab5a070a603a8e0c528dd5149a3f（全程未变）
 - 工具：agent-browser 0.41.1 真 Chromium；三视口 390×844 / 768×1024 / 1280×800
 - 改点：七页 result-count 开标签补 aria-live=polite role=status（announcements 保留 v-if 前缀），各 +1/-1 行纯展示层

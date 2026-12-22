@@ -2,7 +2,7 @@
 
 - 日期：2026-12-22
 - 来源：t81 复核 954e9951f（t80）结论 needs_revision。
-- 范围：`D:\WORKSPACE\fakeToys\laiyipao\admin` + `docs/work/laiyipao/notes`；未改 server/miniapp，未推远端。
+- 范围：`<WORKSPACE>\laiyipao\admin` + `docs/work/laiyipao/notes`；未改 server/miniapp，未推远端。
 
 ## 1. 问题与证据（t81）
 

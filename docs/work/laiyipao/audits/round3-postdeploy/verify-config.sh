@@ -1,5 +1,5 @@
 #!/bin/bash
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN=$(grep -E '^DOMAIN=' "$KEYS"|head -1|sed 's/^DOMAIN=//;s/[[:space:]]*$//'|tr -d '\r')
 curl -s --max-time 25 "https://$DOMAIN/laiyipao-api/api/v1/config" -o docs/laiyipao/audits/round3-postdeploy/data/config-env.json
 echo "CONFIG_BYTES=$(wc -c < docs/laiyipao/audits/round3-postdeploy/data/config-env.json)"

@@ -1,6 +1,6 @@
 # 06 · 平台层机会（CI/CD · 门禁 · 文档 · 仓库卫生 · 供应链 · DX）
 
-> 审计日期：2026-12-14 · 范围：monorepo 工程平台（不含业务代码）· 仓库根：`D:\WORKSPACE\fakeToys`
+> 审计日期：2026-12-14 · 范围：monorepo 工程平台（不含业务代码）· 仓库根：`<WORKSPACE>`
 >
 > 方法与口径：
 > - 只读命令（`git ls-files` / `git tag` / `git log` / 文件尺寸统计 / `Select-String`），未改代码、未清理仓库。

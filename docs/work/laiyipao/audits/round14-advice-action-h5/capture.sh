@@ -1,4 +1,4 @@
-AB=/c/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/node_modules/agent-browser/bin/agent-browser-win32-x64.exe
+AB="${AGENT_BROWSER:-agent-browser}"
 D=docs/laiyipao/audits/round14-advice-action-h5/screenshots
 $AB --session lyp-r14 open http://127.0.0.1:5174/#/pages/battles/battles
 $AB --session lyp-r14 set viewport 390 844

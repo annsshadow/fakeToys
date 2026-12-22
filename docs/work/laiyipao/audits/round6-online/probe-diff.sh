@@ -1,5 +1,5 @@
 #!/bin/bash
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E "^DOMAIN=" "$KEYS"|head -1|sed "s/^DOMAIN=//;s/[[:space:]]*$//"|tr -d "\r")"
 ADMIN_PASS="$(grep -E "^ADMIN_PASS=" "$KEYS"|head -1|sed "s/^ADMIN_PASS=//;s/[[:space:]]*$//"|tr -d "\r")"
 DIR="docs/laiyipao/audits/round6-online"; AB="agent-browser --session lyp-r6online-h5"

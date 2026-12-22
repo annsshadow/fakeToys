@@ -1,7 +1,7 @@
 #!/bin/bash
 # R41 部署后视口校正复核：open 后 set viewport，捕获互异新图并保留搜索高亮证据
 set -u
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round41-postdeploy; DATA=$D/data; SHOTS=$D/screenshots
 AB=agent-browser; S=lyp-r41pd2; BASE=http://127.0.0.1:5175/laiyipao-admin
 init="$PWD/$DATA/admin-auth-init.js"

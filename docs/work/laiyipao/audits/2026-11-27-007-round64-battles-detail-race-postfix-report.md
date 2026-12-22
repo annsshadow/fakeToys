@@ -1,7 +1,7 @@
 # R64 竞态守卫修复独立复查报告（POSTFIX）
 
 - 任务：t122 / attempt 0e063989-849f-4cff-b294-f50167dfe51f（独立复查 t121 修复闭环）
-- 范围：只读复查；工作目录 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248，HEAD=932106f19
+- 范围：只读复查；工作目录 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248，HEAD=932106f19
 - 零真值：全文不含 token/口令/私人路径；鉴权仅经 gitignored `data/auth-init.js` 会话侧注入，用完即删
 - 结论：**PASS（修复核心闭环成立）**。t121 在两处 await 恢复后、写 ref 前新增序号复核，真 Chromium 三视口复刻 t120 竞态时序后，旧响应不再污染辅助面板（growthCompare 保持当前展开项 B 的空态，无 A 的 stage5 10411→8888 错配）。附带 1 项非阻断残留：陈旧链仍发出一次 `/me/battles/477` 中间请求，但其响应在复核点被丢弃，未写入任何面板。
 

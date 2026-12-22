@@ -1,5 +1,5 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r8-admin; D='docs/laiyipao/audits/round8-after/'
 run(){ "$AB" --session "$S" "$@" 2>&1; }
 run eval "localStorage.clear()" >/dev/null

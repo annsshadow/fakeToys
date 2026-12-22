@@ -1,7 +1,7 @@
 #!/bin/bash
 # R42 部署后真浏览器回归：三视口逐章关卡所属章节 + 真CLI交叉引用/CTA + 十一tab + 新图sha
 set -u
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round42-postdeploy; DATA=$D/data; SHOTS=$D/screenshots
 AB=agent-browser; S=lyp-r42pd; BASE=http://127.0.0.1:5275/laiyipao-admin
 init="$PWD/$DATA/admin-auth-init.js"

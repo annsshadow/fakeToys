@@ -1,7 +1,7 @@
 # R71 验真页记录时间本地化 — 真浏览器 QA 报告
 
 - 任务：t147 / attempt 08a60526-3681-4458-8bf4-ba8f65d3685b
-- 工作树：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248，HEAD=a0e1ead08
+- 工作树：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248，HEAD=a0e1ead08
 - 执行日期：2026-11-27（Asia/Shanghai，UTC+8）
 - 结论：**PASS**。R71 修复（verify.vue 新增 fmtVerifyTime，模板 :101 由裸 UTC RFC3339 改为本地 y-mm-dd hh:mi）在真 Chromium 三视口生效，非法 ISO 回退原串，不变量与回归无回退，门禁全绿。
 

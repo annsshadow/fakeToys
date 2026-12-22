@@ -56,7 +56,7 @@ ALL_RECONCILE_OK=False
 - admin 全量：pnpm exec vitest run --testTimeout=90000 --reporter=dot → 79 files / 877 tests passed，exit=0；stderr 仅 Vue Router warning 与 jsdom navigation 提示，无失败。
 - pnpm run type-check → exit=0；pnpm run build → exit=0（built in 1.45s）。
 - Go 守卫：cd laiyipao/server && go test ./internal/domain -run 'TestNoRealSecretsInRepo|TestNoInfraIdentifiersInRepo' -count=1 -v → exit=0；TestNoInfraIdentifiersInRepo PASS(3.47s)；TestNoRealSecretsInRepo **SKIP**，原话：读不到 laiyipao/deploy/.local.keys —— 真值扫描这条守卫**没有执行**，不是「通过了」。本轮无 .local.keys，故该守卫是 SKIP 不是 PASS，如实记录。
-- 静态秘密扫描：审计目录 grep 字面 JWT/Bearer/postgres 带密码连接串/C:\Users 模式零命中；mint-token.sh 仅环境变量读取。
+- 静态秘密扫描：审计目录 grep 字面 JWT/Bearer/postgres 带密码连接串/用户目录路径模式零命中；mint-token.sh 仅环境变量读取。
 - 令牌锚点：laiyipao/admin/src/assets/tokens.css 的 --lyp-token-version: lyp-tokens-v1、--lyp-r3-version: lyp-tokens-v3-r3、--lyp-r6-version: lyp-tokens-r6 保留，未新增 --r40-。
 
 ## 6. 截图证据与真实可见性

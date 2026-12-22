@@ -4,7 +4,7 @@ AB(){ agent-browser --session "$1" "${@:2}"; }
 S=r98-trial3
 BASE=http://127.0.0.1:5174/#
 SEL='input[aria-label="输入兑换码"]'
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round98-form-enter" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round98-form-enter" || exit 1
 AB $S close --all >/dev/null 2>&1
 AB $S open >/dev/null 2>&1
 AB $S open --init-script data/r98-init.js >/dev/null 2>&1

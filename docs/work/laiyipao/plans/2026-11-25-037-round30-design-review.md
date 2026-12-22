@@ -52,7 +52,7 @@
 | Go 守卫 | `go test ./internal/domain -run TestNoRealSecretsInRepo -v` | **SKIP（本机无 deploy/.local.keys）** |
 | diff 检查 | `git diff --check` | EXIT=0，exit 0 |
 
-关于 `TestNoRealSecretsInRepo`：本机缺少 `deploy/.local.keys`，该守卫输出逐字为“读不到……真值扫描这条守卫没有执行，不是「通过了」”。**真值扫描这条守卫没有执行，不是通过了**，本报告绝不将其记为 PASS。作为替代，本人以 OPS grep 对审计目录做静态扫描：JWT 三段式、Bearer、`guest_token`、postgres 带口令、`C:\Users` 等命中共 6 处，逐条核对均为 `REPORT.md` 自述行、`mint-token.sh`/`reconcile.sh` 中从 QA 库读取的 SQL 字段名变量与 127.0.0.1 回环 + 占位 `$TOKEN`，无硬编码真值。
+关于 `TestNoRealSecretsInRepo`：本机缺少 `deploy/.local.keys`，该守卫输出逐字为“读不到……真值扫描这条守卫没有执行，不是「通过了」”。**真值扫描这条守卫没有执行，不是通过了**，本报告绝不将其记为 PASS。作为替代，本人以 OPS grep 对审计目录做静态扫描：JWT 三段式、Bearer、`guest_token`、postgres 带口令、用户目录路径等命中共 6 处，逐条核对均为 `REPORT.md` 自述行、`mint-token.sh`/`reconcile.sh` 中从 QA 库读取的 SQL 字段名变量与 127.0.0.1 回环 + 占位 `$TOKEN`，无硬编码真值。
 
 ## 四、7 图 SHA-256 复算（本人 sha256sum，两两不同，与 REPORT 第 7 节一致）
 

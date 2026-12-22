@@ -1,6 +1,6 @@
 #!/bin/bash
 # 线上 reactions 页 25% 图例文案真浏览器验证
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E "^DOMAIN=" "$KEYS" | head -1 | sed "s/^DOMAIN=//;s/[[:space:]]*$//" | tr -d "\r")"
 AB="agent-browser --session lyp-r4online-h5"
 BASE="https://$DOMAIN/laiyipao-h5/#"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # R10 causality QA capture — 390x844 desktop browser emulated mobile viewport, NOT physical device, loopback only.
 set -u
-AB=/c/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/node_modules/agent-browser/bin/agent-browser-win32-x64.exe
+AB="${AGENT_BROWSER:-agent-browser}"
 SESSION=lyp-r10c
 OUT=docs/laiyipao/audits/round10-causality/screenshots
 mkdir -p "$OUT"

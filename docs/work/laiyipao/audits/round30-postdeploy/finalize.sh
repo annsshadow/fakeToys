@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 E=docs/laiyipao/audits/round30-postdeploy
 rm -f "$E/auth-init.js" "$E/data/samples.jsonl.tmp"
 echo "AUTH_DELETED=$(test ! -f "$E/auth-init.js" && echo YES || echo NO)"

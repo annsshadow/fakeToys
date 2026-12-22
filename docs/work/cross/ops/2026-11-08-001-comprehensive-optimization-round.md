@@ -25,7 +25,7 @@
 
 - **无本地活库**：本机 PG 15 仅装了客户端（无数据目录），`initdb` 被本机安全策略拦截；Docker Desktop 未运行（不主动启动 GUI）。**DB 依赖用例本机全部无法运行**——这是预期限制，非回归。处置：DB 触达类改动只做「编译/vet/纯逻辑单测 + SQL 人工复核」，并在台账标注「待 PG 验证」；非 DB 类改动全额验证。
 - **cool 无 commons-codec jar**：Java 门禁本机跑不了（沿用前轮结论）。
-- **验证基线**（本机实跑通过，作为回归参照）：augmentor `C:/Python314/python.exe -m pytest tests/unit/test_package_exports.py tests/unit/test_narrow_excepts_auq2.py` = 32 passed；auto-checkin `npm test` = 35 passed + typecheck 0 错。
+- **验证基线**（本机实跑通过，作为回归参照）：augmentor `<PYTHON_HOME>/python.exe -m pytest tests/unit/test_package_exports.py tests/unit/test_narrow_excepts_auq2.py` = 32 passed；auto-checkin `npm test` = 35 passed + typecheck 0 错。
 
 ## 2. 批次总览
 
@@ -157,7 +157,7 @@
 
 ## 7. B5 — augmentor 性能与可观测
 
-> 验证解释器：`C:/Python314/python.exe`（3.14.4，依赖齐全；managed 3.13.14 的 site-packages 被沙箱最小化，缺 numpy）。命令统一带 `--no-cov -p no:cacheprovider`。
+> 验证解释器：`<PYTHON_HOME>/python.exe`（3.14.4，依赖齐全；managed 3.13.14 的 site-packages 被沙箱最小化，缺 numpy）。命令统一带 `--no-cov -p no:cacheprovider`。
 
 ### B5-1 `retry.py` 的 `requests` 导入惰性化（每次 CLI 启动省 ~210-250ms）
 

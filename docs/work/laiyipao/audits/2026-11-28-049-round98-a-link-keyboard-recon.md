@@ -2,7 +2,7 @@
 
 - 任务：t240 / R98-A（只读侦察）
 - 基线 HEAD：358901febaaf92ff5543e4f20f379ece52c4ea21
-- 工作目录：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作目录：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 视角：小程序 H5 内联文字链接（text.link / 复合 link 类）键盘可达性；R60（带 role 的 48 处）、R95（me 返回按钮）、R96（6 页 r3-empty-action CTA）之后的新盲区维度
 - 产物性质：本报告 UNTRACKED；未改任何业务源码/契约/规范/令牌，未写 git
 

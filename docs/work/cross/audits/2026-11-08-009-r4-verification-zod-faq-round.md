@@ -36,7 +36,7 @@
   Rust 改动本机只做 rustfmt（CI 同版本 1.98.1）语法/格式 + 人工复审，编译/测试执行交 CI；
   **但本轮新增一条 10-26 没有的验证通道**——真库 SQL 直跑（`docker exec lyp-pg psql` 实跑 handler 同形 SQL），
   这是行为级证据，强于 10-26 §5.2 的 information_schema 抽样。
-- **augmentor 解释器**：`C:/Python314/python.exe`（3.14.4，依赖齐全，10-24 §7 口径）。
+- **augmentor 解释器**：`<PYTHON_HOME>/python.exe`（3.14.4，依赖齐全，10-24 §7 口径）。
 
 ## 2. 批次总览
 

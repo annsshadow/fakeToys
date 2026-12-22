@@ -169786,7 +169786,7 @@
 - 自验乱码签名行率：11/44（25.0%）→ 0/44（0.0%）
 
 ### 未解决 `?`（不满足替换规则，保留原样）
-- L12: `https://scnbwymvp-my.sharepoint.com/:f:/g/personal/admin_scnbwy_com/Eth4kX1_J1hM`
+- L12: `<SHAREPOINT_PERSONAL_URL>`
 
 ## docs/linux-7.1.3/driver-api/extcon.md
 
@@ -171893,7 +171893,7 @@
 - 自验乱码签名行率：12/74（16.2%）→ 0/74（0.0%）
 
 ### 未解决 `?`（不满足替换规则，保留原样）
-- L14: `https://scnbwymvp-my.sharepoint.com/:f:/g/personal/admin_scnbwy_com/Eth4kX1_J1hM`
+- L14: `<SHAREPOINT_PERSONAL_URL>`
 
 ## docs/linux-7.1.3/hwmon/mp2891.md
 

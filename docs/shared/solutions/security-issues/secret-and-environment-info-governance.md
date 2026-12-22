@@ -8,7 +8,7 @@ problem_type: secret_and_environment_leak_prevention
 component: repo_policy
 severity: high
 symptoms:
-  - "公开仓库的已跟踪文件里散落着真实用户名（C:\\Users\\<LOCAL_USER>\\...）、本机目录布局（D:\\<LOCAL_ROOT>\\...）与解释器绝对路径"
+  - "公开仓库的已跟踪文件里散落着真实用户名（<HOME>\\<LOCAL_USER>\\...）、本机目录布局（<LOCAL_ROOT>\\...）与解释器绝对路径"
   - "一次性脚本把本机绝对路径写死，换机器/改目录后脚本直接坏掉（本仓 7 个 .cjs 指向已被改名的 oa4rust-web/）"
   - "规则只写在文档里、没有 .gitignore 兜底与守卫 ⇒ .env / *.pem 一旦新建就可能被 add 进去"
   - "测试夹具里的私钥既不能删（5 个用例依赖），又不能不管（怕有人把真密钥换进去）"
@@ -60,10 +60,10 @@ related_components:
 
 | 形态 | 替代写法 |
 |------|----------|
-| `C:\Users\<真实用户名>\...` | `<HOME>/...`；或代码里用 `%LOCALAPPDATA%` / `os.tmpdir()` |
-| `D:\<LOCAL_ROOT>\<仓内路径>` | 仓库相对路径 |
-| `D:\<LOCAL_ROOT>\<仓外探针/venv>` | `<OUTSIDE_REPO>/...`（保留文件名，隐去目录布局） |
-| `D:\<LOCAL_ROOT>\linux-7.1.3\...`（上游内核源树） | `<LINUX_DOCS_SRC>/...` |
+| `<HOME>\<真实用户名>\...` | `<HOME>/...`；或代码里用 `%LOCALAPPDATA%` / `os.tmpdir()` |
+| `<LOCAL_ROOT>\<仓内路径>` | 仓库相对路径 |
+| `<LOCAL_ROOT>\<仓外探针/venv>` | `<OUTSIDE_REPO>/...`（保留文件名，隐去目录布局） |
+| `<LOCAL_ROOT>\linux-7.1.3\...`（上游内核源树） | `<LINUX_DOCS_SRC>/...` |
 
 ### 强制点一：.gitignore 通用规则
 
@@ -93,7 +93,7 @@ remote-config.env
 
 ```js
 // 改前：泄露本机布局，且 oa4rust-web 已改名为 oa4rust/frontend ⇒ 脚本本来就是坏的
-const content = fs.readFileSync('D:/<LOCAL_ROOT>/fakeToys/oa4rust-web/apps/desktop/src/views/FormDesigner.vue', 'utf8')
+const content = fs.readFileSync('<WORKSPACE>/oa4rust-web/apps/desktop/src/views/FormDesigner.vue', 'utf8')
 // 改后：从脚本自身位置推导，指向真实存在的位置
 const TARGET = path.resolve(__dirname, '../frontend/apps/desktop/src/views/FormDesigner.vue')
 const content = fs.readFileSync(TARGET, 'utf8')
@@ -103,7 +103,7 @@ Python 同理：
 
 ```python
 # 改前
-BASE = Path(r'D:\<LOCAL_ROOT>\fakeToys\oa4rust')
+BASE = Path(r'<WORKSPACE>\oa4rust')
 # 改后（且顺带修正了 BASE 层级：crates/ 实际在 oa4rust/backend/ 下）
 BASE = Path(__file__).resolve().parents[1]
 ```
@@ -112,7 +112,7 @@ Windows 批处理用环境变量，既去掉用户名又不失功能：
 
 ```bat
 REM 改前：真实账号名进仓
-call :try_npm "C:\Users\<LOCAL_USER>\AppData\Local\nvm\v20.18.1\npm.cmd"
+call :try_npm "<HOME>\<LOCAL_USER>\AppData\Local\nvm\v20.18.1\npm.cmd"
 REM 改后：同一位置，不含账号名
 call :try_npm "%LOCALAPPDATA%\nvm\v20.18.1\npm.cmd"
 ```
@@ -137,8 +137,8 @@ fn test_fixture_key_pair_is_self_signed_and_marked_as_test() { /* … */ }
 
 ### 噪声边界：哪些不动
 
-- **上游镜像文档正文**（上游内核文档 `linux-7.1.3/` 里 `/home/jdike/`、`/home/rob/proj`）—— 那是 Linux 内核上游作者的路径，不是本仓信息；改它反而破坏翻译保真度。
-- **历史账本里的仓外探针引用**（`D:/<LOCAL_ROOT>/l248_probe.py`）—— 是取证记录的事实陈述。但路径前缀要脱敏 ⇒ `<OUTSIDE_REPO>/l248_probe.py`。
+- **上游镜像文档正文**（上游内核文档 `linux-7.1.3/` 里 `/home/<UPSTREAM_AUTHOR>/`、`/home/<UPSTREAM_AUTHOR2>/proj`）—— 那是 Linux 内核上游作者的路径，不是本仓信息；改它反而破坏翻译保真度。
+- **历史账本里的仓外探针引用**（`<OUTSIDE_REPO>/l248_probe.py`）—— 是取证记录的事实陈述。但路径前缀要脱敏 ⇒ `<OUTSIDE_REPO>/l248_probe.py`。
 - **账本的行内真实 CR 字符** —— 见下。
 
 ## Why This Matters

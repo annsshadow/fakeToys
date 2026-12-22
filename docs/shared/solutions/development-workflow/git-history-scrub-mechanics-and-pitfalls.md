@@ -58,7 +58,7 @@ git diff --stat $PRE HEAD          # 改写后应只剩「该改的那些」
 cat > /tmp/scrub-expressions.txt <<'EOF'
 literal:real.example.com==><YOUR_TEST_DOMAIN>
 literal:203.0.113.10==><TEST_HOST>
-literal:C:/Users/<REAL_USER>==><HOME>
+literal:<HOME>/<REAL_USER>==><HOME>
 EOF
 
 # 4) 关掉 autocrlf（见坑 1），再改写

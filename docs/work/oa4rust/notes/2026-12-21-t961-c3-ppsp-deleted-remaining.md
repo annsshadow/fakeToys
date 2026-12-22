@@ -36,7 +36,7 @@
 
 ## 3. 契约 4 支 GREEN + 注入反证（补 t941 缺口）
 
-t941 写了 DTO 与 4 支契约但因本机 printpdf MinGW `export ordinal too large: 78491` 链接失败，从未实测。本轮在容器 `oa4rust-t115-rust`（`rust:1.100-bookworm`，挂载 `D:/WORKSPACE/fakeToys`→`/workspace`，`CARGO_NET_OFFLINE=true`，`bash -c` 非 login）内补测：
+t941 写了 DTO 与 4 支契约但因本机 printpdf MinGW `export ordinal too large: 78491` 链接失败，从未实测。本轮在容器 `oa4rust-t115-rust`（`rust:1.100-bookworm`，挂载 `<WORKSPACE>`→`/workspace`，`CARGO_NET_OFFLINE=true`，`bash -c` 非 login）内补测：
 
 - GREEN：`cargo test -p processplatform_service_processing --lib id_deleted` → **4 passed / 0 failed / 309 filtered out，EXIT=0**。
 - 注入臂：把 `u2.rs:737` 唯一 needle `IdDeletedRow { id, deleted: true }` → `deleted: false`（grep 确认 needle 全文件唯一，count=1）：

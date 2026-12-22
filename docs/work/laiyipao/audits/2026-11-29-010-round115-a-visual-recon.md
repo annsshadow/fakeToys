@@ -3,7 +3,7 @@
 - 任务：t348 / attempt `3fe7474f-ef11-40f1-91e6-3941f60d3fd5`
 - 角色：design-reviewer-wb（独立终审口径）
 - 基线 HEAD：`33830cbf206fb420d9fb74ca99826f681531e4d7`（全程未变，tracked=0）
-- 工作根：`D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`
+- 工作根：`<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`
 - 方法：静态走查十方向 + 真 Chromium（agent-browser 0.41.1）三视口 390/768/1280 坐实；后端 8080 未起，用 init-script 合成占位（零真值）；截图逐张 sha256sum；亲读 3 张非登录/登录页。
 
 ## 0. 裁定结论

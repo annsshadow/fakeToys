@@ -1,6 +1,6 @@
 #!/bin/bash
 AB=agent-browser; S=lyp-r26-threat3
-BASE='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248'
+BASE="${WORKSPACE:-$(git rev-parse --show-toplevel)}"
 D="$BASE/docs/laiyipao/audits/round26-next-wave-brief"
 SH="$D/screenshots"; DATA="$D/data"; E="$D"
 mkdir -p "$SH" "$DATA"

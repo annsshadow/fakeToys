@@ -147,7 +147,7 @@ def require_file(filename: str) -> Path:
 **实测证据**：在用户主目录（项目之外）放置一个 7 条记录的 JSON 文件后：
 
 ```
-POST /api/quality/evaluate  {"input_file": "C:\\Users\\<user>\\OUTSIDE_PROJECT_SECRET.json"}
+POST /api/quality/evaluate  {"input_file": "<HOME>\\<user>\\OUTSIDE_PROJECT_SECRET.json"}
 → 200  {"total_samples": 7, "passed_samples": 1, "pass_rate": 0.14, ...}
 ```
 

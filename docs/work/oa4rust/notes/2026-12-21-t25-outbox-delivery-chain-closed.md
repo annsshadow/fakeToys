@@ -11,7 +11,7 @@ t23（只读核验）确认 outbox 投递链三处生产缺口：①入队 paylo
 
 ## 验证
 - `cargo +1.100.1 fmt` 与 `fmt -- --check` 干净。
-- 全 lib 测试（设置 MIGRATIONS_DIR=D:\WORKSPACE\fakeToys\oa4rust\backend\migrations，DATABASE_URL=postgres://postgres:postgres@localhost:55462/oa4rust）：302 passed / 0 failed / 48 ignored。
+- 全 lib 测试（设置 MIGRATIONS_DIR=<WORKSPACE>\oa4rust\backend\migrations，DATABASE_URL=postgres://postgres:postgres@localhost:55462/oa4rust）：302 passed / 0 failed / 48 ignored。
 - 此前 6 个 t210_null_row_tests 失败系 MIGRATIONS_DIR 指向不存在的临时 checkout（fakeToys-t35）导致，非本次改动；修正环境后全绿。
 - Phase A/B/C/D 各阶段 RED→GREEN 或带库验证通过，均小批量独立提交，只含本人改动文件。
 

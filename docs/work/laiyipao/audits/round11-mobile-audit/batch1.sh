@@ -1,6 +1,6 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-D='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round11-mobile-audit'
+AB="${AGENT_BROWSER:-agent-browser}"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round11-mobile-audit"
 echo "=== PAGE 01-index ==="
 "$AB" --session lyp-m11-01 set viewport 390 844 >/dev/null 2>&1
 "$AB" --session lyp-m11-01 --init-script "$D/auth-init.js" open "http://127.0.0.1:5174/#/pages/index/index" >/dev/null 2>&1

@@ -8,7 +8,7 @@ problem_type: security_issue
 component: rest_api
 severity: critical
 symptoms:
-  - "POST /api/quality/evaluate {\"input_file\": \"C:\\\\Users\\\\<user>\\\\OUTSIDE_PROJECT_SECRET.json\"} 返回 200 且 total_samples=7——项目目录外任意文件被读"
+  - "POST /api/quality/evaluate {\"input_file\": \"<HOME>\\\\OUTSIDE_PROJECT_SECRET.json\"} 返回 200 且 total_samples=7——项目目录外任意文件被读"
   - "POST /api/data/export、POST /api/augment/start 可任意写；GET/PUT/DELETE /api/data/load/{filename} 绝对路径逃逸"
   - "RateLimitMiddleware 完整实现且有测试，但 app.user_middleware 里根本没有它——44 路由无限流"
   - "全部 44 路由无认证：POST /api/config 可改运行时配置，DELETE /api/data/delete/{filename} 可删数据"

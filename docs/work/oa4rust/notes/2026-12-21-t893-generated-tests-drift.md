@@ -14,7 +14,7 @@
 
 ## 2. 完整差异（不是只看一处）
 
-把生成器跑到 `D:\tmp\gen_t893`（66 份产物），逐文件与已提交的 `crates/*/src/tests_generated.rs` 比对：
+把生成器跑到 `<TEMP>\gen_t893`（66 份产物），逐文件与已提交的 `crates/*/src/tests_generated.rs` 比对：
 
 - **只有 1 个 crate 不同**：`processplatform_service_processing`，共 51 行差异。
 - 差异只有两种形状（`unified_diff` 全文核对过）：

@@ -37,8 +37,8 @@ related_components:
 `pathlib` 对带冒号的名字有平台相关的解释：`C:foo` 被解析成**盘符相对**的形状。于是
 
 ```python
-root / "C:foo"      # ⇒ C:\base\foo（基座被丢掉，落点名变形）
-root / "a:b"        # ⇒ a:\base\b（基座整个丢掉）
+root / "C:foo"      # ⇒ <DRIVE>:\base\foo（基座被丢掉，落点名变形）
+root / "a:b"        # ⇒ <DRIVE>:\base\b（基座整个丢掉）
 ```
 
 判据不在调用点上，而在**拼路径的那把权威**（`require_within_dir`）：

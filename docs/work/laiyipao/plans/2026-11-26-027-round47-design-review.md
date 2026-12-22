@@ -5,7 +5,7 @@
 ## 独立性声明与范围
 - 审阅对象：R47 完整链 t58（规范）→ t60（实施）→ t62（真浏览器 QA），reviewed task=t60。
 - 写域边界：仅 `docs/laiyipao/reviews/2026-11-26-027-round47-design-review.md`；明确不触碰 `laiyipao/admin/src/views/BattlesView.vue`、`laiyipao/admin/tests/**`、`laiyipao/server/**`。
-- 环境：工作根 `D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`；DSH 文件策略 danger-full-access；AGENTS.md 要求中文回复、禁入库真值。
+- 环境：工作根 `<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`；DSH 文件策略 danger-full-access；AGENTS.md 要求中文回复、禁入库真值。
 
 ## 维度一：SPEC/契约逐条复核
 - `docs/laiyipao/specs/round47-r16-verify-cta/SPEC.md`（63 行）：§0 引用 round16 SPEC.md:39 逐字承诺『4. **可执行语义**：给出 CTA 指向验真——例如「发起验真 →」定位到同抽屉已有验真区…让运营看完逐次归因即可比对 replay_hash；不新造路由。』；如实记录原实现 BattlesView.vue:679 为无 @click 的死 div、:741 CSS 无 cursor:pointer。

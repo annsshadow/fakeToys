@@ -1,6 +1,6 @@
 #!/bin/bash
 # t44 线上连通性探测（真值内存读取，输出全脱敏）
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E "^DOMAIN=" "$KEYS" | head -1 | sed "s/^DOMAIN=//;s/[[:space:]]*$//" | tr -d "\r")"
 if [ -z "$DOMAIN" ]; then echo "DOMAIN_MISSING"; exit 2; fi
 mask(){ sed -e "s|$DOMAIN|<YOUR_TEST_DOMAIN>|g"; }
