@@ -1988,6 +1988,14 @@ func (s *Service) AdminListRedeemCodes(ctx context.Context, limit, offset int, k
 // 兑换路径本就认 `expires_at`（economy.go 的 Redeem SQL：
 // `expires_at IS NULL OR expires_at > now()`），只差创建端不写库。
 func (s *Service) AdminCreateRedeemCode(ctx context.Context, code string, reward map[string]int, maxUses int, expiresAt *time.Time, audit ...AdminAuditCtx) (AdminRedeemCodeView, error) {
+	// F3-1（t212）：建码必须与兑换侧同一套规范化（domain.NormalizeRedeemCode），
+	// 否则落库的码玩家永远兑不到：兑换是精确匹配（Redeem 的 `WHERE code = $1`），
+	// "  ABC  " 匹配不到 "ABC"；>64 字符的码则被兑换入口直接 400。
+	// 超长/纯空白在这里明确拒绝，不静默截断或改写成别的码。
+	code, err := domain.NormalizeRedeemCode(code)
+	if err != nil {
+		return AdminRedeemCodeView{}, fmt.Errorf("%w: %v", ErrBadInput, err)
+	}
 	// ⚠️ R132（审计实证）：奖励键必须与**发奖路径**同一白名单。
 	// 改前这里完全不校验，`{"diamond": 1}` 也能建码成功；玩家兑换时
 	// grantWallet 才报「未知货币 diamond」，运营看到的是一批没人能兑的码。
