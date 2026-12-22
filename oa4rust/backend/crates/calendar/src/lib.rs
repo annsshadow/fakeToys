@@ -13,6 +13,126 @@ fn require_session(
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
 }
 
+/// 日历列表分页上限（公开/我的）。
+pub const CALENDAR_LIST_LIMIT: i64 = 50;
+/// 事件列表分页上限（与 ORM 版 calendar_core_entity 的口径对齐）。
+pub const CALENDAR_EVENT_PAGE_MAX: i64 = 100;
+
+/// 日历访问意图：Read = 可见即可；Write = 必须属主/admin。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CalendarAccess {
+    Read,
+    Write,
+}
+
+/// 打开中的日历行（helper 内部）。
+struct OpenCalendar {
+    createor: String,
+    is_public: bool,
+}
+
+/// 统一日历访问门（t155）：
+/// - 不存在 / CLOSED / deleted_at 非空 → 404（Read/Write 一致）；
+/// - Read：公开日历匿名可读；私有需会话 + 属主/admin，非属主 404 防枚举；
+/// - Write：必须有会话；属主/admin 放行；公开日历非属主 403，私有非属主 404。
+pub async fn require_calendar_access(
+    pool: &Pool,
+    session: Option<&shared::session::Session>,
+    calendar_id: &str,
+    access: CalendarAccess,
+) -> Result<(), AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let row = client
+        .query_opt(
+            "SELECT id, createor, is_public FROM CAL_CALENDAR WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL",
+            &[&calendar_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(row) = row else {
+        return Err(AppError::NotFound);
+    };
+    let cal = OpenCalendar {
+        createor: row.get::<_, Option<String>>("createor").unwrap_or_default(),
+        is_public: row.get::<_, Option<bool>>("is_public").unwrap_or(false),
+    };
+
+    match access {
+        CalendarAccess::Read if cal.is_public => Ok(()),
+        CalendarAccess::Read => {
+            let sess = session.ok_or(AppError::Unauthorized)?;
+            authorize_calendar_owner(pool, sess, &cal.createor, true).await
+        }
+        CalendarAccess::Write => {
+            let sess = session.ok_or(AppError::Unauthorized)?;
+            authorize_calendar_owner(pool, sess, &cal.createor, !cal.is_public).await
+        }
+    }
+}
+
+/// 属主门：空属主（遗留行）仅 admin；非空走 shared::middleware::require_owner。
+/// deny_as_not_found 把「存在但无权」折叠成 404，防资源枚举。
+async fn authorize_calendar_owner(
+    pool: &Pool,
+    sess: &shared::session::Session,
+    createor: &str,
+    deny_as_not_found: bool,
+) -> Result<(), AppError> {
+    if createor.trim().is_empty() {
+        return if shared::middleware::is_admin(pool, &sess.person_unique).await {
+            Ok(())
+        } else if deny_as_not_found {
+            Err(AppError::NotFound)
+        } else {
+            Err(AppError::Forbidden)
+        };
+    }
+    match shared::middleware::require_owner(&pool, &sess, &createor).await {
+        Ok(()) => Ok(()),
+        Err(AppError::Forbidden) if deny_as_not_found => Err(AppError::NotFound),
+        Err(e) => Err(e),
+    }
+}
+
+/// target 仅允许：空 / "person" / 本人；admin 可设任意。
+async fn authorize_calendar_target(
+    pool: &Pool,
+    sess: &shared::session::Session,
+    target: &str,
+) -> Result<(), AppError> {
+    let t = target.trim();
+    if t.is_empty() || t.eq_ignore_ascii_case("person") || t.eq_ignore_ascii_case(&sess.person_unique)
+    {
+        return Ok(());
+    }
+    if shared::middleware::is_admin(pool, &sess.person_unique).await {
+        return Ok(());
+    }
+    Err(AppError::Forbidden)
+}
+
+/// visibility 白名单（缺省 PUBLIC）。
+fn normalize_visibility(raw: Option<&str>) -> Result<String, AppError> {
+    match raw.map(|s| s.trim().to_ascii_uppercase()) {
+        None => Ok("PUBLIC".to_string()),
+        Some(v) if v == "PUBLIC" || v == "PRIVATE" => Ok(v),
+        Some(other) => Err(AppError::BadRequest(format!(
+            "unsupported visibility: {other}"
+        ))),
+    }
+}
+
+/// status 白名单（缺省沿用现值）。
+fn normalize_status(raw: Option<&str>) -> Result<Option<String>, AppError> {
+    match raw.map(|s| s.trim().to_ascii_uppercase()) {
+        None => Ok(None),
+        Some(v) if v == "OPEN" || v == "CLOSED" => Ok(Some(v)),
+        Some(other) => Err(AppError::BadRequest(format!(
+            "unsupported status: {other}"
+        ))),
+    }
+}
+
 pub mod routes;
 
 #[cfg(test)]
@@ -147,8 +267,9 @@ pub async fn calendar_list_public(
     let rows = client
         .query(
             "SELECT id, name, type, target, color, description, source, createor, is_public, status \
-             FROM CAL_CALENDAR WHERE is_public = true AND status = 'OPEN' ORDER BY create_time DESC",
-            &[],
+             FROM CAL_CALENDAR WHERE is_public = true AND status = 'OPEN' AND deleted_at IS NULL \
+             ORDER BY create_time DESC LIMIT $1",
+            &[&CALENDAR_LIST_LIMIT],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -184,9 +305,9 @@ pub async fn calendar_list_my(
         .query(
             "SELECT id, name, type, target, color, description, source, createor, is_public, status \
              FROM CAL_CALENDAR \
-             WHERE status = 'OPEN' AND (createor = $1 OR target = $1) \
-             ORDER BY create_time DESC",
-            &[&actor],
+             WHERE status = 'OPEN' AND deleted_at IS NULL AND (createor = $1 OR target = $1) \
+             ORDER BY create_time DESC LIMIT $2",
+            &[&actor, &CALENDAR_LIST_LIMIT],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -231,27 +352,31 @@ pub async fn calendar_get(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<CalendarItem>>, AppError> {
+    // t155：读取面统一走 helper——公开日历匿名可读；私有需会话 + 属主/admin，
+    // 非属主与不存在/关闭/软删同为 404（防枚举）。O9/O29 的口径由 helper 继承：
+    // is_public 为 NULL 按 false（私有）处理。
+    require_calendar_access(
+        &pool,
+        session.as_ref().map(|Extension(s)| s),
+        &id,
+        CalendarAccess::Read,
+    )
+    .await?;
+
     let client = shared::db::acquire(&pool).await?;
 
     let row = client
-        .query_one(
+        .query_opt(
             "SELECT id, name, type, target, color, description, source, createor, is_public, status \
-             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN'",
+             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL",
             &[&id],
         )
         .await
-        .map_err(|_| AppError::NotFound)?;
-
-    // O9：非公开日历仅本人/admin 可读（原无校验，任何登录用户可读他人私有日历，
-    // IDOR 矩阵 canary 实证）。公开日历（is_public）保持全登录用户可读。
-    // O29：`cal_calendar.is_public` 可空（BOOLEAN，无 NOT NULL），非 Option 解码遇
-    // NULL 会 panic；NULL 按 false（私有）处理，走 fail-closed 的归属校验。
-    let is_public: bool = row.get::<_, Option<bool>>("is_public").unwrap_or(false);
-    if !is_public {
-        let sess = require_session(session)?;
-        let createor: String = row.get::<_, Option<String>>("createor").unwrap_or_default();
-        shared::middleware::require_owner(&pool, &sess, &createor).await?;
-    }
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(row) = row else {
+        // helper 已判定可见；此处仅防并发删除。
+        return Err(AppError::NotFound);
+    };
 
     let item = CalendarItem {
         id: row.get::<_, Option<String>>("id").unwrap_or_default(),
@@ -285,6 +410,8 @@ pub async fn calendar_create(
         .calendar_type
         .ok_or_else(|| AppError::BadRequest("type is required".to_string()))?;
     let target = req.target.unwrap_or_else(|| "person".to_string());
+    // t155：target 是共享归属，非 admin 只能指向本人/"person"，防伪造。
+    authorize_calendar_target(&pool, &sess, &target).await?;
     let color = req.color.unwrap_or_else(|| "#1462be".to_string());
     let description = req.description;
     let source = req.source;
@@ -331,26 +458,35 @@ pub async fn calendar_update(
         .id
         .ok_or_else(|| AppError::BadRequest("id is required".to_string()))?;
 
+    // t155：Write 门替换「createor 非空才校验」——空属主遗留行仅 admin，
+    // 公开日历非属主 403，私有非属主/缺失/关闭/软删 404。
+    require_calendar_access(&pool, Some(&session), &id, CalendarAccess::Write).await?;
+
     let existing = client
-        .query_one(
+        .query_opt(
             "SELECT id, name, type, target, color, description, source, createor, is_public, status \
-             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN'",
+             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL",
             &[&id],
         )
         .await
-        .map_err(|_| AppError::NotFound)?;
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(existing) = existing else {
+        return Err(AppError::NotFound);
+    };
 
     let createor: String = existing
         .get::<_, Option<String>>("createor")
         .unwrap_or_default();
-    // 属主门禁：仅属主/admin 可改他人日历（安全审计 2026-10 二轮）。
-    if !createor.is_empty() {
-        shared::middleware::require_owner(&pool, &session, &createor).await?;
-    }
 
     let name = req.name.unwrap_or_else(|| existing.get("name"));
     let calendar_type = req.calendar_type.unwrap_or_else(|| existing.get("type"));
-    let target = req.target.unwrap_or_else(|| existing.get("target"));
+    let target = match req.target {
+        Some(t) => {
+            authorize_calendar_target(&pool, &session, &t).await?;
+            t
+        }
+        None => existing.get("target"),
+    };
     let color = req.color.unwrap_or_else(|| existing.get("color"));
     let description = req.description.or_else(|| existing.get("description"));
     let is_public = req.is_public.unwrap_or_else(|| existing.get("is_public"));
@@ -396,22 +532,20 @@ pub async fn calendar_remove(
         .id
         .ok_or_else(|| AppError::BadRequest("id is required".to_string()))?;
 
+    // t155：与 update 同口径的 Write 门。
+    require_calendar_access(&pool, Some(&session), &id, CalendarAccess::Write).await?;
+
     let existing = client
-        .query_one(
+        .query_opt(
             "SELECT id, name, type, target, color, description, source, createor, is_public, status \
-             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN'",
+             FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN' AND deleted_at IS NULL",
             &[&id],
         )
         .await
-        .map_err(|_| AppError::NotFound)?;
-
-    // 属主门禁：仅属主/admin 可关他人日历（安全审计 2026-10 二轮）。
-    let createor: String = existing
-        .get::<_, Option<String>>("createor")
-        .unwrap_or_default();
-    if !createor.is_empty() {
-        shared::middleware::require_owner(&pool, &session, &createor).await?;
-    }
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(existing) = existing else {
+        return Err(AppError::NotFound);
+    };
 
     client
         .execute(
@@ -449,6 +583,8 @@ pub async fn event_create(
     let calendar_id = req
         .calendar_id
         .ok_or_else(|| AppError::BadRequest("calendarId is required".to_string()))?;
+    // t155：事件写入前先过目标日历的 Write 门（公开日历也仅属主/admin 可写）。
+    require_calendar_access(&pool, Some(&sess), &calendar_id, CalendarAccess::Write).await?;
     let title = req
         .title
         .ok_or_else(|| AppError::BadRequest("title is required".to_string()))?;
@@ -461,7 +597,8 @@ pub async fn event_create(
         .end_time
         .ok_or_else(|| AppError::BadRequest("endTime is required".to_string()))?;
     let all_day = req.all_day.unwrap_or(false);
-    let visibility = req.visibility.unwrap_or_else(|| "PUBLIC".to_string());
+    // t155：visibility 白名单（PUBLIC/PRIVATE），非法值 400。
+    let visibility = normalize_visibility(req.visibility.as_deref())?;
     // 属主以会话登录人为事实源（客户端 createor 可伪造，安全审计 2026-10 二轮）。
     let createor = sess.person_unique.clone();
 
@@ -506,21 +643,27 @@ pub async fn event_update(
         .ok_or_else(|| AppError::BadRequest("id is required".to_string()))?;
 
     let existing = client
-        .query_one(
+        .query_opt(
             "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
              FROM CAL_EVENT WHERE id = $1 AND status = 'OPEN'",
             &[&id],
         )
         .await
-        .map_err(|_| AppError::NotFound)?;
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(existing) = existing else {
+        return Err(AppError::NotFound);
+    };
 
+    // t155：先对事件所属日历做 Write 门，再校验事件自身属主；cal_event.createor
+    // 可空，NULL 属主仅 admin 可改（helper 内空属主分支）。
+    let calendar_id: String = existing
+        .get::<_, Option<String>>("calendar_id")
+        .unwrap_or_default();
+    require_calendar_access(&pool, Some(&session), &calendar_id, CalendarAccess::Write).await?;
     let createor: String = existing
         .get::<_, Option<String>>("createor")
         .unwrap_or_default();
-    // 属主门禁：仅属主/admin 可改他人日程（安全审计 2026-10 二轮）。
-    if !createor.is_empty() {
-        shared::middleware::require_owner(&pool, &session, &createor).await?;
-    }
+    authorize_calendar_owner(&pool, &session, &createor, false).await?;
 
     let title = req.title.unwrap_or_else(|| existing.get("title"));
     let content = req.content.or_else(|| existing.get("content"));
@@ -539,11 +682,19 @@ pub async fn event_update(
             .unwrap_or_default()
     });
     let all_day = req.all_day.unwrap_or_else(|| existing.get("all_day"));
-    let visibility = req.visibility.unwrap_or_else(|| existing.get("visibility"));
-    let status = req.status.unwrap_or_else(|| existing.get("status"));
-    let calendar_id: String = existing
-        .get::<_, Option<String>>("calendar_id")
-        .unwrap_or_default();
+    // t155：visibility/status 白名单，且写入前统一大写。
+    let visibility = match req.visibility {
+        Some(raw) => normalize_visibility(Some(&raw))?,
+        None => existing
+            .get::<_, Option<String>>("visibility")
+            .unwrap_or_else(|| "PUBLIC".to_string()),
+    };
+    let status = match normalize_status(req.status.as_deref())? {
+        Some(v) => v,
+        None => existing
+            .get::<_, Option<String>>("status")
+            .unwrap_or_else(|| "OPEN".to_string()),
+    };
 
     client
         .execute(
@@ -584,21 +735,26 @@ pub async fn event_remove(
         .ok_or_else(|| AppError::BadRequest("id is required".to_string()))?;
 
     let existing = client
-        .query_one(
+        .query_opt(
             "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
              FROM CAL_EVENT WHERE id = $1 AND status = 'OPEN'",
             &[&id],
         )
         .await
-        .map_err(|_| AppError::NotFound)?;
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(existing) = existing else {
+        return Err(AppError::NotFound);
+    };
 
-    // 属主门禁：仅属主/admin 可关他人日程（安全审计 2026-10 二轮）。
+    // t155：与 event_update 同口径（日历 Write 门 + 事件属主门）。
+    let calendar_id: String = existing
+        .get::<_, Option<String>>("calendar_id")
+        .unwrap_or_default();
+    require_calendar_access(&pool, Some(&session), &calendar_id, CalendarAccess::Write).await?;
     let createor: String = existing
         .get::<_, Option<String>>("createor")
         .unwrap_or_default();
-    if !createor.is_empty() {
-        shared::middleware::require_owner(&pool, &session, &createor).await?;
-    }
+    authorize_calendar_owner(&pool, &session, &createor, false).await?;
 
     client
         .execute(
@@ -633,30 +789,23 @@ pub async fn event_list(
 ) -> Result<Json<ActionResult<Vec<CalendarEvent>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // R602：事件列表此前裸读，任何调用方都能按 calendar_id 读他人私有日历的事件。
-    // 先查 CAL_CALENDAR 的 is_public + createor；私有日历（false 或 NULL）走会话+归属校验
-    // （本人/admin 放行），与同文件 calendar_get 同口径；公开日历与不存在的日历保持可读。
-    let cal = client
-        .query_opt(
-            "SELECT is_public, createor FROM CAL_CALENDAR WHERE id = $1 AND status = 'OPEN'",
-            &[&calendar_id],
-        )
+    // t155：读取面统一走 helper（R602 口径保留并收紧）——缺失/关闭/软删 404、
+    // 私有非属主 404、公开日历匿名可读。管理权（属主/admin）可看全部事件；
+    // 其余人只看 PUBLIC 与自己创建的 PRIVATE 事件，并受分页上限约束。
+    let sess = session.as_ref().map(|Extension(s)| s);
+    require_calendar_access(&pool, sess, &calendar_id, CalendarAccess::Read).await?;
+    let can_manage = require_calendar_access(&pool, sess, &calendar_id, CalendarAccess::Write)
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if let Some(cal) = cal {
-        let is_public: bool = cal.get::<_, Option<bool>>("is_public").unwrap_or(false);
-        if !is_public {
-            let sess = require_session(session)?;
-            let createor: String = cal.get::<_, Option<String>>("createor").unwrap_or_default();
-            shared::middleware::require_owner(&pool, &sess, &createor).await?;
-        }
-    }
+        .is_ok();
+    let actor = sess.map(|s| s.person_unique.clone());
 
     let rows = client
         .query(
             "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
-             FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' ORDER BY start_time ASC",
-            &[&calendar_id],
+             FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' \
+             AND ($2 OR COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $3) \
+             ORDER BY start_time ASC LIMIT $4",
+            &[&calendar_id, &can_manage, &actor, &CALENDAR_EVENT_PAGE_MAX],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
