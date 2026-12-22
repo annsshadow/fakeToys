@@ -1757,7 +1757,7 @@ mod delivery_tests {
     fn validate_webhook_url_rejects_non_http_and_credentials() {
         assert!(validate_webhook_url("https://hooks.example.com/x").is_ok());
         assert!(validate_webhook_url("http://127.0.0.1:9000/hook").is_err());
-        assert!(validate_webhook_url("file:///etc/passwd").is_err());
+        assert!(validate_webhook_url("file://etc/passwd").is_err());
         assert!(validate_webhook_url("ftp://x/y").is_err());
         assert!(validate_webhook_url("https://u:p@hooks.example.com/x").is_err());
         assert!(validate_webhook_url("not a url").is_err());
