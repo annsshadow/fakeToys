@@ -473,13 +473,19 @@ async fn data_create_whole(
         return biz_err("data already exist");
     }
     let data = if body.is_null() { json!({}) } else { body };
-    client
+    // t140 ⑤：预检与 INSERT 之间的并发窗口会让同键第二个请求撞 23505 → 500。
+    // ON CONFLICT 把唯一键冲突收敛成「0 行受影响」，与预检失败走同一业务错误。
+    let inserted = client
         .execute(
-            "INSERT INTO x_data (scope, bundle, data) VALUES ($1, $2, ($3::text)::jsonb)",
+            "INSERT INTO x_data (scope, bundle, data) VALUES ($1, $2, ($3::text)::jsonb) \
+             ON CONFLICT (scope, bundle) DO NOTHING",
             &[&scope.to_string(), &bundle.to_string(), &data.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted == 0 {
+        return biz_err("data already exist");
+    }
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }
 
@@ -515,27 +521,29 @@ async fn data_set_key(
     if bundle.trim().is_empty() || key.trim().is_empty() {
         return biz_err("bundle and path are required");
     }
-    let client = shared::db::acquire(pool).await?;
-    if !data_row_exists(&client, scope, bundle).await? {
-        return biz_err("data not exist");
-    }
-    let present: bool = client
-        .query_one(
+    let mut client = shared::db::acquire(pool).await?;
+    // t140 ④：present 检查与 jsonb_set 更新必须在同一事务、同一行锁下完成，
+    // 否则并发建/删同一键时检查结果过期，后写覆盖前写（lost update）。
+    let tx = client.transaction().await?;
+    let present: bool = match tx
+        .query_opt(
             "SELECT (COALESCE(data,'{}'::jsonb) #> ARRAY[$3::text]) IS NOT NULL AS present \
-             FROM x_data WHERE scope = $1 AND bundle = $2",
+             FROM x_data WHERE scope = $1 AND bundle = $2 FOR UPDATE",
             &[&scope.to_string(), &bundle.to_string(), &key.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get("present");
+    {
+        Some(row) => row.get("present"),
+        None => return biz_err("data not exist"),
+    };
     if create_mode && present {
         return biz_err("data path already exist");
     }
     if !create_mode && !present {
         return biz_err("parent not exist");
     }
-    client
-        .execute(
+    tx.execute(
             "UPDATE x_data \
              SET data = jsonb_set(COALESCE(data,'{}'::jsonb), ARRAY[$4::text], ($3::text)::jsonb, true), \
                  update_time = NOW() \
@@ -544,7 +552,7 @@ async fn data_set_key(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let raw: String = client
+    let raw: String = tx
         .query_one(
             "SELECT COALESCE(data::text, '{}') AS data FROM x_data WHERE scope = $1 AND bundle = $2",
             &[&scope.to_string(), &bundle.to_string()],
@@ -552,6 +560,7 @@ async fn data_set_key(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get("data");
+    tx.commit().await?;
     let data: Value = serde_json::from_str(&raw).unwrap_or(json!({}));
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }

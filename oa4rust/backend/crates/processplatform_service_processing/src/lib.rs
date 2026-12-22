@@ -4183,9 +4183,12 @@ pub async fn work_complete(
     // `task_status != 'completed'`），逐条在同一事务内补写已办投影，最后才批量置完成。
     // 顺序不能反：先 UPDATE 再查会查不到任何行 —— 「已办」仍为空；反过来先查后改，
     // 重复调用时第二次查不到未完成任务，也不会给同一任务插第二行。
+    // t140 ②：FOR UPDATE。此前这里不加锁，work_complete 与同 work 的 task_complete
+    // 并发时，后者已插入同一任务的已办投影但尚未提交，前者仍把它当「未完成」再插一行。
+    // 行锁让后者先完成，EvalPlanQual 重估后该任务被排除，不会重复投影。
     let pending_task_ids: Vec<String> = tx
         .query(
-            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2",
+            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2 FOR UPDATE",
             &[&id, &"completed"],
         )
         .await
@@ -4324,6 +4327,25 @@ pub async fn task_complete(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    // t140 ①：统一锁序 x_work → x_task（与 work_complete 一致）。此前先锁 task，
+    // 终点分支再锁 work，而 work_complete 先锁 work 再批量锁 task，二者并发会成环，
+    // PostgreSQL 报 40P01 deadlock detected，客户端看到 500。
+    // work 字段不可变，先无锁读出所属 work，锁 work 后再锁 task；task 若在此期间被删，
+    // 下面的 FOR UPDATE 查询会按 NotFound 处理。
+    let work_id_pre: Option<String> = tx
+        .query_opt("SELECT work FROM x_task WHERE id = $1", &[&id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?
+        .get("work");
+    if let Some(work_id) = work_id_pre.as_deref() {
+        tx.query_opt(
+            "SELECT id FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    }
     let row = tx
         .query_opt(
             "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1 FOR UPDATE",
@@ -4525,8 +4547,11 @@ pub async fn task_reject(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let prev_row = tx
         .query_opt(
-            // 同 task_complete：FOR UPDATE 防两并发 reject 抢同一 completed 任务
-            "SELECT id FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 LIMIT 1 FOR UPDATE",
+            // 同 task_complete：FOR UPDATE 防两并发 reject 抢同一 completed 任务。
+            // t140 ③：多条已完成任务同属一个 activity_token 时（退回重办），LIMIT 1 无
+            // ORDER BY 取哪条不确定；按最近完成时间取唯一一条，退回对象可预期。
+            "SELECT id FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 \
+             ORDER BY end_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
             &[&work_id, &activity_token, &"completed"],
         )
         .await
@@ -5138,6 +5163,9 @@ mod tests_u2;
 
 #[cfg(test)]
 mod t210_null_row_tests;
+
+#[cfg(test)]
+mod t140_concurrency_tests;
 
 #[cfg(test)]
 mod completed_time_tests;
