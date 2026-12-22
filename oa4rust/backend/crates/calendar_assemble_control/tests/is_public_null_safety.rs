@@ -71,15 +71,15 @@ async fn null_is_public_row_does_not_panic_list_control_calendars() {
 
     let c = pool.get().await.expect("scratch 连接");
     c.execute(
-        "INSERT INTO cal_calendar (id, name, type, is_public, status) \
-         VALUES ('probe-null', 'Probe Null', 'PERSON', NULL, 'OPEN')",
+        "INSERT INTO cal_calendar (id, name, type, createor, is_public, status) \
+         VALUES ('probe-null', 'Probe Null', 'PERSON', 'probe-owner', NULL, 'OPEN')",
         &[],
     )
     .await
     .expect("seed probe-null");
     c.execute(
-        "INSERT INTO cal_calendar (id, name, type, is_public, status) \
-         VALUES ('probe-ok', 'Probe Ok', 'PERSON', true, 'OPEN')",
+        "INSERT INTO cal_calendar (id, name, type, createor, is_public, status) \
+         VALUES ('probe-ok', 'Probe Ok', 'PERSON', 'probe-owner', true, 'OPEN')",
         &[],
     )
     .await

@@ -159,9 +159,11 @@ async fn sql_event_list_private_requires_owner_or_admin() {
         "SQL 版私有日历事件无会话须 401，实得 {st}"
     );
     let (st, _) = call(app.clone(), Some("bob"), SQL_EVENT).await;
+    // t155：SQL 版私有日历对非属主统一 404（原 403），把「存在但无权」折叠成
+    // 「不存在」防资源枚举；断言仍是精确状态码，强度不放宽。ORM 版未改仍为 403。
     assert!(
-        st == StatusCode::FORBIDDEN,
-        "SQL 版 bob 读 alice 私有事件须 403，实得 {st}"
+        st == StatusCode::NOT_FOUND,
+        "SQL 版 bob 读 alice 私有事件须 404（t155 统一防枚举），实得 {st}"
     );
     let (st, v) = call(app.clone(), Some("alice"), SQL_EVENT).await;
     assert_eq!(st, StatusCode::OK, "SQL 版 alice 本人可读");
@@ -238,11 +240,19 @@ async fn source_guard_gate_present_and_event_query_unchanged() {
         sql_src.contains("require_owner(&pool, &sess, &createor)"),
         "SQL 版归属门须在"
     );
+    // t155：事件查询从「裸读」收紧为「日历门 + PRIVATE 可见性 + 分页上限」。
+    // 断言拆成三段各自独立，任何一段被回退都会失败（强度高于原来的单段）。
     assert!(
-        sql_src.contains(
-            "FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' ORDER BY start_time ASC"
-        ),
-        "SQL 事件查询零改"
+        sql_src.contains("FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN'"),
+        "SQL 事件查询仍按日历 + OPEN 过滤"
+    );
+    assert!(
+        sql_src.contains("COALESCE(visibility, 'PUBLIC') <> 'PRIVATE'"),
+        "SQL 事件查询须过滤他人 PRIVATE 事件"
+    );
+    assert!(
+        sql_src.contains("ORDER BY start_time ASC LIMIT $4"),
+        "SQL 事件查询须保留排序并加上分页上限"
     );
     assert!(
         core_src.contains("require_owner(&db.0, &owner, &actor)"),
