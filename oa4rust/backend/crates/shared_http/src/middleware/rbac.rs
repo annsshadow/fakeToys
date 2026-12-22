@@ -67,9 +67,15 @@ impl AdminCache {
     }
 }
 
-/// 当前用户是否具备 admin 角色：查 auth_person 关联 auth_role（name = 'admin'），
-/// person_unique 可能是 unique_id（login 会话）也可能是 id（bind 会话），
-/// 因此按两者匹配。查询失败时 fail-closed（拒绝）。
+/// 当前用户是否具备 admin 角色：查 auth_person 关联 auth_role（name = 'admin'）。
+///
+/// person_unique 可能是 unique_id（login 会话）也可能是 id（bind 会话）。
+/// 但 unique_id 与 id 是两个**独立**的唯一索引，值可以碰撞（攻击者的
+/// unique_id 恰好等于管理员的 id）。若用 `unique_id = $1 OR id = $1`
+/// 直接匹配角色，攻击者就会被当成管理员（t115 F2 / t131 B3）。
+///
+/// 因此先解析调用者：unique_id 命中优先；仅当 id 也命中且指向**另一个**
+/// 人时视为歧义并拒绝（fail-closed），绝不 OR 混用。查询失败同样拒绝。
 ///
 /// 请求级缓存：同一请求内多次调用共享结果，避免重复 DB 查询。
 /// 缓存通过 AdminCache 扩展注入，key 为 person_unique。
@@ -80,14 +86,27 @@ pub async fn is_admin(pool: &Pool, person_unique: &str) -> bool {
     };
     match client
         .query_one(
-            "SELECT EXISTS(
-                SELECT 1 FROM auth_person p
-                LEFT JOIN auth_person_role pr ON pr.person_id = p.id
-                LEFT JOIN auth_role r ON r.id = pr.role_id
-                WHERE (p.unique_id = $1 OR p.id = $1)
-                  AND r.name = 'admin'
-                  AND r.deleted_at IS NULL
-                  AND r.disable = false
+            "WITH caller AS (
+                 SELECT
+                     (SELECT p.id FROM auth_person p WHERE p.unique_id = $1 LIMIT 1) AS by_unique_id,
+                     (SELECT p.id FROM auth_person p WHERE p.id = $1 LIMIT 1) AS by_id
+             ), resolved AS (
+                 SELECT CASE
+                     WHEN by_unique_id IS NOT NULL
+                          AND by_id IS NOT NULL
+                          AND by_unique_id <> by_id THEN NULL
+                     ELSE COALESCE(by_unique_id, by_id)
+                 END AS person_id
+                 FROM caller
+             )
+             SELECT EXISTS(
+                 SELECT 1 FROM auth_person p
+                 JOIN auth_person_role pr ON pr.person_id = p.id
+                 JOIN auth_role r ON r.id = pr.role_id
+                 WHERE p.id = (SELECT person_id FROM resolved)
+                   AND r.name = 'admin'
+                   AND r.deleted_at IS NULL
+                   AND r.disable = false
              ) AS is_admin",
             &[&person_unique],
         )
@@ -1058,6 +1077,76 @@ mod security_audit_registry_tests {
         for sql in [
             "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-adm%'",
             "DELETE FROM auth_person WHERE id LIKE 'cov-adm%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t131 B3：unique_id 与他人 id 是两个独立唯一索引，可以碰撞。
+    ///
+    /// RED（修前）：`WHERE unique_id = $1 OR id = $1` 让 unique_id 恰等于
+    /// 管理员 id 的攻击者被判定为 admin；GREEN：先解析调用者身份，歧义即拒绝。
+    #[tokio::test]
+    async fn is_admin_does_not_confuse_unique_id_with_another_persons_id() {
+        use crate::testing::is_db_available;
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-ia%'",
+            "DELETE FROM auth_person WHERE id LIKE 'cov-ia%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+
+        // 管理员：id='cov-ia-adm'，unique_id='cov-ia-adm-u'
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('cov-ia-adm', 'cov-ia-adm-u', 'adm', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 攻击者：unique_id 恰好等于管理员的 id
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('cov-ia-att', 'cov-ia-adm', 'att', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('cov-ia-role', 'admin')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('cov-ia-adm', 'cov-ia-role', '')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // 管理员本人按其 unique_id 仍是 admin（反证：不能把门禁整体堵死）
+        assert!(is_admin(&pool, "cov-ia-adm-u").await);
+        // 攻击者的 unique_id 与管理员 id 碰撞：不得因此变成 admin
+        assert!(
+            !is_admin(&pool, "cov-ia-adm").await,
+            "unique_id 与他人 id 碰撞不得提权"
+        );
+        // 攻击者自己的 id 也不是 admin
+        assert!(!is_admin(&pool, "cov-ia-att").await);
+
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-ia%'",
+            "DELETE FROM auth_role WHERE id LIKE 'cov-ia%'",
+            "DELETE FROM auth_person WHERE id LIKE 'cov-ia%'",
         ] {
             client.execute(sql, &[]).await.unwrap();
         }
