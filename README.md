@@ -288,14 +288,14 @@ npm start  # 启动定时签到 + Web 面板
 
 **学习资源**
 - 12 篇中文讲义（00–11）：分词、注意力、Transformer、训练、微调、对齐、评估、推理优化
-- 172 个验证用例（`pytest --collect-only` 实测）：数值梯度校验、KV cache 等价性、端到端冒烟测试
+- 172 个验证用例（Python 3.12.10 + torch 2.14.1+cpu 实测全绿）：数值梯度校验、KV cache 等价性、端到端冒烟测试
 - 可视化：注意力热力图、尺度实验（参数量 vs loss）
 
 ```bash
 cd llm-lab
 pip install -r requirements.txt
 python -m minigrad.train  # loss ~4.1 → ~0.25（末步 train 实测约 0.252）
-pytest tests/ -q          # 172 collected
+pytest tests/ -q          # 172 passed
 ```
 
 > 详见 [llm-lab/README.md](llm-lab/README.md) · 讲义从 [`docs/projects/llm-lab/00-学习路线.md`](docs/projects/llm-lab/00-学习路线.md) 开始
