@@ -600,6 +600,37 @@ mod u2b_tests {
         (status, json)
     }
 
+    async fn respond_as(
+        pool: deadpool_postgres::Pool,
+        session: Option<shared::session::Session>,
+        method: &str,
+        uri: &str,
+        headers: &[(&str, &str)],
+        body: Body,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut builder = Request::builder().uri(uri).method(method);
+        for (k, v) in headers {
+            builder = builder.header(*k, *v);
+        }
+        if let Some(session) = session {
+            builder = builder.extension(session);
+        }
+        let response = router(pool)
+            .oneshot(builder.body(body).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json = if bytes.is_empty() {
+            serde_json::Value::Null
+        } else {
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null)
+        };
+        (status, json)
+    }
+
     async fn status_of(method: &str, uri: &str) -> StatusCode {
         respond(method, uri, &[], Body::empty()).await.0
     }
@@ -815,6 +846,215 @@ mod u2b_tests {
             StatusCode::UNAUTHORIZED,
             "base64 upload route unreachable"
         );
+    }
+
+    // ── t227：附件上传族按 work/workCompleted 归属收门（跨用户越权反证） ──────
+
+    #[tokio::test]
+    async fn t227_attachment_upload_requires_work_actor() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for t in ["PP_C_WORK", "PP_C_WORKCOMPLETED"] {
+            client
+                .execute(&format!("DELETE FROM {t} WHERE xid LIKE 't227-%'"), &[])
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO PP_C_WORK (id, xid, \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ('t227-w-a', 't227-w-a', 't227-owner@u2@P', '2026-06-01 00:00:00', '2026-06-01 00:00:00') \
+                 ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\"",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO PP_C_WORKCOMPLETED (id, xid, \"xcreatorPerson\", \"xupdateTime\") \
+                 VALUES ('t227-wc-a', 't227-wc-a', 't227-owner@u2@P', '2026-06-01 00:00:00') \
+                 ON CONFLICT (id) DO UPDATE SET \"xcreatorPerson\" = EXCLUDED.\"xcreatorPerson\"",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let client = pool.get().await.unwrap();
+        client.execute("UPDATE PP_C_WORK SET \"xcreatorPerson\" = 't227-owner@u2@P' WHERE xid = 't227-w-a'", &[]).await.unwrap();
+        client.execute("UPDATE PP_C_WORKCOMPLETED SET \"xcreatorPerson\" = 't227-owner@u2@P' WHERE xid = 't227-wc-a'", &[]).await.unwrap();
+        drop(client);
+        let owner = shared::testing::test_session("t227-owner@u2@P");
+        let other = shared::testing::test_session("t227-other@u2@P");
+        let b = "/processplatform/assemble/surface/attachment";
+        let mp_cases = [
+            ("POST", format!("{b}/upload/work/t227-w-a")),
+            ("POST", format!("{b}/upload/work/t227-w-a/callback/cb-1")),
+            ("POST", format!("{b}/upload/workcompleted/t227-wc-a")),
+            ("PUT", format!("{b}/upload/work/t227-w-a/save/as/name.txt")),
+            (
+                "POST",
+                format!("{b}/upload/work/t227-w-a/save/as/name.txt/mockputtopost"),
+            ),
+            (
+                "POST",
+                format!("{b}/v2/upload/workorworkcompleted/t227-w-a"),
+            ),
+        ];
+        for (method, uri) in &mp_cases {
+            let (status, _) = respond_as(
+                pool.clone(),
+                Some(other.clone()),
+                method,
+                uri,
+                MP,
+                multipart_body(),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人 work 必须 403：{method} {uri}"
+            );
+            let (status, _) = respond_as(
+                pool.clone(),
+                Some(owner.clone()),
+                method,
+                uri,
+                MP,
+                multipart_body(),
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::OK,
+                "属主应过门后正常落库：{method} {uri}"
+            );
+        }
+        let b64 = format!("{b}/v2/upload/workorworkcompleted/t227-w-a/base64");
+        let body = r#"{"fileName":"a.txt","fileBase64":"aGVsbG8="}"#;
+        let (status, _) = respond_as(
+            pool.clone(),
+            Some(other.clone()),
+            "POST",
+            &b64,
+            JSON,
+            Body::from(body),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "他人 work 的 base64 上传必须 403"
+        );
+        let (status, _) = respond_as(
+            pool.clone(),
+            Some(owner.clone()),
+            "POST",
+            &b64,
+            JSON,
+            Body::from(body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "属主 base64 上传应过门后正常落库");
+        // 清理本用例写入的附件元数据。
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM \"pp_c_attachment\" WHERE xwork LIKE 't227-%'",
+            "DELETE FROM \"pp_c_attachment\" WHERE \"xworkCompleted\" LIKE 't227-%'",
+        ] {
+            let _ = client.execute(sql, &[]).await;
+        }
+    }
+
+    // ── t227 F4：旧 keylock 两臂取会话；写臂按持有者（xperson）判定 ───────────
+
+    #[tokio::test]
+    async fn t227_keylock_legacy_requires_session_and_holder() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::extract::Extension;
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM PP_C_KEYLOCK WHERE xid LIKE 't227-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO PP_C_KEYLOCK (id, xid, xperson, create_time, update_time) \
+                 VALUES ('t227-kl-own', 't227-kl-own', 't227-owner@u2@P', '2026-06-01 00:00:00', 't227-before') \
+                 ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson, update_time = EXCLUDED.update_time",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE PP_C_KEYLOCK SET xperson = 't227-owner@u2@P' WHERE xid = 't227-kl-own'",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let owner = shared::testing::test_session("t227-owner@u2@P");
+        let id = "t227-kl-own".to_string();
+        let res = crate::keylock::keylock_lock(
+            Extension(pool.clone()),
+            None,
+            axum::extract::Path(id.clone()),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(shared::error::AppError::Unauthorized)),
+            "无会话读 keylock 必须 401"
+        );
+        let res = crate::keylock::keylock_lock_mockputtopost(
+            Extension(pool.clone()),
+            None,
+            axum::extract::Path(id.clone()),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(shared::error::AppError::Unauthorized)),
+            "无会话写 keylock 必须 401"
+        );
+        let other = shared::testing::test_session("t227-other@u2@P");
+        let res = crate::keylock::keylock_lock_mockputtopost(
+            Extension(pool.clone()),
+            Some(Extension(other)),
+            axum::extract::Path(id.clone()),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(shared::error::AppError::Forbidden)),
+            "非持有者不得改锁时间"
+        );
+        let client = pool.get().await.unwrap();
+        let untouched: String = client
+            .query_one(
+                "SELECT update_time FROM PP_C_KEYLOCK WHERE xid = 't227-kl-own'",
+                &[],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        drop(client);
+        assert_eq!(untouched, "t227-before", "403 之后 UPDATE 不得执行");
+        let res = crate::keylock::keylock_lock_mockputtopost(
+            Extension(pool.clone()),
+            Some(Extension(owner)),
+            axum::extract::Path(id),
+        )
+        .await;
+        assert!(res.is_ok(), "持有者应能改锁时间");
     }
 
     // 鈹€鈹€ 涓嬭浇鏃忚矾鐢卞彲杈?鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€

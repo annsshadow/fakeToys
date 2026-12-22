@@ -399,7 +399,10 @@ pub async fn attachment_u2b_upload_work(
     axum::extract::Path(work): axum::extract::Path<String>,
     multipart: axum::extract::Multipart,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let sess = u4_require_session(session)?;
+    // t227 F2：上传即写他人 work 的附件域，必须与同 work 的读写端点同口径
+    // （admin ∪ x_work.creator ∪ 当前 x_task.person）：无会话 401、无关会话 403。
+    let sess = u4_require_session(session.clone())?;
+    u4_require_work_actor(&pool.0, session, &work).await?;
     let (name, bytes) = u2_read_multipart_file(multipart).await?;
     let id = uuid::Uuid::new_v4().to_string();
     u2_att_store_new(
@@ -421,7 +424,9 @@ pub async fn attachment_u2b_upload_work_callback(
     axum::extract::Path((work, _callback)): axum::extract::Path<(String, String)>,
     multipart: axum::extract::Multipart,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let sess = u4_require_session(session)?;
+    // t227 F2：callback 只是同一上传的路径后缀，归属门取同一 work。
+    let sess = u4_require_session(session.clone())?;
+    u4_require_work_actor(&pool.0, session, &work).await?;
     let (name, bytes) = u2_read_multipart_file(multipart).await?;
     let id = uuid::Uuid::new_v4().to_string();
     u2_att_store_new(
@@ -443,7 +448,9 @@ pub async fn attachment_u2b_upload_workcompleted(
     axum::extract::Path(wc): axum::extract::Path<String>,
     multipart: axum::extract::Multipart,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let sess = u4_require_session(session)?;
+    // t227 F2：已办行同属审批链数据，归属门与 workcompleted 其它写端点一致。
+    let sess = u4_require_session(session.clone())?;
+    u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &wc).await?;
     let (name, bytes) = u2_read_multipart_file(multipart).await?;
     let id = uuid::Uuid::new_v4().to_string();
     u2_att_store_new(
@@ -465,7 +472,9 @@ pub async fn attachment_u2b_upload_save_as(
     axum::extract::Path((work, save_as)): axum::extract::Path<(String, String)>,
     multipart: axum::extract::Multipart,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let sess = u4_require_session(session)?;
+    // t227 F2：save/as 只改文件名，落点仍是该 work 的附件域。
+    let sess = u4_require_session(session.clone())?;
+    u4_require_work_actor(&pool.0, session, &work).await?;
     let (_upstream_name, bytes) = u2_read_multipart_file(multipart).await?;
     let id = uuid::Uuid::new_v4().to_string();
     u2_att_store_new(
@@ -499,11 +508,29 @@ pub async fn attachment_u2b_v2_upload_wowc(
     axum::extract::Path(flag): axum::extract::Path<String>,
     multipart: axum::extract::Multipart,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // v2 形状：目标 work/workCompleted 由请求体字段提供，路径 flag 为兜底引用值
-    let sess = u4_require_session(session)?;
+    // t227 F2：v2 形状的 flag 可能是 work 也可能是 workCompleted id。
+    // 先判定落点表，再按对应表取归属门；引用列只允许单一内部常量，
+    // 不再把 "xwork" OR "xworkCompleted" 拼进 INSERT 列名（旧写法是零校验的 SQL 片段注入面）。
+    let sess = u4_require_session(session.clone())?;
+    let client = shared::db::acquire(&pool).await?;
+    let is_workcompleted = client
+        .query_opt("SELECT 1 FROM PP_C_WORKCOMPLETED WHERE xid = $1", &[&flag])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .is_some();
+    drop(client);
+    let ref_col = if is_workcompleted {
+        r#""xworkCompleted""#
+    } else {
+        "xwork"
+    };
+    if is_workcompleted {
+        u4_require_ppc_actor(&pool.0, session, "PP_C_WORKCOMPLETED", &flag).await?;
+    } else {
+        u4_require_work_actor(&pool.0, session, &flag).await?;
+    }
     let (name, bytes) = u2_read_multipart_file(multipart).await?;
     let id = uuid::Uuid::new_v4().to_string();
-    let ref_col = "\"xwork\" OR \"xworkCompleted\" = $7 --";
     u2_att_store_new(
         &pool,
         &sess.person_unique,
@@ -524,7 +551,9 @@ pub async fn attachment_u2b_v2_upload_base64(
     Json(body): Json<U2B64UploadBody>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     use base64::Engine as _;
-    let sess = u4_require_session(session)?;
+    // t227 F2：base64 形态同样落在 xwork 引用列，归属门不可省。
+    let sess = u4_require_session(session.clone())?;
+    u4_require_work_actor(&pool.0, session, &flag).await?;
     let b64 = body.file_base64.as_deref().unwrap_or_default();
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(b64.trim())
