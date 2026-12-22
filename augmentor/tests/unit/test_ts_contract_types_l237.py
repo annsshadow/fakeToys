@@ -683,6 +683,8 @@ ADDED_IN_L237 = [
     "    audio_extensions: string[]\n",
     "  model_retry_count: number | null\n",
     "  model_retry_wait_seconds: number | null\n",
+    # t108 追加：StatusResponse.model_state；摘掉才能还原 L237 改前的形状
+    "  model_state?: string | null\n",
     "  ignored_keys?: string[]\n",
     "  versioning: {\n    enabled: boolean\n  }\n"
     "  visualization: {\n    enabled: boolean\n  }\n",
@@ -712,10 +714,11 @@ class TestThePreChangeReadingIsReproducible:
         assert {m["name"]: m["ts_missing"] for m in got["mismatched"]} == {
             "getConfig": ["versioning", "visualization"],
             "updateConfig": ["ignored_keys"],
-            "getServiceStatus": ["model_retry_count", "model_retry_wait_seconds"],
+            # t108 起契约多出 model_state：摘掉类型上的同名键后，这里也要点名它
+            "getServiceStatus": ["model_retry_count", "model_retry_wait_seconds", "model_state"],
         }
         assert all(m["ts_extra"] == [] for m in got["mismatched"])
-        assert sum(len(m["ts_missing"]) for m in got["mismatched"]) == 5
+        assert sum(len(m["ts_missing"]) for m in got["mismatched"]) == 6
 
     def test_layer_two_sees_the_seven_the_contract_cannot(self):
         missing, extra = [], []

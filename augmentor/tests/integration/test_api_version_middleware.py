@@ -84,8 +84,21 @@ class TestVersionLifecycle:
         assert any(v["version_id"] == vid for v in versions)
         assert any(v["label"] == "v1" for v in versions)
         # 刚创建的版本就是当前版本：current 恰好只有它为 True
-        # （前端据此禁用「删除当前版本」，不再靠历史日志推导）。
+        # （前端据此禁用「删除」，不再靠历史日志推导）。
         assert [v["version_id"] for v in versions if v["current"]] == [vid]
+
+    def test_list_and_detail_expose_parent_version(self, version_env):
+        """t108⑥：血缘父指针在版本族 API 暴露（此前只躺在 metadata.json 里）"""
+        client, a, b, _ = version_env
+        first = _create(client, a)
+        second = _create(client, b)
+
+        versions = {v["version_id"]: v for v in client.get("/api/versions").json()["versions"]}
+        assert versions[first]["parent_version"] is None  # 第一版没有父
+        assert versions[second]["parent_version"] == first
+
+        detail = client.get(f"/api/versions/{second}").json()
+        assert detail["parent_version"] == first
 
     def test_get_detail_and_data(self, version_env):
         client, a, _, _ = version_env
@@ -220,7 +233,8 @@ class TestVersionDataPagination:
     """第 52 轮：`GET /api/versions/{id}/data` 支持分页。
 
     默认（page_size=0）返回全量（向后兼容）；带 page_size 时返回该页切片
-    与 total；page_size 超过上限（1000）拒绝。
+    与 total。t108：超过上限（1000）不再拒绝，而是截到上限并用
+    `effective_page_size` 回显实际生效值；负数仍 400。
     """
 
     def test_default_returns_all_items(self, version_env):
@@ -232,6 +246,7 @@ class TestVersionDataPagination:
         assert body["items"] == SAMPLE
         assert body["total"] == len(SAMPLE)
         assert body["page_size"] == 0  # 0 = 全量（兼容旧客户端）
+        assert body["effective_page_size"] == 0  # 未截断
 
     def test_paginated_slices(self, version_env):
         client, a, _, _ = version_env
@@ -243,6 +258,7 @@ class TestVersionDataPagination:
         assert body["total"] == len(SAMPLE)
         assert body["page"] == 1
         assert body["page_size"] == 2
+        assert body["effective_page_size"] == 2
 
         resp2 = client.get(f"/api/versions/{vid}/data", params={"page": 2, "page_size": 2})
         assert resp2.status_code == 200
@@ -250,9 +266,21 @@ class TestVersionDataPagination:
         assert body2["items"] == SAMPLE[2:4]
         assert body2["total"] == len(SAMPLE)
 
-    def test_absurd_page_size_rejected(self, version_env):
+    def test_absurd_page_size_is_clamped_not_rejected(self, version_env):
+        """t108：999999 不再 400，而是截到 1000 并在 effective_page_size 回显"""
         client, a, _, _ = version_env
         vid = _create(client, a)
         resp = client.get(f"/api/versions/{vid}/data", params={"page_size": 999999})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["page_size"] == 999999  # 请求值原样回显
+        assert body["effective_page_size"] == 1000  # 实际生效的上限
+        assert len(body["items"]) <= 1000
+        assert body["total"] == len(SAMPLE)
+
+    def test_negative_page_size_still_rejected(self, version_env):
+        """负数不是「截断」，是调用方写错了 ⇒ 仍 400"""
+        client, a, _, _ = version_env
+        vid = _create(client, a)
+        resp = client.get(f"/api/versions/{vid}/data", params={"page_size": -1})
         assert resp.status_code == 400, resp.text
-        assert "不大于 1000" in resp.text

@@ -309,6 +309,16 @@ class TestApiKeyAuth:
         assert client.get("/api/health").status_code == 200
         assert client.get("/api/status").status_code == 200
 
+    def test_visualize_is_a_write_face_now(self, client, tmp_path, monkeypatch):
+        """t108：visualize 落盘 ⇒ 设了密钥后无键 401，旧 GET 面 405（POST-only）"""
+        monkeypatch.setenv("AUGMENTOR_API_KEY", "s3cret")
+        monkeypatch.setenv("AUGMENTOR_DATA_ROOTS", str(tmp_path))
+        data_file = tmp_path / "v.json"
+        _write_json(data_file, [{"instruction": "q", "output": "a"}])
+
+        assert client.post(f"/api/visualize/{data_file.name}").status_code == 401
+        assert client.get(f"/api/visualize/{data_file.name}").status_code == 405
+
     def test_disabled_when_env_absent(self, client, tmp_path, monkeypatch):
         """未配置密钥时保持零配置可用（既有约定）"""
         monkeypatch.delenv("AUGMENTOR_API_KEY", raising=False)
@@ -1346,6 +1356,8 @@ class TestWriteRouteAuthCoverage:
         # L243（A300）：清理旧备份会删文件并改写索引，与创建 / 恢复 / 删除同档。
         ("POST", "/api/system/backups/cleanup"),
         ("POST", "/api/system/dependency/datasets"), ("DELETE", "/api/system/dependency/datasets/{dataset_id}"), ("POST", "/api/system/dependency/edges"), ("DELETE", "/api/system/dependency/edges"),  # L338/A309 + 删边
+        # t108：visualize 会落盘（默认可视化目录），从只读白名单挪进写档，GET 改为 POST。
+        ("POST", "/api/visualize/{filename}"),
         ("POST", "/api/system/migrate"),
         ("POST", "/api/system/stream"),
         ("POST", "/api/versions/create"),
@@ -1386,7 +1398,6 @@ class TestWriteRouteAuthCoverage:
         ("GET", "/api/versions/history"),
         ("GET", "/api/versions/{version_id}"),
         ("GET", "/api/versions/{version_id}/data"),
-        ("GET", "/api/visualize/{filename}"),
         ("POST", "/api/audit"),
         ("POST", "/api/dataset/auto-config"),
         ("POST", "/api/dataset/compare"),

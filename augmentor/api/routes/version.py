@@ -30,6 +30,8 @@ class VersionInfo(BaseModel):
     item_count: int
     # 当前版本标记：前端据此禁用「删除」，不再靠历史日志推导。
     current: bool = False
+    # t108⑥：血缘父指针（建版时的 current 版本；第一版为 None）。
+    parent_version: Optional[str] = None
 
 
 class VersionDetailResponse(VersionInfo):
@@ -104,11 +106,14 @@ class VersionDataResponse(BaseModel):
 
     第 52 轮：支持分页。不带 page_size（默认 0）时返回全量（向后兼容
     旧客户端）；带 page_size>0 时返回该页切片。total 恒为全量条数。
+    t108：page_size 超过上限 1000 时截断而不报错，`effective_page_size`
+    回显实际生效值（0 = 全量）；`page_size` 保留请求值。
     """
     items: List[Dict[str, Any]]
     total: int = 0
     page: int = 1
     page_size: int = 0
+    effective_page_size: int = 0
 
 
 class VersionCreateRequest(BaseModel):
@@ -139,6 +144,7 @@ async def list_versions():
                     "created_at": v.created_at,
                     "item_count": v.item_count,
                     "current": v.version_id == current_id,
+                    "parent_version": v.parent_version,
                 }
                 for v in versions
             ]
@@ -236,7 +242,8 @@ async def get_version(version_id: str):
             "description": version.description,
             "created_at": version.created_at,
             "item_count": version.item_count,
-            "metadata": version.metadata
+            "metadata": version.metadata,
+            "parent_version": version.parent_version,
         }
     except Exception as e:
         raise_boundary_error(
@@ -250,22 +257,30 @@ async def get_version(version_id: str):
     summary="获取版本数据",
 )
 async def get_version_data(version_id: str, page: int = 1, page_size: int = 0):
-    """获取版本数据（第 52 轮起支持分页）。
+    """获取版本数据（第 52 轮起支持分页；t108 起超上限改为截断）。
 
-    `page_size` 默认 0 = 返回全量（兼容旧客户端）；>0 时返回该页切片。
-    `page_size` 上限 1000：与 /api/data/load 同口径，防止一次序列化整份
-    超大版本快照打爆服务端内存。
+    `page_size` 默认 0 = 返回全量（兼容旧客户端，显式契约）；>0 时返回该页
+    切片。上限 1000：与 /api/data/load 同口径，防止一次序列化整份超大版本
+    快照打爆服务端内存。超过上限不报错，而是截到 1000，实际生效值由响应里的
+    `effective_page_size` 回显（请求值仍原样放在 `page_size`）；负数 400。
     """
     try:
         page = require_count("page", page, minimum=1)
-        page_size = require_count("page_size", page_size, minimum=0, maximum=1000)
+        page_size = require_count("page_size", page_size, minimum=0)
+        effective_page_size = min(page_size, 1000) if page_size > 0 else 0
         p = get_pipeline()
         items = await run_in_thread(p.version_manager.load_version, version_id)
         total = len(items)
-        if page_size > 0:
-            start = (page - 1) * page_size
-            items = items[start : start + page_size]
-        return {"items": items, "total": total, "page": page, "page_size": page_size}
+        if effective_page_size > 0:
+            start = (page - 1) * effective_page_size
+            items = items[start : start + effective_page_size]
+        return {
+            "items": items,
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "effective_page_size": effective_page_size,
+        }
     except Exception as e:
         raise_boundary_error(
             e, not_found="版本不存在", not_found_types=(VersionError,)

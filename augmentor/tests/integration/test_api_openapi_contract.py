@@ -280,7 +280,8 @@ CALLS = {
         request=lambda c: c.get("/api/status"),
         keys=_keys("status", "version", "model_default", "model_available",
                    "model_retry_count", "model_retry_wait_seconds",
-                   "model_generate_seconds", "response_cache", "dependencies"),
+                   "model_generate_seconds", "response_cache", "dependencies",
+                   "model_state"),
     ),
     ("POST", "/api/cache/response/clear"): _Case(
         request=lambda c: c.post("/api/cache/response/clear"),
@@ -470,8 +471,8 @@ CALLS = {
         # 与 `Pipeline.analyze_dataset()` 的返回键一致
         keys=_keys("coverage_analysis", "statistics", "dedup_report"),
     ),
-    ("GET", "/api/visualize/{filename}"): _Case(
-        request=lambda c: c.get("/api/visualize/data.json"),
+    ("POST", "/api/visualize/{filename}"): _Case(
+        request=lambda c: c.post("/api/visualize/data.json"),
         keys=_keys("charts"),
     ),
     ("GET", "/api/demo/data"): _Case(
@@ -558,13 +559,14 @@ CALLS = {
     ),
     ("GET", "/api/versions/{version_id}"): _Case(
         request=lambda c: c.get(f"/api/versions/{_fresh_version(c)}"),
-        # `metadata` 只出现在详情里，列表项没有；`current` 继承自 VersionInfo（t73 起的当前版本标记）
-        keys=_keys("version_id", "label", "description", "created_at", "item_count", "metadata", "current"),
+        # `metadata` 只出现在详情里，列表项没有；`current` 继承自 VersionInfo（t73 起的当前版本标记）；
+        # t108：`parent_version` 也是继承字段（第一版为 null）
+        keys=_keys("version_id", "label", "description", "created_at", "item_count", "metadata", "current", "parent_version"),
     ),
     ("GET", "/api/versions/{version_id}/data"): _Case(
         request=lambda c: c.get(f"/api/versions/{_fresh_version(c)}/data"),
-        # 第 52 轮：分页参数后响应带 total/page/page_size（默认全量）。
-        keys=_keys("items", "total", "page", "page_size"),
+        # 第 52 轮：分页参数后响应带 total/page/page_size（默认全量）；t108 加 effective_page_size。
+        keys=_keys("items", "total", "page", "page_size", "effective_page_size"),
     ),
     ("POST", "/api/versions/{version_id}/rollback"): _Case(
         request=lambda c: c.post(f"/api/versions/{_fresh_version(c)}/rollback"),
@@ -853,9 +855,17 @@ CALLS = {
         keys=_keys("deleted", "dataset_id"),
     ),
     ("POST", "/api/system/dependency/edges"): _Case(
+        # t108：未知端点会被 400 拒掉 ⇒ 先各自登记一端再建边（id = md5(name)[:8]，名字不同即两端不同）。
         request=lambda c: c.post("/api/system/dependency/edges", json={
-            "source_dataset": "ghost-a", "target_dataset": "ghost-b"},
-        ),
+            "source_dataset": c.post(
+                "/api/system/dependency/datasets",
+                json={"name": "edge-a", "input_file": "data.json"},
+            ).json()["dataset_id"],
+            "target_dataset": c.post(
+                "/api/system/dependency/datasets",
+                json={"name": "edge-b", "input_file": "data.json"},
+            ).json()["dataset_id"],
+        }),
         keys=_keys("edge"),
     ),
     # 删边端点：不存在的边同样幂等回 deleted=False

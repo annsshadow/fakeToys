@@ -110,7 +110,7 @@ class TestMissingFile:
         assert client.get("/api/analyze/no_such.json").status_code == 404
 
     def test_visualize_404(self, client):
-        assert client.get("/api/visualize/no_such.json").status_code == 404
+        assert client.post("/api/visualize/no_such.json").status_code == 404
 
 
 class TestUpdateDelete:
@@ -185,7 +185,7 @@ class TestAnalyzeVisualize:
         assert "coverage_analysis" in response.json()
 
     def test_visualize_returns_charts(self, client, sample_file):
-        response = client.get(f"/api/visualize/{sample_file}")
+        response = client.post(f"/api/visualize/{sample_file}")
         assert response.status_code == 200
         assert "charts" in response.json()
 

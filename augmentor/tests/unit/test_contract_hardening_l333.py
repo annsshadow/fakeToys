@@ -160,12 +160,16 @@ def _break_pipeline(monkeypatch):
 
 
 def test_pipeline_failure_is_503_with_unchanged_body(client, monkeypatch):
-    """降级回 503，但响应体键集一字不变；原文仍不进响应体"""
+    """降级回 503，但响应体键集一字不变；原文仍不进响应体
+
+    t108：status 不再谎报 "ok"（503 时显示 degraded），并带 model_state 分类。
+    """
     _break_pipeline(monkeypatch)
     response = client.get("/api/status")
     assert response.status_code == 503
     payload = response.json()
-    assert payload["status"] == "ok"
+    assert payload["status"] == "degraded"
+    assert payload["model_state"] == "unreachable"
     assert payload["model_default"] == "unknown"
     assert payload["model_available"] is False
     assert "l333 probe" not in response.text
@@ -173,6 +177,7 @@ def test_pipeline_failure_is_503_with_unchanged_body(client, monkeypatch):
         "status", "version", "model_default", "model_available",
         "model_retry_count", "model_retry_wait_seconds", "model_generate_seconds",
         "dependencies", "response_cache",  # t339：响应缓存只读读数随 /api/status 一并返回
+        "model_state",  # t108：unconfigured / unreachable / timeout 分类
     }
 
 

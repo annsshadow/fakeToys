@@ -677,13 +677,17 @@ async def analyze_data(filename: str):
         raise_boundary_error(e)
 
 
-@router.get(
+@router.post(
     "/api/visualize/{filename}",
     response_model=VisualizeResponse,
     summary="生成可视化图表",
+    dependencies=[Depends(verify_api_key)],
 )
 async def visualize_data(filename: str):
     """生成数据集可视化图表
+
+    t108：本端点会落盘（图表文件写进默认可视化目录）⇒ 从只读面挪进写档：
+    只留 POST 并挂 `verify_api_key`，旧的匿名 GET 面 405。
 
     产物落在 `deps.default_visualization_dir()`（白名单首个根目录下的
     `visualizations/`），不再落到进程当前工作目录（A407）。回执把绝对落点

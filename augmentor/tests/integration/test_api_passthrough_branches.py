@@ -154,7 +154,7 @@ class TestDataRoutePassthrough:
         fake_pipeline = SimpleNamespace(analyze_dataset=None, visualize_dataset=_visualize)
         monkeypatch.setattr(data_module, "get_pipeline", lambda: fake_pipeline)
         client, _ = env
-        response = client.get("/api/visualize/a.json")
+        response = client.post("/api/visualize/a.json")
         assert response.status_code == 503
         assert response.json()["detail"] == "viz busy"
 

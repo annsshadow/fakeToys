@@ -954,13 +954,28 @@ async def dependency_add_edge(
     request: AddDependencyRequest,
     registry_path: Optional[str] = Query(None, description=REGISTRY_PATH_DESC),
 ):
-    """在两个数据集之间建一条依赖边：edges 不再只能由 SDK 的 add_dependency 产生"""
+    """在两个数据集之间建一条依赖边：edges 不再只能由 SDK 的 add_dependency 产生
+
+    t108：写入前先把三类脏边挡在 400——自环、未登记端点、同向重复边。
+    重复按 (source, target) 对判，与 DELETE 按对删全部类型的语义对齐。
+    """
     try:
         manager = _dependency_manager(registry_path)
 
         def run():
+            source, target = request.source_dataset, request.target_dataset
+            if source == target:
+                raise DataValidationError(f"数据集不能依赖自己: {source}")
+            for endpoint in (source, target):
+                if manager.get_dataset(endpoint) is None:
+                    raise DataValidationError(f"数据集不存在: {endpoint}")
+            if any(
+                d.source_dataset == source and d.target_dataset == target
+                for d in manager.get_dependencies(source, direction="both")
+            ):
+                raise DataValidationError(f"依赖边已存在: {source} -> {target}")
             return manager.add_dependency(
-                request.source_dataset, request.target_dataset,
+                source, target,
                 request.dependency_type, request.description).to_dict()
 
         return {"edge": await run_in_thread(run)}
