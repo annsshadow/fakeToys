@@ -1163,6 +1163,16 @@ func TestE2ERedeemAndDiagnose(t *testing.T) {
 	if status != fiber.StatusBadRequest {
 		t.Errorf("无效兑换码应 400，实际 %d", status)
 	}
+	// F3（t167）：入口规范化 —— 空码与超长码在到 SQL 之前就被拒。
+	for name, code := range map[string]string{
+		"空码":  "   ",
+		"超长码": strings.Repeat("A", MaxRedeemCodeLen+1),
+	} {
+		status, _ = e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": code})
+		if status != fiber.StatusBadRequest {
+			t.Errorf("%s应 400，实际 %d", name, status)
+		}
+	}
 
 	// 自建码（redeem_codes.id 是裸 INTEGER，必须显式给 —— 见报告的缺陷记录）
 	code := fmt.Sprintf("E2E%d", time.Now().UnixNano()%1_000_000)
@@ -1175,15 +1185,16 @@ func TestE2ERedeemAndDiagnose(t *testing.T) {
 		_, _ = e.pool.Exec(context.Background(), `DELETE FROM redeem_codes WHERE code=$1`, code)
 	})
 
-	status, body := e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": code})
+	// 带首尾空白的码也必须能兑换（F3）；这次成功兑换即为下面的「重复兑换」基线。
+	status, body := e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": "  " + code + "\t"})
 	if status != 200 {
-		t.Fatalf("有效兑换应 200，实际 %d %v", status, body)
+		t.Fatalf("带空白前缀的有效兑换应 200，实际 %d %v", status, body)
 	}
 	reward, _ := body["reward"].(map[string]any)
 	if reward["coin"].(float64) != 123 {
 		t.Errorf("reward 应与码定义一致：%v", body["reward"])
 	}
-	// 同一用户重复兑换 → 403
+	// 同一用户重复兑换（这次用原样码）→ 403
 	status, _ = e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": code})
 	if status != fiber.StatusForbidden {
 		t.Errorf("重复兑换应 403，实际 %d", status)
