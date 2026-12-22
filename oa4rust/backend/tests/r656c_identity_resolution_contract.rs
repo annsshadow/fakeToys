@@ -134,3 +134,47 @@ fn admin_cache_is_not_keyed_by_raw_session_string() {
         "AdminCache must be removed (or keyed by resolved person_id with TTL); found in: {hits:?}"
     );
 }
+
+/// t244：t178 遗留的 6 处副本必须走 shared_db::identity，不得回退到跨列 OR。
+///
+/// 碰撞行为由 shared_db::identity 的解析与真库用例统一证明（unique 优先、
+/// 跨列碰撞拒绝）；这里锁定每个站点仍引用统一解析。
+#[test]
+fn six_legacy_sites_use_shared_identity() {
+    const SITES: &[(&str, &str)] = &[
+        (
+            "crates/organization_core_entity/src/lib.rs",
+            "shared::identity::caller_id_is",
+        ),
+        (
+            "crates/organization_assemble_control/src/u2_helpers.rs",
+            "shared::identity::caller_id_is",
+        ),
+        (
+            "crates/organization_assemble_authentication/src/lib.rs",
+            "shared::identity::caller_id_is",
+        ),
+        (
+            "crates/message_assemble_communicate/src/lib.rs",
+            "shared::identity::caller_id_is",
+        ),
+        ("crates/jpush/src/lib.rs", "shared::identity::caller_id_is"),
+        (
+            "crates/personal_extend/src/avatar.rs",
+            "shared::identity::resolve_expr",
+        ),
+    ];
+    let sources = sources();
+    let mut missing = Vec::new();
+    for (rel, anchor) in SITES {
+        let found = sources
+            .iter()
+            .find(|(path, _)| path.to_string_lossy().replace('\\', "/").ends_with(rel))
+            .map(|(_, src)| src.contains(anchor))
+            .unwrap_or(false);
+        if !found {
+            missing.push(format!("{rel} 未引用 {anchor}"));
+        }
+    }
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
