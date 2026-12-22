@@ -120,9 +120,14 @@ func TestAdminSkillEditDoesNotAffectRecompute(t *testing.T) {
 	}
 
 	// 带这个哈希的结算必须仍然通过（不该误拒诚实玩家）
+	//
+	// t224：t126 起哈希相符还会逐项比对战绩，所以上报值必须来自
+	// 同一局的重算结果。本用例此前只填了哈希、没填统计，于是在
+	// 有库的环境里必然红（本仓库长期无 PG，这个红一直没被发现）。
 	in := loseSettleInput()
 	in.ReplayHash = after
 	in.CardPicks = picks
+	fillHonestStats(&in, ts.replayOutcomeFor(t, ctx, uid, 1, picks, tp).Stats)
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, in); err != nil {
 		t.Errorf("admin 改技能后的结算应照常通过：%v", err)
 	}

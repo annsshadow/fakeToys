@@ -31,7 +31,15 @@ func fillHonestStats(in *domain.SettleInput, st domain.ReplayStats) {
 	in.HPLeft = int(st.HPLeft)
 	in.Reactions = int(st.Reactions)
 	in.Score = 0
-	in.DurationMs = 1000
-	in.Shots, in.Hits, in.HeatMax = 1, 0, 0
+	// t224：时长 30s、发射数按 reactions 抬到合法区间。
+	//
+	// 原来写死 DurationMs=1000、Shots=1：反应上界 = min(shots*8, ...)，
+	// 一局反应超过 8 次的回放就会在 ValidateSettle 被拒（实测 62 > 8），
+	// 于是 realHashSettle 的用例随种子随机红。30s 仍在「2x+30s」上限内
+	//（duration 只查多报上限），发射数上界也足够大。
+	in.DurationMs = 30_000
+	in.Shots = int(st.Reactions)/domain.MaxReactionsPerHit + 1
+	in.Hits = 0
+	in.HeatMax = 0
 	in.Result = "lose"
 }
