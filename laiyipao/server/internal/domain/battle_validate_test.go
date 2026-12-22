@@ -345,7 +345,10 @@ func TestSettleRejectsNegativeReactions(t *testing.T) {
 	gl := testLevel()
 	in := baseInput(gl)
 	in.Reactions = -1
-	settleErr(t, gl, in, nil)
+	// t224：这里原来只要求「被拒，错误随意」—— 而负数反应走的是
+	// battle.go 的 ErrTooManyReactions 分支（:581）。若以后有人把它改成
+	// 匿名错误或别的哨兵，旧断言照样绿，客户端却会从 422 变成 500。
+	settleErr(t, gl, in, ErrTooManyReactions)
 }
 
 // TestZeroShotsMeansZeroReactions 固化「没开火不可能有反应」这条不变量。
