@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::{EmpowerCreateRequest, EmpowerInfo, EmpowerUpdateRequest};
+    use crate::{EmpowerCreateRequest, EmpowerInfo, EmpowerInfoNamed, EmpowerUpdateRequest};
     use auth::SessionManager;
     use axum::{Router, body::Body, http::Request};
     use shared::{
@@ -134,5 +134,41 @@ mod tests {
         assert!(result.data.is_some());
         assert_eq!(result.count, Some(2));
         assert_eq!(result.size, Some(0));
+    }
+
+    #[test]
+    fn test_named_empower_serialization_flattens_info_and_exposes_person_name() {
+        let named = EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: "emp-1".to_string(),
+                from_person: "user-a".to_string(),
+                to_person: "user-b".to_string(),
+                role_id: None,
+                enabled: true,
+                created_at: None,
+                updated_at: None,
+            },
+            person_name: Some("张三".to_string()),
+        };
+        let value = serde_json::to_value(named).unwrap();
+        // 扁平化：既有字段仍在顶层，前端不需要改既有读取路径。
+        assert_eq!(value["from_person"], "user-a");
+        assert_eq!(value["to_person"], "user-b");
+        assert_eq!(value["person_name"], "张三");
+        // 展示名缺失时不下发该键：前端回退到「未知用户」，而不是把原始 id 露给用户。
+        let unnamed = EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: "emp-2".to_string(),
+                from_person: "a".to_string(),
+                to_person: "b".to_string(),
+                role_id: None,
+                enabled: false,
+                created_at: None,
+                updated_at: None,
+            },
+            person_name: None,
+        };
+        let value = serde_json::to_value(unnamed).unwrap();
+        assert!(value.get("person_name").is_none());
     }
 }

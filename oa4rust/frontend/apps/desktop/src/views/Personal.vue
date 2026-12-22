@@ -112,7 +112,7 @@
       <div v-else-if="(empScope==='mine'?empMine:empTo).length===0" class="emp-empty modern-empty">暂无授权记录</div>
       <ul v-else class="emp-list modern-grid">
         <li v-for="e in (empScope==='mine'?empMine:empTo)" :key="e.id" class="emp-item o2-card">
-          <div class="emp-info"><span class="emp-name">{{ e.toName || e.fromName || e.id }}</span><span class="emp-status modern-chip" :class="e.enabled!==false?'on':'off'">{{ e.enabled!==false?'启用':'禁用' }}</span></div>
+          <div class="emp-info"><span class="emp-name">{{ e.person_name || e.personName || e.toName || e.fromName || '未知用户' }}</span><span class="emp-status modern-chip" :class="e.enabled!==false?'on':'off'">{{ e.enabled!==false?'启用':'禁用' }}</span></div>
           <div v-if="empScope==='mine'" class="emp-acts">
             <button class="emp-btn" @click="toggleEmpower(e, true)">启用</button>
             <button class="emp-btn" @click="toggleEmpower(e, false)">禁用</button>
@@ -378,6 +378,8 @@ const personalExtraText = ref('')
 const sigManagers = ref<SigMgr[]>([])
 interface Emp {
   id: string
+  person_name?: string
+  personName?: string
   toName?: string
   fromName?: string
   enabled?: boolean

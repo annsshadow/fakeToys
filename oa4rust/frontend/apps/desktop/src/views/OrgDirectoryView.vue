@@ -4,6 +4,9 @@
     <NoticeBar tone="info" text="初始只显示部门树；选中部门后展开人员名册，点选人员打开详情抽屉（可关闭）。真实字段缺失以「—」显示。" />
 
     <AsyncState :loading="treeQuery.isLoading.value || peopleQuery.isLoading.value" :error="loadError" @retry="reload">
+      <div v-if="directoryForbidden" data-testid="od-admin-required">
+        <NoticeBar tone="warning" :text="ADMIN_ONLY_HINT" />
+      </div>
       <div class="org-master-detail" :class="{ 'has-selection': !!selectedUnitId, 'has-detail': !!selectedPersonId }" data-testid="org-master-detail">
         <section class="o2-card tree-panel" data-testid="org-dept-tree">
           <div class="o2-panel-head">
@@ -36,7 +39,7 @@
           </div>
           <p v-if="deptError" class="state error-state" role="alert">{{ deptError }}</p>
           <p v-if="deptMessage" class="filter-hint" role="status">{{ deptMessage }}</p>
-          <EmptyState v-if="departments.length === 0" title="暂无部门数据" />
+          <EmptyState v-if="departments.length === 0 && !directoryForbidden" title="暂无部门数据" />
           <ul v-else class="dept-list">
             <li v-for="(dept, i) in departments" :key="String(dept.id ?? dept.name ?? i)">
               <dept-tree-node :node="dept" :depth="0" :selected-id="selectedUnitId" :expanded="expandedIds" @select="selectDepartment" @toggle="toggleDept" />
@@ -81,7 +84,7 @@
           <p v-if="createError" class="state error-state" role="alert">{{ createError }}</p>
           <p v-if="createMessage" class="filter-hint" role="status">{{ createMessage }}</p>
           <p v-if="selectedUnitId || appliedKeyword" class="filter-hint" role="status">当前筛选：{{ selectedUnitId ? '部门 ' + selectedUnitId : '全部部门' }} · {{ appliedKeyword ? '姓名含「' + appliedKeyword + '」' : '全部姓名' }}</p>
-          <EmptyState v-if="people.length === 0" title="暂无人员数据" />
+          <EmptyState v-if="people.length === 0 && !directoryForbidden" title="暂无人员数据" />
           <ul v-else class="person-list o2-list">
             <li v-for="(person, i) in people" :key="String(person.id ?? person.unique ?? i)" class="o2-list-row person-row" :class="{ selected: selectedPersonId === String(person.id ?? person.unique ?? '') }">
               <span class="o2-avatar" aria-hidden="true">{{ initials(person) }}</span>
@@ -198,6 +201,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, defineComponent, h, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { PageHeader, NoticeBar, EmptyState, AsyncState } from '@oa4rust/ui'
+import { ADMIN_ONLY_HINT, isForbiddenError } from './adminAccess'
 import { textOrDash } from '../utils/display'
 
 const DeptTreeNode = defineComponent({
@@ -289,7 +293,13 @@ const detailQuery = useQuery({
   },
 })
 const personDetail = computed(() => detailQuery.data.value ?? null)
-const loadError = computed(() => { const e = treeQuery.error.value ?? peopleQuery.error.value; return e instanceof Error ? e.message : '' })
+// t196：403 = 无管理员权限，交给 od-admin-required 提示；不再伪装成空列表或原始错误。
+const directoryForbidden = computed(() => isForbiddenError(treeQuery.error.value ?? peopleQuery.error.value))
+const loadError = computed(() => {
+  if (directoryForbidden.value) return ''
+  const e = treeQuery.error.value ?? peopleQuery.error.value
+  return e instanceof Error ? e.message : ''
+})
 function reload(): void { void treeQuery.refetch(); void peopleQuery.refetch() }
 function onSearch(): void { page.value = 1; appliedKeyword.value = keyword.value.trim() }
 function clearFilters(): void { page.value = 1; selectedUnitId.value = ''; appliedKeyword.value = ''; keyword.value = '' }
