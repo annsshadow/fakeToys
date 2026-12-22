@@ -101,10 +101,11 @@ const reviewBusy = ref(false)
 async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
   if (reviewBusy.value) return
   reviewMessage.value = ''; reviewError.value = ''
-  reviewBusy.value = true
+  // t105 M4：先校验再置 busy；旧顺序在早退时把 busy 永久卡在 true。
   if (!id) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
   const comment = reviewComment.value.trim()
   if (!comment) { reviewError.value = '请填写审核意见后再提交（审核意见必填）'; return }
+  reviewBusy.value = true
   try {
     // 审核意见随操作一次提交，由门面路由到既有 /review 端点写审计表；失败时停留本页。
     const response: any = requireSuccess(await contentCenterService.review(id, action, comment))

@@ -34,7 +34,7 @@
                 <td>{{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}</td>
                 <td data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</td>
                 <td class="row-actions">
-                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
+                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w) || urgeBusy" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
                   <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'终止 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || terminateBusy" :title="isWorkTerminal(w) ? '事项已结束，不能终止' : undefined" @click="askTerminate(w)">终止</button>
                   <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
@@ -65,7 +65,7 @@
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="closeCc">取消</button>
       </div>
     </div>
-    <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" @confirm="doUrge" @cancel="confirmOpen = false" />
+    <ConfirmDialog :open="confirmOpen" title="确认催办" :message="confirmMessage" confirm-text="确认催办" :busy="urgeBusy" @confirm="doUrge" @cancel="confirmOpen = false" />
     <ConfirmDialog :open="retractOpen" title="确认撤回" :message="retractMessage" confirm-text="确认撤回" tone="danger" :busy="retractBusy" @confirm="doRetract" @cancel="retractOpen = false" />
     <ConfirmDialog :open="terminateOpen" title="确认终止" :message="terminateMessage" confirm-text="确认终止" tone="danger" :busy="terminateBusy" @confirm="doTerminate" @cancel="terminateOpen = false" />
   </div>
@@ -137,9 +137,10 @@ async function doRetract(): Promise<void> {
   const work = pendingRetractWork.value
   retractOpen.value = false
   if (!work) return
-  retractBusy.value = true
+  // t105 M10：先校验标识再置 busy；否则早退会把 busy 永久卡在 true。
   const id = String(work.id ?? work.workId ?? '')
   if (!id) { retractStatus.value = '该事项缺少可撤回标识（服务端未确认）'; return }
+  retractBusy.value = true
   try {
     retractStatus.value = '解析任务中（服务端未确认）...'
     const tasks = asRows(requireSuccess(await approvalTaskService.listTaskByWork(id)))
@@ -198,12 +199,17 @@ async function doTerminate(): Promise<void> {
   }
 }
 function urge(work: StartedRow): void { pendingWork.value = work; confirmOpen.value = true; urgeStatus.value = '催办待确认（服务端未确认）' }
+// 防重（t105 M11）：确认框在首个 await 前关闭，但同一 tick 连点仍会重入；
+// urgeBusy 同时驱动列表按钮 disabled 与确认框 busy。
+const urgeBusy = ref(false)
 async function doUrge(): Promise<void> {
+  if (urgeBusy.value) return
   const work = pendingWork.value
   confirmOpen.value = false
   if (!work) return
   const id = String(work.id ?? work.workId ?? '')
   if (!id) { urgeStatus.value = '该事项缺少可催办标识（服务端未确认）'; return }
+  urgeBusy.value = true
   try {
     urgeStatus.value = '解析任务中（服务端未确认）...'
     const tasks = asRows(requireSuccess(await approvalTaskService.listTaskByWork(id)))
@@ -214,7 +220,7 @@ async function doUrge(): Promise<void> {
     void qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
     void qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     urgeStatus.value = '服务端已确认催办：' + String(work.title ?? work.name ?? id)
-  } catch (error) { urgeStatus.value = describeFailure('催办失败', error) }
+  } catch (error) { urgeStatus.value = describeFailure('催办失败', error) } finally { urgeBusy.value = false }
 }
 function reload(): void { void worksQuery.refetch() }
 // t76：抄送写入口。读端 /approval/cc 的 queryKey 为 ['r29','approval','cc',page,size]，写成功后按前缀失效。
