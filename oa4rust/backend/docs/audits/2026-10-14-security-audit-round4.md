@@ -2477,7 +2477,7 @@ cd oa4rust/backend && cargo test --lib -p <crate>
      （读 bytes、混合行尾拒、LF 归一做锚点并断言命中数、bytes 写回后读回比哈希、`finally` 复原 + 哈希等值 +
      `git status` 复验、退出码 0/2/3/4）移植成 `inject_arm.mjs`。**以后在这台机器上取注入证据直接用 Node 版**。
   2. **`spawnSync(shell:true)` 在 Windows 上是 cmd.exe**：首跑五臂「基线 exit=1 / 无 test result 行」的真因是
-     `grep` 不存在，不是测试红。显式传 `shell: "D:/software/Git/bin/bash.exe"`。
+     `grep` 不存在，不是测试红。显式传 `shell: "bash.exe"`（Git Bash）。
   3. **判据的 grep 期望值要先实测**：把 `-- --ignored` 加进 DB 臂命令后仍按「4 passed」断言（离线那把不带
      ignore，被 `--ignored` 排除，实读 3 passed），导致基线判不绿而中止。这次是 **fail-loud 生效**（宁可中止也没
      产生假绿），但根子在于没先实测过滤串匹到几把——补的规矩：**写 `--cmd` 前先手跑一次并记下 `test result` 原文**。
