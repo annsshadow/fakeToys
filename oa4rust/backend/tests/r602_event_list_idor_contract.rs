@@ -202,8 +202,8 @@ async fn orm_event_list_private_requires_owner_or_admin() {
     );
     let (st, _) = call(app.clone(), Some("bob"), ORM_EVENT).await;
     assert!(
-        st == StatusCode::FORBIDDEN,
-        "ORM 版 bob 读 alice 私有事件须 403，实得 {st}"
+        st == StatusCode::NOT_FOUND,
+        "t159：ORM 版 bob 读 alice 私有日历事件须统一 404 防枚举（对齐 t155 SQL 版），实得 {st}"
     );
     let (st, v) = call(app.clone(), Some("alice"), ORM_EVENT).await;
     assert_eq!(st, StatusCode::OK, "ORM 版 alice 本人可读");

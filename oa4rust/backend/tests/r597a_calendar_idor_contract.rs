@@ -208,8 +208,8 @@ async fn orm_list_my_requires_session_and_filters_by_owner() {
         "alice 不得读 bob 私有（IDOR 核心）"
     );
     assert!(
-        !ids.contains(&"alice-target".to_string()),
-        "ORM 谓词不含 target"
+        ids.contains(&"alice-target".to_string()),
+        "t159：ORM 谓词与 SQL 版对齐，target 共享可见（原现状断言已按任务书更新）"
     );
     drop_scratch(DB).await;
 }

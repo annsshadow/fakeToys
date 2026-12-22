@@ -51,7 +51,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_calendar_get_returns_not_found() {
+    async fn test_calendar_get_anonymous_reaches_db() {
         let db = shared::testing::mock_db().await;
         let app = crate::calendar_core_entity_router(db);
 
@@ -67,8 +67,9 @@ mod tests {
             .await
             .unwrap();
 
-        // 读门禁：无会话在首个 DB 访问前就返回 401（不再依赖 mock 连接失败）。
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        // t159：公开日历允许匿名读，get 不再在 DB 前 401；mock 连接失败因此是 500。
+        // 真实 DB 下的 404/公开可读由 security_gate_tests_t159 覆盖。
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
     }
 
     #[test]
