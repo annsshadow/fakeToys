@@ -67,7 +67,7 @@ def _drive(gate_cls, method, path, server, app_status=200):
 
 
 class TestWriteTransportGate:
-    REMOTE = ("10.0.0.5", 8000)
+    REMOTE = ("192.0.2.1", 8000)
     LOOPBACK = ("127.0.0.1", 8000)
 
     def test_anonymous_remote_write_is_refused_before_the_app(self, monkeypatch):
@@ -113,7 +113,7 @@ class TestWriteTransportGate:
         assert is_trusted_transport(("127.0.0.1", 80)) is True
         assert is_trusted_transport(("127.0.0.2", 80)) is True
         assert is_trusted_transport(("::1", 80)) is True
-        assert is_trusted_transport(("10.0.0.5", 80)) is False
+        assert is_trusted_transport(("192.0.2.1", 80)) is False
         assert is_trusted_transport(("0.0.0.0", 80)) is False
         assert is_trusted_transport(("unix.socket", 80)) is False
         assert is_trusted_transport(None) is True

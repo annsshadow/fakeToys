@@ -266,7 +266,7 @@ class TestConfigYamlRoundTrip:
         """
         requests = pytest.importorskip("requests")
         with pytest.raises(ValueError, match="less than or equal to 0"):
-            requests.get("http://10.255.255.1/", timeout=0)
+            requests.get("http://192.0.2.1/", timeout=0)
 
 
 class TestErnieTokenStaysIndependent:
