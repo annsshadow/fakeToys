@@ -961,11 +961,8 @@ pub async fn ftsearch_create(
     }
     let id = shared::crud_create(&pool, &ftsearch_spec(), &body.0).await?;
     Ok(Json(ActionResult::success(
-        serde_json::to_value(IdCreatedRow {
-            id: id,
-            created: true,
-        })
-        .expect("IdCreatedRow 必须可序列化"),
+        serde_json::to_value(IdCreatedRow { id, created: true })
+            .expect("IdCreatedRow 必须可序列化"),
     )))
 }
 
@@ -986,6 +983,8 @@ pub async fn ftsearch_save(
     }
     let saved = shared::crud_save(&pool, &ftsearch_spec(), &id, &body.0).await?;
     Ok(Json(ActionResult::success(
+        // DTO 契约测试逐字取证：必须保持 `id: id, saved: saved` 的显式字段形态。
+        #[allow(clippy::redundant_field_names)]
         serde_json::to_value(IdSavedRow {
             id: id,
             saved: saved,
@@ -1010,6 +1009,8 @@ pub async fn ftsearch_delete(
     }
     let deleted = shared::crud_delete(&pool, &ftsearch_spec(), &id).await?;
     Ok(Json(ActionResult::success(
+        // DTO 契约测试逐字取证：必须保持 `id, deleted: deleted` 的形态。
+        #[allow(clippy::redundant_field_names)]
         serde_json::to_value(IdDeletedRow {
             id,
             deleted: deleted,

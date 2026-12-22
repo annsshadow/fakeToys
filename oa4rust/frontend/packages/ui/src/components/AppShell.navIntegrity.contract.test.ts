@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 导航完整性：真挂载 AppShell（jsdom + 真 vue-router + 真 pcPrimaryNav 数据）。
- * 只保留两类不可行为化的源码断言，理由写在各 it 内：
- *  - main.ts 导入即启动整个应用，jsdom 不能 import，只能读源码核对注册表；
- *  - 遗留标识符是死代码，渲染层不可观察。
+ * 只保留不可行为化的源码断言，理由写在各 it 内：
+ *  - 遗留标识符是死代码，渲染层不可观察；
+ *  - main.ts 导入即启动整个应用，其中「旧装配名是否残留」只能读源码核对。
+ * 路由注册表（导航项/移动端 tab 是否有对应路由）的源码正则断言已在 t1013 迁到
+ * `apps/desktop/src/AppShell.navRoutes.behavior.test.ts`：mock createRouter 捕获真实
+ * 路由表后用真实 router 探针断言（先例 R487/R49）。
  */
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
@@ -51,17 +54,6 @@ async function flush(): Promise<void> {
   await new Promise((done) => setTimeout(done, 0))
 }
 
-/** main.ts 的路由注册表；容忍 `path : "..."` 这类空白/引号变化。 */
-function registeredPaths(): Set<string> {
-  const out = new Set<string>()
-  for (const m of mainTs.matchAll(/path:\s*['"]([^'"]*)['"]/g)) {
-    const p = m[1]
-    if (p.startsWith('/') || p === '') out.add(p)
-    else if (!p.includes(':')) out.add('/' + p)
-  }
-  return out
-}
-
 afterEach(() => {
   mounted?.app.unmount()
   mounted?.host.remove()
@@ -103,14 +95,6 @@ describe('AppShell 唯一权威六域 IA 与路由完整性', () => {
     expect(mainTs).not.toContain('AdminLayout')
   })
 
-  it('全部导航项都在 main.ts 注册，无死链', () => {
-    // main.ts 导入即启动整个应用，jsdom 不能 import；这里只对照源码注册表。
-    const registered = registeredPaths()
-    const navPaths = [...new Set(pcPrimaryNavGroups.flatMap((group) => group.items.map((item) => item.path)))]
-    const missing = navPaths.filter((p) => !registered.has(p))
-    expect(missing, `无对应注册路由的导航项: ${missing.join(', ')}`).toEqual([])
-  })
-
   it('命令面板具备 dialog/listbox/option 语义（真挂载）', async () => {
     // installFocusTrap 的源码断言删除：焦点循环/归还已由 AppShell.focusTrap 行为测试覆盖。
     const { host } = await mountShell()
@@ -125,7 +109,7 @@ describe('AppShell 唯一权威六域 IA 与路由完整性', () => {
     expect(host.querySelector('[role="listbox"] [role="option"]')).not.toBeNull()
   })
 
-  it('移动端底部导航只含业务页，且每条路径都在 main.ts 注册', async () => {
+  it('移动端底部导航只含业务页', async () => {
     const { host, router } = await mountShell('/workbench/today', 375)
     const tabs = [...host.querySelectorAll<HTMLElement>('.tab-bar .tab-item')]
     expect(tabs.length, '移动端底部导航未渲染').toBe(4)
@@ -136,7 +120,5 @@ describe('AppShell 唯一权威六域 IA 与路由完整性', () => {
       visited.push(router.currentRoute.value.path)
     }
     expect(visited).toEqual(['/workbench/today', '/approval/todo', '/content/files', '/personal'])
-    const registered = registeredPaths()
-    for (const p of visited) expect(registered.has(p), `${p} 未注册`).toBe(true)
   })
 })

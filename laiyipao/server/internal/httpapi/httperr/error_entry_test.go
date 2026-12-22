@@ -84,6 +84,18 @@ func TestErrorEntryIsSingle(t *testing.T) {
 			if !ok {
 				return true
 			}
+			// R69 的单一出口还有第二半：不能绕过 httperr 直接构造框架错误。
+			// `fiber.NewError(400, ...)` 会落进 Render 的 *fiber.Error 分支，
+			// 对外码固定为 http_error、状态取自参数 —— 同一类输入错误于是
+			// 可能 400+bad_input，也可能 400+http_error，客户端按码分支就漏。
+			// （2026-12-21 审计在 R7/R14/R20/R21 的 10 个调用点实测到这一分叉。）
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+				if x, ok := sel.X.(*ast.Ident); ok && x.Name == "fiber" &&
+					sel.Sel.Name == "NewError" && !inEntry {
+					offenders = append(offenders, fset.Position(call.Pos()).String()+" -> fiber.NewError")
+				}
+				return true
+			}
 			id, ok := call.Fun.(*ast.Ident)
 			if !ok {
 				return true
@@ -123,8 +135,9 @@ func TestErrorEntryIsSingle(t *testing.T) {
 
 	sort.Strings(offenders)
 	if len(offenders) > 0 {
-		t.Fatalf("以下位置在入口包外写错误响应（`fail`/`failErr`）：\n  %s\n\n"+
-			"handler 应只 `return err`，由 httperr.Render 统一写响应。",
+		t.Fatalf("以下位置在入口包外写错误响应（`fail`/`failErr`/`fiber.NewError`）：\n  %s\n\n"+
+			"handler 应只 `return err`（参数错误用 httperr.New(..., CodeBadInput, ...)），"+
+			"由 httperr.Render 统一写响应。",
 			strings.Join(offenders, "\n  "))
 	}
 	if scannedFiles < minScannedFiles {

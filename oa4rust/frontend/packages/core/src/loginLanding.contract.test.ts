@@ -6,8 +6,6 @@
  * 登录落地页契约：/dashboard 已裁撤，登录成功与 OAuth 回调都不得再跳过去。
  * R193 锁定的是 resolveSafeRedirect 的同源防护默认值；本契约只在其后追加落地层收敛，不改 R193。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
@@ -42,8 +40,6 @@ vi.mock('@oa4rust/sdk/vue', () => ({
     isAuthenticated: H.authenticated,
   }),
 }))
-
-const mainPath = resolve(import.meta.dirname, '../../../apps/desktop/src/main.ts')
 
 async function settle(rounds = 50): Promise<void> {
   for (let i = 0; i < rounds; i++) {
@@ -107,12 +103,10 @@ function isUsableWithRouter(router: ReturnType<typeof createRouter>, path: strin
 }
 
 describe('登录落地页必须是已注册路由', () => {
-  it('默认落地页是工作台今日，桌面路由表已注册且不再有 /dashboard', () => {
+  it('默认落地页是工作台今日', () => {
     expect(DEFAULT_LANDING).toBe('/workbench/today')
-    // 保留源码判据：main.ts 有副作用（建 app），不可 import；路由表行为需要整 app 启动。
-    const mainSource = readFileSync(mainPath, 'utf8')
-    expect(mainSource).toContain("path: '/workbench/today'")
-    expect(mainSource).not.toContain("path: '/dashboard'")
+    // 路由表注册与登录页守卫已改为行为断言：
+    // apps/desktop/src/loginLanding.mainRoutes.behavior.test.ts（t1028，真 router + 真守卫）。
   })
 
   it('已注册且非登录页的目标原样保留', () => {
@@ -155,11 +149,6 @@ describe('登录落地页必须是已注册路由', () => {
     expect(H.replaced).toEqual([DEFAULT_LANDING])
     expect(H.replaced).not.toContain('/dashboard')
   })
-
-  it('已登录用户经未知路径重定向到登录页时由守卫送回工作台', () => {
-    // 保留源码判据：同上，路由守卫只能在整 app 启动时行为化。
-    const mainSource = readFileSync(mainPath, 'utf8')
-    expect(mainSource).toContain("if (to.name === 'Login' && to.redirectedFrom)")
-    expect(mainSource).toContain("if (session.isAuthenticated) return { name: 'WorkbenchToday' }")
-  })
+  // 「已登录用户经未知路径重定向到登录页时由守卫送回工作台」已改为行为断言：
+  // apps/desktop/src/loginLanding.mainRoutes.behavior.test.ts（t1028，直接调用 main.ts 注册的真实守卫）。
 })

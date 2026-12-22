@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 服务端钱包键的中文标签（兑换码奖励白名单与商城定价都用这份集合）。
  * 权威来源：laiyipao/server/internal/service/service.go:1306-1308 walletColumns

@@ -101,7 +101,10 @@ function checkAdminConfigDrift() {
     ...mapKeys(serviceGo, /var walletTokens = map\[string\]bool\{([\s\S]*?)\}/),
   ])
 
-  const economyVue = read('laiyipao/admin/src/views/EconomyView.vue')
+  // 2026-12-22: CURRENCY_LABEL 迁到 src/utils/currency.ts（兑换码/商城共用）；
+  // 保留旧位置回退，避免守卫随重构静默失效。
+  const currencyRel = 'laiyipao/admin/src/utils/currency.ts'
+  const economyVue = read(existsSync(join(ROOT, currencyRel)) ? currencyRel : 'laiyipao/admin/src/views/EconomyView.vue')
   const cm = economyVue.match(/const CURRENCY_LABEL: Record<string, string> = \{([\s\S]*?)\n\}/)
   const adminCurrencies = new Set(cm ? [...cm[1].matchAll(/^\s*([a-z_]+):/gm)].map((x) => x[1]) : [])
 

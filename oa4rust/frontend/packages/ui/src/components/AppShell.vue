@@ -396,6 +396,12 @@ function closeTab(path: string): void {
 }
 
 function openCommandPalette(): void {
+  // t1030：已打开时不得再次 installFocusTrap —— 句柄被覆盖后旧陷阱永不释放，
+  // 命令面板关闭后它仍在 document 上拦截 Tab，整个应用的 Tab 键随之失效。
+  if (showCommandPalette.value) {
+    commandPaletteRoot.value?.querySelector<HTMLInputElement>('[data-oa-command-search]')?.focus()
+    return
+  }
   const active = document.activeElement as HTMLElement | null
   commandTrigger = active?.closest?.('[data-testid="command-palette"]') ? null : active
   showCommandPalette.value = true

@@ -24,5 +24,13 @@ export {
   RequestCancelledError,
 } from './api'
 export { DEFAULT_LANDING, resolveLandingPath, resolveSafeRedirect } from './safeRedirect'
+export {
+  type BpmnCanvasDefinition,
+  type BpmnCanvasEdge,
+  type BpmnCanvasNode,
+  exportBpmn,
+  UnsupportedBpmnElementError,
+} from './bpmn-export'
+export { BpmnImportError, importBpmn } from './bpmn-import'
 export type { OADesktop, OAUser, OAWebSocket, OrgGroup, SessionState } from './types'
 export { OAWebSocketClient, setWebSocketBase, useWebSocket, type WebSocketMessage } from './websocket'

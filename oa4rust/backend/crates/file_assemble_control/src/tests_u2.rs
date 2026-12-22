@@ -298,28 +298,28 @@ mod u2_tests {
             .unwrap();
         client
             .execute(
-                "DELETE FROM auth_person WHERE id = 't41-cfg-person' OR unique_id = $1",
+                "DELETE FROM auth_person WHERE id = 't41cfg' OR unique_id = $1",
                 &[&admin],
             )
             .await
             .unwrap();
         client
             .execute(
-                "INSERT INTO auth_person (id, unique_id, name, password_hash)                  VALUES ('t41-cfg-person',$1,'t41 cfg admin','x')",
+                "INSERT INTO auth_person (id, unique_id, name, password_hash)                  VALUES ('t41cfg',$1,'t41 cfg admin','x')",
                 &[&admin],
             )
             .await
             .unwrap();
         client
             .execute(
-                "DELETE FROM auth_person_role WHERE person_id = 't41-cfg-person'",
+                "DELETE FROM auth_person_role WHERE person_id = 't41cfg'",
                 &[],
             )
             .await
             .unwrap();
         client
             .execute(
-                "INSERT INTO auth_person_role (person_id, role_id, unit_id)                  VALUES ('t41-cfg-person','t41-cfg-role','t41-unit')",
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id)                  VALUES ('t41cfg','t41-cfg-role','t41-unit')",
                 &[],
             )
             .await
@@ -330,6 +330,15 @@ mod u2_tests {
             created_at: chrono::Utc::now().naive_utc(),
             expires_at: (chrono::Utc::now() + chrono::Duration::hours(1)).naive_utc(),
         };
+        // 受保护键由自动化模块按需落库，干净库上并不预置；用例自备该行（值 true），
+        // 否则 query_one 会因 0 行报 RowCount，测不到守卫本身。
+        client
+            .execute(
+                "INSERT INTO x_system_config (id, name, value, category, creator, create_time, update_time)                  VALUES ('automation.global_enabled', 'automation.global_enabled', 'true', 'automation', 't41-test', NOW(), NOW())                  ON CONFLICT (id) DO UPDATE SET value = 'true', update_time = NOW(), deleted_at = NULL",
+                &[],
+            )
+            .await
+            .unwrap();
         // 记录翻转前的值（受保护键当前应为 true）
         let before: String = client
             .query_one(
@@ -378,14 +387,14 @@ mod u2_tests {
         assert_eq!(audit, 0, "绕过写不得产生审计行");
         client
             .execute(
-                "DELETE FROM auth_person WHERE id = 't41-cfg-person' OR unique_id = $1",
+                "DELETE FROM auth_person WHERE id = 't41cfg' OR unique_id = $1",
                 &[&admin],
             )
             .await
             .unwrap();
         client
             .execute(
-                "DELETE FROM auth_person_role WHERE person_id = 't41-cfg-person'",
+                "DELETE FROM auth_person_role WHERE person_id = 't41cfg'",
                 &[],
             )
             .await

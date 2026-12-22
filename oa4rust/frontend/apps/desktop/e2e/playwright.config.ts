@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { defineConfig, devices } from '@playwright/test'
 
 // 本地 mock e2e：不需要后端、数据库或真实账号，所有 /oa4rust-api 请求由 spec 用 page.route 拦截。

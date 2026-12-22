@@ -1,6 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// DTO 契约测试（dto/write_receipt.rs、dto/id_deleted_row.rs）逐字取证：
+// IdCreatedRow/IdSavedRow/IdDeletedRow 必须保持 `id: id, saved: saved, deleted: deleted`
+// 的显式字段形态；该形态必然触发 clippy::redundant_field_names，整模块豁免该风格 lint。
+#![allow(clippy::redundant_field_names)]
+
 #[allow(dead_code)]
 use axum::{
     Router,

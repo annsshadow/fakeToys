@@ -74,7 +74,7 @@ mod dto_contract_tests {
         let mut saved: Vec<String> = SOURCE
             .split("IdSavedRow {")
             .skip(1)
-            .map(|seg| normalize(seg))
+            .map(normalize)
             .collect();
         saved.sort();
         assert_eq!(
@@ -88,7 +88,7 @@ mod dto_contract_tests {
         let mut created: Vec<String> = SOURCE
             .split("IdCreatedRow {")
             .skip(1)
-            .map(|seg| normalize(seg))
+            .map(normalize)
             .collect();
         created.sort();
         assert_eq!(

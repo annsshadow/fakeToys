@@ -76,7 +76,7 @@ pub async fn automation_globally_enabled(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(match row {
-        Some(r) => parse_switch_value(&r.get::<_, String>("value")),
+        Some(r) => parse_switch_value(&r.get::<_, Option<String>>("value").unwrap_or_default()),
         None => true,
     })
 }
@@ -98,7 +98,7 @@ pub async fn set_automation_global_enabled(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .map(|r| r.get::<_, String>("value"));
+        .map(|r| r.get::<_, Option<String>>("value").unwrap_or_default());
     let from = old_value.unwrap_or_else(|| "true".to_string());
 
     client

@@ -8,6 +8,7 @@ package httpapi
 import (
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
 )
 
@@ -17,7 +18,7 @@ func adviceOptionalQuery(c fiber.Ctx, key string) (string, error) {
 		return "", nil
 	}
 	if len(vals) != 1 {
-		return "", fiber.NewError(fiber.StatusBadRequest, "参数 "+key+" 不能重复")
+		return "", httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "参数 "+key+" 不能重复")
 	}
 	return string(vals[0]), nil
 }

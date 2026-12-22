@@ -834,6 +834,7 @@ const ACTION_LABEL: Record<string, string> = {
   update_skill: '更新技能信息',
   regenerate_levels: '重生成关卡',
   update_shop_item: '更新商城商品',
+  reorder_shop_items: '调整商城排序',
   set_recompute_mode: '切换重算档位',
   delete_defense: '删除防线',
   verify_replay: '验真战报',

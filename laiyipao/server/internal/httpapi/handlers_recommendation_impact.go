@@ -12,6 +12,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
 )
 
@@ -29,29 +30,29 @@ func impactSingleQuery(c fiber.Ctx, key string) (string, error) {
 func (s *Server) meRecommendationImpact(c fiber.Ctx) error {
 	kind, err := impactSingleQuery(c, "kind")
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
 	idRaw, err := impactSingleQuery(c, "id")
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
 	replaceRaw, err := impactSingleQuery(c, "replace")
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
 	candidateID, err := strconv.Atoi(idRaw)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "id 必须是整数")
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "id 必须是整数")
 	}
 	replacedID, err := strconv.Atoi(replaceRaw)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "replace 必须是整数")
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "replace 必须是整数")
 	}
 	resp, err := s.Svc.RecommendationImpact(c.RequestCtx(), userIDFrom(c), kind, candidateID, replacedID)
 	if err != nil {
 		var pe service.ImpactParamError
 		if errors.As(err, &pe) {
-			return fiber.NewError(fiber.StatusBadRequest, pe.Error())
+			return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, pe.Error())
 		}
 		return err
 	}

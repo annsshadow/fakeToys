@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![allow(dead_code, non_snake_case)]
+// DTO 契约测试（dto/id_deleted_row.rs）逐字取证：`IdDeletedRow` 的 `id, deleted: deleted`
+// 必须保持显式字段形态，整模块豁免 clippy::redundant_field_names。
+#![allow(clippy::redundant_field_names)]
 use axum::{Json, Router, extract::Extension};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use deadpool_postgres::Pool;

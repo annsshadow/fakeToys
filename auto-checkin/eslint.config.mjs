@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // auto-checkin 最小 eslint 门禁（t916 接入）。
 // 依赖刻意收敛到 eslint 本体一个包：本仓为 npm 项目且离线缓存只覆盖 eslint 本体，
 // 不引入 @eslint/js / globals / typescript-eslint（其 tgz 不在离线缓存）。

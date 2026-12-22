@@ -12,6 +12,11 @@
 //!
 //! 不写 ticker 启动接线（下一单），不改任何 handler。
 
+// 本文件的带库测试用 `static DB_TEST_LOCK: std::sync::Mutex<()>` 串行化共享库访问，
+// 守卫有意贯穿整个 `#[tokio::test]`（每个测试各自 runtime，不会跨任务死锁）。
+// clippy::await_holding_lock 对测试内这一同步夹具是误报，整模块豁免。
+#![allow(clippy::await_holding_lock)]
+
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -412,7 +417,7 @@ pub async fn dispatch_outbox_row(
                 .get("event_key")
                 .and_then(Value::as_str)
                 .unwrap_or(&row.event_key);
-            let rule_id = event_key.splitn(3, ':').nth(1).unwrap_or("");
+            let rule_id = event_key.split(':').nth(1).unwrap_or("");
             let action = crate::approval_automation::PlannedAction {
                 rule_id: rule_id.to_string(),
                 kind: crate::approval_automation::AutomationActionKind::InAppMessage,
@@ -1839,7 +1844,7 @@ mod delivery_tests {
         assert_eq!(row.get::<_, String>(0), "alice");
         assert_eq!(row.get::<_, String>(1), "完成提醒");
         assert_eq!(row.get::<_, String>(2), "任务 t-25-msg 已完成");
-        assert_eq!(row.get::<_, bool>(3), false);
+        assert!(!row.get::<_, bool>(3));
 
         // 重放：再入队一条同键行并跑一轮，站内信仍只有一行（幂等键确定性派生）。
         let key: String = client
@@ -2657,6 +2662,9 @@ mod t86_drain_tests {
 
     /// 默认排空窗口必须覆盖单次最大投递超时（60s）+ 落库与调度余量。
     #[test]
+    // 两个常量都在本文件定义：这是编译期即可判定的策略下限守卫，
+    // 有意让它在编译期常量取值下仍执行断言，故豁免 assertions_on_constants。
+    #[allow(clippy::assertions_on_constants)]
     fn default_drain_window_covers_single_delivery_and_margin() {
         assert!(
             DEFAULT_OUTBOX_DRAIN_SECS >= OUTBOX_SEND_TIMEOUT_SECS + 15,

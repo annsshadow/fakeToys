@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { expect, test, type Page } from '@playwright/test'
 
 // 全程不连真库、不使用真实账号：/oa4rust-api 的每个请求都由本文件的 route 拦截并返回假数据。

@@ -1,6 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// DTO 契约测试（dto/write_receipt.rs）逐字取证：
+// IdCreatedRow/IdSavedRow 必须保持 `id: id, created: true` / `id: id, saved: saved`
+// 的显式字段形态（另一处 `id: final_id, saved: true` 不变）；
+// 该形态必然触发 clippy::redundant_field_names，整模块豁免该风格 lint。
+#![allow(clippy::redundant_field_names)]
+
 use axum::{Json, extract::Extension, http::HeaderMap};
 use deadpool_postgres::Pool;
 use serde::Deserialize;

@@ -28,3 +28,19 @@
 |---|---|
 | cargo fmt/check、带库测试、生成物 --check | SKIP（零代码改动，如实标注） |
 | `node scripts/check-docs-integrity.mjs` | 0 |
+
+## 追加（t983，窄范围重做）：本轮进度
+
+必做的第一步 grep 结果：
+
+```
+Select-String -Path crates/processplatform_service_processing/src/routes.rs -Pattern "admin"   →  无命中
+```
+
+⇒ 管理路由**不在** `service_processing/src/routes.rs`。下一轮应先在这些地方找：
+- `service_processing/src/u2.rs` / `u2_router.rs`（该 crate 自己的管理面）；
+- `processplatform_assemble_surface/src/routes.rs` 的 `/admin` 分组（surface 的管理组，用 `u2_require_admin` 式门禁）；
+- `shared_http::middleware` 的 admin 判定 helper。
+
+其余计划不变（4 条规则 CRUD 路由、requires_admin、400 带字段名、409/既有约定、每端点正负用例 + 非 admin、注入反例、fmt/check/带库/docs 门禁）。本轮上下文不够，未改任何代码。
+

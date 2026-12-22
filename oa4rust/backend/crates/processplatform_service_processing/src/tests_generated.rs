@@ -4573,11 +4573,17 @@ mod tests {
         }
     }
 
+    // SKIPPED: automation_globally_enabled not accessible
+    // SKIPPED: set_automation_global_enabled not accessible
     // SKIPPED: deliver_in_app_messages not accessible
     // SKIPPED: run_timeout_tick not accessible
     // SKIPPED: enqueue_automation_event not accessible
     // SKIPPED: claim_outbox_batch not accessible
     // SKIPPED: settle_outbox_delivery not accessible
+    // SKIPPED: deliver_with_timeout not accessible
+    // SKIPPED: dispatch_outbox_row not accessible
+    // SKIPPED: await_drain_signal not accessible
+    // SKIPPED: await_outbox_worker_drain not accessible
     // SKIPPED: run_outbox_once not accessible
     // SKIPPED: enqueue_with_savepoint not accessible
     // SKIPPED: match_rules_for_event not accessible

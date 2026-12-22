@@ -119,12 +119,12 @@ describe('JPushApp 请求面（挂载行为）', () => {
   })
 
   it('设备与模板清单真渲染进 DOM', async () => {
-    H.devices = [{ id: 'd-1', platform: 'h5', token: 'abcdef1234567890', userId: 'u-1' }]
+    H.devices = [{ id: 'd-1', platform: 'h5', token: 'demo-token', userId: 'u-1' }]
     H.templates = [{ id: 't-1', title: '模板一' }]
     const { host, unmount } = await mountJpush()
     try {
       expect(host.textContent).toContain('h5')
-      expect(host.textContent).toContain('abcdef123456')
+      expect(host.textContent).toContain('demo-token')
       const tab = Array.from(host.querySelectorAll('button')).find((node) =>
         (node.textContent ?? '').includes('推送模板'),
       ) as HTMLButtonElement

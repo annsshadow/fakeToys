@@ -16,6 +16,14 @@
 //! - IDOR 门禁：跨引用参数必须匹配归属（attachment×work/workcompleted、
 //!   taskcompleted press×work），不匹配返回业务错误而非静默删除。
 
+// DTO 契约测试（dto/id_value_row.rs）逐字取证写操作回执必须是
+// `IdValueRow` 的 `id: id, value: true` 的显式字段形态；该形态必然触发
+// clippy::redundant_field_names，这里整模块豁免该风格 lint，语义与简写等价。
+#![allow(clippy::redundant_field_names)]
+// 带库测试以 `DB_TEST_LOCK`（std Mutex）串行化共享库访问，守卫有意贯穿整个
+// #[tokio::test]（每个测试各自 runtime），clippy::await_holding_lock 在此是误报。
+#![allow(clippy::await_holding_lock)]
+
 use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::id_value_row::IdValueRow;
 use axum::{
@@ -3466,7 +3474,7 @@ mod work_idempotency_tests {
             "work id 为 UUID，不会被前缀匹配命中"
         );
 
-        cleanup(&client, &prefix, &[wid.clone()]).await;
+        cleanup(&client, &prefix, std::slice::from_ref(&wid)).await;
 
         let work_cnt: i64 = client
             .query_one("SELECT count(*) FROM x_work WHERE id=$1", &[&wid])
