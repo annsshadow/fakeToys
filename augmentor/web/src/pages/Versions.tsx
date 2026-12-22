@@ -45,6 +45,7 @@ import type {
   VersionInfo,
 } from '../types/api'
 import { historyRowKey } from '../lib/rowKey'
+import { useUrlState } from '../hooks/useUrlState'
 
 /** 逐条差异摘要：条目被后端截断时（count > 实际条数）补一行「仅显示前 N 条」。 */
 function DiffItemList({ items, count }: { items?: VersionDiffItem[]; count: number }) {
@@ -72,6 +73,9 @@ function DiffItemList({ items, count }: { items?: VersionDiffItem[]; count: numb
 }
 
 export default function Versions() {
+  // t121：版本详情镜像到 URL（?version=<id>）：可分享、刷新保持、后退即关弹窗。
+  // 路由外（单测）url.active=false，所有读写都是 no-op。
+  const url = useUrlState()
   const [versions, setVersions] = useState<VersionInfo[]>([])
   const [files, setFiles] = useState<string[]>([])
   const [selectedFile, setSelectedFile] = useState('')
@@ -257,6 +261,20 @@ export default function Versions() {
 
   // 详情与数据分两个按钮、两个端点：`GET /api/versions/{id}` 只回元数据，
   // `GET /api/versions/{id}/data` 要整份加载版本文件——点开一行不该默认付后者的代价。
+  //
+  // t121：详情弹窗打开时把 ?version=<id> push 进 URL（state 标记来自本页操作），
+  // 这样刷新/分享能直达该版本详情、浏览器后退会去掉参数从而关闭弹窗。
+  const markDetailUrl = (versionId: string) => {
+    if (!url.active) return
+    // 已经是详情视图（换了一行）就 replace：一组详情只占一条历史，关闭时一次后退
+    // 就能回到列表，而不是退回上一只详情弹窗。
+    const alreadyOpen = url.get('version') !== null
+    url.set(
+      { version: versionId },
+      { replace: alreadyOpen, state: { detailFromList: true } },
+    )
+  }
+
   const handleShowDetail = (versionId: string) =>
     runRowAction(versionId, 'detail', async () => {
       // 详情与数据两路写同一份 detail/detailItems，且同一行两只按钮不互斥
@@ -268,6 +286,7 @@ export default function Versions() {
         setDetail(result)
         setDetailItems([])
         setDetailModalVisible(true)
+        markDetailUrl(versionId)
       } catch (err) {
         if (seq === detailSeq.current) message.error(apiErrorDetail(err, '加载版本详情失败'))
       }
@@ -286,10 +305,63 @@ export default function Versions() {
           setDetail(info)
         }
         setDetailModalVisible(true)
+        markDetailUrl(versionId)
       } catch (err) {
         if (seq === detailSeq.current) message.error(apiErrorDetail(err, '加载版本数据失败'))
       }
     })
+
+  // 关闭弹窗：如果是本页自己 push 的那条历史，就退回去消费掉它（不留重复条目）；
+  // 直达深链没有可退的本页条目，改用 replace 抹掉参数（t121）。
+  const closeDetailModal = () => {
+    detailSeq.current += 1
+    setDetailModalVisible(false)
+    // 清掉内容：下次打开别的版本不会先闪一眼旧详情/旧条目。
+    setDetail(null)
+    setDetailItems([])
+    if (!url.active || !url.get('version')) return
+    const state = url.state as { detailFromList?: boolean } | null
+    if (state?.detailFromList) {
+      url.back()
+    } else {
+      url.set({ version: null }, { replace: true })
+    }
+  }
+
+  // URL → state：深链直达 ?version=v-1、后退/前进/手改地址栏时按参数重取详情或关闭。
+  // 依赖只放 url：state 里的 detail/detailModalVisible 在渲染闭包里读最新值即可，
+  // 放进依赖反而会在刚 setDetail 时就重跑（t121）。
+  useEffect(() => {
+    if (!url.active) return
+    const wanted = url.get('version')
+    if (!wanted) {
+      if (detailModalVisible) {
+        detailSeq.current += 1
+        setDetailModalVisible(false)
+      }
+      return
+    }
+    if (detailModalVisible && detail?.version_id === wanted) return
+    // 只在 URL 指向的版本与当前展示不一致时取数（不写 URL，避免循环）。
+    detailSeq.current += 1
+    const seq = detailSeq.current
+    void (async () => {
+      try {
+        const info = await getVersion(wanted)
+        if (seq !== detailSeq.current) return
+        setDetail(info)
+        setDetailItems([])
+        setDetailModalVisible(true)
+      } catch (err) {
+        if (seq === detailSeq.current) {
+          message.error(apiErrorDetail(err, '加载版本详情失败'))
+          // 地址栏里的版本取不到（拼错/已删除）：去掉参数，避免刷新后反复失败。
+          url.set({ version: null }, { replace: true })
+        }
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url])
 
   const handleShowHistory = async () => {
     setHistoryLoading(true)
@@ -583,8 +655,8 @@ export default function Versions() {
       <Modal
         title={`版本详情：${detail?.version_id ?? ''}`}
         open={detailModalVisible}
-        onOk={() => setDetailModalVisible(false)}
-        onCancel={() => setDetailModalVisible(false)}
+        onOk={closeDetailModal}
+        onCancel={closeDetailModal}
         width={720}
         okText="关闭"
         cancelButtonProps={{ style: { display: 'none' } }}

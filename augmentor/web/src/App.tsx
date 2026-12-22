@@ -4,6 +4,8 @@ import { useState, Suspense, lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, Menu, theme, Spin } from 'antd'
 import RouteErrorBoundary from './RouteErrorBoundary'
+import NotFound from './pages/NotFound'
+import { UrlStateProvider } from './components/UrlStateProvider'
 import {
   DashboardOutlined,
   DatabaseOutlined,
@@ -144,7 +146,14 @@ function AppLayout() {
               borderRadius: borderRadiusLG,
             }}
           >
-            <Suspense fallback={<Spin style={{ display: 'block', margin: '40px auto' }} />}>
+            <Suspense
+              fallback={
+                // P4（t121）：加载态给屏幕阅读器一个可播报的状态，而不是只有转圈图形。
+                <div role="status" aria-live="polite" aria-label="页面加载中">
+                  <Spin style={{ display: 'block', margin: '40px auto' }} />
+                </div>
+              }
+            >
               <RouteErrorBoundary key={location.pathname}>
                 <Routes>
                   <Route path="/dashboard" element={<Dashboard />} />
@@ -158,6 +167,8 @@ function AppLayout() {
                   <Route path="/versions" element={<Versions />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/system" element={<System />} />
+                  {/* t121：未知地址给可读 404，而不是空白内容区（/does-not-exist、/versions/v_1 等） */}
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </RouteErrorBoundary>
             </Suspense>
@@ -172,7 +183,10 @@ function App() {
   // 子路径部署时让 React Router 认 Vite base（默认 '/' 时 basename='/' 与原来一致）。
   return (
     <Router basename={import.meta.env.BASE_URL}>
-      <AppLayout />
+      {/* t121：页面把 dataset/page/version 等视图状态镜像到查询串，刷新/后退可恢复 */}
+      <UrlStateProvider>
+        <AppLayout />
+      </UrlStateProvider>
     </Router>
   )
 }

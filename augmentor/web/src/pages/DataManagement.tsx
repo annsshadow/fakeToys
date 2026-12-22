@@ -45,6 +45,7 @@ import {
   convertToRag,
   translateDataset,
 } from '../services/api'
+import { parsePageParam, useUrlState } from '../hooks/useUrlState'
 import type {
   AggregateResponse,
   ConvertResponse,
@@ -169,8 +170,11 @@ function FileGuard({
 }
 
 export default function DataManagement() {
+  // t121：dataset/page 镜像到 URL 查询串（?dataset=...&page=...）：
+  // 刷新、后退、收藏都能回到同一个视图；路由外（单测）url.active=false，全部 no-op。
+  const url = useUrlState()
   const [files, setFiles] = useState<DataFileInfo[]>([])
-  const [selectedFile, setSelectedFile] = useState<string>('')
+  const [selectedFile, setSelectedFile] = useState<string>(() => url.get('dataset') ?? '')
   // 刷新文件列表时按稳定键（文件名）保留用户的选择：loadFiles 也被上传成功复用，
   // 旧实现无条件 setSelectedFile(files[0]) 会把选择静默跳走（t516）。
   const selectedFileRef = useRef(selectedFile)
@@ -181,7 +185,7 @@ export default function DataManagement() {
   /** `items` 每一行在盘上文件里的下标，写端点只认这一格（分页/搜索后与行号不等） */
   const [rowIndices, setRowIndices] = useState<number[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => parsePageParam(url.get('page')))
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
@@ -208,7 +212,11 @@ export default function DataManagement() {
       const current = selectedFileRef.current
       if (!current) {
         // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
-        if (result.files.length > 0) setSelectedFile(result.files[0].name)
+        if (result.files.length > 0) {
+          setSelectedFile(result.files[0].name)
+          // 程序性选中不占历史：replace，避免用户按一次后退才真正离开本页（t121）。
+          url.set({ dataset: result.files[0].name }, { replace: true })
+        }
         return
       }
       // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
@@ -219,14 +227,24 @@ export default function DataManagement() {
       setData([])
       setRowIndices([])
       setTotal(0)
+      // 地址栏里的 dataset 也必须跟着清，否则刷新后又把死文件名带回来（t121）。
+      url.set({ dataset: null }, { replace: true })
     } catch (err) {
       message.error(apiErrorDetail(err, '加载文件列表失败'))
     }
+    // url 的 get/set 每次 location 变化都是新对象；放进依赖会让本 effect 在每次
+    // 地址栏更新后重跑一遍文件列表请求（t121 实测的循环）。这里只借用其稳定语义。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // 列表请求序号：切文件 / 翻页 / 搜索时，先发后到的旧响应不能覆盖新结果
   // （同一类竞态在共享组件 DataList 里由 previewSeq 守着，这一页自己那份列表也要守）。
   const listSeq = useRef(0)
+  // 列表是否已经真实取回过一次：clamp 必须等它，否则深链 ?page=2 在首个响应
+  // 回来前（total=0 ⇒ maxPage=1）就被拉回第 1 页（t121）。用 state 而不是 ref：
+  // 首个响应里 total 可能与初始值一样推出同一个 maxPage，ref 不会触发 effect 重跑，
+  // 越界页就永远卡着（浏览器实测 second.json?page=2 只发了一次 page=2 请求）。
+  const [listLoaded, setListLoaded] = useState(false)
 
   const loadDataList = useCallback(async () => {
     const seq = ++listSeq.current
@@ -234,6 +252,7 @@ export default function DataManagement() {
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
       if (seq !== listSeq.current) return
+      setListLoaded(true)
       setData(result.items)
       setRowIndices(result.indices)
       setTotal(result.total)
@@ -262,8 +281,25 @@ export default function DataManagement() {
   // 否则请求打到一个不存在的页，表格变空而用户不知道要手动点回去（T119）。
   const maxPage = Math.max(1, Math.ceil(total / pageSize))
   useEffect(() => {
-    if (page > maxPage) setPage(maxPage)
-  }, [page, maxPage])
+    // 首个响应回来前不动：深链页码还没被证实越界（见 listLoaded 注释）。
+    if (!listLoaded) return
+    if (page > maxPage) {
+      setPage(maxPage)
+      // clamp 是纠正不是操作：replace，别在历史里留下一个不存在的页（t121）。
+      url.set({ page: maxPage === 1 ? null : maxPage }, { replace: true })
+    }
+  }, [page, maxPage, url, listLoaded])
+
+  // 后退 / 前进 / 手改地址栏：URL 是外部权威，把 dataset/page 拉回 state。
+  // 只在真连着 URL 时生效；写入方（下面的 select/分页/loadFiles）已经先改了 state，
+  // 这里读到同值就什么都不做，不会来回打架（t121）。
+  useEffect(() => {
+    if (!url.active) return
+    const dataset = url.get('dataset') ?? ''
+    const nextPage = parsePageParam(url.get('page'))
+    setSelectedFile((prev) => (prev === dataset ? prev : dataset))
+    setPage((prev) => (prev === nextPage ? prev : nextPage))
+  }, [url])
 
   // 正在导出的「格式:动作」键集合：ref 权威 + state 渲染派生。
   // 交叉导出时先回的一只只删自己那格，不清掉另一格式的 loading。
@@ -732,6 +768,8 @@ export default function DataManagement() {
               setSelectedFile(e.target.value)
               // 切文件是换数据集：沿用上一份文件的页码会请求到空页（T116）
               setPage(1)
+              // 用户主动切换：push 一条历史，后退能回到上一份文件（t121）。
+              url.set({ dataset: e.target.value, page: null })
             }}
             style={{ padding: '4px 8px', borderRadius: 4 }}
           >
@@ -746,6 +784,10 @@ export default function DataManagement() {
             onSearch={(value) => {
               setSearch(value)
               setPage(1)
+              // 搜索词不进 URL（不可深链），页码复位就必须同步清掉地址栏里的旧页，
+              // 否则「URL→state」同步会把它又拉回去；用 replace，不为不可恢复的
+              // 搜索动作留历史（t121）。
+              url.set({ page: null }, { replace: true })
             }}
             style={{ width: 300 }}
           />
@@ -847,6 +889,8 @@ export default function DataManagement() {
           onChange={(p, ps) => {
             setPage(p)
             setPageSize(ps)
+            // 翻页同属视图切换：push，后退回到上一页（t121）。
+            url.set({ dataset: selectedFile || null, page: p === 1 ? null : p })
           }}
         />
       </div>
