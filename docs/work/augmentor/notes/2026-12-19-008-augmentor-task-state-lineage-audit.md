@@ -3,7 +3,7 @@
 - 日期：2026-12-18
 - 任务：t404（只读盘点 → 产可证伪候选 → 只实施 S 级一条）
 - 方法：先只读盘点生命周期写入点/血缘字段/断点恢复语义 → 产 3 条候选（含排除项）→ 仓外临时目录只读探针复现 → 只对成立的一条做 RED→GREEN。
-- 取证探针跑在仓外 `%TEMP%`，未入仓；未碰 git/真值；未改产品之外的文件。
+- 取证探针跑在仓外 `<TEMP>`，未入仓；未碰 git/真值；未改产品之外的文件。
 - note 编号顺延 008（001-006 已存在）。
 
 ## 1. 只读盘点：状态机与血缘写入点
@@ -58,4 +58,4 @@
 ## 5. 边界与改动文件
 
 - 只读阶段未改任何文件；实施阶段只改 `augmentor/augmentor/pipeline.py`（call site + 新方法）、新增 `augmentor/tests/unit/test_checkpoint_output_loss_t404.py`、重钉 `augmentor/tests/unit/test_export_census_sentinel_l177.py`（语料计数），加本 note。未碰 git/真值/其他子项目；未碰 aug-oc 的 t385 文件（quality.py 等）。
-- 探针脚本 `%TEMP%\t404_probe.py` 在仓外临时目录，未入仓。
+- 探针脚本 `<TEMP>\t404_probe.py` 在仓外临时目录，未入仓。
