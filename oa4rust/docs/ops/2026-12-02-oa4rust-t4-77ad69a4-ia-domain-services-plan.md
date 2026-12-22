@@ -227,6 +227,6 @@
 
 ## 十一、变更文件
 
-- 新增：oa4rust/docs/ops/oa4rust-ia-t4-domain-services-plan.md（本文件，CAS expectedRevision=absent）。
+- 新增：oa4rust/docs/ops/2026-12-02-oa4rust-t4-77ad69a4-ia-domain-services-plan.md（本文件，CAS expectedRevision=absent）。
 - 阶段 1 待落地（下一轮实现）：oa4rust/frontend/packages/apis/src/domains.ts、oa4rust/frontend/packages/apis/src/api-domain-facades.contract.test.ts、oa4rust/frontend/packages/apis/src/export.ts（末尾追加导出）。
 - 本轮不提交；不改变任何既有源码或测试文件。

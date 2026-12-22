@@ -2,7 +2,7 @@
 
 - 日期：2026-12-21
 - 数据来源：`oa4rust/backend/scripts/field_inventory.snapshot.json`（surface crate = `processplatform_assemble_surface`，summary `unused_columns=46`，handlers=685 / selects=539 / serialized_keys=81 / unbacked_keys=97 / unparsed=174）。
-- 前序：[t920 65 条清单](2026-12-21-t920-unused-columns.md) → t920 收敛 → t926（63→59）→ t930（59→46，6 处 A 类真无用已收敛）。
+- 前序：[t920 65 条清单](2026-12-21-oa4rust-t920-4ab220f7-unused-columns.md) → t920 收敛 → t926（63→59）→ t930（59→46，6 处 A 类真无用已收敛）。
 - **结论：现存 46 条全部为 B 类假阳性（工具口径造成的假象），无 A 类真无用、无 C 类未确证。本轮不改任何 Rust 代码，仅落终账。**
 
 ## 0. 工具口径（为什么会有 B 类）

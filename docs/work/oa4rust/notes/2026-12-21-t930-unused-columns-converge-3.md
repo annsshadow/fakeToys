@@ -2,7 +2,7 @@
 
 - 日期：2026-12-21
 - 任务：t930（unused_columns 续，一次一个 crate，只落在 `processplatform_assemble_surface`）
-- 前序：t920（`2026-12-21-t920-unused-columns-converge.md`，unused_columns 65→63）、t926（`2026-12-21-t926-unused-columns-converge-2.md`，form.rs 宽投影 63→59）
+- 前序：t920（`2026-12-21-oa4rust-t920-4841df9f-unused-columns-converge.md`，unused_columns 65→63）、t926（`2026-12-21-t926-unused-columns-converge-2.md`，form.rs 宽投影 63→59）
 - 本轮：unused_columns **59 → 46**（净下降 13，以快照为准）
 
 ## 一、口径与归属判据

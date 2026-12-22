@@ -1,7 +1,7 @@
 # unused_columns=65 定性 + A 类单 crate 收敛（t920 续）
 
 - 日期：2026-12-21
-- 前序：`2026-12-21-t920-unused-columns.md`（只列清单 + 16 条 count 定性，未做修复/收敛）。本轮接着做完整定性与最小收敛。
+- 前序：`2026-12-21-oa4rust-t920-4ab220f7-unused-columns.md`（只列清单 + 16 条 count 定性，未做修复/收敛）。本轮接着做完整定性与最小收敛。
 - 数据来源：`oa4rust/backend/scripts/field_inventory.snapshot.json`（surface crate）。
 - 工具口径：`unused_columns = select_columns − (serialized_keys ∪ row_columns)`。`_row_columns_in` 只认接收者变量名为 `row` 的 `row.get()/try_get()`；`RETURNING` 与派生表/子查询投影递归计入外层——这三点制造大量假阳性。
 
