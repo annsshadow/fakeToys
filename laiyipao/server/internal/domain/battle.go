@@ -657,13 +657,19 @@ func ValidateSettle(
 	// 两端必须一致，否则客户端播通关动画而服务端回失败。
 	//
 	// 之所以仍要服务端裁决而不是纯信客户端：kills + leaked 的守恒
-	// 由上面的 upper bound 校验保证（两者各自 <= maxKills 且都非负），
+	// 由第 2b 步的显式校验保证（两者非负、各自 ≤ maxKills 且和 ≤ maxKills），
 	// 上报不实的部分会在第 2/7 步被拒。
 	res.Win = win && enemiesResolved(gl, in.Kills, in.Leaked)
 	// 胜利时防线必须还活着：引擎在 BaseHP 归零的那一刻只会 Finish(false)。
 	// hp_left=0 的「胜利」在真实战斗里不存在，只可能是伪造。
 	if res.Win && in.HPLeft <= 0 {
 		return SettleResult{}, fmt.Errorf("%w：胜利局剩余血量 %d 必须为正", ErrInvalidField, in.HPLeft)
+	}
+	// 胜利也不可能「全部漏怪」：守恒下 leaked=maxKills 等价于零击杀，
+	// 而每只怪都破防的局只能判负。空关卡（maxKills=0）除外。
+	if res.Win && maxKills > 0 && in.Leaked >= maxKills {
+		return SettleResult{}, fmt.Errorf("%w：胜利局不可能全部漏怪（漏怪 %d = 总怪数 %d）",
+			ErrTooManyLeaked, in.Leaked, maxKills)
 	}
 
 	// 9) 星级由服务端按门槛重算，不信任客户端上报
