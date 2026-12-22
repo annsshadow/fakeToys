@@ -242,6 +242,35 @@ describe('Analysis 选文件触发分析', () => {
   })
 })
 
+describe('Analysis 文件列表空态（t3）', () => {
+  it('没有数据集时给出去处指引而不是只有空下拉', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Analysis />)
+
+    expect(await screen.findByText('还没有可分析的数据集')).toBeInTheDocument()
+    expect(screen.getByText('先到「数据管理」上传或生成数据集，再回来刷新列表。')).toBeInTheDocument()
+    // 空态不是分析结果：统计卡一张都不该出现
+    expect(screen.queryByText('总数据量')).not.toBeInTheDocument()
+  })
+
+  it('取数中不闪「没有数据集」的假空态', async () => {
+    let resolveFiles: (v: { files: { name: string }[] }) => void = () => {}
+    spies.getDataFiles.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFiles = resolve
+      }),
+    )
+
+    render(<Analysis />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    // 请求还在飞：既不能说「没有」，也不能说「有」
+    expect(screen.queryByText('还没有可分析的数据集')).not.toBeInTheDocument()
+    resolveFiles({ files: [{ name: 'seed.json' }] })
+  })
+})
+
 describe('Analysis 清洗与基准', () => {
   it('清洗成功后渲染四个计数标签', async () => {
     spies.analyzeData.mockResolvedValue(ANALYSIS)

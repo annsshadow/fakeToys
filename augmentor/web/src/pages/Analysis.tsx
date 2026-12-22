@@ -283,7 +283,9 @@ export default function Analysis() {
     setBusyActions(new Set(busyRef.current))
   }
   // 自动加载与动作按钮的 loading 分开：文件列表与分析结果互不覆盖
-  const [filesLoading, setFilesLoading] = useState(false)
+  // 初值就是 true：进页面必然自动取一次文件列表，若从 false 起步，空态会先闪一帧
+  // 假的「没有数据集」再被结果覆盖（t3）。
+  const [filesLoading, setFilesLoading] = useState(true)
   const [analysisLoading, setAnalysisLoading] = useState(false)
   // 自动加载（进页面/切文件）失败时的可见错误：只 console.error 的话页面会停在旧数据上
   const [loadError, setLoadError] = useState('')
@@ -673,6 +675,23 @@ export default function Analysis() {
         </Select>
         {analysisLoading && <Tag color="processing">分析中…</Tag>}
       </div>
+
+      {/* 空态：没有数据集时只给一只空下拉是死路，说明去处并保留就地刷新（t3）。
+          取数中与出错时不出现：错误有自己的 Alert，取数中则是未知而不是「没有」。 */}
+      {!filesLoading && files.length === 0 && !loadError && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="还没有可分析的数据集"
+          description="先到「数据管理」上传或生成数据集，再回来刷新列表。"
+          action={
+            <Button size="small" onClick={() => loadFiles()}>
+              刷新列表
+            </Button>
+          }
+        />
+      )}
 
       {analysis && (
         <>
