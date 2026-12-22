@@ -11,9 +11,22 @@
 -- 更不可少（运营要能回答「这局为什么没被拒」）。
 -- 约束名沿用 00015，保证历史文档与排障命令仍然对得上。
 
+-- +goose Up
+
 ALTER TABLE settle_recomputes
     DROP CONSTRAINT chk_settle_recomputes_mode;
 
 ALTER TABLE settle_recomputes
     ADD CONSTRAINT chk_settle_recomputes_mode
         CHECK (mode IN ('off', 'shadow', 'enforce'));
+
+-- +goose Down
+--
+-- 注意：mode='off' 的行在旧约束下不合法。回滚前必须先确认没有这类行，
+-- 否则这里会失败（有意如此 —— 静默改写审计数据比失败更糟）。
+ALTER TABLE settle_recomputes
+    DROP CONSTRAINT chk_settle_recomputes_mode;
+
+ALTER TABLE settle_recomputes
+    ADD CONSTRAINT chk_settle_recomputes_mode
+        CHECK (mode IN ('shadow', 'enforce'));
