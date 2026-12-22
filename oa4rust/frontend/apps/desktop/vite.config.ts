@@ -56,6 +56,13 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/oa4rust-api/, ''),
       },
+      // main.ts 设 `setWebSocketBase('/oa4rust-ws')`，生产 nginx 同样剥离该前缀；
+      // dev/e2e 缺这条代理时实时 WebSocket 握手会落到 Vite 静态服务而失败。
+      '/oa4rust-ws': {
+        target: 'ws://localhost:3000',
+        ws: true,
+        rewrite: (p) => p.replace(/^\/oa4rust-ws/, ''),
+      },
       '/api': { target: 'http://localhost:3000', changeOrigin: true },
       '/ws': { target: 'ws://localhost:3000', ws: true },
       '/openapi': { target: 'http://localhost:3000', changeOrigin: true },

@@ -180,8 +180,9 @@ async fn main() -> anyhow::Result<()> {
     // ── 静态文件服务（前端构建产物）─────────────────────────────────────
     // OA4RUST_WEB_DIST 环境变量指定 dist 目录，默认相对于二进制位置
     // （backend/target/{debug,release}/）向上三级到 oa4rust/，再进 frontend/dist/web。
-    // SPA 深链回退：/login、/app/** 等前端路由刷新时回 index.html；
-    // /api/** 与 /ws/** 未知路径保持 404（API 客户端不应收到 HTML）。
+    // SPA 深链回退：仅 GET/HEAD 的 /login、/app/** 等前端路由刷新时回 index.html；
+    // 非 GET/HEAD 与 /api/**、/ws/**、/oa4rust-api/**、/oa4rust-ws/**、/mcp/** 未知路径
+    // 保持 404（API/WS/MCP 客户端不应收到 HTML，写请求也不应被静默当成前端路由）。
     // 前端构建产物以 /oa4rust/ 为 base，静态托管兼顾带前缀与经 nginx 去前缀的路径。
     let web_dist =
         env::var("OA4RUST_WEB_DIST").unwrap_or_else(|_| "../../../frontend/dist/web".to_string());
@@ -193,48 +194,7 @@ async fn main() -> anyhow::Result<()> {
         let web_dist_root = web_dist_root.clone();
         let index_cache = index_cache.clone();
         async move {
-            let path = strip_frontend_base(req.uri().path());
-            if spa_returns_404_for(path) {
-                return Ok::<_, std::convert::Infallible>(
-                    axum::http::StatusCode::NOT_FOUND.into_response(),
-                );
-            }
-            // 拒绝目录穿越（逐段精确匹配 ".."）
-            if path.split('/').any(|segment| segment == "..") {
-                return Ok(axum::http::StatusCode::FORBIDDEN.into_response());
-            }
-            let rel = path.trim_start_matches('/');
-            let candidate = if rel.is_empty() {
-                web_dist_root.join("index.html")
-            } else {
-                web_dist_root.join(rel)
-            };
-            // 命中静态文件则原样返回；未命中回 index.html（SPA 深链）
-            if let Ok(bytes) = tokio::fs::read(&candidate).await {
-                let mime = mime_for_path(&candidate);
-                let mut resp = axum::http::Response::builder()
-                    .header(axum::http::header::CONTENT_TYPE, mime)
-                    .body(axum::body::Body::from(bytes))
-                    .unwrap();
-                // 第 45 轮：Vite 构建产物 `/assets/*` 带内容哈希，不可变。
-                // 加 immutable 长缓存后浏览器不再回源验证；其余文件（index.html
-                // 本身、public 下的无哈希资源）由 SPA 深链路径处理，不加缓存。
-                if path.starts_with("/assets/") {
-                    resp.headers_mut().insert(
-                        axum::http::header::CACHE_CONTROL,
-                        axum::http::HeaderValue::from_static("public, max-age=31536000, immutable"),
-                    );
-                }
-                return Ok(resp);
-            }
-            // 第 45 轮：index.html 走内存缓存（mtime 失效），不再每次磁盘读。
-            match index_cache.read().await {
-                Ok(bytes) => Ok(axum::http::Response::builder()
-                    .header(axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8")
-                    .body(axum::body::Body::from(bytes))
-                    .unwrap()),
-                Err(_) => Ok(axum::http::StatusCode::NOT_FOUND.into_response()),
-            }
+            Ok::<_, std::convert::Infallible>(spa_response(req, web_dist_root, index_cache).await)
         }
     });
     let app = app.fallback_service(spa);
@@ -431,17 +391,68 @@ fn mime_for_path(path: &std::path::Path) -> &'static str {
 type SpaIndexCacheState = Arc<tokio::sync::Mutex<Option<(std::time::SystemTime, Vec<u8>)>>>;
 
 /// SPA 回退服务必须为哪些未知路径返回 404（不匹配任何业务路由时）。
-/// 同时覆盖网关剥离 `/oa4rust-api`、`/oa4rust-ws` 前缀前后的写法，
-/// 避免未命中业务路由的 API/WS 请求被回退成 index.html。
+/// 同时覆盖网关剥离 `/oa4rust-api`、`/oa4rust-ws` 前缀前后的写法与可选 `/mcp`，
+/// 并对路径做 ASCII 大小写归一化，避免 `/MCP/...`、`/API/...` 被回退成 index.html。
 fn spa_returns_404_for(path: &str) -> bool {
-    path == "/api"
-        || path.starts_with("/api/")
-        || path == "/ws"
-        || path.starts_with("/ws/")
-        || path == "/oa4rust-api"
-        || path.starts_with("/oa4rust-api/")
-        || path == "/oa4rust-ws"
-        || path.starts_with("/oa4rust-ws/")
+    let path = path.to_ascii_lowercase();
+    ["/api", "/ws", "/oa4rust-api", "/oa4rust-ws", "/mcp"]
+        .iter()
+        .any(|prefix| path == *prefix || path.starts_with(&format!("{prefix}/")))
+}
+
+/// 未命中业务路由时的静态文件 / SPA 深链响应。非 GET/HEAD 直接 404，
+/// 避免把未知 POST/PUT/DELETE 静默回成 index.html 200。
+async fn spa_response(
+    req: axum::http::Request<axum::body::Body>,
+    web_dist_root: std::path::PathBuf,
+    index_cache: Arc<SpaIndexCache>,
+) -> axum::response::Response {
+    if !matches!(
+        *req.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD
+    ) {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    }
+    let path = strip_frontend_base(req.uri().path());
+    if spa_returns_404_for(path) {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    }
+    // 拒绝目录穿越（逐段精确匹配 ".."）
+    if path.split('/').any(|segment| segment == "..") {
+        return axum::http::StatusCode::FORBIDDEN.into_response();
+    }
+    let rel = path.trim_start_matches('/');
+    let candidate = if rel.is_empty() {
+        web_dist_root.join("index.html")
+    } else {
+        web_dist_root.join(rel)
+    };
+    // 命中静态文件则原样返回；未命中回 index.html（SPA 深链）
+    if let Ok(bytes) = tokio::fs::read(&candidate).await {
+        let mime = mime_for_path(&candidate);
+        let mut resp = axum::http::Response::builder()
+            .header(axum::http::header::CONTENT_TYPE, mime)
+            .body(axum::body::Body::from(bytes))
+            .unwrap();
+        // 第 45 轮：Vite 构建产物 `/assets/*` 带内容哈希，不可变。
+        // 加 immutable 长缓存后浏览器不再回源验证；其余文件（index.html
+        // 本身、public 下的无哈希资源）由 SPA 深链路径处理，不加缓存。
+        if path.starts_with("/assets/") {
+            resp.headers_mut().insert(
+                axum::http::header::CACHE_CONTROL,
+                axum::http::HeaderValue::from_static("public, max-age=31536000, immutable"),
+            );
+        }
+        return resp;
+    }
+    // 第 45 轮：index.html 走内存缓存（mtime 失效），不再每次磁盘读。
+    match index_cache.read().await {
+        Ok(bytes) => axum::http::Response::builder()
+            .header(axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8")
+            .body(axum::body::Body::from(bytes))
+            .unwrap(),
+        Err(_) => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// 去掉前端 Vite base（`/oa4rust`），让二进制直接托管构建产物时
@@ -504,6 +515,7 @@ mod tests {
 #[cfg(test)]
 mod spa_cache_tests {
     use super::*;
+    use tower::ServiceExt;
 
     #[test]
     fn spa_fallback_serves_frontend_routes_and_rejects_api_ws() {
@@ -519,6 +531,15 @@ mod spa_cache_tests {
         assert!(
             spa_returns_404_for("/oa4rust-ws/unknown"),
             "带网关前缀的未知 WS 不应返回 HTML"
+        );
+        assert!(spa_returns_404_for("/mcp"), "可选 MCP 路由不应回退 HTML");
+        assert!(
+            spa_returns_404_for("/MCP/tools"),
+            "MCP 前缀大小写变体也不应回退 HTML"
+        );
+        assert!(
+            spa_returns_404_for("/API/unknown"),
+            "API 前缀大小写变体也不应回退 HTML"
         );
         assert!(!spa_returns_404_for("/login"), "登录深链必须回 index.html");
         assert!(
@@ -536,6 +557,145 @@ mod spa_cache_tests {
             "/assets/index-DxbkZrsd.js"
         );
         assert_eq!(strip_frontend_base("/api/unknown"), "/api/unknown");
+    }
+
+    #[tokio::test]
+    async fn spa_fallback_http_service_rejects_mutating_methods_and_unknown_prefixes() {
+        let dir =
+            std::env::temp_dir().join(format!("oa4rust-spa-http-test-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("assets")).unwrap();
+        struct TempDirGuard(std::path::PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _dir_guard = TempDirGuard(dir.clone());
+        std::fs::write(dir.join("index.html"), "<html>spa</html>").unwrap();
+        std::fs::write(dir.join("assets/app.js"), "console.log('ok')").unwrap();
+
+        let index_cache = Arc::new(SpaIndexCache::new(dir.join("index.html")));
+        let mut svc = tower::service_fn({
+            let root = dir.clone();
+            let cache = Arc::clone(&index_cache);
+            move |req: axum::http::Request<axum::body::Body>| {
+                let root = root.clone();
+                let cache = Arc::clone(&cache);
+                async move { Ok::<_, std::convert::Infallible>(spa_response(req, root, cache).await) }
+            }
+        });
+
+        async fn send_spa<S>(
+            svc: &mut S,
+            method: axum::http::Method,
+            uri: &'static str,
+        ) -> axum::response::Response
+        where
+            S: tower::Service<
+                    axum::http::Request<axum::body::Body>,
+                    Response = axum::response::Response,
+                    Error = std::convert::Infallible,
+                >,
+        {
+            let req = axum::http::Request::builder()
+                .method(method)
+                .uri(uri)
+                .body(axum::body::Body::empty())
+                .unwrap();
+            svc.ready().await.unwrap().call(req).await.unwrap()
+        }
+
+        let get_login = send_spa(&mut svc, axum::http::Method::GET, "/login").await;
+        assert_eq!(get_login.status(), axum::http::StatusCode::OK);
+        assert_eq!(
+            get_login
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .unwrap(),
+            "text/html; charset=utf-8"
+        );
+        assert!(
+            get_login
+                .headers()
+                .get(axum::http::header::CACHE_CONTROL)
+                .is_none(),
+            "index.html 深链不应带 immutable 长缓存"
+        );
+        let get_prefixed = send_spa(&mut svc, axum::http::Method::GET, "/oa4rust/login").await;
+        assert_eq!(get_prefixed.status(), axum::http::StatusCode::OK);
+        let get_asset = send_spa(&mut svc, axum::http::Method::GET, "/oa4rust/assets/app.js").await;
+        assert_eq!(get_asset.status(), axum::http::StatusCode::OK);
+        assert_eq!(
+            get_asset
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .unwrap(),
+            "text/javascript; charset=utf-8"
+        );
+        assert_eq!(
+            get_asset
+                .headers()
+                .get(axum::http::header::CACHE_CONTROL)
+                .unwrap(),
+            "public, max-age=31536000, immutable",
+            "带哈希的 /assets/* 必须带 immutable 长缓存"
+        );
+        let get_unprefixed_asset =
+            send_spa(&mut svc, axum::http::Method::GET, "/assets/app.js").await;
+        assert_eq!(get_unprefixed_asset.status(), axum::http::StatusCode::OK);
+        assert_eq!(
+            get_unprefixed_asset
+                .headers()
+                .get(axum::http::header::CACHE_CONTROL)
+                .unwrap(),
+            "public, max-age=31536000, immutable",
+            "非前缀 /assets/* 也必须带 immutable 长缓存"
+        );
+        let head_login = send_spa(&mut svc, axum::http::Method::HEAD, "/login").await;
+        assert_eq!(head_login.status(), axum::http::StatusCode::OK);
+
+        for (method, uri) in [
+            (axum::http::Method::GET, "/api/unknown"),
+            (axum::http::Method::GET, "/oa4rust-api/unknown"),
+            (axum::http::Method::GET, "/ws/unknown"),
+            (axum::http::Method::GET, "/oa4rust-ws/unknown"),
+            (axum::http::Method::POST, "/unknown"),
+            (axum::http::Method::POST, "/api/nonexistent"),
+            (axum::http::Method::POST, "/login"),
+            (axum::http::Method::PUT, "/login"),
+            (axum::http::Method::PUT, "/unknown"),
+            (axum::http::Method::PUT, "/api/nonexistent"),
+            (axum::http::Method::DELETE, "/login"),
+            (axum::http::Method::DELETE, "/unknown"),
+            (axum::http::Method::DELETE, "/api/nonexistent"),
+            (axum::http::Method::PATCH, "/unknown"),
+            (axum::http::Method::OPTIONS, "/unknown"),
+            (axum::http::Method::TRACE, "/unknown"),
+            (axum::http::Method::GET, "/mcp"),
+            (axum::http::Method::GET, "/MCP/tools"),
+            (axum::http::Method::GET, "/API/unknown"),
+        ] {
+            let resp = send_spa(&mut svc, method.clone(), uri).await;
+            assert_eq!(
+                resp.status(),
+                axum::http::StatusCode::NOT_FOUND,
+                "{method} {uri} 不应回退成 index.html"
+            );
+        }
+        let traversal = send_spa(&mut svc, axum::http::Method::GET, "/assets/../index.html").await;
+        assert_eq!(
+            traversal.status(),
+            axum::http::StatusCode::FORBIDDEN,
+            "目录穿越段必须 403"
+        );
+        for uri in ["/../etc/passwd", "/oa4rust/../etc/passwd"] {
+            let resp = send_spa(&mut svc, axum::http::Method::GET, uri).await;
+            assert_eq!(
+                resp.status(),
+                axum::http::StatusCode::FORBIDDEN,
+                "{uri} 目录穿越必须 403"
+            );
+        }
     }
 
     #[tokio::test]
