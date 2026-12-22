@@ -722,9 +722,13 @@ describe('System 血缘卡的诚实口径', () => {
     expect(screen.getByText(/描述与标签随登记持久化/s)).toBeInTheDocument()
     expect(screen.getAllByText(/白名单外 403/s).length).toBeGreaterThan(0)
     expect(screen.getByText(/数据文件的顶层必须是 JSON 数组|顶层非 JSON 数组 400/s)).toBeInTheDocument()
+    // t197 ②：注册表落点、CLI 与 SDK 默认差异、只读端点不建目录，至少留一句
+    expect(screen.getByText(/registry_path 由服务端定/s)).toBeInTheDocument()
+    expect(screen.getByText(/只读端点不建目录/s)).toBeInTheDocument()
     expect(screen.getByText(/依赖成环（cycle）/s)).toBeInTheDocument()
     expect(screen.getByText(/为 0 才表示无问题/s)).toBeInTheDocument()
-    expect(screen.getAllByText(/X-API-Key（配置管理 → 写操作鉴权）/s).length).toBeGreaterThan(0)
+    // 与 Python 守卫 test_api_key_channel_l233.py:329 同一口径：三张含挂门禁写操作的卡各指一次
+    expect(screen.getAllByText(/配置管理 → 写操作鉴权/s)).toHaveLength(3)
     expect(screen.getByText(/错误体统一是一句中文/s)).toBeInTheDocument()
     // 历史审计编号不再堆在界面上
     const lineageCard = screen.getByText('数据集血缘').closest('.ant-card')

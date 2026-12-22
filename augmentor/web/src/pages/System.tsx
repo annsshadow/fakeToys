@@ -785,6 +785,9 @@ export default function System() {
             />
           </Col>
         </Row>
+        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          累计生成耗时只算真实 API 调用的墙上时间，不含缓存命中与退避等待；「无后端」是后端未上报（管道或模型后端缺失），与后端在、读数为 0 不折。
+        </div>
         <Row gutter={16} style={{ marginTop: 16 }}>
           <Col span={6}>
             <Statistic
@@ -1432,7 +1435,9 @@ export default function System() {
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           登记 id = md5(名称) 前 8 位；同名再登记回 409，原有 created_at、描述与标签不变。
           描述与标签随登记持久化；源文件须在白名单内，不存在 404、白名单外 403、含 .. 或顶层非 JSON
-          数组 400。
+          数组 400。registry_path 由服务端定：白名单首根下 .dependency_registry（出厂
+          data/.dependency_registry）；CLI 默认指向同一份，SDK 库级默认是工作目录下的
+          .dependency_registry；只读端点不建目录。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           校验问题报悬空端点（missing_source / missing_target）与依赖成环（cycle）；为 0 才表示无问题。

@@ -253,6 +253,9 @@ describe('System 模型重试读数（L237 补渲染）', () => {
     expect(statistic(container, '重试等待（秒）')).toBe('无后端')
     expect(statistic(container, '累计生成耗时（秒）')).toBe('无后端')
     expect(statistic(container, '模型重试次数')).not.toBe('0')
+    // t197：区分不只留在代码注释里，页面上要有一句可见的口径
+    expect(screen.getByText(/「无后端」是后端未上报/s)).toBeInTheDocument()
+    expect(screen.getByText(/累计生成耗时只算真实 API 调用的墙上时间/s)).toBeInTheDocument()
   })
 
   it('旧后端根本没下发该键时按「无后端」渲染，不把整页抛崩', async () => {
