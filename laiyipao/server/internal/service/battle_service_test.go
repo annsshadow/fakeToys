@@ -300,8 +300,14 @@ func TestSettleBattleMidwayFailures(t *testing.T) {
 		if err != nil {
 			t.Fatalf("开局失败：%v", err)
 		}
+		// t190：失败局不再写 level_stars（星级只属于胜利），
+		// 故障注入必须用**胜利**结算，否则这条用例测不到 upsert 的错误路径。
+		in := loseSettleInput()
+		in.Result = "win"
+		in.Kills = domain.MaxKillsFor(domain.GenerateLevel(1))
+		in.Score = 1500
 		ts.renameTable(t, "level_stars", "level_stars_bak")
-		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
+		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, in)
 		ts.renameTable(t, "level_stars_bak", "level_stars")
 		mustErr(t, err, "upsert level stars")
 	})
