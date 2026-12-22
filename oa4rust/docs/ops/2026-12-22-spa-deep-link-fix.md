@@ -64,3 +64,13 @@ RED→GREEN 反证（同一 attempt 内已实跑）：RED 为还原旧 fallback 
 8. Windows mingw 链接失败（printpdf 导出序过大），门禁以 Linux 容器实跑为准，不得把 Windows 记为通过。
 9. t83 schema 漂移（`x_org_identity.person_id` 在 030 为 NOT NULL DEFAULT '' 与 `u2_org.rs` 的 NULLIF 分叉；group→role 双真值源 `x_org_group_member.role_id` 与规范表 `x_org_group_role`）：不得编辑已应用迁移或顺手改夹具，待 t89 统一方案落地。
 10. `/openapi.json` 响应 content-type 为 `application/octet-stream`，属预存在行为，不在本轮范围。
+
+## 6. 后续（t31）
+
+- **P2 登录失败文案（已闭环）**：代码提交 `e9a464e2c`（父 `166ec5f25`），7 文件，全部在 oa4rust/。
+  根因是代码事实：后端登录失败为 HTTP 200 + `ActionResult::error`（`shared_http/src/response.rs` 只有 type/message，无 error 字段）；桌面 `sdk/src/session.ts` 只读 `resp.error` → 恒空 → 继续 who → 误报 `Login did not create a session`；移动端 `authApi.login` 的 `discardResponse: true` 直接吞 body。
+  修复：桌面 `extractErrorMessage(resp)` 优先并保留顶层 error/data.error 兼容；移动端去掉 discardResponse，由 `http.ts parseEnvelope` 拦截信封，`store/session.ts` 只做中文映射（未知错误原样透出）；同步修正 `core/errors.ts` 过期 401 注释。未改后端 legacy 信封。
+  验证：`sdk/src/session.test.ts` 先 RED（3 failed | 13 passed，均因 `Login did not create a session`）后 GREEN 16/16；全量桌面 vitest 400 文件 / 2687 测试通过；移动端 vitest 145 文件 / 1029 测试通过；sdk/mobile/core typecheck EXIT=0。仓库级 `pnpm lint` 在基线即失败（无关目录的既有诊断），本次触碰文件的定向 biome 仅剩既存 `noExplicitAny` 警告。
+- **P1**：已在 t9 的 `29c430327` 完成（见 §1–§4），本项不重做。
+- **P4 种子库 x_org_* 403**：按 captain 指派转入 t109 验收卡；本台账不记录其结论。边界仍按 t70：只调夹具，不动代码不变量，不编辑 022 或任何已应用迁移（schema 漂移见 §5 第 9 条，由 t89 统一方案落地）。
+
