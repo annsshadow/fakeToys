@@ -108,5 +108,5 @@ date: 2026-08-06
 - **Campaign retrospective:** `docs/shared/solutions/best-practices/oa4rust-api-contract-closure-campaign-2026-08-25.md`
 - **Active plan:** `docs/work/cross/archive/2026-11-08-009-feat-remaining-work-consolidation-plan.md`
 - **Audit command:** `grep -r --include=*.md "^status: active" docs/work/`
-- **Fix commit:** 46c4f51e — refactor(plans): mark completed/superseded plans (legacy hash, not resolvable in the current repository)
+- **Fix commit:** `46c4f51e` — refactor(plans): mark completed/superseded plans (legacy hash, not resolvable in the current repository)
 - **Done in:** `docs/work/cross/archive/2026-11-08-012-prod-readiness-plan.md` (U1)

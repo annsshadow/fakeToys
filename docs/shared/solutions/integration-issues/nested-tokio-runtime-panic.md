@@ -68,7 +68,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
 }
 ```
 
-This pattern was applied atomically across all 17 core_entity crates in a single commit (a8d1368) (legacy hash, not resolvable in the current repository).
+This pattern was applied atomically across all 17 core_entity crates in a single commit (`ba8d1368`; legacy hash, not resolvable in the current repository).
 
 ## Why This Works
 
@@ -89,6 +89,6 @@ This pattern was applied atomically across all 17 core_entity crates in a single
 
 - [SeaORM Dual-Pool Coexistence](../architecture-patterns/seaorm-dual-pool-coexistence.md)
 - [Plan Document Lifecycle Management](../development-workflow/plan-status-lifecycle.md)
-- **Fix commit:** a8d1368 — fix: catch panic in all core_entity routers with catch_unwind (legacy hash, not resolvable in the current repository)
+- **Fix commit:** `ba8d1368` — fix: catch panic in all core_entity routers with catch_unwind (legacy hash, not resolvable in the current repository)
 - **Prior attempts:** `2c47b3a0` → `a01d9832` → `6fcf5646` → `3cbb5fd1` → `ba8d1368`
 - **Plan:** `docs/work/oa4rust/plans/2026-11-08-052-refact-oa4rust-orm-migration-plan.md` (U1, Wave 1)
