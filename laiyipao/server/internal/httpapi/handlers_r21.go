@@ -12,7 +12,7 @@ import (
 func (s *Server) meLevelCoach(c fiber.Ctx) error {
 	vals := c.RequestCtx().QueryArgs().PeekMulti("window_days")
 	if len(vals) > 1 {
-		return fiber.NewError(fiber.StatusBadRequest, "参数 window_days 不能重复") // INJECTED
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "参数 window_days 不能重复")
 	}
 	if len(vals) == 1 && string(vals[0]) != "30" {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "window_days 只接受 30")
