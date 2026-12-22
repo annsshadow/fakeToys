@@ -424,6 +424,10 @@ impl PermissionRegistry {
         registry.register_prefix("/organization/bind", PermissionLevel::Authenticated);
         // 通用端点兜底
         registry.register_prefix("/api", PermissionLevel::Authenticated);
+        // MCP HTTP 子应用（/mcp）：内部 ToolBridge 路由不携带调用者身份，
+        // 任何登录用户都能派发 curated 工具（person_create 直通主应用需
+        // admin 的 POST /person）。入口必须整体按 admin 收紧（t131 A1）。
+        registry.register_exact("/mcp", PermissionLevel::Admin);
         registry
     }
 
@@ -875,6 +879,19 @@ mod security_audit_registry_tests {
                 "只读端点 {path} 应保持 Public"
             );
         }
+    }
+
+    /// t131 A1：/mcp 是管理员自动化入口，必须与主路由同一 admin 门。
+    ///
+    /// RED（修前）：注册表无 /mcp 条目 → authorize 兜底 Authenticated，
+    /// 任意登录用户都能派发 ToolBridge 工具（t115 F1，person_create 已证实）。
+    #[test]
+    fn mcp_endpoint_is_registered_admin() {
+        assert_eq!(
+            permission_registry().get_permission("/mcp"),
+            Some(PermissionLevel::Admin),
+            "/mcp 必须是 Admin：ToolBridge 内部路由不携带调用者身份"
+        );
     }
 
     // ── 2026-10-29 覆盖率轮：角色/组/admin 判定的真库路径（空库 fail-closed + fixture 命中）──
