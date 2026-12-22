@@ -172,11 +172,21 @@ describe('signin.vue 签到页', () => {
     expect(wrapper.text()).toContain('暂无任务')
   })
 
-  it('任务加载失败 → toast 提示', async () => {
+  it('任务加载失败 → 错误态可重试，不得说「今日任务已领完」', async () => {
     mockApi.fetchTasks.mockRejectedValue(new Error('任务拉取失败'))
-    mountPage(Signin)
+    const { wrapper } = mountPage(Signin)
     await flushPromises()
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '任务拉取失败', icon: 'none' })
+    // M4（t231）：失败不是空态，更不能给「已领完」的假结论。
+    expect(wrapper.text()).toContain('任务加载失败')
+    expect(wrapper.text()).toContain('重试')
+    expect(wrapper.text()).not.toContain('今日任务已领完')
+
+    mockApi.fetchTasks.mockResolvedValue({ items: [] })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('任务加载失败')
+    expect(wrapper.text()).toContain('暂无任务')
   })
 
   it('签到成功：记录第 N 天、展示奖励、刷新钱包', async () => {

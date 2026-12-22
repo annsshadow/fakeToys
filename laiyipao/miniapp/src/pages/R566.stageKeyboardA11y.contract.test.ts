@@ -64,7 +64,9 @@ describe('R566 stage.vue 3 处伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.enter="startBattle"')
     expect(b).toContain('@keydown.space.prevent="startBattle"')
     expect(b).toContain('@click="startBattle"')
-    expect((source.match(/@click=/g) || []).length).toBe(7)
+    // t231 新增第 8 处：星数拉取失败的「星数不可用 · 重试 →」（role=button/tabindex/keydown 齐全）。
+    // 此计数是「新增 @click 必须被审阅」的守卫，不是业务断言；改动需在台账里说明。
+    expect((source.match(/@click=/g) || []).length).toBe(8)
   })
 })
 

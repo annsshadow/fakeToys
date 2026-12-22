@@ -192,6 +192,31 @@ afterEach(() => {
 })
 
 describe('bag.vue 背包页', () => {
+  it('M3 主加载失败：显示错误与重试，不装成「还没有可用技能」', async () => {
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: bagConfig({ skills: [], composite_skills: [] }),
+      serverTimeMs: 0,
+    })
+    // Once：失败只发生这一次，不影响后续用例的默认成功桩。
+    mockApi.fetchLoadout.mockRejectedValueOnce(new Error('网络断了'))
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    expect(wrapper.text()).toContain('背包数据加载失败')
+    expect(wrapper.text()).toContain('重试')
+    expect(wrapper.text()).not.toContain('还没有可用技能')
+
+    const before = mockApi.fetchLoadout.mock.calls.length
+    // 重试这次拉到空槽位：本用例的配置刻意没有技能，
+    // 若回 [1,2] 会让槽位渲染引用不存在的技能（那是另一个层面的防护，不在本用例范围）。
+    mockApi.fetchLoadout.mockResolvedValueOnce({ skill_ids: [] })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchLoadout.mock.calls.length).toBe(before + 1)
+    expect(wrapper.text()).not.toContain('背包数据加载失败')
+    wrapper.unmount()
+  })
+
   it('道具卡片逐条标明能不能用，下架的写「已下架」', async () => {
     // 第 150 轮。`tokens` 是 `/wallet` 首次有了消费方的那批字段。
     //

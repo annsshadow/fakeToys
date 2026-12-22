@@ -308,3 +308,47 @@ describe('reactions.vue 反应图鉴', () => {
     wrapper.unmount()
   })
 })
+
+describe('H1 失败态不得冒充空态/结论（t226 审计 / t231）', () => {
+  it('配置加载失败：显示错误卡与重试，不得断言「凑不出任何反应链」', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    mockApi.fetchConfigIfVersion.mockRejectedValue(new Error('网络断了'))
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
+    const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('反应数据加载失败')
+    expect(text).toContain('重试')
+    expect(text).not.toContain('凑不出任何反应链')
+
+    // 重试能真正恢复，而不是只换个文案。
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ reactions: reactionFixtures() as never }),
+      serverTimeMs: 0,
+    })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('反应数据加载失败')
+    expect(wrapper.text()).toContain('蒸汽爆发')
+    wrapper.unmount()
+  })
+
+  it('构筑加载失败：说「无法判断」，不得断言「凑不出任何反应链」', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ reactions: reactionFixtures() as never }),
+      serverTimeMs: 0,
+    })
+    mockApi.fetchLoadout.mockRejectedValue(new Error('loadout 500'))
+    const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('构筑加载失败')
+    expect(text).not.toContain('凑不出任何反应链')
+    wrapper.unmount()
+  })
+})

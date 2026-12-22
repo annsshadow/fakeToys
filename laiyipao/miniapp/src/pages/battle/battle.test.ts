@@ -420,6 +420,22 @@ describe('battle.vue 战斗页', () => {
     expect(w2.text()).toContain('登录失败')
   })
 
+  it('M2 启动失败给重试：点击后重新申请开局，而不是只能退出', async () => {
+    mockApi.startBattle.mockRejectedValueOnce(new Error('体力不足'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('无法开始战斗')
+    const before = mockApi.startBattle.mock.calls.length
+    mockApi.startBattle.mockResolvedValueOnce(startBattleResp as any)
+    const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(retry, '启动失败弹层必须有「重试」按钮').toBeTruthy()
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle.mock.calls.length).toBe(before + 1)
+    wrapper.unmount()
+  })
+
   it('拿不到 canvas → 定时器降级推进，won 后自动结算并清理', async () => {
     mockQueryNode(null)
     const Battle = await loadPage()
