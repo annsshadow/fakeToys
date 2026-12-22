@@ -254,7 +254,7 @@ export interface AnalyzeResponse {
   dedup_report: DedupSummary
 }
 
-/** `GET /api/visualize/{filename}`（图表名 → 图片落盘路径；matplotlib 缺失时为空对象） */
+/** `POST /api/visualize/{filename}`（图表名 → 图片落盘路径；matplotlib 缺失时为空对象） */
 export interface VisualizeResponse {
   charts: Record<string, string>
 }
@@ -272,6 +272,8 @@ export interface VersionInfo {
    * 前端此时回退到操作历史推导（Versions.tsx）。
    */
   current?: boolean
+  /** t108：血缘父指针（建版时的 current 版本；第一版为 null） */
+  parent_version?: string | null
 }
 
 /** `GET /api/versions/{id}` 比列表多一个 `metadata` */
@@ -301,6 +303,8 @@ export interface VersionDataResponse {
   total?: number
   page?: number
   page_size?: number
+  /** t108：实际生效的分页大小（0 = 全量；请求超 1000 时这里回显 1000） */
+  effective_page_size?: number
 }
 
 /** `POST /api/versions/diff` */
@@ -674,6 +678,11 @@ export interface StatusResponse {
    */
   response_cache: ResponseCacheStats | null
   dependencies: DependencyDiagnostics
+  /**
+   * 模型后端分类（t108）：`unconfigured` / `unreachable` / `timeout`；健康时为 `null`。
+   * 旧后端不发这个键 ⇒ 可缺席。
+   */
+  model_state?: string | null
 }
 
 /** `POST /api/cache/response/clear` 的回执：清空磁盘响应缓存 */

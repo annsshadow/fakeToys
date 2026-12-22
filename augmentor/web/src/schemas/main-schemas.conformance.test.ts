@@ -354,6 +354,7 @@ describe('schema 解析器自证（防恒真）', () => {
       'created_at',
       'item_count',
       'current',
+      'parent_version',
     ])
     // `label: Optional[str]` 无默认值 ⇒ 键恒在、值可为 null
     expect(fields?.find((field) => field.name === 'label')?.hasDefault).toBe(false)
@@ -376,6 +377,7 @@ describe('schema 解析器自证（防恒真）', () => {
       'created_at',
       'item_count',
       'current',
+      'parent_version',
       'metadata',
     ])
   })
@@ -425,7 +427,9 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
     // T199：质量闸可观测出口四键；T342/T339：StatusResponse.response_cache +1；
     // T344：ClearResponseCacheResponse 三字段进名册 ⇒ 430 → 434
     // 删边回执 DependencyEdgeDeleteResponse 三字段进名册 ⇒ 434 → 437
-    expect(pythonFields).toBe(437)
+    // t108：VersionInfo/VersionDetailResponse.parent_version ×2 + StatusResponse.model_state
+    // + VersionDataResponse.effective_page_size ⇒ 437 → 441
+    expect(pythonFields).toBe(441)
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

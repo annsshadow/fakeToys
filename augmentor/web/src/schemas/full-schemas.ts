@@ -284,7 +284,7 @@ export const healthGateResponseSchema = z.object({
   skipped_rules: z.array(z.string()),
 })
 
-/** `api/routes/status.py:60` → HealthResponse */
+/** `api/routes/status.py:63` → HealthResponse */
 export const healthResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -556,9 +556,11 @@ export const statusResponseSchema = z.object({
     })
     .nullable(),
   dependencies: z.record(z.string(), z.unknown()),
+  // t108：unconfigured / unreachable / timeout 分类；健康时为 null。
+  model_state: z.string().nullable().optional(),
 })
 
-/** `api/routes/status.py:70` → ClearResponseCacheResponse */
+/** `api/routes/status.py:73` → ClearResponseCacheResponse */
 export const clearResponseCacheResponseSchema = z.object({
   success: z.boolean(),
   cleared: z.number(),
@@ -642,7 +644,7 @@ export const vectorStatusResponseSchema = z.object({
   storage_dir: z.string(),
 })
 
-/** `api/routes/version.py:35` → VersionDetailResponse */
+/** `api/routes/version.py:37` → VersionDetailResponse */
 export const versionDetailResponseSchema = z.object({
   version_id: z.string(),
   label: z.string().nullable(),
@@ -651,6 +653,8 @@ export const versionDetailResponseSchema = z.object({
   item_count: z.number(),
   // 与 versionInfoSchema 同步：新后端才有，过渡期可缺席
   current: z.boolean().optional(),
+  // t108：血缘父指针（第一版为 null）
+  parent_version: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()),
 })
 
@@ -659,7 +663,7 @@ const versionDiffItemSchema = z.object({
   output: z.string(),
 })
 
-/** `api/routes/version.py:57` → VersionDiffResponse */
+/** `api/routes/version.py:59` → VersionDiffResponse */
 export const versionDiffResponseSchema = z.object({
   version1: z.string(),
   version2: z.string(),
@@ -672,7 +676,7 @@ export const versionDiffResponseSchema = z.object({
   modified_items: z.array(versionDiffItemSchema).optional(),
 })
 
-/** `api/routes/version.py:97` → VersionHistoryResponse */
+/** `api/routes/version.py:99` → VersionHistoryResponse */
 export const versionHistoryResponseSchema = z.object({
   history: z.array(z.record(z.string(), z.unknown())),
 })
@@ -688,7 +692,7 @@ export const dependencyEdgeResponseSchema = z.object({
   edge: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/system_ops.py:973` → DependencyEdgeDeleteResponse */
+/** `api/routes/system_ops.py:988` → DependencyEdgeDeleteResponse */
 export const dependencyEdgeDeleteResponseSchema = z.object({
   deleted: z.boolean(),
   source_dataset: z.string(),

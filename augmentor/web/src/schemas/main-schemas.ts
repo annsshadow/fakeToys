@@ -172,7 +172,7 @@ export const analyzeResponseSchema = z.object({
   dedup_report: z.record(z.string(), z.unknown()),
 })
 
-/** `GET /api/visualize/{filename}` → `VisualizeResponse`（图表名 → 落盘路径） */
+/** `POST /api/visualize/{filename}` → `VisualizeResponse`（图表名 → 落盘路径） */
 export const visualizeResponseSchema = z.object({
   charts: z.record(z.string(), z.string()),
 })
@@ -188,6 +188,8 @@ export const versionInfoSchema = z.object({
   item_count: z.number(),
   // 后端新版本才有（t73）：过渡期旧后端不带，页面据此回退历史推导
   current: z.boolean().optional(),
+  // t108：血缘父指针（第一版为 null）
+  parent_version: z.string().nullable().optional(),
 })
 
 /** `GET /api/versions` → `VersionListResponse` */
@@ -208,6 +210,8 @@ export const versionDataResponseSchema = z.object({
   total: z.number().optional(),
   page: z.number().optional(),
   page_size: z.number().optional(),
+  // t108：实际生效的分页大小（0 = 全量；请求超 1000 时回显 1000）。
+  effective_page_size: z.number().optional(),
 })
 
 // ============ 质量评估 ============

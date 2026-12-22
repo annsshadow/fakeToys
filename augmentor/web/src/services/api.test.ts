@@ -303,13 +303,15 @@ describe('数据增强', () => {
 describe('数据分析', () => {
   it('analyzeData / visualizeData 把文件名拼进路径', async () => {
     // 后端三个分析字段都是 Dict[str, Any]，内层不做严格断言
-    respondWithSequence({ coverage_analysis: {}, statistics: {}, dedup_report: {} }, { charts: {} })
+    // visualize 已改为 POST（t108）⇒ 两个 verb 各自排队，不能共用 respondWithSequence 的槽位
+    instance.get.mockResolvedValueOnce({ data: { coverage_analysis: {}, statistics: {}, dedup_report: {} } })
+    instance.post.mockResolvedValueOnce({ data: { charts: {} } })
 
     await api.analyzeData('a.json')
     await api.visualizeData('b.json')
 
     expect(instance.get).toHaveBeenNthCalledWith(1, '/analyze/a.json')
-    expect(instance.get).toHaveBeenNthCalledWith(2, '/visualize/b.json')
+    expect(instance.post).toHaveBeenNthCalledWith(1, '/visualize/b.json')
   })
 })
 

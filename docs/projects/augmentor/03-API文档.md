@@ -51,7 +51,7 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | data | DELETE | `/api/data/delete/{filename}` | 删除单条数据 |
 | data | POST | `/api/data/upload` | 上传数据文件 |
 | data | GET | `/api/analyze/{filename}` | 分析数据集 |
-| data | GET | `/api/visualize/{filename}` | 生成可视化图表 |
+| data | POST | `/api/visualize/{filename}` | 生成可视化图表（落盘，需 API Key） |
 | data | GET | `/api/demo/data` | 内置演示数据集 |
 | dataset | POST | `/api/dataset/stats` | 数据集统计（字段：`content_statistics` / `dataset_name`） |
 | dataset | POST | `/api/dataset/validate` | 数据集验证（字段：`error_count` / `input_file`） |
@@ -247,7 +247,7 @@ PII 脱敏 / 模式清单。
 - **augment（5）**：启动 / 进度 / 断点列表 / 删除断点 / 报告。报告含 `errors` 失败明细（条目下标、异常类型、预览）。
 - **quality（9）**：评分、去重、报告、清洗、标注、基准、离群点、画像、健康门禁。质量 / 去重阈值均 0.0–1.0；`QualityMonitor` 的告警线为 completeness 0.7 / diversity 0.4 / consistency 0.7（取自 `_setup_default_thresholds()` 的 `alert_below`，与前端卡片同口径）。
 - **export（4）**：导出 / 批量 / 预览 / 格式清单。格式共 13 种（`augmentor/augmentor/export_enhanced.py:29-60`），`GET /api/export/formats` 给的是能力全集，不等于 `config.export.formats` 策略清单。示例响应：`{"formats": ["json", "jsonl", "csv", "tsv", "alpaca", "sharegpt", "chatml", "llama_factory", "vicuna", "belle", "openai", "huggingface", "raw"]}`（以 `ExportFormat` 枚举为准）。
-- **version（8）**：列表 / 创建 / diff / 历史 / 详情 / 分页数据 / 回滚 / 删除。`page_size=0` 表示全量（兼容旧客户端）。
+- **version（8）**：列表 / 创建 / diff / 历史 / 详情 / 分页数据 / 回滚 / 删除。`page_size=0` 表示全量（兼容旧客户端）；超过上限 1000 时截断并在 `effective_page_size` 回显实际生效值（负数 400）。
 - **config（3）**：配置读写与模型清单。模型 type 五类：`baidu / openai / ollama / claude / gemini`（`augmentor/config.py:92`）。
 - **system（18）**：依赖诊断、配置校验、监控、自测、迁移、流式处理、依赖注册表（登记 / 列表 / 图 / 注销 / 建边 / 删边）、备份（列出 / 创建 / 恢复 / 删除 / 校验 / 清理）。注销数据集、建边与删边三条均已计入，与总表 83 行一致。
 - **multimodal（3）/ privacy（2）/ leakage（1）/ audit（1）/ status（3，含 health 与清空响应缓存）**：各自对应多模态处理与格式、PII 脱敏与模式、训练 / 测试泄漏检测、就绪审计、综合状态与内联健康检查及响应缓存清空。

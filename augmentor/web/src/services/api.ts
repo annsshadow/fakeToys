@@ -600,7 +600,7 @@ export const analyzeData = async (filename: string): Promise<AnalyzeResponse> =>
 
 export const visualizeData = async (filename: string): Promise<VisualizeResponse> => {
   return checkedResponse<VisualizeResponse>('visualizeData', visualizeResponseSchema, () =>
-    api.get(`/visualize/${filename}`),
+    api.post(`/visualize/${filename}`),
   )
 }
 
