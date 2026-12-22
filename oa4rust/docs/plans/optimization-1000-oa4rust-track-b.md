@@ -3,7 +3,7 @@
 > 本文件是 oa4rust 子项目「千轮实质优化」Track-B 线的唯一进度台账。
 > Track-A 线（laiyipao + oa4rust 主线）台账在 `docs/plans/optimization-1000-oa4rust-laiyipao.md`（另一会话所有，本线不写）。
 >
-> 隔离约定：本线在独立 worktree `D:\WORKSPACE\fakeToys-oa4rust-oa4rust`（分支 `opt1000/oa4rust`）工作，
+> 隔离约定：本线在独立 worktree `<WORKSPACE>\fakeToys-oa4rust-oa4rust`（分支 `opt1000/oa4rust`）工作，
 > 只改 `oa4rust/` 下内容；构建产物落 `CARGO_TARGET_DIR=E:\cargo-target\oa4rust-par`（仅命令环境变量，不入库）；
 > 临时库一律 `oa_par_` 前缀，用完 DROP。
 >
@@ -743,16 +743,16 @@ O15 第 3 项把 102 条 `/api/bbs/assemble/...` 判为「已删残留」是**�
 
 | # | 路由 | handler（证据） | 行为依据 | 初步归类 |
 |---|---|---|---|---|
-| 1 | GET `/api/ai_assemble_control/chat/list/completion/{clueId}/paging/{page}/size/{size}` | [routes.rs:85](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/ai_assemble_control/src/routes.rs) → `lib.rs` 同名 handler | 查询列表，DB 错误 `map_err(|_| AppError::Internal)` | **C 疑似实体/列类型错配被吞**（空表不触发，种子行才有） |
-| 2 | GET `/api/cms/view/list/all` | [lib.rs:83-91](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/cms_express/src/lib.rs) `cms_view::Entity::find().all()` | SeaORM 全列解码，错误被 `map_err` 吞 | **C 疑似实体/列类型错配被吞**（与 O10 同族） |
-| 3 | GET `/api/mpweixin/bind/code/{code}` | [mpweixin.rs:283](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/mpweixin.rs) | 校验 session 后 `UPDATE auth_person ... WHERE unique_id`，错误被吞 | **C 疑似 DB 错配/缺行被吞**（非外部调用，需现场确认） |
-| 4 | GET `/api/mpweixin/login/code/{code}` | [mpweixin.rs:265-280](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/mpweixin.rs) | `mpweixin_openid(&code)` 调外部微信接口，`code="1"` 必失败 | **A 外部连接器/配置缺失** |
-| 5 | GET `/api/qiyeweixin/code/{code}` | [qiyeweixin.rs:132-150](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/qiyeweixin.rs) | `exchange_code_for_userid` 外部调用 + 查 `auth_person` | **A 外部连接器** |
-| 6 | GET `/api/qiyeweixin/update/person/detail/{code}` | [qiyeweixin.rs:189-241](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/qiyeweixin.rs) | `get_user_detail` 外部调用 + 写 `auth_person` | **A 外部连接器** |
-| 7 | GET `/api/welink/code/{code}` | [welink.rs:121-140](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/welink.rs) | 外部 WeLink 登录 + 读 `auth_person` | **A 外部连接器** |
-| 8 | GET `/api/zhengwudingding/code/{code}` | [zhengwudingding.rs:33-93](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/zhengwudingding.rs) | 外部政务钉钉 API + 查 `auth_person` | **A 外部连接器** |
-| 9 | GET `/api/andfx/moa/sso/token/{token}/enter/{enterId}` | [andfx.rs:41-68](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/andfx.rs) | 解析/校验 SSO token，失败直接返回 `AppError` | **A 外部连接器** |
-| 10 | GET `/api/organization/core/express/config` | [lib.rs:83-92](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/organization_core_express/src/lib.rs) `query_one(config_key='sync_enabled')` | 种子行 `config_key='seed'` → **RowNotFound** → `Internal`；若有该行还会 `get::<bool>("config_value")`（TEXT→bool 二次错配） | **B 缺行未降级（+ 潜在列错配）** |
+| 1 | GET `/api/ai_assemble_control/chat/list/completion/{clueId}/paging/{page}/size/{size}` | routes.rs:85 → `lib.rs` 同名 handler | 查询列表，DB 错误 `map_err(|_| AppError::Internal)` | **C 疑似实体/列类型错配被吞**（空表不触发，种子行才有） |
+| 2 | GET `/api/cms/view/list/all` | [lib.rs:83-91](../../backend/crates/cms_express/src/lib.rs) `cms_view::Entity::find().all()` | SeaORM 全列解码，错误被 `map_err` 吞 | **C 疑似实体/列类型错配被吞**（与 O10 同族） |
+| 3 | GET `/api/mpweixin/bind/code/{code}` | [mpweixin.rs:283](../../backend/crates/auth/src/mpweixin.rs) | 校验 session 后 `UPDATE auth_person ... WHERE unique_id`，错误被吞 | **C 疑似 DB 错配/缺行被吞**（非外部调用，需现场确认） |
+| 4 | GET `/api/mpweixin/login/code/{code}` | [mpweixin.rs:265-280](../../backend/crates/auth/src/mpweixin.rs) | `mpweixin_openid(&code)` 调外部微信接口，`code="1"` 必失败 | **A 外部连接器/配置缺失** |
+| 5 | GET `/api/qiyeweixin/code/{code}` | [qiyeweixin.rs:132-150](../../backend/crates/auth/src/qiyeweixin.rs) | `exchange_code_for_userid` 外部调用 + 查 `auth_person` | **A 外部连接器** |
+| 6 | GET `/api/qiyeweixin/update/person/detail/{code}` | [qiyeweixin.rs:189-241](../../backend/crates/auth/src/qiyeweixin.rs) | `get_user_detail` 外部调用 + 写 `auth_person` | **A 外部连接器** |
+| 7 | GET `/api/welink/code/{code}` | [welink.rs:121-140](../../backend/crates/auth/src/welink.rs) | 外部 WeLink 登录 + 读 `auth_person` | **A 外部连接器** |
+| 8 | GET `/api/zhengwudingding/code/{code}` | [zhengwudingding.rs:33-93](../../backend/crates/auth/src/zhengwudingding.rs) | 外部政务钉钉 API + 查 `auth_person` | **A 外部连接器** |
+| 9 | GET `/api/andfx/moa/sso/token/{token}/enter/{enterId}` | [andfx.rs:41-68](../../backend/crates/auth/src/andfx.rs) | 解析/校验 SSO token，失败直接返回 `AppError` | **A 外部连接器** |
+| 10 | GET `/api/organization/core/express/config` | [lib.rs:83-92](../../backend/crates/organization_core_express/src/lib.rs) `query_one(config_key='sync_enabled')` | 种子行 `config_key='seed'` → **RowNotFound** → `Internal`；若有该行还会 `get::<bool>("config_value")`（TEXT→bool 二次错配） | **B 缺行未降级（+ 潜在列错配）** |
 | 11 | GET `/api/organization/core/express/status` | 同上 crate `get_status` 同款 `query_one` | 同 #10 | **B 缺行未降级（+ 潜在列错配）** |
 
 **分轮结论**：A 类 6 条（外部连接器）需先确认“无配置时应该 200 空态还是 500”，不属批处理；B 类 2 条按「缺行返回默认/404 + 加 error 日志」修；C 类 3 条按 O19 的六步流程现场确认（很可能是被吞掉的列错配，修完记得同时删基线条目）。**上述三类都不在本轮动手。**
@@ -2447,7 +2447,7 @@ error retrieving column order_number: error deserializing column 5
   - 踩坑记录：首版对 `create_time`（TIMESTAMP）也写 `COALESCE(create_time,'')`，
     seeded-route-scan 全线 500（`invalid input syntax for type timestamp: ""`，18 个
     org/meeting 端点）。同型哨兵 + 组织域时间戳回归
-    [keyset_pagination.rs](file:///D:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/organization_assemble_control/tests/keyset_pagination.rs)
+    [keyset_pagination.rs](../../backend/crates/organization_assemble_control/tests/keyset_pagination.rs)
     已补。
 - **首页分支也必须用同一组排序键**。org/meeting/u2_person 的 `flag == "0"` 分支原本
   仍写 `ORDER BY create_time DESC`（无 id 并列裁决），首屏与后续页的并列值次序不一致，
@@ -2458,7 +2458,7 @@ error retrieving column order_number: error deserializing column 5
 - 首屏哨兵 `(0)`/`0`/空串短路为无条件首页（`shared::db::keyset::next_where`）；
   `prev` 不短路，保持原「`(0)` 返回空」的行为。真实游标行被删除时子查询为 NULL
   → 该页为空（不重行、不越界）。
-- 公共实现：[keyset.rs](file:///D:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/shared/src/db/keyset.rs)
+- 公共实现：[keyset.rs](../../backend/crates/shared_db/src/db/keyset.rs)
   的 `KeySet::{predicate,order_by}` + `next_where`。
 
 ### 破坏实验
