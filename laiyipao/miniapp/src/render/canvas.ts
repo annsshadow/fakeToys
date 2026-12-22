@@ -19,6 +19,9 @@ import { ELEMENT_COLOR, ELEMENT_ORDER, REACTIONS, type Element, type ReactionKey
 import { TERRAIN_NAME } from '../game/terrain'
 import { BASE_X, BASE_Y, FIELD_H, FIELD_W } from '../game/terrain'
 import type { Enemy, Projectile } from '../game/types'
+import type { PresentationCue } from './presentation'
+import { DamagePopStack } from './damagePopStack'
+import { reactionHint } from './reactionHint'
 
 /**
  * 性能常量（第 158 轮渲染性能整改）。
@@ -32,6 +35,14 @@ import type { Enemy, Projectile } from '../game/types'
 
 /** 背景网格的格子数（逻辑空间被均分的行/列数） */
 const GRID_DIVISIONS = 10
+
+/**
+ * 反应边缘闪三档（t447，无贴图纯 fillRect）。
+ * 颜色：普通绿 / 抗性灰 / 免疫蓝（冷色表示「被护盾挡下」）。
+ * 时长：普通最长、抗性居中、免疫最短（越强越持久，衰减曲线在 draw 里按 tier 区分）。
+ */
+const REACTION_FLASH_COLOR: Record<number, string> = { 2: '#7ee787', 1: '#8b949e', 0: '#58a6ff' }
+const REACTION_FLASH_LIFE: Record<number, number> = { 2: 180, 1: 120, 0: 70 }
 
 /**
  * 敌人类型的视觉身份表（第六批 R3）。
@@ -362,6 +373,23 @@ export class BattleRenderer {
   private engine: BattleEngine
   /** 屏幕震动（BOSS 登场、爆炸） */
   private shake = 0
+  /**
+   * 表现编排层注入的瞬时视觉状态（2026-12-19）。
+   * 默认全 0：既有测试不调用 applyPresentationCues → 零新增 draw call，
+   * 因此不触碰任何 closePath / arc / fillRect 的精确计数断言。
+   */
+  /** 命中顿帧白闪剩余时长（ms）；由 hitstop cue 写入，按 dtMs 衰减 */
+  private hitstopMs = 0
+  /** 元素反应屏幕边缘闪：颜色 + 强度(0..1) + 剩余时长(ms) + 档位(衰减曲线) */
+  private edgeFlash: { color: string; intensity: number; lifeMs: number; tier: number } | null = null
+  /** 受击爆点：命中帧像素层反馈（中心方环 + 四角碎点），低动效关闭 */
+  private impactBurst: { power: number; crit: boolean; lifeMs: number } | null = null
+  /** 连击数微交互：数字淡入淡出，低动效关闭 */
+  private comboState: { value: number; lifeMs: number } | null = null
+  /** t535 ③：damageNumber cue 的叠层栈（新→旧，固定容量，零稳定帧分配）。 */
+  private readonly damagePops = new DamagePopStack()
+  /** t535 ③：反应命中档位标签（克制/抗性/免疫），随边缘闪一起衰减。 */
+  private reactionLabel: { text: string; color: string; lifeMs: number } | null = null
   /** 反应文字弹窗 */
   private popups: Array<{ text: string; color: string; lifeMs: number; x: number; y: number }> = []
   /** 呈现层特效（命中环/反应爆散/电弧/防线受击闪光） */
@@ -797,6 +825,161 @@ export class BattleRenderer {
     this.drawHud(ctx)
 
     ctx.restore()
+    this.drawPresentationOverlay(ctx, dtMs)
+  }
+
+  /**
+   * 消费表现编排层的 cue，只写瞬时视觉状态，不立即绘制（2026-12-19）。
+   *
+   * 由调用方（battle.vue）在每 tick 拿到 cue 后显式传入。既有测试不调用
+   * 本方法 → 状态恒为 0/null → drawPresentationOverlay 直接返回，
+   * 因此完全不改变既有绘制指令序列与精确计数断言。
+   *
+   * 只处理「既有渲染层还没有」的两种表现：hitstop 白闪、反应边缘闪。
+   * 伤害数字（floats）、死亡碎裂、召唤横幅已有专职绘制，cue 里保留它们
+   * 仅供编排层的可测语义，此处不重复画。
+   */
+  applyPresentationCues(cues: readonly PresentationCue[]): void {
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i]
+      if (c.kind === 'hitstop') {
+        this.hitstopMs = Math.max(this.hitstopMs, c.value)
+      } else if (c.kind === 'reactionFlash') {
+        // 三档颜色与衰减曲线：普通绿(慢衰减) / 抗性灰(中) / 免疫蓝(快)。
+        // cue.element 是 reaction key（非元素键），不用于取色；tier 才是档位判据。
+        const tier = c.tier ?? 2
+        const color = REACTION_FLASH_COLOR[tier] ?? '#8b949e'
+        const lifeMs = REACTION_FLASH_LIFE[tier] ?? 100
+        this.edgeFlash = { color, intensity: c.value, lifeMs, tier }
+        // t535 ③：同一档位再补一行明确文字，别让玩家只靠颜色深浅猜。
+        const hint = reactionHint(c.element, tier)
+        this.reactionLabel = { text: hint.text, color: hint.color, lifeMs }
+      } else if (c.kind === 'damageNumber') {
+        // t535 ③：叠层而非覆盖 —— 连发时旧数字上浮缩小，最新一发贴锚点。
+        this.damagePops.push(c.value)
+      } else if (c.kind === 'impactBurst') {
+        this.impactBurst = { power: c.value, crit: c.crit, lifeMs: c.crit ? 220 : 140 }
+      } else if (c.kind === 'combo') {
+        this.comboState = { value: c.value, lifeMs: 600 }
+      }
+    }
+  }
+
+  /**
+   * 在屏幕坐标（ctx.restore 之后）叠加顿帧白闪与反应边缘闪。
+   * 只用 fillRect + globalAlpha，零 closePath / arc，不污染既有形状计数。
+   */
+  private drawPresentationOverlay(ctx: CanvasRenderingContext2D, dtMs: number): void {
+    let drew = false
+    if (this.hitstopMs > 0) {
+      this.hitstopMs = Math.max(0, this.hitstopMs - dtMs)
+      const a = Math.min(0.22, (this.hitstopMs / 96) * 0.22)
+      if (a > 0) {
+        ctx.globalAlpha = a
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, this.vp.width, this.vp.height)
+        drew = true
+      }
+    }
+    if (this.edgeFlash) {
+      const flash = this.edgeFlash
+      flash.lifeMs -= dtMs
+      if (flash.lifeMs <= 0) {
+        this.edgeFlash = null
+      } else {
+        const maxLife = REACTION_FLASH_LIFE[flash.tier] ?? 180
+        const t = flash.lifeMs / maxLife
+        // 衰减曲线按档位区分：普通线性(t)、抗性二次(t²)、免疫三次(t³)——
+        // 免疫档消失得更快， visually 传达「几乎无效」，与低强度叠加。
+        const curve = flash.tier === 2 ? t : flash.tier === 1 ? t * t : t * t * t
+        const a = flash.intensity * curve * 0.5
+        ctx.globalAlpha = a
+        ctx.fillStyle = flash.color
+        const w = this.vp.width
+        const h = this.vp.height
+        const band = 6
+        ctx.fillRect(0, 0, w, band)
+        ctx.fillRect(0, h - band, w, band)
+        ctx.fillRect(0, 0, band, h)
+        ctx.fillRect(w - band, 0, band, h)
+        drew = true
+      }
+    }
+    if (this.impactBurst) {
+      const burst = this.impactBurst
+      burst.lifeMs -= dtMs
+      if (burst.lifeMs <= 0) {
+        this.impactBurst = null
+      } else {
+        // 命中帧像素爆点：以画布中心为锚，4 层同心方环由外向内收拢（纯 fillRect，
+        // 零 arc/closePath → 不碰既有形状计数断言）。暴击多 2 层、亮度更高。
+        const maxLife = burst.crit ? 220 : 140
+        const t = burst.lifeMs / maxLife
+        const layers = burst.crit ? 6 : 4
+        const cx = this.vp.width / 2
+        const cy = this.vp.height / 2
+        ctx.fillStyle = burst.crit ? '#ffd33d' : '#ffffff'
+        for (let i = 0; i < layers; i++) {
+          ctx.globalAlpha = Math.max(0, (1 - i / layers)) * t * 0.28
+          const r = (i + 1) * (6 + Math.min(20, burst.power / 100)) * (1 - t * 0.5)
+          ctx.fillRect(cx - r, cy - 1.5, r * 2, 3)
+          ctx.fillRect(cx - 1.5, cy - r, 3, r * 2)
+        }
+        drew = true
+      }
+    }
+    if (this.comboState) {
+      const combo = this.comboState
+      combo.lifeMs -= dtMs
+      if (combo.lifeMs <= 0 || combo.value < 2) {
+        this.comboState = null
+      } else {
+        // 连击数：4 段式淡入淡出（前 20% 淡入、后 30% 淡出），纯 fillRect 画
+        // 数字下方的计数条，条数 = min(连击数, 8)，给「连击越高条越长」的直觉。
+        const t = combo.lifeMs / 600
+        const fade = t > 0.8 ? (1 - t) / 0.2 : t < 0.3 ? t / 0.3 : 1
+        ctx.globalAlpha = Math.max(0, fade) * 0.55
+        ctx.fillStyle = '#ffd33d'
+        const bars = Math.min(8, combo.value)
+        const barW = 10
+        const gap = 3
+        const startX = this.vp.width / 2 - (bars * (barW + gap)) / 2
+        for (let i = 0; i < bars; i++) {
+          ctx.fillRect(startX + i * (barW + gap), this.vp.height - 26, barW, 4)
+        }
+        drew = true
+      }
+    }
+    // t535 ③：叠层伤害数字（纯 fillText，不碰弹窗队列 → 既有「上限 8 条」断言不受影响）。
+    this.damagePops.advance(dtMs)
+    if (this.damagePops.size > 0) {
+      const cx = this.vp.width / 2
+      const baseY = this.vp.height / 2 - 40
+      for (let i = 0; i < this.damagePops.size; i++) {
+        const pop = this.damagePops.at(i)!
+        const size = Math.round(22 * pop.scale)
+        ctx.globalAlpha = Math.max(0.25, 1 - i * 0.2)
+        ctx.fillStyle = i === 0 ? '#ffd33d' : '#e6edf3'
+        ctx.font = `bold ${size}px sans-serif`
+        ctx.fillText(String(pop.value), cx, baseY - pop.offsetY)
+      }
+      drew = true
+    }
+    // t535 ③：反应档位标签，和边缘闪同寿命、同语义色。
+    if (this.reactionLabel) {
+      const label = this.reactionLabel
+      label.lifeMs -= dtMs
+      if (label.lifeMs <= 0) {
+        this.reactionLabel = null
+      } else {
+        ctx.globalAlpha = Math.min(1, label.lifeMs / 120) * 0.9
+        ctx.fillStyle = label.color
+        ctx.font = 'bold 16px sans-serif'
+        ctx.fillText(label.text, this.vp.width / 2, 56)
+        drew = true
+      }
+    }
+    if (drew) ctx.globalAlpha = 1
   }
 
   /** 该画布坐标点是否可能可见（含 CULL_MARGIN 的余量） */

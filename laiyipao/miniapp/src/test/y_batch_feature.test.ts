@@ -39,16 +39,16 @@ describe('Y 批结构守卫', () => {
   })
 
   it('R57 专精点来源说明', () => {
-    const src = read('../pages/mastery/mastery.vue')
+    const src = read('../subPackages/extra/pages/mastery/mastery.vue')
     expect(src).toContain('初始 3 点，每提升 10 级 +1 点')
   })
 
   it('R58 重铸在途 spinner', () => {
-    expect(read('../pages/mastery/mastery.vue')).toContain('resetting')
+    expect(read('../subPackages/extra/pages/mastery/mastery.vue')).toContain('resetting')
   })
 
   it('R59 商城价格标签与加重', () => {
-    const src = read('../pages/shop/shop.vue')
+    const src = read('../subPackages/extra/pages/shop/shop.vue')
     expect(src).toContain('花费 {{ priceText(it) }}')
     expect(src).toContain('font-weight: 700')
   })
@@ -59,8 +59,8 @@ describe('Y 批结构守卫', () => {
       ['../pages/bag/bag.vue', '已定位到上方输入框'],
       ['../pages/stage/stage.vue', 'chapter-star-fill'],
       ['../pages/me/me.vue', '暂时没有其他玩家的防线'],
-      ['../pages/mastery/mastery.vue', '初始 3 点'],
-      ['../pages/shop/shop.vue', '花费 {{ priceText(it) }}'],
+      ['../subPackages/extra/pages/mastery/mastery.vue', '初始 3 点'],
+      ['../subPackages/extra/pages/shop/shop.vue', '花费 {{ priceText(it) }}'],
     ]
     for (const [file, marker] of markers) {
       expect(read(file), `${file}:${marker}`).toContain(marker)
@@ -76,10 +76,10 @@ describe('Y 批结构守卫', () => {
   })
 
   it('R65–R68 图鉴页信息分层', () => {
-    expect(read('../pages/enemies/enemies.vue')).toContain("v > 0 ? 'res-up' : 'res-down'")
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain("v > 0 ? 'res-up' : 'res-down'")
     expect(read('../pages/reactions/reactions.vue')).toContain('reachable-pulse')
-    expect(read('../pages/skills/skills.vue')).toContain('kind-active')
-    expect(read('../pages/skins/skins.vue')).toContain('rarity-shine')
+    expect(read('../subPackages/extra/pages/skills/skills.vue')).toContain('kind-active')
+    expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('rarity-shine')
   })
 
   it('R69/R70 关卡页章节与详情强化', () => {

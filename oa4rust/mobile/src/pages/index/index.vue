@@ -13,13 +13,15 @@ import { ensureAuthenticated } from '@/utils/auth-guard'
 import { formatDateTime } from '@/utils/datetime'
 import { loadList } from '@/utils/loadList'
 import { cachedRequest } from '@/utils/requestCache'
-import { PENDING_PROBE_SIZE, pendingBadge } from './pendingCount'
+import { PENDING_PAGE_SIZE, PENDING_PROBE_SIZE, pendingBadge, pendingBadgeValue } from './pendingCount'
 
 type Notice = { id?: string; title?: string; content?: string; createTime?: string }
 
 const session = useSession()
 const pendingBadgeText = ref('–')
 const pendingOverflow = ref(false)
+// wd-badge 只收数字：'50+' / '–' 经 Number() 会变 NaN 再被 || 0 吞成 0，徽标反而消失。
+const pendingBadgeCount = ref(0)
 const todayRecords = ref<number | null>(null)
 const loading = ref(false)
 const notices = ref<Notice[]>([])
@@ -44,9 +46,11 @@ async function loadPending() {
     const badge = pendingBadge(total)
     pendingBadgeText.value = badge.text
     pendingOverflow.value = badge.overflow
+    pendingBadgeCount.value = pendingBadgeValue(total)
   } catch {
     pendingBadgeText.value = '–'
     pendingOverflow.value = false
+    pendingBadgeCount.value = 0
   } finally {
     loading.value = false
   }
@@ -152,7 +156,7 @@ function onQuickActionSelect(event: { index: number }) {
           <view class="sub o2-subtitle">今天也把重要事项推进一点点</view>
         </view>
         <view class="hero-action ai-pressable" role="button" tabindex="0" aria-label="打开快捷操作" @tap="quickActionsOpen = true" @keydown.enter="quickActionsOpen = true" @keydown.space.prevent="quickActionsOpen = true">
-          <wd-badge :model-value="loading ? undefined : Number(pendingBadgeText) || 0" :max="99" type="danger">
+          <wd-badge :model-value="loading ? undefined : pendingBadgeCount" :max="PENDING_PAGE_SIZE" type="danger">
             <text class="hero-action-dot">•••</text>
           </wd-badge>
         </view>

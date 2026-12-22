@@ -15,16 +15,16 @@ function cfg(over: Partial<AppConfig> = {}): AppConfig {
   return {
     schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: false },
     browser: { headless: true, timeoutMs: 45000 },
-    sites: { vyceai: { enabled: true } },
+    sites: { agentrouter: { enabled: true }, xingchi: { enabled: true } },
     panel: { host: "127.0.0.1", port: 0, token: "" },
     ...over,
   };
 }
 
-function result(status: CheckinResult["status"], siteId = "vyceai"): CheckinResult {
+function result(status: CheckinResult["status"], siteId = "xingchi"): CheckinResult {
   return {
     siteId,
-    siteName: "VyceAI",
+    siteName: "星驰API",
     timestamp: new Date().toISOString(),
     status,
     reward: status === "success" ? 1 : null,
@@ -51,7 +51,7 @@ test("有 webhookUrl 时 POST 结果摘要，payload 含 summary 与逐站结果
   const port = (server.address() as any).port;
 
   const c = cfg({ notify: { webhookUrl: `http://127.0.0.1:${port}/hook` } });
-  await notifyResults(c, [result("success"), result("failed", "agentrouter"), result("skipped", "justwoker")]);
+  await notifyResults(c, [result("success"), result("failed", "agentrouter"), result("skipped", "xingchi")]);
 
   server.close();
   assert.ok(received, "webhook 应收到 POST");
@@ -65,7 +65,7 @@ test("有 webhookUrl 时 POST 结果摘要，payload 含 summary 与逐站结果
     "summary 分档计数应准确",
   );
   assert.equal(received.body.results.length, 3);
-  assert.equal(received.body.results[0].site, "VyceAI");
+  assert.equal(received.body.results[0].site, "星驰API");
 });
 
 test("resolveWebhookUrl：env 优先于 config", () => {

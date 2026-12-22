@@ -1908,6 +1908,31 @@ def _collect_str_consts(token_lists: list[list[Token]]) -> dict[str, str]:
     return consts
 
 
+def _constructed_dto_names(tokens: list[Token],
+                           serialized_structs: dict[str, SerializedStruct],
+                           signature: list[Token]) -> set[str]:
+    """函数体里以 ``Name { ... }`` 字面量构造的已注册 DTO（不依赖 SELECT）。
+
+    t885：写操作回执（``{"id": ...}`` / ``{"count": ...}``）没有 Row 可 from_row，
+    但函数体里构造的 DTO 字面量就是响应形状。旧口径只在同函数有 SELECT/RETURNING
+    时才计 DTO 键，把这些 handler 改成 typed DTO 后它们会整条从快照里消失。
+
+    只对**响应生产者**生效（签名含 Json / ActionResult / Value）：纯规划函数（如
+    ``approval_overdue`` 返回 ``Vec<ApprovalOverdue>``）构造 DTO 只是中间值，
+    计键只会制造 unbacked 噪声。``Result<Value, AppError>`` 是 axum 直接返回
+     JSON 的常见形态（t952 的 cms 列表信封），同样属于响应生产者。
+    """
+    if not any(t.value in ("Json", "ActionResult", "Value") for t in signature):
+        return set()
+    names: set[str] = set()
+    for k in range(len(tokens) - 1):
+        t = tokens[k]
+        if t.kind == "ident" and t.value in serialized_structs \
+                and tokens[k + 1].value == "{":
+            names.add(t.value)
+    return names
+
+
 def inventory_scope(scope: Scope,
                     serialized_structs: dict[str, SerializedStruct] | None = None,
                     consts: dict[str, str] | None = None,
@@ -2029,8 +2054,11 @@ def inventory_scope(scope: Scope,
                 f"{len(projections)} 条 SELECT）")
     # 只在同一个函数里既有 SELECT 又有 DTO 返回时才计入：纯转发的 wrapper 没有
     # 自己的查询，把 DTO 键记到它头上只会让 unbacked_keys 变成噪声。
-    if serialized_structs and (inv.select_count or inv.returning_count):
-        dto_names: set[str] = set()
+    # t885：除了 SELECT/RETURNING，函数体里构造的 DTO 字面量也算数据面。
+    constructed = (_constructed_dto_names(tokens, serialized_structs, scope.signature)
+                   if serialized_structs else set())
+    if serialized_structs and (inv.select_count or inv.returning_count or constructed):
+        dto_names: set[str] = set(constructed)
         # 词法器把 ``->`` 切成两个 punct：'-' 和 '>'。
         arrow = next((k for k in range(len(scope.signature) - 1)
                       if scope.signature[k].value == "-"
@@ -2843,6 +2871,9 @@ def _inject_from_row_column_variable(path: Path, source: str) -> tuple[str, int]
     """
     if path.parent.name != "dto":
         raise ScanError("非 dto 目录")
+    struct = re.search(r"\bpub struct ([A-Z][A-Za-z0-9_]*)", source)
+    if not struct or not _dto_used_by_handler(path, struct.group(1)):
+        raise ScanError("该 DTO 没有在 handler 中以 from_row 使用，注入它无法证明列来源被计入")
     fn = re.search(r"fn from_row\s*\([^)]*\)[^{]*\{", source)
     if not fn:
         raise ScanError("找不到 from_row")
@@ -2927,6 +2958,35 @@ def _inject_insert_select_column(source: str) -> tuple[str, int]:
         return (source[:t.start] + injected + source[t.end:],
                 t.line + raw[:rm.end()].count("\n"))
     raise ScanError("自检注入失败：找不到可观测的 INSERT ... SELECT")
+
+
+_APPENDED_DTO_LITERAL = """
+pub async fn __self_test_dto_literal_handler() -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = crate::dto::count_row::CountRow { count: 1 };
+    Ok(Json(ActionResult::success(Value::Null)))
+}
+"""
+
+
+def _inject_dto_literal_without_select(source: str) -> tuple[str, int]:
+    """只在函数体里构造 DTO 字面量、没有 SELECT 的 handler：旧口径会漏计。"""
+    return source + _APPENDED_DTO_LITERAL, 0
+
+
+_APPENDED_DTO_LITERAL_VALUE_TMPL = """
+pub async fn __self_test_dto_literal_value_handler() -> Result<Value, AppError> {{
+    let _ = {dto} {{ }};
+    Ok(Value::Null)
+}}
+"""
+
+
+def _inject_dto_literal_value_return(source: str) -> tuple[str, int]:
+    """返回 Result<Value, AppError> 的响应生产者也必须计入 DTO 字面量键。"""
+    structs, _ = scan_serialized_structs(tokenize(source))
+    if not structs:
+        raise NoInjectionPoint("当前 crate 没有 #[derive(Serialize)] 结构体可用于注入")
+    return source + _APPENDED_DTO_LITERAL_VALUE_TMPL.format(dto=sorted(structs)[0]), 0
 
 
 def _inject_returning_column(source: str) -> tuple[str, int]:
@@ -3058,22 +3118,89 @@ def _inject_field_level_rename(source: str) -> tuple[str, int]:
     return source[:m.start()] + replacement + source[m.end():], line
 
 
+def _dto_used_by_handler(path: Path, name: str) -> bool:
+    """DTO 是否在 dto/ 之外的 handler 里经 ``Name::from_row(...)`` 进入清单。
+
+    self-test 必须改到**真正贡献序列化键**的 DTO：只被 helper 内部转发使用、
+    没有 handler 归因的 DTO 改了 serde 属性也不会让 --check 变红，会让门禁
+    自证假绿（t952 发现 cms 的 AppDictRow 正是这种情况）。
+    """
+    root = path.parent.parent
+    if not root.is_dir():
+        return False
+    for candidate in root.rglob("*.rs"):
+        if candidate == path or candidate.parent.name == "dto":
+            continue
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        lines = text.splitlines(keepends=True)
+        for m in re.finditer(re.escape(f"{name}::from_row("), text):
+            line_no = text.count("\n", 0, m.start())
+            start = line_no
+            while start >= 0 and not re.match(r"\s*(pub )?(async )?fn ", lines[start]):
+                start -= 1
+            if start < 0:
+                continue
+            header = "".join(lines[start:min(line_no + 1, start + 25)])
+            if "async fn" in header and "Result<" in header:
+                return True
+
+    return False
+
+def _rename_all_changes_keys(source: str, attr_at: int) -> bool:
+    """rename_all 改动是否真会改键：结构体里至少一个未显式 rename、带下划线的字段。
+
+    字段全带显式 ``#[serde(rename = ...)]`` 时改 rename_all 键集不变，注入后
+    --check 仍绿会误报门禁失效；这种情况退回字段级 rename（同样证明键被计入）。
+    """
+    struct = re.search(r"\bpub struct [A-Z][A-Za-z0-9_]*", source[attr_at:])
+    if not struct:
+        return False
+    body_at = source.find("{", attr_at + struct.end())
+    if body_at < 0:
+        return False
+    depth = 0
+    end = len(source)
+    for i in range(body_at, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    prev = ""
+    for line in source[body_at:end].splitlines():
+        stripped = line.strip()
+        if stripped.startswith("pub ") and ":" in stripped:
+            name = stripped[4:].split(":")[0].strip()
+            if "_" in name and "serde(rename" not in prev:
+                return True
+        if stripped and not stripped.startswith("//"):
+            prev = stripped
+    return False
+
 def _inject_dto_rename(path: Path, source: str) -> tuple[str, int]:
-    """Change the first serde rename_all in dto/ to snake_case; DTO keys change.
+    """Change serde rename on a DTO that actually contributes handler keys.
 
     Falls back to field-level rename when rename_all is absent.
     """
     if path.parent.name != "dto":
         raise ScanError("非 dto 目录")
+    struct = re.search(r"\bpub struct ([A-Z][A-Za-z0-9_]*)", source)
+    if not struct or not _dto_used_by_handler(path, struct.group(1)):
+        raise ScanError("该 DTO 没有在 handler 中以 from_row 使用，注入它无法证明键被计入")
     m = re.search(r'#\[serde\(rename_all = "camelCase"\)\]', source)
-    if not m:
+    if not m or not _rename_all_changes_keys(source, m.start()):
         return _inject_field_level_rename(source)
     line = source.count("\n", 0, m.start()) + 1
     return source[:m.start()] + '#[serde(rename_all = "snake_case")]' + source[m.end():], line
 
 
 def _inject_dto_rename_nested(path: Path, source: str) -> tuple[str, int]:
-    """Change rename_all to rename_all(serialize = ...) nested form.
+    """Change rename_all to rename_all(serialize = ...) on a key-contributing DTO.
 
     Falls back to field-level rename when rename_all is absent: nested form does
     not apply there, but a field-level rename likewise proves serde keys are in
@@ -3081,8 +3208,11 @@ def _inject_dto_rename_nested(path: Path, source: str) -> tuple[str, int]:
     """
     if path.parent.name != "dto":
         raise ScanError("非 dto 目录")
+    struct = re.search(r"\bpub struct ([A-Z][A-Za-z0-9_]*)", source)
+    if not struct or not _dto_used_by_handler(path, struct.group(1)):
+        raise ScanError("该 DTO 没有在 handler 中以 from_row 使用，注入它无法证明键被计入")
     m = re.search(r'#\[serde\(rename_all = "camelCase"\)\]', source)
-    if not m:
+    if not m or not _rename_all_changes_keys(source, m.start()):
         return _inject_field_level_rename(source)
     return (source[:m.start()] + '#[serde(rename_all(serialize = "snake_case"))]'
             + source[m.end():], source.count("\n", 0, m.start()) + 1)
@@ -3763,6 +3893,39 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             return 1
         print(f"[self-test]   RED as required: --check exit={ex_code}，点名失效豁免")
 
+    # t885：函数体里构造的 DTO 字面量也必须计键（旧口径只在有 SELECT/RETURNING 时计）。
+    print("[self-test] 9j 注入：无 SELECT 的 DTO 字面量 handler：必须被计入且 --check 变红")
+    r = checked("dto_literal_without_select", source, snapshot, crate, tmpdir, source_label,
+                _inject_dto_literal_without_select)
+    if r is not None:
+        code, problems = r
+        if code == 0:
+            print("[self-test] FAIL：DTO 字面量构造被漏计（--check 仍为绿）")
+            return 1
+        if not any("__self_test_dto_literal_handler" in p for p in problems):
+            print("[self-test] FAIL：漂移清单没有点名注入的 handler")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，DTO 字面量已计键")
+
+    # t952：返回 Result<Value, AppError> 的 handler 同样是响应生产者。
+    print("[self-test] 9k 注入：Value 返回值的 DTO 字面量 handler：必须计入序列化键")
+    r = checked("dto_literal_value_return", source, snapshot, crate, tmpdir, source_label,
+                _inject_dto_literal_value_return)
+    if r is not None:
+        code, problems = r
+        if code == 0:
+            print("[self-test] FAIL：Value 返回值的 DTO 字面量被漏计（--check 仍为绿）")
+            return 1
+        if (not any("__self_test_dto_literal_value_handler" in p for p in problems)
+                or not any(re.match(r"summary (serialized_keys|unbacked_keys|handlers_with_serialized_keys):", p) for p in problems)):
+            print("[self-test] FAIL：漂移清单没有点名注入 handler 与 serialized_keys 汇总变化")
+            for p in problems[:20]:
+                print(f"  {p}")
+            return 1
+        print(f"[self-test]   RED as required: --check exit={code}，Value 返回值 DTO 键已计")
+
     print("[self-test] PASS：基线绿，已执行的注入步骤（SELECT 列 / 序列化键 / 不可解析 handler / "
            "非白名单 Map 动态 insert 键 / json! 动态键 / "
            "SQL 字面量投影（须保持绿）/ "
@@ -3771,7 +3934,7 @@ def run_self_test(source: Path, snapshot: Path, crate: str) -> int:
             "派生表内层投影列 / 子查询投影列 / from_row 列名变量 / 位置索引映射 / "
             "INSERT ... SELECT 投影 / "
            "format! 别名投影边界 / 元数据短路 / --write 参数错配 / summary 指标篡改 / "
-           "失效豁免）"
+           "失效豁免 / Value 返回值 DTO 字面量）"
           "除字面量投影外均让门禁变红；summary 键集对称比对（删整个 key 也必须红）；"
           "无对应结构的步骤按能力门控 SKIP；投影占位边界仍 fail-loud")
     return 0

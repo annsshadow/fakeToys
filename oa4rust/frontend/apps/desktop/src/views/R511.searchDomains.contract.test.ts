@@ -4,17 +4,15 @@
 /**
  * R511 全局搜索三域接入契约：文档/流程/组织分组、结果行可点击、分域计数。
  *
- * 三条反证各自对真实源文件做一次性文本变异，并在注释里记录实算结果：
- *  ⑧ 删掉 docList 解包行 → hasDocUnpack 由 true 变 false；
- *  ⑨ 第一条结果行去掉 role/tabindex/键盘事件 → isClickableRow 由 true 变 false；
- *  ⑩ 副标题删掉三域追加部分 → subtitleCoversThreeDomains 由 true 变 false。
- *
- * 口径说明：SearchApp.business 契约逐字断言旧副标题「跨查询设计与查询视图的统一检索」，
- * 该文件不在本任务 inScope 且不得修改；因此新副标题保留原短语并追加「并已接入文档、流程与组织」，
- * 反证三即删掉追加部分（回到只写两个域）。
+ * t858：原 ①–⑦ 的源码文本断言与 ⑧–⑩ 的三条内存变异元测试全部收口成**真挂载 SearchApp**
+ * 的行为断言（本文件原有的运行时 ⑪⑫ 就是 harness）。逐条落点：
+ * - ① → ⑬：三组 <details> 默认折叠、各组只含自己那一域的行；
+ * - ② → ⑭：每条 .result-item 都是 role=button + tabindex=0，且 Space 与 Enter 都能激活；
+ * - ③ → ⑫（既有）：doc/process/org 三种去向，design 不可跳；
+ * - ④⑤ → ⑪（既有）：三域数据真渲染、摘要「共 5 条」与五域计数；
+ * - ⑥⑦ → ⑮：既有 tab 文案、副标题三域、占位符；
+ * - ⑧⑨⑩ 变异元测试 → 删除，覆盖者 = 外部注入证明（note 162 §2）。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -35,142 +33,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@oa4rust/sdk', () => ({ api: { post: mocks.post } }))
 
 const Blank = { render: () => null }
-
-const src = readFileSync(resolve(import.meta.dirname, 'SearchApp.vue'), 'utf8')
-const template = src.slice(src.indexOf('<template>'), src.indexOf('</template>'))
-
-/** 去掉模板注释与整行 // 注释，避免「注释里写了就算过」。 */
-function stripComments(text: string): string {
-  return text.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
-}
-const code = stripComments(src)
-
-function doSearchBody(source: string): string {
-  const start = source.indexOf('async function doSearch()')
-  if (start < 0) return ''
-  const rest = source.slice(start + 1)
-  const next = /\n(?:async )?function \w+\(/.exec(rest)
-  return source.slice(start, next ? start + 1 + next.index : source.indexOf('</script>', start))
-}
-
-/** 结果行的开标签（逐行取：v-for 里的 `=>` 会让 [^>]* 正则提前截断）。 */
-function resultRows(source: string): string[] {
-  return source.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('<li') && l.includes('class="result-item"'))
-}
-
-function firstResultRow(source: string): string {
-  return resultRows(source)[0] ?? ''
-}
-
-function isClickableAttributes(row: string): boolean {
-  return (
-    row.includes('role="button"') &&
-    row.includes('tabindex="0"') &&
-    row.includes('@click="openResult(r)"') &&
-    row.includes('@keydown.enter.prevent="openResult(r)"') &&
-    row.includes('@keydown.space.prevent="openResult(r)"')
-  )
-}
-
-function isClickableRow(source: string): boolean {
-  return isClickableAttributes(firstResultRow(source))
-}
-
-function hasDocUnpack(source: string): boolean {
-  const body = doSearchBody(source)
-  return body.includes('envelope.docList') && body.includes('...docList.map(')
-}
-
-function subtitleText(source: string): string {
-  return /<p class="subtitle">([^<]*)<\/p>/.exec(source)?.[1] ?? ''
-}
-
-function subtitleCoversThreeDomains(source: string): boolean {
-  const text = subtitleText(source)
-  return ['文档', '流程', '组织'].every((d) => text.includes(d))
-}
-
-describe('R511 全局搜索三域（文档/流程/组织）', () => {
-  it('① 结果区新增「文档」「流程」「组织」三组 tab，默认折叠并按 type 过滤', () => {
-    for (const [label, type] of [['文档', 'doc'], ['流程', 'process'], ['组织', 'org']]) {
-      expect(template, label).toContain('<summary role="tab">' + label + '</summary>')
-      expect(template, type).toContain("results.filter(x=>x.type==='" + type + "')")
-    }
-    const groups = template.split('<details class="result-tab"').slice(1)
-    const newOnes = groups.filter((g) => /<summary role="tab">(文档|流程|组织)<\/summary>/.test(g))
-    expect(newOnes.length).toBe(3)
-    for (const g of newOnes) expect(g.split('\n')[0]).not.toContain('open')
-  })
-
-  it('② 每条 .result-item 都是 role=button + tabindex=0，支持鼠标与 Enter/Space', () => {
-    const rows = resultRows(code)
-    expect(rows.length).toBe(6)
-    for (const row of rows) expect(isClickableAttributes(row), row).toBe(true)
-  })
-
-  it('③ 去向按类型分发：doc → 文档详情、process → 待办、org → 人员详情，不新增假路由', () => {
-    expect(code).toContain("import { useRouter } from 'vue-router'")
-    const body = code.slice(code.indexOf('function openResult'), code.indexOf('function countOf'))
-    const targets = body.split('\n').filter((l) => l.includes('router.push('))
-    expect(targets.length).toBe(3)
-    expect(targets[0]).toContain('/content/detail/')
-    expect(targets[0]).toContain('?source=document')
-    expect(targets[1]).toContain("'/workbench/todo'")
-    expect(targets[2]).toContain("'/org/person/'")
-  })
-
-  it('④ doSearch 解包 docList/processList/personList，并用 Array.isArray 兜底缺键', () => {
-    const body = doSearchBody(src)
-    for (const key of ['docList', 'processList', 'personList']) {
-      expect(body).toContain('const ' + key + ': any[] = Array.isArray(envelope.' + key + ') ? envelope.' + key + ' : []')
-      expect(body).toContain('...' + key + '.map(')
-    }
-  })
-
-  it('⑤ 结果区顶部显示「共 N 条」与五域条数摘要', () => {
-    expect(template).toContain('共 {{ results.length }} 条')
-    for (const [label, type] of [['文档', 'doc'], ['流程', 'process'], ['组织', 'org'], ['设计', 'design'], ['视图', 'view']]) {
-      expect(template).toContain(label + " {{ countOf('" + type + "') }}")
-    }
-  })
-
-  it('⑥ 既有 tab 文案与 role=tablist 结构零改动', () => {
-    expect(template).toContain('<div class="result-tabs" role="tablist" aria-label="结果分类" data-testid="search-results-tabs">')
-    for (const label of ['全部结果', '查询设计', '查询视图']) {
-      expect(template).toContain('<summary role="tab">' + label + '</summary>')
-    }
-  })
-
-  it('⑦ 副标题不再只写两个域，占位符与三域能力一致', () => {
-    expect(subtitleCoversThreeDomains(src)).toBe(true)
-    expect(template).toContain('placeholder="搜索文档、流程、组织..."')
-  })
-
-  it('⑧ 反证一：删掉 docList 解包行 → ④ 的守卫失守', () => {
-    const line = 'const docList: any[] = Array.isArray(envelope.docList) ? envelope.docList : []'
-    expect(hasDocUnpack(src)).toBe(true) // 实算：true
-    const mutated = src.replace(line, '')
-    expect(mutated).not.toBe(src)
-    expect(hasDocUnpack(mutated)).toBe(false) // 实算：false（envelope.docList 已不存在）
-  })
-
-  it('⑨ 反证二：第一条结果行改回不可点击的 <li> → ② 的守卫失守', () => {
-    const row = firstResultRow(code)
-    expect(isClickableRow(code)).toBe(true) // 实算：true
-    const attrs = ' role="button" tabindex="0" @click="openResult(r)" @keydown.enter.prevent="openResult(r)" @keydown.space.prevent="openResult(r)"'
-    expect(row).toContain(attrs)
-    const mutated = code.replace(row, row.replace(attrs, ''))
-    expect(mutated).not.toBe(code)
-    expect(isClickableRow(mutated)).toBe(false) // 实算：false
-  })
-
-  it('⑩ 反证三：副标题改回只写两个域 → ⑦ 的守卫失守', () => {
-    expect(subtitleCoversThreeDomains(src)).toBe(true) // 实算：true
-    const mutated = src.replace('，并已接入文档、流程与组织', '')
-    expect(mutated).not.toBe(src)
-    expect(subtitleCoversThreeDomains(mutated)).toBe(false) // 实算：false
-  })
-})
 
 describe('R511 运行时：三域结果可查可点', () => {
   beforeEach(() => {
@@ -221,7 +83,7 @@ describe('R511 运行时：三域结果可查可点', () => {
     ) as HTMLElement | undefined
   }
 
-  it('⑪ 运行时：三组渲染真实信封数据，摘要显示五域条数，组织行不回显手机号/邮箱', async () => {
+  it('⑪ 三组渲染真实信封数据，摘要显示五域条数，组织行不回显手机号/邮箱', async () => {
     const { host } = await mountSearch()
     await submitSearch(host, '报销')
     expect(mocks.post).toHaveBeenCalled()
@@ -236,7 +98,7 @@ describe('R511 运行时：三域结果可查可点', () => {
     for (const part of ['文档 1', '流程 1', '组织 1', '设计 1', '视图 1']) expect(summary).toContain(part)
   })
 
-  it('⑫ 运行时：文档行点击跳详情、流程行 Enter 跳待办、组织行跳账号管理；design 行不可跳', async () => {
+  it('⑫ 文档行点击跳详情、流程行 Enter 跳待办、组织行跳账号管理；design 行不可跳', async () => {
     const { host, router } = await mountSearch()
     await submitSearch(host, '报销')
     const row = (label: string) => group(host, label)?.querySelector('.result-item') as HTMLElement
@@ -255,5 +117,52 @@ describe('R511 运行时：三域结果可查可点', () => {
     await flush()
     expect(router.currentRoute.value.fullPath).toBe(afterOrg)
   })
-})
 
+  it('⑬ 三组 tab 默认折叠，且每组只含自己那一域的行', async () => {
+    const { host } = await mountSearch()
+    await submitSearch(host, '报销')
+    const doc = group(host, '文档')
+    for (const [label, ownText, foreignText] of [
+      ['文档', '季度报销制度', '报销流程'],
+      ['流程', '报销流程', '季度报销制度'],
+      ['组织', '张三', '季度报销制度'],
+    ]) {
+      const node = group(host, label as string)
+      expect(node, '缺少分组 ' + label).toBeTruthy()
+      expect(node!.hasAttribute('open'), label + ' 组不是默认折叠').toBe(false)
+      expect(node!.textContent).toContain(ownText)
+      expect(node!.textContent).not.toContain(foreignText)
+    }
+    expect(doc?.textContent).toContain('季度报销制度')
+  })
+
+  it('⑭ 每条结果行都是 role=button + tabindex=0，Space 与 Enter 都能激活', async () => {
+    const { host, router } = await mountSearch()
+    await submitSearch(host, '报销')
+    const rows = [...host.querySelectorAll('.result-item')] as HTMLElement[]
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.getAttribute('role')).toBe('button')
+      expect(row.getAttribute('tabindex')).toBe('0')
+    }
+    const processRow = group(host, '流程')?.querySelector('.result-item') as HTMLElement
+    processRow.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    await flush()
+    expect(router.currentRoute.value.fullPath).toBe('/workbench/todo')
+  })
+
+  it('⑮ 既有 tab 文案、三域副标题与占位符都在渲染结果里', async () => {
+    const { host } = await mountSearch()
+    await submitSearch(host, '报销')
+    const tabs = host.querySelector('[role="tablist"]')
+    expect(tabs, '缺少 result-tabs 的 role=tablist').toBeTruthy()
+    const summaries = [...host.querySelectorAll('summary')].map((node) => node.textContent?.trim())
+    for (const label of ['全部结果', '查询设计', '查询视图']) {
+      expect(summaries, '既有 tab 文案丢了 ' + label).toContain(label)
+    }
+    expect(host.textContent ?? '').toMatch(/文档[\s\S]*流程[\s\S]*组织/)
+    expect((host.querySelector('input') as HTMLInputElement).getAttribute('placeholder')).toContain(
+      '搜索文档、流程、组织',
+    )
+  })
+})

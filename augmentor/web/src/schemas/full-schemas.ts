@@ -12,7 +12,7 @@
  */
 import { z } from 'zod'
 
-/** `api/routes/dataset_tools.py:361` → AggregateResponse */
+/** `api/routes/dataset_tools.py:363` → AggregateResponse */
 export const aggregateResponseSchema = z.object({
   output_file: z.string(),
   aggregated_count: z.number(),
@@ -46,7 +46,7 @@ export const auditReportSchema = z.object({
   ready: z.boolean(),
 })
 
-/** `api/routes/dataset_tools.py:370` → AutoConfigResponse */
+/** `api/routes/dataset_tools.py:372` → AutoConfigResponse */
 export const autoConfigResponseSchema = z.object({
   quality_threshold: z.number(),
   dedup_threshold: z.number(),
@@ -93,7 +93,7 @@ export const backupVerifyResponseSchema = z.object({
   results: z.array(backupVerifyEntryResponseSchema),
 })
 
-/** `api/routes/export.py:33` → BatchExportResponse */
+/** `api/routes/export.py:58` → BatchExportResponse */
 export const batchExportResponseSchema = z.object({
   success: z.boolean(),
   results: z.record(z.string(), z.record(z.string(), z.string())),
@@ -118,13 +118,13 @@ export const cleanResponseSchema = z.object({
   issues: z.record(z.string(), z.number()),
 })
 
-/** `api/routes/dataset_tools.py:332` → CompareResponse */
+/** `api/routes/dataset_tools.py:334` → CompareResponse */
 export const compareResponseSchema = z.object({
   quality_comparison: z.record(z.string(), z.unknown()),
   overlap_comparison: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/config.py:28` → ConfigResponse */
+/** `api/routes/config.py:30` → ConfigResponse */
 export const configResponseSchema = z.object({
   default_model: z.string(),
   augmentation: z.record(z.string(), z.unknown()),
@@ -140,7 +140,7 @@ export const configResponseSchema = z.object({
   multilingual: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/config.py:86` → ConfigUpdateResponse */
+/** `api/routes/config.py:88` → ConfigUpdateResponse */
 export const configUpdateResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -164,7 +164,7 @@ export const configValidationResponseSchema = z.object({
   info: z.array(configValidationIssueSchema),
 })
 
-/** `api/routes/dataset_tools.py:270` → ConvertResponse */
+/** `api/routes/dataset_tools.py:272` → ConvertResponse */
 export const convertResponseSchema = z.object({
   input_file: z.string(),
   output_file: z.string(),
@@ -187,7 +187,7 @@ export const datasetInfoResponseSchema = z.object({
   metadata: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/data.py:95` → DemoItem */
+/** `api/routes/data.py:99` → DemoItem */
 export const demoItemSchema = z.object({
   instruction: z.string(),
   input: z.string(),
@@ -215,25 +215,25 @@ export const dependencyGraphResponseSchema = z.object({
   issues: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/dataset_tools.py:399` → EvaluateResponse */
+/** `api/routes/dataset_tools.py:401` → EvaluateResponse */
 export const evaluateResponseSchema = z.object({
   metrics: z.record(z.string(), z.number()),
   sample_count: z.number(),
   details: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/export.py:48` → ExportFormatsResponse */
+/** `api/routes/export.py:73` → ExportFormatsResponse */
 export const exportFormatsResponseSchema = z.object({
   formats: z.array(z.string()),
 })
 
-/** `api/routes/export.py:27` → ExportResponse */
+/** `api/routes/export.py:52` → ExportResponse */
 export const exportResponseSchema = z.object({
   success: z.boolean(),
   files: z.record(z.string(), z.string()),
 })
 
-/** `api/routes/dataset_tools.py:344` → FieldFeature */
+/** `api/routes/dataset_tools.py:346` → FieldFeature */
 export const fieldFeatureSchema = z.object({
   name: z.string(),
   feature_type: z.string(),
@@ -242,7 +242,7 @@ export const fieldFeatureSchema = z.object({
   description: z.string(),
 })
 
-/** `api/routes/dataset_tools.py:353` → FeaturesResponse */
+/** `api/routes/dataset_tools.py:355` → FeaturesResponse */
 export const featuresResponseSchema = z.object({
   total_items: z.number(),
   field_features: z.array(fieldFeatureSchema),
@@ -284,13 +284,13 @@ export const healthGateResponseSchema = z.object({
   skipped_rules: z.array(z.string()),
 })
 
-/** `api/routes/status.py:42` → HealthResponse */
+/** `api/routes/status.py:60` → HealthResponse */
 export const healthResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
 })
 
-/** `api/routes/dataset_tools.py:387` → ImpactResponse */
+/** `api/routes/dataset_tools.py:389` → ImpactResponse */
 export const impactResponseSchema = z.object({
   before: z.record(z.string(), z.unknown()),
   after: z.record(z.string(), z.unknown()),
@@ -298,7 +298,7 @@ export const impactResponseSchema = z.object({
   beneficial: z.boolean(),
 })
 
-/** `api/routes/language.py:52` → LanguageProfileResponse */
+/** `api/routes/language.py:55` → LanguageProfileResponse */
 export const languageProfileResponseSchema = z.object({
   total_items: z.number(),
   distribution: z.record(z.string(), z.number()),
@@ -320,7 +320,7 @@ export const leakageResponseSchema = z.object({
   leaked_examples: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/dataset_tools.py:280` → MergeResponse */
+/** `api/routes/dataset_tools.py:282` → MergeResponse */
 export const mergeResponseSchema = z.object({
   input_files: z.number(),
   output_file: z.string(),
@@ -343,7 +343,7 @@ export const migrationResponseSchema = z.object({
   timestamp: z.string(),
 })
 
-/** `api/routes/config.py:57` → ModelsResponse */
+/** `api/routes/config.py:59` → ModelsResponse */
 export const modelsResponseSchema = z.object({
   models: z.array(z.string()),
   default: z.string(),
@@ -397,7 +397,7 @@ export const piiPatternsResponseSchema = z.object({
   extra: z.array(z.string()),
 })
 
-/** `api/routes/export.py:39` → PreviewResponse */
+/** `api/routes/export.py:64` → PreviewResponse */
 export const previewResponseSchema = z.object({
   format: z.string(),
   original_data: z.array(z.record(z.string(), z.unknown())),
@@ -450,7 +450,7 @@ export const qualitySnapshotResponseSchema = z.object({
   alerts: z.array(qualityAlertResponseSchema),
 })
 
-/** `api/routes/dataset_tools.py:379` → RagResponse */
+/** `api/routes/dataset_tools.py:381` → RagResponse */
 export const ragResponseSchema = z.object({
   output_file: z.string(),
   format: z.string(),
@@ -465,7 +465,7 @@ export const restoreBackupResponseSchema = z.object({
   item_count: z.number(),
 })
 
-/** `api/routes/dataset_tools.py:289` → SampleResponse */
+/** `api/routes/dataset_tools.py:291` → SampleResponse */
 export const sampleResponseSchema = z.object({
   input_file: z.string(),
   output_file: z.string(),
@@ -488,7 +488,7 @@ export const sanitizeResponseSchema = z.object({
   report: sanitizeReportResponseSchema,
 })
 
-/** `api/routes/dataset_tools.py:310` → SearchResponse */
+/** `api/routes/dataset_tools.py:312` → SearchResponse */
 export const searchResponseSchema = z.object({
   query: z.string(),
   method: z.string(),
@@ -512,20 +512,20 @@ export const semanticSearchResponseSchema = z.object({
   results: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/dataset_tools.py:297` → SplitPart */
+/** `api/routes/dataset_tools.py:299` → SplitPart */
 export const splitPartSchema = z.object({
   file: z.string(),
   count: z.number(),
 })
 
-/** `api/routes/dataset_tools.py:303` → SplitResponse */
+/** `api/routes/dataset_tools.py:305` → SplitResponse */
 export const splitResponseSchema = z.object({
   input_file: z.string(),
   output_dir: z.string(),
   splits: z.record(z.string(), splitPartSchema),
 })
 
-/** `api/routes/dataset_tools.py:246` → StatisticsResponse */
+/** `api/routes/dataset_tools.py:248` → StatisticsResponse */
 export const statisticsResponseSchema = z.object({
   dataset_name: z.string(),
   total_items: z.number(),
@@ -535,7 +535,7 @@ export const statisticsResponseSchema = z.object({
   quality_metrics: z.record(z.string(), z.number()),
 })
 
-/** `api/routes/status.py:23` → StatusResponse */
+/** `api/routes/status.py:37` → StatusResponse */
 export const statusResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -558,7 +558,7 @@ export const statusResponseSchema = z.object({
   dependencies: z.record(z.string(), z.unknown()),
 })
 
-/** `POST /api/cache/response/clear` → ClearResponseCacheResponse */
+/** `api/routes/status.py:70` → ClearResponseCacheResponse */
 export const clearResponseCacheResponseSchema = z.object({
   success: z.boolean(),
   cleared: z.number(),
@@ -598,7 +598,7 @@ export const testSuiteResponseSchema = z.object({
   results: z.array(testResultResponseSchema),
 })
 
-/** `api/routes/language.py:99` → TranslateResponse */
+/** `api/routes/language.py:130` → TranslateResponse */
 export const translateResponseSchema = z.object({
   total: z.number(),
   batches: z.number(),
@@ -621,7 +621,7 @@ export const translateResponseSchema = z.object({
   }),
 })
 
-/** `api/routes/dataset_tools.py:260` → ValidationResponse */
+/** `api/routes/dataset_tools.py:262` → ValidationResponse */
 export const validationResponseSchema = z.object({
   is_valid: z.boolean(),
   total_items: z.number(),

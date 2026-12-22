@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -474,7 +475,7 @@ func (s *Service) AdminListUsers(ctx context.Context, keyword string, limit, off
 
 // AdminListUsersPage 与 AdminListUsers 同一查询，额外返回 HasMore。
 func (s *Service) AdminListUsersPage(ctx context.Context, keyword string, limit, offset int, dateFrom, dateTo *time.Time, isGuest *bool, lastLoginFrom, lastLoginTo *time.Time, suspicious *bool, cursorArg ...int64) (AdminUsersPage, error) {
-	limit = clampLimit(limit, 50, 200)
+	limit = AdminKeysetLimit(limit)
 	if offset < 0 {
 		offset = 0
 	}
@@ -1151,7 +1152,7 @@ func (s *Service) battleTotalEnemies(ctx context.Context, levelID int) int {
 }
 
 func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID int, limit int, onlyMismatched bool, offset int, dateFrom, dateTo *time.Time, result string, cursorArg ...int64) ([]AdminBattleView, int64, error) {
-	limit = clampLimit(limit, 50, 200)
+	limit = AdminKeysetLimit(limit)
 	// ⚠️ 2026-10-21（二轮审计 P2）：负 offset 必须夹到 0。
 	//
 	// `queryInt` **不**拒绝负数（`Atoi("-1")` 成功）→ 负 offset 原样进 SQL
@@ -1535,29 +1536,53 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 				continue
 			}
 			set("name", v)
+		case "seed":
+			// seed 是 64 位 LCG 值（实测可到 -7046029255919282421），
+			// 超出 JS 安全整数：后台契约与玩家侧 seed_str 都用**字符串**。
+			// 因此这里只接受十进制字符串（或服务端内部传的 json.Number），
+			// 拒绝 HTTP body 里解出来的 float64 —— 那个值在到达服务端前已失精。
+			var n int64
+			ok := false
+			switch v := val.(type) {
+			case string:
+				n, ok = toInt64(json.Number(v))
+			case json.Number:
+				n, ok = toInt64(v)
+			}
+			if !ok {
+				reject(key, "必须是十进制 int64 字符串（64 位种子超出 JS 安全整数）")
+				continue
+			}
+			set("seed", n)
 		case "base_hp":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 {
 				reject(key, "必须是正整数")
 				continue
 			}
 			set("base_hp", v)
 		case "wave_count":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 || v > 50 {
 				reject(key, "必须在 1..50")
 				continue
 			}
 			set("wave_count", v)
 		case "difficulty":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v <= 0 {
 				reject(key, "必须是正整数")
 				continue
 			}
+			// levels.difficulty 是 PostgreSQL INTEGER：超过 int4 上限时
+			// UPDATE 会报 22003，被映射成 500。输入错误应在校验层就是 400。
+			if v > 1<<31-1 {
+				reject(key, "超出 INTEGER 上限（2147483647）")
+				continue
+			}
 			set("difficulty", v)
 		case "energy_cost":
-			v, ok := toInt64(val)
+			v, ok := adminIntField(val)
 			if !ok || v < 0 || v > 100 {
 				reject(key, "必须在 0..100")
 				continue
@@ -1603,7 +1628,7 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 			}
 			badElem := false
 			for _, e := range arr {
-				n, ok := toInt64(e)
+				n, ok := adminIntField(e)
 				if !ok || n < 0 {
 					reject(key, "数组元素必须是非负整数")
 					badElem = true
@@ -1643,6 +1668,15 @@ func (s *Service) AdminUpdateLevel(ctx context.Context, levelID int, patch map[s
 			raw, err := json.Marshal(arr)
 			if err != nil {
 				reject(key, "无法序列化")
+				continue
+			}
+			// 形状校验必须和读路径同源：level_authority.go 的 load() 用
+			// json.Unmarshal(..., &[]domain.TerrainPlacement{}) 读这一列，
+			// 字段类型不对（例如 {"kind":123} 或 x=1.5）会让**整张关卡表**
+			// 读失败，玩家 /config 与 /levels/:id 一起 500。这里按同一契约试读。
+			var probe []domain.TerrainPlacement
+			if err := json.Unmarshal(raw, &probe); err != nil {
+				reject(key, "元素字段必须符合 TerrainPlacement：kind 字符串，x/y/param 整数")
 				continue
 			}
 			set("terrain_config", raw)
@@ -1966,4 +2000,20 @@ func toInt64(v any) (int64, bool) {
 		return i, err == nil
 	}
 	return 0, false
+}
+
+// adminIntField 解析后台整数字段，是 toInt64 的严格版：
+//
+//   - float64 必须是没有小数部分的整数值：{"base_hp":1.9} 直接拒绝，
+//     不再被 int64(1.9) 截断成 1（截断是静默改值，运营看到 200 却拿到别的数）；
+//   - 拒绝 NaN / ±Inf 以及超出 int64 的浮点（Go 的 float→int 越界转换是实现定义的）。
+//
+// 各字段的业务上下界（正数、1..50、0..100、INTEGER 上限）仍由调用点判断。
+func adminIntField(v any) (int64, bool) {
+	if f, ok := v.(float64); ok {
+		if math.IsNaN(f) || math.IsInf(f, 0) || f != math.Trunc(f) || f >= 1<<63 || f < -(1<<63) {
+			return 0, false
+		}
+	}
+	return toInt64(v)
 }

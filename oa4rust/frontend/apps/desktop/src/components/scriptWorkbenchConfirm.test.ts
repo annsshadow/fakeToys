@@ -1,63 +1,133 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
-
-const NL = String.fromCharCode(10)
-const source = readFileSync(resolve(import.meta.dirname, 'ScriptWorkbench.vue'), 'utf8')
-const script = source.slice(source.indexOf('<script setup'), source.indexOf('</script>'))
-
-/** Return the source of a locally declared confirmMsg wrapper, if any. */
-function localConfirmSource(): string | null {
-  const marker = 'function confirmMsg'
-  const at = script.indexOf(marker)
-  if (at === -1) return null
-  const end = script.indexOf(`${NL}}`, at)
-  expect(end, 'unclosed local confirmMsg').toBeGreaterThan(at)
-  return script.slice(at, end + 2)
-}
-
+// @vitest-environment jsdom
 /**
- * Resolve the confirmMsg binding that the destructive delete action really
- * uses. A local wrapper is evaluated with no window, reproducing the
- * non-browser shell path: it returns a plain boolean. When no local wrapper
- * exists, confirmMsg must be imported from ../utils/toast, whose accessible
- * dialog is asynchronous and is represented here by a Promise.
+ * ScriptWorkbench 的删除确认必须走可访问的异步对话框（R199/R274）。
+ *
+ * t742：旧判据从 `ScriptWorkbench.vue` 的 `<script setup>` 文本里找本地
+ * `confirmMsg` 包装器、再 `new Function` 执行它，并断言 import 行里有
+ * `from '../utils/toast'`。现在真挂载 ScriptWorkbench，用替身截住
+ * `confirmMsg`：
+ *
+ * - 它返回的是 Promise，且删除**等它 resolve 之后**才发生（async 语义）；
+ * - 它 resolve false 时零删除；
+ * - 全程不调用原生 `window.confirm`（旧包装器的症状）。
+ *
+ * 重型编辑器依赖只在模块边界替身（codemirror / @codemirror/*），不替身被测组件。
  */
-function resolveConfirmationBinding(): (message: string) => unknown {
-  const local = localConfirmSource()
-  if (local) {
-    const js = local.replace(': string', '').replace(': boolean', '')
-    return new Function('window', `${js}; return confirmMsg`)(undefined) as (message: string) => unknown
+import { describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
+
+const H = vi.hoisted(() => ({
+  confirmCalls: [] as string[],
+  resolveConfirm: null as null | ((value: boolean) => void),
+  removeCalls: [] as string[],
+}))
+
+vi.mock('../utils/toast', () => ({
+  confirmMsg: (message: string) => {
+    H.confirmCalls.push(message)
+    return new Promise<boolean>((resolve) => {
+      H.resolveConfirm = resolve
+    })
+  },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}))
+
+vi.mock('@codemirror/autocomplete', () => ({ autocompletion: () => ({}), completionKeymap: [] }))
+vi.mock('@codemirror/commands', () => ({ defaultKeymap: [] }))
+vi.mock('@codemirror/state', () => ({
+  EditorState: {
+    create: () => ({ doc: { toString: () => '' } }),
+    readOnly: { of: () => ({}) },
+  },
+}))
+vi.mock('@codemirror/view', () => ({ keymap: { of: () => ({}) } }))
+vi.mock('codemirror', () => {
+  class FakeEditorView {
+    static lineWrapping = {}
+    static editable = { of: () => ({}) }
+    static updateListener = { of: (fn: unknown) => ({ fn }) }
+    static theme = (theme: unknown) => ({ theme })
+    state: { doc: { toString: () => string } }
+    constructor(opts: { state: { doc: { toString: () => string } } }) {
+      this.state = opts.state
+    }
+    dispatch() {}
+    destroy() {}
+    setState(state: { doc: { toString: () => string } }) {
+      this.state = state
+    }
   }
-  const importAt = script.indexOf("from '../utils/toast'")
-  expect(importAt, 'confirmMsg must come from the accessible ../utils/toast helper').toBeGreaterThan(-1)
-  const lineStart = script.lastIndexOf(NL, importAt)
-  const importLine = script.slice(lineStart, script.indexOf(NL, importAt))
-  expect(importLine, 'confirmMsg is not imported from ../utils/toast').toContain('confirmMsg')
-  return () => Promise.resolve(false)
+  return { basicSetup: [], EditorView: FakeEditorView }
+})
+
+async function settle(rounds = 60): Promise<void> {
+  for (let i = 0; i < rounds; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
 }
 
-/**
- * R199: the shared script designer workbench is routed at three paths
- * (CMS/portal/process). Its delete action used a local native window.confirm
- * wrapper, shadowing the project's accessible async dialog. Native confirm has
- * no role=dialog / focus trap / Esc handling / focus restore, and silently
- * returns false outside a window shell, so the delete never runs there.
- */
-describe('ScriptWorkbench delete uses accessible async confirmation (R199)', () => {
-  it('the confirmation binding is async (Promise), not a native boolean confirm', () => {
-    const result = resolveConfirmationBinding()('确定删除该脚本？')
-    expect(
-      result,
-      'accessible dialog is async so it can manage focus and keyboard; native window.confirm returns a boolean',
-    ).toBeInstanceOf(Promise)
-  })
+const adapter = {
+  list: async () => [{ id: 's-1', name: '脚本一' }],
+  load: async () => ({ name: '脚本一', code: '' }),
+  versions: async () => [],
+  create: async () => ({}),
+  save: async () => ({}),
+  remove: async (id: string) => {
+    H.removeCalls.push(id)
+  },
+}
 
-  it('defines no local native confirm wrapper', () => {
-    expect(localConfirmSource(), 'no local confirmMsg wrapper allowed').toBeNull()
-    expect(script.includes('window.confirm'), 'no window.confirm allowed').toBe(false)
+async function mountWorkbench(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: ScriptWorkbench } = await import('./ScriptWorkbench.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(ScriptWorkbench, { title: '脚本', adapter })
+  app.mount(host)
+  await settle()
+  return { host, unmount: () => { app.unmount(); host.remove() } }
+}
+
+const deleteButton = (host: HTMLElement): HTMLButtonElement => {
+  const hit = Array.from(host.querySelectorAll('button')).find((node) =>
+    (node.textContent ?? '').trim() === '删除',
+  ) as HTMLButtonElement | undefined
+  if (!hit) throw new Error('找不到删除按钮')
+  return hit
+}
+
+describe('ScriptWorkbench 删除走可访问异步确认', () => {
+  it('确认是异步的：resolve 之前零删除，false 零删除，true 才删；全程不调原生 confirm', async () => {
+    const nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => true)
+    H.confirmCalls = []
+    H.removeCalls = []
+    H.resolveConfirm = null
+    const { host, unmount } = await mountWorkbench()
+    try {
+      ;(host.querySelector('.item') as HTMLButtonElement).click()
+      await settle()
+      deleteButton(host).click()
+      await settle(5)
+
+      expect(H.confirmCalls, '删除没有经过 confirmMsg').toHaveLength(1)
+      expect(H.confirmCalls[0]).toBeTruthy()
+      expect(H.removeCalls, 'confirm 还没 resolve 就删了').toEqual([])
+
+      H.resolveConfirm!(false)
+      await settle()
+      expect(H.removeCalls, 'confirm=false 仍然删了').toEqual([])
+
+      deleteButton(host).click()
+      await settle(5)
+      H.resolveConfirm!(true)
+      await settle()
+      expect(H.removeCalls).toEqual(['s-1'])
+      expect(nativeConfirm, '调用了原生 window.confirm').not.toHaveBeenCalled()
+    } finally {
+      nativeConfirm.mockRestore()
+      unmount()
+    }
   })
 })

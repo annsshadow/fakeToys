@@ -13,9 +13,11 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use dto::data_list_row::DataListRow;
 use entities::{pp_task, pp_ticket, pp_work, pp_work_completed};
 
 /// 本 crate 的路由只注入 `DatabaseConnection`（没有 deadpool 池），管理员判定
@@ -76,15 +78,13 @@ pub async fn work_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -179,15 +179,13 @@ pub async fn task_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -258,15 +256,13 @@ pub async fn ticket_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -296,15 +292,13 @@ pub async fn workcompleted_list(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub fn processplatform_core_entity_router(db: DatabaseConnection) -> Router {

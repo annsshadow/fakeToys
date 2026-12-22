@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Card,
   Button,
@@ -12,7 +12,7 @@ import {
   Form,
   Select,
   Input,
-  List,
+  Listy,
   type TableColumnsType,
 } from 'antd'
 import DataList from '../components/DataList'
@@ -46,7 +46,11 @@ export default function Export() {
   const [previewFormat, setPreviewFormat] = useState('jsonl')
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
+  // 两只动作各有各的忙态：此前共用一只 loading，预览在飞时批量导出按钮也跟着转圈，
+  // 任一只先回来就把另一只的 loading 清掉（按钮提前可点 ⇒ 可重复提交）。
+  const [busy, setBusy] = useState<'preview' | 'batch' | null>(null)
+  // 预览的请求序号：换文件/换格式之后，先发后到的旧响应必须作废（否则旧表挂在新选择下）。
+  const previewSeq = useRef(0)
   // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设
   const [allFiles, setAllFiles] = useState<string[]>([])
   const [batchForm] = Form.useForm()
@@ -68,30 +72,52 @@ export default function Export() {
       message.warning('请先选择数据集')
       return
     }
-    setLoading(true)
+    if (busy) {
+      message.warning('上一个操作还没完成，请稍候')
+      return
+    }
+    const seq = ++previewSeq.current
+    setBusy('preview')
     try {
-      setPreview(await previewExport(file, previewFormat))
+      const result = await previewExport(file, previewFormat)
+      if (seq === previewSeq.current) setPreview(result)
     } catch (err) {
-      message.error(apiErrorDetail(err, '预览失败'))
+      if (seq === previewSeq.current) message.error(apiErrorDetail(err, '预览失败'))
     } finally {
-      setLoading(false)
+      if (seq === previewSeq.current) setBusy(null)
     }
   }
 
   // 预览是对「某一份文件 + 某一个目标格式」的结论：换任一边都必须清掉，
   // 否则表格与计数会挂在新选择下，读起来像是新文件/新格式的读数。
+  // 同时作废在飞的那次预览（序号 +1），并只清「预览」自己的忙态（批量导出照常）。
+  const invalidatePreview = () => {
+    previewSeq.current += 1
+    setBusy((current) => (current === 'preview' ? null : current))
+  }
+
   const handleFileChange = (next: string) => {
-    if (next !== file) setPreview(null)
+    if (next !== file) {
+      invalidatePreview()
+      setPreview(null)
+    }
     setFile(next)
   }
 
   const handleFormatChange = (next: string) => {
-    if (next !== previewFormat) setPreview(null)
+    if (next !== previewFormat) {
+      invalidatePreview()
+      setPreview(null)
+    }
     setPreviewFormat(next)
   }
 
   const handleBatch = async (values: BatchExportFormValues) => {
-    setLoading(true)
+    if (busy) {
+      message.warning('上一个操作还没完成，请稍候')
+      return
+    }
+    setBusy('batch')
     try {
       const datasets = values.files.reduce((acc: Record<string, string>, name: string) => {
         // 键用完整文件名：去扩展名会让 a.json / a.jsonl 这类同名文件静默互相覆盖
@@ -102,9 +128,12 @@ export default function Export() {
       setBatchResult(result.results)
       message.success('批量导出完成')
     } catch (err) {
+      // 失败时清掉上一次成功留下的结果列表：否则失败后仍显示旧「导出结果」，
+      // 看起来像本次也成功了（与 stale preview 同族）。
+      setBatchResult(null)
       message.error(bulkErrorDetail(err, '批量导出失败'))
     } finally {
-      setLoading(false)
+      setBusy(null)
     }
   }
 
@@ -127,11 +156,21 @@ export default function Export() {
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 220 }}
+            aria-label="预览格式"
             value={previewFormat}
             onChange={handleFormatChange}
             options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
           />
-          <Button type="primary" loading={loading} onClick={handlePreview}>
+          <Button
+            type="primary"
+            loading={busy === 'preview'}
+            // antd6 的 loading 按钮 DOM 上 disabled=false 且无忙碌语义，屏幕阅读器
+            // 会误判按钮可操作（t579）。显式补 aria-busy/aria-disabled。
+            aria-busy={busy === 'preview'}
+            aria-disabled={busy !== null}
+            disabled={busy === 'batch'}
+            onClick={handlePreview}
+          >
             预览转换结果
           </Button>
           <Button onClick={() => setDialogOpen(true)} disabled={!file}>
@@ -200,34 +239,46 @@ export default function Export() {
             <Input placeholder="输出目录" />
           </Form.Item>
           <Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={busy === 'batch'}
+              aria-busy={busy === 'batch'}
+              aria-disabled={busy !== null}
+              disabled={busy === 'preview'}
+            >
               批量导出
             </Button>
           </Form.Item>
         </Form>
 
-        {/* List→Listy 只记录、不迁移：理由同 Quality.tsx（v6 里 List 仍可用，只是弃用警告，
-            迁移要重审 props 并改测试的 DOM 断言，收益仅消警告）。 */}
+        {/* t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，
+            这几份回执都很小，virtual={false} 保持「全部渲染」的既有语义。 */}
         {batchResult && (
-          <List
-            style={{ marginTop: 16 }}
-            size="small"
-            bordered
-            header={<strong>导出结果</strong>}
-            dataSource={Object.entries(batchResult)}
-            renderItem={([name, files]: [string, Record<string, string>]) => (
-              <List.Item>
-                <Space wrap>
-                  <Tag color="blue">{name}</Tag>
-                  {Object.entries(files).map(([fmt, path]) => (
-                    <Tag key={fmt} color="green">
-                      {fmt}: {String(path)}
-                    </Tag>
-                  ))}
-                </Space>
-              </List.Item>
-            )}
-          />
+          <div style={{ marginTop: 16 }}>
+            <strong>导出结果</strong>
+            <div style={{ marginTop: 8, border: '1px solid var(--border)', borderRadius: 8 }}>
+              <Listy
+                virtual={false}
+                items={Object.entries(batchResult)}
+                rowKey={(entry) => entry[0]}
+                itemRender={([name, files]: [string, Record<string, string>]) => (
+                  <div
+                    style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}
+                  >
+                    <Space wrap>
+                      <Tag color="blue">{name}</Tag>
+                      {Object.entries(files).map(([fmt, path]) => (
+                        <Tag key={fmt} color="green">
+                          {fmt}: {String(path)}
+                        </Tag>
+                      ))}
+                    </Space>
+                  </div>
+                )}
+              />
+            </div>
+          </div>
         )}
       </Card>
 

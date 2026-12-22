@@ -84,11 +84,16 @@ describe('loadingA11y 加载状态无障碍（WCAG 4.1.3 Status Messages）', ()
     expect(el2.hasAttribute('role')).toBe(false)
   })
 
+  // main.ts 入口 import 即启动 app、有副作用不可真挂载断言，故「先装增强器再 mount」只能源码级验证。
+  // 保留原意（安装调用存在且在 mount 之前），改用容忍空白/引号的正则，避免格式脆弱；格式无关证明见 note 171。
   it('主入口在挂载应用前安装加载状态增强器', () => {
     const main = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf8')
-    const installAt = main.indexOf('installLoadingA11y()')
-    const mountAt = main.indexOf("app.mount('#o2-app-root')")
-    expect(installAt).toBeGreaterThan(-1)
-    expect(mountAt).toBeGreaterThan(installAt)
+    const installRe = /installLoadingA11y\s*\(\s*\)/
+    const mountRe = /app\.\s*mount\s*\(\s*['"]#o2-app-root['"]\s*\)/
+    const installMatch = installRe.exec(main)
+    const mountMatch = mountRe.exec(main)
+    expect(installMatch, '主入口未调用 installLoadingA11y()').not.toBeNull()
+    expect(mountMatch, '主入口未挂载 #o2-app-root').not.toBeNull()
+    expect(installMatch!.index, '增强器必须在挂载应用之前安装').toBeLessThan(mountMatch!.index)
   })
 })

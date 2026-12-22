@@ -54,17 +54,8 @@ describe('R508 日历新建表单 border 对比度修复契约', () => {
     expect(cancel).toContain('background: transparent')
     expect(cancel).toContain('color: var(--ink-secondary)')
   })
-  it('守卫：模板结构/事件/数据绑定/data-testid/业务处理器零改', () => {
-    expect(source).toContain('data-testid="calendar-create-entry"')
-    expect(source).toContain('@click="calCreateOpen = !calCreateOpen"')
-    expect(source).toContain('data-testid="calendar-create-form"')
-    expect(source).toContain(
-      `@submit.prevent="calWriteCE(${String.fromCharCode(39)}calCreate${String.fromCharCode(39)})"`,
-    )
-    expect(source).toContain('v-model="calCreateForm.name"')
-    expect(source).toContain('v-model="calCreateForm.color"')
-    expect(source).toContain('@click="calCreateOpen = false"')
-  })
+  // t724：it4（模板结构/事件/绑定）已改为行为断言，覆盖者 = R508.calendarCreate.behavior.test.ts
+  // （真挂载 CalendarApp：入口点击展开表单 + 提交真的走门面）。其余 it 是样式/令牌守卫，保留。
   it('守卫：全局 token 文件未改 --ai-glass-border 原值', () => {
     expect(aiTokensCss).toContain('--ai-glass-border: rgba(148, 163, 184, 0.16)')
     expect(aiTokensCss).toContain('--ai-glass-border: rgba(15, 23, 42, 0.1)')

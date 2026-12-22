@@ -106,7 +106,7 @@ describe('R27 波次进度聚合口径（真实模块 buildWaveProgress）', () 
 describe('R27 真实源码守卫（防止只测 SPEC 文本）', () => {
   it('engine.ts 含只读 waveProgressHud()，方法体不写任何权威字段', () => {
     expect(engineSrc).toContain('waveProgressHud()')
-    const m = engineSrc.match(/waveProgressHud\(\)[\s\S]*?\n  \}/)
+    const m = engineSrc.match(/waveProgressHud\(\)[\s\S]*?\n {2}\}/)
     expect(m).toBeTruthy()
     for (const bad of ['this.record(', 'this.step(', 'this.beginWave(', 'this.emit(', 'this.finish(', 'this.score =', 'this.kills =', 'this.leaked =']) expect(m![0]).not.toContain(bad)
   })
@@ -220,5 +220,52 @@ describe('R27 零真值', () => {
       expect(text).not.toMatch(/postgres:\/\/[^\s]+:[^\s]+@/)
       expect(text).not.toMatch(/C:\\Users\\[^\s]+/)
     }
+  })
+})
+
+describe('R27 AI 解读折叠（t494：不遮挡战场）', () => {
+  const summaryStart = battleSrc.indexOf('class="r27-ai-summary"')
+  const bodyStart = battleSrc.indexOf('class="r27-ai-body"')
+  const bodyBlock = bodyStart >= 0 ? battleSrc.slice(bodyStart, battleSrc.indexOf('</view>', bodyStart)) : ''
+
+  it('默认折叠：正文挂在 v-if="r27AiOpen" 上，初始为 false', () => {
+    expect(battleSrc).toContain('const r27AiOpen = ref(false)')
+    expect(battleSrc).toMatch(/<view v-if="r27AiOpen" class="r27-ai-body">/)
+    expect(summaryStart).toBeGreaterThan(-1)
+  })
+
+  it('可点开/收起，且可关闭、带无障碍状态', () => {
+    expect(battleSrc).toContain('@click.stop="r27AiOpen = !r27AiOpen"')
+    // r101 不变量：battle.vue 不用 aria-expanded；展开态由可见文案与 data 属性表达。
+    expect(battleSrc).toContain(':aria-label="r27AiOpen ? \'收起 AI 波次推进解读\' : \'展开 AI 波次推进解读\'"')
+    expect(battleSrc).toContain('@keydown.enter="r27AiOpen = !r27AiOpen"')
+    expect(battleSrc).toContain('@click.stop="r27AiOpen = false"')
+    expect(battleSrc).toContain(':data-r27-ai-open="r27AiOpen ? \'1\' : \'0\'"')
+  })
+
+  it('不丢信息：依据与红线只在展开正文里，且仍在源码中', () => {
+    expect(bodyBlock).toContain('r27-ai-basis')
+    expect(bodyBlock).toContain('r27-ai-honesty')
+    expect(battleSrc).toContain('依据：引擎 waveProgressHud() 只读快照')
+    expect(battleSrc).toContain('权威以 replay_hash 为准')
+  })
+
+  it('摘要单行不换行（窄屏/横屏不挤压）', () => {
+    expect(battleSrc).toMatch(/\.r27-ai-one-line[\s\S]{0,300}?white-space:\s*nowrap/)
+    expect(battleSrc).toMatch(/\.r27-ai-one-line[\s\S]{0,300}?text-overflow:\s*ellipsis/)
+    expect(battleSrc).toMatch(/\.r27-ai-summary[\s\S]{0,300}?flex-wrap:\s*nowrap/)
+  })
+
+  it('浮层不拦截战场点击（只剩明确的可点开关为 auto）', () => {
+    expect(battleSrc).toMatch(/\.r27-ai-note[\s\S]{0,300}?pointer-events:\s*none/)
+    expect(battleSrc).toMatch(/\.r27-ai-summary[\s\S]{0,300}?pointer-events:\s*auto/)
+    expect(battleSrc).toMatch(/\.r27-ai-body[\s\S]{0,300}?pointer-events:\s*auto/)
+  })
+
+  it('数据口径不变：仍来自 waveProgressHud 只读快照', () => {
+    expect(battleSrc).toContain('waveProgressHud()')
+    expect(battleSrc).toContain('buildWaveProgress')
+    // 折叠不引入新的引擎字段/写操作
+    expect(battleSrc).not.toMatch(/r27AiOpen[\s\S]{0,120}?(record|step|score\s*=|kills\s*=|leaked\s*=)/)
   })
 })

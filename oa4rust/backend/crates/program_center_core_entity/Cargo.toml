@@ -19,7 +19,6 @@ tower.workspace = true
 chrono.workspace = true
 
 shared = { path = "../shared" }
-file_assemble_control = { path = "../file_assemble_control" }
 
  utoipa.workspace = true
 [dev-dependencies]

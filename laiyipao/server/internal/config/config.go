@@ -235,6 +235,16 @@ type Config struct {
 	AccessTTL  time.Duration
 	RefreshTTL time.Duration
 
+	// ShareSignKey 是分享码 HMAC 签名密钥（t386）。
+	//
+	// 空默认：分享是可选功能，未配置时分享端点 fail-loud（不静默用弱密钥）。
+	// 真值只从 SHARE_SIGN_KEY 环境注入，仓库内不保存任何实际值（AGENTS.md）。
+	ShareSignKey string
+
+	// ShareCodeTTLDays 是分享码有效期天数（t517），默认 domain.ShareCodeTTLDefaultDays=30。
+	// <=0 关闭过期判断（兼容旧码/测试档）；从 SHARE_CODE_TTL_DAYS 注入。
+	ShareCodeTTLDays int
+
 	// 微信登录：AppID / AppSecret 未配置时登录走游客通道，
 	// /api/v1/auth/wechat 返回 501 而不是静默失败（fail loud）。
 	WechatAppID     string
@@ -432,6 +442,12 @@ type Config struct {
 	// 所以由运维显式打开（并配反向代理只放行内网/抓取端）—— 这是一个
 	// 需要人做的决定，与 CORS 白名单同一条纪律。
 	MetricsEnabled bool
+	// SeasonEnabled 是赛季框架的应用级总开关（t369），默认**关**。
+	//
+	// 双闸：本开关 AND `seasons.enabled`（库里那一行）。任一为假时
+	// /config 不下发 season、/tasks?scope=season 返回空列表，现网行为不变。
+	// 默认关的理由同 MetricsEnabled：新玩法面要先由运营显式打开。
+	SeasonEnabled bool
 	// OTLPEndpoint 是 OTLP/OTel 导出端点；空串表示不上报（默认）。
 	// C11 纪律：仓库内只保存配置的"形状"，真实端点由部署环境通过
 	// OTEL_EXPORTER_OTLP_ENDPOINT 注入；normalizeOTLPEndpoint 只放行 http(s)，
@@ -584,9 +600,12 @@ func Load() Config {
 		// 0 = 不限（见 MigrateTimeout 的注释：固定默认值会重演 R103）。
 		MigrateTimeout: envDuration("MIGRATE_TIMEOUT", 0),
 
-		JWTSecret:  env("JWT_SECRET", "dev-only-insecure-secret-change-me"),
-		AccessTTL:  envDuration("ACCESS_TTL", 2*time.Hour),
-		RefreshTTL: envDuration("REFRESH_TTL", 30*24*time.Hour),
+		JWTSecret:    env("JWT_SECRET", "dev-only-insecure-secret-change-me"),
+		AccessTTL:    envDuration("ACCESS_TTL", 2*time.Hour),
+		RefreshTTL:   envDuration("REFRESH_TTL", 30*24*time.Hour),
+		ShareSignKey: env("SHARE_SIGN_KEY", ""),
+		// 默认 30 天 = domain.ShareCodeTTLDefaultDays；一致性由 config 测试钉住。
+		ShareCodeTTLDays: envInt("SHARE_CODE_TTL_DAYS", 30),
 
 		WechatAppID:     env("WECHAT_APP_ID", ""),
 		WechatAppSecret: env("WECHAT_APP_SECRET", ""),
@@ -625,6 +644,7 @@ func Load() Config {
 		PlayerLoginRequired: envBool("PLAYER_LOGIN_REQUIRED", false),
 
 		MetricsEnabled: envBool("METRICS_ENABLED", false),
+		SeasonEnabled:  envBool("SEASON_ENABLED", false),
 		OTLPEndpoint:   normalizeOTLPEndpoint(env("OTEL_EXPORTER_OTLP_ENDPOINT", "")),
 		PprofAddr:      env("PPROF_ADDR", ""),
 	}

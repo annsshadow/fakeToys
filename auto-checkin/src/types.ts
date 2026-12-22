@@ -109,14 +109,18 @@ export interface SiteAdapter {
   /** 站点根地址，用于拼接接口与页面 */
   baseUrl: string;
   /**
-   * 认证方式：
-   *   - "password"：需在 .env 配置账号密码（如 VyceAI）
-   *   - "oauth"：GitHub 等第三方登录，需先 `npm run login -- <id>` 建立会话（如 AgentRouter/JustWoker）
+   * 认证方式：站点均需先 `npm run login -- <id>` 在真实浏览器里建立持久化会话
+   * （GitHub/LinuxDO 授权，或人工过一次人机验证，如 AgentRouter / Xingchi）
    */
-  authType: "password" | "oauth";
+  authType: "oauth";
+  /**
+   * 登录成功后是否还要人工通过 `/api/user/self` 的 WAF 滑块（AgentRouter）。
+   * 默认 false：其它站点登录成功即可直接签到。
+   */
+  wafGate?: boolean;
   /**
    * 执行一次签到/领奖。适配器内部负责登录、触发领取、读取余额。
-   * 通过 ctx 提供浏览器、凭据、配置、日志等能力。
+   * 通过 ctx 提供浏览器、配置、日志等能力。
    */
   checkin(ctx: AdapterContext): Promise<AdapterOutcome>;
 }
@@ -132,7 +136,6 @@ export interface AdapterOutcome {
 }
 
 export interface AdapterContext {
-  credentials: SiteCredentials;
   config: AppConfig;
   /** 供适配器创建页面的 Playwright 浏览器上下文（每站独立持久化会话） */
   browserContext: import("playwright").BrowserContext;

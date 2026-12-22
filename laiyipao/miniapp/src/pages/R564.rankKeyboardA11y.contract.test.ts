@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
-const SRC = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const SRC = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
@@ -57,7 +57,9 @@ describe('R564 rank.vue 3 枚 tab 键盘可达（核心，方案 b toggle button
     expect(source).toContain("{ key: 'power', label: '战力榜' }")
     expect(source).toContain("{ key: 'stage', label: '关卡榜' }")
     expect(source).toContain("{ key: 'efficiency', label: '效率榜' }")
-    expect((source.match(/@click=/g) || []).length).toBe(3)
+    // T614：页面新增了「失败重试」这个合法 @click；tab 区仍只有 switchTab 一个 handler。
+    expect((source.match(/@click="switchTab\(t\.key\)"/g) || []).length).toBe(1)
+    expect(source).toMatch(/@click="load\(\)"/)
   })
 })
 

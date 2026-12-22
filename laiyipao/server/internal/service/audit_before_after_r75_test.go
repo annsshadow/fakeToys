@@ -100,7 +100,7 @@ func TestUpdateShopItemAuditBefore(t *testing.T) {
 	var oldLimit int
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id, limit_per_day FROM shop_items WHERE enabled ORDER BY id LIMIT 1`).Scan(&itemID, &oldLimit); err != nil {
-		t.Skipf("无商品：%v", err)
+		t.Fatalf("无商品：%v", err)
 	}
 	if _, err := ts.AdminUpdateShopItem(ctx, itemID, map[string]any{"limit_per_day": oldLimit + 9},
 		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {

@@ -3,8 +3,8 @@
 
 import { defineStore } from 'pinia'
 import { computed, readonly, ref } from 'vue'
-import { AuthenticationError, api } from './api.js'
-import type { OAUser, SessionState } from './types.js'
+import { AuthenticationError, api } from '@oa4rust/core'
+import type { OAUser, SessionState } from '@oa4rust/core'
 
 const LEGACY_STORAGE_KEYS = ['oa4rust_session']
 let initPromise: Promise<void> | null = null
@@ -87,17 +87,30 @@ export const useSessionStore = defineStore('session', () => {
     await current
   }
 
+  /** 服务端登录错误 → 用户可读中文（未知错误原样透出，不吞）。 */
+  function loginErrorMessage(serverError: string): string {
+    const e = serverError.toLowerCase()
+    if (e.includes('invalid credentials')) return '账号或密码错误'
+    if (e.includes('captcha')) return '验证码错误或已过期'
+    return serverError
+  }
+
   async function login(
     credential: string,
     password: string,
     captchaId?: string,
     captchaAnswer?: string,
   ): Promise<OAUser> {
-    await api.post<never>(
+    // 错误信封可能是顶层 error（后端 200+{error}）或 data.error，故用宽松类型读。
+    const resp = await api.post<any>(
       '/authentication/login',
       { credential, password, captchaId, captchaAnswer },
-      { requireAuth: false, discardResponse: true },
+      { requireAuth: false },
     )
+    // t660：登录失败现在是 HTTP 200 + {"error":"invalid credentials"}（防枚举）。
+    // 不能把 200 当成功，也不能先去 who 再报「Login did not create a session」。
+    const serverError = String((resp as any)?.error ?? resp?.data?.error ?? '').trim()
+    if (serverError) throw new AuthenticationError(loginErrorMessage(serverError))
     await init(true)
     if (!state.value.user) throw new AuthenticationError('Login did not create a session')
     return state.value.user

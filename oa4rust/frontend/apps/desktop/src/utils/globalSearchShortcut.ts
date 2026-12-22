@@ -14,6 +14,9 @@ export function installGlobalSearchShortcut(root: Document = document): () => vo
     if (e.defaultPrevented || e.altKey || e.shiftKey) return
     if (e.key !== 'k' && e.key !== 'K') return
     if (!e.ctrlKey && !e.metaKey) return
+    // t1030：模态框打开时焦点必须留在框内，全局搜索不能把焦点抢到背景。
+    const active = root.activeElement
+    if (active instanceof Element && active.closest('[role="dialog"][aria-modal="true"]')) return
     const input = root.querySelector<HTMLInputElement>('input[data-oa-global-search]')
     if (!input) return
     e.preventDefault()

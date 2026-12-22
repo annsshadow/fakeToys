@@ -209,7 +209,7 @@ func TestE2EAdminRedeemCodesLimitZeroFallsBack(t *testing.T) {
 	}
 	total, _ := body["total"].(float64)
 	if total == 0 {
-		t.Skip("库里没有兑换码，无法区分「夹到缺省」与「LIMIT 0」")
+		t.Fatalf("seed 应提供兑换码（total>0），实际 0：无法区分「夹到缺省」与「LIMIT 0」")
 	}
 	items, _ := body["items"].([]any)
 	if len(items) == 0 {
@@ -562,12 +562,12 @@ func TestE2EAdminBattlesAndAudit(t *testing.T) {
 	// 造一条战报
 	status, body := e.post(t, "/api/v1/battle/token", playerTok, map[string]any{"level_id": 1})
 	if status != 200 {
-		t.Skipf("开局失败（体力/种子数据异常）：%d %v", status, body)
+		t.Fatalf("开局应 200（seed 已提供关卡、新号体力充足），实际 %d %v", status, body)
 	}
 	tokenID := num(body, "token_id")
 	status, body = e.post(t, "/api/v1/battle/settle", playerTok, e.settleBody(t, tokenID))
 	if status != 200 {
-		t.Skipf("结算失败：%d %v", status, body)
+		t.Fatalf("结算应 200，实际 %d %v", status, body)
 	}
 	battleID := num(body, "battle_id")
 

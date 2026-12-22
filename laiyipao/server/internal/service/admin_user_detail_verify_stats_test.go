@@ -20,7 +20,7 @@ func TestAdminUserDetailVerifyStatsFilled(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	in := loseSettleInput()
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, in); err != nil {

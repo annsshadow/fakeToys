@@ -13,11 +13,12 @@ import json
 import os
 import shutil
 import logging
+import hashlib
 from typing import List, Dict, Optional
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from datetime import datetime
-from .atomic_write import path_lock
+from .atomic_write import atomic_write_json, atomic_write_text, path_lock
 from .exceptions import VersionConflictError, VersionError
 from .validation import require_count, require_within_dir
 
@@ -33,6 +34,12 @@ class VersionInfo:
     created_at: str  # 创建时间
     item_count: int  # 数据条数
     metadata: Dict  # 元数据
+    #: 数据内容的 sha256（T366）：数据按内容寻址落在 `<storage>/objects/<sha>.json`，
+    #: 同内容的多个版本共享同一份；旧版本没有这一格（None）⇒ 读侧回落到版本目录里的
+    #: data.json。它是 manifest 的一部分，也是 dedup 的身份。
+    data_sha256: Optional[str] = None
+    #: 建版时的 current 版本（血缘父指针）；第一版为 None。
+    parent_version: Optional[str] = None
 
 
 @dataclass
@@ -77,6 +84,9 @@ class VersionManager:
 
         self._current_symlink = self.storage_dir / "current"
         self._history_path = self.storage_dir / "history.jsonl"
+        # T366：内容寻址的对象库。与版本目录同级，`list_versions` 只认带
+        # metadata.json 的目录 ⇒ 它不会被误当成一个版本。
+        self._objects_dir = self.storage_dir / "objects"
     
     def _log_history(self, action: str, version_id: str, detail: Optional[Dict] = None):
         """追加一条版本操作历史记录
@@ -240,10 +250,14 @@ class VersionManager:
             # `exist_ok=False` 的 mkdir 当票）⇒ 这一句只是幂等确认，不再是「谁先建谁赢」。
             version_dir.mkdir(parents=True, exist_ok=True)
         
-            # 保存数据（紧凑格式）
-            data_path = version_dir / "data.json"
-            with open(data_path, 'w', encoding='utf-8') as f:
-                json.dump(items, f, ensure_ascii=False, separators=(',', ':'))
+            # T366：数据按内容寻址落对象库，同内容的多个版本共享一份文件。
+            # 序列化口径与旧 data.json 相同（紧凑、ensure_ascii=False）⇒ sha 就是
+            # 「这份数据」的身份。原子写：读侧 load_version 不持锁，不能看见半份对象。
+            payload = json.dumps(items, ensure_ascii=False, separators=(',', ':'))
+            digest = hashlib.sha256(payload.encode('utf-8')).hexdigest()
+            object_path = self._objects_dir / f"{digest}.json"
+            if not object_path.exists():
+                atomic_write_text(object_path, payload)
         
             # 保存元数据
             version_info = VersionInfo(
@@ -252,12 +266,15 @@ class VersionManager:
                 description=description,
                 created_at=datetime.now().isoformat(),
                 item_count=len(items),
-                metadata=metadata or {}
+                metadata=metadata or {},
+                data_sha256=digest,
+                parent_version=previous_current,
             )
         
             info_path = version_dir / "metadata.json"
-            with open(info_path, 'w', encoding='utf-8') as f:
-                json.dump(asdict(version_info), f, ensure_ascii=False, indent=2)
+            # manifest 现在是 load_version 的唯一指针（数据不在版本目录里），
+            # 半份 metadata 会让版本整个读不出来 ⇒ 收原子写（与原 data.json 同一判据）。
+            atomic_write_json(info_path, asdict(version_info))
         
             # 更新 current 符号链接：判存在与清除都住进 _clear_current_link。Windows 上对断链
             # 调 exists() 会抛 WinError 1920 而不是返回 False —— 本机 data/versions/current 曾是
@@ -340,7 +357,30 @@ class VersionManager:
             if deleted:
                 logger.info("版本封顶清理: 删除 %d 份，保留最新 %d 份",
                             deleted, self.max_versions)
+                # T366：对象是共享的，只删版本目录会留下没人引用的数据文件
+                # ⇒ A409 的保留上限就封不住磁盘占用了。
+                self._prune_unreferenced_objects()
             return deleted
+
+    def _prune_unreferenced_objects(self) -> int:
+        """删掉没有任何 manifest 引用的内容对象，返回删除个数（T366）
+
+        调用方必须持 `path_lock(self.storage_dir)`（`delete_version` 与
+        `prune_versions` 都在锁内调用），否则「列引用 → 删对象」之间可能
+        被另一支建版插进来。
+        """
+        if not self._objects_dir.is_dir():
+            return 0
+        referenced = {
+            info.data_sha256 for info in self.list_versions() if info.data_sha256
+        }
+        deleted = 0
+        for path in self._objects_dir.glob("*.json"):
+            if path.stem in referenced:
+                continue
+            path.unlink(missing_ok=True)
+            deleted += 1
+        return deleted
     
     def load_version(self, version_id: str) -> List[Dict]:
         """加载版本数据
@@ -352,7 +392,13 @@ class VersionManager:
             数据列表
         """
         version_dir = self._get_version_dir(version_id)
-        data_path = version_dir / "data.json"
+        info = self.get_version_info(version_id)
+        if info.data_sha256:
+            # T366：内容寻址之后数据在对象库里，版本目录只剩 manifest。
+            data_path = self._objects_dir / f"{info.data_sha256}.json"
+        else:
+            # 存量版本（T366 之前）：数据就在版本目录里，原样读回。
+            data_path = version_dir / "data.json"
         
         if not data_path.exists():
             raise VersionError(f"版本不存在: {version_id}")
@@ -435,6 +481,7 @@ class VersionManager:
                 shutil.rmtree(version_dir)
                 logger.info(f"删除版本: {version_id}")
                 self._log_history("delete", version_id)
+                self._prune_unreferenced_objects()
     
     def diff(self, version1_id: str, version2_id: str) -> DiffResult:
         """对比两个版本的差异

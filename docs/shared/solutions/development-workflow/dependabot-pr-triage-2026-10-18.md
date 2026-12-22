@@ -22,6 +22,8 @@ applies_when:
 
 # dependabot 20 条 open PR 全量分诊（2026-10-18）
 
+> **状态：superseded（2026-12-19）** — 那次 20 条 PR 的分诊结果早已过期；保留的只是「批量依赖升级如何逐条判定、如何区分既有红」的方法。
+
 ## 1. 处理方式与结果
 
 - 合并方式：本地 `git merge` 依赖分支 → 分支 `chore/dependabot-triage-20261018` → 快进推送 `main`（未走 PR 页面，因为 gh 未登录）。

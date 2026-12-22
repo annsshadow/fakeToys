@@ -181,28 +181,40 @@ async fn db_configured_row_takes_precedence_and_fallback_is_removed_from_source(
     drop_scratch(SCRATCH_DB2).await;
 
     // 源码守卫：四处理换为 helper，伪算法清零，下游语义保留。
-    let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+    // 4bfe58d8c 将五个 worktime_*_date 端点的公共回退收敛到 WorktimeFlagRow::fallback，
+    // 故原「lib.rs 中 4 处内联字面量」改按现行 DTO 语义钉住。
+    let lib_src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
         .expect("读 lib.rs");
-    let count = |s: &str| src.matches(s).count();
+    let dto_src = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/dto/worktime_flag_row.rs"
+    ))
+    .expect("读 dto/worktime_flag_row.rs");
+    let count = |s: &str| lib_src.matches(s).count();
     assert_eq!(
         count("fn worktime_fallback_weekday(date: &str) -> Option<u8>"),
         1,
         "helper 只定义一次"
     );
     assert_eq!(
-        count("let weekday = worktime_fallback_weekday(&date);"),
-        4,
-        "四端点均用 helper"
+        count("WorktimeFlagRow::fallback("),
+        5,
+        "五个 worktime_*_date 端点均走 DTO 回退"
     );
     assert_eq!(count("total_days"), 0, "伪算法必须清零");
     assert_eq!(
-        count("weekday.map(|w| w >= 5).unwrap_or(false)"),
-        4,
+        dto_src
+            .matches("let weekday = crate::worktime_fallback_weekday(&date);")
+            .count(),
+        1,
+        "DTO 回退调用星期 helper"
+    );
+    assert!(
+        dto_src.contains("weekday.map(|w| w >= 5).unwrap_or(false)"),
         "周末判定语义不变"
     );
-    assert_eq!(
-        count("let indefined = weekday.is_none();"),
-        4,
+    assert!(
+        dto_src.contains("indefined: weekday.is_none()"),
         "indefined 语义不变"
     );
 }

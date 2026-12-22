@@ -14,7 +14,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import Mastery from '../pages/mastery/mastery.vue'
+import Mastery from '../subPackages/extra/pages/mastery/mastery.vue'
 import * as api from '@/api/client'
 import { installUniMock } from './uni-mock'
 import { mountPage } from './page'

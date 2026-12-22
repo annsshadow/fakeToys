@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pageSourcePath } from '../test/pageSourcePath'
 
 const srcRoot = join(__dirname, '..')
 const repoRoot = join(__dirname, '..', '..', '..', '..')
@@ -102,7 +103,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
         id: 'e1',
         headline: '优先替换护甲缺口最大的部位',
         basis: ['当前护甲低于同阶', '配置版本已更新'],
-        cta: { label: '看搭配', route: '/pages/gems/gems', params: { slot: 2 } },
+        cta: { label: '看搭配', route: '/subPackages/extra/pages/gems/gems', params: { slot: 2 } },
         confidence: 'rule_based',
         model: { name: 'rules', version: 'rec-v1' },
       }],
@@ -114,7 +115,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     expect(good!.headline).toContain('护甲')
     expect(good!.evidence).toHaveLength(1)
     expect(good!.basis).toHaveLength(2)
-    expect(good!.cta.route).toBe('/pages/gems/gems')
+    expect(good!.cta.route).toBe('/subPackages/extra/pages/gems/gems')
     expect(good!.engineLabel).not.toMatch(/GPT|LLM/i)
     const fake = mod.normalizeRecommendation({ schema_version: 'rec-v1', context: 'equipment', insights: [{ headline: 'x', cta: { route: '/x' }, confidence: 0.93 }] }, 'equipment')
     expect(fake, '禁止 0.93 一类假置信度').toBeNull()
@@ -131,7 +132,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     const cfg = FOCUS[page]
 
     it(page + ' 接推荐接口、保留本地兜底且四区推荐卡可朗读可行动', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       const markup = tpl(src)
       expect(src, '缺少 context 参数').toContain("fetchRecommendations('" + cfg.context + "')")
       expect(src, '旧规则引擎 computed 必须保留').toContain('const ' + cfg.legacy + ' = computed')
@@ -157,7 +158,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
     })
 
     it(page + ' 的本地兜底结论来自本页真实派生数据且路由可用', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       const block = src.slice(src.indexOf('function loadR6Recommendation'))
       expect(block, '缺少本地兜底函数').toBeTruthy()
       expect(block).toContain('localFallbackCard')
@@ -165,13 +166,13 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
       expect(block).toMatch(/store\.|items\.value|skills\.value|allReactions\.value|bestPerSlot\.value|ownedCount\.value|efficiencyRank\.value/)
       expect(block).toMatch(cfg.topic)
       expect(block).not.toMatch(cfg.notTopic)
-      expect(block).toMatch(/ctaRoute: '\/pages\/[a-z]+\/[a-z]+'/)
+    expect(block).toMatch(/ctaRoute: '(\/subPackages\/extra)?\/pages\/[a-z]+\/[a-z]+'/)
     })
   }
 
   it('login/verify 只保留轻量 AI 提示，不伪装个性化推荐', () => {
     for (const page of ['login', 'verify']) {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       expect(src).toContain('r5-ai-note')
       expect(src).toMatch(/AI/)
       expect(src).not.toContain('fetchRecommendations')
@@ -182,7 +183,7 @@ describe('R6 H5 真实数据驱动推荐契约', () => {
 
   it('三页不复用 .022 网格/.06 辉光充当 AI，也不触碰战斗脚本', () => {
     for (const page of Object.keys(FOCUS) as FocusPage[]) {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+      const src = readSrc(pageSourcePath(page.replace(/\.vue$/, '')))
       expect(src).not.toContain('rgba(255,255,255,.022)')
       expect(src).not.toContain('rgba(255,107,53,.06)')
     }

@@ -19,12 +19,12 @@ const HANDLER = "keyword = ''"
 
 type Case = { rel: string }
 const SIX: Case[] = [
-  { rel: 'pages/enemies/enemies.vue' },
+  { rel: 'subPackages/extra/pages/enemies/enemies.vue' },
   { rel: 'pages/equipment/equipment.vue' },
-  { rel: 'pages/gems/gems.vue' },
+  { rel: 'subPackages/extra/pages/gems/gems.vue' },
   { rel: 'pages/reactions/reactions.vue' },
-  { rel: 'pages/skills/skills.vue' },
-  { rel: 'pages/skins/skins.vue' },
+  { rel: 'subPackages/extra/pages/skills/skills.vue' },
+  { rel: 'subPackages/extra/pages/skins/skins.vue' },
 ]
 
 function clearSearchLine(c: Case): string {
@@ -48,7 +48,7 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
 
   // ============ 不变量 it（RED 应全通过）============
   it('不变量1：announcements.vue 已修 .link 清除搜索三件套仍在（R99_A）', () => {
-    const src = read('pages/announcements/announcements.vue')
+    const src = read('subPackages/extra/pages/announcements/announcements.vue')
     const hits = src.split(NL).filter((l) =>
       l.includes('class="link"') && l.includes("@click=\"annKeyword = ''\"") && l.includes('清除搜索'))
     expect(hits.length, 'announcements 清除搜索 link 应恰有一条').toBe(1)
@@ -60,13 +60,13 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
 
   it('不变量2：r72SearchEmpty 空态结构仍在（关键词回显 + 清除搜索 CTA）', () => {
     const pages = [
-      { rel: 'pages/announcements/announcements.vue', token: '{{ annKeyword }}' },
-      { rel: 'pages/enemies/enemies.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/announcements/announcements.vue', token: '{{ annKeyword }}' },
+      { rel: 'subPackages/extra/pages/enemies/enemies.vue', token: '{{ keyword }}' },
       { rel: 'pages/equipment/equipment.vue', token: '{{ keyword }}' },
-      { rel: 'pages/gems/gems.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/gems/gems.vue', token: '{{ keyword }}' },
       { rel: 'pages/reactions/reactions.vue', token: '{{ keyword }}' },
-      { rel: 'pages/skills/skills.vue', token: '{{ keyword }}' },
-      { rel: 'pages/skins/skins.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/skills/skills.vue', token: '{{ keyword }}' },
+      { rel: 'subPackages/extra/pages/skins/skins.vue', token: '{{ keyword }}' },
     ]
     for (const p of pages) {
       const src = read(p.rel)
@@ -81,17 +81,17 @@ describe('R110 搜索空态清除搜索键盘可达契约', () => {
     expect(t).toContain('--lyp-token-version: lyp-tokens-v1')
     expect(t).toContain('--lyp-r3-version: lyp-tokens-v3-r3')
     expect(t).toContain('--lyp-r6-version: lyp-tokens-r6')
-    const all = ['pages/announcements/announcements.vue'].concat(SIX.map((c) => c.rel))
+    const all = ['subPackages/extra/pages/announcements/announcements.vue'].concat(SIX.map((c) => c.rel))
     for (const rel of all) expect(read(rel), rel + ' 零 --r110-').not.toContain('--r110-')
   })
 
   it('不变量4：R99/R100/R102/R104/R109 既有三件套抽查无回退', () => {
     const cases = [
-      { rel: 'pages/announcements/announcements.vue', anchor: '@click="annKeyword = ' + String.fromCharCode(39) + String.fromCharCode(39) + '" tabindex="0"' },
+      { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: '@click="annKeyword = ' + String.fromCharCode(39) + String.fromCharCode(39) + '" tabindex="0"' },
       { rel: 'pages/index/index.vue', anchor: '@click="retry" @keydown.enter="retry"' },
       { rel: 'pages/me/me.vue', anchor: '@click="goBack" @keydown.enter="goBack"' },
-      { rel: 'pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
-      { rel: 'pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
+      { rel: 'subPackages/extra/pages/enemies/enemies.vue', anchor: '@keydown.enter="toggleEnemy(en.id)"' },
+      { rel: 'subPackages/extra/pages/announcements/announcements.vue', anchor: 'aria-busy="true"' },
       { rel: 'pages/bag/bag.vue', anchor: '@click="r12Go()" role="button"' },
       { rel: 'pages/battle/battle.vue', anchor: '@click="closeReactionTimeline" @keydown.enter="closeReactionTimeline"' },
       { rel: 'pages/battle/battle.vue', anchor: '@click.stop="openReactionTimeline" @keydown.enter="openReactionTimeline"' },

@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pageSourcePath } from '../test/pageSourcePath'
 
 const root = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf-8')
@@ -41,7 +42,7 @@ describe('R4 第二批 H5 页结构性契约（六页）', () => {
     const cfg = PAGES[page]
 
     it(page + ' 具备 R4 指定组件顺序与可见 AI 线索', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = read(pageSourcePath(page))
       for (const cls of cfg.structs) expect(src, page + ' 缺少 ' + cls).toContain(cls)
       expect(src, page + ' 未复用 r3 AI 卡').toMatch(/class="[^"]*\br3-ai\b[^"]*\br4-ai\b/)
       expect(src, page + ' AI 徽章必须可见').toMatch(/<text class="r3-ai-badge">AI<\/text>/)
@@ -56,7 +57,7 @@ describe('R4 第二批 H5 页结构性契约（六页）', () => {
     })
 
     it(page + ' 的 AI 结论来自真实数据而非低透明度装饰', () => {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = read(pageSourcePath(page))
       const start = src.indexOf('const ' + cfg.ai + ' = computed')
       expect(start, page + ' 缺少专用 AI computed').toBeGreaterThan(-1)
       const block = src.slice(start, start + 1600)
@@ -72,7 +73,7 @@ describe('R4 第二批 H5 页结构性契约（六页）', () => {
     expect(bag).toContain('store.refreshProfile()')
     expect(bag).toContain('selected.value = [...store.loadout]')
     for (const page of ['enemies', 'skins'] as PageName[]) {
-      const src = read('pages/' + page + '/' + page + '.vue')
+      const src = read(pageSourcePath(page))
       expect(src, page + ' 必须保留幂等 loadPage').toContain('function loadPage(): Promise<void>')
       expect(src, page + ' 必须保留 pageLoaded 守卫').toContain('if (pageLoaded)')
       expect(src, page + ' 必须保留权威配置加载').toContain('store.loadConfig()')

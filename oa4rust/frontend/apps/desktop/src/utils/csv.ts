@@ -69,17 +69,40 @@ export function rowsToObjects(headers: string[], rows: string[][]): Record<strin
 }
 
 /**
+ * RFC 4180 子集 CSV 序列化（共享导出原语）。
+ *
+ * - 转义：字段含逗号、双引号、CR/LF 时用双引号包裹，内嵌引号以 doubled（""）转义；
+ * - 公式注入（CWE-1236）：以 = + - @（含前导空白/制表符/回车）开头的单元格前置单引号，
+ *   防止 Excel/WPS 把 `=cmd|...` 当公式执行；
+ * - 行尾统一 LF（与 parseCsv 的方言互逆；Excel 也接受 LF）；
+ * - `bom` 打开时前置 UTF-8 BOM，让 Excel 正确识别中文。
+ *
+ * 注意：BOM/转义都不阻止 Excel 对前导零、超过 15 位的长数字做数值化解析，
+ * 那是单元格内容层面的取舍，调用方自行决定是否改写数据。
+ */
+export interface ToCsvOptions {
+  /** 前置 UTF-8 BOM（Excel 中文兼容）。默认 false。 */
+  bom?: boolean
+  /** 所有字段一律双引号包裹（buildCsv 的历史方言）。默认只在不必要时加引号。 */
+  quoteAll?: boolean
+}
+
+export function toCsv(rows: ReadonlyArray<ReadonlyArray<unknown>>, options: ToCsvOptions = {}): string {
+  const cell = (value: unknown): string => {
+    const text = value == null ? '' : String(value)
+    const safe = /^\s*[=+\-@]/.test(text) ? `'${text}` : text
+    const needsQuotes = options.quoteAll === true || /[",\r\n]/.test(safe)
+    return needsQuotes ? `"${safe.replace(/"/g, '""')}"` : safe
+  }
+  const text = rows.map((row) => row.map(cell).join(',')).join('\n')
+  return options.bom ? `\uFEFF${text}` : text
+}
+
+/**
  * RFC 4180 子集 CSV 序列化 —— parseCsv 的逆操作。表头与字段一律双引号包裹，
  * 内嵌双引号以 doubled（""）转义，防止列名/值中的逗号、引号、换行破坏列对齐。
  * 行尾统一 LF，与 parseCsv 的方言互逆。
  */
 export function buildCsv(headers: string[], rows: string[][]): string {
-  const quote = (v: string) => {
-    // CWE-1236：以 = + - @（含前导空白/制表符/回车）开头的单元格在 Excel/WPS 中会被当公式求值，
-    // 前置单引号强制其为纯文本；普通值行为不变。
-    const safe = /^\s*[=+\-@]/.test(v) ? `'${v}` : v
-    return `"${safe.replace(/"/g, '""')}"`
-  }
-  const line = (cells: string[]) => cells.map((c) => quote(String(c ?? ''))).join(',')
-  return [line(headers), ...rows.map(line)].join('\n')
+  return toCsv([headers, ...rows], { quoteAll: true })
 }

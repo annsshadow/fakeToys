@@ -1217,7 +1217,7 @@ export interface CompareResponse {
  * `input_file` / `output_file` 回的是解析后的**绝对路径**（与导出类端点同一口径，
  * `docs/augmentor/API.md` 的 dataset 分组说明里已把「落盘后的绝对路径」当成对外形状写明）。
  * 读写两侧的合法拼法**不是同一份清单**：读边十三项含 `xls`，写边十二项不含
- * （`augmentor/converter.py:56` 明确拒写老 BIFF 容器），所以两个下拉各用各的清单。
+ * （`augmentor/converter.py:58` 明确拒写老 BIFF 容器），所以两个下拉各用各的清单。
  */
 export interface ConvertResponse {
   input_file: string
@@ -1448,7 +1448,7 @@ export interface DependencyGraphNode {
  *
  * `type` 是 `derived` / `merged` / `filtered` 那一族字符串。**L338/A309 起** HTTP 补了
  * POST /system/dependency/edges 建边入口，边不再只能由 SDK 的 add_dependency 建立；
- * 纯前端页面暂未接这个入口，所以页面上的 `edges` 仍可能是空数组，但那是没有边。
+ * 页面也已接上这个入口（System 血缘卡上的建边按钮），所以 `edges` 为空只代表真的没有边。
  */
 export interface DependencyGraphEdge {
   source: string

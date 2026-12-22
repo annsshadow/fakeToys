@@ -64,16 +64,9 @@ describe('日历「今天」业务日计算提升（R251）', () => {
   const beforeLoop = body.slice(0, body.indexOf('// 本月'))
   const loop = currentMonthLoop(body)
 
-  it('calendarCells 中业务日只计算一次，且位于「本月」循环之前', () => {
-    const calls = beforeLoop.match(/calendarBusinessToday\s*\(/g) ?? []
-    expect(calls.length, 'businessToday 必须在循环外通过 calendarBusinessToday 求值一次').toBe(1)
-  })
-
-  it('「本月」循环体内不得调用 calendarBusinessToday（避免 N 次重复计算）', () => {
-    const calls = loop.match(/calendarBusinessToday\s*\(/g) ?? []
-    expect(calls.length, '循环体内仍有 calendarBusinessToday 调用').toBe(0)
-  })
-
+  // t743：it1/it2（循环外只算一次、循环内不得再调）已改为行为断言，
+  // 覆盖者 = CalendarApp.businessToday.behavior.test.ts（挂载后对 calendarBusinessToday 计数）。
+  // 保留 it3：它钉的是循环内消费 day/month/year 的语义，行为侧尚未断言「今天」高亮。
   it('「本月」循环仍消费循环外求值的 businessToday 计算 isToday（语义不变）', () => {
     expect(loop, 'isToday 必须继续用 businessToday 判定').toMatch(/businessToday\.day/)
     expect(loop, 'isToday 必须继续用 businessToday 判定月份').toMatch(/businessToday\.month/)

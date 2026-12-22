@@ -41,11 +41,11 @@ function tagBefore(src: string, needle: string): string | null {
 
 // [相对路径, v-model, 期望 aria-label] —— 稳定身份，不依赖行号
 const INPUTS: [string, string, string][] = [
-  ['pages/announcements/announcements.vue', 'annKeyword', '搜索公告标题 / 正文'],
+  ['subPackages/extra/pages/announcements/announcements.vue', 'annKeyword', '搜索公告标题 / 正文'],
   ['pages/bag/bag.vue', 'presetName', '预设名（最多 20 字）'],
   ['pages/equipment/equipment.vue', 'keyword', '搜索装备名称 / 部位 / 元素'],
-  ['pages/enemies/enemies.vue', 'keyword', '搜索敌人名称 / 类别（如 Boss、飞行）'],
-  ['pages/gems/gems.vue', 'keyword', '搜索宝石名称 / 属性'],
+  ['subPackages/extra/pages/enemies/enemies.vue', 'keyword', '搜索敌人名称 / 类别（如 Boss、飞行）'],
+  ['subPackages/extra/pages/gems/gems.vue', 'keyword', '搜索宝石名称 / 属性'],
   ['pages/login/login.vue', 'username', '用户名'],
   ['pages/login/login.vue', 'password', '口令'],
   ['pages/me/me.vue', 'nicknameDraft', '新昵称（≤64 字）'],
@@ -54,18 +54,18 @@ const INPUTS: [string, string, string][] = [
   ['pages/me/me.vue', 'upgradeUsername', '用户名'],
   ['pages/me/me.vue', 'upgradePassword', '密码（至少 10 位）'],
   ['pages/reactions/reactions.vue', 'keyword', '搜索反应名称'],
-  ['pages/skills/skills.vue', 'keyword', '搜索技能名称 / 元素 / 主动被动'],
-  ['pages/signin/signin.vue', 'code', '输入兑换码'],
-  ['pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
-  ['pages/verify/verify.vue', 'battleId', 'battle_id'],
+  ['subPackages/extra/pages/skills/skills.vue', 'keyword', '搜索技能名称 / 元素 / 主动被动'],
+  ['subPackages/extra/pages/signin/signin.vue', 'code', '输入兑换码'],
+  ['subPackages/extra/pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
+  ['subPackages/extra/pages/verify/verify.vue', 'battleId', 'battle_id'],
 ]
 
 // [相对路径, needle, 类型(error|state), 说明]
 const NODES: [string, string, string, string][] = [
   ['pages/login/login.vue', 'form-hint', 'state', 'form-hint 空字段提示'],
   ['pages/login/login.vue', '{{ errMsg }}', 'error', 'login errMsg'],
-  ['pages/verify/verify.vue', '{{ errMsg }}', 'error', 'verify errMsg'],
-  ['pages/signin/signin.vue', '{{ redeemMsg }}', 'state', 'signin redeemMsg'],
+  ['subPackages/extra/pages/verify/verify.vue', '{{ errMsg }}', 'error', 'verify errMsg'],
+  ['subPackages/extra/pages/signin/signin.vue', '{{ redeemMsg }}', 'state', 'signin redeemMsg'],
   ['pages/me/me.vue', '{{ passwordMsg }}', 'state', 'me passwordMsg'],
   ['pages/bag/bag.vue', 'v-if="presetSaving"', 'state', 'bag presetSaving'],
   ['pages/me/me.vue', '{{ nicknameMsg }}', 'state', 'me nicknameMsg'],

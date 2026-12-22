@@ -144,9 +144,8 @@ origin: 用户要求「既然有 18 条分支，重新看一下有哪些功能�
 **`oa4rust-web/` 8 条**：
 
 - `apps/desktop/src/views/AIAssistant.vue` → **C1c：已复核关闭**（§四；main `AIChatApp.vue` 注释明写「合并自 AIAssistant.vue」）。
-- `docs/solutions/` 7 份覆盖度报告（`api-coverage-strategy.md`、`coverage-achievement-analysis-2026-09-18.md`、
-  `final-achieve-95-coverage-report.md`、`final-coverage-report.md`、`final-coverage-report-2026-09-17.md`、
-  `test-coverage-95-target-plan.md`、`test-coverage-summary.md`）→ **不实施**（文档）。
+- `docs/shared/solutions/testing/` 覆盖度报告（`api-coverage-strategy.md` + 6 份覆盖率快照；6 份快照已于 2026-12-19 合并为
+  `coverage-reports-history-to-current.md`）→ **不实施**（文档）。
 
 **`ai/` 45 条**：`tests/unit` 29（旧 `*_opt` 系列等）＋ `tests/integration/test_cli_enhanced_commands.py`
 ＋ `docs/` 6（API.md、API_CORE.md、ARCHITECTURE.md、DEPLOYMENT.md、README.md、USAGE_EXAMPLES.md）

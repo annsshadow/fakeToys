@@ -57,7 +57,7 @@ async function openDetail(detail: Record<string, unknown>) {
     history: createMemoryHistory(),
     routes: [
       { path: '/battles', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/battles')

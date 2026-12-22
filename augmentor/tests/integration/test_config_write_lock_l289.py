@@ -516,3 +516,42 @@ def test_injection_r2_single_check_builds_two_pipelines(pipeline_factory, monkey
     assert mid == 2, f"窗口内只建了 {mid} 只：替身没生效，这一臂没牙"
     assert builds == 2, builds
     assert not same, "摘掉装配锁之后两次还拿到同一只：判据恒真"
+
+
+# ============ 三、失败批次不许留下「内存已改、盘未写」 ============
+
+
+def test_invalid_later_section_does_not_leave_earlier_ones_applied(isolated_pipeline):
+    """400 是「整批没写」：前一段不许已经在内存里生效。
+
+    写清单顺序是 augmentation → quality → dedup …，所以 quality 先落、
+    dedup 的非法阈值随后抛错；旧实现在 live config 上边改边校验。
+    """
+    before_q = deps.get_pipeline().config.quality.threshold
+    before_d = deps.get_pipeline().config.dedup.threshold
+
+    code, body = _post({"quality": {"threshold": VALUE_A}, "dedup": {"threshold": 5.0}})
+
+    assert code == 400, (code, body)
+    assert deps.get_pipeline().config.quality.threshold == before_q, (
+        "后一段被判非法，前一段却已经改在内存里（半应用）"
+    )
+    assert deps.get_pipeline().config.dedup.threshold == before_d
+
+
+def test_save_failure_rolls_back_the_in_memory_change(isolated_pipeline, monkeypatch):
+    """落盘失败 ⇒ 500，且 live config 不许停在「只改了内存」的那一态。"""
+    import augmentor.config as config_module
+
+    before = deps.get_pipeline().config.quality.threshold
+
+    def boom(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(config_module, "save_config", boom)
+    code, body = _post({"quality": {"threshold": VALUE_A}})
+
+    assert code == 500, (code, body)
+    assert deps.get_pipeline().config.quality.threshold == before, (
+        "落盘失败但内存里的值已经变了"
+    )

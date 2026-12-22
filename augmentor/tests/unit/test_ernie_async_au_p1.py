@@ -46,7 +46,7 @@ class _FakeAsyncClient:
         self.closed = False
         _FakeAsyncClient.instances.append(self)
 
-    async def post(self, url, json=None, headers=None, params=None):
+    async def post(self, url, json=None, headers=None, params=None, timeout=None):
         self.posts.append({"url": url, "json": json, "headers": headers, "params": params})
         if "access_token=" in url:
             # CHAT_URL：返回模型结果

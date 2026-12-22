@@ -12,7 +12,7 @@ import { fileURLToPath, URL } from 'node:url'
 const SRC = fileURLToPath(new URL('./stage/stage.vue', import.meta.url))
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
-const RANK = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const RANK = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
 const main = readFileSync(MAIN, 'utf8')
 const battles = readFileSync(BATTLES, 'utf8')
@@ -46,7 +46,8 @@ describe('R566 stage.vue 3 处伪按钮键盘可达（核心）', () => {
   it('2 关卡格开标签补 role/tabindex/语义 aria-label/keydown 复用 enter', () => {
     const b = blockFrom('v-for="lv in chapterLevels"')
     expect(b).toContain('v-for="lv in chapterLevels"')
-    expect(b).toContain('class="level-cell"')
+    // 只认类名前缀：t448 给关卡格追加了视觉 polish 类，本条判据是键盘可达性。
+    expect(b).toContain('class="level-cell')
     expect(b).toMatch(/role="button"/)
     expect(b).toMatch(/tabindex="0"/)
     expect(b).toContain(':aria-label="\'第 \' + lv.id + \' 关 \' + lv.name"')

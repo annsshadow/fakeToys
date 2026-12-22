@@ -5,8 +5,6 @@
  * 反证：把受守卫的 append 改成无条件 append 后，① 的守卫断言与 ③ 的根目录运行时断言都会失败。
  */
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createApp, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -50,13 +48,6 @@ vi.mock('@tanstack/vue-query', () => ({
   useQueryClient: () => ({ invalidateQueries: async () => {} }),
 }))
 
-const VIEW_SRC = readFileSync(resolve(import.meta.dirname, 'ContentFilesView.vue'), 'utf8')
-const GUARDED_APPEND = "if (selectedFolderId.value !== '0') formData.append('folderId', selectedFolderId.value)"
-
-function hasGuardedFolderAppend(src: string): boolean {
-  return src.includes(GUARDED_APPEND)
-}
-
 async function settle(rounds = 200): Promise<void> {
   for (let i = 0; i < rounds; i++) { await Promise.resolve(); await nextTick() }
 }
@@ -89,13 +80,7 @@ async function pickFile(host: HTMLElement, name: string): Promise<void> {
 beforeEach(() => { H.uploads.length = 0; H.uploadError = '' })
 
 describe('R503 文件空间：上传按选中目录传 folderId', () => {
-  it('① 源码：受根目录判断守卫的 folderId append 存在；反证变异体上守卫断言为 false', () => {
-    expect(hasGuardedFolderAppend(VIEW_SRC), '未把选中目录传给后端').toBe(true)
-    const mutant = VIEW_SRC.replace(GUARDED_APPEND, "formData.append('folderId', selectedFolderId.value)")
-    expect(mutant, '变异未发生').not.toBe(VIEW_SRC)
-    expect(hasGuardedFolderAppend(mutant), '去掉根目录判断后守卫仍通过 = 断言无效').toBe(false)
-  })
-
+  // t819：①（源码 needle + 内存变异元测试）已删，覆盖者 = ②③（外部注入实证：去掉根目录守卫后 ③ 红）。
   it('② 选中子目录上传：FormData 带 folderId=dir-1，成功文案含真实目录名', async () => {
     const { host, app } = await mountView()
     folderButton(host, '测试目录').click()

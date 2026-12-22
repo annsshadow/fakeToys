@@ -3,8 +3,9 @@
 
 use super::*;
 
-// 这三处没有 Row：count 是 UPDATE 的受影响行数，响应用字面量 Map 构造，
-// 字段清单靠该字面量维持 count 键可见（改成 DTO 后它整块从快照里消失）。
+// 这三处没有 Row：count 是 UPDATE 的受影响行数，因此不写 from_row，只构造
+// CountRow 字面量（t896）；字段清单工具（t885）会把字面量构造的 DTO 键计入，
+// 所以快照里的 count 键不丢。
 #[allow(non_snake_case)]
 pub async fn touch_expire(
     pool: Extension<Pool>,
@@ -17,12 +18,11 @@ pub async fn touch_expire(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count as i64)),
-        )]),
-    ))))
+    let data = serde_json::to_value(crate::dto::count_row::CountRow {
+        count: count as i64,
+    })
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(data)))
 }
 
 #[allow(non_snake_case)]
@@ -37,12 +37,11 @@ pub async fn touch_passexpired(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count as i64)),
-        )]),
-    ))))
+    let data = serde_json::to_value(crate::dto::count_row::CountRow {
+        count: count as i64,
+    })
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(data)))
 }
 
 #[allow(non_snake_case)]
@@ -57,10 +56,9 @@ pub async fn touch_touchdetained(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([(
-            "count".to_string(),
-            Value::Number(serde_json::Number::from(count as i64)),
-        )]),
-    ))))
+    let data = serde_json::to_value(crate::dto::count_row::CountRow {
+        count: count as i64,
+    })
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(data)))
 }

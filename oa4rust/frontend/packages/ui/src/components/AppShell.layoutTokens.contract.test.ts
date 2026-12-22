@@ -18,6 +18,10 @@ import { describe, expect, it } from 'vitest'
 const source = readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
 
 describe('AppShell 布局令牌化（L1 视觉标准）', () => {
+  // t999 判定：①-⑤ 都是 CSS 声明/令牌（jsdom 无布局引擎、无样式级联，不可观测）→ 保留源码判据。
+  // ⑥ 是模板级无障碍语义（aria/role/tabindex/keydown），属静态结构守卫，同样保留。
+  // 已用外部注入证明它们有牙（改 AppShell 的 z-index 令牌 → ④ 精确红 → SHA256 还原）。
+
   it('侧栏宽度/折叠宽度使用 --sidebar-width 与 --sidebar-collapsed 令牌', () => {
     expect(source).toMatch(/var\(--sidebar-width\)/g)
     expect(source).toMatch(/var\(--sidebar-collapsed\)/g)

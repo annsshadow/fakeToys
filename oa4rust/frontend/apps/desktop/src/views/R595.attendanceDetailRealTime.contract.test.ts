@@ -1,7 +1,10 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // R595（t209）：考勤明细三列必须展示后端真实打卡时间与工时（工时带中文单位），说明行不得再说「本页暂不提供」，
-// 月份切换必须回到第 1 页，总数取信封 count 而不是当前页长度。反证对真实源文件做变异后实跑判红。
+// 月份切换必须回到第 1 页，总数取信封 count 而不是当前页长度。
+// 收口（t812）：G3/G4/G5 为源码函数体提取执行（调用级行为断言）；G1 语义关键词守卫；
+// G2/G6 的模板接线断言改为容忍空白/引号的正则，避免脆弱 needle；内置变异元测试删除，
+// 反证改为外部注入（改源文件实跑判红 + SHA256 还原）。详见 note 144。
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
@@ -36,22 +39,52 @@ function runMonthChange(src: string): { page: number; loads: number } {
   return { page: page.value, loads }
 }
 
-function unpackBlock(src: string): string {
-  const anchor = src.indexOf('attendancedetail/filter/list?month=')
-  if (anchor < 0) return ''
-  const thenAt = src.indexOf('.then((r: any) => {', anchor)
-  if (thenAt < 0) return ''
-  const blockStart = src.indexOf('\n', thenAt) + 1
-  const clampComment = src.indexOf('// 切换月份', blockStart)
-  if (clampComment < blockStart) return ''
-  return src.slice(blockStart, clampComment)
+/** 取出包含指定文本的顶层函数体（用于从真实源码执行查询回调）。 */
+/** 取出包含指定文本的 useQuery queryFn 函数体（调用级行为断言）。 */
+function extractFunctionBody(src: string, marker: string): string {
+  const at = src.indexOf(marker)
+  if (at < 0) return ''
+  const qf = 'queryFn: async () => {'
+  const qfAt = src.lastIndexOf(qf, at)
+  if (qfAt < 0) return ''
+  const brace = qfAt + qf.length - 1
+  let depth = 0
+  let quote = ''
+  for (let i = brace; i < src.length; i++) {
+    const c = src[i]!
+    if (quote) {
+      if (c === '\\') { i++; continue }
+      if (c === quote) quote = ''
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue }
+    if (c === '{') depth++
+    else if (c === '}') { depth--; if (depth === 0) return src.slice(brace + 1, i) }
+  }
+  return ''
 }
 
 function runUnpack(src: string, resp: unknown): number {
-  const block = unpackBlock(src)
+  // 明细查询现为 useQuery({ queryFn: async () => { ... } })，抽取真实源码块，
+  // 去掉 await / TS 标注后同步执行，验证 totalPages 来自信封 count。
+  const block = extractFunctionBody(src, 'attendancedetail/filter/list?month=')
+    .replace(/\bawait\s+/g, '')
+    .replace(/:\s*any/g, '')
   if (!block) throw new Error('未找到明细解包块')
-  const fn = new Function('r', 'records', 'totalPages', block + '\nreturn totalPages.value;') as (r: unknown, rec: { value: unknown[] }, tp: { value: number }) => number
-  return fn(resp, { value: [] }, { value: 0 })
+  const records = { value: [] as unknown[] }
+  const totalPages = { value: 0 }
+  const totalCount = { value: 0 }
+  const recsError = { value: '' }
+  const page = { value: 1 }
+  const fn = new Function(
+    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'api', 'clampPage', 'describeListError',
+    block,
+  ) as (...args: unknown[]) => void
+  fn(
+    { value: '2026-12' }, '2026-12', page, records, totalPages, totalCount, recsError,
+    { get: () => resp }, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err',
+  )
+  return totalPages.value
 }
 
 type Guard = { id: string; run: (src: string) => string }
@@ -73,8 +106,13 @@ const GUARDS: Guard[] = [
     run: (src) => {
       const faked = src.match(/r\.(?:checkInTime|checkOutTime)\|\|'(?!—)([^']+)'/)
       if (faked) return '列出现伪造值：' + faked[1]
-      const cells = ["{{r.checkInTime||'—'}}", "{{r.checkOutTime||'—'}}", '{{workHoursText(r.workHours)}}']
-      for (const cell of cells) if (!src.includes(cell)) return '列未渲染真实键：' + cell
+      // 模板插值断言改为容忍空白/引号的正则（旧 needle 会因格式变化误报）
+      const cells = [
+        /\{\{\s*r\.checkInTime\s*\|\|\s*['"]—['"]\s*\}\}/,
+        /\{\{\s*r\.checkOutTime\s*\|\|\s*['"]—['"]\s*\}\}/,
+        /\{\{\s*workHoursText\(\s*r\.workHours\s*\)\s*\}\}/,
+      ]
+      for (const cell of cells) if (!cell.test(src)) return '列未渲染真实键：' + cell
       if (/r\.workHours\s*[+\-*/]/.test(src)) return '工时被前端推算'
       const section = src.slice(src.indexOf('role="table"'), src.indexOf('attendance-detail-source-note'))
       for (const bad of ["'09:00'", "'18:00'", "'00:00'"]) if (section.includes(bad)) return '明细区出现默认时间：' + bad
@@ -112,9 +150,10 @@ const GUARDS: Guard[] = [
     id: 'G6',
     run: (src) => {
       const tpl = src.slice(0, src.indexOf('<script'))
-      if (!tpl.includes('data-testid="attendance-detail-total"')) return '缺少总条数展示'
-      if (!tpl.includes('{{totalCount}}')) return '总条数展示未使用 totalCount'
-      if (!src.includes('totalCount.value = total')) return '总数未写入 totalCount'
+      // 模板接线断言改为容忍空白/引号的正则（旧 needle 会对格式变化误报）
+      if (!/data-testid\s*=\s*["']attendance-detail-total["']/.test(tpl)) return '缺少总条数展示'
+      if (!/\{\{\s*totalCount\s*\}\}/.test(tpl)) return '总条数展示未使用 totalCount'
+      if (!/totalCount\.value\s*=\s*total\b/.test(src)) return '总数未写入 totalCount'
       if (!/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value,\s*leaveRowsForMonth\.value\)\)/.test(src)) return '指标卡未由当月明细派生'
       return ''
     },
@@ -134,11 +173,6 @@ function guard(id: string): Guard {
   const g = GUARDS.find((x) => x.id === id)
   if (!g) throw new Error('缺少守卫 ' + id)
   return g
-}
-
-function replaceOnce(src: string, from: string, to: string): string {
-  if (!src.includes(from)) throw new Error('变异锚点不存在：' + from)
-  return src.replace(from, to)
 }
 
 describe('R595 考勤明细真实打卡时间与工时', () => {
@@ -162,24 +196,5 @@ describe('R595 考勤明细真实打卡时间与工时', () => {
   })
   it('⑥ 总条数展示与指标卡同源于当月筛选结果', () => {
     expect(guard('G6').run(SRC)).toBe('')
-  })
-})
-
-describe('R595 反证：变异必须判红', () => {
-  it('① 说明行改回「本页暂不提供」→ 判红', () => {
-    const mutated = replaceOnce(SRC, '没有打卡记录时显示「—」', '本页暂不提供。')
-    expect(failuresOf(mutated)).toEqual(['说明行仍含「暂不提供」'])
-  })
-  it('② 上班列加 09:00 兜底 → 判红', () => {
-    const mutated = replaceOnce(SRC, "{{r.checkInTime||'—'}}", "{{r.checkInTime||'09:00'}}")
-    expect(failuresOf(mutated)).toEqual(['列出现伪造值：09:00'])
-  })
-  it('③ 切月份不重置 page → 判红', () => {
-    const mutated = replaceOnce(SRC, '  page.value = 1\n', '')
-    expect(failuresOf(mutated)).toEqual(['切月份未把 page 重置为 1：page=2'])
-  })
-  it('④ 用当前页长度当总数 → 判红', () => {
-    const mutated = replaceOnce(SRC, 'r?.count ?? list.length', 'list.length')
-    expect(failuresOf(mutated)).toEqual(['总数未取信封 count：totalPages=1'])
   })
 })

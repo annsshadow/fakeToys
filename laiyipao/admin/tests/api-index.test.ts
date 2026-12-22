@@ -32,6 +32,7 @@ import {
   fetchDashboard,
   fetchDefenses,
   fetchEconomy,
+  reorderShopItems,
   fetchEquipment,
   fetchLevelWaves,
   updateLevelWaves,
@@ -98,22 +99,22 @@ describe('api/index 认证与看板', () => {
 })
 
 describe('api/index 关卡', () => {
-  it('fetchLevels：无条件时不拼 query（避免出现 ?chapter=undefined）', async () => {
+  it('fetchLevels：无条件时只带 limit（t956：服务端缺省 50，前端要全量必须显式 200）', async () => {
     echoArgs()
-    await expect(fetchLevels()).resolves.toEqual({ __args: ['/admin/levels'] })
+    await expect(fetchLevels()).resolves.toEqual({ __args: ['/admin/levels?limit=200'] })
   })
 
   it('fetchLevels：章节与关键词都拼接', async () => {
     echoArgs()
     await expect(fetchLevels({ chapter: 3, keyword: '火' })).resolves.toEqual({
-      __args: ['/admin/levels?chapter=3&keyword=%E7%81%AB'],
+      __args: ['/admin/levels?chapter=3&keyword=%E7%81%AB&limit=200'],
     })
   })
 
   it('fetchLevels：chapter=0 是合法过滤值吗？——不是，0 按未选处理被丢弃（现有契约）', async () => {
     echoArgs()
     await fetchLevels({ chapter: 0, keyword: '冰' })
-    expect(apiMock.get).toHaveBeenCalledWith('/admin/levels?keyword=%E5%86%B0')
+    expect(apiMock.get).toHaveBeenCalledWith('/admin/levels?keyword=%E5%86%B0&limit=200')
   })
 
   it('updateLevel：PUT 具体关卡，patch 作为 body', async () => {
@@ -207,6 +208,35 @@ describe('api/index 用户', () => {
     expect(k1).toMatch(/^grant-/)
     expect(k2).not.toBe(k1)
   })
+
+  it.each([0, 503])('grantUser：status=%i 的结果不确定失败后，重试同一笔复用幂等键', async (status) => {
+    const post = vi.fn()
+    apiMock.post.mockImplementation(post as never)
+    // 断网 / 5xx：请求可能已经落库，重试必须复用同一个键，否则会再发一笔
+    post.mockRejectedValueOnce({ status })
+    await expect(grantUser(3, 'coin', 10000)).rejects.toBeTruthy()
+    post.mockResolvedValueOnce({ wallet: { coin: 1 } })
+    await grantUser(3, 'coin', 10000)
+    const k1 = (post.mock.calls[0][2] as { idempotencyKey: string }).idempotencyKey
+    const k2 = (post.mock.calls[1][2] as { idempotencyKey: string }).idempotencyKey
+    expect(k2).toBe(k1)
+    // 成功即清账：下一笔独立发币换新键
+    post.mockResolvedValueOnce({ wallet: { coin: 2 } })
+    await grantUser(3, 'coin', 10000)
+    expect((post.mock.calls[2][2] as { idempotencyKey: string }).idempotencyKey).not.toBe(k1)
+  })
+
+  it('grantUser：400 是确定失败（未落库），重试换新键', async () => {
+    const post = vi.fn()
+    apiMock.post.mockImplementation(post as never)
+    post.mockRejectedValueOnce({ status: 400 })
+    await expect(grantUser(3, 'coin', 10000)).rejects.toBeTruthy()
+    post.mockResolvedValueOnce({ wallet: { coin: 1 } })
+    await grantUser(3, 'coin', 10000)
+    const k1 = (post.mock.calls[0][2] as { idempotencyKey: string }).idempotencyKey
+    const k2 = (post.mock.calls[1][2] as { idempotencyKey: string }).idempotencyKey
+    expect(k2).not.toBe(k1)
+  })
 })
 
 describe('api/index 战报与防线', () => {
@@ -246,13 +276,17 @@ describe('api/index 战报与防线', () => {
 })
 
 describe('api/index 经济与运营内容', () => {
-  it('fetchEconomy / updateShopItem', async () => {
+  it('fetchEconomy / updateShopItem / reorderShopItems', async () => {
     echoArgs()
     await expect(fetchEconomy()).resolves.toEqual({ __args: ['/admin/economy'] })
     // ⚠️ price 是「货币 → 数量」的 map（服务端 JSONB），不是数字 ——
     // 发数字过去服务端会整单拒绝。
     await expect(updateShopItem(4, { price: { coin: 120 } })).resolves.toEqual({
       __args: ['/admin/shop/4', { price: { coin: 120 } }],
+    })
+    // t68 server 契约：一次原子重排，body 字段名必须是 ids（不是 order/items）。
+    await expect(reorderShopItems([3, 1, 2])).resolves.toEqual({
+      __args: ['/admin/shop/reorder', { ids: [3, 1, 2] }],
     })
   })
 

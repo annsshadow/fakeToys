@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const ENEMIES_VUE = join(__dirname, '../pages/enemies/enemies.vue')
+const ENEMIES_VUE = join(__dirname, '../subPackages/extra/pages/enemies/enemies.vue')
 
 describe('敌人图鉴搜索守卫', () => {
   it('enemies.vue 必须提供搜索输入框', () => {

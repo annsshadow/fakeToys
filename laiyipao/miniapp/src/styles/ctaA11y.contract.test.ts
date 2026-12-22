@@ -23,7 +23,7 @@ type Case = { name: string; file: string; cls: string; handler: string; tag: str
 
 const CASES: Case[] = [
   { name: 'reactions 查看权威结算 CTA', file: 'pages/reactions/reactions.vue', cls: 'r19-ai-cta', handler: 'rdiGoAuthority', tag: '<text' },
-  { name: 'skills 去调整出战配置 CTA', file: 'pages/skills/skills.vue', cls: 'r23-ai-cta', handler: 'r23GoLoadout', tag: '<text' },
+  { name: 'skills 去调整出战配置 CTA', file: 'subPackages/extra/pages/skills/skills.vue', cls: 'r23-ai-cta', handler: 'r23GoLoadout', tag: '<text' },
   { name: 'stage 继续挑战 CTA', file: 'pages/stage/stage.vue', cls: 'stage-hero-cta', handler: 'enter(activeLevelId)', tag: '<view' },
   { name: 'stage 去补强 CTA', file: 'pages/stage/stage.vue', cls: 'r21-coach-cta', handler: 'goCoachLevel', tag: '<text' },
 ]

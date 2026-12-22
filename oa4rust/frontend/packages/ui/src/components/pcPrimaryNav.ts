@@ -47,6 +47,8 @@ export const TARGET_IA_ROUTES = [
   '/admin/settings',
   '/admin/notifications',
   '/admin/announcements',
+  '/admin/process-bpmn',
+  '/admin/automation-rules',
   '/admin/log-viewer',
 ] as const
 
@@ -102,6 +104,8 @@ export const pcPrimaryNavGroups: PcNavGroup[] = [
       { path: '/admin/settings', label: '系统设置', icon: 'settings' },
       { path: '/admin/notifications', label: '推送运维', icon: 'bell' },
       { path: '/admin/announcements', label: '公告管理', icon: 'messages' },
+      { path: '/admin/automation-rules', label: '自动化规则', icon: 'clock' },
+      { path: '/admin/process-bpmn', label: '流程 BPMN', icon: 'organization' },
     ],
   },
   {

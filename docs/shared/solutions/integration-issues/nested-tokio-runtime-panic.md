@@ -2,7 +2,7 @@
 title: "Nested Tokio Runtime Panic in SeaORM Routers"
 date: 2026-08-10
 category: integration-issues
-module: oa4rust/crates/*/core_entity
+module: oa4rust/backend/crates/*/core_entity
 problem_type: runtime_error
 component: database
 severity: critical
@@ -14,7 +14,7 @@ root_cause: async_timing
 resolution_type: code_fix
 tags: [tokio, seaorm, panic, router, catch-unwind]
 related_components:
-  - oa4rust/crates/shared
+  - oa4rust/backend/crates/shared
   - oa4rust/src/main.rs
 ---
 

@@ -22,7 +22,7 @@ function rec(overrides: Partial<RunRecord> = {}): RunRecord {
     schema_version: "1.0",
     run_id: "r-" + Math.random().toString(36).slice(2),
     project: "auto-checkin",
-    component: "vyceai",
+    component: "xingchi",
     operation: "checkin",
     started_at: "2026-01-01T00:00:00.000Z",
     ended_at: "2026-01-01T00:00:01.000Z",

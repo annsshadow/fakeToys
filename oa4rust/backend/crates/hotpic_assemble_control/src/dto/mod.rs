@@ -5,3 +5,4 @@
 
 pub mod contract;
 pub mod hotpic_row;
+pub mod id_deleted_row;

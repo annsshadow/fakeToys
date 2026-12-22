@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // R587: AttendanceApp.vue 的七个真实业务写入口（打卡地点/考勤设置/考勤组/班次/请假/自助假期/统计周期）
 // 必须使用中文化内联表单，而不是 prompt 向后端英文字段名；并保留 guardedWrite、成功 toast 与列表刷新。
+// 守卫对真实源码提取函数体/模板后执行或正则匹配；模板接线用容忍空白/引号的正则；
+// 反证改真实源文件实跑判红、SHA256 还原（不再用内存变异元测试）。
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
@@ -97,6 +99,26 @@ async function blankGroupRequest(src: string): Promise<string> {
   return ''
 }
 
+// 模板/函数体接线用容忍空白/引号的正则：格式变化不应判红，语义变化才判红。
+const RE_PROMPT = /prompt\s*\(/
+const RE_GUARDED = /guardedWrite\s*\(/
+const RE_TOAST_OK = /toast\.success\s*\(/
+const RE_CONFIG_FORM = /data-testid\s*=\s*["']attendance-config-form["']/
+const RE_CONFIG_ERROR = /data-testid\s*=\s*["']attendance-config-error["']\s+role\s*=\s*["']alert["']/
+const RE_SUBMIT_BIND = /\{\{\s*configSubmitText\s*\}\}/
+const RE_CANCEL = />\s*取消\s*<\/button>/
+
+function idRe(id: string): RegExp { return new RegExp('id\\s*=\\s*["\']' + id + '["\']') }
+function labelRe(id: string, label: string): RegExp { return new RegExp('<label\\s+for\\s*=\\s*["\']' + id + '["\']\\s*>\\s*' + label + '\\s*<\\/label>') }
+function reloadRe(token: string): RegExp {
+  // token 形如 loadWorkplaces() 或 switchMore('v2group')，容忍空白与引号
+  const m = token.match(/^(\w+)\((.*)\)$/)
+  if (!m) return new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const inner = m[2].replace(/['"]([^'"]+)['"]/g, (_, v) => "['\"]" + v + "['\"]")
+  return new RegExp(m[1] + '\\s*\\(\\s*' + inner + '\\s*\\)')
+}
+function entryRe(kind: string): RegExp { return new RegExp('@click\\s*=\\s*["\']openConfigForm\\(\\s*[\'"]' + kind + '[\'"]\\s*\\)["\']') }
+
 type Guard = { id: string; run: (src: string) => string | Promise<string> }
 const GUARDS: Guard[] = [
   {
@@ -105,7 +127,7 @@ const GUARDS: Guard[] = [
       for (const name of SEVEN) {
         const body = extractFn(src, name)
         if (!body) return '①缺少函数 ' + name
-        if (body.includes('prompt(')) return '①' + name + ' 仍使用 prompt('
+        if (RE_PROMPT.test(body)) return '①' + name + ' 仍使用 prompt('
       }
       return ''
     },
@@ -114,10 +136,10 @@ const GUARDS: Guard[] = [
     id: 'G2',
     run: (src) => {
       const tpl = templateOf(src)
-      if (!scheduleSection(src).includes('data-testid="attendance-config-form"')) return '②表单不在排班与配置分区内'
+      if (!RE_CONFIG_FORM.test(scheduleSection(src))) return '②表单不在排班与配置分区内'
       for (const [id, label] of CONTROL_LABELS) {
-        if (!tpl.includes('id="' + id + '"')) return '②缺少控件 #' + id
-        if (!tpl.includes('<label for="' + id + '">' + label + '</label>')) return '②缺少中文 label「' + label + '」'
+        if (!idRe(id).test(tpl)) return '②缺少控件 #' + id
+        if (!labelRe(id, label).test(tpl)) return '②缺少中文 label「' + label + '」'
       }
       return ''
     },
@@ -126,16 +148,18 @@ const GUARDS: Guard[] = [
     id: 'G3',
     run: (src) => {
       const tpl = templateOf(src)
-      for (const text of SUBMIT_LABELS) if (!src.includes("'" + text + "'")) return '③缺少提交文案「' + text + '」'
-      if (!tpl.includes('{{ configSubmitText }}')) return '③提交按钮未绑定语义文案'
-      if (!tpl.includes('>取消</button>')) return '③缺少取消按钮'
+      for (const text of SUBMIT_LABELS) {
+        if (!new RegExp("['\"]" + text + "['\"]").test(src)) return '③缺少提交文案「' + text + '」'
+      }
+      if (!RE_SUBMIT_BIND.test(tpl)) return '③提交按钮未绑定语义文案'
+      if (!RE_CANCEL.test(tpl)) return '③缺少取消按钮'
       return ''
     },
   },
   {
     id: 'G4',
     run: (src) => {
-      if (!templateOf(src).includes('data-testid="attendance-config-error" role="alert"')) return '④缺少 role=alert 的配置错误提示'
+      if (!RE_CONFIG_ERROR.test(templateOf(src))) return '④缺少 role=alert 的配置错误提示'
       return ''
     },
   },
@@ -144,8 +168,8 @@ const GUARDS: Guard[] = [
     run: (src) => {
       for (const name of ['addWorkplace', 'addSetting']) {
         const body = extractFn(src, name)
-        if (!body.includes('guardedWrite(')) return '⑤' + name + ' 未使用 guardedWrite'
-        if (!body.includes('toast.success(')) return '⑤' + name + ' 缺少成功 toast'
+        if (!RE_GUARDED.test(body)) return '⑤' + name + ' 未使用 guardedWrite'
+        if (!RE_TOAST_OK.test(body)) return '⑤' + name + ' 缺少成功 toast'
       }
       return ''
     },
@@ -155,7 +179,7 @@ const GUARDS: Guard[] = [
     run: (src) => {
       for (const name of SEVEN) {
         const body = extractFn(src, name)
-        if (!body.includes(RELOAD[name])) return '⑥' + name + ' 成功后未刷新：' + RELOAD[name]
+        if (!reloadRe(RELOAD[name]).test(body)) return '⑥' + name + ' 成功后未刷新：' + RELOAD[name]
       }
       return ''
     },
@@ -166,7 +190,7 @@ const GUARDS: Guard[] = [
     run: (src) => {
       const tpl = templateOf(src)
       for (const kind of ENTRY_KINDS) {
-        if (!tpl.includes('@click="openConfigForm(\'' + kind + '\')"')) return '⑧入口未打开内联表单：' + kind
+        if (!entryRe(kind).test(tpl)) return '⑧入口未打开内联表单：' + kind
       }
       return ''
     },
@@ -188,64 +212,32 @@ function guard(id: string): Guard {
   return g
 }
 
-function replaceOnce(src: string, from: string, to: string): string {
-  if (!src.includes(from)) throw new Error('变异锚点不存在：' + from)
-  return src.replace(from, to)
-}
-
-describe('R587 考勤页七个写入口使用中文化内联表单', () => {
+describe('R587 考勤页七个写入口使用中文化内联表单（每个保留原意独立 it）', () => {
   it('基线：全部守卫通过', async () => {
     expect(await failuresOf(source)).toEqual([])
   })
-  it('七个函数体内不再出现 prompt(', async () => {
+  it('① 七个函数体内不再出现 prompt(', async () => {
     expect(await guard('G1').run(source)).toBe('')
   })
-  it('表单控件 id 与中文 label 齐全，且位于排班与配置分区', async () => {
+  it('② 表单控件 id 与中文 label 齐全，且位于排班与配置分区', async () => {
     expect(await guard('G2').run(source)).toBe('')
   })
-  it('提交按钮按语义区分并提供取消', async () => {
+  it('③ 提交按钮按语义区分并提供取消', async () => {
     expect(await guard('G3').run(source)).toBe('')
   })
-  it('必填错误使用 role=alert 的中文提示', async () => {
+  it('④ 必填错误使用 role=alert 的中文提示', async () => {
     expect(await guard('G4').run(source)).toBe('')
   })
-  it('addWorkplace 与 addSetting 使用 guardedWrite 且成功有 toast', async () => {
+  it('⑤ addWorkplace 与 addSetting 使用 guardedWrite 且成功有 toast', async () => {
     expect(await guard('G5').run(source)).toBe('')
   })
-  it('七个函数成功后都刷新对应列表', async () => {
+  it('⑥ 七个函数成功后都刷新对应列表', async () => {
     expect(await guard('G6').run(source)).toBe('')
   })
-  it('必填为空时不发请求（运行时真执行 addGroup）', async () => {
+  it('⑦ 必填为空时不发请求（运行时真执行 addGroup）', async () => {
     expect(await guard('G7').run(source)).toBe('')
   })
-  it('七个入口按钮都打开内联表单', async () => {
+  it('⑧ 七个入口按钮都打开内联表单', async () => {
     expect(await guard('G8').run(source)).toBe('')
-  })
-})
-
-describe('R587 反证：变异必须判红', () => {
-  it('① addGroup 改回 prompt 判红', async () => {
-    const mutated = replaceOnce(
-      source,
-      "  const groupName = String(configForm.value.groupName ?? '').trim()",
-      "  const groupName = await prompt('考勤组名称 (groupName):', '')",
-    )
-    expect(await failuresOf(mutated)).toEqual(['①addGroup 仍使用 prompt('])
-  })
-  it('② 去掉考勤组名必填校验判红', async () => {
-    const mutated = replaceOnce(source, "  if (!groupName) { configForm.value.error = '请输入考勤组名称'; return }\n", '')
-    expect(await failuresOf(mutated)).toEqual(['②必填为空仍发请求：1 次'])
-  })
-  it('③ addWorkplace 去掉 guardedWrite 判红', async () => {
-    const mutated = replaceOnce(
-      source,
-      "await guardedWrite(api.post('/attendance/assemble/control/workplace', { name, address }))",
-      "await api.post('/attendance/assemble/control/workplace', { name, address })",
-    )
-    expect(await failuresOf(mutated)).toEqual(['⑤addWorkplace 未使用 guardedWrite'])
-  })
-  it('④ addGroup 成功后删掉 switchMore 判红', async () => {
-    const mutated = replaceOnce(source, "    switchMore('v2group')\n", '')
-    expect(await failuresOf(mutated)).toEqual(["⑥addGroup 成功后未刷新：switchMore('v2group')"])
   })
 })

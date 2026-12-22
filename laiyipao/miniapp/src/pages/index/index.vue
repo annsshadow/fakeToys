@@ -132,6 +132,24 @@
         </view>
       </view>
 
+      <!--
+        公告失败可重试（t963）：失败时此前只有 console.warn，玩家看到的是
+        「公告区整块消失」—— 与「运营没发公告」不可分，也没有重来入口。
+        拉不到 ≠ 没有：如实说明失败原因，并给一个能重来的按钮。
+      -->
+      <view v-if="annError" class="card ann-error" role="alert">
+        <text class="muted">公告加载失败：{{ annError }}</text>
+        <text
+          class="ann-retry"
+          role="button"
+          tabindex="0"
+          aria-label="重新加载公告"
+          @click="loadAnnouncements()"
+          @keydown.enter="loadAnnouncements()"
+          @keydown.space.prevent="loadAnnouncements()"
+        >重试 →</text>
+      </view>
+
       <!-- 构筑评分（I-7）：主指标不是"战力 9999" -->
       <view class="card">
         <view class="card-title">
@@ -244,7 +262,7 @@
       </view>
 
       <!-- 主行动（v2 hero）：页面唯一的渐变强调块，一眼看到「该点哪里」 -->
-      <view class="action-card card-hero tap" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
+      <view class="action-card card-hero tap polish-surface polish-sheen polish-lift polish-press" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
         <view class="flex-1">
           <text class="action-kicker">当前关卡</text>
           <text class="action-title">第 {{ store.unlockedLevel }} 关</text>
@@ -376,6 +394,8 @@ watch(
  * 并在控制台留一条 warn。判据是「不显示假数据」，而不是「永不报错」。
  */
 const announcements = ref<Announcement[]>([])
+/** 公告最近一次拉取的失败原因；成功即清空（t963：失败不再只进 console）。 */
+const annError = ref('')
 // 首页只铺最新 3 条；announcements 本身是全量（用于「全部 N 条」计数）。
 const visibleAnnouncements = computed(() => announcements.value.slice(0, 3))
 const expanded = ref<Set<number>>(new Set())
@@ -397,12 +417,17 @@ async function loadAnnouncements(): Promise<void> {
     // 此前拉 3 条又把 length 当总数，6 条公告会显示成「全部 3 条」——用户可见的假话。
     const res = await api.fetchAnnouncements(20)
     announcements.value = res.items ?? []
+    annError.value = ''
   } catch (e) {
     // ⚠️ 失败时**保留已有内容**，不清空。
     //
     // 清空会让一次网络抖动把玩家正在看的公告抹掉 —— 而「公告消失」
     // 看起来像运营撤了公告，不像网络问题。服务端不可达时首页本身
     // 会走 loginError 分支，这里只留一条 warn。
+    //
+    // t963：但也不能只留 warn —— 失败要在页面上如实说明并可重试，
+    // 否则「拉取失败」与「没有公告」在 UI 上完全一样。
+    annError.value = (e as Error)?.message || '请稍后重试'
     console.warn('[公告] 拉取失败，保留已有内容：', (e as Error).message)
   } finally {
     annInflight = false
@@ -444,14 +469,14 @@ const playMenus = [
   { path: '/pages/bag/bag', label: '背包', icon: 'bag' },
   // 商城（第 151 轮）。此前三种道具唯一的发放途径就是商城，
   // 而这里没有入口 —— 服务端扣减逻辑齐全，玩家却拿不到道具。
-  { path: '/pages/shop/shop', label: '商城', icon: 'cart' },
-  { path: '/pages/mastery/mastery', label: '专精', icon: 'mastery' },
-  { path: '/pages/signin/signin', label: '签到', icon: 'calendar' },
+  { path: '/subPackages/extra/pages/shop/shop', label: '商城', icon: 'cart' },
+  { path: '/subPackages/extra/pages/mastery/mastery', label: '专精', icon: 'mastery' },
+  { path: '/subPackages/extra/pages/signin/signin', label: '签到', icon: 'calendar' },
   // 我的战报（2026-11-01 新一轮第 41 轮）：`/me/battles` 端点早已存在，
   // 客户端却没有任何战报历史入口 —— 打完就再也找不到那一局的记录。
   { path: '/pages/battles/battles', label: '战报', icon: 'scroll' },
-  { path: '/pages/rank/rank', label: '排行', icon: 'trophy' },
-  { path: '/pages/verify/verify', label: '验真', icon: 'verify' },
+  { path: '/subPackages/extra/pages/rank/rank', label: '排行', icon: 'trophy' },
+  { path: '/subPackages/extra/pages/verify/verify', label: '验真', icon: 'verify' },
   { path: '/pages/me/me', label: '我的', icon: 'user' },
 ]
 
@@ -461,11 +486,11 @@ const playMenus = [
 // 把 `/config` 下发但零消费的权威表逐个接上 UI。
 const codexMenus = [
   { path: '/pages/reactions/reactions', label: '反应', icon: 'flask' },
-  { path: '/pages/enemies/enemies', label: '敌人', icon: 'ghost' },
-  { path: '/pages/skills/skills', label: '技能', icon: 'sword' },
+  { path: '/subPackages/extra/pages/enemies/enemies', label: '敌人', icon: 'ghost' },
+  { path: '/subPackages/extra/pages/skills/skills', label: '技能', icon: 'sword' },
   { path: '/pages/equipment/equipment', label: '装备', icon: 'shield' },
-  { path: '/pages/gems/gems', label: '宝石', icon: 'gem' },
-  { path: '/pages/skins/skins', label: '皮肤', icon: 'palette' },
+  { path: '/subPackages/extra/pages/gems/gems', label: '宝石', icon: 'gem' },
+  { path: '/subPackages/extra/pages/skins/skins', label: '皮肤', icon: 'palette' },
 ]
 
 /**
@@ -687,18 +712,27 @@ const radarPolygonActual = computed(() =>
 const DIM_HINT: Record<string, { path: string; label: string }> = {
   元素覆盖: { path: '/pages/bag/bag', label: '去背包配元素' },
   反应链: { path: '/pages/reactions/reactions', label: '看反应搭配' },
-  专精投入: { path: '/pages/mastery/mastery', label: '去点亮专精' },
+  专精投入: { path: '/subPackages/extra/pages/mastery/mastery', label: '去点亮专精' },
   装备契合: { path: '/pages/equipment/equipment', label: '去配装备' },
   机制深度: { path: '/pages/bag/bag', label: '去装机制卡' },
 }
 
 function go(path: string) {
-  uni.navigateTo({ url: path })
+  // t539：rank/skins/verify 在分包里，下载失败时要有提示，不能静默无响应。
+  uni.navigateTo({
+    url: path,
+    fail: () => {
+      uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 /** 公告列表页（2026-11-01 新一轮第 42 轮）。 */
 function goAnnouncements() {
-  uni.navigateTo({ url: '/pages/announcements/announcements' })
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/announcements/announcements',
+    fail: () => uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' }),
+  })
 }
 
 function goStage() {
@@ -1231,6 +1265,19 @@ onShareAppMessage(() => indexShare())
   color: var(--fire);
   padding: 4rpx 0 4rpx 16rpx;
   min-height: 88rpx;
+}
+
+/* 公告失败态与重试入口（t963） */
+.ann-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.ann-retry {
+  font-size: 24rpx;
+  color: var(--accent);
+  min-height: 44rpx;
 }
 
 .ann-body {

@@ -323,16 +323,16 @@ func requestLogger() fiber.Handler {
 			// 5xx 的真实原因由 httperr.Render 按 error/warn 级落日志，不重复；
 			// 这里只补一行「哪个端点、耗时多少」的访问记录。
 			logAt(logError, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		case status >= 400:
 			logAt(logWarn, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		case dur >= slowRequestThreshold:
 			logAt(logInfo, "[http] req=%s id=%s %s %s -> %d (%s，慢请求)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		default:
 			logAt(logDebug, "[http] req=%s id=%s %s %s -> %d (%s)",
-				traceIDOf(c), identity, c.Method(), c.OriginalURL(), status, dur)
+				traceIDOf(c), identity, c.Method(), redactForLog(c.OriginalURL()), status, dur)
 		}
 		return err
 	}
@@ -400,7 +400,7 @@ func recoverPanic() fiber.Handler {
 	return func(c fiber.Ctx) (err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Printf("[panic] %s %s: %v\n%s", c.Method(), c.OriginalURL(), r, debug.Stack())
+				log.Printf("[panic] %s %s: %v\n%s", c.Method(), redactForLog(c.OriginalURL()), r, debug.Stack())
 				err = httperr.New(fiber.StatusInternalServerError, httperr.CodeInternalError, "服务内部错误")
 			}
 		}()
@@ -791,6 +791,18 @@ func securityHeaders() fiber.Handler {
 		c.Set("X-Content-Type-Options", "nosniff")
 		// 不外泄完整 URL（里面可能带 user_id 之类的查询参数）。
 		c.Set("Referrer-Policy", "no-referrer")
+		// 关掉业务不需要的浏览器能力（保守白名单，全部置空）。
+		c.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		// 敏感响应不落任何缓存：API 响应里有个人信息与 Bearer 令牌。
+		// 例外 /api/v1/config：它靠 ETag/304 省流量，设 no-store 反而废掉 304。
+		if p := c.Path(); strings.HasPrefix(p, "/api/") && !strings.HasPrefix(p, "/api/v1/config") {
+			c.Set("Cache-Control", "no-store")
+		}
+		// HSTS 只在生产（https）下发：dev 走 http，发了会让浏览器把 localhost 也升成 https。
+		// 不带 includeSubDomains：本服务不拥有整个父域，避免锁死无关子域。
+		if !devMode {
+			c.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 		// 不宣告框架版本（除 X-Powered-By 外，Go 标准库也会加 Server 头，
 		// 这里覆盖成不暴露具体实现）。
 		c.Set("X-Powered-By", "")

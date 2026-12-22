@@ -10,6 +10,8 @@ use serde_json::Value;
 use crate::dto::attachment_row::AttachmentRow;
 use crate::dto::file_row::FileRow;
 use crate::dto::folder_row::FolderRow;
+use crate::dto::id_deleted::IdDeleted;
+use crate::dto::write_receipt::IdSavedRow;
 use shared::{db::dialect, error::AppError, response::ActionResult};
 use std::sync::Arc;
 
@@ -579,12 +581,9 @@ pub async fn delete_file(
         return Ok(Json(ActionResult::error("file not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -805,12 +804,9 @@ pub async fn delete_file_entity(
         )));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -1320,12 +1316,9 @@ pub async fn attachment_id_update(
         "UPDATE FILE_FILE SET name = $1, mime_type = $2, update_time = NOW() WHERE id = $3 AND deleted_at IS NULL",
         &[&name, &mime_type, &id],
     ).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow { id, saved: true }).expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -2900,6 +2893,16 @@ pub async fn file_id_download(
         shared::middleware::require_owner(&pool, &sess, &creator).await?;
         let name: String = row.get::<_, Option<String>>("name").unwrap_or_default();
         let key: String = row.get::<_, Option<String>>("path").unwrap_or_default();
+        // 越权下载护栏：x_file.path 由 create/update 接口接受客户端写入，若直接当
+        // BlobStorage key 读取，持有他人 blob key 的用户可凭自建行读走他人字节。
+        // 只允许读「归属全集都是调用者」的 key（admin 除外），孤儿 key fail closed。
+        if !key.is_empty() {
+            let owners = u2_blob_key_owners(&pool, &key).await?;
+            let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
+            if !u2_blob_read_allowed(&sess.person_unique, admin, &owners) {
+                return Err(AppError::Forbidden);
+            }
+        }
         let storage = shared::storage::storage_with_pool(pool.0.clone());
         // 元数据在、字节读不到：如实 404，绝不回空 body 200。
         let bytes = u2_read_blob(storage.as_ref(), &key).await?;
@@ -3423,12 +3426,9 @@ pub async fn recycle_id_delete(
         if result == 0 {
             return Ok(Json(ActionResult::error("file not in recycle bin")));
         }
-        return Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(id)),
-                ("deleted".to_string(), Value::Bool(true)),
-            ]),
-        ))));
+        return Ok(Json(ActionResult::success(
+            serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+        )));
     }
     // 文档域：归属校 creator（require_owner 的 admin 放开口径与文件域一致）。
     // 永久删除 = 物理删行（与文件域的 DELETE 语义一致）；不级联：审核等按 document_id 独立留痕。
@@ -3452,12 +3452,9 @@ pub async fn recycle_id_delete(
         if result == 0 {
             return Ok(Json(ActionResult::error("file not in recycle bin")));
         }
-        return Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(id)),
-                ("deleted".to_string(), Value::Bool(true)),
-            ]),
-        ))));
+        return Ok(Json(ActionResult::success(
+            serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+        )));
     }
     // t193：文件空间域（x_file）第三支，归属校 creator，永久删除 = 物理删行。
     let row = client
@@ -3480,12 +3477,9 @@ pub async fn recycle_id_delete(
         if result == 0 {
             return Ok(Json(ActionResult::error("file not in recycle bin")));
         }
-        return Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(id)),
-                ("deleted".to_string(), Value::Bool(true)),
-            ]),
-        ))));
+        return Ok(Json(ActionResult::success(
+            serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+        )));
     }
     Ok(Json(ActionResult::error("file not in recycle bin")))
 }
@@ -4026,6 +4020,31 @@ async fn u2_read_blob(
     })
 }
 
+/// 收集某个 blob key 的全部元数据归属（x_file.path 与 FILE_FILE.storage_key 两个域）。
+/// 同一 key 可能被多行引用（复制 / 另存），所以必须收全集，不能 LIMIT 1。
+async fn u2_blob_key_owners(pool: &Pool, key: &str) -> Result<Vec<String>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT creator AS owner FROM x_file WHERE path = $1 AND deleted_at IS NULL \
+             UNION \
+             SELECT person AS owner FROM FILE_FILE WHERE storage_key = $1 AND deleted_at IS NULL",
+            &[&key],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(rows
+        .iter()
+        .map(|r| r.get::<_, Option<String>>("owner").unwrap_or_default())
+        .collect())
+}
+
+/// 越权下载判定：key 必须至少有一个归属行，且**所有**归属都是调用者（admin 除外）。
+/// 空归属（孤儿字节）按不存在处理，fail closed；任一归属不符即拒绝。
+fn u2_blob_read_allowed(caller: &str, admin: bool, owners: &[String]) -> bool {
+    !owners.is_empty() && (admin || owners.iter().all(|o| o == caller))
+}
+
 /// put + 回读校验。DB 占位后端 put 无副作用且 get 必然 Err —— 在此显式失败，
 /// 避免产生"上传成功但内容丢失"的假成功响应。
 async fn u2_persist_verified(
@@ -4356,12 +4375,9 @@ pub async fn u2_attachment_delete(
     client
         .execute("UPDATE FILE_FILE SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -4402,12 +4418,9 @@ pub async fn u2_attachment2_update(
             &[&name, &mime_type, &id],
         )
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow { id, saved: true }).expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -4433,12 +4446,9 @@ pub async fn u2_attachment2_delete(
     client
         .execute("UPDATE FILE_FILE SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -4471,12 +4481,9 @@ pub async fn u2_file_delete_by_id(
         if deleted == 0 {
             return Ok(Json(ActionResult::error("file not found")));
         }
-        return Ok(Json(ActionResult::success(Value::Object(
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(id)),
-                ("deleted".to_string(), Value::Bool(true)),
-            ]),
-        ))));
+        return Ok(Json(ActionResult::success(
+            serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+        )));
     }
     let row = client
         .query_opt(
@@ -4493,12 +4500,9 @@ pub async fn u2_file_delete_by_id(
     client
         .execute("UPDATE FILE_FILE SET deleted_at = NOW(), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 /// FileAction.delete(referenceType, reference)：manager-only，按引用批量清除。
@@ -4689,12 +4693,9 @@ pub async fn u2_folder_delete(
             &[&id],
         )
         .await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 // ── 分享族（FILE_SHARE 真实 CRUD；字段对齐 personal.Share 契约） ────────────
@@ -4883,12 +4884,9 @@ pub async fn u2_share_delete(
         .execute("DELETE FROM FILE_SHARE WHERE id = $1", &[&id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeleted { id, deleted: true }).expect("IdDeleted 必须可序列化"),
+    )))
 }
 
 /// 屏蔽分享：将 validTime 置为过去时刻（shield 语义 = 使分享失效）。
@@ -5061,6 +5059,13 @@ pub async fn u2_config_save_system_config(
             .to_string();
         if name.is_empty() {
             continue;
+        }
+        // t41/F4：全局自动化 kill switch 是受保护键，只能经带审计的
+        // /automation/global-enabled 端点改写；通用配置端点绕过会丢审计，直接拒绝。
+        if name == "automation.global_enabled" {
+            return Err(AppError::BadRequest(
+                "automation.global_enabled 只能通过自动化管理接口修改".to_string(),
+            ));
         }
         let value = match item.get("value") {
             Some(Value::String(v)) => v.clone(),

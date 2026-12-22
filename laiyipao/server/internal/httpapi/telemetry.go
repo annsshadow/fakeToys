@@ -4,8 +4,6 @@
 package httpapi
 
 import (
-	"errors"
-
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
@@ -27,10 +25,10 @@ func (s *Server) telemetryEventsPost(c fiber.Ctx) error {
 	}
 	inserted, err := s.Svc.IngestEvents(c.RequestCtx(), userIDFrom(c), body.Events)
 	if err != nil {
-		if errors.Is(err, service.ErrBadInput) {
-			return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
-		}
-		return httperr.New(fiber.StatusInternalServerError, httperr.CodeInternalError, "埋点上报失败")
+		// 统一交给 httperr.Render 分类：ErrBadInput→400、瞬时 DB 故障→503+Retry-After、
+		// 其余→500 且真实原因进日志。handler 不再自造文案，避免把可重试的依赖故障
+		// 降级成 500、也避免把真实错误原因吞掉（旧写法走 *Error 分支是 logNone）。
+		return err
 	}
 	return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"accepted": inserted})
 }

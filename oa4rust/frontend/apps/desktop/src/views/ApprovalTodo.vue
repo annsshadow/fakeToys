@@ -14,14 +14,10 @@
       <button type="button" class="o2-btn o2-btn--ghost" @click="reload">刷新</button>
     </form>
 
-    <div v-if="query.isLoading.value" class="state" role="status">加载中...</div>
-    <div v-else-if="query.error.value" class="state error-state" role="alert">
-      加载失败: {{ (query.error.value as Error)?.message }}
-      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
-    </div>
-    <div v-else-if="!visibleItems.length" class="state modern-empty" role="status">没有符合条件的待办任务</div>
-    <ul v-else class="todo-list o2-list" data-testid="approval-todo-list">
-      <li v-for="item in visibleItems" :key="item.id" class="todo-item o2-card o2-list-row">
+    <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload">
+      <EmptyState v-if="!visibleItems.length" title="没有符合条件的待办任务" />
+      <ul v-else class="todo-list o2-list" data-testid="approval-todo-list">
+        <li v-for="item in visibleItems" :key="item.id" class="todo-item o2-card o2-list-row">
         <div class="o2-row-main">
           <router-link class="todo-title o2-row-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
           <div class="o2-row-sub">
@@ -34,8 +30,9 @@
         <div class="o2-row-actions">
           <router-link class="o2-btn o2-btn--primary o2-btn--sm" :to="'/approval/detail/' + item.id">办理 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
         </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </AsyncState>
   </div>
 </template>
 
@@ -43,7 +40,7 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { AsyncState, EmptyState, PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
 
 interface TodoItem {
@@ -67,6 +64,11 @@ const query = useQuery({
   staleTime: 30_000,
 })
 const qc = useQueryClient()
+/** 原文案保留：加载失败: <message>（AsyncState 负责 role=alert 与重试按钮）。 */
+const loadError = computed(() => {
+  const e = query.error.value
+  return e ? `加载失败: ${(e as Error)?.message ?? ''}` : ''
+})
 function reload(): void {
   void qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
 }
@@ -98,8 +100,6 @@ function displayProcessName(item: TodoItem): string {
 .todo-filter { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); flex-wrap: wrap; }
 .todo-filter label { font-size: var(--font-size-sm); }
 .todo-filter input { flex: 1; min-width: 160px; }
-.state { padding: var(--space-4); text-align: center; }
-.error-state { color: var(--color-error); }
 .todo-list { display: grid; gap: var(--space-2); }
 .todo-item { padding: var(--space-3) var(--space-4); }
 .todo-item .o2-row-main { flex-direction: column; align-items: flex-start; gap: 2px; }

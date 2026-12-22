@@ -8,7 +8,12 @@
  * 都写死为深色 #060913。安装到桌面或在 Android Chrome 任务切换器里，用户切到
  * light 主题后系统外壳仍是深色，出现刺眼的深色标题栏/任务卡——真实的现代一致性
  * 缺陷。静态 meta 无法跟随，必须在主题落定 / 切换 / 跨标签页同步时同步更新。
- * 本契约钉住两件事：静态外壳声明与默认主题一致；运行时同步覆盖全部主题入口。
+ *
+ * t866：原文件末尾对 theme.ts 的源码断言（共享函数是否存在、applyTheme /
+ * storage 监听器是否调用它）已删除。四个入口的最终效果由下面的行为用例真实
+ * 覆盖（setTheme、init 恢复、系统跟随、跨标签页 storage），内部调用结构不是
+ * 产品行为。静态 index.html 与 manifest 两条保留：它们是构建期静态声明，
+ * node 单测里没有可驱动的运行时对象，只能校验内容。
  */
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
@@ -23,9 +28,6 @@ const manifest = JSON.parse(readFileSync(path.join(frontendRoot, 'apps/desktop/m
   theme_color?: string
   background_color?: string
 }
-const themeSource = readFileSync(path.join(frontendRoot, 'packages/sdk/src/theme.ts'), 'utf8')
-
-type ThemeMode = 'dark' | 'light'
 
 const DARK = '#060913'
 const LIGHT = '#f0f4f8' // 与 dark.css [data-theme="light"] 的 --bg-base 一致
@@ -91,7 +93,7 @@ afterEach(() => {
 
 describe('PWA 外壳 theme-color 静态声明（R234）', () => {
   it('index.html 的默认 theme-color 与 dark.css 深色背景一致', () => {
-    expect(html).toMatch(/<meta\s+name=["']theme-color["']\s+content=["']#060913["']\s*\/?>/)
+    expect(html).toMatch(/<meta\s+name\s*=\s*["']theme-color["']\s+content\s*=\s*["']#060913["']\s*\/?>/)
   })
 
   it('manifest theme_color 与静态 meta 一致，且 background_color 不变', () => {
@@ -154,22 +156,5 @@ describe('主题切换时同步浏览器外壳（R234 行为契约）', () => {
     delete meta['theme-color']
     const { createThemeProvider } = await import('./theme')
     expect(() => createThemeProvider().setTheme('light')).not.toThrow()
-  })
-
-  it('theme.ts 用共享同步函数覆盖全部入口，而非只在个别路径打补丁', () => {
-    expect(themeSource, '必须存在共享的 syncBrowserThemeColor 同步函数').toMatch(/function\s+syncBrowserThemeColor/)
-    expect(themeSource, '共享函数内必须更新 meta[name=theme-color] 的 content').toMatch(
-      /querySelector\(['"]meta\[name=["']theme-color/, // 见下方等价断言
-    )
-    const applyStart = themeSource.indexOf('function applyTheme')
-    expect(applyStart).toBeGreaterThan(-1)
-    const applyFn = themeSource.slice(applyStart, themeSource.indexOf('\n  }', applyStart))
-    expect(applyFn, 'applyTheme 必须调用共享同步函数，覆盖 setTheme/init/system 路径').toMatch(
-      /syncBrowserThemeColor\(/, // init/system 都经 applyTheme
-    )
-    const storageStart = themeSource.indexOf("addEventListener('storage'")
-    expect(storageStart).toBeGreaterThan(-1)
-    const storageFn = themeSource.slice(storageStart, storageStart + 600)
-    expect(storageFn, '跨标签页 storage 监听器也必须同步外壳').toMatch(/syncBrowserThemeColor\(/)
   })
 })

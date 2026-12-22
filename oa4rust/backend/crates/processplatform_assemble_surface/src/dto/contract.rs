@@ -547,3 +547,24 @@ fn dto_contract_process_manager() {
         );
     }
 }
+
+/// t930：work_u2_v3_retract 的两条 SELECT 里，xid / id 从不进入响应或后续逻辑。
+/// 第一条只 `get::<_, "xjob">`，第二条仅作存在性检查（`tc.is_none()`）。
+/// 钉住这两列不再出现在投影里，注入反证应在此变红。
+#[test]
+fn dto_contract_retract_unused_projection_columns_are_gone() {
+    let body = function_body(include_str!("../work.rs"), "work_u2_v3_retract");
+    // 源码文本里双引号是转义的 \"，用 raw string 逐字匹配源码而非求值后的字符串。
+    assert!(
+        !body.contains(r#"SELECT xid, xjob FROM \"pp_c_task\""#),
+        "任务查询只消费 xjob，xid 投影已收敛，不得回退"
+    );
+    assert!(
+        body.contains(r#"SELECT xjob FROM \"pp_c_task\" WHERE xid = ANY($1)"#),
+        "任务查询必须保留按 xid 过滤 + 投影 xjob 的语义"
+    );
+    assert!(
+        !body.contains(r#"SELECT id FROM \"pp_c_taskcompleted\""#),
+        "已办存在性检查用 SELECT 1，id 投影已收敛，不得回退"
+    );
+}

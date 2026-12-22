@@ -25,7 +25,7 @@ func TestMasteryAllocationFlow(t *testing.T) {
 	var nodeID int
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id FROM mastery_nodes WHERE layer = 1 ORDER BY id LIMIT 1`).Scan(&nodeID); err != nil {
-		t.Skipf("无专精节点：%v", err)
+		t.Fatalf("无专精节点：%v", err)
 	}
 
 	// 分配成功
@@ -83,7 +83,7 @@ func TestDiagnoseFlow(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 10})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
 			t.Fatalf("结算失败：%v", err)

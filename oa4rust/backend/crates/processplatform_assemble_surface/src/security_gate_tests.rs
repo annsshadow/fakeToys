@@ -1193,6 +1193,122 @@ mod security_gate_tests {
         delete_ppc_row(&pool, "pp_c_workcompleted", &orphan).await;
     }
 
+    /// t440：干净路径（非 mock 别名）的写方法必须「真写真门」，不再只 SELECT 一行就成功。
+    /// ① workcompleted 的 DELETE：匿名 401、非属主 403 且行仍在、属主真删；
+    /// ② read/task 的 reset/manage（PUT）：匿名 401、非属主 403、属主真改写 xupdateTime；
+    /// ③ 无真实实现的两条（sign/save/task、correlation/update/job）：匿名 401、有会话 501。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_clean_path_write_methods_land_or_fail_explicitly() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u-t440-creator-{tag}");
+        let intruder = format!("u-t440-intruder-{tag}");
+
+        // ① workcompleted delete/manage（DELETE 干净路径）→ 委托真实实现。
+        let xid = format!("t440-wc-{tag}");
+        seed_ppc_row(&pool, "pp_c_workcompleted", &xid, &creator).await;
+        let del = "/processplatform/assemble/surface/workcompleted/{id}/delete/manage";
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, None).await,
+            StatusCode::UNAUTHORIZED,
+            "匿名删除必须 401"
+        );
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, Some(&intruder)).await,
+            StatusCode::FORBIDDEN,
+            "非属主删除必须 403"
+        );
+        assert!(
+            ppc_update_time(&pool, "pp_c_workcompleted", &xid)
+                .await
+                .is_some(),
+            "403 路径不得删除行"
+        );
+        assert_eq!(
+            call_ppc_as(&xid, Method::DELETE, del, Some(&creator)).await,
+            StatusCode::OK,
+            "属主删除应放行"
+        );
+        assert_eq!(
+            ppc_update_time(&pool, "pp_c_workcompleted", &xid).await,
+            None,
+            "属主调用必须真的删掉行（旧实现只 SELECT 一行就回成功）"
+        );
+
+        // ② read/task 的 reset/manage（PUT 干净路径）→ 委托真实实现。
+        for (table, tpl) in [
+            (
+                "pp_c_read",
+                "/processplatform/assemble/surface/read/{id}/reset/manage",
+            ),
+            (
+                "pp_c_task",
+                "/processplatform/assemble/surface/task/{id}/reset/manage",
+            ),
+        ] {
+            let row_id = format!("t440-{table}-{tag}");
+            let c = pool.get().await.unwrap();
+            c.execute(
+                format!(
+                    "INSERT INTO \"{table}\" (id, xid, xperson, \"xupdateTime\") \
+                     VALUES ($1, $1, $2, 't440-before')"
+                )
+                .as_str(),
+                &[&row_id, &creator],
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, None).await,
+                StatusCode::UNAUTHORIZED,
+                "{table} 匿名重置必须 401"
+            );
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, Some(&intruder)).await,
+                StatusCode::FORBIDDEN,
+                "{table} 非属主重置必须 403"
+            );
+            assert_eq!(
+                call_ppc_as(&row_id, Method::PUT, tpl, Some(&creator)).await,
+                StatusCode::OK,
+                "{table} 属主重置应放行"
+            );
+            assert_ne!(
+                ppc_update_time(&pool, table, &row_id).await.as_deref(),
+                Some("t440-before"),
+                "{table} 属主重置必须真的写库（旧实现只 SELECT）"
+            );
+            delete_ppc_row(&pool, table, &row_id).await;
+        }
+
+        // ③ 无真实实现：会话门 + 明确 501，绝不假成功。
+        for (tpl, id) in [
+            (
+                "/processplatform/assemble/surface/sign/save/task/{id}",
+                format!("t440-sign-{tag}"),
+            ),
+            (
+                "/processplatform/assemble/surface/correlation/update/job/{id}",
+                format!("t440-job-{tag}"),
+            ),
+        ] {
+            assert_eq!(
+                call_ppc_as(&id, Method::POST, tpl, None).await,
+                StatusCode::UNAUTHORIZED,
+                "匿名必须 401"
+            );
+            assert_eq!(
+                call_ppc_as(&id, Method::POST, tpl, Some(&creator)).await,
+                StatusCode::NOT_IMPLEMENTED,
+                "有会话时必须明确 501（不得只 SELECT 一行就回 200）"
+            );
+        }
+    }
+
     /// job 一臂同锁（表 pp_c_job，xcreatorPerson 是流程实例发起人）。
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
@@ -1866,6 +1982,241 @@ mod security_gate_tests {
             "mock 别名门漏了 POST 侧（或反过来）：{bad:?}"
         );
     }
+    /// t496：附件列表的 job/workcompleted/flag 三个端点必须按所属 work 过读门
+    /// （admin ∪ x_work.creator ∪ 当前 x_task.person）：匿名 401、无关会话 403、
+    /// 发起人/办理人 200；悬空 id 与同 crate 惯例一致 → 非 admin 403。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_attachment_lists_require_work_access() {
+        use axum::extract::Extension;
+        use shared::error::AppError;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u496-creator-{tag}");
+        let handler = format!("u496-handler-{tag}");
+        let stranger = format!("u496-stranger-{tag}");
+        let work_id = format!("w496-{tag}");
+        let job_id = format!("j496-{tag}");
+        let wc_id = format!("wc496-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ($1, 't496', 'p496', 'processing', $2)",
+            &[&work_id, &creator],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, person, task_status) VALUES ($1, 't', $2, $3, 'active')",
+            &[&format!("t496-{tag}"), &work_id, &handler],
+        ).await.unwrap();
+        c.execute(
+            "INSERT INTO x_job (id, work_id, person) VALUES ($1, $2, $3)",
+            &[&job_id, &work_id, &handler],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+            &[&wc_id, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+
+        let dangling = format!("nope496-{tag}");
+        let calls = |person: Option<String>| {
+            let pool = pool.clone();
+            let (job_id, wc_id, dangling, work_id) = (
+                job_id.clone(),
+                wc_id.clone(),
+                dangling.clone(),
+                work_id.clone(),
+            );
+            async move {
+                let ext = || {
+                    person
+                        .clone()
+                        .map(|p| Extension(shared::testing::test_session(&p)))
+                };
+                let mut out: Vec<(&str, Result<(), AppError>)> = Vec::new();
+                out.push((
+                    "job",
+                    crate::attachment_u2_list_job_job(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(job_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "workcompleted",
+                    crate::attachment_u2_list_workcompleted_work_completed_id(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(wc_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "flag",
+                    // flag 的语义是 work id 或 workcompleted id（查询 xwork OR xworkCompleted）。
+                    crate::attachment_u2_list_workorworkcompleted_flag(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(work_id.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out.push((
+                    "dangling",
+                    crate::attachment_u2_list_job_job(
+                        Extension(pool.clone()),
+                        ext(),
+                        axum::extract::Path(dangling.clone()),
+                    )
+                    .await
+                    .map(|_| ()),
+                ));
+                out
+            }
+        };
+
+        for (name, res) in calls(None).await {
+            assert!(
+                matches!(res, Err(AppError::Unauthorized)),
+                "匿名 {name} 必须 401（实际 {res:?})"
+            );
+        }
+        for (name, res) in calls(Some(stranger.clone())).await {
+            assert!(
+                matches!(res, Err(AppError::Forbidden)),
+                "无关会话 {name} 必须 403（实际 {res:?})"
+            );
+        }
+        for (name, res) in calls(Some(creator.clone())).await {
+            if name == "dangling" {
+                assert!(
+                    matches!(res, Err(AppError::Forbidden)),
+                    "悬空 id 非 admin 必须 403（不泄露存在性）"
+                );
+            } else {
+                assert!(res.is_ok(), "发起人 {name} 应 200（实际 {res:?})");
+            }
+        }
+        let (_, flag_res) = calls(Some(handler.clone()))
+            .await
+            .into_iter()
+            .find(|(n, _)| *n == "flag")
+            .unwrap();
+        assert!(
+            flag_res.is_ok(),
+            "当前办理人 flag 应 200（实际 {flag_res:?})"
+        );
+
+        for sql in [
+            "DELETE FROM x_job WHERE id = $1",
+            "DELETE FROM x_workcompleted WHERE id = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            let arg = if sql.contains("x_work WHERE") || sql.contains("x_task WHERE") {
+                &work_id
+            } else if sql.contains("x_job") {
+                &job_id
+            } else {
+                &wc_id
+            };
+            c.execute(sql, &[arg]).await.unwrap();
+        }
+    }
+    /// t595：GET 带写异味（application/list/complex/manage/{person}）。
+    /// UPDATE 只 touch xupdateTime，必须只在 admin 通过之后发生：
+    /// 匿名 401、非 admin 403 且 xupdateTime 不变、admin 200 且 xupdateTime 被改写。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_application_manage_person_write_only_after_admin_gate() {
+        use axum::extract::Extension;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let xid = format!("app595-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            // PP_E_APPLICATION 是 pp_e_application 的视图（112 迁移），基表才有 id 列。
+            "INSERT INTO pp_e_application (id, xid, \"xcreateTime\", \"xupdateTime\") \
+             VALUES ($1, $1, '2020-01-01', '2020-01-01')",
+            &[&xid],
+        )
+        .await
+        .unwrap();
+        async fn read_time(c: &deadpool_postgres::Client, xid: &str) -> String {
+            c.query_one(
+                "SELECT \"xupdateTime\" AS u FROM \"PP_E_APPLICATION\" WHERE xid = $1",
+                &[&xid],
+            )
+            .await
+            .unwrap()
+            .get::<_, String>("u")
+        }
+
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            None,
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(res, Err(shared::error::AppError::Unauthorized)),
+            "匿名必须 401（实际 {res:?}）"
+        );
+
+        let nonadmin = format!("u-nonadmin-{tag}");
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            Some(Extension(shared::testing::test_session(&nonadmin))),
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(res, Err(shared::error::AppError::Forbidden)),
+            "非 admin 必须 403（实际 {res:?}）"
+        );
+        assert_eq!(
+            read_time(&c, &xid).await,
+            "2020-01-01",
+            "403 路径不得改写 xupdateTime"
+        );
+
+        let admin = seed_admin(&pool, &tag).await;
+        let res = crate::application_list_complex_manage_person(
+            Extension(pool.clone()),
+            axum::extract::Path(xid.clone()),
+            Some(Extension(shared::testing::test_session(&admin))),
+        )
+        .await
+        .map(|_| ());
+        assert!(res.is_ok(), "admin 应放行（实际 {res:?}）");
+        assert_ne!(
+            read_time(&c, &xid).await,
+            "2020-01-01",
+            "admin 路径应真的改写 xupdateTime"
+        );
+
+        c.execute("DELETE FROM pp_e_application WHERE xid = $1", &[&xid])
+            .await
+            .unwrap();
+    }
 }
 
 /// 第十九批：GET 面上「按 ID touch 他人流程条目行」的 16 把归属门。
@@ -2277,6 +2628,108 @@ mod surface_gate_tests {
         .unwrap();
     }
 
+    /// t446：v2/list/create 分页族 10 个 handler 都必须有会话门（匿名 401）。
+    ///
+    /// 它们是真查询（不是假成功），但此前 handler 只取 pool+Path，匿名可按 id 读到别人的行。
+    /// 会话门在碰库之前判定，所以 mock_pool 足够，不需要真库。
+    #[tokio::test]
+    async fn surface_v2_list_create_family_requires_session() {
+        let dead = mock_pool();
+        let p = || Path(("t446".to_string(), 10i64));
+        assert!(
+            matches!(
+                crate::read_v2_list_create_id_next_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "read_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::read_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "read_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::readcompleted_v2_list_create_id_next_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "readcompleted_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::readcompleted_v2_list_create_id_prev_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "readcompleted_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::review_v2_list_create_id_next_count(Extension(dead.clone()), p(), None)
+                    .await,
+                Err(AppError::Unauthorized)
+            ),
+            "review_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::review_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None)
+                    .await,
+                Err(AppError::Unauthorized)
+            ),
+            "review_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::task_v2_list_create_id_next_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "task_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::task_v2_list_create_id_prev_count(Extension(dead.clone()), p(), None).await,
+                Err(AppError::Unauthorized)
+            ),
+            "task_v2_list_create_id_prev_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::taskcompleted_v2_list_create_id_next_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "taskcompleted_v2_list_create_id_next_count 无会话必须 401"
+        );
+        assert!(
+            matches!(
+                crate::taskcompleted_v2_list_create_id_prev_count(
+                    Extension(dead.clone()),
+                    p(),
+                    None
+                )
+                .await,
+                Err(AppError::Unauthorized)
+            ),
+            "taskcompleted_v2_list_create_id_prev_count 无会话必须 401"
+        );
+    }
+
     #[tokio::test]
     async fn surface_and_mode_writes_require_gate() {
         let dead = mock_pool();
@@ -2492,5 +2945,195 @@ mod b58_gate_tests {
             leaked.is_empty(),
             "无会话未回 401（出现 Internal 就是门插在读库之后）：{leaked:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod work_action_shim_tests {
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use tower::ServiceExt;
+
+    /// (method, uri)：四个「兼容面动作」端点。
+    const ACTIONS: [(&str, &str); 4] = [
+        (
+            "PUT",
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+        ),
+        (
+            "PUT",
+            "/processplatform/assemble/surface/work/v2/r413-work/rollback",
+        ),
+        (
+            "POST",
+            "/processplatform/assemble/surface/work/v2/r413-work/terminate",
+        ),
+        (
+            "GET",
+            "/processplatform/assemble/surface/work/v2/terminate/manage/r413-work",
+        ),
+    ];
+
+    async fn call(method: Method, uri: &str, person: Option<&str>) -> (StatusCode, String) {
+        let mut app = crate::router(shared::testing::test_pool());
+        if let Some(p) = person {
+            app = app.layer(axum::Extension(shared::testing::test_session(p)));
+        }
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    /// t413：四个 shim 不得在无会话时假成功。
+    ///
+    /// 旧实现只 SELECT PP_C_WORK 就返回 ActionResult::success(IdTimeRow)：
+    /// 匿名得到 200 + 一行数据，看起来像动作成功但什么都没写。
+    #[tokio::test]
+    async fn work_action_shims_reject_anonymous() {
+        for (method, uri) in ACTIONS {
+            let m = Method::from_bytes(method.as_bytes()).unwrap();
+            let (status, body) = call(m, uri, None).await;
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "{method} {uri}: 匿名必须 401（不得假成功），实际 {status} {body}"
+            );
+        }
+    }
+}
+#[cfg(test)]
+mod work_action_shim_db_tests {
+    //! t413 带库反证：归属者得到**真实写入**（不是 success 却无写），非归属者 403，
+    //! terminate/manage 明确 501。无库时跳过。
+
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn call(method: Method, uri: &str, person: Option<&str>) -> (StatusCode, String) {
+        let mut app = crate::router(shared::testing::test_pool());
+        if let Some(p) = person {
+            app = app.layer(axum::Extension(shared::testing::test_session(p)));
+        }
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    #[tokio::test]
+    async fn work_action_shims_owner_writes_stranger_forbidden_manage_501() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.expect("db");
+        for sql in [
+            "DELETE FROM x_work WHERE id = 'r413-work'",
+            "DELETE FROM x_task WHERE id = 'r413-task'",
+            "DELETE FROM pp_c_work WHERE id = 'r413-manage'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ('r413-work','t413','p','pending','r413-owner')",
+            &[],
+        )
+        .await
+        .expect("seed work");
+        c.execute(
+            "INSERT INTO x_task (id, work, task_status) VALUES ('r413-task','r413-work','active')",
+            &[],
+        )
+        .await
+        .expect("seed task");
+        c.execute(
+            "INSERT INTO pp_c_work (id, xid, \"xcreatorPerson\") VALUES ('r413-manage','r413-manage','r413-owner')",
+            &[],
+        )
+        .await
+        .expect("seed pp_c_work");
+
+        // 非归属者：403（归属门在读库之后生效，不能假成功）。
+        let (status, body) = call(
+            Method::PUT,
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+            Some("r413-stranger"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非归属者必须 403：{body}");
+
+        // 归属者：真实撤回（work 置 retracted，任务置 cancelled）。
+        let (status, body) = call(
+            Method::PUT,
+            "/processplatform/assemble/surface/work/v2/r413-work/retract",
+            Some("r413-owner"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "归属者应成功：{body}");
+        let work_status: String = c
+            .query_one("SELECT work_status FROM x_work WHERE id = 'r413-work'", &[])
+            .await
+            .expect("read work")
+            .get("work_status");
+        assert_eq!(
+            work_status, "retracted",
+            "撤回必须真的写库，不得只回 success"
+        );
+        let task_status: String = c
+            .query_one("SELECT task_status FROM x_task WHERE id = 'r413-task'", &[])
+            .await
+            .expect("read task")
+            .get("task_status");
+        assert_eq!(task_status, "cancelled", "撤回必须同时取消该 work 的任务");
+
+        // terminate/manage：没有真实对应物 → 501 NotImplemented（不是 success）。
+        let (status, body) = call(
+            Method::GET,
+            "/processplatform/assemble/surface/work/v2/terminate/manage/r413-manage",
+            Some("r413-owner"),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_IMPLEMENTED,
+            "manage 必须明确未实现：{body}"
+        );
+        assert!(
+            body.contains("NotImplemented"),
+            "响应要能认出未实现：{body}"
+        );
+
+        for sql in [
+            "DELETE FROM x_work WHERE id = 'r413-work'",
+            "DELETE FROM x_task WHERE id = 'r413-task'",
+            "DELETE FROM pp_c_work WHERE id = 'r413-manage'",
+        ] {
+            c.execute(sql, &[]).await.expect("cleanup");
+        }
     }
 }

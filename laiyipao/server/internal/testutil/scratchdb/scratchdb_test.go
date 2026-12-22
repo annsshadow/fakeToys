@@ -231,3 +231,47 @@ func repoRoot(t *testing.T) string {
 	}
 	return dir
 }
+
+// TestFullGoTestCommandIsSerial 钉住「全量 go test ./... 必须 -p 1」这条约定。
+//
+// 为什么需要结构守卫：一批 e2e 包（cmd/api、httpapi/handlers_error、
+// routes_e2e、routes_share_e2e、service 并发用例）故意直连同一个已 migrate+seed
+// 的共享库，而 scratchdb 的独立库只覆盖另一批包。go test 默认包间并行，
+// 多个包同时对共享库做写初始化 → 40P01 deadlock / closed pool（隔离运行均通过，
+// 见 note 053 §2.1）。-p 1 让包串行、根治抢锁。
+//
+// 这条约定只在 CI 命令与 README 里，**不在 Go 代码里**——所以一次「顺手优化」
+// 删掉 -p 1 不会有任何编译错误，只会让全量跑偶发红。守卫把命令文本读进来断言，
+// 让「忘了 -p 1」在 PR 上立刻红，而不是留给记忆。
+func TestFullGoTestCommandIsSerial(t *testing.T) {
+	serverRoot := repoRoot(t)
+	// server/ 上两级是仓库根（.github/ 与 laiyipao/README.md 所在）。
+	repo := filepath.Dir(filepath.Dir(serverRoot))
+	cases := []struct {
+		name     string
+		path     string
+		contains string
+	}{
+		{
+			name:     "CI server job",
+			path:     filepath.Join(repo, ".github", "workflows", "laiyipao-ci.yml"),
+			contains: "go test ./... -p 1",
+		},
+		{
+			name:     "README test command",
+			path:     filepath.Join(repo, "laiyipao", "README.md"),
+			contains: "go test ./... -p 1",
+		},
+	}
+	for _, c := range cases {
+		b, err := os.ReadFile(c.path)
+		if err != nil {
+			t.Errorf("%s: 读 %s 失败：%v", c.name, c.path, err)
+			continue
+		}
+		if !strings.Contains(string(b), c.contains) {
+			t.Errorf("%s: %s 的全量测试命令缺少 %q —— 多包并行会重演 40P01 deadlock，"+
+				"见 note 053 §2.1", c.name, c.path, c.contains)
+		}
+	}
+}

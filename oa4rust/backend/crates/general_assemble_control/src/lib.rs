@@ -1,6 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// DTO 契约测试（dto/write_receipt.rs、dto/id_deleted_row.rs）逐字取证：
+// IdCreatedRow/IdSavedRow/IdDeletedRow 必须保持 `id: id, saved: saved, deleted: deleted`
+// 的显式字段形态；该形态必然触发 clippy::redundant_field_names，整模块豁免该风格 lint。
+#![allow(clippy::redundant_field_names)]
+
 #[allow(dead_code)]
 use axum::{
     Router,
@@ -16,6 +21,8 @@ pub mod routes;
 
 mod dto;
 
+use crate::dto::id_deleted_row::IdDeletedRow;
+use crate::dto::write_receipt::{IdCreatedRow, IdSavedRow};
 use dto::{AreaRow, InvoiceRow, WorktimeFlag, WorktimeFlagRow};
 
 #[cfg(test)]
@@ -255,12 +262,13 @@ pub async fn general_control_create(
     // 全局控制配置行（维护模式/注册开关）为系统数据：admin 可写（安全审计 2026-10 二轮）。
     require_admin(&pool, &session).await?;
     let id = shared::crud_create(&pool, &general_control_spec(), &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("created".to_string(), Value::Bool(true)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdCreatedRow {
+            id: id,
+            created: true,
+        })
+        .expect("IdCreatedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -273,12 +281,13 @@ pub async fn general_control_save(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin(&pool, &session).await?;
     let saved = shared::crud_save(&pool, &general_control_spec(), &id, &payload).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("saved".to_string(), Value::Bool(saved)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdSavedRow {
+            id: id,
+            saved: saved,
+        })
+        .expect("IdSavedRow 必须可序列化"),
+    )))
 }
 
 #[axum::debug_handler]
@@ -290,12 +299,13 @@ pub async fn general_control_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     require_admin(&pool, &session).await?;
     let deleted = shared::crud_delete(&pool, &general_control_spec(), &id).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(deleted)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: deleted,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -613,12 +623,13 @@ pub async fn attendscope_delete(
         return Ok(Json(ActionResult::error("attend scope not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -913,12 +924,13 @@ pub async fn area_delete(
         return Ok(Json(ActionResult::error("area not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -1429,12 +1441,13 @@ pub async fn invoice_delete_id(
         return Ok(Json(ActionResult::error("invoice not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -2038,12 +2051,13 @@ pub async fn qrcode_delete(
         return Ok(Json(ActionResult::error("qrcode not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -2383,12 +2397,13 @@ pub async fn securityclearance_delete(
         return Ok(Json(ActionResult::error("security clearance not found")));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]

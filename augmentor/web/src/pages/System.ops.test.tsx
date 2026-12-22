@@ -24,7 +24,7 @@
  * `importOriginal` 做部分替身，`apiErrorDetail` 留真身，理由同前四份用例。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 /** antd 的 `message.*` 回的是一个可 then 的关闭句柄；替身只需要一个哑值，`mockRestore` 收得掉 */
@@ -375,6 +375,41 @@ describe('System 质量监控快照', () => {
     expect(spies.runQualityMonitor).not.toHaveBeenCalled()
     expect(spies.runDatasetAutoTest).not.toHaveBeenCalled()
     warn.mockRestore()
+  })
+
+  it('两只运维动作并发：先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状同备份那一组：opsBusy 是单个字符串，四只 handler 的 finally 都 setOpsBusy('')。
+    let resolveMonitor!: (value: unknown) => void
+    let resolveAutoTest!: (value: unknown) => void
+    spies.runQualityMonitor.mockReturnValue(
+      new Promise((resolve) => {
+        resolveMonitor = resolve
+      }),
+    )
+    spies.runDatasetAutoTest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveAutoTest = resolve
+      }),
+    )
+    const container = await mount()
+    fireEvent.change(fieldOf(container, '监控数据文件'), { target: { value: 'mixed.json' } })
+
+    fireEvent.click(screen.getByLabelText('生成质量快照'))
+    await waitFor(() => expect(spies.runQualityMonitor).toHaveBeenCalledTimes(1))
+    const autoTestBtn = screen.getByLabelText('运行自动化测试')
+    fireEvent.click(autoTestBtn)
+    await waitFor(() => expect(spies.runDatasetAutoTest).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      resolveMonitor(SNAPSHOT_MIXED)
+    })
+
+    expect(autoTestBtn.className).toContain('ant-btn-loading')
+    fireEvent.click(autoTestBtn)
+    await act(async () => {
+      resolveAutoTest(SUITE_MIXED)
+    })
+    expect(spies.runDatasetAutoTest).toHaveBeenCalledTimes(1)
   })
 
   it('取不到时页面上是服务端那句判决，不是页面自己编的「失败了」', async () => {

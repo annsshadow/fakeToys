@@ -1,49 +1,84 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R223 契约：导航 landmark 可区分 + 当前位置语义（WCAG 1.3.1 / 2.4.8）。
  *
- * 缺陷证据：AppShell.vue 有两处 <nav>（侧边栏、移动端底部 Tab），均无 aria-label，
- * 读屏器 landmark 列表里读作两个无差别的「navigation」，用户无法区分；导航项仅用
- * class="active" 表达当前页面（R205 navActive 只修了视觉段边界），DOM 中没有任何
- * aria-current，读屏用户 Tab 到导航项时听不到「当前页面」。
- *
- * 契约：两处 nav 各有中文 aria-label；两类导航项用 isActive(...) 派生
- * aria-current="page"，非当前项不产生 current 语义。
+ * t1019：原文件是 readFileSync 源码文本断言，现改为真挂载 AppShell 的 DOM 断言：
+ *  - 两处 <nav>（侧栏、移动端底部 Tab）的 aria-label 真实存在于渲染结果且互不相同；
+ *  - 导航项用 isActive(...) 派生 aria-current="page"：每处导航恰好一个当前项，其余项无该属性。
+ * 移动端底部 Tab 需要 isMobile 视口，挂载前设置 window.innerWidth。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { createPinia } from 'pinia'
+import { afterEach, describe, expect, it } from 'vitest'
+import { createApp, defineComponent, h, nextTick, type App as VueApp } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import AppShell from './AppShell.vue'
 
-function appShellSource(): string {
-  return readFileSync(resolve(import.meta.dirname, 'AppShell.vue'), 'utf8')
+const PageStub = defineComponent({
+  name: 'PageStub',
+  render: () => h('div', { class: 'page-stub' }, '内容区'),
+})
+
+let mounted: { app: VueApp; host: HTMLElement } | null = null
+
+async function mountShell(path = '/workbench/today', width = 1280): Promise<{ host: HTMLElement; router: Router }> {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: PageStub, meta: { title: '测试页' } }],
+  })
+  await router.push(path)
+  await router.isReady()
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(AppShell)
+  app.use(createPinia())
+  app.use(router)
+  app.mount(host)
+  await nextTick()
+  mounted = { app, host }
+  return { host, router }
 }
 
-describe('导航 landmark 与当前位置语义（WCAG 1.3.1 / 2.4.8）', () => {
-  const src = appShellSource()
+afterEach(() => {
+  mounted?.app.unmount()
+  mounted?.host.remove()
+  mounted = null
+  localStorage.clear()
+  document.documentElement.removeAttribute('data-theme')
+})
 
-  it('侧边栏主导航 <nav> 带可区分的 aria-label', () => {
-    const tag = src.match(/<nav class="sidebar-nav"[^>]*>/)?.[0] ?? ''
-    expect(tag, '侧边栏导航缺少 aria-label').toMatch(/aria-label="[^"]+"/)
+describe('导航 landmark 与当前位置语义（WCAG 1.3.1 / 2.4.8，真挂载）', () => {
+  it('移动端底部导航 <nav> 带可区分的 aria-label；桌面宽度下不渲染', async () => {
+    const mobile = await mountShell('/workbench/today', 375)
+    const sidebar = mobile.host.querySelector('nav.sidebar-nav')
+    const tabbar = mobile.host.querySelector('nav.tab-bar')
+    expect(sidebar, '侧栏 nav 未渲染').not.toBeNull()
+    expect(tabbar, '移动端底部 Tab 未渲染').not.toBeNull()
+    expect(tabbar!.getAttribute('aria-label'), '底部 Tab 导航缺少 aria-label').toBeTruthy()
+    expect(sidebar!.getAttribute('aria-label'), '侧栏导航缺少 aria-label').toBeTruthy()
+    expect(tabbar!.getAttribute('aria-label'), '两处导航 aria-label 不得相同').not.toBe(
+      sidebar!.getAttribute('aria-label'),
+    )
+
+    const desktop = await mountShell('/workbench/today', 1280)
+    expect(desktop.host.querySelector('nav.tab-bar'), '桌面宽度不应渲染底部 Tab').toBeNull()
   })
 
-  it('移动端底部导航 <nav> 带可区分的 aria-label', () => {
-    const tag = src.match(/<nav v-if="isMobile" class="tab-bar"[^>]*>/)?.[0] ?? ''
-    expect(tag, '底部 Tab 导航缺少 aria-label').toMatch(/aria-label="[^"]+"/)
-  })
-
-  it('两处导航 aria-label 都存在且互不相同', () => {
-    const labels = [...src.matchAll(/<nav[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
-    expect(labels.length, '两处 <nav> 都应有 aria-label').toBeGreaterThanOrEqual(2)
-    expect(new Set(labels).size, '两处导航 aria-label 不得相同').toBe(labels.length)
-  })
-
-  it('员工侧栏、管理员折叠区与底部 Tab 导航项都用 isActive 派生 aria-current="page"（共三处）', () => {
-    const matches = src.match(/:aria-current="isActive\(item\.path\)\s*\?\s*'page'\s*:\s*undefined"/g) ?? []
-    expect(matches.length, '应为员工侧栏 nav-item、管理员折叠区 nav-item 与底部 tab-item 各一处 aria-current').toBe(2)
-  })
-
-  it('不得把 aria-current 静态写死为 page（否则每项都宣称当前页）', () => {
-    expect(src).not.toMatch(/aria-current="page"/)
+  it('两处导航的 aria-current 只落在当前项：每处恰好一个 page，其余项无该属性', async () => {
+    const { host } = await mountShell('/approval/todo', 375)
+    for (const selector of ['nav.sidebar-nav', 'nav.tab-bar']) {
+      const nav = host.querySelector(selector)
+      expect(nav, `${selector} 未渲染`).not.toBeNull()
+      const items = [...nav!.querySelectorAll<HTMLElement>('[role="button"]')]
+      expect(items.length, `${selector} 导航项为空`).toBeGreaterThan(0)
+      const current = items.filter((el) => el.getAttribute('aria-current') === 'page')
+      expect(current.length, `${selector} 当前项数量`).toBe(1)
+      expect(
+        items.filter((el) => el.hasAttribute('aria-current') && el.getAttribute('aria-current') !== 'page'),
+        `${selector} 非当前项不得产生 current 语义`,
+      ).toHaveLength(0)
+    }
   })
 })

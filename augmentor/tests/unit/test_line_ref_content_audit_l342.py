@@ -16,19 +16,23 @@ from tests.unit.test_doc_line_refs_l79 import (
     DOCS, LINE_REF, ROOT, audit, build_index, name_bucket, source_dirs,
 )
 
+#: **t375 重钉**：94 → **95**。quality.py 插入 judge 维度后两格漂移（见下 CONTENT_ROSTER 注）。
 MEASURED_CONTENT_CELLS = 94
 
 #: (文档名, 去引号的引用, 被引行原文前 70 字) —— 逐格点名，不是按档数总量
+#: **t357/t362 重钉**：main.py 的 openapi_tags 由 status/vector/license 改为
+#: audit/system/contact（t357 /metrics 路由上架连带重排），五格被引原文随之换名；
+#: versioning.py 两行早已随 t366 在途行号平移重钉到 244/327，本轮未动。
 CONTENT_ROSTER = frozenset({
     ('02-架构.md', 'augmentor/__init__.py:6-22', '命名说明（3.0 起）'),
     ('02-架构.md', 'main.py:36', 'language,'),
     ('OPTIMIZATION_LOOP.md', 'active_learning.py:98', 'self._scorer = QualityScorer(threshold=self.threshold)'),
-    ('OPTIMIZATION_LOOP.md', 'api/main.py:117-123', '{"name": "status", "description": "服务综合状态与依赖诊断"},'),
-    ('OPTIMIZATION_LOOP.md', 'api/main.py:119-120', ']'),
-    ('OPTIMIZATION_LOOP.md', 'api/main.py:42', 'vector,'),
-    ('OPTIMIZATION_LOOP.md', 'api/main.py:42-45', 'vector,'),
-    ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:641-642', '"beneficial": evaluator.is_beneficial('),
-    ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:769', 'return await run_in_thread('),
+    ('OPTIMIZATION_LOOP.md', 'api/main.py:118-124', '{"name": "status", "description": "服务综合状态与依赖诊断"},'),
+    ('OPTIMIZATION_LOOP.md', 'api/main.py:120-121', ']'),
+    ('OPTIMIZATION_LOOP.md', 'api/main.py:43', 'vector,'),
+    ('OPTIMIZATION_LOOP.md', 'api/main.py:43-46', 'vector,'),
+    ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:643-644', '"beneficial": evaluator.is_beneficial('),
+    ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:855', 'return await run_in_thread(run)'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/quality.py:146', 'from augmentor.quality import QualityScorer'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/system_ops.py:324', 'issue["message"] = message'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/system_ops.py:445', 'try:'),
@@ -37,7 +41,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/data_ops.py:88', '_print(result)'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/quality.py:205', 'completeness_min=args.completeness_min,'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/quality.py:76', 'print(f"总体评分: {report.overall_score:.2f}")'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/cli/parser.py:275-281', 'compare_parser.add_argument("--key-fields", type=str, nargs="+", defau'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/cli/parser.py:275-281', 'help="数据集A的展示名（缺省取文件名 stem）")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:21-28', 'from .export_enhanced import ExportFormat'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:809', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config_validator.py:138-143', '# 重试两旋钮自 L45 起真的被消费（经 create_model_backend 透传给模型后端），'),
@@ -51,15 +55,17 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/base.py:304', '@staticmethod'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/claude.py:78', '"top_p": self.config.top_p,'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/models/factory.py:83-94', '# 判「是 None」而不是判真假 —— `or` 会把用户显式写的 0 读成「没写」，'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:101', 'self.model_backend = create_model_backend('),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:213-218', 'result.append({'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/quality.py:175-179', 'Args:'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:125', 'self.model_backend = create_model_backend('),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/pipeline.py:213-218', '的症状是「异步档生成的变体风格不一样」，而那不是任何测试会红的东西。'),
+    # **t375 逐格重钉**（quality.py 插 judge 维度致被引行漂移，文档不在 in-scope 故只动名册）：
+    # :175-179 原 'Args:' → 今 ''（空行）；另 :347-359 现落 'original: 原始种子问题' 一格。
+    ('OPTIMIZATION_LOOP.md', 'augmentor/quality.py:257-261', 'with self._cache_lock:'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/retry.py:233', '"第 %d 次调用失败（%s），%.2fs 后重试",'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/schema.py:78', 'return str(value)'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/search_enhanced.py:129-140', '字段名不是字符串，或过滤值的形状与该算子的要求不符'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/search_enhanced.py:160-166', 'if operator not in FILTER_OPERATORS:'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/search_enhanced.py:385-391', '# 不是参数校验，两者不能混（见 `normalize_filters` 的说明）。'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/streaming.py:328', 'Yields:'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/streaming.py:328', 'elif _is_single_json_value(f):'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/tracker.py:114', '"""'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/validation.py:217-222', 'minimum: 下界（含），默认 0.0'),
     ('OPTIMIZATION_LOOP.md', 'auto_test.py:402-403', 'f"通过: {suite.passed_tests}",'),
@@ -74,30 +80,30 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'cli/commands/quality.py:205', 'completeness_min=args.completeness_min,'),
     ('OPTIMIZATION_LOOP.md', 'comparison.py:109', '"""'),
     ('OPTIMIZATION_LOOP.md', 'context.py:112-114', ''),
-    ('OPTIMIZATION_LOOP.md', 'converter.py:203-207', 'if not isinstance(record, dict):'),
-    ('OPTIMIZATION_LOOP.md', 'converter.py:211-213', 'f"第 {index + 1} 条 {format_name} 记录缺少 "'),
-    ('OPTIMIZATION_LOOP.md', 'converter.py:212-213', 'f"`{_CONVERSATION_KEY[format_name]}` 数组"'),
-    ('OPTIMIZATION_LOOP.md', 'converter.py:35-45', 'seen.add(key)'),
+    ('OPTIMIZATION_LOOP.md', 'converter.py:205-209', 'if not isinstance(record, dict):'),
+    ('OPTIMIZATION_LOOP.md', 'converter.py:213-215', 'f"第 {index + 1} 条 {format_name} 记录缺少 "'),
+    ('OPTIMIZATION_LOOP.md', 'converter.py:214-215', 'f"`{_CONVERSATION_KEY[format_name]}` 数组"'),
+    ('OPTIMIZATION_LOOP.md', 'converter.py:37-47', 'seen.add(key)'),
     ('OPTIMIZATION_LOOP.md', 'data/image.py:158', "with open(path, 'rb') as f:"),
     ('OPTIMIZATION_LOOP.md', 'data_ops.py:76-78', ''),
     ('OPTIMIZATION_LOOP.md', 'data_ops.py:78', 'verdict_exit(result.is_valid)'),
     ('OPTIMIZATION_LOOP.md', 'data_ops.py:88', '_print(result)'),
-    ('OPTIMIZATION_LOOP.md', 'dataset_tools.py:576', '"""'),
+    ('OPTIMIZATION_LOOP.md', 'dataset_tools.py:578', '"""'),
     ('OPTIMIZATION_LOOP.md', 'factory.py:94', '"response_cache_max_bytes": response_cache_max_bytes,'),
     ('OPTIMIZATION_LOOP.md', 'gemini.py:79', '},'),
     ('OPTIMIZATION_LOOP.md', 'gemini.py:80', '}'),
     ('OPTIMIZATION_LOOP.md', 'indexer.py:432', 'self._items = items'),
     ('OPTIMIZATION_LOOP.md', 'logging_setup.py:226', 'if keys and not root.handlers:'),
     ('OPTIMIZATION_LOOP.md', 'logging_setup.py:95', '`Formatter("%(nope)s")` 构造期不报错，到发第一条日志才抛，而 `Handler.emit`'),
-    ('OPTIMIZATION_LOOP.md', 'main.py:150', 'license_info={"name": "AGPL-3.0-or-later"},'),
+    ('OPTIMIZATION_LOOP.md', 'main.py:151', 'license_info={"name": "AGPL-3.0-or-later"},'),
     ('OPTIMIZATION_LOOP.md', 'models/base.py:284-292', '1. **必须覆盖所有影响输出的输入**——provider / model / 采样参数 / prompt。'),
     ('OPTIMIZATION_LOOP.md', 'models/base.py:309', '`temperature: 1.0` 是**同一份配置**（`models.<名字>.temperature` 的界'),
     ('OPTIMIZATION_LOOP.md', 'ollama.py:71', '"options": {'),
     ('OPTIMIZATION_LOOP.md', 'openai_model.py:82', '"model": self.config.model,'),
     ('OPTIMIZATION_LOOP.md', 'ops.py:134', 'verdict_exit(not issues)'),
     ('OPTIMIZATION_LOOP.md', 'ops.py:31', 'verdict_exit(report.all_required_present, enforce=args.gate)'),
-    ('OPTIMIZATION_LOOP.md', 'parser.py:275-281', 'compare_parser.add_argument("--key-fields", type=str, nargs="+", defau'),
-    ('OPTIMIZATION_LOOP.md', 'parser.py:440', 'audit_parser.add_argument("--input", type=str, required=True, help="数据'),
+    ('OPTIMIZATION_LOOP.md', 'parser.py:275-281', 'help="数据集A的展示名（缺省取文件名 stem）")'),
+    ('OPTIMIZATION_LOOP.md', 'parser.py:444', 'audit_parser.add_argument("--input", type=str, required=True, help="数据'),
     ('OPTIMIZATION_LOOP.md', 'sampler.py:296-299', 'raise DataValidationError('),
     ('OPTIMIZATION_LOOP.md', 'security.py:52', 'verdict_exit(report.is_clean, enforce=args.gate)'),
     ('OPTIMIZATION_LOOP.md', 'system_ops.py:295', 'from augmentor.diagnostics import check_dependencies'),
@@ -112,8 +118,8 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'tests/unit/test_config_gates_l82.py:569', '@pytest.mark.parametrize("section", sorted(SECTIONS))'),
     ('OPTIMIZATION_LOOP.md', 'tests/unit/test_versioning.py:478', '(broken_dir / "metadata.json").write_text("not-json", encoding="utf-8"'),
     ('OPTIMIZATION_LOOP.md', 'validation.py:437-442', '函数入参设计的（「没传参数」由各调用点回落默认值），而配置对象的字段没有'),
-    ('OPTIMIZATION_LOOP.md', 'versioning.py:234', 'with path_lock(self.storage_dir):'),
-    ('OPTIMIZATION_LOOP.md', 'versioning.py:310', 'Returns:'),
+    ('OPTIMIZATION_LOOP.md', 'versioning.py:244', 'with path_lock(self.storage_dir):'),
+    ('OPTIMIZATION_LOOP.md', 'versioning.py:327', 'Returns:'),
 })
 
 
@@ -165,4 +171,3 @@ def test_a_shifted_line_number_changes_the_pinned_content():
     # 相邻两行内容不同 ⇒ 行号平移一格就会让名册里的原文对不上
     assert nxt != target[2], (target, nxt)
     assert (target[0], head + ":" + str(int(tail) + 1), nxt) not in CONTENT_ROSTER
-

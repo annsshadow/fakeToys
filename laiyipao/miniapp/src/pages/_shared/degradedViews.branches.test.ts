@@ -149,7 +149,7 @@ describe('R6/R10 降级字段', () => {
     schema_version: 'rec-v1',
     context: 'skills',
     model: { name: 'rules', version: 'rec-v1' },
-    insights: [{ headline: '推荐', confidence: null, cta: { route: '/pages/skills/skills' } }],
+    insights: [{ headline: '推荐', confidence: null, cta: { route: '/subPackages/extra/pages/skills/skills' } }],
   }
   it('洞察、参数、证据、依据字段类型不对时逐字回退', () => {
     const card = normalizeRecommendation({
@@ -159,7 +159,7 @@ describe('R6/R10 降级字段', () => {
     expect(card).toBeNull()
     const card2 = normalizeRecommendation({
       ...rec,
-      insights: [{ ...rec.insights[0], cta: { route: '/pages/skills/skills', params: 'bad' }, basis: 'bad' }],
+      insights: [{ ...rec.insights[0], cta: { route: '/subPackages/extra/pages/skills/skills', params: 'bad' }, basis: 'bad' }],
       evidence: 'bad',
     }, 'skills')!
     expect(card2.cta.params).toEqual({})

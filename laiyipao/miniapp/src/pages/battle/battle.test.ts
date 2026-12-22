@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 战斗页（battle.vue）组件测试 —— 只测页面自身逻辑。
  *
@@ -171,6 +171,10 @@ class FakeRenderer {
   resume() {
     this.paused = false
   }
+  /** 真实渲染器有此方法（onShow 对账用）；替身补齐以覆盖该分支。 */
+  isPaused() {
+    return this.paused
+  }
   handleEvents(_events: unknown[]) {}
 }
 
@@ -237,6 +241,8 @@ async function loadPage() {
 }
 
 beforeEach(() => {
+  // T601：只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   um = installUniMock()
   ;(um.mock as any).redirectTo = vi.fn()
   __resetSfxForTest() // 音效解锁态是模块级单例
@@ -269,6 +275,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -394,7 +401,7 @@ describe('battle.vue 战斗页', () => {
     expect(FakeRenderer.instances.length).toBe(0)
 
     // 定时器推进 → 引擎 won → settle
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('通关')
@@ -404,7 +411,7 @@ describe('battle.vue 战斗页', () => {
     const eng = FakeEngine.instances[0]!
     triggerUniHook(wrapper.vm, 'onUnload')
     const steps = eng.stepCount
-    await new Promise((r) => setTimeout(r, TICK * 3))
+    await vi.advanceTimersByTimeAsync(TICK * 3)
     expect(eng.stepCount).toBe(steps)
   })
 
@@ -413,7 +420,7 @@ describe('battle.vue 战斗页', () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
-    await new Promise((r) => setTimeout(r, TICK * 5))
+    await vi.advanceTimersByTimeAsync(TICK * 5)
     await flushPromises()
     expect(wrapper.text()).toContain('AI · 养成前后（同一关可信差值）')
     expect(wrapper.text()).toContain('还缺养成前那局战报，先打一局同关')
@@ -453,6 +460,46 @@ describe('battle.vue 战斗页', () => {
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
   })
 
+  it('t535 ③ 结算星级入场动画：stars-big 按星级挂 rating-gain-N，逐星错峰入场', async () => {
+    mockQueryNode(null)
+    mockApi.settleBattle.mockResolvedValue({ win: true, stars: 3, score: 555, loot: {}, new_max_stage: 0 } as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await vi.advanceTimersByTimeAsync(TICK * 5)
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
+    const stars = wrapper.find('.stars-big')
+    expect(stars.exists()).toBe(true)
+    expect(stars.classes()).toContain('rating-gain-3') // 三星才有最高一档节奏
+    const starEls = wrapper.findAll('.star-big')
+    expect(starEls.length).toBe(3)
+    const styleOf = (i: number) => starEls[i]!.attributes('style') ?? ''
+    expect(styleOf(0)).toMatch(/animation-delay:\s*0ms/)
+    expect(styleOf(1)).toMatch(/animation-delay:\s*70ms/)
+    expect(styleOf(2)).toMatch(/animation-delay:\s*140ms/)
+  })
+
+  it('t535 ③ 系统开了 reduced-motion：结算星级不出动画（rating-static + 零延迟）', async () => {
+    mockQueryNode(null)
+    // uni 的 storage 值是字符串；页面只认严格 true，这里按真实调用形态喂进去。
+    um.mock.setStorageSync('lyp_reduced_motion', true as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await vi.advanceTimersByTimeAsync(TICK * 5)
+    await flushPromises()
+
+    const stars = wrapper.find('.stars-big')
+    expect(stars.exists()).toBe(true)
+    expect(stars.classes()).toContain('rating-static')
+    expect(stars.classes()).not.toContain('rating-gain-3')
+    for (const el of wrapper.findAll('.star-big')) {
+      expect(el.attributes('style') ?? '').toMatch(/animation-delay:\s*0ms/)
+    }
+  })
+
   it('结算接口失败 + 战斗失败 → 兜底战报（防线失守 + 错误信息 + 本地哈希）', async () => {
     mockApi.settleBattle.mockRejectedValue(new Error('结算失败'))
     const Battle = await loadPage()
@@ -486,7 +533,100 @@ describe('battle.vue 战斗页', () => {
     await flushPromises()
     expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
     expect(refreshWalletSpy).toHaveBeenCalled()
-    await new Promise((resolve) => setTimeout(resolve, 850))
+    await vi.advanceTimersByTimeAsync(850)
+  })
+
+  it('放弃成功后立即收起结算兜底面板：800ms 跳转窗口内不得二次放弃（t498 可用性审计）', async () => {
+    // 缺口：结算失败 → 兜底战报 → 点「放弃并退回体力」成功后，abandon() 只清了 token
+    // 快照，没清 settleResult。结算面板（v-if=settleResult）与两个放弃入口
+    // （依赖 settleResult.error）在 800ms navigateBack 窗口内全部残留；玩家再点一次
+    // → 第二次 abandonBattle（token 已 used）→ 服务端 409 → 弹一个莫名其妙的错误 toast。
+    // 语义上也错：已经放弃这局，却仍显示「战绩未入账」的兜底战报。
+    mockApi.settleBattle.mockRejectedValue(new Error('服务器忙'))
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: true }))
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+
+    // 结算失败兜底战报可见，且带「放弃并退回体力」入口
+    expect(wrapper.text()).toContain('服务器忙')
+    const abandonBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('放弃并退回体力'))
+    expect(abandonBtn, '结算失败兜底卡必须保留退体力入口').toBeTruthy()
+    await abandonBtn!.trigger('click')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    // 放弃成功 ⇒ 这局作废：兜底战报与二次放弃入口必须立即消失，
+    // 否则跳转窗口内可再点一次 → 重复 abandonBattle。
+    expect(wrapper.text(), '放弃后不该再显示「服务器忙」兜底战报').not.toContain('服务器忙')
+    expect(
+      wrapper.findAll('.btn').some((b: any) => b.text().includes('放弃并退回体力')),
+      '放弃后不该再保留二次放弃入口',
+    ).toBe(false)
+    await vi.advanceTimersByTimeAsync(850)
+  })
+
+  it('t620：放弃确认在途双击只弹一次框、只发一次请求；服务端拒后可再次发起', async () => {
+    // 审计（t620：提交类操作防重复）：abandon 的 abandoning 守卫若挪到
+    // showModal 之后，双击会弹两个确认框、两次 resolve → 两次 abandonBattle；
+    // 第二发撞服务端 battle_tokens.used_at 已置 → 409「这局已经结束了」，
+    // 玩家看到的是一个莫名其妙的错误。这里把第一个确认框与第一发请求都挂起，
+    // 在「框还没关」与「请求在途」两段窗口各点一次，断言只弹一次框、
+    // 只发一次请求；服务端拒绝并复位守卫后，第二次发起才被允许。
+    mockQueryNode(null)
+    let releaseAbandon: ((ok: boolean) => void) | null = null
+    mockApi.abandonBattle.mockImplementation(
+      (() =>
+        new Promise((res, rej) => {
+          releaseAbandon = (ok: boolean) =>
+            ok ? res({ refunded_energy: 6, abandoned: true } as any) : rej(new Error('这局已经结束了'))
+        })) as any
+    )
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+
+    const pending: Array<(ok: boolean) => void> = []
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pending.push((ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok }))
+    })
+    const abandonBtn = () => wrapper.findAll('.abandon-btn')[0]!
+
+    await abandonBtn().trigger('click')
+    await abandonBtn().trigger('click') // 确认框还挂着，双击的第二下
+    expect(um.mock.showModal, '双击不得弹出第二个确认框').toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+
+    pending[0]!(true)
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    await abandonBtn().trigger('click') // 第一发请求仍在途
+    expect(um.mock.showModal, '请求在途时不得再弹确认框').toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+
+    // 首发被服务端明确拒绝：文案必须原样上屏，守卫在 finally 复位
+    releaseAbandon!(false)
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '这局已经结束了', icon: 'none' })
+
+    // 守卫已复位 → 玩家第二次发起是允许的（不是被永久锁死）
+    await abandonBtn().trigger('click')
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    pending[1]!(true)
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(2)
+
+    releaseAbandon!(true)
+    await flushPromises()
+    // 放弃成功 ⇒ 退出入口消失，兜底窗口内无可再点的按钮
+    expect(wrapper.findAll('.abandon-btn')).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(850)
   })
 
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
@@ -778,6 +918,337 @@ describe('battle.vue 战斗页', () => {
     expect(wrapper.text()).toContain('校验失败')
   })
 
+  // ===== t500 结算失败恢复：非 404 瞬时错误退避重试 + 导航单飞（note 046）=====
+  const settle503 = () => Object.assign(new Error('依赖暂不可用'), { status: 503, code: 'service_unavailable' })
+  const settleNetwork = () => Object.assign(new Error('无法连接服务器'), { status: 0, code: 'network_error' })
+  const settle500 = () => Object.assign(new Error('内部错误'), { status: 500, code: 'internal_error' })
+
+  async function settleOnceWithEngine(winAt = 1) {
+    const Battle = await loadPage()
+    const mounted = mountPage(Battle)
+    await setupDone(mounted.wrapper)
+    FakeEngine.instances[0]!.winAtStep = winAt
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    return mounted
+  }
+
+  it('t500 结算 503 瞬时错误：退避后重报同一 token 成功，不重取凭证、不重复扣体力', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(settle503())
+      .mockResolvedValueOnce({
+        win: true, stars: 3, score: 777, loot: { coin: 12 }, clamped: false,
+      } as any)
+    await settleOnceWithEngine()
+    await vi.advanceTimersByTimeAsync(60) // 等退避后的重报
+    await flushPromises()
+
+    // 重报 = 2 次结算；但 startBattle 只有开局 1 次（503 不重取凭证 → 不重复扣体力）
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    // 退避重报用同一 payload（同一 token），不重取凭证 → 不重复扣体力
+    expect(mockApi.settleBattle.mock.calls[1]![0]).toEqual(mockApi.settleBattle.mock.calls[0]![0])
+  })
+
+  it('t500 结算网络错误(status 0)：同样退避重报一次', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(settleNetwork())
+      .mockResolvedValueOnce({
+        win: true, stars: 2, score: 600, loot: {}, clamped: false,
+      } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    await vi.advanceTimersByTimeAsync(60)
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('通关') // 重报成功 → 真实结算展示，不伪造
+  })
+
+  it('t500 退避重报仍失败：落可重试兜底 + 明确文案 + 重试入口（不得伪造成功）', async () => {
+    mockApi.settleBattle.mockRejectedValue(settle500())
+    const { wrapper } = await settleOnceWithEngine()
+    await vi.advanceTimersByTimeAsync(60)
+    await flushPromises()
+
+    expect(mockApi.settleBattle).toHaveBeenCalledTimes(2) // 首报 + 退避重报
+    expect(wrapper.text()).toContain('未入账')
+    expect(wrapper.text()).toContain('内部错误')
+    // 失败卡必须给出「重试上报」入口，而不是让玩家白白损失体力
+    const retryBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+    expect(retryBtn, '瞬时错误失败后应提供重试上报入口').toBeTruthy()
+    // 点重试 → 再走一次结算流程（仍可退避），不重取凭证
+    mockApi.settleBattle.mockRejectedValueOnce(settle500()).mockResolvedValueOnce({
+      win: true, stars: 1, score: 400, loot: {}, clamped: false,
+    } as any)
+    await retryBtn!.trigger('click')
+    await vi.advanceTimersByTimeAsync(60)
+    await flushPromises()
+    expect(mockApi.startBattle, '重试上报不得重复申请凭证（不重复扣体力）').toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('通关')
+  })
+
+  it('t500 导航按钮单飞：连点战报/返回关卡不重复跳转', async () => {
+    mockApi.settleBattle.mockResolvedValue({
+      win: true, stars: 3, score: 555, battle_id: 99, loot: {}, clamped: false,
+    } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    const reportBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('查看本局战报'))
+    expect(reportBtn, '成功结算应有战报入口').toBeTruthy()
+    await reportBtn!.trigger('click')
+    await reportBtn!.trigger('click')
+    expect(um.mock.navigateTo).toHaveBeenCalledTimes(1) // 单飞：第二次点被拦
+
+    // 等导航单飞窗口过后，再测另一个按钮（避免被上一次的 navBusy 连坐）
+    await vi.advanceTimersByTimeAsync(650)
+    const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
+    await backBtn!.trigger('click')
+    await backBtn!.trigger('click')
+    expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
+  })
+
+  // ===== t504 结算 429：Retry-After 倒计时禁用重试（note 047）=====
+  const settle429 = () => Object.assign(new Error('请求过于频繁'), { status: 429, code: 'rate_limited' })
+
+  it('t504 结算 429：不自动重试（仅 1 次请求）+ 倒计时文案 + 重试按钮禁用', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 429 绝不自动退避重报：只有开局那 1 次结算请求
+      expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
+      expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+      // 失败卡给出倒计时文案（服务端默认 60s）
+      expect(mounted.wrapper.text(), '429 应展示 Retry-After 倒计时文案').toContain('秒后重试')
+      // 重试按钮存在但倒计时期间禁用
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn, '429 应提供受倒计时约束的重试入口').toBeTruthy()
+      expect(retryBtn!.classes(), '倒计时期间重试按钮必须禁用').toContain('disabled')
+
+      // 倒计时期间点击不得重报
+      await retryBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mockApi.settleBattle, '倒计时未结束点击不得重试').toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t504 结算 429：倒计时结束后重试按钮解禁，手动点击才重报', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 推进到倒计时结束（服务端默认 60s）
+      await vi.advanceTimersByTimeAsync(60_000)
+      await vi.advanceTimersByTimeAsync(0)
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn, '倒计时结束后重试入口应仍在').toBeTruthy()
+      expect(retryBtn!.classes(), '倒计时结束后重试按钮应解禁').not.toContain('disabled')
+
+      // 解禁后点击 → 才重报一次（且成功则展示真实结算）
+      mockApi.settleBattle.mockResolvedValueOnce({
+        win: true, stars: 2, score: 600, loot: {}, clamped: false,
+      } as any)
+      await retryBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+      expect(mounted.wrapper.text()).toContain('通关') // 真实成功才展示，不伪造
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // ===== t508：结算 429 优先用服务端 Retry-After（note 048）=====
+  // 服务端下发 retryAfterSec=15（client 层 ApiError 从 Retry-After 头解析而来），
+  // 倒计时必须按 15s 走，不再固定默认 60s。
+  const settle429With = (sec: number) =>
+    Object.assign(new Error('请求过于频繁'), { status: 429, code: 'rate_limited', retryAfterSec: sec })
+
+  it('t508 结算 429：用服务端 Retry-After=15s 倒计时（非默认 60s）', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      // 文案应显示服务端下发的 15 秒，而非默认 60 秒
+      expect(mounted.wrapper.text(), '应显示服务端 Retry-After 的 15 秒').toContain('15 秒后重试')
+      expect(mounted.wrapper.text(), '不应再是默认 60 秒').not.toContain('60 秒后重试')
+      const retryBtn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn!.classes(), '倒计时期间禁用').toContain('disabled')
+
+      // 推进 15s 后解禁（而非 60s）
+      await vi.advanceTimersByTimeAsync(15_000)
+      await vi.advanceTimersByTimeAsync(0)
+      const retryBtn2 = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(retryBtn2!.classes(), '服务端 15s 后应解禁').not.toContain('disabled')
+      expect(mockApi.settleBattle, '429 全程不自动重报').toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t508 结算 429：Retry-After 缺失时回退默认 60s（t504 行为不变）', async () => {
+    vi.useFakeTimers()
+    try {
+      mockApi.settleBattle.mockRejectedValue(settle429())
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '无 Retry-After 时应回退 60 秒').toContain('60 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // ===== t511：倒计时改截止时间派生，后台节流回来不偏多（note 049）=====
+  // 旧实现 rateLimitRemaining 每秒递减；小程序 onHide 后 setInterval 被节流/暂停，
+  // 回前台时剩余秒数停在离开时的值（偏多），按钮被多锁。新实现用 expiresAt 派生，
+  // onShow 立即按墙钟重算。用 setSystemTime 推进墙钟但不触发定时器以模拟后台节流。
+  it('t511 结算 429：后台节流后 onShow 按墙钟重算剩余秒数（旧实现偏多）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '起始显示 15 秒').toContain('15 秒后重试')
+
+      // 模拟后台 5s：墙钟前进但 setInterval 被节流不触发
+      vi.setSystemTime(new Date('2026-01-01T00:00:05Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '回前台应按墙钟重算为 10 秒，而非停在 15 秒').toContain('10 秒后重试')
+      expect(mounted.wrapper.text(), '不应仍显示 15 秒').not.toContain('15 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t511 结算 429：后台超过整个窗口回前台立即解禁（旧实现仍锁）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      const btn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn!.classes(), '起始倒计时期间禁用').toContain('disabled')
+
+      // 后台 20s（超过 15s 窗口），墙钟前进但定时器不触发
+      vi.setSystemTime(new Date('2026-01-01T00:00:20Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+
+      const btn2 = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn2!.classes(), '回前台窗口已过应立即解禁').not.toContain('disabled')
+      expect(mounted.wrapper.text(), '解禁后不应仍显示 15 秒').not.toContain('15 秒后重试')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // ===== t513：倒计时 timer 随 onHide/onShow 暂停/重启，不叠加（note 050）=====
+  // 旧实现 onHide 只做 doPause（停引擎降级循环），不清 rateLimitTimer；onShow
+  // 只 recalc 不重启。t511 已让剩余值按墙钟派生正确，但 timer 生命周期没管。
+  // 用 vi.getTimerCount() 观察相对数量：429 启动后多 1 个倒计时 timer。
+  it('t513 结算 429：onHide 清倒计时 timer（保留墙钟剩余），onShow 重启（旧实现 onHide 不清）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mounted.wrapper.text(), '起始显示 15 秒').toContain('15 秒后重试')
+      const withCountdown = vi.getTimerCount()
+
+      // onHide：应清掉倒计时 timer，但保留 expiresAt（墙钟剩余不重置）
+      triggerUniHook(mounted.wrapper.vm, 'onHide')
+      expect(vi.getTimerCount(), 'onHide 应清掉 429 倒计时 timer（旧实现仍留着）').toBe(withCountdown - 1)
+
+      // 后台墙钟 +5s（timer 已清，不会触发）；onShow 应重算 + 重启 1 个
+      vi.setSystemTime(new Date('2026-01-01T00:00:05Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0)
+      expect(mounted.wrapper.text(), '回前台按墙钟重算为 10 秒').toContain('10 秒后重试')
+      expect(vi.getTimerCount(), 'onShow 应重启恰好 1 个 timer').toBe(withCountdown)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('t513 结算 429：反复 onHide/onShow 不叠加 timer，窗口过后不再重启', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+      mockApi.settleBattle.mockRejectedValue(settle429With(15))
+      const Battle = await loadPage()
+      const mounted = mountPage(Battle)
+      await setupDone(mounted.wrapper)
+      FakeEngine.instances[0]!.winAtStep = 1
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await vi.advanceTimersByTimeAsync(0)
+
+      const withCountdown = vi.getTimerCount()
+
+      // 连续 3 轮切换：每轮 onHide 清、onShow 重启恰好 1 个，绝不叠加
+      for (let i = 0; i < 3; i++) {
+        triggerUniHook(mounted.wrapper.vm, 'onHide')
+        expect(vi.getTimerCount(), `第 ${i + 1} 轮 onHide 后 timer 应清`).toBe(withCountdown - 1)
+        triggerUniHook(mounted.wrapper.vm, 'onShow')
+        expect(vi.getTimerCount(), `第 ${i + 1} 轮 onShow 后 timer 恰好 1 个，不叠加`).toBe(withCountdown)
+      }
+
+      // 墙钟超过窗口：onShow 重算归零后不再重启 timer
+      vi.setSystemTime(new Date('2026-01-01T00:00:20Z'))
+      triggerUniHook(mounted.wrapper.vm, 'onHide')
+      triggerUniHook(mounted.wrapper.vm, 'onShow')
+      await vi.advanceTimersByTimeAsync(0) // 让 Vue 刷新 DOM 后再断言按钮
+      expect(vi.getTimerCount(), '倒计时结束后 onShow 不应再重启 timer').toBe(withCountdown - 1)
+      const btn = mounted.wrapper.findAll('.btn').find((b: any) => b.text().includes('重试上报'))
+      expect(btn!.classes(), '窗口已过应解禁').not.toContain('disabled')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('选牌界面：phase=card_select 时渲染手牌，取卡 / 弃卡 / 跳过', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
@@ -988,17 +1459,17 @@ describe('battle.vue 暂停（2026-10-23）', () => {
     const eng = FakeEngine.instances[0]!
     eng.winAtStep = Infinity // 别让它自己结束，否则表就停了
 
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     const before = eng.stepCount
     expect(before).toBeGreaterThan(0)
 
     triggerUniHook(wrapper.vm, 'onHide')
     await flushPromises()
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     expect(eng.stepCount).toBe(before) // 定时器已停，一步都不走
 
     await wrapper.find('.pause-go').trigger('click')
-    await new Promise((r) => setTimeout(r, TICK * 4))
+    await vi.advanceTimersByTimeAsync(TICK * 4)
     expect(eng.stepCount).toBeGreaterThan(before) // 恢复后继续
   })
 

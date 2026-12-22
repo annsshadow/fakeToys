@@ -111,7 +111,7 @@ pub async fn draft_list_id_next_count(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL ORDER BY \"xcreateTime\" DESC",
             &[&id],
         )
         .await
@@ -135,7 +135,7 @@ pub async fn draft_list_id_prev_count(
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL ORDER BY \"xcreateTime\" DESC",
             &[&id],
         )
         .await
@@ -159,7 +159,7 @@ pub async fn draft_mockputtopost(
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
-            "UPDATE PP_C_DRAFT SET \"xupdateTime\" = NOW() WHERE xid = $1",
+            "UPDATE PP_C_DRAFT SET \"xupdateTime\" = NOW() WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -171,7 +171,7 @@ pub async fn draft_mockputtopost(
 
     let row = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -196,7 +196,7 @@ pub async fn draft_process_processFlag(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&processFlag],
         )
         .await
@@ -221,7 +221,7 @@ pub async fn draft_id(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, xtitle, xprocess, \"xprocessName\", \"xcreateTime\", \"xupdateTime\", \"xdata\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, xtitle, xprocess, \"xprocessName\", \"xcreateTime\", \"xupdateTime\", \"xdata\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -249,7 +249,7 @@ pub(crate) async fn draft_delete_core(
     let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
@@ -301,7 +301,7 @@ pub async fn draft_id_start(
     let client = shared::db::acquire(&pool).await?;
     let result = client
         .execute(
-            "UPDATE PP_C_DRAFT SET xstatus = $1, \"xupdateTime\" = NOW() WHERE xid = $2",
+            "UPDATE PP_C_DRAFT SET xstatus = $1, \"xupdateTime\" = NOW() WHERE xid = $2 AND deleted_at IS NULL",
             &[&DRAFT_STARTED_STATUS, &id],
         )
         .await
@@ -313,7 +313,7 @@ pub async fn draft_id_start(
 
     let row = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1",
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { pageSourcePath } from '../test/pageSourcePath'
+
 const srcRoot = join(__dirname, '..')
 const repoRoot = join(__dirname, '..', '..', '..', '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
@@ -86,7 +88,7 @@ describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后�
   const pages = ['skills', 'equipment', 'gems'] as const
   for (const page of pages) {
     it(page + ' 模板展示「本局靠什么拿分 → 换上后预计提升」与诚实空态', () => {
-      const markup = tpl(readSrc('pages/' + page + '/' + page + '.vue'))
+  const markup = tpl(readSrc(pageSourcePath(page)))
       for (const cls of ['r7-causal', 'r7-causal-empty', 'r7-causal-next']) {
         expect(markup, page + ' 缺少 ' + cls).toContain(cls)
       }
@@ -98,7 +100,7 @@ describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后�
     })
 
     it(page + ' script 读取真实战报与推荐，写配置只在确认后', () => {
-      const src = readSrc('pages/' + page + '/' + page + '.vue')
+  const src = readSrc(pageSourcePath(page))
       expect(src).toContain('fetchLatestBattleCausal')
       expect(src).toContain('r7Causal')
       expect(src).toMatch(/收益数据不可用|不展示虚构收益/)
@@ -110,7 +112,7 @@ describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后�
   }
 
   it('宝石页推荐只做导航与诚实标注，不写出战配置', () => {
-    const src = readSrc('pages/gems/gems.vue')
+    const src = readSrc('subPackages/extra/pages/gems/gems.vue')
     expect(src).toContain('本地规则引擎')
     expect(src).not.toContain('persistLoadout')
     expect(src).not.toContain('saveEquippedEquipment')
@@ -129,14 +131,14 @@ describe('R7 成长页推荐因果解释：本局靠什么拿分 → 换上后�
   })
 
   it('不回退 R6 诚实空态、R5 文案与 R4 顶栏脱敏标记', () => {
-    const skills = readSrc('pages/skills/skills.vue')
+    const skills = readSrc('subPackages/extra/pages/skills/skills.vue')
     const equipment = readSrc('pages/equipment/equipment.vue')
     for (const src of [skills, equipment]) {
       expect(src).toContain("r6Rec.status === 'empty'")
       expect(src).toContain('收益数据不可用')
       expect(src).toContain('r6-rec')
     }
-    const rank = readSrc('pages/rank/rank.vue')
+    const rank = readSrc('subPackages/extra/pages/rank/rank.vue')
     expect(rank).toContain('{{ it.nickname || \'玩家\' }}')
   })
 })

@@ -13,9 +13,11 @@ use sea_orm::{
 use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
+pub mod dto;
 pub mod entities;
 pub mod routes;
 
+use crate::dto::data_list_row::DataListRow;
 use entities::hotpic;
 
 /// 安全审计（round4-b72）：hotpic 2 把 sea_orm CRUD 真写收"会话存在档"门禁。
@@ -119,15 +121,13 @@ pub async fn list(
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 读路径可见范围：精确键 OR 全局（空键对）。
@@ -181,15 +181,13 @@ pub async fn list_by_app_and_info(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 /// 检查热图是否存在

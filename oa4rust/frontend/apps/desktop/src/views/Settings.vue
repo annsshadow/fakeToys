@@ -12,7 +12,7 @@
       <aside class="s-sidebar o2-card" data-testid="settings-sidebar">
         <h2 class="section-title">设置分组</h2>
         <ul class="s-nav" role="tablist" aria-label="设置分组">
-          <li v-for="s in sections" :key="s.id" class="s-item" role="tab" :aria-selected="activeSection===s.id" :class="{active:activeSection===s.id}" @click="activeSection=s.id">
+          <li v-for="s in sections" :key="s.id" class="s-item" role="tab" tabindex="0" :aria-selected="activeSection===s.id" :class="{active:activeSection===s.id}" @click="activeSection=s.id" @keydown.enter.prevent="activeSection=s.id" @keydown.space.prevent="activeSection=s.id">
             <span class="s-icon">{{s.icon}}</span><span class="s-label">{{s.label}}</span>
           </li>
         </ul>

@@ -259,7 +259,7 @@ describe('reactions.vue 反应图鉴', () => {
         { metric: '战力增益', value: 0.30000000000000004, unit: '', source: 'battle_records', window: '7d' },
         { metric: '可达反应', value: '3/7', unit: '条', source: 'config/store', window: 'now' },
       ],
-      basis: [], cta: { label: '去调整技能', route: '/pages/skills/skills', params: {} },
+      basis: [], cta: { label: '去调整技能', route: '/subPackages/extra/pages/skills/skills', params: {} },
     })
     const wrapper = await mountReactions()
     const evText = wrapper.findAll('.r6-ev-val').map((w) => w.text()).join(' | ')

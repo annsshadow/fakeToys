@@ -79,7 +79,7 @@ describe('仓库里只有一份 stripTsComments 实现（第 95 轮）', () => {
     const files = [
       '../game/reaction_descr.test.ts',
       '../game/amplify_decoupled.test.ts',
-      '../pages/signin/task_scope_entry.test.ts',
+  '../subPackages/extra/pages/signin/task_scope_entry.test.ts',
     ]
     const offenders: string[] = []
     for (const f of files) {
@@ -104,7 +104,7 @@ describe('仓库里只有一份 stripTsComments 实现（第 95 轮）', () => {
     const users = [
       '../game/reaction_descr.test.ts',
       '../game/amplify_decoupled.test.ts',
-      '../pages/signin/task_scope_entry.test.ts',
+  '../subPackages/extra/pages/signin/task_scope_entry.test.ts',
     ]
     for (const f of users) {
       const text = readFileSync(resolve(__dirname, f), 'utf-8')

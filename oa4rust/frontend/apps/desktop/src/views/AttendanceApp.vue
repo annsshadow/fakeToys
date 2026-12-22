@@ -64,8 +64,8 @@
               <button class="eb" @click="attV2Write('appealEnd')">申诉结流程</button>
               <button class="eb" @click="attV2Write('selfHolidayDelete')">删自定义假期</button>
               <button class="eb" @click="attV2Write('holidaySimpleDelete')">删简易假期</button>
-              <button class="eb" @click="attWrite3('appealAudit')">申诉审核</button>
-              <button class="eb" @click="attWrite3('appealCheck')">申诉校验</button>
+              <button class="eb" :disabled="attWriteBusy" @click="attWrite3('appealAudit')">申诉审核</button>
+              <button class="eb" :disabled="attWriteBusy" @click="attWrite3('appealCheck')">申诉校验</button>
               <button class="eb" @click="attWrite3('appealDo')">申诉处理</button>
               <button class="eb" @click="attWrite3('appealArchive')">申诉归档</button>
               <button class="eb" @click="attWrite3('appealDelete')">删申诉</button>
@@ -140,10 +140,11 @@
         <div class="sl">{{s.label}}</div>
       </div>
     </section>
-    <p v-if="leaveError" class="state error-state" role="alert" data-testid="attendance-leave-error">{{ leaveError }}</p>
+    <AsyncState v-if="leaveError" :error="leaveError" :retryable="false" data-testid="attendance-leave-error" />
     <section class="modern-section o2-card content-panel" role="table">
       <div class="pt" role="row"><span class="th" role="columnheader">姓名</span><span class="th" role="columnheader">日期</span><span class="th" role="columnheader">上班</span><span class="th" role="columnheader">下班</span><span class="th" role="columnheader">工时</span><span class="th" role="columnheader">状态</span></div>
       <div v-if="loading" class="ls"><div class="sk" v-for="i in 8" :key="i"></div></div>
+      <ListLoadError v-else-if="recsError" mode="empty" :message="recsError" @retry="loadData" />
       <div v-else-if="records.length===0" class="es" data-testid="attendance-empty-cta"><div class="ei">📋</div><p>暂无考勤记录，可刷新后查看最新数据</p><button class="eb eb-primary" @click="loadData">刷新记录</button></div>
       <template v-else>
         <div v-for="r in records" :key="r.id" class="tr" :class="{late:r.isLate}" role="row">
@@ -173,7 +174,7 @@
       <div class="pt">请假申请</div>
       <ListLoadError v-if="appeals.length > 0 && appealsError" mode="banner" :message="appealsError" @retry="loadAppeals" />
       <ListLoadError v-else-if="appeals.length===0 && appealsError" mode="empty" :message="appealsError" @retry="loadAppeals" />
-      <div v-else-if="appeals.length===0" class="es-sm"><p>暂无请假申请</p></div>
+      <EmptyState v-else-if="appeals.length===0" title="暂无请假申请" />
       <div v-else class="al">
         <div v-for="a in appeals" :key="a.id" class="ai">
           <div class="ai-info"><span class="an">{{a.personName}}</span><span class="at">{{a.typeName||a.type}}</span><span class="ad">{{fmtDate(a.startDate)}}~{{fmtDate(a.endDate)}}</span></div>
@@ -463,15 +464,19 @@ async function guardedWrite(p: Promise<any>): Promise<any> {
   return resp
 }
 
-import { api, useSession } from '@oa4rust/sdk'
+import { api } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
-import { businessTodayYM, businessTodayYMD, monthEndYMD, parseServerDate } from '../utils/date'
+import { businessTodayYM, businessTodayYMD, formatBusinessDate, monthEndYMD } from '../utils/date'
+import { downloadBlob } from '../utils/download'
+import { toCsv } from '../utils/csv'
 import { clampPage } from '../utils/paging'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { EndpointFold } from '../components/admin'
+import { AsyncState, EmptyState } from '@oa4rust/ui'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
@@ -518,6 +523,7 @@ const month = ref(businessTodayYM()),
   totalPages = ref(1),
   totalCount = ref(0),
   appealsError = ref(''),
+  recsError = ref(''),
   qc = useQueryClient()
 /**
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
@@ -571,27 +577,32 @@ const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeave
 const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
 useQuery({
   queryKey: ['att', 'recs', month, page],
-  queryFn: () =>
-    // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
-    api
-      .get(
+  queryFn: async () => {
+    try {
+      // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
+      const r: any = await api.get(
         `/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
       )
-      .then((r: any) => {
-        // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
-        // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
-        const d = r?.data
-        const list = Array.isArray(d) ? d : (d?.list ?? [])
-        const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
-        records.value = list
-        totalPages.value = Math.max(1, Math.ceil(total / 20))
-        // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
-        // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
-        const safePage = clampPage(page.value, totalPages.value)
-        if (safePage !== page.value) page.value = safePage
-        totalCount.value = total
-        return r
-      }),
+      // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
+      // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
+      const d = r?.data
+      const list = Array.isArray(d) ? d : (d?.list ?? [])
+      const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
+      records.value = list
+      totalPages.value = Math.max(1, Math.ceil(total / 20))
+      // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
+      // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
+      const safePage = clampPage(page.value, totalPages.value)
+      if (safePage !== page.value) page.value = safePage
+      totalCount.value = total
+      recsError.value = ''
+      return r
+    } catch (e) {
+      // t982：失败保留旧记录并显式报错，不能和「确实没有记录」混成同一种空态。
+      recsError.value = describeListError('考勤记录加载失败', e)
+      return null
+    }
+  },
 })
 // 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
 // month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。
@@ -629,8 +640,7 @@ function workHoursText(value?: number | null): string {
 }
 function fmtDate(d?: string) {
   if (!d) return '—'
-  const date = parseServerDate(d)
-  return date ? date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) : String(d)
+  return formatBusinessDate(d, String(d))
 }
 function statusTxt(s?: string) {
   if (s === 'normal' || s === '1') return '正常'
@@ -764,7 +774,11 @@ async function exportData() {
     })
     const rows: Array<{ status?: string; count?: number }> = r.data?.data ?? []
     const label: Record<string, string> = { '1': '正常', '2': '迟到' }
-    const csv = `\uFEFF状态,次数\n${rows.map((x) => `${label[x.status ?? ''] ?? x.status ?? '未知'},${x.count ?? 0}`).join('\n')}`
+    // 共享 toCsv：转义 + 公式注入防护 + BOM（Excel 中文兼容）。
+    const csv = toCsv(
+      [['状态', '次数'], ...rows.map((x) => [label[x.status ?? ''] ?? x.status ?? '未知', x.count ?? 0])],
+      { bom: true },
+    )
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     downloadBlob(blob, `attendance-stat-${ym}.csv`)
     toast.success(`已导出 ${rows.length} 条统计`)
@@ -1113,7 +1127,11 @@ async function attCoreEntity(op: string) {
   }
 }
 // rev368：考勤 管理员/员工/排班/工作日/统计要求日志/统计周期/导入文件 建删 + 申诉审核/校验/归档 + 明细分析/归档 + 规则开关/统计执行/v2配置 真实写读（避 POST/PUT 方法孪生择一；避 dingding/qywx 外部同步）
+// 写操作在途旗标（t525）：同一 tick 连点会重复提交，按钮同时禁用。
+const attWriteBusy = ref(false)
 async function attWrite3(op: string) {
+  if (attWriteBusy.value) return
+  attWriteBusy.value = true
   try {
     if (op === 'adminCreate') await guardedWrite(api.post('/attendance/assemble/control/attendanceadmin', {}))
     else if (op === 'adminDelete') {
@@ -1209,6 +1227,8 @@ async function attWrite3(op: string) {
     toast.success('考勤操作已提交')
   } catch (e: any) {
     toast.error(`操作失败: ${e?.message ?? ''}`)
+  } finally {
+    attWriteBusy.value = false
   }
 }
 // rev383：考勤 v2 申诉管理/重置状态、明细/群组按人重建、群组刷新参与、按人删记录、明细分析(GET)/周期核对(GET)/过滤游标(GET)、申诉归档、规则开关、移动明细删 真实路由（Path-only 读 + 已核体写，用户触发）
@@ -1466,8 +1486,9 @@ async function loadStatisticShow() {
   const c = '20'
   const nm = '0'
   const dt = businessTodayYMD()
-  const yr = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const yr = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   try {
     const results = await Promise.all([
@@ -1607,8 +1628,9 @@ async function loadAttendanceDetails() {
 async function loadStatisticAggregates() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const name = '0'
-  const y = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const y = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   try {
     const [person, personsUnit, topDay, unitDay, unitSum, ddUnit, qywxUnit] = await Promise.all([
       s(api.get(`/attendance/assemble/control/statisticshow/person/${name}/${y}/${mo}`)),
@@ -1630,8 +1652,9 @@ async function loadStatisticAggregates() {
 async function loadPersonMonthStats() {
   const s = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
   const id = '0'
-  const y = String(new Date().getFullYear())
-  const mo = String(new Date().getMonth() + 1)
+  const ym = businessTodayYM()
+  const y = ym.slice(0, 4)
+  const mo = String(Number(ym.slice(5, 7)))
   try {
     const [ddPerson, ddPersonUnit, qyPerson, qyPersonUnit, selfHoliday] = await Promise.all([
       s(api.get(`/attendance/assemble/control/dingdingstatistic/person/${id}/${y}/${mo}`)),
@@ -1714,8 +1737,8 @@ const configForm = ref({
   leaveEnd: '',
   holidayDate: '',
   holidayReason: '',
-  cycleYear: String(new Date().getFullYear()),
-  cycleMonth: String(new Date().getMonth() + 1),
+  cycleYear: businessTodayYM().slice(0, 4),
+  cycleMonth: String(Number(businessTodayYM().slice(5, 7))),
   userId: '',
   checkInTime: '',
   id: '',
@@ -2001,8 +2024,9 @@ async function syncQywx() {
 
 // 钉钉个人月统计触发（GET dingding/statistic/person/year/{year}/month/{month}，admin）
 async function statDingdingPerson() {
-  const year = await prompt('年份 (YYYY):', String(new Date().getFullYear())) || ''
-  const month = await prompt('月份 (MM):', String(new Date().getMonth() + 1).padStart(2, '0')) || ''
+  const ym = businessTodayYM()
+  const year = await prompt('年份 (YYYY):', ym.slice(0, 4)) || ''
+  const month = await prompt('月份 (MM):', ym.slice(5, 7)) || ''
   if (!year || !month) return
   try {
     await guardedWrite(

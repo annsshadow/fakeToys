@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Alert,
   Card,
@@ -16,7 +16,7 @@ import {
   Table,
   Tabs,
   message,
-  List,
+  Listy,
   Tag,
 } from 'antd'
 import DataList from '../components/DataList'
@@ -107,7 +107,12 @@ export default function Quality() {
   const [outlierMethod, setOutlierMethod] = useState('zscore')
   const [outlierThreshold, setOutlierThreshold] = useState(3)
   // 每个动作各自一只 loading：一只请求在跑时，其它按钮不该跟着转圈
-  const [busy, setBusy] = useState<string | null>(null)
+  // 同一页有十只写动作，忙态必须按动作分别记账：单字符串 busy 会被先完成的那只
+  // 无条件清空，把另一只的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   const [evaluation, setEvaluation] = useState<QualityEvaluationResponse | null>(null)
   const [dedup, setDedup] = useState<DedupResponse | null>(null)
   const [report, setReport] = useState<QualityReportResponse | null>(null)
@@ -153,13 +158,17 @@ export default function Quality() {
       message.warning('请先选择数据集')
       return
     }
-    setBusy(action)
+    if (busyRef.current.has(action)) return
+    busyRef.current.add(action)
+    syncBusy()
     try {
       onDone(await task())
     } catch (err) {
       message.error(apiErrorDetail(err, failText))
     } finally {
-      setBusy(null)
+      // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
+      busyRef.current.delete(action)
+      syncBusy()
     }
   }
 
@@ -184,17 +193,22 @@ export default function Quality() {
     setGate(null)
   }
 
-  // List→Listy 只记录、不在本轮迁移：List 在 antd v6 仍可用，只是一句弃用警告；
-  // Listy 是另一套组件，dataSource/renderItem 的 props 面要逐处重审，且本页测试
-  // 按 .ant-list-item 取行（Quality.healthgate.test.tsx），迁移得连测试一起改。
-  // 等 antd 真移除 List 的那次升级一并做，眼下收益只有消警告。
+  // t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，本页两份名单都很小，
+  // virtual={false} 保持「全部渲染」的既有语义；rowKey 用内容键（建议文本可重复时退化为
+  // 下标复合键，见下）。
   const suggestionList = (
-    <List
-      size="small"
-      bordered
-      dataSource={report?.improvement_suggestions || []}
-      renderItem={(item: string) => <List.Item>{item}</List.Item>}
-    />
+    <div style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
+      <Listy
+        virtual={false}
+        items={report?.improvement_suggestions || []}
+        rowKey={(item: string, index: number) => `${index}:${item}`}
+        itemRender={(item: string) => (
+          <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}>
+            {item}
+          </div>
+        )}
+      />
+    </div>
   )
 
   const intentData = Object.entries(annotation?.intent_distribution || {}).map(
@@ -314,7 +328,7 @@ export default function Quality() {
           />
           <Button
             type="primary"
-            loading={busy === 'evaluate'}
+            loading={busyActions.has('evaluate')}
             onClick={() =>
               run(() => evaluateQuality(file, threshold), setEvaluation, '质量评估失败', 'evaluate')
             }
@@ -322,13 +336,13 @@ export default function Quality() {
             质量评估
           </Button>
           <Button
-            loading={busy === 'dedup'}
+            loading={busyActions.has('dedup')}
             onClick={() => run(() => dedupData(file), setDedup, '去重分析失败', 'dedup')}
           >
             智能去重
           </Button>
           <Button
-            loading={busy === 'report'}
+            loading={busyActions.has('report')}
             onClick={() =>
               run(() => qualityReport(file, threshold), setReport, '生成报告失败', 'report')
             }
@@ -336,19 +350,19 @@ export default function Quality() {
             生成报告
           </Button>
           <Button
-            loading={busy === 'clean'}
+            loading={busyActions.has('clean')}
             onClick={() => run(() => cleanData(file), setCleaning, '数据清洗失败', 'clean')}
           >
             数据清洗
           </Button>
           <Button
-            loading={busy === 'annotate'}
+            loading={busyActions.has('annotate')}
             onClick={() => run(() => annotateData(file), setAnnotation, '自动标注失败', 'annotate')}
           >
             自动标注
           </Button>
           <Button
-            loading={busy === 'benchmark'}
+            loading={busyActions.has('benchmark')}
             onClick={() =>
               run(() => runBenchmark(file, threshold), setBenchmark, '基准测试失败', 'benchmark')
             }
@@ -372,7 +386,7 @@ export default function Quality() {
             onChange={(value) => setOutlierThreshold(Number(value ?? 3))}
           />
           <Button
-            loading={busy === 'outliers'}
+            loading={busyActions.has('outliers')}
             onClick={() =>
               run(
                 () => detectOutliers(file, outlierMethod, outlierThreshold),
@@ -385,7 +399,7 @@ export default function Quality() {
             离群点检测
           </Button>
           <Button
-            loading={busy === 'profile'}
+            loading={busyActions.has('profile')}
             onClick={() => run(() => profileDataset(file), setProfiling, '数据画像失败', 'profile')}
           >
             数据画像
@@ -398,7 +412,7 @@ export default function Quality() {
             style={{ width: 260 }}
           />
           <Button
-            loading={busy === 'validate'}
+            loading={busyActions.has('validate')}
             onClick={() =>
               run(
                 () => validateDataset(file, validationPreset),
@@ -477,7 +491,7 @@ export default function Quality() {
           </Button>
           <Button
             type="primary"
-            loading={busy === 'gate'}
+            loading={busyActions.has('gate')}
             disabled={gateWeightsPartial}
             onClick={() =>
               run(
@@ -968,12 +982,12 @@ export default function Quality() {
                     />
                   </Card>
                   <Card title="规则名单（四个名单是四种不同的坏，不合并）">
-                    <List
-                      size="small"
-                      bordered
-                      dataSource={gateRuleRows}
-                      renderItem={(row) => (
-                        <List.Item>
+                    <Listy
+                      virtual={false}
+                      items={gateRuleRows}
+                      rowKey={(row) => row.key}
+                      itemRender={(row) => (
+                        <div style={{ padding: '8px 16px' }}>
                           <Space wrap>
                             <Tag color={row.color}>{row.label}</Tag>
                             {row.names.length > 0 ? (
@@ -982,7 +996,7 @@ export default function Quality() {
                               <span>（无）</span>
                             )}
                           </Space>
-                        </List.Item>
+                        </div>
                       )}
                     />
                   </Card>

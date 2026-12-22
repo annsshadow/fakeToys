@@ -55,6 +55,10 @@ vi.mock('@oa4rust/sdk', () => ({
   isRequestCancelled: () => false,
 }))
 
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
+}))
+
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: { queryFn: () => Promise<unknown> }) => {
     const data = ref(null as unknown)
@@ -86,14 +90,23 @@ function todoValueLine(src: string): string {
   return (src.match(/^\s*todo: (?!\{)[^\n]*/m)?.[0] ?? '').trim()
 }
 
-/** 取值表达式合格：来自 todos.data.value、取 total、不含 length、不写死数字。 */
+/**
+ * 取值表达式合格：来自 todos.data.value，经 todoCardValue 归一：
+ * 有 total 用 total；缺 total 时只有**整页满**才给不等式 `20+`，否则 null（「—」）。
+ * 绝不把 rows.length 当成精确总数。
+ */
 function valueExprOk(src: string): boolean {
   const line = todoValueLine(src)
+  const helperOk =
+    src.includes('function todoCardValue') &&
+    src.includes('if (state.total !== null) return state.total') &&
+    src.includes('state.rows.length >= TODO_PAGE_SIZE ? `${TODO_PAGE_SIZE}+` : null')
   return (
     line.includes('todos.data.value') &&
-    line.includes('total') &&
-    !line.includes('length') &&
-    !/:\s*\d+\s*,?\s*$/.test(line)
+    line.includes('todoCardValue') &&
+    !/rows\.length\s*[,)]/.test(line) &&
+    !/:\s*\d+\s*,?\s*$/.test(line) &&
+    helperOk
   )
 }
 
@@ -173,13 +186,19 @@ describe('R613 今日概览待我处理卡：真实总数来自信封 count，�
     b.unmount()
   })
 
-  it('④count 缺失或非数字 → total 为 null → 显示「—」，绝不回退行数（真 DOM）', async () => {
+  it('④count 缺失：整页满显示不等式「20+」，不足一页显示「—」；非数字仍「—」（真 DOM）', async () => {
     H.todos = { data: { data: rows(20) } }
     const a = await mountView()
-    expect(a.text, 'count 缺失时必须显示占位符').toBe('—')
-    expect(a.card?.querySelector('.placeholder'), '占位符样式类必须生效').not.toBeNull()
-    expect(a.valueEl?.className ?? '', '占位符 class 必须挂在值节点上').toContain('placeholder')
+    expect(a.text, '整页满且无 count 时必须显示不等式 20+').toBe('20+')
+    expect(a.card?.querySelector('.placeholder'), '20+ 不是占位符').toBeNull()
     a.unmount()
+
+    H.todos = { data: { data: rows(3) } }
+    const c = await mountView()
+    expect(c.text, '不足一页且无 count 时无法判断总数，必须显示占位符').toBe('—')
+    expect(c.card?.querySelector('.placeholder'), '占位符样式类必须生效').not.toBeNull()
+    expect(c.valueEl?.className ?? '', '占位符 class 必须挂在值节点上').toContain('placeholder')
+    c.unmount()
 
     H.todos = { data: { data: rows(7), count: 'abc' } }
     const b = await mountView()

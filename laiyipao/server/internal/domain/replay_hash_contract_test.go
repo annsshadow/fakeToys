@@ -405,6 +405,28 @@ func TestReplayHashIncludesExtraBaseHp(t *testing.T) {
 	}
 }
 
+// TestDifficultyIsDisplayOnlyNeverEntersHash 钉住 difficulty 的语义契约：
+// 它是选关页/难度曲线的展示趋势标签，不进 replay_hash。
+//
+// 背景（R9 审计 2026-12-15-001）：difficulty 从 levels 表被读到玩家侧，
+// 但它既不进战斗引擎的数值参数，也不进 replay_hash 的 A 段 —— 这是设计决定：
+// 关卡一旦给了值就是死的，真实难度派生自 base_hp/waves/armor_permille 等。
+// 一旦把 difficulty 接进哈希前缀，所有历史战报都会失配。
+//
+// 反证：把 difficulty 接进 ReplayHash 的 prefix（如加 `|D{...}`）→ 本测试 RED；
+// 还原后 GREEN。证明断言咬住的是「difficulty 不进哈希」而非恰好相等。
+func TestDifficultyIsDisplayOnlyNeverEntersHash(t *testing.T) {
+	e := newProbeEngine()
+	e.Cfg.Level.ID = 7
+	before := e.ReplayHash()
+
+	e.Cfg.Level.Difficulty += 1 // 保证确实改动（避开 GenerateLevel(1) 恰好等于目标值的可能）
+	if after := e.ReplayHash(); after != before {
+		t.Errorf("改了 difficulty 后哈希变了（%s -> %s）—— "+
+			"它是展示标签，不进 A 段；接进去会让所有历史战报失配", before, after)
+	}
+}
+
 // TestEquippedFromSnapshotSkipsUnslottedAndMissing 钉住快照还原的过滤规则。
 func TestEquippedFromSnapshotSkipsUnslottedAndMissing(t *testing.T) {
 	skills := map[int]SeedSkill{

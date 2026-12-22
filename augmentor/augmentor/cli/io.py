@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+from ..exceptions import DataFormatError
+
 
 def harden_stdio():
     """把 stdout / stderr 的编码错误处理从 `strict` 换成 `replace`（A98）
@@ -25,16 +27,35 @@ def harden_stdio():
 
 
 def _load_items(path: str):
-    """加载 JSON 数据文件
+    """加载数据文件：`.jsonl` 逐行解析，其余按 JSON 整段读
+
+    `.jsonl`（一行一条 JSON）是上传 / convert / augment 都认的同一家族格式，
+    而 preview / quality / export / profiling 等命令组共用本函数读 `--input`；
+    此前这里只有 `json.load`，`.jsonl` 会被报成「Extra data」的多余数据错误。
 
     Args:
-        path: 文件路径
+        path: 文件路径（`.jsonl` 或不区分大小写的变体走逐行解析）
 
     Returns:
         数据列表
+
+    Raises:
+        DataFormatError: `.jsonl` 的某一行不是合法 JSON（仍是 ValueError；消息带文件与行号，原始 JSONDecodeError 在 __cause__）
     """
     with open(path, 'r', encoding='utf-8') as f:
-        return json.load(f)
+        if Path(path).suffix.lower() != '.jsonl':
+            return json.load(f)
+        items = []
+        for lineno, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                items.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise DataFormatError(
+                    f"{path} 第 {lineno} 行不是合法 JSON: {e}"
+                ) from e
+        return items
 
 
 def _save_items(items, path: str):

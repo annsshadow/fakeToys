@@ -411,8 +411,8 @@ const ALL_MODELS = [...MODELS, ...FULL_MODELS]
 describe('zod schema ↔ 后端 response_model 契约', () => {
   it('覆盖面非空：89 个模型、全部字段都可解析', () => {
     expect(MODELS).toHaveLength(17)
-    expect(FULL_MODELS).toHaveLength(72)
-    expect(ALL_MODELS).toHaveLength(89)
+    expect(FULL_MODELS).toHaveLength(73)
+    expect(ALL_MODELS).toHaveLength(90)
 
     let pythonFields = 0
     for (const model of ALL_MODELS) {
@@ -422,7 +422,9 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       pythonFields += fields!.length
     }
     // 412 → 413（A335 / L329）→ **420**（L338：同行分号 + 两只新模型）→ **421**（C19：TranslateResponse 新增 token 账本字段）→ **423**（t73：VersionInfo.current，摘要与详情各 +1）→ **426**（t80：VersionDiffResponse 新增 added/removed/modified_items）→ **430**（T199：AugmentReportResponse 新增质量闸四键）
-    expect(pythonFields).toBe(430) // **T199**：质量闸可观测出口四键进 response_model
+    // T199：质量闸可观测出口四键；T342/T339：StatusResponse.response_cache +1；
+    // T344：ClearResponseCacheResponse 三字段进名册 ⇒ 430 → 434
+    expect(pythonFields).toBe(434)
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

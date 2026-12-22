@@ -4,13 +4,16 @@
  * R601：文档详情「文档概要」如实展示后端已返回的 publishTime。
  * 正向：行位与成对结构 / 取值 / 空值诚实 / 非文档来源不渲染 / 既有内容零改动；
  * 反证：取值改成 create_time、空值伪造固定日期、去掉 document 域限定 → 守卫必红。
+ *
+ * t837：源码文本/内存变异断言收口。
+ *   - ①⑤ 原为读 ContentDetailView.vue 源码的 toContain，现改为真挂载后的 DOM/调用断言；
+ *   - ⑬ 原为 new Function 求值模板表达式，现改为真挂载后读表格单元格；
+ *   - ⑥⑦⑧⑫⑭ 是内存变异元测试（把源码字符串改一改再喂给同一个守卫），删除：
+ *     它们证明的是「守卫能红」，不是产品行为；外部注入反证覆盖同一目的（见 note 135）。
  */
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createApp, h, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatBusinessDateTime } from '../utils/date'
 
 const H = vi.hoisted(() => ({
   calls: [] as Array<{ verb: string; path: string }>,
@@ -62,13 +65,6 @@ vi.mock('@tanstack/vue-query', () => ({
   },
 }))
 
-const VDIR = import.meta.dirname
-const VIEW = resolve(VDIR, 'ContentDetailView.vue')
-const SRC = readFileSync(VIEW, 'utf8')
-const A_OPEN = '<section class="o2-card summary-section" role="region" aria-label="文档概要">'
-const B_OPEN = '<section class="o2-card body-section" role="region" aria-label="正文/数据">'
-const PUBLISH_DD_LINE = SRC.split('\n').find((l) => l.includes('<dd') && l.includes('publishTime')) ?? ''
-
 async function settle(rounds = 200): Promise<void> {
   for (let i = 0; i < rounds; i++) { await Promise.resolve(); await nextTick() }
 }
@@ -90,56 +86,6 @@ function ddFor(host: HTMLElement, label: string): string {
   return (dt.nextElementSibling?.textContent ?? '').trim()
 }
 
-/** 从源码抽出「发布时间」行的 mustache 表达式。 */
-function publishExpr(src = SRC): string {
-  const m = src.match(/<dt[^>]*>发布时间<\/dt>\s*<dd[^>]*>\{\{ (.*?) \}\}<\/dd>/s)
-  if (!m) throw new Error('找不到发布时间行')
-  return m[1]
-}
-
-function evalPublish(detail: Record<string, unknown>, src = SRC): string {
-  const fn = new Function('detail', 'formatBusinessDateTime', 'return (' + publishExpr(src) + ')')
-  return String(fn(detail, formatBusinessDateTime))
-}
-
-/** 发布时间必须取 publishTime，不得取 create_time。 */
-function guardPublishIsNotCreateTime(src = SRC): void {
-  const v = evalPublish({ publishTime: '2026-12-11 08:05:03.123456', create_time: '2026-12-01 10:00:00' }, src)
-  if (v !== '2026-12-11 08:05') throw new Error('发布时间未取 publishTime：' + v)
-}
-
-/** 空值/空串必须占位「—」，不得伪造也不得回退成创建时间。 */
-function guardEmptyIsDash(src = SRC): void {
-  for (const detail of [{}, { publishTime: '' }, { create_time: '2026-12-01 10:00:00' }]) {
-    const v = evalPublish(detail, src)
-    if (v !== '—') throw new Error('空值未诚实占位：' + v)
-  }
-}
-
-function publishLines(src = SRC): string[] {
-  return src.split('\n').filter((l) => (l.includes('<dt') && l.includes('发布时间')) || (l.includes('<dd') && l.includes('publishTime')))
-}
-
-/** 发布时间行只能出现在 document 域。 */
-function guardDocumentOnly(src = SRC): void {
-  const lines = publishLines(src)
-  if (lines.length < 2) throw new Error('发布时间 dt/dd 未成对')
-  for (const l of lines) if (!l.includes('v-if="isDocumentSource"')) throw new Error('发布时间行未限定 document 域：' + l.trim())
-}
-
-const createTimeAsPublish = SRC.replace(
-  PUBLISH_DD_LINE,
-  PUBLISH_DD_LINE.replace('detail.publishTime', 'detail.create_time').replace('formatBusinessDateTime(detail.publishTime)', 'formatBusinessDateTime(detail.create_time)'),
-)
-const fakeDateWhenEmpty = SRC.replace(
-  "detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '—'",
-  "detail.publishTime ? formatBusinessDateTime(detail.publishTime) : '2026-01-01 00:00'",
-)
-const publishAlways = SRC.split('\n').map((l) => {
-  if ((l.includes('<dt') && l.includes('发布时间')) || (l.includes('<dd') && l.includes('publishTime'))) return l.replace(' v-if="isDocumentSource"', '')
-  return l
-}).join('\n')
-
 beforeEach(() => {
   H.calls.length = 0
   H.route = { params: { id: 'doc-1' }, query: { source: 'document' } }
@@ -148,14 +94,21 @@ beforeEach(() => {
 })
 
 describe('R601 文档详情发布时间：正向', () => {
-  it('①源码：发布时间在创建时间之后、概要分区内，dt/dd 成对且限定 document 域', () => {
-    const s = SRC.slice(SRC.indexOf(A_OPEN), SRC.indexOf(B_OPEN))
-    const iCreate = s.indexOf('创建时间')
-    const iPub = s.indexOf('发布时间')
-    expect(iCreate).toBeGreaterThanOrEqual(0)
-    expect(iPub).toBeGreaterThan(iCreate)
-    expect(s).toContain('<dt v-if="isDocumentSource">发布时间</dt>')
-    expect(PUBLISH_DD_LINE).toContain('detail.publishTime ? formatBusinessDateTime(detail.publishTime) :')
+  it('①概要分区内：创建时间在发布时间之前，发布时间 dt/dd 成对', async () => {
+    const { host, app } = await mountView()
+    try {
+      const summary = host.querySelector('[role="region"][aria-label="文档概要"]') as HTMLElement
+      expect(summary, '缺少文档概要分区').not.toBeNull()
+      const dts = Array.from(summary.querySelectorAll('.kv dt')).map((el) => (el.textContent ?? '').trim())
+      const iCreate = dts.indexOf('创建时间')
+      const iPub = dts.indexOf('发布时间')
+      expect(iCreate, '缺创建时间').toBeGreaterThanOrEqual(0)
+      expect(iPub, '发布时间应在创建时间之后').toBeGreaterThan(iCreate)
+      // dt 有对应 dd：ddFor 找不到会抛；非文档来源另有 ④。
+      expect(ddFor(host, '发布时间')).toBe('—')
+    } finally {
+      app.unmount(); host.remove()
+    }
   })
 
   it('②document 域挂载：publishTime 微秒串按分钟精度进 DOM', async () => {
@@ -185,41 +138,29 @@ describe('R601 文档详情发布时间：正向', () => {
     app.unmount(); host.remove()
   })
 
-  it('⑤既有内容零改动：domain-note 原文、StatusTag、审核轨迹、操作入口仍在', () => {
-    expect(SRC).toContain('文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。')
-    expect(SRC).toContain('<StatusTag v-if="documentStatus" :status="documentStatus" />')
-    expect(SRC).toContain('data-testid="review-audit-trail"')
-    expect(SRC).toContain('@click="reload"')
-    expect(SRC).toContain("'/content/documents'")
-  })
-})
+  it('⑤既有内容零改动：domain-note 原文、StatusTag、审核轨迹、刷新与返回入口仍在', async () => {
+    const { host, app } = await mountView()
+    try {
+      const note = host.querySelector('[data-testid="document-update-note"]')
+      expect(note?.textContent).toContain('文档库不记录更新人与更新时间；如需审计请查看下方审核轨迹。')
+      expect(ddFor(host, '状态'), '状态徽标应有可见文案').not.toBe('')
+      expect(ddFor(host, '状态')).not.toBe('—')
+      expect(host.querySelector('[data-testid="review-audit-trail"]')).not.toBeNull()
+      expect(host.querySelector('a[href="/content/documents"]'), '返回文档列表入口').not.toBeNull()
 
-describe('R601 文档详情发布时间：反证', () => {
-  it('⑥取值改成 create_time → 取值守卫必红', () => {
-    expect(() => guardPublishIsNotCreateTime(SRC)).not.toThrow()
-    expect(() => guardPublishIsNotCreateTime(createTimeAsPublish)).toThrow()
-  })
-
-  it('⑦空值伪造固定日期 → 空值守卫必红', () => {
-    expect(() => guardEmptyIsDash(SRC)).not.toThrow()
-    expect(() => guardEmptyIsDash(fakeDateWhenEmpty)).toThrow()
-  })
-
-  it('⑧非文档来源也渲染 → 域守卫必红', () => {
-    expect(() => guardDocumentOnly(SRC)).not.toThrow()
-    expect(() => guardDocumentOnly(publishAlways)).toThrow()
+      H.calls.length = 0
+      const refresh = Array.from(host.querySelectorAll('button')).find((b) => (b.textContent ?? '').trim() === '刷新')
+      expect(refresh, '缺刷新按钮').toBeDefined()
+      refresh!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await settle(20)
+      expect(H.calls.some((c) => c.verb === 'get' && c.path.startsWith('/document/')), '刷新应重新拉详情').toBe(true)
+    } finally {
+      app.unmount(); host.remove()
+    }
   })
 })
 
 describe('R601 文档详情发布时间：snake_case 回归（真机失败复现）', () => {
-  /** 真实后端只给 snake_case 时也必须渲染；两个键并存时以 publish_time 为准。 */
-  function guardSnakeCaseFirst(src = SRC): void {
-    const only = evalPublish({ publish_time: '2026-12-10 21:41:46.34207' }, src)
-    if (only !== '2026-12-10 21:41') throw new Error('snake_case publish_time 未渲染：' + only)
-    const both = evalPublish({ publish_time: '2026-12-10 21:41:46.34207', publishTime: '2026-12-11 08:05:03.123456' }, src)
-    if (both !== '2026-12-10 21:41') throw new Error('两个键并存时未优先 publish_time：' + both)
-  }
-
   it('⑨只给 snake_case publish_time：必须渲染该时间（真机失败回归）', async () => {
     H.documentDetail = { ...H.documentDetail, publish_time: '2026-12-10 21:41:46.34207' }
     const { host, app } = await mountView()
@@ -244,45 +185,23 @@ describe('R601 文档详情发布时间：snake_case 回归（真机失败复现
     expect(ddFor(second.host, '发布时间')).toBe('—')
     second.app.unmount(); second.host.remove()
   })
-
-  it('⑫反证：取键改回只认 camelCase → snake_case 回归用例必红', () => {
-    expect(() => guardSnakeCaseFirst(SRC)).not.toThrow()
-    const camelCaseOnly = SRC.replace('detail.publish_time ? formatBusinessDateTime(detail.publish_time) : ', '')
-    expect(() => guardSnakeCaseFirst(camelCaseOnly)).toThrow()
-  })
 })
 
 describe('R601 文档详情栏目：空串回落（真机空白单元格复现）', () => {
-  function categoryExpr(src = SRC): string {
-    const m = src.match(/<dt>栏目<\/dt><dd>\{\{ (.*?) \}\}<\/dd>/)
-    if (!m) throw new Error('找不到栏目行')
-    return m[1]
-  }
+  it('⑬栏目为空串/空白显示「—」；有值原样，不经时间格式化', async () => {
+    H.documentDetail = { ...H.documentDetail, category_name: '   ' }
+    const first = await mountView()
+    expect(ddFor(first.host, '栏目')).toBe('—')
+    first.app.unmount(); first.host.remove()
 
-  function evalCategory(detail: Record<string, unknown>, src = SRC): string {
-    const fn = new Function('detail', 'return (' + categoryExpr(src) + ')')
-    return String(fn(detail))
-  }
+    H.documentDetail = { ...H.documentDetail, category_name: '研发文档' }
+    const second = await mountView()
+    expect(ddFor(second.host, '栏目')).toBe('研发文档')
+    second.app.unmount(); second.host.remove()
 
-  /** 空串/纯空白必须回落「—」；有值原样显示且不经时间格式化。 */
-  function guardCategoryEmptyIsDash(src = SRC): void {
-    for (const detail of [{ category_name: '' }, { category_name: '   ' }, { category_name: '　' }, { category: '' }, { column: '' }]) {
-      const v = evalCategory(detail, src)
-      if (v !== '—') throw new Error('栏目空值未回落「—」：' + JSON.stringify(v))
-    }
-    const named = evalCategory({ category_name: '研发文档', category: '旧栏目' }, src)
-    if (named !== '研发文档') throw new Error('栏目有值未原样显示：' + named)
-    const raw = evalCategory({ category_name: '2026-12-10 21:41:46' }, src)
-    if (raw !== '2026-12-10 21:41:46') throw new Error('栏目被当作时间格式化：' + raw)
-  }
-
-  it('⑬category_name 为空串/空白：栏目必须显示「—」而不是空白', () => {
-    expect(() => guardCategoryEmptyIsDash(SRC)).not.toThrow()
-  })
-
-  it('⑭反证：兜底改回纯 ?? → 栏目回归用例必红', () => {
-    expect(() => guardCategoryEmptyIsDash(SRC)).not.toThrow()
-    const plainNullish = SRC.replace(").trim() || '—'", ')')
-    expect(() => guardCategoryEmptyIsDash(plainNullish)).toThrow()
+    H.documentDetail = { ...H.documentDetail, category_name: '2026-12-10 21:41:46' }
+    const third = await mountView()
+    expect(ddFor(third.host, '栏目'), '栏目不应被当作时间格式化').toBe('2026-12-10 21:41:46')
+    third.app.unmount(); third.host.remove()
   })
 })

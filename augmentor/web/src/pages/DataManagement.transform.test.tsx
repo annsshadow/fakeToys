@@ -15,7 +15,7 @@
  * 服务层用 `importOriginal` 做部分替身，`apiErrorDetail` 留真身，理由同上传那份用例。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -388,5 +388,50 @@ describe('分割卡的渲染面', () => {
     expect(page).toContain('不报错')
     expect(page).toContain('0.01')
     expect(page).toContain('负数只有分层支会拦')
+  })
+})
+
+describe('并发忙态（t488）', () => {
+  it('列表重取先回时不许清掉仍在飞的写动作的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状：列表读（loadDataList）与八只写动作共用一只 loading。
+    // 翻页触发的列表重取先回时，它的 finally 把写动作的 loading 一起清掉 ⇒ 写按钮可再点。
+    spies.loadData.mockResolvedValue({ items: [], total: 40 })
+    const { container } = render(<DataManagement />)
+    await waitFiles(container)
+    await waitFor(() => expect(spies.loadData).toHaveBeenCalledTimes(1))
+
+    let resolveConvert!: (value: unknown) => void
+    spies.convertDataset.mockReturnValue(
+      new Promise((resolve) => {
+        resolveConvert = resolve
+      }),
+    )
+    fireEvent.change(screen.getByLabelText('转换输出文件名'), { target: { value: 'out.jsonl' } })
+    click('转换选中的文件')
+    await waitFor(() => expect(spies.convertDataset).toHaveBeenCalledTimes(1))
+
+    let resolveList!: (value: unknown) => void
+    spies.loadData.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve
+      }),
+    )
+    const pageTwo =
+      container.querySelector('.ant-pagination-item-2 a') ??
+      container.querySelector('.ant-pagination-item-2')
+    fireEvent.click(pageTwo as HTMLElement)
+    await waitFor(() => expect(spies.loadData).toHaveBeenCalledTimes(2))
+
+    await act(async () => {
+      resolveList({ items: [], total: 40 })
+    })
+
+    const convertBtn = screen.getByRole('button', { name: /转换选中的文件/ })
+    expect(convertBtn.className).toContain('ant-btn-loading')
+    click('转换选中的文件')
+    await act(async () => {
+      resolveConvert(CONVERT_OK)
+    })
+    expect(spies.convertDataset).toHaveBeenCalledTimes(1)
   })
 })

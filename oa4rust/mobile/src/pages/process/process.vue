@@ -40,6 +40,8 @@ const detailAttachments = ref<Record<string, unknown>[]>([])
 const detailRecords = ref<Record<string, unknown>[]>([])
 const detailWorklogs = ref<Record<string, unknown>[]>([])
 const detailError = ref('')
+// 申请人填写的表单数据（x_data）：审批人必须先看到内容再决定通过/驳回。
+const detailData = ref<Record<string, unknown>>({})
 const detailTarget = ref<{ row: Record<string, unknown>; i: number } | null>(null)
 
 function workIdOf(row: Record<string, unknown>): string {
@@ -62,6 +64,7 @@ async function openDetail(row: Record<string, unknown>, i: number) {
   detailAttachments.value = []
   detailRecords.value = []
   detailWorklogs.value = []
+  detailData.value = {}
   const settle = async <T>(p: Promise<{ data?: T[] }>, label: string): Promise<T[]> => {
     try {
       return (await p).data ?? []
@@ -71,15 +74,18 @@ async function openDetail(row: Record<string, unknown>, i: number) {
       return []
     }
   }
-  const [att, rec, log] = await Promise.all([
+  const [att, rec, log, data] = await Promise.all([
     settle(processApi.attachments(id), '附件加载失败'),
     settle(processApi.records(id), '流转记录加载失败'),
     settle(processApi.worklogs(id), '工作日志加载失败'),
+    settle(processApi.workData(id), '表单数据加载失败'),
   ])
   if (!detailGate.isLatest(token)) return
   detailAttachments.value = att
   detailRecords.value = rec
   detailWorklogs.value = log
+  // workData 成功时 data 是对象；失败时 settle 返回 []，按「无数据」处理而不是伪造字段。
+  detailData.value = Array.isArray(data) ? {} : (data as Record<string, unknown>)
   detailLoading.value = false
 }
 
@@ -93,6 +99,7 @@ function closeDetail() {
   detailOpen.value = false
   detailLoading.value = false
   detailError.value = ''
+  detailData.value = {}
   detailTarget.value = null
 }
 
@@ -189,6 +196,23 @@ const personOrgRows = computed(() => {
     .map((f) => ({ label: f.label, value: textOf(row, f.keys) }))
     .filter((f) => f.value)
 })
+
+/** 表单值可能是标量 / 数组 / 嵌套对象：统一转可读文本，键一个都不丢。 */
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'string') return value.trim() || '（空）'
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
+}
+
+/** 表单数据行（顺序同服务端 JSON 键顺序）。 */
+const detailDataRows = computed(() =>
+  Object.entries(detailData.value).map(([key, value]) => ({ key, text: displayValue(value) })),
+)
 
 /** 详情动作大按钮复用同一审批入口，保留 busy / 意见弹窗 / 幂等守卫，不新增端点。 */
 function actDetail(action: 'approve' | 'reject') {
@@ -301,7 +325,11 @@ function act(row: Record<string, unknown>, action: 'approve' | 'reject') {
 }
 
 async function runAction(taskId: string, action: 'approve' | 'reject', opinion: string) {
-  if (!onceAction(`process-${taskId}-${action}`)) return
+  if (!onceAction(`process-${taskId}-${action}`)) {
+    // 节流命中也要释放 busy，否则所有审批按钮会永久禁用（t1006）。
+    busy.value = false
+    return
+  }
   try {
     if (action === 'approve') await processApi.completeTask(taskId, { opinion })
     else await processApi.rejectTask(taskId, { opinion })
@@ -309,6 +337,58 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
     loadFirst()
   } catch (e) {
     feedback.error(e instanceof Error ? e.message : '操作失败')
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * 退回（当前办理人）：与桌面端 ApprovalTaskDetail 同一端点
+ * PUT /work/v2/{workId}/rollback，body { reason }；后端有状态机守卫 + 归属门。
+ * 原因必填，二次输入框即确认，busy 防重，失败回显服务端原文。
+ */
+function actRollback() {
+  const row = detailTarget.value?.row
+  const workId = row ? workIdOf(row) : ''
+  if (!workId || busy.value) return
+  busy.value = true
+  uni.showModal({
+    title: '退回到上一节点',
+    content: '填写退回原因（必填）',
+    placeholder: '退回原因',
+    showInput: true,
+    success: (r) => {
+      if (!r.confirm) {
+        busy.value = false
+        return
+      }
+      const reason = r.content?.trim() || ''
+      if (!reason) {
+        feedback.error('请填写退回原因')
+        busy.value = false
+        return
+      }
+      void runRollback(workId, reason)
+    },
+    fail: () => {
+      busy.value = false
+    },
+  })
+}
+
+async function runRollback(workId: string, reason: string) {
+  if (!onceAction(`process-${workId}-rollback`)) {
+    busy.value = false
+    return
+  }
+  try {
+    await processApi.rollbackTask(workId, reason)
+    feedback.success('已退回上一节点')
+    closeDetail()
+    loadFirst()
+  } catch (e) {
+    // 服务端原文（如状态机拒绝）直接展示，不吞成通用文案。
+    feedback.error(e instanceof Error ? e.message : '退回失败')
   } finally {
     busy.value = false
   }
@@ -395,6 +475,11 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
               <view v-if="personOrgRows.length === 0" class="sec-empty">—</view>
               <view v-for="po in personOrgRows" :key="po.label" class="o2-kv-row"><text class="k">{{ po.label }}</text><text class="v">{{ po.value }}</text></view>
             </view>
+            <view class="detail-sec">
+              <view class="sec-title">表单数据</view>
+              <view v-if="detailDataRows.length === 0" class="sec-empty">无表单数据</view>
+              <view v-for="d in detailDataRows" :key="d.key" class="o2-kv-row"><text class="k">{{ d.key }}</text><text class="v">{{ d.text }}</text></view>
+            </view>
             <!-- 本节数据源是 processApi.attachments(workId)：标题必须写「附件」，不得标成人员 / 组织。 -->
             <view class="detail-sec">
               <view class="sec-title">附件</view>
@@ -420,6 +505,7 @@ async function runAction(taskId: string, action: 'approve' | 'reject', opinion: 
               </view>
             </view>
             <view v-if="detailTarget && active === 'pending'" class="o2-action-bar">
+              <view class="o2-cta-btn is-ghost" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actRollback" @keydown.enter.stop="actRollback" @keydown.space.prevent.stop="actRollback">退回</view>
               <view class="o2-cta-btn is-danger" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('reject')" @keydown.enter.stop="actDetail('reject')">驳回</view>
               <view class="o2-cta-btn" role="button" tabindex="0" :class="{ disabled: busy }" @tap.stop="actDetail('approve')" @keydown.enter.stop="actDetail('approve')">通过</view>
             </view>

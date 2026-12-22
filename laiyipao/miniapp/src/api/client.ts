@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * H5 端 API 客户端。
  *
  * 目标平台是 H5（小程序端已于 2026-11-14 移除）。
@@ -61,6 +61,25 @@ function resolveBaseURL(): string {
 }
 
 const BASE_URL = resolveBaseURL()
+
+/**
+ * 当前启用赛季的静态信息（t369），来自 `/config` 的 `season` 字段。
+ *
+ * ⚠️ 字段名与服务端 `service.SeasonInfo` 的 json tag 逐字一致（snake_case）。
+ * `StartsOn`/`EndsOn` 是 Asia/Shanghai 业务日的 `YYYY-MM-DD`，
+ * 窗口是 `[starts_on 00:00, ends_on+1 00:00)`。**剩余时间不下发**——
+ * 服务端把它排除在版本哈希之外，客户端用 ServerTime 自己算。
+ *
+ * `/config` 里该字段是 `omitempty`：双闸（应用开关 + 该行 enabled）任一关
+ * 或没有启用赛季行时，字段**整个省略**，`season` 取值为 `undefined`。
+ */
+export interface SeasonInfo {
+  code: string
+  name: string
+  starts_on: string
+  ends_on: string
+  enabled: boolean
+}
 
 /** GameConfig 与服务端 /api/v1/config 的响应结构对应。 */
 export interface GameConfig {
@@ -178,6 +197,11 @@ export interface GameConfig {
     coef_permille: number
     base_cost: number
   }
+  /**
+   * 当前启用赛季（t369）。双闸关/无启用赛季时服务端省略此字段，
+   * 玩家端据此整块不渲染赛季 UI —— 老用户无感。
+   */
+  season?: SeasonInfo
   server_time: string
 }
 
@@ -207,10 +231,39 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** 服务端 Retry-After 头解析出的秒数；无头/非法值均为 undefined。错误码与文案判定不受影响。 */
+    readonly retryAfterSec?: number,
   ) {
     super(message)
     this.name = 'ApiError'
   }
+}
+
+/**
+ * 解析 HTTP `Retry-After` 头为「还需等待多少秒」（t508）。
+ *
+ * 两种合法形态（RFC 9110 §10.2.3）：
+ *  - delay-seconds：非负整数秒，如 `60`；
+ *  - HTTP-date：绝对时间，折算成与当前时刻的差值（向上取整，至少 0）。
+ *
+ * 键大小写两路都试 —— uni-app 在 H5 与小程序两端对 header 键的处理不一致
+ * （与 headerTimeMs 同理）。非法 / 缺失 / 非有限值一律返回 undefined，
+ * 让调用方（battle 层）回退到默认等待，不在这里硬编码策略。
+ */
+function parseRetryAfter(headers: Record<string, unknown>, nowMs = Date.now()): number | undefined {
+  const raw = headers['Retry-After'] ?? headers['retry-after']
+  if (typeof raw !== 'string') return undefined
+  const v = raw.trim()
+  if (!v) return undefined
+  // delay-seconds：纯数字（整数或小数都接受，最后统一向上取整）
+  if (/^\d+(?:\.\d+)?$/.test(v)) {
+    const n = Number(v)
+    return Number.isFinite(n) ? Math.max(0, Math.ceil(n)) : undefined
+  }
+  // HTTP-date
+  const t = Date.parse(v)
+  if (!Number.isFinite(t)) return undefined
+  return Math.max(0, Math.ceil((t - nowMs) / 1000))
 }
 
 /**
@@ -389,6 +442,34 @@ function newIdempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rnd()}${rnd()}`
 }
 
+/**
+ * 同一意图在「结果未知」的失败后保留幂等键。
+ *
+ * 断网/超时（status 0）与 5xx 时请求可能已经在服务端生效，只是响应丢了；
+ * 用户再点一次若换新键，服务端会当成第二笔成交（购买/洗练/升级/熔炼重复扣资产）。
+ * 所以按意图（商品/宝石/技能/材料对）记住本次的键：
+ *   - 成功或 4xx（服务端明确拒绝、未生效）→ 丢弃，下次点击是新意图；
+ *   - status 0 / 5xx → 保留，重试命中服务端重放而不是第二笔。
+ * 401 刷新后的自动重发在 request() 内部已复用首请求键，与这里互补。
+ */
+const pendingWriteKeys = new Map<string, string>()
+
+function idempotentWrite<T>(intent: string, prefix: string, run: (key: string) => Promise<T>): Promise<T> {
+  const key = pendingWriteKeys.get(intent) ?? newIdempotencyKey(prefix)
+  pendingWriteKeys.set(intent, key)
+  return run(key).then(
+    (r) => {
+      pendingWriteKeys.delete(intent)
+      return r
+    },
+    (e: { status?: number }) => {
+      const status = e?.status ?? 0
+      if (status >= 400 && status < 500) pendingWriteKeys.delete(intent)
+      throw e
+    },
+  )
+}
+
 /** 统一错误响应体，与服务端 httpapi.APIError 对应。 */
 interface ApiPayload {
   error?: { code: string; message: string }
@@ -481,6 +562,7 @@ export function request<T>(path: string, opts: RequestOptions = {}): Promise<T> 
                 status,
                 data.error?.code ?? 'http_error',
                 data.error?.message ?? `请求失败 HTTP ${status}`,
+                parseRetryAfter((res.header ?? {}) as Record<string, unknown>),
               ),
             )
           },
@@ -895,7 +977,11 @@ export function fetchGems() {
  * 自动洗等于替玩家做决定。
  */
 export function washGem(gemId: number) {
-  return request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, { method: 'POST' })
+  // 幂等键：一次点击 = 一个 key；结果未知的失败后重试复用（idempotentWrite），
+  // 服务端据此只扣一次券。用户真点两次（前一次已成功）→ 两个 key → 两次洗练（合法）。
+  return idempotentWrite(`gemwash:${gemId}`, 'gemwash', (key) =>
+    request<{ gem: OwnedGem }>(`/me/gems/${gemId}/wash`, { method: 'POST', idempotencyKey: key }),
+  )
 }
 
 /**
@@ -1015,11 +1101,14 @@ export function saveLoadout(skillIds: number[]) {
  * （玩家连点两次会看到中间态余额）。
  */
 export function upgradeSkill(skillId: number) {
-  return request<{
+  return idempotentWrite(`skillup:${skillId}`, 'skillup', (key) => request<{
     skill_id: number
     level: number
     wallet: { coin: number; gem: number; energy: number; keys: number }
-  }>(`/me/skills/${skillId}/upgrade`, { method: 'POST' })
+  }>(`/me/skills/${skillId}/upgrade`, {
+    method: 'POST',
+    idempotencyKey: key,
+  }))
 }
 
 /**
@@ -1032,10 +1121,13 @@ export function upgradeSkill(skillId: number) {
  * 产物未拥有 —— 客户端只负责「材料不齐就不给入口」这一层（约束 19）。
  */
 export function synthesizeSkills(a: number, b: number) {
-  return request<{ output: number; build: unknown }>('/me/skills/synthesize', {
-    method: 'POST',
-    body: { a, b },
-  })
+  return idempotentWrite(`skillmerge:${a}:${b}`, 'skillmerge', (key) =>
+    request<{ output: number; build: unknown }>('/me/skills/synthesize', {
+      method: 'POST',
+      body: { a, b },
+      idempotencyKey: key,
+    }),
+  )
 }
 
 /** 开局凭证。seed 是字符串 —— 服务端刻意不用 number，避免 JS 精度损失。 */
@@ -1178,15 +1270,44 @@ export function fetchShop() {
 }
 
 export function buyItem(itemId: number) {
-  // 每次「发起购买」生成一个 key，401 重试由 request() 复用同一枚。
-  return request<any>(`/shop/${itemId}/buy`, {
-    method: 'POST',
-    idempotencyKey: newIdempotencyKey('buy'),
-  })
+  // 每次「发起购买」生成一个 key；401 重试由 request() 复用，
+  // 断网/5xx 后的手动重试由 idempotentWrite 按商品复用（可能已成交）。
+  return idempotentWrite(`buy:${itemId}`, 'buy', (key) =>
+    request<any>(`/shop/${itemId}/buy`, { method: 'POST', idempotencyKey: key }),
+  )
 }
 
 export function redeem(code: string) {
   return request<any>('/redeem', { method: 'POST', body: { code } })
+}
+
+/**
+ * 解析分享码，取回目标关卡摘要（t386 服务端 POST /share/resolve）。
+ * 请求体 `{ code }` 与响应字段（level_id/title/difficulty/cover/code）
+ * 对齐 server/internal/service/share.go 的 ShareCard（service/share.go:25-31）。
+ * 无效/篡改码由服务端统一回 400，调用方据 ApiError.status 给可读提示。
+ */
+export interface ShareCard {
+  code: string
+  level_id: number
+  title: string
+  difficulty: number
+  cover: string
+}
+
+export function resolveShareCard(code: string): Promise<ShareCard> {
+  return request<ShareCard>('/share/resolve', { method: 'POST', body: { code } })
+}
+
+/**
+ * 生成分享卡片与签名码（t386 服务端 GET /share/card/:levelID）。
+ *
+ * 玩家端「分享挑战」入口调它拿到 code，再拼落地页链接发给好友。
+ * 挂 requireUser：分享者身份只从令牌取，前端不传 user_id。
+ * 关卡 ID 超范围 / 服务端缺签名密钥时由服务端回 400/500，调用方据 ApiError 给提示。
+ */
+export function fetchShareCard(levelID: number): Promise<ShareCard> {
+  return request<ShareCard>(`/share/card/${levelID}`)
 }
 
 export function fetchLeaderboard(type = 'power') {

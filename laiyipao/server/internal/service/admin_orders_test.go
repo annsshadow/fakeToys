@@ -13,14 +13,21 @@ package service
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
+// seedOrderSeq 保证同一进程内 order_no 唯一。
+//
+// 只用 UnixNano 不够：Windows 的时钟粒度较粗，TestAdminListOrdersLimitCap
+// 在毫秒内连续插 60 行时会撞上 orders_order_no_key（实测 23505）。
+var seedOrderSeq atomic.Int64
+
 func seedOrderFor(t *testing.T, ts *testService, userID int64, status string) string {
 	t.Helper()
 	ctx := context.Background()
-	orderNo := fmt.Sprintf("ADM_ORD_%d", time.Now().UnixNano())
+	orderNo := fmt.Sprintf("ADM_ORD_%d_%d", time.Now().UnixNano(), seedOrderSeq.Add(1))
 	if _, err := ts.db.Pool.Exec(ctx,
 		`INSERT INTO orders (user_id, order_no, sku, amount, status, provider)
 		 VALUES ($1, $2, 'gem_pack', 600, $3, 'mock')`, userID, orderNo, status); err != nil {

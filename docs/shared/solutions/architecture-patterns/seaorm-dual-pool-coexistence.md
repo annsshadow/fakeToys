@@ -15,7 +15,7 @@ root_cause: config_error
 resolution_type: code_fix
 tags: [seaorm, sqlx, dual-pool, migration, deadpool]
 related_components:
-  - oa4rust/backend/crates/shared/src/db/mod.rs
+  - oa4rust/backend/crates/orm/src/lib.rs
   - oa4rust/backend/crates/orm
   - oa4rust/src/main.rs
 applies_when:
@@ -35,7 +35,7 @@ The oa4rust project migrated 81 crates from raw SQLx queries to SeaORM 2.0. SeaO
 ### 1. Create a separate SeaORM connection
 
 ```rust
-// shared/src/db/mod.rs
+// orm/src/lib.rs
 pub async fn create_sea_orm_pool() -> Result<DatabaseConnection, DbError> {
     dotenv().ok();
     let database_url = env::var("DATABASE_URL")
@@ -100,7 +100,7 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
 
 ### 5. Sustained dual-pool state (no exit planned)
 
-The dual-pool state was originally framed as a transition with a 30-day post-migration audit to remove retained SQLx. That audit (`docs/plans/2026-08-21-002` U8) concluded SQLx **cannot** be fully removed: SeaORM 2.x depends transitively on sqlx, so `cargo tree` still shows sqlx nodes and removing it would mean rewriting the ORM. The target was therefore downgraded to "workspace direct sqlx dependency cleared" (achieved), and dual-pool is the **sustained** architecture. Retained raw SQLx (e.g., `person_flag_clause` dynamic SQL) is intentional — see `architecture-patterns/dynamic-sql-retains-sqlx.md`.
+The dual-pool state was originally framed as a transition with a 30-day post-migration audit to remove retained SQLx. That audit (计划 2026-08-21-002 U8，历史计划已归档) concluded SQLx **cannot** be fully removed: SeaORM 2.x depends transitively on sqlx, so `cargo tree` still shows sqlx nodes and removing it would mean rewriting the ORM. The target was therefore downgraded to "workspace direct sqlx dependency cleared" (achieved), and dual-pool is the **sustained** architecture. Retained raw SQLx (e.g., `person_flag_clause` dynamic SQL) is intentional — see `architecture-patterns/dynamic-sql-retains-sqlx.md`.
 
 ## Why This Matters
 

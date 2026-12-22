@@ -10,7 +10,7 @@
  * 原生 / 小程序目标需经 setApiBase 指向后端绝对地址。
  */
 
-import { extractErrorMessage, type ApiResponse } from '@oa4rust/sdk/core'
+import { extractErrorMessage, type ApiResponse } from '@oa4rust/core'
 
 export interface MobileRequestOptions {
   params?: Record<string, string>

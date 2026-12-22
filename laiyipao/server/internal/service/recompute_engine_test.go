@@ -163,11 +163,11 @@ func TestSettleRecomputeDoubleSettleWritesLedgerOnce(t *testing.T) {
 
 	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	_ = tp // realHashSettle 已经开好局，token 由它返回
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 
 	// 第一次：真哈希 -> 成功，且**不进台账**（一致不是台账的事）
@@ -209,11 +209,11 @@ func TestSettleRecomputeMismatchIsRecordedOnce(t *testing.T) {
 
 	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	_ = tp // realHashSettle 已经开好局，token 由它返回
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	in.ReplayHash = flipHex(in.ReplayHash) // -> 算得出来但不一致
 
@@ -323,11 +323,11 @@ func TestSettleRecomputeSnapshotUnusableIsNotCheating(t *testing.T) {
 
 			in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 			if err != nil {
-				t.Skipf("开局失败：%v", err)
+				t.Fatalf("开局失败：%v", err)
 			}
 			_ = tp // realHashSettle 已经开好局，token 由它返回
 			if err != nil {
-				t.Skipf("开局失败：%v", err)
+				t.Fatalf("开局失败：%v", err)
 			}
 
 			// 构造「坏」的构筑快照，直接打 recomputeEngine。
@@ -383,11 +383,11 @@ func TestSettleRecomputeBadSnapshotJSONIsNotCheating(t *testing.T) {
 
 	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	_ = tp // realHashSettle 已经开好局，token 由它返回
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	tok := domain.BattleToken{
 		ID: tp.TokenID, UserID: uid, LevelID: 1, Seed: mustSeed(t, tp.Seed),
@@ -423,7 +423,7 @@ func TestSettleRecomputeCountersDistinguishAllBranches(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
 		t.Fatalf("空哈希结算应成功：%v", err)
@@ -437,7 +437,7 @@ func TestSettleRecomputeCountersDistinguishAllBranches(t *testing.T) {
 	ts.grant(t, ctx, uid2, map[string]int64{"energy": 200})
 	real, tp2, err := ts.realHashSettle(t, ctx, uid2, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if _, err := ts.SettleBattle(ctx, uid2, tp2.TokenID, real); err != nil {
 		t.Fatalf("真哈希结算应成功：%v", err)
@@ -451,7 +451,7 @@ func TestSettleRecomputeCountersDistinguishAllBranches(t *testing.T) {
 	ts.grant(t, ctx, uid3, map[string]int64{"energy": 200})
 	bad, tp3, err := ts.realHashSettle(t, ctx, uid3, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	bad.ReplayHash = flipHex(bad.ReplayHash)
 	if _, err := ts.SettleBattle(ctx, uid3, tp3.TokenID, bad); err == nil {

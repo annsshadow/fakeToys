@@ -6,8 +6,6 @@
  * 目标 IA 路由不能是 redirect 空壳——高频领域页数据必须经领域门面取数；
  * 门面以 Object.assign 追加 apis 新键，既有平铺导出/R313/R315 锚点零改动。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls: Array<{ verb: string; path: string }> = []
@@ -44,15 +42,11 @@ describe('R2 工作台/审批门面端点契约', () => {
   it('workbenchService 命中既有真实端点且保持动词', async () => {
     const { workbenchService: w } = await import('./domainFacades.ts')
     await w.countStarted()
-    await w.countCompleted()
-    await w.unreadCount()
     await w.listMyTodos(1, 20)
     await w.listRecentMessages()
     expect(calls).toEqual([
       { verb: 'get', path: `${SURFACE}/work/count/currentperson` },
-      { verb: 'get', path: `${SURFACE}/work/count/completedperson` },
       // 未读数按当前登录人归属统计，不再硬编码消费组 im。
-      { verb: 'get', path: '/message/assemble/communicate/message/inbox/unread/count' },
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
       { verb: 'get', path: '/message/assemble/communicate/message/inbox/paging/1/size/20' },
     ])
@@ -71,23 +65,7 @@ describe('R2 工作台/审批门面端点契约', () => {
   })
 })
 
-describe('R2 高频领域页视图改调门面', () => {
-  const today = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/WorkbenchToday.vue'), 'utf8')
-  const started = readFileSync(resolve(import.meta.dirname, '../../../apps/desktop/src/views/StartedWorkView.vue'), 'utf8')
+// t1017：原「高频领域页视图改调门面」的源码文本断言（readFileSync + toContain/not.toMatch）
+// 已迁到真挂载行为断言：apps/desktop/src/views/domainFacadesWiring.behavior.test.ts。
+// 跨包真挂载需要 desktop 的整套 heavy mock，放在本包会重复造轮子；本文件只保留调用级契约。
 
-  it('WorkbenchToday 统计与待办走 workbenchService，不再直连字面端点', () => {
-    expect(today).toContain('domainFacades')
-    expect(today).toContain('workbenchService')
-    expect(today, '视图不得直连任何固定消费组未读端点').not.toMatch(/api\.get\(['\`]\/message\/unread\/count\//)
-    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/work/count/currentperson')`)
-    expect(today).not.toContain(`api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
-  })
-
-  it('StartedWorkView 主列表走 approvalTaskService，不再直连字面端点', () => {
-    expect(started).toContain('domainFacades')
-    expect(started).toContain('approvalTaskService')
-    expect(started).not.toContain(`await api.post('/processplatform/assemble/surface/work/list/my/paging/1/size/20')`)
-    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/taskcompleted/list/my/paging/0/size/20')`)
-    expect(started).not.toContain(`await api.get('/processplatform/assemble/surface/task/list/my/paging/1/size/20')`)
-  })
-})

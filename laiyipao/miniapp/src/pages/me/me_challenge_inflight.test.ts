@@ -156,18 +156,26 @@ describe('me.vue 挑战防线在途守卫（R273）', () => {
     const buttons = wrapper.findAll('.cand .btn')
     expect(buttons.length).toBe(2)
 
-    // 第一次挑战：等 30ms 延迟回调跑完，challengeDefense 已进入在途（挂起）
-    await buttons[0]!.trigger('click')
-    await flushPromises()
-    await new Promise((r) => setTimeout(r, 60))
+    // 第一次挑战：用可控时钟推进 30ms 延迟回调，challengeDefense 已进入在途（挂起）
+    vi.useFakeTimers()
+    try {
+      await buttons[0]!.trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
     expect(mockApi.challengeDefense).toHaveBeenCalledTimes(1)
     expect(releaseChallenge).not.toBeNull()
 
     // 在途期间再点另一个目标：无守卫时会再发一次 challengeDefense
-    await buttons[1]!.trigger('click')
-    await flushPromises()
-    await new Promise((r) => setTimeout(r, 60))
+    vi.useFakeTimers()
+    try {
+      await buttons[1]!.trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
     expect(mockApi.challengeDefense).toHaveBeenCalledTimes(1)
   })

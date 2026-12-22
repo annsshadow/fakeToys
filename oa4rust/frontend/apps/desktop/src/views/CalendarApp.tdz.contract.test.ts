@@ -96,7 +96,7 @@ function runSetup(): RunResult {
         case '@oa4rust/sdk':
           return { api }
         case '@tanstack/vue-query':
-          return { useQuery: () => ({ data: reactive([]) }) }
+          return { useQuery: () => ({ data: reactive([]), error: reactive(null), refetch: async () => {} }) }
         case '../utils/calendarGrid':
           return {
             calendarBusinessToday: () => ({ year: 2026, month: 11, day: 21 }),

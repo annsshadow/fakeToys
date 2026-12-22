@@ -8,16 +8,23 @@
  * 规范：docs/laiyipao/design/AI_VISUAL_SYSTEM.md §2.1 / §2.3 / §4。
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const common = readFileSync(join(dir, "common.css"), "utf8");
 const pagesDir = join(dir, "..", "pages");
-const pageFiles = readdirSync(pagesDir, { withFileTypes: true })
-  .filter((e) => e.isDirectory())
-  .map((e) => join(pagesDir, e.name, e.name + ".vue"))
+const manifest = JSON.parse(readFileSync(join(dir, "..", "pages.json"), "utf8"));
+// t539：按 pages.json 的主包 + 分包注册项取页面源码，迁入分包后仍被覆盖。
+const registered: string[] = [
+  ...manifest.pages.map((p: { path: string }) => p.path),
+  ...(manifest.subPackages ?? []).flatMap((sp: { root: string; pages: { path: string }[] }) =>
+    sp.pages.map((p) => `${sp.root}/${p.path}`),
+  ),
+];
+const pageFiles = registered
+  .map((rel) => join(dir, "..", rel + ".vue"))
   .filter((p) => {
     try { readFileSync(p); return true; } catch { return false; }
   });

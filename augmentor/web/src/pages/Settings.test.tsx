@@ -288,6 +288,19 @@ describe('Settings 按数据推荐配置', () => {
     expect(spies.autoConfigRecommend).not.toHaveBeenCalled()
   })
 
+  it('文件列表加载失败：给出可见提示，而不是只往控制台打一句', async () => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    spies.getDataFiles.mockRejectedValueOnce(new Error('boom'))
+
+    render(<Settings />)
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    // 运营看不到浏览器控制台：只 console 的话「加载失败」与「没有可推荐的数据」无法区分。
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('文件列表加载失败，暂无法按数据推荐配置'),
+    )
+  })
+
   it('推荐失败时专属文案出声，推荐面回落到「还没有推荐值」', async () => {
     spies.getConfig.mockResolvedValue(CONFIG)
     spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
@@ -407,9 +420,10 @@ describe('Settings 写操作鉴权（L233）', () => {
     expect(text).toContain('都要重填')
     // 影响面是 L233 探针在真契约面上量到的两个数，不是估的（L234：21 → 23；L236 接走 translate ⇒ 24，尾巴清空；
     // L243 给清理旧备份加了一只挂门禁的端点 ⇒ 25 / 25，未接线那一档仍为空；
-    // L322 给两只 augment 端点各加了一只 ⇒ 27 / 27，未接线那一档仍为空）
-    expect(text).toContain('81 条操作里有 29 条挂着这道门禁')
-    expect(text).toContain('29 条是页面上已')
+    // L322 给两只 augment 端点各加了一只 ⇒ 27 / 27，未接线那一档仍为空；
+    // t344 清空响应缓存端点 ⇒ 82 / 30）
+    expect(text).toContain('82 条操作里有 30 条挂着这道门禁')
+    expect(text).toContain('30 条是页面上已')
     expect(text).toContain('不是登录')
     expect(text).toContain('不替代 HTTPS')
     expect(text).not.toContain('校验通过')

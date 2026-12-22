@@ -152,7 +152,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { resolveLandingPath, resolveSafeRedirect, useSession } from '@oa4rust/sdk'
+import { resolveLandingPath, resolveSafeRedirect } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -170,7 +171,7 @@ const showCaptcha = ref(false)
 const captchaUrl = ref('')
 
 const canvasRef = ref<HTMLCanvasElement>()
-let animFrame: number
+let animFrame: number | null = null
 
 // 密码显隐线性图标（lucide 风格内联 SVG path，无第三方依赖）
 const EYE_PATH = 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'
@@ -312,7 +313,9 @@ function initParticles(): void {
 }
 
 function cleanupParticles(): void {
-  if (animFrame) cancelAnimationFrame(animFrame)
+  // t850：cancel 后必须置空，handleVisibility 的恢复分支靠它判断是否重新启动。
+  if (animFrame !== null) cancelAnimationFrame(animFrame)
+  animFrame = null
 }
 
 function handleResize(): void {

@@ -53,6 +53,16 @@
       </li>
     </ul>
 
+    <!-- t391：已办历史是分页端点，此前写死 listDone(1, 20)，第 21 条起永远看不到。 -->
+    <Pagination
+      v-if="!query.isLoading.value && !query.error.value"
+      :page="page"
+      :page-size="pageSize"
+      :total="totalCount"
+      @update:page="onPageChange"
+      @update:page-size="onPageSizeChange"
+    />
+
     <section v-if="selectedFlow" class="approval-done-flow o2-card" data-testid="approval-done-flow" role="status">
       <h2>只读流转 · {{ selectedFlow?.title ?? '—' }}</h2>
       <p>记录时间：{{ formatBusinessDateTime(selectedFlow?.createTime ?? '—') }}</p>
@@ -81,7 +91,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
-import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag, Pagination } from '@oa4rust/ui'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')
 const appliedResult = ref('')
@@ -90,10 +100,28 @@ const selectedFlow = ref<DoneRow | null>(null)
 const resultUnavailable = ref(true)
 const flowLogs = ref<Record<string, unknown>[]>([])
 const flowError = ref('')
-const query = useQuery({ queryKey: ['r16', 'approval', 'done'], queryFn: async () => { const response: any = await approvalTaskService.listDone(1, 20); const list = response?.data?.data ?? response?.data ?? []; return (Array.isArray(list) ? list : []) as DoneRow[] }, staleTime: 30_000 })
+const page = ref(1)
+const pageSize = ref(20)
+const query = useQuery({
+  queryKey: computed(() => ['r16', 'approval', 'done', page.value, pageSize.value]),
+  queryFn: async () => {
+    const response: any = await approvalTaskService.listDone(page.value, pageSize.value)
+    const list = response?.data?.data ?? response?.data ?? []
+    const rows = (Array.isArray(list) ? list : []) as DoneRow[]
+    // legacy 信封的总数在顶层 count（ActionResult::legacy_success(data, count, position)）。
+    const rawTotal = response?.count ?? response?.data?.count ?? response?.total
+    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
+    return { rows, total }
+  },
+  staleTime: 30_000,
+})
+const doneRows = computed<DoneRow[]>(() => query.data.value?.rows ?? [])
+const totalCount = computed(() => query.data.value?.total ?? doneRows.value.length)
+function onPageChange(next: number): void { page.value = next }
+function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 function statusLabel(status?: string): string { if (!status) return '—'; return status === 'completed' || status === 'approved' || status === '通过' ? '通过' : status === 'rejected' || status === '退回' ? '退回' : status }
 function onApplyResult(): void { appliedResult.value = resultFilter.value }
-const filteredDone = computed(() => { const rows = query.data.value ?? []; return rows.filter((row) => { const matchResult = !appliedResult.value || statusLabel(row.taskStatus) === appliedResult.value || String(row.taskStatus ?? '') === appliedResult.value; return matchResult }) })
+const filteredDone = computed(() => { const rows = doneRows.value; return rows.filter((row) => { const matchResult = !appliedResult.value || statusLabel(row.taskStatus) === appliedResult.value || String(row.taskStatus ?? '') === appliedResult.value; return matchResult }) })
 const sortedDone = computed(() => { const rows = [...filteredDone.value]; const order = timeOrder.value; return rows.sort((a, b) => { const left = String(a.completedTime ?? a.createTime ?? ''); const right = String(b.completedTime ?? b.createTime ?? ''); return order === 'asc' ? left.localeCompare(right) : right.localeCompare(left) }) })
 const visibleDone = computed(() => sortedDone.value)
 const loadError = computed(() => { const e = query.error.value; return e instanceof Error ? e.message : '' })

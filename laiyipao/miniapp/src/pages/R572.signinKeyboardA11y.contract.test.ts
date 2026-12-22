@@ -10,11 +10,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
-const SRC = fileURLToPath(new URL('./signin/signin.vue', import.meta.url))
+const SRC = fileURLToPath(new URL('../subPackages/extra/pages/signin/signin.vue', import.meta.url))
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const CLIENT = fileURLToPath(new URL('../api/client.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
-const RANK = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const RANK = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const STAGE = fileURLToPath(new URL('./stage/stage.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
 const main = readFileSync(MAIN, 'utf8')
@@ -77,12 +77,13 @@ describe('R572 signin.vue 5 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.enter="claim(t.id)"')
     expect(b).toContain('@keydown.space.prevent="claim(t.id)"')
   })
-  it('5 兑换补 role=button/aria-label=兑换/keydown 复用 doRedeem，七处 @click 保留', () => {
+  it('5 兑换补 role=button/aria-label=兑换/keydown 复用 doRedeem，八处 @click 保留', () => {
     const b = lineWith('@click="doRedeem"')
     hasA11y(b, (s) => s.includes('aria-label="兑换"'))
     expect(b).toContain('@keydown.enter="doRedeem"')
     expect(b).toContain('@keydown.space.prevent="doRedeem"')
-    expect((source.match(/@click=/g) || []).length).toBe(7)
+    // 第八处是 t389 的赛季 tab（同样带齐 role/tabindex/aria-label/keydown，见第 10 条）
+    expect((source.match(/@click=/g) || []).length).toBe(8)
   })
 })
 
@@ -122,9 +123,18 @@ describe('R572 守卫（业务/数据/样式/对照零改）', () => {
     expect(source).toContain('@click="claim(t.id)"')
     expect(source).toContain('@click="doRedeem"')
   })
-  it('9 周期三枚均带 aria-pressed 且 @click 总数恰为 7', () => {
+  it('9 周期三枚均带 aria-pressed 且 @click 总数恰为 8', () => {
     expect((source.match(/:aria-pressed="scope === s.key"/g) || []).length).toBe(1)
     expect((source.match(/@keydown.enter="switchScope\(s.key\)"/g) || []).length).toBe(1)
-    expect((source.match(/@click=/g) || []).length).toBe(7)
+    expect((source.match(/@click=/g) || []).length).toBe(8)
+  })
+  it('10 赛季 tab（t389）同样键盘可达且 click 保留', () => {
+    // 赛季 tab 是第 6 类伪按钮，遵守与周期 tab 相同的 a11y 模式，纳入契约覆盖。
+    expect(source).toContain('data-testid="season-tab"')
+    expect(source).toContain('aria-label="赛季任务"')
+    expect(source).toContain(':aria-pressed="scope === \'season\'"')
+    expect(source).toContain('@click="switchScope(\'season\')"')
+    expect(source).toContain("@keydown.enter=\"switchScope('season')\"")
+    expect(source).toContain("@keydown.space.prevent=\"switchScope('season')\"")
   })
 })

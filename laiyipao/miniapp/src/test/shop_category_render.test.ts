@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import Shop from '@/pages/shop/shop.vue'
+import Shop from '@/subPackages/extra/pages/shop/shop.vue'
 import { installUniMock } from './uni-mock'
 import { mountPage } from './page'
 

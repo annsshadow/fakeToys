@@ -3,6 +3,7 @@
 import { useState, Suspense, lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, Menu, theme, Spin } from 'antd'
+import RouteErrorBoundary from './RouteErrorBoundary'
 import {
   DashboardOutlined,
   DatabaseOutlined,
@@ -144,19 +145,21 @@ function AppLayout() {
             }}
           >
             <Suspense fallback={<Spin style={{ display: 'block', margin: '40px auto' }} />}>
-              <Routes>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/" element={<DataManagement />} />
-                <Route path="/augment" element={<Augmentation />} />
-                <Route path="/quality" element={<Quality />} />
-                <Route path="/security" element={<Security />} />
-                <Route path="/export" element={<Export />} />
-                <Route path="/analysis" element={<Analysis />} />
-                <Route path="/multimodal" element={<Multimodal />} />
-                <Route path="/versions" element={<Versions />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/system" element={<System />} />
-              </Routes>
+              <RouteErrorBoundary key={location.pathname}>
+                <Routes>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/" element={<DataManagement />} />
+                  <Route path="/augment" element={<Augmentation />} />
+                  <Route path="/quality" element={<Quality />} />
+                  <Route path="/security" element={<Security />} />
+                  <Route path="/export" element={<Export />} />
+                  <Route path="/analysis" element={<Analysis />} />
+                  <Route path="/multimodal" element={<Multimodal />} />
+                  <Route path="/versions" element={<Versions />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/system" element={<System />} />
+                </Routes>
+              </RouteErrorBoundary>
             </Suspense>
           </div>
         </Content>

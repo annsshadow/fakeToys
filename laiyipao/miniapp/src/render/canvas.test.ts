@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * 渲染层无头冒烟测试。
  *
  * 为什么需要这个：真实浏览器验证受限于"标签页隐藏时 rAF 被冻结、
@@ -18,6 +18,15 @@ import { defaultAttacker } from '../game/damage'
 import type { Enemy, EnemyDef, FloatText, GeneratedLevel, SkillDef } from '../game/types'
 import { ELEMENT_COLOR, REACTION_ORDER, type Element } from '../game/elements'
 
+// T601：逻辑时钟与降级绘制定时器统一用可控时钟推进，测试不再真实等待。
+// 只接管定时器，不接管 setImmediate（flushPromises 依赖它）与 Date。
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 /** 打桩的 2D 上下文：记录调用，不做任何实际绘制。 */
 class StubContext {
   calls: string[] = []
@@ -27,6 +36,8 @@ class StubContext {
   strokeStyles: any[] = []
   /** 每次 fillText 时的 fillStyle 快照（弹窗/飘字的颜色在这里设置） */
   textStyles: any[] = []
+  /** 每次 fillText 时的 font 快照（t535 叠层飘字要断言字号阶梯） */
+  fonts: string[] = []
   fillStyle: any = '#000'
   strokeStyle: any = '#000'
   lineWidth = 1
@@ -66,6 +77,7 @@ class StubContext {
   fillText(t: string) {
     this.calls.push(`fillText:${t}`)
     this.textStyles.push(this.fillStyle)
+    this.fonts.push(this.font)
   }
   // 形参必须显式声明（哪怕不用），否则测试里 spread 调用它会被 TS
   // 判为「非元组的 spread 调用」而报错。
@@ -279,7 +291,7 @@ describe('BattleRenderer 无头渲染', () => {
     let steps = 0
     r.start(() => { steps++ })
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 5))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 5)
     const afterStart = steps
     expect(afterStart).toBeGreaterThan(0)
     // 5 个 tick 窗口内不应因叠加而异常高频
@@ -287,7 +299,7 @@ describe('BattleRenderer 无头渲染', () => {
 
     r.stop()
     const afterStop = steps
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBe(afterStop) // stop 后不再推进
   })
 
@@ -302,18 +314,18 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     let steps = 0
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBeGreaterThan(0)
 
     r.pause()
     expect(r.isPaused()).toBe(true)
     const afterPause = steps
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBe(afterPause) // 暂停期间一步都不走
 
     r.resume()
     expect(r.isPaused()).toBe(false)
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(steps).toBeGreaterThan(afterPause) // 恢复后继续
     r.stop()
   })
@@ -324,19 +336,19 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     let steps = 0
     r.start(() => { steps++ })
-    await new Promise((res) => setTimeout(res, TICK_MS * 2))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 2)
 
     r.pause()
     const afterPause = steps
     // 暂停中换挡：只记档位
     r.setSpeed(4)
     expect(r.getSpeed()).toBe(4)
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBe(afterPause) // 换挡没有把时钟偷偷重启
 
     // 恢复后按新档位跑（间隔更短，同样墙钟内步数更多）
     r.resume()
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     expect(steps).toBeGreaterThan(afterPause)
     r.stop()
   })
@@ -353,18 +365,18 @@ describe('BattleRenderer 无头渲染', () => {
     e.start()
     r.start(() => { e.step() })
 
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     const t1 = e.tick
     expect(t1).toBeGreaterThan(0)
     expect(e.elapsedMs).toBe(t1 * TICK_MS)
 
     r.pause()
-    await new Promise((res) => setTimeout(res, TICK_MS * 5))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 5)
     expect(e.tick).toBe(t1) // 暂停期间一步都不走
     expect(e.elapsedMs).toBe(t1 * TICK_MS) // 时长也没被补进去
 
     r.resume()
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(e.tick).toBeGreaterThan(t1)
     expect(e.elapsedMs).toBe(e.tick * TICK_MS) // 恢复后仍严格同步
     r.stop()
@@ -431,7 +443,7 @@ describe('BattleRenderer 无头渲染', () => {
     expect(r.isPaused()).toBe(true)
     r.resume()
     r.resume() // 重复恢复：不该起两个时钟
-    await new Promise((res) => setTimeout(res, TICK_MS * 4))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 4)
     const after = steps
     // 两个时钟叠加会让步数翻倍；这里只要求「正常频率」，不精确断言
     expect(after).toBeGreaterThan(0)
@@ -643,6 +655,76 @@ describe('BattleRenderer 分支覆盖（假引擎直驱绘制分支）', () => {
     expect(texts).toContain('防线失守')
     // 命中/被抗性两种弹窗色都要出现（resisted 分支；弹窗色在 fillText 时设置）
     expect(canvas.__ctx.textStyles).toContain('#7ee787')
+    expect(canvas.__ctx.textStyles).toContain('#8b949e')
+  })
+
+  it('applyPresentationCues：hitstop 白闪 + 反应边缘闪只增覆盖层，不改形状计数', () => {
+    const r = makeRenderer(mkEngine())
+    // 基线帧：无 cue，记录引擎自身绘制的 arc 数
+    r.draw(16)
+    const baseArc = canvas.__ctx.calls.filter((c) => c === 'arc').length
+    canvas.__ctx.calls.length = 0
+    canvas.__ctx.fillStyles.length = 0
+    // 注入顿帧与反应闪两种 cue
+    r.applyPresentationCues([
+      { kind: 'hitstop', value: 96, crit: true, advantage: false, element: '', sound: '' },
+      { kind: 'reactionFlash', value: 0.6, crit: false, advantage: true, element: 'steam_burst', sound: '' },
+    ])
+    r.draw(16)
+
+    // 覆盖层只走 fillRect，arc 数与基线相同（不污染既有形状断言）
+    expect(canvas.__ctx.calls.filter((c) => c === 'arc').length).toBe(baseArc)
+    expect(canvas.__ctx.calls.some((c) => c.startsWith('fillRect'))).toBe(true)
+    // 反应边缘闪用反应强调色（非抗性绿），白闪用纯白
+    expect(canvas.__ctx.fillStyles).toContain('#ffffff')
+    expect(canvas.__ctx.fillStyles).toContain('#7ee787')
+  })
+
+  it('t535 ③ damageNumber cue 叠层飘字：连发阶梯缩字，最新一发不被旧值覆盖', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues([
+      { kind: 'damageNumber', value: 35, crit: false, advantage: false, element: '', sound: '' },
+      { kind: 'damageNumber', value: 48, crit: true, advantage: false, element: '', sound: '' },
+      { kind: 'damageNumber', value: 99, crit: false, advantage: false, element: '', sound: '' },
+    ])
+    r.draw(16)
+    const texts = popupTexts()
+    expect(texts).toContain('35')
+    expect(texts).toContain('48')
+    expect(texts).toContain('99')
+    // 字号阶梯：老数字必须缩小上浮（不是三发同大小全叠在一点）
+    const fonts = canvas.__ctx.fonts.filter((f) => f.includes('bold'))
+    expect(new Set(fonts).size).toBeGreaterThan(1)
+  })
+
+  it('t535 ③ damageNumber cue 最多 4 发：溢出丢最旧，不给画布堆黑块', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues(
+      Array.from({ length: 6 }, (_, i) => ({
+        kind: 'damageNumber' as const,
+        value: i + 1,
+        crit: false,
+        advantage: false,
+        element: '',
+        sound: '',
+      })),
+    )
+    r.draw(16)
+    const texts = popupTexts()
+    expect(texts).not.toContain('1')
+    expect(texts).not.toContain('2')
+    expect(texts).toContain('5')
+    expect(texts).toContain('6')
+  })
+
+  it('t535 ③ reactionFlash cue 同时给出档位标签：抗性灰字落在覆盖层', () => {
+    const r = makeRenderer(mkEngine())
+    r.applyPresentationCues([
+      { kind: 'reactionFlash', value: 0.28, crit: false, advantage: false, element: 'steam_burst', sound: '', tier: 1 },
+    ])
+    r.draw(16)
+    const labels = canvas.__ctx.calls.filter((c) => c === 'fillText:蒸汽爆发 · 抗性')
+    expect(labels.length).toBeGreaterThanOrEqual(1)
     expect(canvas.__ctx.textStyles).toContain('#8b949e')
   })
 
@@ -1025,12 +1107,12 @@ describe('BattleRenderer 分支覆盖（假引擎直驱绘制分支）', () => {
     r.start(() => {
       ticks++
     })
-    await new Promise((res) => setTimeout(res, TICK_MS * 2 + 20))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 2 + 20)
     expect(ticks).toBeGreaterThan(0)
 
     ;(r as unknown as { running: boolean }).running = false
     const before = ticks
-    await new Promise((res) => setTimeout(res, TICK_MS * 3))
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3)
     expect(ticks).toBe(before)
     r.stop() // 清掉两个定时器，避免污染下一个用例
   })

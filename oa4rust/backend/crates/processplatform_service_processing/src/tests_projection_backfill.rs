@@ -82,7 +82,7 @@ mod tests {
         );
     }
 
-    // ---- 静态门禁：7 处生产 INSERT 全写 application_name ----
+    // ---- 静态门禁：8 处生产 INSERT 全写 application_name ----
     /// 取源码中所有生产 x_task INSERT 的列清单片段。生产 INSERT 均含 activity_token；
     /// 测试夹具的精简列 INSERT（如 u2.rs 维护夹具）不含 activity_token，自动豁免。
     fn production_task_inserts(src: &str) -> Vec<String> {
@@ -97,7 +97,7 @@ mod tests {
     }
 
     #[test]
-    fn all_seven_production_inserts_set_application_name() {
+    fn all_production_inserts_set_application_name() {
         let inserts = [
             production_task_inserts(include_str!("lib.rs")),
             production_task_inserts(include_str!("u2.rs")),
@@ -105,8 +105,8 @@ mod tests {
         .concat();
         assert_eq!(
             inserts.len(),
-            7,
-            "应有 7 处生产 x_task INSERT（lib.rs 5 + u2.rs 2），实得 {}",
+            8,
+            "应有 8 处生产 x_task INSERT（lib.rs 6 + u2.rs 2；t474 新增 rollback 的上二节点任务），实得 {}",
             inserts.len()
         );
         for (i, sql) in inserts.iter().enumerate() {

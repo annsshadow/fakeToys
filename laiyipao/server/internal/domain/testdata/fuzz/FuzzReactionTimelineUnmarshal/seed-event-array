@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("[{\"wave\":1,\"tick\":0,\"reaction\":\"overload\",\"enemy_uid\":1,\"damage\":5}]")

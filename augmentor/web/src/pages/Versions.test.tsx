@@ -114,6 +114,57 @@ describe('Versions 列表渲染', () => {
   })
 })
 
+describe('Versions 详情并发（t522）', () => {
+  it('同一行的详情与数据乱序返回：后发的数据响应不许被先发的详情响应清掉', async () => {
+    // 同一行的两只动作键不同 ⇒ 忙态不互斥（disabled 只挡「别的行」）。
+    // 详情后回时，旧实现 setDetailItems([]) 会把已经拿到的数据条目清空。
+    let resolveDetail!: (value: unknown) => void
+    spies.getVersion
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveDetail = resolve
+        }),
+      )
+      .mockResolvedValueOnce({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+      })
+    let resolveData!: (value: unknown) => void
+    spies.getVersionData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveData = resolve
+      }),
+    )
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    fireEvent.click(screen.getAllByRole('button', { name: /详\s*情/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /数\s*据/ })[0])
+
+    // 后发的「数据」先回，先发的「详情」后回
+    await act(async () => {
+      resolveData({ items: [{ instruction: '租房押金多少', input: '', output: '押金一个月' }] })
+    })
+    expect(await screen.findByText('租房押金多少')).toBeInTheDocument()
+    await act(async () => {
+      resolveDetail({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+      })
+    })
+
+    expect(screen.queryByText('租房押金多少')).toBeInTheDocument()
+  })
+})
+
 describe('Versions 当前版本', () => {
   it('历史里最新一条 create/rollback 指向的版本打「当前版本」标并禁用删除', async () => {
     render(<Versions />)
@@ -431,5 +482,133 @@ describe('Versions 详情/数据/操作历史（L211 接线）', () => {
     // （换回 `(_, i) => String(i)` 时两次单参调用都拿到位置默认值 ⇒ 上面那条必红。）
     const reversedKeys = [...pageData].reverse().map((entry) => historyRowKey(entry))
     expect(reversedKeys).toEqual([...keys].reverse())
+  })
+})
+
+describe('Versions 行内动作并发（忙态）', () => {
+  it('同一行两只动作并发：先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状：rowBusy 是单个字符串，四只行内动作的 finally 都 setRowBusy(null)。
+    // 删除确认框的「确定」不受行按钮 loading 约束 ⇒ 删除与详情可同时在飞；
+    // 详情先回就把删除的 loading 一起清掉 ⇒ 删除按钮提前可点、可重复提交。
+    let resolveDetail!: (value: unknown) => void
+    let resolveDelete!: (value: unknown) => void
+    spies.getVersion.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDetail = resolve
+      }),
+    )
+    spies.deleteVersion.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDelete = resolve
+      }),
+    )
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('次版')).toBeInTheDocument())
+
+    // 每次重新查 DOM：表格重渲染后不能拿旧节点。
+    const rowButtons = () => {
+      const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+      return Array.from(row.querySelectorAll('button'))
+    }
+    const findBtn = (text: string) =>
+      rowButtons().find((button) => button.textContent?.includes(text)) as HTMLButtonElement
+
+    // 先打开删除确认，再点同行的详情：两只动作同时在飞。
+    fireEvent.click(findBtn('删除'))
+    const firstConfirm = await screen.findByRole('button', { name: /OK|确定/ })
+    fireEvent.click(findBtn('详情'))
+    await waitFor(() => expect(spies.getVersion).toHaveBeenCalledWith('v-2'))
+    fireEvent.click(firstConfirm)
+    await waitFor(() => expect(spies.deleteVersion).toHaveBeenCalledWith('v-2'))
+
+    // 详情先回：删除仍在飞。
+    await act(async () => {
+      resolveDetail({
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        metadata: {},
+      })
+    })
+
+    // 删除按钮必须还带着 loading（旧实现已被详情的 finally 清掉）。
+    expect(findBtn('删除').className).toContain('ant-btn-loading')
+    // 再点也不能发出第二次删除请求。
+    fireEvent.click(findBtn('删除'))
+    const confirms = screen.queryAllByRole('button', { name: /OK|确定/ })
+    if (confirms.length > 0) fireEvent.click(confirms[confirms.length - 1])
+    await act(async () => {
+      resolveDelete({ success: true })
+    })
+    expect(spies.deleteVersion).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Versions 列表刷新并发（乱序响应）', () => {
+  it('迟到的旧列表响应不许覆盖新列表', async () => {
+    // 缺陷形状：loadVersions 没有请求序号，每次刷新都直接 setVersions。
+    // 回滚/删除/创建成功都会触发一次不 await 的刷新，两次刷新重叠时，
+    // 先发出的旧请求后返回，会把新请求的列表盖回旧数据。
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('次版')).toBeInTheDocument())
+
+    let resolveOld!: (value: unknown) => void
+    let resolveNew!: (value: unknown) => void
+    spies.getVersions
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOld = resolve
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveNew = resolve
+        }),
+      )
+
+    const rowButtons = () => {
+      const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+      return Array.from(row.querySelectorAll('button'))
+    }
+    const findBtn = (text: string) =>
+      rowButtons().find((button) => button.textContent?.includes(text)) as HTMLButtonElement
+    const confirmRollback = async () => {
+      const confirm = await screen.findByRole('button', { name: /OK|确定/ })
+      fireEvent.click(confirm)
+    }
+
+    // 第一次回滚 → 刷新请求 A 挂起。
+    fireEvent.click(findBtn('回滚'))
+    await confirmRollback()
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(2))
+
+    // 第二次回滚（A 在途但行内忙态已清）→ 刷新请求 B 挂起。
+    fireEvent.click(findBtn('回滚'))
+    await confirmRollback()
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(3))
+
+    // 后发的新请求先回。
+    await act(async () => {
+      resolveNew({
+        versions: [
+          { version_id: 'v-9', label: '新列表', description: '', created_at: 't9', item_count: 1 },
+        ],
+      })
+    })
+    // 先发的旧请求迟到：不得把旧列表挂回来。
+    await act(async () => {
+      resolveOld({
+        versions: [
+          { version_id: 'v-1', label: '首版', description: 'd', created_at: 't', item_count: 12 },
+          { version_id: 'v-2', label: '次版', description: 'e', created_at: 't2', item_count: 20 },
+        ],
+      })
+    })
+
+    expect(screen.getByText('新列表')).toBeInTheDocument()
+    expect(screen.queryByText('次版')).not.toBeInTheDocument()
   })
 })

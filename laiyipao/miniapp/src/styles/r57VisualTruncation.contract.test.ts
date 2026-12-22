@@ -13,8 +13,8 @@ const auditDir = join(__dirname, '../../../../docs/work/laiyipao/audits/round56-
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const readAudit = (f: string) => JSON.parse(readFileSync(join(auditDir, f), 'utf-8'))
 
-const ANN = 'pages/announcements/announcements.vue'
-const ENEMIES = 'pages/enemies/enemies.vue'
+const ANN = 'subPackages/extra/pages/announcements/announcements.vue'
+const ENEMIES = 'subPackages/extra/pages/enemies/enemies.vue'
 const CSS = 'styles/common.css'
 const TOKENS = 'styles/tokens.css'
 

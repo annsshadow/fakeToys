@@ -672,9 +672,11 @@ type RecomputeFilter struct {
 // ⚠️ 排序固定为 `id DESC`：这张表的价值全在「最近的」——
 // 漂移是刚刚发生的，按时间倒序才能一眼看到最新一批。
 func (s *Service) AdminListRecomputes(ctx context.Context, f RecomputeFilter) ([]RecomputeView, int64, error) {
-	if f.Limit <= 0 || f.Limit > 200 {
-		f.Limit = 50
-	}
+	// 统一夹取口径：非正数 → 缺省 50，超过上限 → 200（clampLimit）。
+	// 改前是 `if f.Limit <= 0 || f.Limit > 200 { f.Limit = 50 }`：请求 500
+	// 只拿到 50 行而不是上限 200 —— 客户端「要更多」反而得到更少，
+	// 正是 pagination.go 里点名禁止的写法。
+	f.Limit = clampLimit(f.Limit, 50, 200)
 	if f.Offset < 0 {
 		f.Offset = 0
 	}

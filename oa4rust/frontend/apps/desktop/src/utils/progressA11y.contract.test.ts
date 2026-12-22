@@ -103,10 +103,25 @@ describe('progressA11y：进度条 ARIA 语义（R216 契约）', () => {
     expect(host.querySelector('.progress-bar')!.getAttribute('role')).toBeNull()
   })
 
-  it('main.ts 在挂载前装配进度条增强器', () => {
-    const mainSource = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf-8')
-    expect(mainSource).toContain("import { installProgressA11y } from './utils/progressA11y'")
-    expect(mainSource).toContain('installProgressA11y()')
-    expect(mainSource.indexOf('installProgressA11y()')).toBeLessThan(mainSource.indexOf("app.mount('#o2-app-root')"))
+  // main.ts 有启动副作用不能 import，接线只能源码判定；正则容忍空白与引号风格。
+  // 三个原意各占一个 it，注入时可精确定位是哪一条接线断了。
+  const mainSource = () => fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf-8')
+  const callIndex = () => mainSource().search(/installProgressA11y\(\s*\)/)
+  const mountIndex = () => mainSource().search(/app\.mount\(\s*['"]#o2-app-root['"]\s*\)/)
+
+  it('main.ts 引入进度条增强器', () => {
+    expect(mainSource()).toMatch(
+      /import\s*\{\s*installProgressA11y,?\s*\}\s*from\s*['"]\.\/utils\/progressA11y['"]/,
+    )
+  })
+
+  it('main.ts 调用进度条增强器', () => {
+    expect(callIndex(), '须调用 installProgressA11y()').toBeGreaterThanOrEqual(0)
+  })
+
+  it('main.ts 在 app.mount 之前装配进度条增强器', () => {
+    expect(callIndex(), '须先有 installProgressA11y() 调用').toBeGreaterThanOrEqual(0)
+    expect(mountIndex(), '须有 app.mount 锚点').toBeGreaterThanOrEqual(0)
+    expect(callIndex()).toBeLessThan(mountIndex())
   })
 })

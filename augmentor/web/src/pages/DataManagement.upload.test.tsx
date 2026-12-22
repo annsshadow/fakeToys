@@ -40,6 +40,7 @@ const spies = vi.hoisted(() => ({
   getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
   loadData: null as unknown as ReturnType<typeof vi.fn>,
   uploadData: null as unknown as ReturnType<typeof vi.fn>,
+  getDemoData: null as unknown as ReturnType<typeof vi.fn>,
 }))
 
 vi.mock('../services/api', async (importOriginal) => {
@@ -47,6 +48,7 @@ vi.mock('../services/api', async (importOriginal) => {
   spies.getDataFiles = vi.fn().mockResolvedValue({ files: [] })
   spies.loadData = vi.fn().mockResolvedValue({ items: [], total: 0 })
   spies.uploadData = vi.fn().mockResolvedValue({ success: true, path: 'x.json', count: 2 })
+  spies.getDemoData = vi.fn().mockResolvedValue([])
   return {
     ...actual,
     // 页面 loadFiles 走的是 all_files 档（getDataFiles）；旧桩 getDataFiles 拦不到，
@@ -54,6 +56,7 @@ vi.mock('../services/api', async (importOriginal) => {
     getDataFiles: spies.getDataFiles,
     loadData: spies.loadData,
     uploadData: spies.uploadData,
+    getDemoData: spies.getDemoData,
   }
 })
 
@@ -142,6 +145,25 @@ describe('上传控件的渲染面', () => {
     })
     expect(document.body.textContent).toContain('已把结果落盘')
     expect(spies.getDataFiles.mock.calls.length).toBeGreaterThan(baseline)
+  })
+
+  it('加载演示数据：请求未回时按钮已忙，连点只发一次', async () => {
+    // 缺陷形状：这颗按钮此前既不绑 loading 也没有入口守卫，而它做的是两次写
+    // （取演示数据 + 上传）。连点两下就是两份上传。
+    let resolveDemo!: (value: unknown) => void
+    spies.getDemoData.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDemo = resolve
+      }),
+    )
+    render(<DataManagement />)
+    const button = screen.getByRole('button', { name: /加载演示数据/ })
+
+    fireEvent.click(button)
+    fireEvent.click(button)
+
+    await waitFor(() => expect(spies.getDemoData).toHaveBeenCalledTimes(1))
+    resolveDemo([])
   })
 })
 

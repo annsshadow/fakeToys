@@ -41,6 +41,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -166,7 +167,64 @@ func (s *Service) RunIdempotent(ctx context.Context, endpoint, key, reqHash stri
 		return stored, true, nil
 	}
 	if err != nil {
+		// fn 失败有两类：① 真业务失败（余额不足/材料不足）→ 如实上抛，
+		// 事务已回滚、不留幂等记录，重试干净重来；
+		// ② 并发下同 key 的另一请求已成功提交，本请求在 fn 里读到的
+		// 「业务前置状态」被对方改变（材料被删/技能被升级）→ 这类失败
+		// 不该上抛，而应重查对方已提交的响应重放，否则「20 并发同 key」
+		// 会出现 1 成功 + 19 个 ErrBadInput，违反「恰好一次 + 其余同结果」。
+		//
+		// 与 errIdemRace 分支同源：都在 READ COMMITTED 下重查。区别是
+		// errIdemRace 走的是 INSERT 撞 PK（对方已提交才有记录），这里 fn
+		// 因业务状态失败时对方**可能尚未提交 INSERT**，故要短暂等待其提交。
+		// 判据仍是 request_hash：同 key 换体绝不重放他人结果。
+		// 只重放「业务错误」（ErrBadInput/ErrNotFound/ErrForbidden）——
+		// 基础设施故障（连接断/超时）必须上抛，不能拿别的结果糊弄成成功。
+		if isBusinessError(err) {
+			if replayedBody, ok := s.replayCommittedResponse(ctx, endpoint, key, reqHash); ok {
+				return replayedBody, true, nil
+			}
+		}
 		return nil, false, err
 	}
 	return out, replay, nil
+}
+
+// isBusinessError 判断是否是可安全重放的业务错误（非基础设施故障）。
+func isBusinessError(err error) bool {
+	return errors.Is(err, ErrBadInput) || errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden)
+}
+
+// replayCommittedResponse 在 fn 业务失败后重查「同 key 已提交的成功响应」。
+// 对方事务可能尚未提交 INSERT，故用有限次轮询等待（最多 ~200ms），
+// 避免把「对方正在提交」误判为「本次真失败」。
+func (s *Service) replayCommittedResponse(ctx context.Context, endpoint, key, reqHash string) ([]byte, bool) {
+	const attempts = 20
+	for i := 0; i < attempts; i++ {
+		var storedHash string
+		var stored []byte
+		qerr := s.pool.QueryRow(ctx, `
+			SELECT request_hash, response FROM admin_idempotency_keys
+			 WHERE endpoint = $1 AND key = $2
+			   AND created_at > now() - $3::interval`,
+			endpoint, key, IdemWindow).Scan(&storedHash, &stored)
+		if qerr == nil {
+			if storedHash != reqHash {
+				return nil, false // 同 key 换体：不重放，让上层上抛原错误
+			}
+			return stored, true
+		}
+		if !errors.Is(qerr, pgx.ErrNoRows) {
+			return nil, false // 查询本身故障：上抛原业务错误
+		}
+		if i == attempts-1 {
+			return nil, false
+		}
+		select {
+		case <-ctx.Done():
+			return nil, false
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	return nil, false
 }

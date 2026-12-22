@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { useAdminRole } from '@/utils/adminRole'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { csvDataRowCount, exportDateLabel, isCancel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { CURRENCY_LABEL } from '@/utils/currency'
+import { ApiError } from '@/api/client'
+
 import {
   fetchEconomy,
   fetchAdminOrders,
   updateShopItem,
+  reorderShopItems,
   exportOrdersCsv,
   type AdminEconomyFlowView,
   type AdminOrderView,
@@ -27,6 +32,8 @@ const orderLoadError = ref('')
 const { isReadonly } = useAdminRole()
 const flows = ref<AdminEconomyFlowView[]>([])
 const shop = ref<AdminShopItemView[]>([])
+// t64：两次非原子 PUT 期间禁止再次排序，避免并发交错。
+const shopSorting = ref(false)
 // 订单列表（2026-10-31 实质优化第 33 轮）。
 const orders = ref<AdminOrderView[]>([])
 const orderTotal = ref(0)
@@ -62,15 +69,6 @@ const orderProvider = ref('')
  * 而服务端 Buy 链路本身是支持的。守卫：`scripts/check-warnings.mjs` 的
  * `admin-config-drift` 会和服务端集合双向比对。
  */
-const CURRENCY_LABEL: Record<string, string> = {
-  coin: '金币',
-  gem: '钻石',
-  energy: '体力',
-  keys: '钥匙',
-  revive_token: '复活币',
-  mastery_reset: '专精重置',
-  gem_wash_token: '宝石洗练',
-}
 const REASON_LABEL: Record<string, string> = {
   battle_loot: '战斗掉落',
   signin: '签到',
@@ -162,19 +160,21 @@ function isOnSale(o: AdminShopItemView): boolean {
 // 写后整页重拉与 keep-alive 返回刷新可重叠（侧栏在 v-loading 遮罩外）：
 // 迟到的旧快照不得覆盖新数据，与 LevelsView/BattlesView 的 loadSeq 同款。
 let loadSeq = 0
-async function load() {
+async function load(silent = false): Promise<boolean> {
   const seq = ++loadSeq
   loading.value = true
   loadError.value = ''
   try {
     const res = await fetchEconomy()
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     flows.value = res.flows
     shop.value = res.shop
+    return true
   } catch (e) {
-    if (seq !== loadSeq) return
+    if (seq !== loadSeq) return false
     loadError.value = (e as Error).message
-    ElMessage.error(`经济数据加载失败：${(e as Error).message}`)
+    if (!silent) ElMessage.error(`经济数据加载失败：${(e as Error).message}`)
+    return false
   } finally {
     if (seq === loadSeq) loading.value = false
   }
@@ -247,7 +247,7 @@ const router = useRouter()
  * 跳到用户管理页并携带 user_id，UsersView 挂载时会自动打开详情抽屉。
  */
 function openUserDetail(userId: number) {
-  router.push({ path: '/users', query: { user_id: String(userId) } })
+  router.push({ path: '/admin/users', query: { user_id: String(userId) } })
 }
 
 /**
@@ -344,33 +344,71 @@ async function patchShop(row: AdminShopItemView, field: string, label: string) {
 }
 
 /**
- * 商城商品上下移排序（2026-11-01 新一轮第 62 轮）。
- * 列表按服务端 sort_order 升序；与相邻商品交换 sort_order（各更新一次），
- * 然后整页重拉对齐真库。
+ * 商城商品上下移排序（2026-11-01 新一轮第 62 轮；t68/t80/t84 原子化）。
+ * 表格一次展示全部分类，但 t68 服务的 reorder 只接受**同一分类**的 id 组；
+ * 所以首尾判定和提交序列都必须按 category 子序列，而不是全局 shop 数组。
  */
+function rowsOfCategory(category: string): AdminShopItemView[] {
+  return shop.value.filter((s) => s.category === category)
+}
+
 function isFirstShopItem(row: AdminShopItemView): boolean {
-  return shop.value.length === 0 || shop.value[0].id === row.id
+  const rows = rowsOfCategory(row.category)
+  return rows.length === 0 || rows[0].id === row.id
 }
 
 function isLastShopItem(row: AdminShopItemView): boolean {
-  return shop.value.length === 0 || shop.value[shop.value.length - 1].id === row.id
+  const rows = rowsOfCategory(row.category)
+  return rows.length === 0 || rows[rows.length - 1].id === row.id
+}
+
+/** t80：把 ApiError.code 翻成运营能照着做的文案，不再一律显示原始英文。 */
+function reorderErrorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    switch (e.code) {
+      case 'not_found': return '目标商品已不存在，请刷新列表后重试'
+      case 'bad_input': return '排序参数无效，请刷新列表后重试'
+      case 'bad_json': return '排序请求格式有误，请刷新列表后重试'
+      default: break
+    }
+  }
+  return (e as Error)?.message || '未知错误'
 }
 
 async function moveShopItem(row: AdminShopItemView, dir: -1 | 1): Promise<void> {
-  if (isReadonly.value) return
-  const idx = shop.value.findIndex((s) => s.id === row.id)
-  const target = shop.value[idx + dir]
-  if (!target) return
+  if (isReadonly.value || shopSorting.value) return
+  // t84：服务端只接受同分类 id 组；表格虽然混排，操作必须落在分类子序列内。
+  const categoryRows = rowsOfCategory(row.category)
+  const idx = categoryRows.findIndex((s) => s.id === row.id)
+  if (idx < 0 || !categoryRows[idx + dir]) return
+  // t68 契约：body 是新顺序的同分类 id 组（无重复），不是两条单条 PUT。
+  const ids = categoryRows.map((s) => s.id)
+  ;[ids[idx], ids[idx + dir]] = [ids[idx + dir], ids[idx]]
+  shopSorting.value = true
+  let wrote = false
+  let writeError = ''
+  let refreshed = false
+  let refreshError = ''
   try {
-    await updateShopItem(row.id, { sort_order: target.sort_order })
-    await updateShopItem(target.id, { sort_order: row.sort_order })
-    ElMessage.success('排序已更新')
-    await load()
+    await reorderShopItems(ids)
+    wrote = true
   } catch (e) {
-    ElMessage.error(`排序失败：${(e as Error).message}`)
+    writeError = reorderErrorText(e)
+    ElMessage.error(`排序失败：${writeError}`)
+  } finally {
+    // t47/t64：重拉完成前不报成功；t65：load 被抢占时不把「取消」当成未知错误。
+    refreshed = await load(true)
+    refreshError = loadError.value
+    shopSorting.value = false
+  }
+  const refreshReason = refreshError || (refreshed ? '' : '并发刷新已取消')
+  if (wrote) {
+    if (refreshed) ElMessage.success('排序已更新')
+    else ElMessage.warning(`排序请求已成功，但刷新最新列表失败：${refreshReason}；请点「重试」确认最终顺序`)
+  } else if (!refreshed) {
+    ElMessage.warning(`排序失败，且刷新最新列表失败：${writeError}；刷新失败原因：${refreshReason}；请重试确认当前顺序`)
   }
 }
-
 /**
  * P5-5：上架 / 下架。
  *
@@ -512,7 +550,7 @@ loadOrders()
             <div class="empty-state-glyph" aria-hidden="true">◇</div>
             <div class="empty-state-title">{{ emptyText }}</div>
             <p class="empty-state-reason">当前筛选条件下没有货币流水；净流入 KPI 与 AI 诊断同样基于该数据。</p>
-            <el-button class="empty-state-action" size="small" @click="load">刷新流水</el-button>
+            <el-button class="empty-state-action" size="small" @click="load()">刷新流水</el-button>
           </div>
         </template>
 </el-table>
@@ -602,6 +640,7 @@ loadOrders()
         background
         @current-change="loadOrders"
       />
+      <OffsetCapHint :total="orderTotal" :page-size="ORDER_PAGE_SIZE" />
     </el-card>
 
     <el-card shadow="never" header="商城商品" class="mt-2">
@@ -656,7 +695,7 @@ loadOrders()
               v-if="!isReadonly"
               size="small"
               text
-              :disabled="isFirstShopItem(asRow(row))"
+              :disabled="shopSorting || isFirstShopItem(asRow(row))"
               @click="moveShopItem(asRow(row), -1)"
             >
               上移
@@ -665,7 +704,7 @@ loadOrders()
               v-if="!isReadonly"
               size="small"
               text
-              :disabled="isLastShopItem(asRow(row))"
+              :disabled="shopSorting || isLastShopItem(asRow(row))"
               @click="moveShopItem(asRow(row), 1)"
             >
               下移

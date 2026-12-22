@@ -40,7 +40,7 @@ const DIMENSIONS: Dimension[] = [
 const DIM_HINT: Record<string, { path: string; label: string }> = {
   元素覆盖: { path: '/pages/bag/bag', label: '去背包配元素' },
   反应链: { path: '/pages/reactions/reactions', label: '看反应搭配' },
-  专精投入: { path: '/pages/mastery/mastery', label: '去点亮专精' },
+  专精投入: { path: '/subPackages/extra/pages/mastery/mastery', label: '去点亮专精' },
   装备契合: { path: '/pages/equipment/equipment', label: '去配装备' },
   机制深度: { path: '/pages/bag/bag', label: '去装机制卡' },
 }

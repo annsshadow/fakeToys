@@ -6,8 +6,6 @@
  * 未登记的非空值原样显示。运行时挂载真实 JPushApp 读设备卡文本；
  * 反证用例把映射换成恒等函数，证明这些断言确实由映射成立，而不是恰好非空。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import JPushApp from './JPushApp.vue'
@@ -31,8 +29,6 @@ vi.mock('@oa4rust/sdk', () => ({
   },
 }))
 
-const VIEW = resolve(import.meta.dirname, 'JPushApp.vue')
-
 async function mount() {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -50,13 +46,7 @@ const platformLines = (host: HTMLElement) =>
   [...host.querySelectorAll('.jpush-item small')].map((el) => el.textContent ?? '')
 
 describe('t53 设备卡平台名：空值兜底中文，已知值中文化，未登记值原样', () => {
-  it('① 源码不再用英文 unknown 兜底', () => {
-    const source = readFileSync(VIEW, 'utf8')
-    expect(source).not.toContain("|| 'unknown'")
-    expect(source).not.toContain('未知平台')
-    expect(source).toContain('PLATFORM_LABELS')
-  })
-
+  // t802：① 的源码断言已删（覆盖者 = ②③），④ 的内存变异元测试已删（覆盖者 = 外部注入证明）。
   it('② 渲染：空值→未知平台，mp-weixin→微信小程序，h5→H5，app→App', async () => {
     const { host } = await mount()
     const lines = platformLines(host)
@@ -74,28 +64,5 @@ describe('t53 设备卡平台名：空值兜底中文，已知值中文化，未
     expect(platformLines(host)[4]).toContain('平台：harmony')
   })
 
-  it('④ 反证：把源码里的映射拆成恒等函数，② 的期望值立刻不成立', () => {
-    const source = readFileSync(VIEW, 'utf8')
-    const labels = source.match(/const PLATFORM_LABELS[^]*?\n\}/)?.[0] ?? ''
-    const fn = source.match(/function platformLabel[^]*?\n\}/)?.[0] ?? ''
-    expect(labels).toContain('mp-weixin')
-    expect(fn).toContain('PLATFORM_LABELS')
-    // 源码是 TS，去掉类型标注后才能交给 new Function 求值。
-    const toJs = (src: string) =>
-      src
-        .replace(/const PLATFORM_LABELS[^=]*=/, 'const PLATFORM_LABELS =')
-        .replace(/function platformLabel\([^)]*\)[^{]*\{/, 'function platformLabel(platform) {')
-    const compile = (src: string) =>
-      new Function(`${src}; return platformLabel`)() as (platform?: string | null) => string
-    const real = compile(`${toJs(labels)}\n${toJs(fn)}`)
-    const identity = compile(`${toJs(labels)}\n${toJs(fn).replace('PLATFORM_LABELS[raw.toLowerCase()] ?? raw', 'raw')}`)
-    // 真实实现：② 的期望成立
-    expect(real('mp-weixin')).toBe('微信小程序')
-    expect(real('')).toBe('')
-    // 拆掉映射后同一输入回到原值 → ② 的 toContain('微信小程序') 必然失败
-    expect(identity('mp-weixin')).toBe('mp-weixin')
-    expect(identity('mp-weixin')).not.toBe('微信小程序')
-    expect(identity('h5')).not.toBe('H5')
-    expect(identity('app')).not.toBe('App')
-  })
+
 })

@@ -7,7 +7,7 @@
  * `/config.enemies` 从第一天起就下发了完整敌人属性（血量/护甲/护盾/
  * 攻击/速度/五维抗性），但客户端零 UI 消费 —— 玩家战斗前无法了解
  * 敌人特性。本轮新增敌人图鉴页：
- *   - `pages/enemies/enemies` 路由
+ *   - `subPackages/extra/pages/enemies/enemies` 路由
  *   - index.vue 首页「敌人」入口
  *   - enemies.vue 从 `store.config.enemies` 读取并展示
  *
@@ -21,17 +21,18 @@ import { join } from 'node:path'
 
 const PAGES_JSON = join(__dirname, '../pages.json')
 const INDEX_VUE = join(__dirname, '../pages/index/index.vue')
-const ENEMIES_VUE = join(__dirname, '../pages/enemies/enemies.vue')
+const ENEMIES_VUE = join(__dirname, '../subPackages/extra/pages/enemies/enemies.vue')
 
 describe('敌人图鉴功能守卫', () => {
   it('pages.json 必须注册敌人图鉴页面', () => {
     const src = readFileSync(PAGES_JSON, 'utf-8')
-    expect(src).toContain('pages/enemies/enemies')
+    expect(src).toContain('"root": "subPackages/extra"')
+    expect(src).toContain('"path": "pages/enemies/enemies"')
   })
 
   it('index.vue 首页必须提供敌人图鉴入口', () => {
     const src = readFileSync(INDEX_VUE, 'utf-8')
-    expect(src).toContain("path: '/pages/enemies/enemies'")
+    expect(src).toContain("path: '/subPackages/extra/pages/enemies/enemies'")
   })
 
   it('enemies.vue 必须从服务端配置读取敌人数据', () => {

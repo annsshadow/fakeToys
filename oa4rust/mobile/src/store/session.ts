@@ -7,7 +7,7 @@
  * 401 由传输层的 refresh + 认证失败回调驱动本地登出。
  */
 
-import type { OAUser } from '@oa4rust/sdk/core'
+import type { OAUser } from '@oa4rust/core'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/services'

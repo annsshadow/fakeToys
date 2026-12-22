@@ -20,8 +20,7 @@ applies_when:
   - "用变异杀死率做质量指标或 CI 门禁"
   - "Windows 环境跑变异测试"
 related_components:
-  - augmentor/scripts/mutation/run.py
-  - augmentor/scripts/mutation/sample.py
+  - augmentor/scripts/mutation/（脚本已从主树移除，历史快照）
 ---
 
 # 变异测试的运维陷阱
@@ -36,7 +35,7 @@ related_components:
 
 裸 `python` 作 test-command 时，cosmic-ray 在托管解释器上跑 → `ModuleNotFoundError: No module named pytest` → 退出码非 0 → **每个变异体都被判 killed**，报告 100% 杀死率。更隐蔽的是：把 venv 的 `Scripts` 前置到 PATH 也无效（仍解析到托管版）。
 
-对策（`scripts/mutation/run.py`）：
+对策（当时的 `scripts/mutation/run.py`，现已从主树移除，历史快照）：
 - TOML test-command 用 `{python}` 占位符，运行时替换为 `sys.executable`；**缺失占位符直接报错退出**。
 - cosmic-ray 用 `shlex.split`（posix 模式）解析命令，**路径必须写正斜杠**（反斜杠被转义吃掉）。
 - 小样本（`--per-family 1`）先行端到端验证；用 A/B 对照验证退出码管道：`-c "import pytest"` / `-c "pass"` / `-c "raise SystemExit(1)"` 应分别产生 killed/survived/killed。

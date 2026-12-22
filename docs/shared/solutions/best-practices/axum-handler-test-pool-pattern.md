@@ -27,7 +27,7 @@ Both need to connect to the same Docker PostgreSQL instance for tests, but they 
 
 ### Dual Pool Pattern
 
-Create two pool factory functions in `crates/shared/src/testing.rs`:
+Create two pool factory functions in `crates/shared_testkit/src/testing.rs`:
 
 **deadpool_postgres Pool (for Extension<Pool> handlers):**
 ```rust
@@ -69,7 +69,7 @@ pub async fn test_sea_orm_pool() -> Result<DatabaseConnection, String> {
 
 ### Testing the Pool Functions
 
-Add tests in `crates/shared/src/tests.rs`:
+Add tests in `crates/shared_testkit/src/testing.rs`（`#[cfg(test)]` 测试模块）:
 ```rust
 #[test]
 fn test_test_pool_builds_without_connecting() {

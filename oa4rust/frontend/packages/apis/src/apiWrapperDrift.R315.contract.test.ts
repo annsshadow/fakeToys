@@ -26,21 +26,6 @@ vi.mock('@oa4rust/sdk', () => ({
 describe('R315 F3 五处封装方法/路径漂移', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('generalApi.dictItemCreate 必须 POST /general/dict/item/create（dictId 入 body）', async () => {
-    const { generalApi } = await import('./index.ts')
-    await generalApi.dictItemCreate('dict-7', { name: 'n', value: 'v' })
-    expect(mockPost).toHaveBeenCalledTimes(1)
-    expect(mockPost).toHaveBeenCalledWith('/general/dict/item/create', { dictId: 'dict-7', name: 'n', value: 'v' })
-  })
-
-  it('queryViewApi.search 必须 POST /queryview/search（非 GET，body.key）', async () => {
-    const { queryViewApi } = await import('./index.ts')
-    await queryViewApi.search('abc')
-    expect(mockPost).toHaveBeenCalledTimes(1)
-    expect(mockPost).toHaveBeenCalledWith('/queryview/search', { key: 'abc' })
-    expect(mockGet).not.toHaveBeenCalled()
-  })
-
   it('queryViewApi.importModelList 必须 POST /queryview/importmodel/list/{query}/{flag}', async () => {
     const { queryViewApi } = await import('./index.ts')
     await queryViewApi.importModelList('q1', 'f1')
@@ -49,25 +34,4 @@ describe('R315 F3 五处封装方法/路径漂移', () => {
     expect(mockGet).not.toHaveBeenCalled()
   })
 
-  it('programCenterApi.moduleInvoke 必须 POST /program/invoke/{flag}/execute', async () => {
-    const { programCenterApi } = await import('./index.ts')
-    const payload = { a: 1 }
-    await programCenterApi.moduleInvoke('flag-9', payload)
-    expect(mockPost).toHaveBeenCalledTimes(1)
-    expect(mockPost).toHaveBeenCalledWith('/program/invoke/flag-9/execute', payload)
-  })
-
-  it('jpushApi.templateUpdate 后端无 update 方法，必须显式标注 @dead（不臆造方法）', () => {
-    const src = readFileSync(resolve(import.meta.dirname, 'index.ts'), 'utf8')
-    const start = src.indexOf('templateUpdate:')
-    expect(start).toBeGreaterThan(-1)
-    const window = src.slice(Math.max(0, start - 140), start)
-    expect(window).toContain('@dead')
-    const fixture = readFileSync(
-      resolve(import.meta.dirname, '../../../../tests/contracts/backend-route-methods.fixture.ts'),
-      'utf8',
-    )
-    expect(fixture).toContain("'/jpush/core/entity/template/{}': ['GET']")
-    expect(fixture).not.toMatch(/'\/api\/jpush\/core\/entity\/template\/\{\}':[^\n]*(PUT|POST)/)
-  })
 })

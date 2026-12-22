@@ -174,19 +174,23 @@ pub(crate) fn path_starts_with_segment(path: &str, prefix: &str) -> bool {
     path == prefix || path.starts_with(&format!("{}/", prefix))
 }
 
-/// 角色授权判定：person/unit/role/group 及扩展模块的写操作（POST/PUT/DELETE）
+/// 角色授权判定：person/unit/role/group 及扩展模块的写操作（POST/PUT/PATCH/DELETE）
 /// 需要 admin 角色。自服务端点（改密、头像）豁免。
 pub(crate) fn requires_admin(method: &axum::http::Method, path: &str) -> bool {
-    if matches!(method.as_str(), "POST" | "PUT" | "DELETE") {
+    // PATCH 与其它写方法同权：CORS（:67-74）与 CSRF（token.rs:70-73）都已把
+    // PATCH 当写方法，唯独这里漏了会让将来的管理端 PATCH 路由静默绕过 admin。
+    if matches!(method.as_str(), "POST" | "PUT" | "PATCH" | "DELETE") {
         // 自服务写豁免：旧路径两支 + 契约别名同权形态（2026-10-24 R1）。
         // 别名漏豁免的后果：契约客户端改自己的密码/传头像要被 admin 权——
         // 与旧路径行为不一致（旧径这两支登录即可）。
+        // t582：删掉了 /organization/assemble/personal/icon 这条豁免 —— 真实路由表里
+        // 没有任何路由命中它（t577 对账），而保留它会让将来加入该路径的路由**默认绕过
+        // admin**。删除后该路径默认走 admin；若将来确有自服务路由，应显式加回并配测试。
         if path_starts_with_segment(path, "/person/password")
             || path_starts_with_segment(path, "/person/icon")
             || path_starts_with_segment(path, "/organization/assemble/personal/password")
             || path_starts_with_segment(path, "/organization/assemble/personal/person/password")
             || path_starts_with_segment(path, "/organization/assemble/personal/person/icon")
-            || path_starts_with_segment(path, "/organization/assemble/personal/icon")
         {
             return false;
         }
@@ -1215,5 +1219,250 @@ mod cov_middleware_tests {
             resp.headers().contains_key(header::CONTENT_SECURITY_POLICY),
             "应带 CSP"
         );
+    }
+}
+
+// ── 全方法矩阵：requires_admin 的写方法集合必须完整且豁免不回归 ──────────────
+// 背景：PATCH 曾被漏在写方法之外，而 CORS（本文件 :67-74）与 CSRF
+// （token.rs:70-73）都已把 PATCH 当写方法。当前路由表 0 条 PATCH（全量扫
+// `.patch(`/`Method::PATCH` 只有这两处方法列表），所以不是可利用缺陷，但将来
+// 一条管理端 PATCH 路由会静默绕过 admin 授权。这些断言就是那道防线。
+#[cfg(test)]
+mod requires_admin_method_matrix_tests {
+    use super::requires_admin;
+    use axum::http::Method;
+
+    /// ADMIN_WRITE_PREFIXES 内的普通写路径。
+    const ADMIN_WRITE: &str = "/person/create";
+    /// 同一个 admin 前缀的契约别名（/organization/assemble/personal）。
+    const ADMIN_WRITE_ALIAS: &str = "/organization/assemble/personal/person/save";
+    /// 自服务豁免的旧路径。
+    const SELF_SERVICE: &str = "/person/password";
+    /// 自服务豁免的契约别名。
+    const SELF_SERVICE_ALIAS: &str = "/organization/assemble/personal/person/icon";
+
+    #[test]
+    fn patch_is_a_write_method_for_admin_paths() {
+        assert!(
+            requires_admin(&Method::PATCH, ADMIN_WRITE),
+            "PATCH 管理写路径必须要求 admin（否则将来的 PATCH 路由静默绕过授权）"
+        );
+        assert!(
+            requires_admin(&Method::PATCH, ADMIN_WRITE_ALIAS),
+            "PATCH 契约别名的管理写路径同样必须要求 admin"
+        );
+    }
+
+    #[test]
+    fn patch_keeps_self_service_exemptions() {
+        for path in [
+            "/person/password",
+            "/person/icon",
+            "/organization/assemble/personal/password",
+            "/organization/assemble/personal/person/password",
+            "/organization/assemble/personal/person/icon",
+        ] {
+            assert!(
+                !requires_admin(&Method::PATCH, path),
+                "PATCH 自服务端点 {path} 必须豁免 admin（与 POST/PUT 同权）"
+            );
+        }
+        assert!(!requires_admin(&Method::PATCH, SELF_SERVICE));
+        assert!(!requires_admin(&Method::PATCH, SELF_SERVICE_ALIAS));
+        // t582：无真实路由的过时豁免已删除，该路径默认按 admin 处理。
+        assert!(
+            requires_admin(&Method::PATCH, "/organization/assemble/personal/icon"),
+            "过时豁免已删：该路径必须回到 admin 判定"
+        );
+    }
+
+    #[test]
+    fn read_methods_never_require_admin() {
+        for method in [Method::GET, Method::HEAD, Method::OPTIONS] {
+            assert!(
+                !requires_admin(&method, ADMIN_WRITE),
+                "{method} 是读方法，不应要求 admin"
+            );
+        }
+    }
+
+    #[test]
+    fn existing_write_methods_unchanged() {
+        for method in [Method::POST, Method::PUT, Method::DELETE] {
+            assert!(
+                requires_admin(&method, ADMIN_WRITE),
+                "{method} 管理写路径必须要求 admin（既有语义不得回归）"
+            );
+            assert!(
+                !requires_admin(&method, SELF_SERVICE),
+                "{method} 自服务端点必须豁免（既有语义不得回归）"
+            );
+        }
+    }
+
+    #[test]
+    fn patch_outside_admin_prefixes_does_not_require_admin() {
+        assert!(!requires_admin(
+            &Method::PATCH,
+            "/processplatform/assemble/surface/work/1"
+        ));
+    }
+}
+
+// ── 真实路由表对账（t577）────────────────────────────────────────────────────
+// 前面的方法矩阵用的是合成路径；这里读 mcp_server 的生成路由表（3298 条真实
+// method+path），断言 requires_admin 与前缀矩阵逐条一致。生成表由 routes.rs
+// 生成，任何路由增删都会让本测试重新对账。
+#[cfg(test)]
+mod real_route_matrix_tests {
+    use super::*;
+
+    /// 从生成路由表解析 (METHOD, path)。
+    ///
+    /// ⚠️ 限制（t588/t593）：本模块只断言**中间件层**能看到的性质（admin 前缀、
+    /// 豁免前缀、CSRF/CORS 方法集）。「handler 内是否另有门」只能靠源码启发式
+    /// 扫描（正则 + 最多 2 跳调用闭包），**不是**类型检查的完整调用图，
+    /// 也不覆盖宏生成的 handler 体。别把它当作「全部路由都被鉴权过」的证明。
+    fn real_routes() -> Vec<(String, String)> {
+        let src = include_str!("../../../mcp_server/src/generated_routes.rs");
+        let mut out = Vec::new();
+        for chunk in src.split("path: \"").skip(1) {
+            let path = chunk.split('"').next().unwrap_or("").to_string();
+            let method = chunk
+                .split("method: HttpMethod::")
+                .nth(1)
+                .and_then(|s| s.split(|c: char| !c.is_ascii_alphabetic()).next())
+                .unwrap_or("")
+                .to_uppercase();
+            if !path.is_empty() && !method.is_empty() {
+                out.push((method, path));
+            }
+        }
+        out
+    }
+
+    fn is_write(method: &str) -> bool {
+        matches!(method, "POST" | "PUT" | "PATCH" | "DELETE")
+    }
+
+    /// 自服务豁免（与 requires_admin 里的例外条款逐条同源）。
+    fn is_self_service(path: &str) -> bool {
+        [
+            "/person/password",
+            "/person/icon",
+            "/organization/assemble/personal/password",
+            "/organization/assemble/personal/person/password",
+            "/organization/assemble/personal/person/icon",
+        ]
+        .iter()
+        .any(|p| path_starts_with_segment(path, p))
+    }
+
+    /// 当前没有真实路由命中的豁免前缀（历史裁剪后遗留）。
+    ///
+    /// 它们不是「在保护什么」，而是外部调用方/后续路由可能重新用到的保留项。
+    /// 新增路由让某一项重新生效时，必须从本清单删除（下面的测试会红）。
+    const RESERVED_EXEMPT: &[&str] = &[
+        "/program/datastructure",
+        "/program/dingding/get/callback",
+        "/program/market/cloud/unit/is/vip",
+        "/program/market/installed/version",
+        "/calendar/assemble/control/calendar/follow",
+        "/meeting/assemble/control/config/system",
+    ];
+
+    /// 每条 AUTH_EXEMPT_PREFIXES 要么命中真实路由，要么在保留清单里写明（t588）。
+    ///
+    /// 豁免前缀是「免会话公开」的授权面：孤儿条目 = 过宽（将来该路径的路由会
+    /// 静默公开），所以既不允许无理由的孤儿，也不允许保留清单腐烂。
+    #[test]
+    fn auth_exempt_prefixes_are_live_or_documented() {
+        use crate::middleware::constants::AUTH_EXEMPT_PREFIXES;
+
+        let routes = real_routes();
+        for prefix in AUTH_EXEMPT_PREFIXES {
+            let live = routes
+                .iter()
+                .any(|(_, p)| path_starts_with_segment(p, prefix));
+            let reserved = RESERVED_EXEMPT.contains(prefix);
+            assert!(
+                live || reserved,
+                "豁免前缀 {prefix} 既没有真实路由，也未登记为保留项（过宽豁免）"
+            );
+            assert!(
+                !(live && reserved),
+                "豁免前缀 {prefix} 已经有真实路由，请从 RESERVED_EXEMPT 删除"
+            );
+        }
+    }
+
+    /// CSRF 写方法集（token.rs 的 csrf_middleware）与 CORS allow_methods 必须覆盖
+    /// 真实路由表里出现的所有方法（t582）。
+    #[test]
+    fn csrf_and_cors_cover_real_route_methods() {
+        let routes = real_routes();
+        let methods: std::collections::BTreeSet<String> =
+            routes.iter().map(|(m, _)| m.clone()).collect();
+        assert!(methods.len() >= 3, "真实路由方法太少：{methods:?}");
+
+        // CSRF：非安全方法必须在 token.rs 的写方法集里（source-grep 守卫，同仓先例）。
+        let token_src = include_str!("token.rs");
+        for method in &methods {
+            if matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS") {
+                continue;
+            }
+            assert!(
+                token_src.contains(&format!("Method::{method}")),
+                "CSRF 写方法集缺 {method}（csrf_middleware 不拦它）"
+            );
+        }
+
+        // CORS：allow_methods 必须覆盖真实表出现的方法。
+        let security_src = include_str!("security.rs");
+        for method in &methods {
+            assert!(
+                security_src.contains(&format!("axum::http::Method::{method}")),
+                "CORS allow_methods 缺 {method}"
+            );
+        }
+    }
+
+    #[test]
+    fn real_route_table_matches_admin_write_matrix() {
+        let routes = real_routes();
+        assert!(
+            routes.len() > 3000,
+            "真实路由表解析失败：只有 {} 条（生成表格式变了？）",
+            routes.len()
+        );
+        let write: Vec<_> = routes.iter().filter(|(m, _)| is_write(m)).collect();
+        assert!(write.len() > 1000, "写路由太少：{}", write.len());
+
+        // ① 每条前缀必须命中至少一条真实写路由（孤儿前缀 = 过宽或过时）。
+        for prefix in ADMIN_WRITE_PREFIXES {
+            assert!(
+                write
+                    .iter()
+                    .any(|(_, p)| path_starts_with_segment(p, prefix)),
+                "ADMIN_WRITE_PREFIXES 里的 {prefix} 没有任何真实写路由（过宽或过时）"
+            );
+        }
+
+        // ② 前缀内：自服务豁免 → false，其余 → true。
+        for (method, path) in &write {
+            if !ADMIN_WRITE_PREFIXES
+                .iter()
+                .any(|p| path_starts_with_segment(path, p))
+            {
+                continue;
+            }
+            let m = axum::http::Method::from_bytes(method.as_bytes()).unwrap();
+            let want = !is_self_service(path);
+            assert_eq!(
+                requires_admin(&m, path),
+                want,
+                "真实路由 {method} {path} 的 admin 判定与矩阵不一致（期望 {want}）"
+            );
+        }
     }
 }

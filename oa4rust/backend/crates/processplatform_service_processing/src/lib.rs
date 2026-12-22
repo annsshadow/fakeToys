@@ -11,9 +11,13 @@ use shared::{error::AppError, response::ActionResult, response::row_to_json};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+pub mod approval_automation;
+pub mod automation_outbox;
+pub mod dto;
 pub mod maintenance;
 pub mod routes;
 pub mod u2;
+pub mod work_actions;
 
 #[derive(Debug, Deserialize)]
 pub struct CreateProcessRequest {
@@ -232,15 +236,25 @@ pub async fn execute_process(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // 状态机：重复 retract 会重复取消任务（并可能在已完成单据上回退状态）。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Retract,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"processing", &id],
@@ -519,6 +533,20 @@ pub(crate) async fn resolve_application_name<C: deadpool_postgres::GenericClient
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
     Ok(name)
+}
+
+/// completed_time 一类「无时区 TIMESTAMP 文本列」的统一时间源（t998）。
+///
+/// 无时区列存的是 UTC 裸墙钟：docs/plans/f2e-endpoint-tracker.md 的时区同族扫描
+/// 明确 `x_record.create_time（UTC 裸时间）`，同 crate 另有大量
+/// `Utc::now().naive_utc()` 写入。用 `Local::now().naive_local()` 会在 +08 主机上
+/// 写出快 8 小时的 completedTime，与其它时间列按字符串排序/比较时错位。
+/// 展示层需要本地时间请按偏移自行转换，不要污染存储。
+pub(crate) fn completed_time_now() -> String {
+    chrono::Utc::now()
+        .naive_utc()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string()
 }
 
 /// t113：把「审批完成 → 已办投影 `pp_c_taskcompleted`」收成单一写入口，三条完成路径共用。
@@ -886,15 +914,25 @@ pub async fn work_v2_id_terminate(
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
     // 归属门先于状态写：终止是「发起人终止自己的单据」，原实现按 ID 可终止任意 work。
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // 状态机：终态上再终止会重复写 x_record（副作用翻倍），显式拒绝而不是静默成功。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Terminate,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
         &[&"terminated", &id],
@@ -931,15 +969,26 @@ pub async fn work_v2_id_retract(
     // 中途失败会留「流程已撤销但任务仍 active 可继续审批」的矛盾态。
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    let creator: Option<String> = tx
+    let locked = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let creator: Option<String> = locked
+        .as_ref()
         .and_then(|row| row.get::<_, Option<String>>("creator"));
+    let work_status: Option<String> = locked
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("work_status"));
     u4_require_actor(&pool.0, &session, creator.as_deref().unwrap_or("")).await?;
+    // t431：终态守卫。此前只校会话+归属，对已完成的 work 也会把状态改回 retracted
+    // 并把全部 task 置 cancelled，直接破坏已办记录。与 terminate 同一判据来源。
+    work_actions::validate_work_action(
+        work_actions::WorkAction::Retract,
+        work_status.as_deref().unwrap_or(""),
+    )?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"retracted", &id],
@@ -966,10 +1015,23 @@ pub async fn work_v2_id_retract(
 
 async fn work_v2_id_goback_core(
     pool: Extension<Pool>,
+    session: &shared::session::Session,
     id: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    // 归属门进核心：此前两个调用点各自门了，但核心本身无 session，新增调用点
+    // 忘门即可回退他人 work。锁行后按 x_work.creator 判归属（空 creator 仅 admin），
+    // 与 terminate/retract 的 u4_require_actor 同型。
+    let creator: Option<String> = tx
+        .query_opt(
+            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|row| row.get::<_, Option<String>>("creator"));
+    u4_require_actor(&pool.0, session, creator.as_deref().unwrap_or("")).await?;
     tx.execute(
         "UPDATE x_work SET work_status = $1 WHERE id = $2",
         &[&"pending", &id],
@@ -1007,10 +1069,9 @@ pub async fn work_v2_id_goback(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 与同核 `_p2` 别名同锁：工作流回退按 `x_work.creator` 归属
-    // （无会话 401 / 非属主且非 admin 403）。此前短路径薄封装无门，按 id 可回退他人 work。
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_goback_core(pool, id).await
+    // 归属门在核心内（按 x_work.creator；无会话 401 / 非属主且非 admin 403）。
+    let session = u4_session(session)?;
+    work_v2_id_goback_core(pool, &session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1019,45 +1080,148 @@ pub async fn work_v2_id_goback_p2(
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_work, id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_goback_core(pool, id).await
+    let session = u4_session(session)?;
+    work_v2_id_goback_core(pool, &session, id).await
 }
 
+/// 退回：回到上一节点重新审批（t474，用户 2026-12-19 拍板）。
+///
+/// 守卫：work 非终态（work_actions 状态机）；当前节点存在审批中的任务且调用者
+/// 是该任务办理人（或 admin）。恢复：上一节点取自已办投影（pp_c_taskcompleted，
+/// 排除当前任务）的 xactivityUnique + xperson；当前任务置 returned（保留行与意见），
+/// 在上一节点新开 active 任务（原办理人），work 保持 processing，并追加
+/// x_record(return)（含退回人/原因/目标节点）。历史审批与意见只增不删。
 async fn work_v2_id_rollback_core(
     pool: Extension<Pool>,
+    session: &shared::session::Session,
     id: String,
+    reason: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let mut client = shared::db::acquire(&pool).await?;
-    let snap_row = client
+    let tx = client.transaction().await?;
+    let work = tx
         .query_opt(
-            "SELECT id, work_id, snap_type, snap_data::text AS snap_data FROM x_snap WHERE work_id = $1 ORDER BY create_time DESC LIMIT 1",
+            "SELECT id, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if let Some(snap) = snap_row {
-        let tx = client.transaction().await?;
-        // snap_data 可空 JSONB（::text 不改变 NULL）：非 Option 解码遇 NULL 会 panic。
-        let snap_data_raw: Option<String> = snap.get("snap_data");
-        let snap_data: Value = snap_data_raw
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or(serde_json::json!({}));
-        let id2 = Uuid::new_v4().to_string();
-        tx.execute(
-                "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-                &[&id2, &id, &"rollback", &snap_data.to_string(), &"system"],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        tx.commit().await?;
-        return Ok(Json(ActionResult::success(snap_data)));
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    let work_status: String = work
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
+    // 终态（completed/terminated/retracted/cancelled）一律拒绝：退回会把已结束的
+    // 单据重新变成活跃，破坏已办与统计。
+    work_actions::validate_work_action(work_actions::WorkAction::Rollback, &work_status)?;
+
+    let cur = tx
+        .query_opt(
+            "SELECT id, person, activity, activity_token FROM x_task \
+             WHERE work = $1 AND task_status IN ('active','processing') \
+             ORDER BY start_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| AppError::BadRequest("当前没有审批中的任务，无法退回".to_string()))?;
+    let cur_id: String = cur.get("id");
+    let cur_person: String = cur.get::<_, Option<String>>("person").unwrap_or_default();
+    let cur_activity: String = cur.get::<_, Option<String>>("activity").unwrap_or_default();
+    let cur_token: String = cur
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
+    u4_require_actor(&pool.0, session, &cur_person).await?;
+
+    // 上一节点 = 最近一条已办投影（排除当前任务）：它记了节点 token 与当时办理人。
+    let prev = tx
+        .query_opt(
+            "SELECT xperson, \"xactivityUnique\" FROM pp_c_taskcompleted \
+             WHERE xjob = $1 AND xid <> $2 ORDER BY create_time DESC, xid DESC LIMIT 1",
+            &[&id, &cur_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| {
+            AppError::BadRequest("没有可退回的上一节点（无历史审批记录）".to_string())
+        })?;
+    let prev_person: String = prev.get::<_, Option<String>>("xperson").unwrap_or_default();
+    let prev_token: String = prev
+        .get::<_, Option<String>>("xactivityUnique")
+        .unwrap_or_default();
+    if prev_token.is_empty() || prev_token == cur_token {
+        return Err(AppError::BadRequest(
+            "上一节点标识缺失或与当前节点相同，无法退回".to_string(),
+        ));
     }
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("rolled_back".to_string(), Value::Bool(false)),
-        ]),
-    ))))
+    // 上一节点的 activity 与标题：从同 token 的历史任务行取（不臆造）。
+    let prev_task = tx
+        .query_opt(
+            "SELECT activity, title, application_name FROM x_task WHERE work = $1 AND activity_token = $2 \
+             ORDER BY create_time DESC NULLS LAST LIMIT 1",
+            &[&id, &prev_token],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or_else(|| AppError::BadRequest("找不到上一节点的任务定义，无法退回".to_string()))?;
+    let prev_activity: String = prev_task
+        .get::<_, Option<String>>("activity")
+        .unwrap_or_default();
+    let prev_title: String = prev_task
+        .get::<_, Option<String>>("title")
+        .unwrap_or_default();
+
+    tx.execute(
+        "UPDATE x_task SET task_status = $1, end_time = NOW() WHERE id = $2",
+        &[&"returned", &cur_id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let new_task_id = Uuid::new_v4().to_string();
+    let prev_app: Option<String> = prev_task.get::<_, Option<String>>("application_name");
+    tx.execute(
+        "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, create_time, application_name) \
+         VALUES ($1, $2, $3, $4, $5, $6, 'active', NOW(), NOW(), $7)",
+        &[&new_task_id, &prev_title, &id, &prev_activity, &prev_token, &prev_person, &prev_app],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let record_id = Uuid::new_v4().to_string();
+    let content = serde_json::json!({
+        "action": "return",
+        "operator": session.person_unique,
+        "reason": reason,
+        "fromTask": cur_id,
+        "fromActivity": cur_activity,
+        "fromActivityToken": cur_token,
+        "toTask": new_task_id,
+        "toActivity": prev_activity,
+        "toActivityToken": prev_token,
+        "toPerson": prev_person,
+    })
+    .to_string();
+    tx.execute(
+        "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())",
+        &[
+            &record_id,
+            &id,
+            &cur_id,
+            &"return",
+            &content,
+            &session.person_unique,
+        ],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
+    Ok(Json(ActionResult::success(serde_json::json!({
+        "id": id,
+        "returned": true,
+        "newTaskId": new_task_id,
+        "toActivity": prev_activity,
+        "toActivityToken": prev_token,
+        "toPerson": prev_person,
+    }))))
 }
 
 #[allow(non_snake_case)]
@@ -1065,10 +1229,17 @@ pub async fn work_v2_id_rollback(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
+    body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 与同核 `_p2` 别名同锁：工作流回滚按 `x_work.creator` 归属。
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_rollback_core(pool, id).await
+    let session = u4_session(session)?;
+    let reason = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    work_v2_id_rollback_core(pool, &session, id, reason).await
 }
 
 #[allow(non_snake_case)]
@@ -1076,9 +1247,17 @@ pub async fn work_v2_id_rollback_p2(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_work, id)): axum::extract::Path<(String, String)>,
+    body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    u4_require_work_owner(&pool.0, session, &id).await?;
-    work_v2_id_rollback_core(pool, id).await
+    let session = u4_session(session)?;
+    let reason = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("reason"))
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    work_v2_id_rollback_core(pool, &session, id, reason).await
 }
 
 async fn work_v2_id_add_split_core(
@@ -2353,38 +2532,6 @@ pub async fn touch_touchdelay(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    tx.commit().await?;
-    Ok(Json(ActionResult::success(row_to_json(&row))))
-}
-
-#[allow(non_snake_case)]
-pub async fn touch_urge(
-    pool: Extension<Pool>,
-    axum::extract::Path(id): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let mut client = shared::db::acquire(&pool).await?;
-    let tx = client.transaction().await?;
-    tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE id = $2",
-        &[&"urged", &id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let id2 = Uuid::new_v4().to_string();
-    tx.execute(
-            "INSERT INTO x_record (id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-            &[&id2, &id, &"urge", &"task urged via touch", &"system"],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let row = tx
-        .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE id = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or(AppError::NotFound)?;
     tx.commit().await?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
@@ -3802,8 +3949,10 @@ pub async fn workcompleted_flag_merge(
     if !id2.is_empty() {
         u4_require_actors(&pool.0, &session, U4ActorKey::WorkCompleted, &id2).await?;
     }
-    let client = shared::db::acquire(&pool).await?;
-    let row1 = match client
+    // t625：UPDATE + DELETE 必须同事务，否则取消/第二步失败会留下「已合并但未删除」的重复已办行。
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    let row1 = match tx
         .query_opt(
             "SELECT id, work_id, completed_time, creator FROM x_workcompleted WHERE id = $1",
             &[&id1],
@@ -3819,17 +3968,16 @@ pub async fn workcompleted_flag_merge(
             "target workcompleted id required",
         )));
     }
-    client
-        .execute(
-            "UPDATE x_workcompleted SET work_id = $1 WHERE id = $2",
-            &[&row1.get::<_, String>("work_id"), &id2],
-        )
+    tx.execute(
+        "UPDATE x_workcompleted SET work_id = $1 WHERE id = $2",
+        &[&row1.get::<_, String>("work_id"), &id2],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute("DELETE FROM x_workcompleted WHERE id = $1", &[&id2])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    client
-        .execute("DELETE FROM x_workcompleted WHERE id = $1", &[&id2])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit().await?;
     Ok(Json(ActionResult::success(row_to_json(&row1))))
 }
 
@@ -4045,10 +4193,7 @@ pub async fn work_complete(
         .iter()
         .map(|r| r.get::<_, String>("id"))
         .collect();
-    let completed_time = chrono::Local::now()
-        .naive_local()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let completed_time = completed_time_now();
     for pending_id in &pending_task_ids {
         insert_taskcompleted_projection(
             &tx,
@@ -4230,10 +4375,7 @@ pub async fn task_complete(
     // R314 D1 + t113：已办投影统一走 insert_taskcompleted_projection（同一事务内补写），
     // 三条完成路径共用一份列映射；xapplicationName / xprocessName 由 helper 解析成可读名，
     // xperson 存任务负责人，xcreatorPerson 用会话操作人（真实审批人，与 x_record.creator 同口径）。
-    let completed_time = chrono::Local::now()
-        .naive_local()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let completed_time = completed_time_now();
     insert_taskcompleted_projection(
         &tx,
         &id,
@@ -4283,6 +4425,19 @@ pub async fn task_complete(
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
+    // 审批自动化（t974/t978/t25）：事件 → 规则匹配 → 幂等入队，与业务同事务。
+    // payload 带 person（任务负责人），message 动作据此投递站内信。
+    // 入队失败只回滚到 savepoint 并记日志：事务不会被打成 aborted，业务照样 commit。
+    if let Err(err) = crate::automation_outbox::enqueue_with_savepoint(
+        &tx,
+        crate::automation_outbox::EVENT_TASK_COMPLETED,
+        &id,
+        &serde_json::json!({ "task_id": id, "work": work_id, "person": task_person }),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "automation enqueue failed (rolled back to savepoint)");
+    }
     tx.commit().await?;
     let row = client
         .query_opt(
@@ -4292,6 +4447,22 @@ pub async fn task_complete(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // 触发 B（t771）：动作已提交，立即跑一次超时提醒 tick（幂等键保证不重复）。
+    // TODO(产品口径)：SLA 仍是占位默认值，与 ticker 用同一环境变量。
+    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(24 * 60 * 60);
+    if let Err(err) = crate::approval_automation::run_timeout_tick(
+        &client,
+        chrono::Utc::now(),
+        chrono::Duration::seconds(sla_secs),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "approval timeout tick after action failed");
+    }
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
@@ -4378,6 +4549,22 @@ pub async fn task_reject(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    // 触发 B（t771）：动作已提交，立即跑一次超时提醒 tick（幂等键保证不重复）。
+    // TODO(产品口径)：SLA 仍是占位默认值，与 ticker 用同一环境变量。
+    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(24 * 60 * 60);
+    if let Err(err) = crate::approval_automation::run_timeout_tick(
+        &client,
+        chrono::Utc::now(),
+        chrono::Duration::seconds(sla_secs),
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "approval timeout tick after action failed");
+    }
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
@@ -4398,19 +4585,44 @@ pub async fn task_transfer(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
-    u4_require_actor(
-        &pool.0,
-        &session,
-        &row.get::<_, Option<String>>("person").unwrap_or_default(),
-    )
-    .await?;
+    let task_person: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+    let work_id: String = row.get("work");
+    // t441（选项 C）：指派/转办的授权面 = 当前办理人 ∪ 发起人 ∪ 上游办理人 ∪ admin。
+    // - 发起人：x_work.creator；
+    // - 上游办理人：本 work 的 x_workcompleted 里有以本人为 creator 的已办记录
+    //   （即本人处理过该流程的更早环节）；
+    // - admin 走既有 is_admin（auth 角色），不放宽成任何登录用户。
+    let work_creator: Option<String> = tx
+        .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&work_id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("creator"))
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty());
+    let is_upstream = tx
+        .query_opt(
+            "SELECT 1 FROM x_workcompleted WHERE work_id = $1 AND creator = $2 LIMIT 1",
+            &[&work_id, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .is_some();
+    let is_admin = shared::middleware::is_admin(&pool.0, &session.person_unique).await;
+    let authorized = is_admin
+        || session.person_unique == task_person
+        || work_creator.as_deref() == Some(session.person_unique.as_str())
+        || is_upstream;
+    if !authorized {
+        tx.rollback().await?;
+        return Err(AppError::Forbidden);
+    }
     let task_status: String = row
         .get::<_, Option<String>>("task_status")
         .unwrap_or_default();
     if task_status != "active" && task_status != "pending" && task_status != "processing" {
         tx.commit().await?;
         return Err(AppError::BadRequest(format!(
-            "task status is {}，无法转办",
+            "task status is {}，无法指派/转办",
             task_status
         )));
     }
@@ -4421,19 +4633,29 @@ pub async fn task_transfer(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let work_id: String = row.get("work");
     let id2 = Uuid::new_v4().to_string();
-    let content = format!("transferred from {} to {}", old_person, new_person);
+    // 审计内容带结构化四元组，creator 记真实操作人（不再写 'system'）。
+    let content = serde_json::json!({
+        "action": "assign",
+        "fromPerson": old_person,
+        "toPerson": new_person,
+        "operator": session.person_unique,
+    })
+    .to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
-            &[&id2, &work_id, &id, &"transfer", &content, &"system"],
+            &[&id2, &work_id, &id, &"transfer", &content, &session.person_unique],
         )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.commit().await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("id".to_string(), Value::String(id)),
+            ("fromPerson".to_string(), Value::String(old_person)),
+            ("toPerson".to_string(), Value::String(new_person.clone())),
+            ("person".to_string(), Value::String(new_person.clone())),
+            // 兼容既有调用方（t418 面板不读响应，但保留旧键）。
             ("newPerson".to_string(), Value::String(new_person)),
         ]),
     ))))
@@ -4634,6 +4856,27 @@ pub mod timer {
                 loop {
                     ticker.tick().await;
                     registry.tick(&pool).await;
+                    // 审批超时提醒（t765/t769）：同一个 ticker，时钟在此注入；
+                    // 幂等由 x_message_instant 主键 + ON CONFLICT DO NOTHING 保证。
+                    //
+                    // TODO(产品口径)：SLA 默认 24h 只是占位，可用
+                    // APPROVAL_TIMEOUT_SLA_SECONDS 覆盖；最终值应由 approval_sla 的配置决定。
+                    let sla_secs = std::env::var("APPROVAL_TIMEOUT_SLA_SECONDS")
+                        .ok()
+                        .and_then(|v| v.parse::<i64>().ok())
+                        .filter(|v| *v > 0)
+                        .unwrap_or(24 * 60 * 60);
+                    if let Ok(client) = pool.get().await {
+                        if let Err(err) = crate::approval_automation::run_timeout_tick(
+                            &client,
+                            chrono::Utc::now(),
+                            chrono::Duration::seconds(sla_secs),
+                        )
+                        .await
+                        {
+                            tracing::warn!(error = %err, "approval timeout tick failed");
+                        }
+                    }
                 }
             });
         }
@@ -4847,18 +5090,20 @@ pub async fn cancel_timer(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 第五十三批：取消定时任务按该 job 所属 work 的发起人校归属（job 不存在则保留幂等语义）。
     let session = u4_session(session)?;
-    if let Ok(client) = pool.get().await {
-        if let Ok(Some(row)) = client
-            .query_opt(
-                "SELECT w.creator AS creator FROM x_timer_job j \
-                 LEFT JOIN x_work w ON w.id = j.work_id WHERE j.id = $1",
-                &[&job_id],
-            )
-            .await
-        {
-            let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
-            u4_require_actor(&pool.0, &session, &creator).await?;
-        }
+    // t950：归属校验的取连接/查询失败必须向上传播。此前 `if let Ok(..)` 在 DB
+    // 故障时静默跳过校验、照常取消他人的定时任务（错误即鉴权旁路）。
+    let client = shared::db::acquire(&pool).await?;
+    if let Some(row) = client
+        .query_opt(
+            "SELECT w.creator AS creator FROM x_timer_job j \
+             LEFT JOIN x_work w ON w.id = j.work_id WHERE j.id = $1",
+            &[&job_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+    {
+        let creator: String = row.get::<_, Option<String>>("creator").unwrap_or_default();
+        u4_require_actor(&pool.0, &session, &creator).await?;
     }
     timer.cancel(&job_id).await?;
     Ok(Json(ActionResult::success(Value::Object(
@@ -4872,6 +5117,8 @@ pub async fn cancel_timer(
     ))))
 }
 
+#[cfg(test)]
+mod cancel_timer_error_tests;
 #[cfg(test)]
 mod security_gate_tests;
 #[cfg(test)]
@@ -4891,3 +5138,6 @@ mod tests_u2;
 
 #[cfg(test)]
 mod t210_null_row_tests;
+
+#[cfg(test)]
+mod completed_time_tests;

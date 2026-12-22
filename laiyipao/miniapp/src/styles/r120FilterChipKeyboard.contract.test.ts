@@ -26,22 +26,22 @@ type ChipCase = {
 }
 
 const CASES: ChipCase[] = [
-  { name: 'rank 榜单切换', file: 'pages/rank/rank.vue', cls: 'class="tab r3-chip"', handler: 'switchTab(t.key)', pressed: 'curType === t.key', stateKey: 'active' },
+  { name: 'rank 榜单切换', file: 'subPackages/extra/pages/rank/rank.vue', cls: 'class="tab r3-chip"', handler: 'switchTab(t.key)', pressed: 'curType === t.key', stateKey: 'active' },
   { name: 'bag 页签', file: 'pages/bag/bag.vue', cls: 'class="chip r3-chip tap"', handler: 'bagTab = t.key', pressed: 'bagTab === t.key', stateKey: 'active' },
-  { name: 'enemies 类别筛选', file: 'pages/enemies/enemies.vue', cls: 'class="chip r3-chip tap"', handler: 'categoryFilter = c.key', pressed: 'categoryFilter === c.key', stateKey: 'active' },
-  { name: 'enemies 元素克制行', file: 'pages/enemies/enemies.vue', cls: 'class="chip tap"', handler: 'counterElement = el', pressed: 'counterElement === el', stateKey: 'hit' },
+  { name: 'enemies 类别筛选', file: 'subPackages/extra/pages/enemies/enemies.vue', cls: 'class="chip r3-chip tap"', handler: 'categoryFilter = c.key', pressed: 'categoryFilter === c.key', stateKey: 'active' },
+  { name: 'enemies 元素克制行', file: 'subPackages/extra/pages/enemies/enemies.vue', cls: 'class="chip tap"', handler: 'counterElement = el', pressed: 'counterElement === el', stateKey: 'hit' },
   { name: 'equipment 全部', file: 'pages/equipment/equipment.vue', cls: 'class="r3-chip"', handler: "r3Slot = ''", pressed: "r3Slot === ''", stateKey: 'active' },
   { name: 'equipment 部位', file: 'pages/equipment/equipment.vue', cls: 'class="r3-chip"', handler: 'r3Slot = b.slot', pressed: 'r3Slot === b.slot', stateKey: 'active' },
   { name: 'reactions 全部', file: 'pages/reactions/reactions.vue', cls: 'class="r3-chip"', handler: "r3Element = ''", pressed: "r3Element === ''", stateKey: 'active' },
   { name: 'reactions 元素', file: 'pages/reactions/reactions.vue', cls: 'class="r3-chip"', handler: 'r3Element = el', pressed: 'r3Element === el', stateKey: 'active' },
-  { name: 'shop 全部', file: 'pages/shop/shop.vue', cls: 'class="r3-chip"', handler: "r3Group = ''", pressed: "r3Group === ''", stateKey: 'active' },
-  { name: 'shop 分组', file: 'pages/shop/shop.vue', cls: 'class="r3-chip"', handler: 'r3Group = g.key', pressed: 'r3Group === g.key', stateKey: 'active' },
-  { name: 'skills 全部', file: 'pages/skills/skills.vue', cls: 'class="r3-chip"', handler: "r3Element = ''", pressed: "r3Element === ''", stateKey: 'active' },
-  { name: 'skills 元素', file: 'pages/skills/skills.vue', cls: 'class="r3-chip"', handler: 'r3Element = el', pressed: 'r3Element === el', stateKey: 'active' },
-  { name: 'skins 全部', file: 'pages/skins/skins.vue', cls: 'class="r3-chip"', handler: "keyword = ''", pressed: '!keyword', stateKey: 'active' },
-  { name: 'skins 稀有度', file: 'pages/skins/skins.vue', cls: 'class="r3-chip"', handler: 'keyword = rarityLabel(r)', pressed: 'keyword === rarityLabel(r)', stateKey: 'active' },
+  { name: 'shop 全部', file: 'subPackages/extra/pages/shop/shop.vue', cls: 'class="r3-chip"', handler: "r3Group = ''", pressed: "r3Group === ''", stateKey: 'active' },
+  { name: 'shop 分组', file: 'subPackages/extra/pages/shop/shop.vue', cls: 'class="r3-chip"', handler: 'r3Group = g.key', pressed: 'r3Group === g.key', stateKey: 'active' },
+  { name: 'skills 全部', file: 'subPackages/extra/pages/skills/skills.vue', cls: 'class="r3-chip"', handler: "r3Element = ''", pressed: "r3Element === ''", stateKey: 'active' },
+  { name: 'skills 元素', file: 'subPackages/extra/pages/skills/skills.vue', cls: 'class="r3-chip"', handler: 'r3Element = el', pressed: 'r3Element === el', stateKey: 'active' },
+  { name: 'skins 全部', file: 'subPackages/extra/pages/skins/skins.vue', cls: 'class="r3-chip"', handler: "keyword = ''", pressed: '!keyword', stateKey: 'active' },
+  { name: 'skins 稀有度', file: 'subPackages/extra/pages/skins/skins.vue', cls: 'class="r3-chip"', handler: 'keyword = rarityLabel(r)', pressed: 'keyword === rarityLabel(r)', stateKey: 'active' },
   { name: 'battles 结果筛选', file: 'pages/battles/battles.vue', cls: 'class="filter-chip r3-chip"', handler: 'filter = f.key', pressed: 'filter === f.key', stateKey: 'active' },
-  { name: 'mastery 流派页签', file: 'pages/mastery/mastery.vue', cls: 'class="tab-chip"', handler: 'curFamily = f.family', pressed: 'curFamily === f.family', stateKey: 'active' }
+  { name: 'mastery 流派页签', file: 'subPackages/extra/pages/mastery/mastery.vue', cls: 'class="tab-chip"', handler: 'curFamily = f.family', pressed: 'curFamily === f.family', stateKey: 'active' }
 ]
 
 const SRC: Record<string, string> = {}
@@ -82,10 +82,10 @@ describe('R120 筛选/切换 chip 键盘可达性契约', () => {
   // ===== 7 不变量 it（RED 全通过）=====
   it('不变量1：R81 容器 r3-filter aria-label 保留', () => {
     const containers = [
-      { f: 'pages/skills/skills.vue', a: 'class="r3-filter" aria-label="按元素筛选技能"' },
+      { f: 'subPackages/extra/pages/skills/skills.vue', a: 'class="r3-filter" aria-label="按元素筛选技能"' },
       { f: 'pages/equipment/equipment.vue', a: 'class="r3-filter" aria-label="按部位筛选装备"' },
       { f: 'pages/reactions/reactions.vue', a: 'class="r3-filter" aria-label="按元素筛选反应"' },
-      { f: 'pages/shop/shop.vue', a: 'class="r3-filter" aria-label="商品分类筛选"' }
+      { f: 'subPackages/extra/pages/shop/shop.vue', a: 'class="r3-filter" aria-label="商品分类筛选"' }
     ]
     for (const c of containers) expect(SRC[c.f], c.f + ' 容器 aria-label 须保留').toContain(c.a)
   })

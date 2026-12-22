@@ -16,6 +16,8 @@ const H = vi.hoisted(() => ({
   rows: [] as Array<Record<string, any>>,
   detail: {} as Record<string, any>,
   detailFails: false,
+  detailPending: false,
+  resolveDetail: null as null | ((value: unknown) => void),
   updates: [] as Array<Record<string, any>>,
 }))
 const Q = vi.hoisted(() => ({ running: 0 }))
@@ -37,6 +39,11 @@ vi.mock('@oa4rust/sdk', () => {
         if (path === '/cms/core/entity/column/list') return Promise.resolve(ok([]))
         const m = /^\/document\/([^/]+)$/.exec(path)
         if (m) {
+          if (H.detailPending) {
+            return new Promise((resolve) => {
+              H.resolveDetail = resolve
+            })
+          }
           if (H.detailFails) return Promise.resolve({ type: 'error', message: '详情读取失败：无权限' })
           return Promise.resolve({ type: 'success', data: H.detail, message: '', count: 0, size: 0, position: 0 })
         }
@@ -79,33 +86,11 @@ vi.mock('@tanstack/vue-query', async () => {
 
 const SOURCE = readFileSync(resolve(import.meta.dirname, 'ContentDocumentsView.vue'), 'utf8')
 
-function lineWith(src: string, needle: string): string {
-  return src.split('\n').find((line) => line.includes(needle)) ?? ''
-}
 function blockOf(src: string, startNeedle: string, endNeedle = '\n}'): string {
   const start = src.indexOf(startNeedle)
   if (start < 0) return ''
   const end = src.indexOf(endNeedle, start + startNeedle.length)
   return end < 0 ? src.slice(start) : src.slice(start, end)
-}
-function editDetailGuard(src: string): boolean {
-  const block = blockOf(src, 'async function loadEditDetail(id: string): Promise<void> {')
-  return block.includes('contentCenterService.getDocumentDetail(id)')
-    && /response\?\.data\?\.data \?\? response\?\.data \?\? \{\}/.test(block)
-    && block.includes("String(detail.content ?? '')")
-}
-function noRowContentGuard(src: string): boolean {
-  return !src.includes('row.content')
-}
-function blockedGuard(src: string): boolean {
-  const button = lineWith(src, '保存修改')
-  return button.includes('editFormBlocked')
-    && src.includes('data-testid="edit-detail-loading"')
-    && src.includes('data-testid="edit-detail-error"')
-}
-function failureGuard(src: string): boolean {
-  const request = blockOf(src, 'function requestUpdate(): void {')
-  return request.includes('if (editFormBlocked.value)') && request.includes('editDetailError')
 }
 function bodyShapeGuard(src: string): boolean {
   const create = blockOf(src, "if (pending.kind === 'create') {", '\n    } else if')
@@ -143,6 +128,8 @@ function click(el: Element): void { el.dispatchEvent(new MouseEvent('click', { b
 
 beforeEach(() => {
   H.detailFails = false
+  H.detailPending = false
+  H.resolveDetail = null
   H.updates = []
   Q.running = 0
   H.rows = [{ id: 'doc-1', title: '列表标题', category_id: 'c-1', creator: 'me', status: 'draft', create_time: '2026-12-01 09:00:00' }]
@@ -159,21 +146,21 @@ beforeEach(() => {
 })
 
 describe('R535 文档编辑正文回填与提交拦截', () => {
-  it('① openEdit 按 id 调详情并解包，正文取详情而非列表行', () => {
-    expect(editDetailGuard(SOURCE)).toBe(true)
-    expect(noRowContentGuard(SOURCE)).toBe(true)
-    expect(blockOf(SOURCE, 'function openEdit(row: Record<string, unknown>): void {')).toContain('void loadEditDetail(editingId.value)')
+  it('① 详情加载中：有可见加载态且保存禁用；详情到达后正文回填', async () => {
+    H.detailPending = true
+    const { host, app } = await mountView()
+    await waitFor(() => !!host.querySelector('[data-testid="content-document-row"]'), '列表行')
+    click(findButton(host.querySelector('[data-testid="content-document-row"]')!, '编辑'))
+    await waitFor(() => !!host.querySelector('[data-testid="edit-detail-loading"]'), '加载态')
+    expect(findButton(host, '保存修改').disabled, '详情未到时必须禁用保存').toBe(true)
+
+    H.resolveDetail!({ type: 'success', data: H.detail, message: '', count: 0, size: 0, position: 0 })
+    await waitFor(() => (host.querySelector('#doc-content') as HTMLTextAreaElement | null)?.value === '库中正文-1796', '正文回填')
+    app.unmount()
+    host.remove()
   })
 
-  it('② 详情加载中保存按钮禁用，且有可见加载态与失败态', () => {
-    expect(blockedGuard(SOURCE)).toBe(true)
-    expect(lineWith(SOURCE, '保存修改')).toContain('editFormBlocked')
-  })
-
-  it('③ 详情失败时 requestUpdate 被拦截并展示原因', () => {
-    expect(failureGuard(SOURCE)).toBe(true)
-  })
-
+  // 保留源码判据：update 半已由 ⑤ 的精确 toEqual 覆盖；create 半要驱动新建表单，本轮未做（如实记）。
   it('④ create/update 请求体形状不变（仍有 categoryId 与 content）', () => {
     expect(bodyShapeGuard(SOURCE)).toBe(true)
   })
@@ -210,22 +197,6 @@ describe('R535 文档编辑正文回填与提交拦截', () => {
     host.remove()
   })
 
-  it('⑦ 反证：改回列表行 row.content 直填后守卫失守', () => {
-    const editFn = blockOf(SOURCE, 'function openEdit(row: Record<string, unknown>): void {')
-    const mutated = SOURCE.replace(editFn, editFn.replace("formContent.value = ''", "formContent.value = String(row.content ?? '')"))
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(noRowContentGuard(mutated)).toBe(false)
-  })
+  // t854：⑦⑧⑨ 三条内存变异反证已删除，覆盖者 = 外部注入证明（note 136）。
 
-  it('⑧ 反证：去掉加载失败拦截后守卫失守', () => {
-    const mutated = SOURCE.replace('  if (editFormBlocked.value) {', '  if (false) {')
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(failureGuard(mutated)).toBe(false)
-  })
-
-  it('⑨ 反证：去掉保存按钮禁用态后守卫失守', () => {
-    const mutated = SOURCE.replace(':disabled="!!busyKey || editFormBlocked"', ':disabled="!!busyKey"')
-    expect(mutated, '变异必须真实发生').not.toBe(SOURCE)
-    expect(blockedGuard(mutated)).toBe(false)
-  })
 })

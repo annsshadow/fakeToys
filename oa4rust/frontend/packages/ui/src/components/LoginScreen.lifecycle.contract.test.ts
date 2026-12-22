@@ -3,52 +3,121 @@
 /**
  * R195 UI 包事件监听器生命周期契约：登录页 resize 监听器必须成对注册/解绑。
  *
- * 缺陷证据：LoginScreen.vue 在 onMounted 里用「匿名内联箭头函数」注册 window
- * resize，而 onBeforeUnmount 只取消粒子动画帧（cancelAnimationFrame），从不解绑
- * resize。匿名函数没有引用，即便想解绑也做不到。LoginScreen 是路由组件（/login，
- * meta.requiresAuth:false），用户每次登出/会话过期再次进入都会再挂一个永久监听器，
- * 旧闭包捕获 canvasRef，长期积累造成内存泄漏与 resize 时多余回调。
+ * 缺陷证据（改前）：LoginScreen.vue 在 onMounted 用匿名内联箭头函数注册 window
+ * resize，onBeforeUnmount 从不解绑；路由组件反复进入会累积永久监听器（捕获 canvasRef）
+ * 造成内存泄漏 + resize 多余回调。
  *
- * 现有 lifecycleAudit.test.ts（R142）虽然钉死了 add/removeEventListener 必须配对，
- * 但扫描根只有 apps/desktop/src 与 mobile/src，packages/ui 是盲区——本测试补上这块，
- * 专门锁住登录页这一处真实泄漏，防止回归。
+ * 收口：从源码文本断言（readFileSync + 正则比对 add/remove 处理器）改为 jsdom 真挂载
+ * 行为断言——spy window/document 的 add/removeEventListener，真实 mount → unmount 组件，
+ * 断言 resize/visibilitychange 监听器在卸载时按**同一函数引用**解绑。这直接验证运行时
+ * 无泄漏，比源码正则更贴近用户实际经历；且能证明"具名稳定引用"（add 与 remove 是同一函数）
+ * 而无需读源码文本。
  */
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { createApp, nextTick, type App } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-const loginScreen = readFileSync(path.join(here, 'LoginScreen.vue'), 'utf8')
+// LoginScreen 依赖 SDK/router/session/canvas；这些与生命周期监听无关，全部 stub 掉。
+vi.mock('@oa4rust/sdk', () => ({
+  resolveLandingPath: () => '/',
+  resolveSafeRedirect: () => '/',
+}))
+vi.mock('@oa4rust/sdk/vue', () => ({ useSession: () => ({ state: { user: null } }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  useRoute: () => ({ query: {}, params: {} }),
+}))
 
-/** 截取 onBeforeUnmount 之后的内容，用于验证解绑确实发生在卸载钩子内。 */
-function afterHook(name: string): string {
-  const idx = loginScreen.indexOf(name)
-  expect(idx, `未找到生命周期钩子 ${name}`).toBeGreaterThan(-1)
-  return loginScreen.slice(idx)
+type Listener = EventListenerOrEventListenerObject
+const added = { resize: [] as Listener[], visibilitychange: [] as Listener[] }
+const removed = { resize: [] as Listener[], visibilitychange: [] as Listener[] }
+
+let app: App | null = null
+let host: HTMLDivElement | null = null
+
+async function mountLogin() {
+  const { default: LoginScreen } = await import('./LoginScreen.vue')
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  app = createApp(LoginScreen)
+  app.config.warnHandler = () => {}
+  app.mount(host)
+  await nextTick()
 }
 
-describe('LoginScreen resize 监听器生命周期（事件监听泄漏防回归）', () => {
-  it('resize 处理器必须是具名稳定引用，而非无法解绑的匿名内联箭头函数', () => {
-    // 匿名 () => {...} 一旦注册就无法 removeEventListener —— 这是泄漏的根因。
-    expect(loginScreen).not.toMatch(/addEventListener\(\s*['"]resize['"]\s*,\s*\(\)\s*=>/)
-    expect(loginScreen).toMatch(/function handleResize\s*\(/)
+function unmountLogin() {
+  app?.unmount()
+  app = null
+  host?.remove()
+  host = null
+}
+
+beforeEach(() => {
+  added.resize = []; added.visibilitychange = []
+  removed.resize = []; removed.visibilitychange = []
+  // canvas 2d 上下文在 jsdom 下返回 null；粒子动画会调用 getContext('2d')，stub 成 no-op 对象避免抛错。
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    setTransform: () => {}, clearRect: () => {}, beginPath: () => {}, moveTo: () => {},
+    lineTo: () => {}, stroke: () => {}, fillRect: () => {}, arc: () => {}, fill: () => {},
+  } as unknown as CanvasRenderingContext2D)
+  vi.stubGlobal('requestAnimationFrame', () => 1)
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+
+  vi.spyOn(window, 'addEventListener').mockImplementation((type: string, fn: Listener) => {
+    if (type === 'resize') added.resize.push(fn)
+    if (type === 'visibilitychange') added.visibilitychange.push(fn)
+  })
+  vi.spyOn(window, 'removeEventListener').mockImplementation((type: string, fn: Listener) => {
+    if (type === 'resize') removed.resize.push(fn)
+  })
+  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, fn: Listener) => {
+    if (type === 'visibilitychange') added.visibilitychange.push(fn)
+  })
+  vi.spyOn(document, 'removeEventListener').mockImplementation((type: string, fn: Listener) => {
+    if (type === 'visibilitychange') removed.visibilitychange.push(fn)
+  })
+})
+
+afterEach(() => {
+  unmountLogin()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('LoginScreen resize 监听器生命周期（真挂载可观察行为）', () => {
+  it('① onMounted 注册一个具名稳定的 resize 监听器（可解绑的函数引用）', async () => {
+    await mountLogin()
+    expect(added.resize.length, 'onMounted 应注册一个 resize 监听器').toBe(1)
+    expect(typeof added.resize[0], '处理器必须是可解绑的函数引用').toBe('function')
   })
 
-  it('onMounted 注册的 resize 监听器必须能在 onBeforeUnmount 中按同一引用解绑', () => {
-    expect(loginScreen).toMatch(/addEventListener\(\s*['"]resize['"]\s*,\s*handleResize\s*\)/)
-    const unmount = afterHook('onBeforeUnmount')
-    expect(
-      unmount,
-      'onBeforeUnmount 内缺少 removeEventListener("resize", handleResize)：路由反复进入会累积监听器',
-    ).toMatch(/removeEventListener\(\s*['"]resize['"]\s*,\s*handleResize\s*\)/)
+  it('② onBeforeUnmount 按同一引用解绑 resize 监听器（运行时无累积）', async () => {
+    await mountLogin()
+    const registered = added.resize[0]
+    unmountLogin()
+    expect(removed.resize.length, '卸载应解绑 resize').toBe(1)
+    expect(removed.resize[0], '解绑的必须是注册时的同一函数引用').toBe(registered)
   })
 
-  it('注册与解绑使用同一个处理器标识符（避免解绑到不同函数导致无效）', () => {
-    const addHandler = loginScreen.match(/addEventListener\(\s*['"]resize['"]\s*,\s*(\w+)/)?.[1]
-    const unmount = afterHook('onBeforeUnmount')
-    const removeHandler = unmount.match(/removeEventListener\(\s*['"]resize['"]\s*,\s*(\w+)/)?.[1]
-    expect(addHandler).toBe('handleResize')
-    expect(removeHandler).toBe(addHandler)
+  it('③ visibilitychange 监听器同样成对注册/解绑（同引用）', async () => {
+    await mountLogin()
+    const registered = added.visibilitychange[0]
+    expect(added.visibilitychange.length, '应注册 visibilitychange 监听器').toBe(1)
+    unmountLogin()
+    expect(removed.visibilitychange.length, '卸载应解绑 visibilitychange').toBe(1)
+    expect(removed.visibilitychange[0]).toBe(registered)
+  })
+
+  it('④ 反复 mount/unmount 不累积监听器（每次注册的都独立解绑）', async () => {
+    for (let round = 0; round < 3; round++) {
+      added.resize = []; added.visibilitychange = []
+      removed.resize = []; removed.visibilitychange = []
+      await mountLogin()
+      const r = added.resize[0]
+      const v = added.visibilitychange[0]
+      unmountLogin()
+      expect(removed.resize[0]).toBe(r)
+      expect(removed.visibilitychange[0]).toBe(v)
+    }
   })
 })

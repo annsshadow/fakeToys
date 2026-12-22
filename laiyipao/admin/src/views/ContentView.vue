@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, onActivated, computed} from 'vue'
 import AiInsightCard from "@/components/AiInsightCard.vue"
 import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
@@ -31,6 +32,7 @@ import {
 } from '@/api'
 import { auditDetailFull, auditDetailPreview, csvDataRowCount, exportDateLabel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
+import { CURRENCY_KEYS } from '@/utils/currency'
 import { useAdminRole } from '@/utils/adminRole'
 
 // t32：只读账号不得看到任何写入口（服务端仍会 403，这里只是提前提示）。
@@ -202,7 +204,7 @@ const router = useRouter()
  * 跳到用户管理页并携带 user_id，UsersView 挂载时会自动打开详情抽屉。
  */
 function openUserDetail(userId: number) {
-  router.push({ path: '/users', query: { user_id: String(userId) } })
+  router.push({ path: '/admin/users', query: { user_id: String(userId) } })
 }
 
 /** 打开使用记录对话框并加载第一页（2026-10-31 新一轮第 17 轮）。 */
@@ -583,26 +585,84 @@ async function onToggleRedeemCode(c: AdminRedeemCodeView) {
   }
 }
 
-/** 兑换码奖励格式：货币:数量，支持逗号分隔多项 */
-function parseReward(s: string): Record<string, number> | null {
+/**
+ * 兑换码奖励格式：货币:数量，支持逗号分隔多项。
+ *
+ * t47：数量必须是**正的安全整数**。此前 `Number('9007199254740993')`
+ * 会静默变成 9007199254740992，运营以为发的是 A、真库存的是 B；
+ * 重复货币键也会被后者静默覆盖。服务端只校验 map[string]int 的正数，
+ * 精度丢失在 JSON 序列化之前就已经发生，必须在这一层拦住。
+ */
+type RewardParseIssue = 'format' | 'unknown' | 'amount' | 'duplicate'
+type RewardParseResult =
+  | { ok: true; reward: Record<string, number> }
+  | { ok: false; reason: RewardParseIssue; key?: string; raw?: string }
+
+const REWARD_FORMAT_HINT = '奖励格式错误，应为「coin:10000, gem:100」，货币键与数量用半角或全角冒号分隔'
+const MAX_REWARD_AMOUNT = Number.MAX_SAFE_INTEGER
+
+/**
+ * t64：解析一次，保留失败原因。此前所有失败都返回 null，运营只知道「格式错误」，
+ * 分不清是冒号写错、数量不合法、货币键重复还是未知键。
+ */
+function parseRewardDetail(s: string): RewardParseResult {
   const out: Record<string, number> = {}
-  for (const part of s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)) {
-    const m = part.match(/^(\w+)\s*[:：]\s*(\d+)$/)
-    if (!m) return null
-    out[m[1]] = Number(m[2])
+  const parts = s.split(/[,，]/).map((x) => x.trim()).filter(Boolean)
+  if (!parts.length) return { ok: false, reason: 'format' }
+  for (const part of parts) {
+    const m = part.match(/^(\w+)\s*[:：]\s*(\S+)$/)
+    if (!m) return { ok: false, reason: 'format' }
+    const key = m[1]
+    const raw = m[2]
+    if (!CURRENCY_KEYS.includes(key)) return { ok: false, reason: 'unknown', key }
+    // 1.5 / 1e3 / -1 不是「数字」：即便 Number() 能算出值也不接受。
+    if (!/^\d+$/.test(raw)) return { ok: false, reason: 'amount', key, raw: part }
+    const amount = Number(raw)
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      return { ok: false, reason: 'amount', key, raw: part }
+    }
+    if (Object.prototype.hasOwnProperty.call(out, key)) {
+      return { ok: false, reason: 'duplicate', key }
+    }
+    out[key] = amount
   }
-  return Object.keys(out).length ? out : null
+  return { ok: true, reward: out }
 }
 
+/** t80：失败文案直接来自第一次解析结果，避免提交路径再解析一遍。 */
+function rewardErrorFrom(parsed: RewardParseResult): string {
+  if (parsed.ok) return ''
+  switch (parsed.reason) {
+    case 'unknown':
+      return `未知货币键「${parsed.key}」：兑换码支持 ${CURRENCY_KEYS.join(' / ')}，请按实际白名单填写，如「coin:10000, gem:100」`
+    case 'amount':
+      return `奖励数值必须是正的安全整数：「${parsed.raw}」不合法（最大 ${MAX_REWARD_AMOUNT}）`
+    case 'duplicate':
+      return `货币键「${parsed.key}」重复：同一奖励只能配置一次，请合并为一个「${parsed.key}:总数」`
+    case 'format':
+    default:
+      return REWARD_FORMAT_HINT
+  }
+}
+
+function rewardErrorText(s: string): string {
+  return rewardErrorFrom(parseRewardDetail(s))
+}
+
+function parseReward(s: string): Record<string, number> | null {
+  const parsed = parseRewardDetail(s)
+  return parsed.ok ? parsed.reward : null
+}
 const codeSaving = ref(false)
 async function submitCode() {
   if (isReadonly.value) return
   if (codeSaving.value) return
-  const reward = parseReward(codeForm.value.reward)
-  if (!reward) {
-    ElMessage.error('奖励格式错误，应为「coin:10000, gem:100」')
+  const parsed = parseRewardDetail(codeForm.value.reward)
+  if (!parsed.ok) {
+    ElMessage.error(rewardErrorFrom(parsed))
     return
   }
+  const reward = parsed.reward
   if (editingCodeId.value === null && !codeForm.value.code.trim()) {
     ElMessage.error('兑换码不能为空')
     return
@@ -648,11 +708,12 @@ const batchCodesVisible = ref(false)
 async function submitCodeBatch() {
   if (isReadonly.value) return
   if (batchLoading.value) return
-  const reward = parseReward(codeForm.value.reward)
-  if (!reward) {
-    ElMessage.error('奖励格式错误，应为「coin:10000, gem:100」')
+  const parsed = parseRewardDetail(codeForm.value.reward)
+  if (!parsed.ok) {
+    ElMessage.error(rewardErrorFrom(parsed))
     return
   }
+  const reward = parsed.reward
   const count = Math.floor(batchCount.value)
   if (!count || count < 1 || count > 100) {
     ElMessage.error('批量数量必须在 1..100')
@@ -769,9 +830,11 @@ const ACTION_LABEL: Record<string, string> = {
   update_level: '更新关卡',
   update_level_waves: '编辑关卡波次',
   rebuild_level_waves: '从生成器重建波次',
+  update_season: '更新赛季',
   update_skill: '更新技能信息',
   regenerate_levels: '重生成关卡',
   update_shop_item: '更新商城商品',
+  reorder_shop_items: '调整商城排序',
   set_recompute_mode: '切换重算档位',
   delete_defense: '删除防线',
   verify_replay: '验真战报',
@@ -865,6 +928,7 @@ onActivated(() => {
   }
 loadAll()
 })
+defineExpose({ parseReward, rewardErrorText })
 </script>
 
 <template>
@@ -1013,6 +1077,7 @@ loadAll()
                 background
                 @current-change="loadAnnouncements"
               />
+              <OffsetCapHint :total="annTotal" :page-size="PAGE_SIZE" />
             </el-card>
           </el-col>
         </el-row>
@@ -1046,6 +1111,7 @@ loadAll()
             </el-form-item>
             <el-form-item label="奖励">
               <el-input v-model="codeForm.reward" placeholder="coin:10000, gem:100" style="width: 220px" />
+              <div class="muted" style="font-size: 12px; margin-top: 4px">支持货币键：{{ CURRENCY_KEYS.join(' / ') }}</div>
             </el-form-item>
             <el-form-item label="次数上限">
               <el-input-number v-model="codeForm.max_uses" :min="1" :max="100000" />
@@ -1158,6 +1224,7 @@ loadAll()
             background
             @current-change="loadCodes"
           />
+          <OffsetCapHint :total="codeTotal" :page-size="PAGE_SIZE" />
         </el-card>
 
         <!-- 兑换码使用记录（2026-10-31 新一轮第 17 轮） -->
@@ -1227,6 +1294,7 @@ loadAll()
             background
             @current-change="loadRedeemUsages"
           />
+          <OffsetCapHint :total="redeemUsageTotal" :page-size="PAGE_SIZE" />
         </el-dialog>
 
         <!-- 批量生成的码（2026-11-01 新一轮第 72 轮）：生成后展示并支持复制分发 -->
@@ -1374,6 +1442,7 @@ loadAll()
             background
             @current-change="loadLogs"
           />
+          <OffsetCapHint :total="logTotal" :page-size="PAGE_SIZE" />
           <!-- R98：审计详情抽屉——列表预览之外唯一能看到完整 before/after 的地方 -->
           <el-drawer v-model="auditDetailVisible" title="审计详情" size="46%">
             <template v-if="auditDetailRow">

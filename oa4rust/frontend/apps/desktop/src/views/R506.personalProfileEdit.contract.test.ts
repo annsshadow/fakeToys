@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R506：个人中心资料自助编辑（姓名/手机/邮箱）走已存在的 PUT /personal/update。
- * 反证：把 dirtyProfileFields 的「未改就不提交」判断去掉后，只有脏字段的断言必须失败。
+ * t773：原 ⑤（内存变异元测试：切出 dirtyProfileFields、改源码再执行）删除；
+ * 覆盖者 = 外部注入证明（把「未改就不提交」判断改坏 → ② 精确红 → 还原 SHA 一致，见 note 128）。
+ * ①–④ 本来就是真挂载行为断言，原样保留。
  */
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createApp, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,6 +47,16 @@ vi.mock('@oa4rust/sdk', () => ({
 vi.mock('../utils/toast', () => ({ toast: { success: () => {}, error: () => {} } }))
 vi.mock('../utils/localPrompt', () => ({ LocalPromptHost: { name: 'LocalPromptHost', template: '<div />' } }))
 
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({
+    state: { user: { name: 'admin', unique: 'admin', mobile: '', email: '' } },
+    init: (force?: boolean) => {
+      H.initCalls.push(Boolean(force))
+      return Promise.resolve()
+    },
+  }),
+}))
+
 vi.mock('@tanstack/vue-query', () => ({
   useQuery: (opts: any) => {
     const data = ref<any>(null)
@@ -75,8 +85,6 @@ vi.mock('@tanstack/vue-query', () => ({
     },
   }),
 }))
-
-const VIEW_SRC = readFileSync(resolve(import.meta.dirname, 'Personal.vue'), 'utf8')
 
 async function settle(rounds = 200): Promise<void> {
   for (let i = 0; i < rounds; i++) {
@@ -114,23 +122,6 @@ function clickText(host: HTMLElement, text: string): void {
   )
   if (!btn) throw new Error('未找到按钮: ' + text)
   btn.click()
-}
-
-/** 从真实源码加载 dirtyProfileFields：只剥 TS 注解，函数体原样执行（R505 同款反证手法）。 */
-function loadDirtyFields(code: string) {
-  const start = code.indexOf('function dirtyProfileFields()')
-  expect(start, '未找到 dirtyProfileFields').toBeGreaterThan(-1)
-  const end = code.indexOf('\n}', start) + 2
-  const body = code
-    .slice(start, end)
-    .replace('function dirtyProfileFields(): Record<string, string> {', 'function dirtyProfileFields() {')
-    .replace('const patch: Record<string, string> = {}', 'const patch = {}')
-  const outer = new Function('profileQuery', 'profileForm', body + '\nreturn dirtyProfileFields') as (
-    q: { data: { value: unknown } },
-    f: { value: { name: string; mobile: string; email: string } },
-  ) => () => Record<string, string>
-  return (q: { data: { value: unknown } }, f: { value: { name: string; mobile: string; email: string } }) =>
-    outer(q, f)()
 }
 
 beforeEach(() => {
@@ -208,18 +199,4 @@ describe('R506 个人中心资料自助编辑', () => {
     host.remove()
   })
 
-  it('⑤ 反证：去掉「未改就不提交」判断后，只提交脏字段的断言必须失败', () => {
-    const original = { name: 'A', mobile: '', email: 'x@y' }
-    const form = { name: 'A', mobile: '13800138000', email: 'x@y' }
-    const run = loadDirtyFields(VIEW_SRC)
-    const real = run({ data: { value: original } }, { value: form })
-    expect(real).toEqual({ mobile: '13800138000' })
-    const anchor = "if (name !== (original.name ?? '')) patch.name = name"
-    expect(VIEW_SRC, '脏字段判断锚点须存在').toContain(anchor)
-    const mutated = VIEW_SRC.replace(anchor, 'patch.name = name')
-    expect(mutated, '反证注入须命中').not.toBe(VIEW_SRC)
-    const mutant = loadDirtyFields(mutated)({ data: { value: original } }, { value: form })
-    expect(mutant, '未改动字段被提交 = 会覆盖后端原值').not.toEqual(real)
-    expect(mutant.name).toBe('A')
-  })
 })

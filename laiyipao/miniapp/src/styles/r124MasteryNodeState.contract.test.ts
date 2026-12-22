@@ -15,7 +15,7 @@ const srcRoot = join(__dirname, "..")
 const read = (p: string): string => readFileSync(join(srcRoot, p), "utf8")
 const BS = String.fromCharCode(92)
 
-const SRC = read("pages/mastery/mastery.vue")
+const SRC = read("subPackages/extra/pages/mastery/mastery.vue")
 const TPL = SRC.slice(0, SRC.lastIndexOf("</template>"))
 const stripComments = (s: string): string => s.replace(new RegExp("<!--[" + BS + "s" + BS + "S]*?-->", "g"), "")
 

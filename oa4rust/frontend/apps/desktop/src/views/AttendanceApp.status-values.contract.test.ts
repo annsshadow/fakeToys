@@ -65,9 +65,11 @@ describe('R650 考勤状态英文值域兼容契约', () => {
     expect(statusClass?.('late')).toBe('late')
     expect(statusClass?.('init')).toBe('pending')
     expect(statusClass?.('nonesign')).toBe('pending')
-    expect(source.includes('.badge.normal')).toBe(true)
-    expect(source.includes('.badge.late')).toBe(true)
-    expect(source.includes('.badge.pending')).toBe(true)
+    // t738：保留样式守卫（CSS 类定义没有可观测运行时行为，且真挂载 AttendanceApp 需整套
+    // sdk/vue-query/session harness），但改为格式无关正则：容忍空白/选择器组合写法。
+    for (const cls of ['normal', 'late', 'pending']) {
+      expect(source, '缺少样式 .badge.' + cls).toMatch(new RegExp(`\\.badge\\.${cls}\\b`))
+    }
   })
 
   it('数字串1/2兼容保留', () => {

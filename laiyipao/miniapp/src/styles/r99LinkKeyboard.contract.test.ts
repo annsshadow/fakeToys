@@ -32,7 +32,7 @@ function linkBlock(src: string, click: string): string | null {
 
 type Case = { name: string; file: string; handler: string }
 const CASES: Case[] = [
-  { name: 'announcements 清除搜索', file: 'pages/announcements/announcements.vue', handler: "annKeyword = ''" },
+  { name: 'announcements 清除搜索', file: 'subPackages/extra/pages/announcements/announcements.vue', handler: "annKeyword = ''" },
   { name: 'bag 熔炼', file: 'pages/bag/bag.vue', handler: 'doSynthesize(r)' },
   { name: 'bag 装备', file: 'pages/bag/bag.vue', handler: 'toggleEquip(s.id)' },
   { name: 'bag 去商城买一颗', file: 'pages/bag/bag.vue', handler: 'goShop' },
@@ -90,8 +90,8 @@ describe('R99 可点 link 键盘可达性契约', () => {
   })
 
   it('禁用态 2 处保持无 role（防误改，不变量）', () => {
-    const mastery = read('pages/mastery/mastery.vue')
-    const shop = read('pages/shop/shop.vue')
+    const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
+    const shop = read('subPackages/extra/pages/shop/shop.vue')
     const mb = linkBlock(mastery, '@click="resetMastery"')
     const sb = linkBlock(shop, '@click="doBuy(it)"')
     expect(mb, '须能定位 mastery 重铸 link').not.toBeNull()

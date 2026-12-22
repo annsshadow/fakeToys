@@ -16,8 +16,12 @@ def run_preview(args, config):
     from augmentor.preview import PreviewGenerator
 
     items = _load_items(args.input)
+    # 与 API /api/export/preview 同一权威序：请求参数 > 配置键 > 代码内置默认。
+    # args.format 为 None（省略 --format）时读 config.export.default_format，
+    # 不再写死 "jsonl"——否则配置改成别的默认格式后 CLI 与 API 分叉（t638）。
+    fmt = args.format or config.export.default_format
     preview = PreviewGenerator(preview_size=args.size).preview(
-        items, args.format
+        items, fmt
     )
     _print(preview.to_dict())
 

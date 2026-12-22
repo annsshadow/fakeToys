@@ -1737,7 +1737,7 @@ h4 {
   outline: none;
 }
 .search-input:focus {
-  border-color: #58a6ff;
+  border-color: var(--lyp-info);
 }
 
 .search-panel {
@@ -1751,7 +1751,7 @@ h4 {
   background: var(--lyp-panel);
   border: 1px solid var(--lyp-border);
   border-radius: 8px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--lyp-shadow-lg);
   padding: 4px;
 }
 
@@ -1782,8 +1782,8 @@ h4 {
 .hit-kind {
   flex-shrink: 0;
   font-size: 11px;
-  color: #58a6ff;
-  border: 1px solid #1f6feb55;
+  color: var(--lyp-info);
+  border: 1px solid var(--lyp-info-border);
   border-radius: 3px;
   padding: 0 4px;
 }
@@ -1848,8 +1848,8 @@ h4 {
   background: var(--lyp-panel-2);
 }
 .nav-item.on {
-  background: #1f6feb26;
-  color: #79c0ff;
+  background: var(--lyp-info-soft);
+  color: var(--lyp-info-ink);
   font-weight: 600;
 }
 
@@ -1885,12 +1885,12 @@ h4 {
 
 /* 搜索跳转后短暂高亮目标行（el-table 的 row-class-name 加上去的） */
 .wiki :deep(.row-focus) td {
-  background: #1f6feb33 !important;
+  background: var(--lyp-info-focus) !important;
   transition: background 0.4s;
 }
 
 .node-focus {
-  outline: 1px solid #58a6ff;
+  outline: 1px solid var(--lyp-info);
   outline-offset: 1px;
 }
 

@@ -32,7 +32,7 @@ describe('第六批重新全面优化结构守卫', () => {
   })
 
   it('R6 离线收益按钮必须区分「领取 / 已领完」', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain("offlineReward.coin > 0 ? '领取' : '已领完'")
   })
 
@@ -94,19 +94,19 @@ describe('第六批重新全面优化结构守卫', () => {
   it('R96 用户点名缺陷修复标记齐全（洗练反馈/空态引导/钥匙/取信息/排名/记录空态）', () => {
     expect(read('../pages/bag/bag.vue')).toContain('washingId === g.id')
     expect(read('../pages/battles/battles.vue')).toContain('function goStage()')
-    expect(read('../pages/shop/shop.vue')).toContain('wallet.keys ?? 0')
-    expect(read('../pages/verify/verify.vue')).toContain('fetching.value = true')
-    expect(read('../pages/rank/rank.vue')).toContain('排名暂不可用')
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain('wallet.keys ?? 0')
+    expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('fetching.value = true')
+    expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('排名暂不可用')
     expect(read('../pages/me/me.vue')).toContain('noRecordsYet')
   })
 
   it('R97 图鉴与核心页信息缺口修复标记齐全', () => {
-    expect(read('../pages/announcements/announcements.vue')).toContain('loadFailed')
-    expect(read('../pages/gems/gems.vue')).toContain('bestQualityOf')
-    expect(read('../pages/skills/skills.vue')).toContain('需 Lv.')
+    expect(read('../subPackages/extra/pages/announcements/announcements.vue')).toContain('loadFailed')
+    expect(read('../subPackages/extra/pages/gems/gems.vue')).toContain('bestQualityOf')
+    expect(read('../subPackages/extra/pages/skills/skills.vue')).toContain('需 Lv.')
     expect(read('../pages/equipment/equipment.vue')).toContain('（T{{ e.tier }}）')
-    expect(read('../pages/skins/skins.vue')).toContain('countByRarity')
-    expect(read('../pages/enemies/enemies.vue')).toContain('CATEGORY_FILTERS')
+    expect(read('../subPackages/extra/pages/skins/skins.vue')).toContain('countByRarity')
+    expect(read('../subPackages/extra/pages/enemies/enemies.vue')).toContain('CATEGORY_FILTERS')
     expect(read('../pages/reactions/reactions.vue')).toContain('当前不可达')
     expect(read('../pages/index/index.vue')).toContain('res-glyph')
   })
@@ -115,7 +115,7 @@ describe('第六批重新全面优化结构守卫', () => {
     const login = read('../pages/login/login.vue')
     expect(login).toContain('input-error')
     expect(login).toContain('usernamePrefilled')
-    expect(read('../pages/signin/signin.vue')).toContain('claimableCount')
+    expect(read('../subPackages/extra/pages/signin/signin.vue')).toContain('claimableCount')
     expect(read('../pages/stage/stage.vue')).toContain('starsLoaded')
     expect(read('../pages/battle/battle.vue')).toContain('牌堆剩 {{ deck.size }} 张')
     expect(read('../pages/battle/battle.vue')).toContain('helpSeen')
@@ -139,7 +139,7 @@ describe('第六批重新全面优化结构守卫', () => {
 
   it('R100 第六批全量关键标记扫描（任一被删即红）', () => {
     const markers: Array<[string, string]> = [
-      ['../pages/signin/signin.vue', 'offlineRewardStatus'],
+      ['../subPackages/extra/pages/signin/signin.vue', 'offlineRewardStatus'],
       ['../pages/stage/stage.vue', 'activeLevelId'],
       ['../render/canvas.ts', 'ENEMY_TYPE_VISUAL'],
       ['../render/canvas.ts', 'paintEnemyTrait'],
@@ -147,9 +147,9 @@ describe('第六批重新全面优化结构守卫', () => {
       ['../styles/common.css', '.hand-card:hover'],
       ['../pages/bag/bag.vue', 'washingId === g.id'],
       ['../pages/battles/battles.vue', 'function goStage()'],
-      ['../pages/shop/shop.vue', 'affordHint'],
-      ['../pages/verify/verify.vue', 'falsifying'],
-      ['../pages/mastery/mastery.vue', 'tab-invest'],
+      ['../subPackages/extra/pages/shop/shop.vue', 'affordHint'],
+      ['../subPackages/extra/pages/verify/verify.vue', 'falsifying'],
+      ['../subPackages/extra/pages/mastery/mastery.vue', 'tab-invest'],
       ['../pages/login/login.vue', 'usernamePrefilled'],
       ['../test/v2_polish_feature.test.ts', 'R100 第六批全量关键标记扫描'],
     ]
@@ -159,7 +159,7 @@ describe('第六批重新全面优化结构守卫', () => {
   })
 
   it('R1–R3 的关键实现标记仍齐全（防止被迁移/清理误删）', () => {
-    const signin = read('../pages/signin/signin.vue')
+    const signin = read('../subPackages/extra/pages/signin/signin.vue')
     const me = read('../pages/me/me.vue')
     const stage = read('../pages/stage/stage.vue')
     const canvas = read('../render/canvas.ts')

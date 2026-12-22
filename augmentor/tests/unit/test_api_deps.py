@@ -315,10 +315,11 @@ class TestRaiseInternalErrorL180:
         assert "D:/deploy/x.json" not in ei.value.detail
 
     def test_no_raw_500_detail_str_leak_in_routes(self):
-        """禁令主判据：`api/` 全包 27 只源文件里，500 档的原文泄漏点恰好 0 处"""
+        """禁令主判据：`api/` 全包 28 只源文件里，500 档的原文泄漏点恰好 0 处"""
         files = api_source_files()
         # C19：新增 api/token_ledger.py（账本模块）⇒ 扫描面 26 → 27。
-        assert len(files) == 27, f"扫描面现量 27 只源文件，实得 {len(files)} 只 ⇒ 语料变了先在这里红"
+        # t357：新增 metrics 只读路由模块 ⇒ 扫描面 27 → 28。
+        assert len(files) == 28, f"扫描面现量 28 只源文件，实得 {len(files)} 只 ⇒ 语料变了先在这里红"
         offenders = []
         for path in files:
             rel = path.relative_to(AI_DIR).as_posix()

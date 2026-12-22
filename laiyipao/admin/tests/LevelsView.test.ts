@@ -36,7 +36,8 @@ function levelFixture(overrides: Partial<AdminLevelView> = {}): AdminLevelView {
     id: 1,
     chapter: 1,
     name: '第1关',
-    seed: 's1',
+    // seed 是 64 位 LCG 值的十进制字符串（t483 起可在编辑弹窗里改）。
+    seed: '123456789',
     base_hp: 1000,
     wave_count: 5,
     difficulty: 1200,
@@ -231,15 +232,56 @@ describe('LevelsView 完整编辑（P5-3）', () => {
     // 判据：提交的是**整行**，不是单个字段
     expect(updateLevel).toHaveBeenCalledWith(1, {
       name: row.name,
+      seed: row.seed,
       base_hp: 500,
       wave_count: 7,
       difficulty: row.difficulty,
       energy_cost: row.energy_cost,
       star_targets: [1000, 5000, 12000],
+      terrain_config: row.terrain_config,
       is_boss: row.is_boss,
     })
     expect(row.base_hp).toBe(500)
     expect(document.body.textContent).toContain('已保存')
+    wrapper.unmount()
+  })
+
+  // t913：difficulty 是纯整数 override 字段，改了必须原样进提交载荷。
+  // 上一条用例断言的是「未改动的 difficulty 也在整行里」，
+  // 这一条盯的是「改动的值真的被提交」，而不是被表单默认值盖回去。
+  it('难度改动随整行载荷提交，并用返回值回显', async () => {
+    const row = levelFixture({ difficulty: 1200 })
+    updateLevel.mockResolvedValueOnce({ level: { ...row, difficulty: 2500 } })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as {
+      openEdit: (r: AdminLevelView) => void
+      submitEdit: () => Promise<void>
+      editForm: { difficulty: number }
+    }
+    vm.openEdit(row)
+    vm.editForm.difficulty = 2500
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).toHaveBeenCalledWith(1, expect.objectContaining({ difficulty: 2500 }))
+    expect(row.difficulty).toBe(2500)
+    wrapper.unmount()
+  })
+
+  it('难度非正：本地拦下、不提交并说清原因', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as {
+      openEdit: (r: AdminLevelView) => void
+      submitEdit: () => Promise<void>
+      editForm: { difficulty: number }
+    }
+    vm.openEdit(levelFixture())
+    vm.editForm.difficulty = 0
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('难度系数必须是正整数')
     wrapper.unmount()
   })
 
@@ -289,6 +331,93 @@ describe('LevelsView 完整编辑（P5-3）', () => {
     await vm.submitEdit()
     await flushPromises()
     expect(document.body.textContent).toContain('并发冲突')
+    wrapper.unmount()
+  })
+})
+
+// t483：后台逐关 override 交互补齐 —— seed 与 terrain_config 此前没有编辑入口。
+// seed 是 64 位 LCG 值，必须按字符串传输；地形是 JSON 数组，必须在本地先校验，
+// 否则服务端整单拒绝时运营看到的是一句与输入无关的 400。
+describe('LevelsView 完整编辑：seed 与地形配置（t483）', () => {
+  type EditVM = {
+    openEdit: (r: AdminLevelView) => void
+    submitEdit: () => Promise<void>
+    editForm: { seed: string }
+    terrainEditText: string
+    starTargetsText: string
+  }
+
+  it('打开编辑回填 seed 与地形 JSON；保存时按字符串 seed + 解析后的地形提交', async () => {
+    const row = levelFixture({
+      seed: '-7046029255919282421',
+      terrain_config: [{ kind: 'oil_drum', x: 1, y: 2, param: 3 }],
+    })
+    updateLevel.mockResolvedValueOnce({ level: { ...row, seed: '42', terrain_config: [] } })
+    const wrapper = await mountLevels([row])
+    const vm = wrapper.vm as unknown as EditVM
+
+    vm.openEdit(row)
+    expect(vm.editForm.seed).toBe('-7046029255919282421')
+    expect(JSON.parse(vm.terrainEditText)).toEqual([{ kind: 'oil_drum', x: 1, y: 2, param: 3 }])
+
+    vm.editForm.seed = '42'
+    vm.terrainEditText = '[{"kind":"mystery_terrain","x":9,"y":8,"param":0}]'
+    vm.starTargetsText = '60, 120, 180'
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).toHaveBeenCalledWith(1, expect.objectContaining({
+      seed: '42',
+      terrain_config: [{ kind: 'mystery_terrain', x: 9, y: 8, param: 0 }],
+    }))
+    // 成功回显：行被服务端返回值覆盖
+    expect(row.seed).toBe('42')
+    expect(row.terrain_config).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('地形不是合法 JSON：本地拦下、不提交且说清原因', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.terrainEditText = '[{"kind": "oil_drum",'
+    await vm.submitEdit()
+    await flushPromises()
+
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('地形配置')
+    wrapper.unmount()
+  })
+
+  it('地形不是对象数组：本地拦下、不提交', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.terrainEditText = '42'
+    await vm.submitEdit()
+    await flushPromises()
+    expect(updateLevel).not.toHaveBeenCalled()
+
+    vm.terrainEditText = '[1, 2]'
+    await vm.submitEdit()
+    await flushPromises()
+    expect(updateLevel).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('种子不是 int64 十进制字符串：本地拦下、不提交', async () => {
+    const wrapper = await mountLevels([levelFixture()])
+    const vm = wrapper.vm as unknown as EditVM
+    vm.openEdit(levelFixture())
+    vm.starTargetsText = '60, 120, 180'
+
+    for (const bad of ['12x', '', '9223372036854775808', '-9223372036854775809']) {
+      vm.editForm.seed = bad
+      await vm.submitEdit()
+      await flushPromises()
+    }
+    expect(updateLevel).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('种子')
     wrapper.unmount()
   })
 })
@@ -962,6 +1091,27 @@ describe('LevelsView 编辑后筛选结果同步', () => {
 
     expect(fetchLevels, '改名后该行可能不再匹配关键词筛选，必须按当前条件重拉').toHaveBeenCalledTimes(before + 1)
     expect(fetchLevels).toHaveBeenLastCalledWith({ chapter: undefined, keyword: '旧' })
+    wrapper.unmount()
+  })
+})
+
+// t964：固定 limit=200 的关卡表在 total > 已加载条数时曾是「静默截断」——
+// 页签显示真实 total，表格却只显示前若干条，运营以为关卡丢了。
+describe('LevelsView 列表截断提示（t964）', () => {
+  it('total 超过已加载条数：显示「仅显示前 N 条，请用筛选」提示', async () => {
+    const items = Array.from({ length: 3 }, (_, i) => levelFixture({ id: i + 1 }))
+    const wrapper = await mountLevels(items, 250)
+    const text = wrapper.text()
+    expect(text, '被截断时必须给出可见提示，不能让运营以为关卡丢失').toContain('仅显示前')
+    expect(text).toContain('3 条')
+    expect(text, '必须引导用户用筛选缩小范围，而不是误以为数据不全').toContain('筛选')
+    wrapper.unmount()
+  })
+
+  it('total 不超过已加载条数：不显示截断提示', async () => {
+    const items = Array.from({ length: 3 }, (_, i) => levelFixture({ id: i + 1 }))
+    const wrapper = await mountLevels(items, 3)
+    expect(wrapper.text(), '数据完整时不该出现误导性的截断提示').not.toContain('仅显示前')
     wrapper.unmount()
   })
 })

@@ -239,3 +239,25 @@ func TestSkillsRowsToMapsElementsSorted(t *testing.T) {
 		}
 	}
 }
+
+// ---- 行迭代错误必须上抛（第 2 轮）----
+// rows.Next() 在连接断开时静默返回 false：不查 rows.Err() 就会把
+// 截断的构筑当成功返回，回放哈希漂移把诚实玩家误判成作弊。
+// 复用 threeElementRows 的正常行，只把 Err() 换成注入错误。
+
+var errInjectedRows = errors.New("injected rows error")
+
+type failingErrRows struct{ threeElementRows }
+
+func (r *failingErrRows) Err() error { return errInjectedRows }
+
+func TestSkillsRowsToMapsRowsErrPropagates(t *testing.T) {
+	skills, elements, occupied, err := skillsRowsToMaps(&failingErrRows{})
+	if !errors.Is(err, errInjectedRows) {
+		t.Fatalf("行迭代错误必须上抛（否则截断的构筑会静默当完整返回）: %v", err)
+	}
+	if skills != nil || elements != nil || occupied != nil {
+		t.Fatalf("出错时必须丢弃半成品，got skills=%d elements=%v occupied=%v",
+			len(skills), elements, occupied)
+	}
+}

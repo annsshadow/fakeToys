@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * 首页（index.vue）组件测试。
  *
@@ -232,7 +232,7 @@ describe('index.vue 首页', () => {
     await flushPromises()
     const item = wrapper.findAll('.grid-item').find((el) => el.text().includes('专精'))!
     await item.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/mastery/mastery' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/subPackages/extra/pages/mastery/mastery' }))
   })
 
   it('R7 新玩家首屏给出明确目标与下一步：引导卡指向第 1 关', async () => {
@@ -401,6 +401,29 @@ describe('index.vue 首页', () => {
     expect(wrapper.text()).not.toContain('全部 0 条')
   })
 
+  it('公告拉取失败且无内容 → 显示失败原因与重试入口；重试成功后错误消失并渲染公告', async () => {
+    mockApi.fetchAnnouncements.mockRejectedValueOnce(new Error('network down'))
+    mountPage()
+    await flushPromises()
+
+    // 拉不到 ≠ 没有：必须与「没有公告」在 UI 上可分，并给一个能重来的入口。
+    const errCard = wrapper.find('.ann-error')
+    expect(errCard.exists()).toBe(true)
+    expect(errCard.text()).toContain('公告加载失败')
+    expect(errCard.text()).toContain('network down')
+    expect(wrapper.text()).not.toContain('全部 0 条')
+
+    // 点重试：只发一次请求，成功后错误卡片消失、公告正常渲染。
+    mockApi.fetchAnnouncements.mockResolvedValue({
+      items: [{ id: 1, title: '维护公告', body: '今晚停机', published_at: null }],
+    })
+    await wrapper.find('.ann-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchAnnouncements).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.ann-error').exists()).toBe(false)
+    expect(wrapper.text()).toContain('维护公告')
+  })
+
   // ── R42 资源变动高亮（X 批）────────────────────────────────────────
   it('R42 钱包数值变化时对应资源胶囊高亮', async () => {
     mountPage()
@@ -422,7 +445,7 @@ describe('index.vue 首页', () => {
     const chip = wrapper.findAll('.elem-chip')[0]!
     expect(chip.classes()).toContain('tap')
     await chip.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/reactions/reactions' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/reactions/reactions' }))
   })
 
   it('R62 已通关关数有进度提示', async () => {
@@ -475,7 +498,7 @@ describe('index.vue 构筑评分空维补导（R14）', () => {
 
     // 点第 1 条 → 导航到背包
     await hints[0]!.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/bag/bag' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/bag/bag' }))
   })
 
   it('五维全满时不出任何补导入口', async () => {

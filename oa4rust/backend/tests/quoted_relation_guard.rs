@@ -281,6 +281,59 @@ fn created_relations(migrations_dir: &Path) -> HashSet<String> {
     created
 }
 
+/// 剥掉 Rust 注释（`//` 行注释与 `/* */` 块注释），字符串字面量内的内容保留。
+///
+/// 为什么要剥：注释里的一句 `UPDATE "xupdateTime"` 不是 SQL 引用。
+/// 旧扫描器把 task.rs 的说明注释当成真关系引用（实测误报），
+/// 这不是放宽判据，而是让判据只看代码。
+fn strip_rust_comments(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0usize;
+    let mut last = 0usize;
+    let mut in_string = false;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if in_string {
+            if b == b'\\' {
+                i += 2;
+                continue;
+            }
+            if b == b'"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'"' {
+            in_string = true;
+            i += 1;
+            continue;
+        }
+        if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            out.push_str(&text[last..i]);
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            last = i;
+            continue;
+        }
+        if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            out.push_str(&text[last..i]);
+            i += 2;
+            while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            i = (i + 2).min(bytes.len());
+            last = i;
+            continue;
+        }
+        i += 1;
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
 /// 纯判据：一段源码里引用了但 created 里没有的引号大写关系。
 fn violations_in(text: &str, created: &HashSet<String>) -> Vec<String> {
     quoted_relation_refs(text)
@@ -312,7 +365,7 @@ fn every_quoted_uppercase_relation_is_created_by_a_migration() {
         let Ok(text) = fs::read_to_string(f) else {
             continue;
         };
-        let prod = strip_cfg_test_modules(&text);
+        let prod = strip_cfg_test_modules(&strip_rust_comments(&text));
         for (name, ctx) in quoted_relation_refs(&prod) {
             if EXEMPT.contains(&name.as_str()) || created.contains(&name) {
                 continue;
@@ -445,4 +498,36 @@ fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) {
             out.push(p);
         }
     }
+}
+
+/// t477：注释里的 SQL 关键字 + 引号标识符不算关系引用（旧扫描器在 task.rs 上误报）。
+/// 同时保留正对照：真 SQL 字符串里的 `UPDATE \"X\"` 仍必须被抓到。
+#[test]
+fn guard_ignores_sql_keywords_inside_comments() {
+    let created = HashSet::new();
+    for sample in [
+        "// F5/F6：原实现执行 UPDATE \"xupdateTime\"。\n",
+        "/* UPDATE \"xupdateTime\" SET a = 1 */",
+        "/// doc: FROM \"xupdateTime\"\n",
+    ] {
+        assert!(
+            violations_in(&strip_rust_comments(sample), &created).is_empty(),
+            "注释不应算关系引用：{sample}"
+        );
+    }
+    // 正对照：字符串里的真 SQL 仍要抓。
+    let real = "let sql = \"UPDATE \\\"xupdateTime\\\" SET a = 1\";";
+    assert_eq!(
+        violations_in(&strip_rust_comments(real), &created).len(),
+        1,
+        "真 SQL 引用必须仍被抓到：{real}"
+    );
+    // 字符串里的 `//` 不是注释（URL 等），不能被剥掉。
+    let url =
+        "let u = \"http://example.test\"; let sql = \"UPDATE \\\"xupdateTime\\\" SET a = 1\";";
+    assert_eq!(
+        violations_in(&strip_rust_comments(url), &created).len(),
+        1,
+        "{url}"
+    );
 }

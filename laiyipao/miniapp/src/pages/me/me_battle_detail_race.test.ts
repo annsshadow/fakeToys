@@ -183,4 +183,26 @@ describe('me.vue 战报详情竞态（第 88 轮）', () => {
     expect(wrapper.text()).toContain('22/222')
     expect(wrapper.text()).not.toContain('11/111')
   })
+
+  it('详情请求失败：给出可读提示（不静默吞掉），面板不残留半开状态', async () => {
+    mockApi.myBattleDetail.mockRejectedValue(new Error('网络超时'))
+
+    const { wrapper } = mountPage(Me, (st) => {
+      st.loggedIn = true
+      st.isGuest = false
+    })
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const links = wrapper.findAll('text').filter((t) => t.text() === '详情')
+    expect(links.length).toBeGreaterThan(0)
+    await links[0].trigger('click')
+    await flushPromises()
+
+    const showToast = (globalThis as any).uni.showToast as ReturnType<typeof vi.fn>
+    expect(mockApi.myBattleDetail).toHaveBeenCalledWith(1)
+    expect(showToast, '失败必须给用户可见提示，而不是什么都不发生').toHaveBeenCalledWith(
+      expect.objectContaining({ title: expect.stringContaining('战报详情加载失败'), icon: 'none' }),
+    )
+  })
 })

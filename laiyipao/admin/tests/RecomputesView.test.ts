@@ -15,15 +15,24 @@
  * 而反复误报的告警等于没有告警。
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
+import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { mountEl, settle, bodyText } from './helpers'
+import { ADMIN_ROLE_KEY } from '@/utils/adminRole'
 
 const fetchRecomputes = vi.fn()
 const fetchRecomputeStats = vi.fn()
 const fetchRecomputeMode = vi.fn()
 const setRecomputeMode = vi.fn()
 const exportRecomputesCsv = vi.fn()
+const box = vi.hoisted(() => ({ confirm: vi.fn() }))
+
+vi.mock('element-plus', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('element-plus')>()
+  return { ...mod, ElMessageBox: box }
+})
 
 vi.mock('@/api', () => ({
   fetchRecomputes: (...a: unknown[]) => fetchRecomputes(...a),
@@ -81,6 +90,8 @@ beforeEach(() => {
   fetchRecomputeMode.mockReset()
   setRecomputeMode.mockReset()
   exportRecomputesCsv.mockReset()
+  box.confirm.mockReset()
+  box.confirm.mockResolvedValue(true)
   fetchRecomputes.mockResolvedValue({ items: [row()], total: 1 })
   fetchRecomputeStats.mockResolvedValue(summary())
   fetchRecomputeMode.mockResolvedValue({
@@ -409,12 +420,12 @@ describe('RecomputesView 复制 battle_id（第 88 轮）', () => {
 })
 
 describe('RecomputesView 用户跳转用户详情（第 96 轮）', () => {
-  it('点击用户昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击用户昵称：跳转 /admin/users 并携带 user_id', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
         { path: '/recomputes', component: { template: '<div />' } },
-        { path: '/users', component: { template: '<div />' } },
+        { path: '/admin/users', component: { template: '<div />' } },
       ],
     })
     await router.push('/recomputes')
@@ -430,7 +441,7 @@ describe('RecomputesView 用户跳转用户详情（第 96 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/users')
+    expect(router.currentRoute.value.path).toBe('/admin/users')
     expect(router.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })
@@ -548,6 +559,88 @@ describe('RecomputesView 加载失败不得伪装成空态（t242）', () => {
     await retry!.trigger('click')
     await settle(wrapper)
     expect(fetchRecomputes).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  // t964：深分页 offset 封顶后，视图必须解释「为什么翻不下去」，而不是静默截断。
+  // 与前端 R97 口径一致：offset > 25,000 会被后端 400，页码排在最后一页合法起点，
+  // 但用户看不到原因 —— 这里要求出现一行中文提示，引导用筛选缩小范围。
+  it('total 超过 offset 上界：出现 role=status 的封顶提示并引导筛选', async () => {
+    fetchRecomputes.mockResolvedValue({ items: [row()], total: 1_000_000 })
+    const wrapper = await mountView()
+    const hint = wrapper.findAll('[role="status"]').find((n) => n.text().includes('仅能浏览前'))
+    expect(hint, '封顶后必须给出可见提示，不能让运营以为没有更早的数据').toBeTruthy()
+    expect(hint!.text()).toContain('筛选')
+    wrapper.unmount()
+  })
+
+  it('total 未超上界：不出现封顶提示（不误报）', async () => {
+    fetchRecomputes.mockResolvedValue({ items: [row()], total: 120 })
+    const wrapper = await mountView()
+    expect(wrapper.text(), '数据未触顶时不该出现误导性的封顶提示').not.toContain('仅能浏览前')
+    wrapper.unmount()
+  })
+})
+
+describe('RecomputesView 档位切换的只读守卫（t13）', () => {
+  it('readonly 账号直接调用 switchMode：不弹确认、不发写请求', async () => {
+    const wrapper = mount(RecomputesView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('readonly'),
+            name: ref('只读账号'),
+            isReadonly: computed(() => true),
+          },
+        },
+      },
+    })
+    await settle(wrapper)
+    const vm = wrapper.vm as unknown as { switchMode: (next: string) => Promise<void> }
+
+    await vm.switchMode('off')
+    await flushPromises()
+
+    expect(box.confirm, '只读账号连切档确认都不该出现').not.toHaveBeenCalled()
+    expect(setRecomputeMode, '只读账号不得发出切档写请求，守卫必须在函数级 fail-closed')
+      .not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  // t24：t20 复核发现可写路径没有常驻用例（临时用例验证后已删）。这里补一条，
+  // 钉住「守卫只拦只读」：可写账号仍必须先确认、再以期望档位发一次写请求。
+  it('可写账号调用 switchMode：先弹确认，再以目标档位发一次写请求', async () => {
+    setRecomputeMode.mockResolvedValue({
+      mode: 'off',
+      engine_mode: 'off',
+      skills_mode: 'off',
+      enforcing: false,
+      configured_mode: 'off',
+      demoted: false,
+      demoted_reason: '',
+    })
+    const wrapper = mount(RecomputesView, {
+      global: {
+        plugins: [ElementPlus],
+        provide: {
+          [ADMIN_ROLE_KEY]: {
+            role: ref('admin'),
+            name: ref('管理员'),
+            isReadonly: computed(() => false),
+          },
+        },
+      },
+    })
+    await settle(wrapper)
+    const vm = wrapper.vm as unknown as { switchMode: (next: string) => Promise<void> }
+
+    await vm.switchMode('off')
+    await flushPromises()
+
+    expect(box.confirm, '可写账号切档前必须有一次显式确认').toHaveBeenCalledTimes(1)
+    expect(setRecomputeMode, '可写账号应恰好发出一次切档写请求').toHaveBeenCalledTimes(1)
+    expect(setRecomputeMode).toHaveBeenCalledWith('off')
     wrapper.unmount()
   })
 })

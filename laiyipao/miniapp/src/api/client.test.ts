@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * API 客户端单元测试（node 环境，mock 全局 uni）。
  *
  * 覆盖目标：
@@ -41,7 +41,10 @@ import {
   signIn,
   fetchShop,
   buyItem,
+  washGem,
+  synthesizeSkills,
   redeem,
+  fetchShareCard,
   fetchLeaderboard,
   fetchDefenses,
   saveDefense,
@@ -52,12 +55,14 @@ import {
 import { installUniMock } from '../test/uni-mock'
 
 /** 预排好的 uni.request 响应队列：按调用顺序弹出并同步回调 success/fail */
-function queueResponses(resps: Array<{ statusCode?: number; data?: unknown; errMsg?: string }>) {
+function queueResponses(
+  resps: Array<{ statusCode?: number; data?: unknown; errMsg?: string; header?: Record<string, unknown> }>,
+) {
   um.mock.request.mockImplementation((opts: any) => {
     const r = resps.shift()
     expect(r, 'uni.request 调用次数超出队列长度').toBeTruthy()
     if (r!.errMsg !== undefined) opts.fail({ errMsg: r!.errMsg })
-    else opts.success({ statusCode: r!.statusCode, data: r!.data })
+    else opts.success({ statusCode: r!.statusCode, data: r!.data, header: r!.header ?? {} })
   })
 }
 
@@ -228,6 +233,63 @@ describe('request：基础分支', () => {
     expect(err.status).toBe(500)
     expect(err.code).toBe('http_error')
     expect(err.message).toBe('请求失败 HTTP 500')
+  })
+
+  // ===== t508：429 Retry-After 响应头 → ApiError.retryAfterSec（note 048）=====
+  describe('429 Retry-After 响应头（t508）', () => {
+    it('数字秒：Retry-After: 15 → retryAfterSec=15，且不改变 status/code/message 判定', async () => {
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited', message: '请求过于频繁' } },
+          header: { 'Retry-After': '15' },
+        },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      expect(err.status).toBe(429)
+      expect(err.code).toBe('rate_limited')
+      expect(err.message).toBe('请求过于频繁')
+      expect((err as any).retryAfterSec, '应把服务端 Retry-After 秒数带到错误对象').toBe(15)
+    })
+
+    it('小写键 retry-after 同样解析（uni-app 两端 header 键大小写不一致）', async () => {
+      queueResponses([
+        { statusCode: 429, data: { error: { code: 'rate_limited' } }, header: { 'retry-after': '7' } },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      expect((err as any).retryAfterSec).toBe(7)
+    })
+
+    it('HTTP-date 格式：按与当前时刻的差值折算成剩余秒数', async () => {
+      const target = new Date(Date.now() + 25_000)
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited' } },
+          header: { 'Retry-After': target.toUTCString() },
+        },
+      ])
+      const err = (await request('/x').catch((e) => e)) as ApiError
+      const sec = (err as any).retryAfterSec
+      expect(sec, 'HTTP-date 应折算为剩余秒数（约 25s）').toBeGreaterThanOrEqual(24)
+      expect(sec, 'HTTP-date 不应超过给定值').toBeLessThanOrEqual(25)
+    })
+
+    it('缺失 / 非法 Retry-After：retryAfterSec 保持 undefined（由 battle 层回退默认）', async () => {
+      queueResponses([{ statusCode: 429, data: { error: { code: 'rate_limited' } } }])
+      const e1 = (await request('/x').catch((e) => e)) as ApiError
+      expect((e1 as any).retryAfterSec).toBeUndefined()
+
+      queueResponses([
+        {
+          statusCode: 429,
+          data: { error: { code: 'rate_limited' } },
+          header: { 'Retry-After': 'garbage' },
+        },
+      ])
+      const e2 = (await request('/x').catch((e) => e)) as ApiError
+      expect((e2 as any).retryAfterSec, '非法值不应被当成秒数').toBeUndefined()
+    })
   })
 
   it('网络失败（fail 回调）：ApiError(0, network_error)', async () => {
@@ -575,6 +637,57 @@ describe('购买幂等键', () => {
   })
 })
 
+/**
+ * 结果未知的失败（断网/超时/5xx）后，用户再点同一动作必须复用幂等键。
+ *
+ * 服务端同 key + 同请求 24h 内只执行一次：首请求可能已经成交、只是响应丢了。
+ * 换新键重试 = 第二笔购买/洗练/升级/熔炼，玩家资产被重复扣减。
+ * 4xx 是服务端明确拒绝（未生效），下次点击必须是新键。
+ */
+describe('写操作幂等键：结果未知的失败后重试复用', () => {
+  it('buyItem 断网失败后重试同一商品复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail timeout' }, { statusCode: 200, data: {} }])
+    await expect(buyItem(501)).rejects.toMatchObject({ status: 0 })
+    await buyItem(501)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('buyItem 5xx 后重试同一商品复用 key', async () => {
+    queueResponses([{ statusCode: 503, data: {} }, { statusCode: 200, data: {} }])
+    await expect(buyItem(502)).rejects.toMatchObject({ status: 503 })
+    await buyItem(502)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('buyItem 4xx 明确拒绝后重试换新 key（上一笔未生效）', async () => {
+    queueResponses([{ statusCode: 400, data: {} }, { statusCode: 200, data: {} }])
+    await expect(buyItem(503)).rejects.toMatchObject({ status: 400 })
+    await buyItem(503)
+    expect(callOf(1).header['Idempotency-Key']).not.toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('washGem 断网失败后重试同一颗宝石复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: { gem: {} } }])
+    await expect(washGem(701)).rejects.toMatchObject({ status: 0 })
+    await washGem(701)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('upgradeSkill 断网失败后重试同一技能复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: {} }])
+    await expect(upgradeSkill(801)).rejects.toMatchObject({ status: 0 })
+    await upgradeSkill(801)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+
+  it('synthesizeSkills 断网失败后重试同一对材料复用 key', async () => {
+    queueResponses([{ errMsg: 'request:fail' }, { statusCode: 200, data: {} }])
+    await expect(synthesizeSkills(901, 902)).rejects.toMatchObject({ status: 0 })
+    await synthesizeSkills(901, 902)
+    expect(callOf(1).header['Idempotency-Key']).toBe(callOf(0).header['Idempotency-Key'])
+  })
+})
+
 describe('接口封装：URL / method / body 拼装', () => {
   /** 逐个导出函数断言请求参数 —— 路由与服务端逐字对应，拼错路径 404 很难从 UI 察觉 */
   const cases: Array<{
@@ -602,11 +715,13 @@ describe('接口封装：URL / method / body 拼装', () => {
     { name: 'resetMastery', call: () => resetMastery(), url: '/mastery/reset', method: 'POST' },
     { name: 'fetchTasks 默认 daily', call: () => fetchTasks(), url: '/tasks?scope=daily', method: 'GET' },
     { name: 'fetchTasks 指定 scope', call: () => fetchTasks('weekly'), url: '/tasks?scope=weekly', method: 'GET' },
+    { name: 'fetchTasks 赛季 scope=season', call: () => fetchTasks('season'), url: '/tasks?scope=season', method: 'GET' },
     { name: 'claimTask', call: () => claimTask(2), url: '/tasks/2/claim', method: 'POST' },
     { name: 'signIn', call: () => signIn(), url: '/signin', method: 'POST' },
     { name: 'fetchShop', call: () => fetchShop(), url: '/shop', method: 'GET' },
     { name: 'buyItem', call: () => buyItem(5), url: '/shop/5/buy', method: 'POST' },
     { name: 'redeem', call: () => redeem('LYP2026'), url: '/redeem', method: 'POST', data: { code: 'LYP2026' } },
+    { name: 'fetchShareCard 生成分享码', call: () => fetchShareCard(7), url: '/share/card/7', method: 'GET' },
     { name: 'fetchLeaderboard 默认 power', call: () => fetchLeaderboard(), url: '/leaderboard?type=power', method: 'GET' },
     { name: 'fetchLeaderboard 指定类型', call: () => fetchLeaderboard('efficiency'), url: '/leaderboard?type=efficiency', method: 'GET' },
     { name: 'fetchDefenses', call: () => fetchDefenses(), url: '/defenses', method: 'GET' },

@@ -12,8 +12,9 @@
 
 import json
 import csv
+import secrets
 
-from .atomic_write import atomic_write_json, atomic_write_text
+from .atomic_write import atomic_replace
 from .validation import require_sheet_safe_fieldnames, require_within_dir, sheet_text_row
 import logging
 from typing import List, Dict, Optional
@@ -227,7 +228,7 @@ class Exporter:
         """导出数据
         
         Args:
-            items: 数据列表
+            items: 数据列表（也接受任意可迭代对象，见 `export_stream`）
             output_path: 输出文件路径
             format: 导出格式，可传字符串（如 "jsonl"）或 `ExportFormat` 成员；
                     为 None 时使用默认格式
@@ -235,60 +236,124 @@ class Exporter:
         Returns:
             实际使用的格式（字符串）
         """
+        return self.export_stream(items, output_path, format)
+
+    def export_stream(self,
+                      items,
+                      output_path: str,
+                      format: Optional[str] = None) -> str:
+        """流式导出：逐条转换、逐条写盘，内存峰值与数据集大小无关（t631）
+
+        与 `export` 的产物**逐字节相同**，区别只在内存：改前 JSONL 先把所有行攒成
+        一个 list、再 `'\\n'.join` 成整串、再编码成 bytes 交给原子写（实测 17.85MB
+        数据集额外峰值 47.7MB ≈ 2.67× 文件）；JSON 数组格式也要先把整份转换结果
+        物化。这里只保留「当前一条 + 一个写缓冲」。
+
+        语义与落盘判据不变：仍写同目录临时件再原子替换，失败时目标文件保持原样。
+
+        Args:
+            items: 可迭代的数据条目（list 或生成器；生成器只会被消费一次）
+            output_path: 输出文件路径
+            format: 导出格式，含义同 `export`
+
+        Returns:
+            实际使用的格式（字符串）
+
+        Raises:
+            OSError: 建目录 / 写临时件 / 替换失败
+            UnsupportedFormatError: 原生清单里有格式却没有分支
+        """
         export_format = ExportFormat(format) if format else self.default_format
-        
+
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         if export_format not in NATIVE_FORMATS:
             # 没有原生实现的格式委托给 EnhancedExporter（它覆盖全部 13 种）。
-            # 不能只靠下面的 if/elif 链兜底：那些分支全不命中时会**静默地不写
-            # 任何文件**然后返回成功，比直接报错更难排查。
+            # 它们仍按整份数据工作：这是本函数管不到的那一半，见 t631 note。
+            materialized = items if isinstance(items, list) else list(items)
             EnhancedExporter().export(
-                items, str(output_path), ExportOptions(format=export_format)
+                materialized, str(output_path), ExportOptions(format=export_format)
             )
             logger.info(
-                f"导出 {len(items)} 条数据到 {output_path}，格式: {export_format.value}"
+                f"导出 {len(materialized)} 条数据到 {output_path}，格式: {export_format.value}"
             )
             return export_format.value
-        
-        if export_format == ExportFormat.JSONL:
-            lines = self._convert_to_jsonl(items)
-            atomic_write_text(output_path, '\n'.join(lines))
-        elif export_format == ExportFormat.LLAMA_FACTORY:
-            data = self._convert_to_llama_factory(items)
-            atomic_write_json(output_path, data)
+
+        # 前导点 + `.tmp-` 中段：与 atomic_write 的临时件同一命名口径，
+        # 目录扫描不会把半份产物当成一份数据文件。
+        tmp = output_path.with_name(
+            f".{output_path.name}.tmp-{secrets.token_hex(4)}")
+        count = 0
+        try:
+            with open(tmp, 'w', encoding='utf-8', newline='') as f:
+                if export_format == ExportFormat.CSV:
+                    writer = None
+                    for item in items:
+                        row = self._convert_to_csv([item])[0]
+                        if writer is None:
+                            writer = csv.DictWriter(
+                                f,
+                                fieldnames=require_sheet_safe_fieldnames(
+                                    row.keys(), "csv"),
+                            )
+                            writer.writeheader()
+                        writer.writerow(sheet_text_row(row))
+                        count += 1
+                else:
+                    is_jsonl = export_format == ExportFormat.JSONL
+                    if not is_jsonl:
+                        f.write("[")
+                    first = True
+                    for item in items:
+                        if not first:
+                            f.write("\n" if is_jsonl else ",")
+                        if is_jsonl:
+                            f.write(self._convert_to_jsonl([item])[0])
+                        else:
+                            payload = self._convert_json_item(export_format, item)
+                            # 与 atomic_write_json 的紧凑序列化逐字节一致（含严格
+                            # JSON：NaN/Inf 在这里就抛，而不是写进产物）。
+                            f.write(json.dumps(
+                                payload, ensure_ascii=False,
+                                separators=(",", ":"), allow_nan=False))
+                        first = False
+                        count += 1
+                    if not is_jsonl:
+                        f.write("]")
+            atomic_replace(tmp, output_path)
+        finally:
+            # 替换成功后临时件已不在；失败时尽力清掉，清理错误不顶替真正的写失败。
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                logger.warning(f"清理导出临时件失败 {tmp}: {cleanup_error}")
+
+        logger.info(f"导出 {count} 条数据到 {output_path}，格式: {export_format.value}")
+        return export_format.value
+
+    def _convert_json_item(self, export_format: ExportFormat, item: Dict) -> Dict:
+        """单条转换：JSON 数组族格式（t631 流式写复用同一批转换函数）"""
+        if export_format == ExportFormat.LLAMA_FACTORY:
+            return self._convert_to_llama_factory([item])[0]
         elif export_format == ExportFormat.ALPACA:
-            data = self._convert_to_alpaca(items)
-            atomic_write_json(output_path, data)
+            return self._convert_to_alpaca([item])[0]
         elif export_format == ExportFormat.SHARE_GPT:
-            data = self._convert_to_sharegpt(items)
-            atomic_write_json(output_path, data)
+            return self._convert_to_sharegpt([item])[0]
         elif export_format == ExportFormat.CHATML:
-            data = self._convert_to_chatml(items)
-            atomic_write_json(output_path, data)
-        elif export_format == ExportFormat.CSV:
-            data = self._convert_to_csv(items)
-            # 空数据集从前被 `if data:` 整段跳过 ⇒ 返回 "csv"、日志说「导出成功」、
-            # 文件却根本不存在（实测 `export([], out.csv, "csv")`），与本函数上方刚为
-            # A343 立起的那道「静默零写入 + 成功即缺陷」的判据自相矛盾。现在与 jsonl
-            # 档同形：产物存在、读回 0 条；没有表头可抄是空集的既有事实，不谎造表头。
-            with open(output_path, 'w', encoding='utf-8', newline='') as f:
-                if data:
-                    writer = csv.DictWriter(f, fieldnames=require_sheet_safe_fieldnames(data[0].keys(), "csv"))
-                    writer.writeheader()
-                    writer.writerows([sheet_text_row(row) for row in data])
+            return self._convert_to_chatml([item])[0]
         else:
-            # 上面那道闸门只放过 NATIVE_FORMATS 的成员，走到这里说明有人给那个元组
-            # 加了员却没接分支。改前这一档静默不写任何文件、照样返回成功（A343 族），
-            # 现在出声：原生实现与 NATIVE_FORMATS 必须同批改。
+            # NATIVE_FORMATS 的成员在上游已经分流完毕；走到这里说明清单与分支脱节。
             from .exceptions import UnsupportedFormatError
             raise UnsupportedFormatError(
                 f"{export_format} 在 NATIVE_FORMATS 里，却没有原生导出分支")
 
-        # 六个原生成员在上方链里各命中一支，链尾 else 只剩「清单与分支脱节」那一档
-        logger.info(f"导出 {len(items)} 条数据到 {output_path}，格式: {export_format.value}")
-        return export_format.value
+    @staticmethod
+    def format_extension(format) -> str:
+        """导出格式的产物扩展名（`_FORMAT_EXTENSIONS` 的唯一公开出口）"""
+        value = format.value if isinstance(format, ExportFormat) else format
+        return _FORMAT_EXTENSIONS.get(value, ".json")
+
     
     def export_all_formats(self, 
                           items: List[Dict],

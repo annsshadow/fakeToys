@@ -120,7 +120,9 @@ pub async fn form_v2_lookup_workorworkcompleted_workOrWorkCompleted(
 
     let row = client
         .query_opt(
-            "SELECT xid, xname, xapplication, \"xapplicationName\", \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
+            // t926：与同文件其余 8 处 PP_E_FORM 查询同形——响应只用 IdTimeRow 三键，
+            // name/application/applicationName/creatorPerson 从不进响应，收窄掉。
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_E_FORM WHERE xid = $1",
             &[&workOrWorkCompleted],
         )
         .await

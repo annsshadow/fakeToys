@@ -72,6 +72,7 @@
       </div>
     </div>
 
+    <ListLoadError v-if="eventsLoadError" mode="banner" :message="eventsLoadError" @retry="() => void refetchEvents()" />
     <div class="calendar-grid o2-card" data-testid="calendar-month-grid">
       <div class="weekday-row">
         <div v-for="d in weekdays" :key="d" class="weekday">{{ d }}</div>
@@ -142,7 +143,7 @@
         <input v-model="evtForm.startTime" class="evt-input" type="datetime-local" aria-label="开始时间" required />
         <input v-model="evtForm.endTime" class="evt-input" type="datetime-local" aria-label="结束时间" required />
         <input v-model="evtForm.location" class="evt-input" placeholder="地点（可选）" aria-label="地点" />
-        <button type="submit" class="today-btn">新建日程</button>
+        <button type="submit" class="today-btn" :disabled="creatingEvent">新建日程</button>
       </form>
 
       <ListLoadError v-if="calEvents.length > 0 && calEventsError" mode="banner" :message="calEventsError" @retry="loadCalEvents" />
@@ -166,12 +167,13 @@
         <span v-if="activeCal" class="cll-note">留言到：{{ activeCal.name || '未命名日历' }}</span>
         <span v-else class="cll-note">先在上方选择一个日历</span>
       </div>
-      <div v-if="messagesLoading" class="empty-events" role="status">留言加载中…</div>
-      <div v-else-if="messagesError" class="cll-error" role="alert">
-        {{ messagesError }}
-        <button type="button" class="today-btn" @click="loadMessages">重试</button>
-      </div>
-      <div v-else-if="calMessages.length === 0" class="empty-events"><p>暂无留言。选中日历后可以写下第一条留言。</p></div>
+      <AsyncState
+        v-if="messagesLoading || messagesError"
+        :loading="messagesLoading"
+        :error="messagesError"
+        @retry="loadMessages"
+      />
+      <EmptyState v-else-if="calMessages.length === 0" title="暂无留言。选中日历后可以写下第一条留言。" />
       <div v-else class="event-list">
         <div v-for="m in calMessages" :key="m.id" class="event-card" data-testid="calendar-message-item">
           <div class="event-info">
@@ -202,6 +204,7 @@ import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
+import { AsyncState, EmptyState } from '@oa4rust/ui'
 import { describeListError } from './listQuery'
 
 interface CalendarEvent {
@@ -500,13 +503,18 @@ async function loadCalEvents(): Promise<void> {
   }
 }
 
+// 在途守卫（t529）：无它则连点重复创建日程。按钮同时禁用。
+const creatingEvent = ref(false)
 async function createEvent(): Promise<void> {
-  if (!activeCal.value) return
+  if (!activeCal.value || creatingEvent.value) return
   const f = evtForm.value
+  // t991：校验必须在置 busy 之前。此前先 `creatingEvent = true` 再校验，缺字段
+  // return 时 try/finally 还没开始 → 按钮永久禁用，本次会话内再也建不了日程。
   if (!f.title || !f.startTime || !f.endTime) {
     toast.error('标题与起止时间必填')
     return
   }
+  creatingEvent.value = true
   try {
     // POST event/create —— 与日历创建/列表同轨（legacy Pool 轨）
     await api.post('/calendar/event/create', {
@@ -521,6 +529,8 @@ async function createEvent(): Promise<void> {
     await loadCalEvents()
   } catch (e: any) {
     toast.error(`创建事件失败: ${e?.message ?? ''}`)
+  } finally {
+    creatingEvent.value = false
   }
 }
 
@@ -562,7 +572,11 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
 // 加载当月事件
-const { data: events } = useQuery({
+const {
+  data: events,
+  error: eventsError,
+  refetch: refetchEvents,
+} = useQuery({
   queryKey: ['calendar', currentYear, currentMonth],
   queryFn: async () => {
     // 后端 event/list/filter 仅注册 PUT。
@@ -572,6 +586,8 @@ const { data: events } = useQuery({
   staleTime: 60 * 1000,
 })
 
+// t982：当月事件失败不能只剩空日历——显式报错并给出重试，避免被误读成「本月无日程」。
+const eventsLoadError = computed(() => (eventsError.value ? describeListError('日程加载失败', eventsError.value) : ''))
 const allEvents = computed(() => events.value ?? [])
 
 // 生成日历网格

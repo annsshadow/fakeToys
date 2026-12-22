@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, ConfirmDialog } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
@@ -44,8 +44,64 @@ function selectReview(row: Record<string, unknown>): void {
   reviewMessage.value = ''; reviewError.value = ''; reviewComment.value = ''; drawerOpen.value = true
 }
 function closeDrawer(): void { drawerOpen.value = false }
+
+// t994：审核抽屉是手写 role=dialog，不在全局 modalFocus 管理范围内
+// （它只接管 .modal-overlay 等类名）。这里补最小键盘语义：
+// 打开时把焦点移入抽屉、Tab 在抽屉内循环、Escape 关闭、关闭后焦点回到触发行。
+const actionsPanel = ref<HTMLElement | null>(null)
+let drawerOpener: HTMLElement | null = null
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+function focusablesIn(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE))
+}
+function onDrawerKeydown(e: KeyboardEvent): void {
+  if (!drawerOpen.value) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    closeDrawer()
+    return
+  }
+  if (e.key !== 'Tab') return
+  const root = actionsPanel.value
+  if (!root) return
+  const list = focusablesIn(root)
+  if (!list.length) {
+    e.preventDefault()
+    root.focus()
+    return
+  }
+  const first = list.at(0) as HTMLElement
+  const last = list.at(-1) as HTMLElement
+  const active = document.activeElement
+  if (e.shiftKey && (active === first || !root.contains(active))) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+watch(drawerOpen, async (open) => {
+  if (open) {
+    drawerOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    await nextTick()
+    document.addEventListener('keydown', onDrawerKeydown, true)
+    const root = actionsPanel.value
+    ;(root ? (focusablesIn(root).at(0) ?? root) : null)?.focus()
+  } else {
+    document.removeEventListener('keydown', onDrawerKeydown, true)
+    if (drawerOpener?.isConnected) drawerOpener.focus()
+    drawerOpener = null
+  }
+})
+onBeforeUnmount(() => document.removeEventListener('keydown', onDrawerKeydown, true))
+// 防重（t486）：确认框关闭后请求仍在飞，连点确认会重复提交；busy 旗标挡住重入。
+const reviewBusy = ref(false)
 async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
+  if (reviewBusy.value) return
   reviewMessage.value = ''; reviewError.value = ''
+  reviewBusy.value = true
   if (!id) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
   const comment = reviewComment.value.trim()
   if (!comment) { reviewError.value = '请填写审核意见后再提交（审核意见必填）'; return }
@@ -58,7 +114,7 @@ async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
     reviewMessage.value += '；审核意见：' + comment + '（已提交）'
     reviewComment.value = ''
     await listQuery.refetch()
-  } catch (error) { reviewError.value = describeFailure('审核失败', error) }
+  } catch (error) { reviewError.value = describeFailure('审核失败', error) } finally { reviewBusy.value = false }
 }
 function doReview(action: 'approve' | 'reject'): void {
   if (!selectedReviewId.value) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
@@ -104,7 +160,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
           <table class="o2-table review-table">
             <thead><tr><th>标题</th><th>栏目</th><th>提交人</th><th>时间</th><th>状态</th><th>查看</th></tr></thead>
             <tbody>
-              <tr v-for="row in pendingReviews" :key="String(row.id ?? '')" data-testid="content-review-row" :class="{ selected: selectedReviewId === String(row.id ?? '') }" @click="selectReview(row)">
+              <tr v-for="row in pendingReviews" :key="String(row.id ?? '')" data-testid="content-review-row" tabindex="0" :class="{ selected: selectedReviewId === String(row.id ?? '') }" @click="selectReview(row)" @keydown.enter.prevent="selectReview(row)" @keydown.space.prevent="selectReview(row)">
                 <td class="o2-cell-strong">{{ String(row.title ?? row.name ?? '').trim() ? String(row.title ?? row.name ?? '') : '未命名文档' }}</td>
                 <td>{{ String(row.category_name ?? row.categoryName ?? row.category_title ?? row.category_id ?? '—').trim() || '—' }}</td>
                 <td>{{ String(row.creatorName ?? row.submitter ?? row.creator ?? '—') }}</td>
@@ -117,7 +173,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
         </div>
       </section>
       <div v-if="drawerOpen" class="o2-drawer-backdrop" @click="closeDrawer"></div>
-      <section v-if="drawerOpen" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
+      <section v-if="drawerOpen" ref="actionsPanel" tabindex="-1" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
         <button type="button" class="o2-drawer-close" aria-label="关闭审核抽屉" @click="closeDrawer">×</button>
         <div class="o2-panel-head">
           <h2>审核动作</h2>
@@ -137,7 +193,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
         <p v-if="reviewError" class="state error-state" role="alert">{{ reviewError }}</p>
       </section>
     </AsyncState>
-    <ConfirmDialog :open="confirmOpen" title="确认审核操作" :message="confirmText()" confirm-text="确认执行" tone="warning" @confirm="confirmReview" @cancel="cancelReview" />
+    <ConfirmDialog :open="confirmOpen" title="确认审核操作" :message="confirmText()" confirm-text="确认执行" tone="warning" :busy="reviewBusy" @confirm="confirmReview" @cancel="cancelReview" />
   </div>
 </template>
 <style scoped>

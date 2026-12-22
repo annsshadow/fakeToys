@@ -1,173 +1,245 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-
 /**
- * R324 考勤三处前端修复契约（D1 明细双形态解包 / D2 error 信封分支 / R1 建删后刷新）。
- * 从 AttendanceApp.vue 源码提取真实代码块，剥离 TS 类型标注后用 new Function 真执行，
- * 断言业务语义（非空 records、toast 分支、loadData 调用），而非仅字符串存在。
+ * R324 考勤三处前端修复契约（行为版，t737）：
+ *  - D1 明细双形态解包：数组 data + 顶层 count / {list,total} 信封 / 空信封；
+ *  - D2 error 信封分支：HTTP 200 + type:error 必须 toast.error，不得弹成功；
+ *  - R1 建删后刷新：createAttDetail / deleteDetail 成功后必须重取明细列表。
+ *
+ * 原文件从 AttendanceApp.vue 截代码块用 new Function 执行。本版真挂载
+ * AttendanceApp + mock @oa4rust/sdk 传输层、@tanstack/vue-query、toast 与
+ * 可访问 prompt，断言真实 DOM 与真实请求。
+ * 反证：分页数改成恒 1 → D1 信封用例精确红；函数名加空格 → 旧锚点红。
  */
-const src = readFileSync(fileURLToPath(new URL('./AttendanceApp.vue', import.meta.url)), 'utf8')
+// @vitest-environment jsdom
+import { createApp, nextTick } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-function stripTs(code: string): string {
-  return code
-    .replace(/\s+as\s+any\b/g, '')
-    .replace(/\s+as\s+R\[\]/g, '')
-    .replace(/\bconst\s+r\s*:\s*any\s*=/g, 'const r =')
-    .replace(/catch\s*\(\s*e\s*:\s*any\s*\)/g, 'catch (e)')
-    .replace(/function deleteDetail\(r:\s*R\)/g, 'function deleteDetail(r)')
-}
+const H = vi.hoisted(() => ({
+  calls: [] as Array<{ method: string; path: string; body?: unknown }>,
+  detail: {} as Record<string, unknown>,
+  listCalls: 0,
+  invalidations: [] as string[],
+  promptAnswers: [] as string[],
+  confirmResult: true,
+  postResponses: {} as Record<string, unknown>,
+  deleteResponse: { type: 'success' } as Record<string, unknown>,
+  toast: { success: [] as string[], error: [] as string[] },
+}))
 
-function sliceBetween(startAnchor: string, endAnchor: string): string {
-  const start = src.indexOf(startAnchor)
-  expect(start, `未找到起始锚点: ${startAnchor}`).toBeGreaterThan(-1)
-  const end = src.indexOf(endAnchor, start)
-  expect(end, `未找到结束锚点: ${endAnchor}`).toBeGreaterThan(start)
-  return stripTs(src.slice(start, end))
-}
+const DETAIL_LIST = '/attendance/assemble/control/attendancedetail/filter/list?month='
 
-// ---- D1: 明细 queryFn 的 records/totalPages 赋值块 ----
-function detailUnpackBlock(): string {
-  const anchor = src.indexOf('attendancedetail/filter/list?month=')
-  expect(anchor, '未找到明细列表端点').toBeGreaterThan(-1)
-  const thenAt = src.indexOf('.then((r: any) => {', anchor)
-  expect(thenAt, '未找到明细 queryFn then').toBeGreaterThan(anchor)
-  const blockStart = src.indexOf('\n', thenAt) + 1
-  const clampComment = src.indexOf('// 切换月份', blockStart)
-  expect(clampComment, '未找到 clampPage 注释').toBeGreaterThan(blockStart)
-  return stripTs(src.slice(blockStart, clampComment))
-}
-function runDetailUnpack(resp: unknown): { list: unknown[]; totalPages: number } {
-  const fn = new Function(
-    'r',
-    'records',
-    'totalPages',
-    `${detailUnpackBlock()}\nreturn { list: records.value, totalPages: totalPages.value };`,
-  ) as (r: unknown, rec: { value: unknown[] }, tp: { value: number }) => { list: unknown[]; totalPages: number }
-  return fn(resp, { value: [] }, { value: 0 })
-}
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: (path: string) => {
+      H.calls.push({ method: 'get', path })
+      if (path.startsWith(DETAIL_LIST)) {
+        H.listCalls++
+        return Promise.resolve(H.detail)
+      }
+      if (path === '/attendance/appeal/list') return Promise.resolve({ data: [] })
+      return Promise.resolve({ data: null })
+    },
+    post: (path: string, body?: unknown) => {
+      H.calls.push({ method: 'post', path, body })
+      return Promise.resolve(H.postResponses[path] ?? { type: 'success', data: {} })
+    },
+    put: (path: string, body?: unknown) => {
+      H.calls.push({ method: 'put', path, body })
+      return Promise.resolve({})
+    },
+    delete: (path: string) => {
+      H.calls.push({ method: 'delete', path })
+      return Promise.resolve(H.deleteResponse)
+    },
+  },
+}))
 
-// ---- D2: toggleAttType 真执行，捕获 toast 分支 ----
-async function runToggle(resp: unknown): Promise<{ success: string[]; error: string[] }> {
-  const body = sliceBetween('async function toggleAttType()', 'const exporting = ref(false)')
-  const factory = new Function('prompt', 'confirmMsg', 'api', 'toast', `${body}\nreturn toggleAttType;`) as (
-    ...a: unknown[]
-  ) => () => Promise<void>
-  const calls = { success: [] as string[], error: [] as string[] }
-  const fn = factory(
-    () => 'X',
-    async () => true,
-    { post: async () => resp },
-    {
-      success: (m: string) => {
-        calls.success.push(m)
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { value: { user: { unique: 'u-1' } } } }),
+}))
+
+vi.mock('../utils/toast', () => ({
+  toast: {
+    success: (m: string) => H.toast.success.push(String(m)),
+    error: (m: string) => H.toast.error.push(String(m)),
+  },
+  confirmMsg: () => Promise.resolve(H.confirmResult),
+}))
+
+vi.mock('../utils/localPrompt', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    LocalPromptHost: defineComponent({ name: 'LocalPromptHost', render: () => h('div') }),
+    localPrompt: () => Promise.resolve(H.promptAnswers.shift() ?? ''),
+  }
+})
+
+vi.mock('@tanstack/vue-query', async () => {
+  const { ref } = await import('vue')
+  const fns = new Map<string, () => Promise<unknown>>()
+  const datas = new Map<string, { value: unknown }>()
+  const keyOf = (key: unknown[]) =>
+    JSON.stringify(key.map((v) => (v && typeof v === 'object' && 'value' in (v as object) ? (v as { value: unknown }).value : v)))
+  return {
+    useQuery: (opts: { queryKey: unknown[]; queryFn: () => Promise<unknown> }) => {
+      const key = keyOf(opts.queryKey)
+      const data = ref<unknown>(null)
+      fns.set(key, opts.queryFn)
+      datas.set(key, data)
+      void Promise.resolve().then(async () => {
+        data.value = await opts.queryFn()
+      })
+      return { data }
+    },
+    useQueryClient: () => ({
+      invalidateQueries: async ({ queryKey }: { queryKey: unknown[] }) => {
+        const key = keyOf(queryKey)
+        H.invalidations.push(key)
+        const fn = fns.get(key)
+        if (fn) datas.get(key)!.value = await fn()
       },
-      error: (m: string) => {
-        calls.error.push(m)
-      },
-    },
-  )
-  await fn()
-  return calls
+    }),
+    useMutation: () => ({ mutate: () => {}, mutateAsync: async () => {} }),
+  }
+})
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+  }
 }
 
-// ---- R1: createAttDetail / deleteDetail 真执行，捕获 loadData 调用 ----
-async function runCreate(): Promise<number> {
-  const body = sliceBetween('async function createAttDetail()', 'async function reciveMobileDetail()')
-  const factory = new Function(
-    'prompt',
-    'businessTodayYMD',
-    'api',
-    'toast',
-    'loadData',
-    `${body}\nreturn createAttDetail;`,
-  ) as (...a: unknown[]) => () => Promise<void>
-  let refresh = 0
-  const fn = factory(
-    () => 'admin',
-    () => '2026-11-21',
-    { post: async () => ({}) },
-    { success: () => {}, error: () => {} },
-    () => {
-      refresh++
+async function mountApp(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: AttendanceApp } = await import('./AttendanceApp.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(AttendanceApp)
+  app.mount(host)
+  await flush()
+  return {
+    host,
+    unmount: () => {
+      app.unmount()
+      host.remove()
     },
-  )
-  await fn()
-  return refresh
-}
-async function runDelete(): Promise<number> {
-  const body = sliceBetween('async function deleteDetail(', '</script>')
-  const factory = new Function(
-    'confirmMsg',
-    'api',
-    'toast',
-    'records',
-    'loadData',
-    `${body}\nreturn deleteDetail;`,
-  ) as (...a: unknown[]) => (r: { id: string }) => Promise<void>
-  let refresh = 0
-  const fn = factory(
-    async () => true,
-    { delete: async () => ({}) },
-    { success: () => {}, error: () => {} },
-    { value: [{ id: 'd1' }] },
-    () => {
-      refresh++
-    },
-  )
-  await fn({ id: 'd1' })
-  return refresh
+  }
 }
 
-describe('R324 考勤明细列表双形态解包契约（D1）', () => {
-  it('后端数组 data=[2条]+count=2 → records 非空长度2、totalPages>=1', () => {
-    const out = runDetailUnpack({ data: [{ id: 'a' }, { id: 'b' }], count: 2, type: 'success' })
-    expect(Array.isArray(out.list), 'records 必须是数组').toBe(true)
-    expect(out.list.length).toBe(2)
-    expect(out.totalPages).toBeGreaterThanOrEqual(1)
+function buttonWith(scope: ParentNode, text: string): HTMLButtonElement | null {
+  return (
+    (Array.from(scope.querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement) ?? null
+  )
+}
+
+async function click(el: Element | null): Promise<void> {
+  if (!el) throw new Error('找不到要点击的元素')
+  ;(el as HTMLElement).click()
+  await flush()
+}
+
+beforeEach(() => {
+  H.calls.length = 0
+  H.detail = {}
+  H.listCalls = 0
+  H.invalidations.length = 0
+  H.promptAnswers = []
+  H.confirmResult = true
+  H.postResponses = {}
+  H.deleteResponse = { type: 'success' }
+  H.toast.success.length = 0
+  H.toast.error.length = 0
+  document.body.innerHTML = ''
+})
+
+describe('R324 考勤明细列表双形态解包契约（D1，行为）', () => {
+  it('后端数组 data=[2条]+count=2 → 渲染 2 行、totalPages>=1', async () => {
+    H.detail = { type: 'success', data: [{ id: 'a', personName: '甲', date: '2026-12-01' }, { id: 'b', personName: '乙', date: '2026-12-02' }], count: 2 }
+    const { host, unmount } = await mountApp()
+    expect(host.querySelectorAll('.tr[role="row"]')).toHaveLength(2)
+    expect(host.querySelector('[data-testid="attendance-detail-total"]')?.textContent).toContain('当月共 2 条明细，分 1 页展示。')
+    unmount()
   })
-  it('{list,total} 信封 3条/total=45 → records 长度3、totalPages=3', () => {
-    const out = runDetailUnpack({ data: { list: [{ id: '1' }, { id: '2' }, { id: '3' }], total: 45 }, type: 'success' })
-    expect(out.list.length).toBe(3)
-    expect(out.totalPages).toBe(3)
+
+  it('{list,total} 信封 3条/total=45 → 渲染 3 行、分 3 页', async () => {
+    H.detail = { type: 'success', data: { list: [{ id: '1' }, { id: '2' }, { id: '3' }], total: 45 } }
+    const { host, unmount } = await mountApp()
+    expect(host.querySelectorAll('.tr[role="row"]')).toHaveLength(3)
+    expect(host.querySelector('.pgi')?.textContent?.trim()).toBe('第1/3页')
+    unmount()
   })
-  it('空信封归一为空数组且 totalPages>=1', () => {
-    const out = runDetailUnpack({})
-    expect(out.list).toEqual([])
-    expect(out.totalPages).toBeGreaterThanOrEqual(1)
+
+  it('空信封归一为空数组且 totalPages>=1（无分页、显示空态）', async () => {
+    H.detail = {}
+    const { host, unmount } = await mountApp()
+    expect(host.querySelectorAll('.tr[role="row"]')).toHaveLength(0)
+    expect(host.querySelector('[data-testid="attendance-empty-cta"]')).not.toBeNull()
+    expect(host.querySelector('.pagination')).toBeNull()
+    unmount()
   })
 })
 
-describe('R324 考勤类型开关 error 信封分支契约（D2）', () => {
+describe('R324 考勤类型开关 error 信封分支契约（D2，行为）', () => {
   it('type:error 必须走 toast.error 且不走 toast.success', async () => {
-    const calls = await runToggle({ type: 'error', message: 'setting not found' })
-    expect(calls.error.length, 'error 分支必须调用 toast.error').toBeGreaterThanOrEqual(1)
-    expect(calls.error[0]).toContain('setting not found')
-    expect(calls.success.length, 'error 分支不得调用 toast.success').toBe(0)
+    H.promptAnswers = ['X']
+    H.postResponses['/attendance/assemble/control/attendancesetting/enable/type'] = { type: 'error', message: 'setting not found' }
+    const { host, unmount } = await mountApp()
+    await click(buttonWith(host, '启用/禁用考勤类型'))
+    expect(H.toast.error.length).toBeGreaterThanOrEqual(1)
+    expect(H.toast.error[0]).toContain('setting not found')
+    expect(H.toast.success).toHaveLength(0)
+    unmount()
   })
+
   it('type:success 必须走 toast.success 且不走 toast.error', async () => {
-    const calls = await runToggle({ type: 'success', data: { updated: 1 } })
-    expect(calls.success.length).toBeGreaterThanOrEqual(1)
-    expect(calls.error.length).toBe(0)
+    H.promptAnswers = ['X']
+    H.postResponses['/attendance/assemble/control/attendancesetting/enable/type'] = { type: 'success', data: { updated: 1 } }
+    const { host, unmount } = await mountApp()
+    await click(buttonWith(host, '启用/禁用考勤类型'))
+    expect(H.toast.success.length).toBeGreaterThanOrEqual(1)
+    expect(H.toast.error).toHaveLength(0)
+    unmount()
   })
 })
 
-describe('R324 考勤建删后刷新契约（R1）', () => {
-  it('createAttDetail 成功后必须触发 loadData 刷新', async () => {
-    expect(await runCreate(), '建明细后须刷新列表/统计').toBeGreaterThanOrEqual(1)
+describe('R324 考勤建删后刷新契约（R1，行为）', () => {
+  it('createAttDetail 成功后必须重取明细列表', async () => {
+    H.promptAnswers = ['admin', '2026-11-21', 'normal']
+    const { host, unmount } = await mountApp()
+    const before = H.listCalls
+    await click(buttonWith(host, '新建考勤明细'))
+    expect(H.listCalls).toBe(before + 1)
+    const post = H.calls.find((c) => c.method === 'post' && c.path === '/attendance/assemble/control/attendancedetail')
+    expect(post?.body).toEqual({ personId: 'admin', date: '2026-11-21', status: 'normal' })
+    unmount()
   })
-  it('deleteDetail 成功后必须触发 loadData 刷新', async () => {
-    expect(await runDelete(), '删明细后须刷新列表/统计').toBeGreaterThanOrEqual(1)
+
+  it('deleteDetail 成功后必须重取明细列表', async () => {
+    H.detail = { type: 'success', data: [{ id: 'd1', personName: '甲', date: '2026-12-01' }], count: 1 }
+    const { host, unmount } = await mountApp()
+    const before = H.listCalls
+    await click(buttonWith(host.querySelector('.tr[role="row"]')!, '删除'))
+    expect(H.listCalls).toBe(before + 1)
+    expect(H.calls.some((c) => c.method === 'delete' && c.path === '/attendance/assemble/control/attendancedetail/d1')).toBe(true)
+    unmount()
   })
 })
 
-describe('R324 写读链未回退', () => {
-  it('关键端点与删除链仍在', () => {
-    expect(src).toContain('attendancedetail/filter/list?month=')
-    expect(src).toContain('/attendance/assemble/control/attendancedetail')
-    expect(src).toContain('/attendancedetail/${r.id}')
-    expect(src).toContain('attendancesetting/enable/type')
+describe('R324 写读链未回退（行为）', () => {
+  it('真实交互期间观察到明细列表、类型开关、建明细与删明细四条端点', async () => {
+    H.promptAnswers = ['X', 'admin', '2026-11-21', 'normal']
+    H.detail = { type: 'success', data: [{ id: 'd1', personName: '甲', date: '2026-12-01' }], count: 1 }
+    const { host, unmount } = await mountApp()
+    await click(buttonWith(host, '启用/禁用考勤类型'))
+    await click(buttonWith(host, '新建考勤明细'))
+    await click(buttonWith(host.querySelector('.tr[role="row"]')!, '删除'))
+
+    const paths = H.calls.map((c) => c.path)
+    expect(paths.some((p) => p.startsWith(DETAIL_LIST))).toBe(true)
+    expect(paths).toContain('/attendance/assemble/control/attendancesetting/enable/type')
+    expect(paths).toContain('/attendance/assemble/control/attendancedetail')
+    expect(paths).toContain('/attendance/assemble/control/attendancedetail/d1')
+    unmount()
   })
 })

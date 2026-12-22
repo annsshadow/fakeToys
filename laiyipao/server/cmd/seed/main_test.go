@@ -91,11 +91,11 @@ func TestRunSeedMigrateFails(t *testing.T) {
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Skipf("scratch 库连不上，跳过：%v", err)
+		t.Fatalf("scratch 库连不上（dsn 由 scratchDSN 建好，连不上是真故障）：%v", err)
 	}
 	if _, err := pool.Exec(ctx, `CREATE TABLE users (id int)`); err != nil {
 		pool.Close()
-		t.Skipf("预建冲突表失败：%v", err)
+		t.Fatalf("预建冲突表失败：%v", err)
 	}
 	pool.Close()
 

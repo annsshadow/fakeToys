@@ -46,6 +46,15 @@ describe('process 详情分区标题与数据源一致（t29）', () => {
     expect(source).toContain('v-if="personOrgRows.length === 0" class="sec-empty">—')
   })
 
+  it('表单数据分区真实渲染 detailDataRows（删掉分区即红，不只测取数）', () => {
+    const data = sections()['表单数据']
+    expect(data, '缺少「表单数据」分区').toBeTruthy()
+    expect(data).toContain('v-if="detailDataRows.length === 0"')
+    expect(data).toContain('v-for="d in detailDataRows"')
+    expect(data).toContain('{{ d.text }}')
+    expect(data).toContain('无表单数据')
+  })
+
   it('时间分区只列流程号，流程信息分区才列流转记录与工作日志', () => {
     const s = sections()
     expect(s['时间']).toContain('流程号')

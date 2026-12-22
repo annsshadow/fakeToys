@@ -56,6 +56,7 @@ import type {
   AdminRegenerateResp,
   AdminShopItemResp,
   AdminShopItemView,
+  AdminShopReorderResp,
   AdminSkillResp,
   AdminSkillView,
   AdminSkillsResp,
@@ -76,6 +77,7 @@ import type {
   SeedRecipe,
   SeedSkin,
   Spawn,
+  TerrainPlacement,
 } from './types.gen'
 
 export type {
@@ -136,13 +138,15 @@ export type {
   SeedRecipe,
   SeedSkin,
   Spawn,
+  TerrainPlacement,
 }
 
-/** 后台可写字段白名单（服务端 `PUT /admin/levels/:id` 的 9 个键）。 */
+/** 后台可写字段白名单（服务端 `PUT /admin/levels/:id` 的 10 个键，t483 起含 seed）。 */
 export type AdminLevelPatch = Partial<
   Pick<
     AdminLevelView,
     | 'name'
+    | 'seed'
     | 'base_hp'
     | 'wave_count'
     | 'difficulty'
@@ -277,6 +281,10 @@ export function fetchLevels(params: { chapter?: number; keyword?: string } = {})
   const q = new URLSearchParams()
   if (params.chapter) q.set('chapter', String(params.chapter))
   if (params.keyword) q.set('keyword', params.keyword)
+  // t956：服务端 limit 缺省 50、上限 200。关卡总数 ~100，这里一次取满，
+  // 保持「表格展示全部关卡、章节下拉完整」的旧行为；
+  // 关卡超过 200 时这里必须改成真正的分页器。
+  q.set('limit', '200')
   const qs = q.toString()
   return api.get<AdminLevelsResp>(`/admin/levels${qs ? `?${qs}` : ''}`)
 }
@@ -432,12 +440,37 @@ function newIdempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rnd()}${rnd()}`
 }
 
+/**
+ * t92：结果不确定的失败后保留幂等键。
+ *
+ * 服务端按 Idempotency-Key 去重：同键同体重放、绝不二次发放。但「网络断连 /
+ * 5xx」时请求可能已经落库，只是响应丢了；此时换新键重试会再发一笔。所以在
+ * 这类失败上按「用户+货币+数量」保留键，下一次同意图调用复用；成功后立刻
+ * 丢弃（两次独立发币仍是两笔），4xx 确定没落库也丢弃。
+ */
+const grantRetryKeys = new Map<string, string>()
+
+function isUncertainGrantFailure(e: unknown): boolean {
+  const status = (e as { status?: unknown } | null)?.status
+  return typeof status === 'number' && (status === 0 || status >= 500)
+}
+
 export function grantUser(id: number, currency: string, amount: number) {
-  return api.post<AdminGrantResp>(
-    `/admin/users/${id}/grant`,
-    { currency, amount },
-    { idempotencyKey: newIdempotencyKey('grant') },
-  )
+  const intent = `${id}|${currency}|${amount}`
+  const idempotencyKey = grantRetryKeys.get(intent) ?? newIdempotencyKey('grant')
+  return api
+    .post<AdminGrantResp>(`/admin/users/${id}/grant`, { currency, amount }, { idempotencyKey })
+    .then(
+      (res) => {
+        grantRetryKeys.delete(intent)
+        return res
+      },
+      (e: unknown) => {
+        if (isUncertainGrantFailure(e)) grantRetryKeys.set(intent, idempotencyKey)
+        else grantRetryKeys.delete(intent)
+        throw e
+      },
+    )
 }
 
 /**
@@ -749,6 +782,14 @@ export function updateShopItem(id: number, patch: AdminShopPatch) {
   return api.put<AdminShopItemResp>(`/admin/shop/${id}`, patch)
 }
 
+/**
+ * t68 server 原子批量重排：body 字段名必须是 ids（新顺序），一次请求完成整组重排。
+ * 与两次 updateShopItem 不同，服务端在同一事务里校验并落库，失败不会留半套 sort_order。
+ */
+export function reorderShopItems(ids: number[]) {
+  return api.put<AdminShopReorderResp>('/admin/shop/reorder', { ids })
+}
+
 export function fetchAnnouncements(
   limit = 50,
   offset = 0,
@@ -964,4 +1005,51 @@ export interface ReconcileReport {
 /** R78：一致性对账（只读）。返回九项不变量的核对报告。 */
 export function fetchReconcile() {
   return api.get<ReconcileReport>('/admin/reconcile')
+}
+
+/**
+ * 赛季管理（t376）。
+ *
+ * ⚠️ 类型在这里手写，是一次**有记录的偏离**：
+ * 本文件顶部约定「响应类型全部来自 ./types.gen.ts」，但 `Season` 尚未注册进
+ * server 侧 `apitypes.AdminRegistry`，而本任务 in-scope 只含 `laiyipao/admin/`，
+ * 不含 `server/`。手改这份生成物会让 server 的
+ * `TestGeneratedTypesAreUpToDate` 逐字节比对变红。故沿用本文件已有的
+ * `ReconcileReport` 先例在此手写；待 server 注册 Season 后由 `cmd/tygen` 接管。
+ *
+ * 字段与 server `service.Season` 对齐：`starts_on`/`ends_on` 是 `time.Time`
+ * 序列化出的 RFC3339 串，页面按业务日截到 `YYYY-MM-DD` 显示。
+ */
+export interface SeasonView {
+  id: number
+  code: string
+  name: string
+  starts_on: string
+  ends_on: string
+  enabled: boolean
+}
+
+export interface AdminSeasonsResp {
+  items: SeasonView[]
+}
+
+export interface AdminSeasonUpdateResp {
+  item: SeasonView
+}
+
+/** `PUT /admin/seasons/:id` 的可写字段；省略/null/"" 表示不修改该字段。 */
+export interface SeasonPatch {
+  enabled?: boolean
+  starts_on?: string | null
+  ends_on?: string | null
+}
+
+/** 赛季列表（只读，readonly 账号也可调用）。 */
+export function fetchSeasons() {
+  return api.get<AdminSeasonsResp>('/admin/seasons')
+}
+
+/** 启停 / 改期；server 对 readonly 返回 403，对非法日期返回 400。 */
+export function updateSeason(id: number, patch: SeasonPatch) {
+  return api.put<AdminSeasonUpdateResp>(`/admin/seasons/${id}`, patch)
 }

@@ -275,7 +275,27 @@ func (s *Service) ListGems(ctx context.Context, userID int64) ([]GemView, error)
 // 扣券与重 roll 在**同一事务**：扣了券却 roll 失败会吞道具，
 // 而这是最容易发生的一种失败（内容表被改坏导致候选池不足）。
 func (s *Service) WashGem(ctx context.Context, userID, gemID int64) (*GemView, error) {
-	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+	if err := s.washGemTx(ctx, nil, userID, gemID, true); err != nil {
+		return nil, err
+	}
+	// 补上展示字段：名称那些不必进事务，也没理由在事务里多查一次。
+	all, err := s.ListGems(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range all {
+		if all[i].ID == gemID {
+			return &all[i], nil
+		}
+	}
+	return nil, fmt.Errorf("%w: 宝石 %d 洗练后不见了", ErrNotFound, gemID)
+}
+
+// washGemTx 是 WashGem 的事务体（扣券 + 重 roll）。ownTx=true 时自己开事务
+// （普通路径）；ownTx=false 时复用调用方传入的 tx（幂等路径，RunIdempotent
+// 的 fn 内）。抽出来供两条路径共用，避免「扣券+重 roll」逻辑漂移。
+func (s *Service) washGemTx(ctx context.Context, callerTx pgx.Tx, userID, gemID int64, ownTx bool) error {
+	run := func(tx pgx.Tx) error {
 		var quality string
 		var dbGemID int
 		if err := tx.QueryRow(ctx,
@@ -296,42 +316,44 @@ func (s *Service) WashGem(ctx context.Context, userID, gemID int64) (*GemView, e
 			return err
 		}
 		// ⚠️ 必须带 `AND user_id = $3`，不能只写 `WHERE id = $2`。
-		//
-		// 当前这条语句看起来是安全的 —— 同一个事务上方刚用
-		// `SELECT ... WHERE id = $1 AND user_id = $2 FOR UPDATE` 锁过行，
-		// 行锁保证这颗宝石确实属于该玩家。
-		//
-		// 但那是**调用点**保证的，不是这条语句自己保证的。守卫
-		// （ownership_scan_test.go）历史上只扫 SELECT，于是这种
-		// 「UPDATE 里没有 user_id」的写法**没有任何东西在看**。
-		// 一旦有人给 UPDATE 路径加第二个调用点、或把上面的 FOR UPDATE
-		// 挪走，这里就变成一条直接的 IDOR：传别人的 gemID 即可改写
-		// 别人的词条，而且返回的是自己视角的宝石列表，看不出异常。
-		//
-		// 多带一个条件不花任何代价（主键定位已经选中这一行），
-		// 却把「不会越权」从调用点的偶然变成语句自己的不变量。
+		// 归属过滤与行锁同口径：即便调用点换了，语句自己也不越权
+		// （ownership_scan_test.go 钉住这条不变量）。
 		if _, err := tx.Exec(ctx,
 			`UPDATE user_gems SET affixes = $1::jsonb WHERE id = $2 AND user_id = $3`,
 			raw, gemID, userID); err != nil {
 			return fmt.Errorf("update user_gem: %w", err)
 		}
-
 		return nil
-	})
-	if err != nil {
-		return nil, err
 	}
-	// 补上展示字段：名称那些不必进事务，也没理由在事务里多查一次。
-	all, err := s.ListGems(ctx, userID)
-	if err != nil {
-		return nil, err
+	if ownTx {
+		return s.DB.Tx(ctx, func(tx txType) error { return run(tx) })
 	}
-	for i := range all {
-		if all[i].ID == gemID {
-			return &all[i], nil
+	return run(callerTx)
+}
+
+// gemViewInTx 在给定事务里读一颗宝石的完整视图（与 ListGems 同口径）。
+// 幂等响应要求在事务内构造完成，才能把「第一次的响应」逐字节存下来重放。
+func (s *Service) gemViewInTx(ctx context.Context, tx pgx.Tx, userID, gemID int64) (*GemView, error) {
+	var v GemView
+	var raw []byte
+	if err := tx.QueryRow(ctx, `
+		SELECT ug.id, ug.gem_id, g.code, g.name, g.descr,
+		       ug.quality, ug.affixes, ug.equipped_slot
+		  FROM user_gems ug
+		  JOIN gems g ON g.id = ug.gem_id
+		 WHERE ug.user_id = $1 AND ug.id = $2`, userID, gemID).
+		Scan(&v.ID, &v.GemID, &v.Code, &v.Name, &v.Descr,
+			&v.Quality, &raw, &v.Equipped); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("%w: 宝石 %d 不属于该玩家", ErrNotFound, gemID)
 		}
+		return nil, fmt.Errorf("读洗练后宝石: %w", err)
 	}
-	return nil, fmt.Errorf("%w: 宝石 %d 洗练后不见了", ErrNotFound, gemID)
+	v.Affixes = []gemAffixRow{}
+	if err := json.Unmarshal(raw, &v.Affixes); err != nil {
+		return nil, fmt.Errorf("宝石 %d 的 affixes 解析失败：%w", v.ID, err)
+	}
+	return &v, nil
 }
 
 // EquipSlotLimit 是佩戴上限（第 20 轮）。

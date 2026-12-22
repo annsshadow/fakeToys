@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Card,
   Form,
@@ -47,17 +47,25 @@ interface ScanFormValues {
  */
 export default function Multimodal() {
   const [formats, setFormats] = useState<MultimodalFormatsResponse | null>(null)
+  // t599：格式清单加载失败要有页面内重试入口。只 message.error 一下的话，formats
+  // 保持 null，顶部 Alert 永久停在「正在加载支持的格式…」，用户只能整页刷新。
+  const [formatsLoadError, setFormatsLoadError] = useState('')
   const [singleResult, setSingleResult] = useState<MultimodalRecord | null>(null)
   const [scanResult, setScanResult] = useState<MultimodalScanResponse | null>(null)
   const [processLoading, setProcessLoading] = useState(false)
   const [scanLoading, setScanLoading] = useState(false)
   const [form] = Form.useForm()
 
-  useEffect(() => {
+  const loadFormats = useCallback(() => {
+    setFormatsLoadError('')
     getMultimodalFormats()
-      .then(setFormats)
-      .catch((err) => message.error(apiErrorDetail(err, '加载多模态格式失败')))
+      .then((result) => setFormats(result))
+      .catch((err) => setFormatsLoadError(apiErrorDetail(err, '加载多模态格式失败')))
   }, [])
+
+  useEffect(() => {
+    loadFormats()
+  }, [loadFormats])
 
   const handleProcess = async (values: ProcessFormValues) => {
     setProcessLoading(true)
@@ -116,14 +124,23 @@ export default function Multimodal() {
   return (
     <div>
       <Alert
-        type="info"
+        type={formatsLoadError ? 'error' : 'info'}
         showIcon
         style={{ marginBottom: 16 }}
         title="多模态数据处理"
+        action={
+          formatsLoadError ? (
+            <Button size="small" onClick={loadFormats}>
+              重试
+            </Button>
+          ) : undefined
+        }
         description={
-          formats
-            ? `支持图像格式：${formats.image_extensions.join('、')}；支持音频格式：${formats.audio_extensions.join('、')}`
-            : '正在加载支持的格式…'
+          formatsLoadError
+            ? formatsLoadError
+            : formats
+              ? `支持图像格式：${formats.image_extensions.join('、')}；支持音频格式：${formats.audio_extensions.join('、')}`
+              : '正在加载支持的格式…'
         }
       />
 

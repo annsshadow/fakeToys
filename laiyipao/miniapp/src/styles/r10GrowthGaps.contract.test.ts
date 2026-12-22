@@ -16,9 +16,9 @@ const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const tpl = (s: string) => s.slice(0, s.lastIndexOf('</template>'))
 
 const PAGES = {
-  skills: 'pages/skills/skills.vue',
+  skills: 'subPackages/extra/pages/skills/skills.vue',
   equipment: 'pages/equipment/equipment.vue',
-  gems: 'pages/gems/gems.vue',
+  gems: 'subPackages/extra/pages/gems/gems.vue',
   bag: 'pages/bag/bag.vue',
   battles: 'pages/battles/battles.vue',
   battle: 'pages/battle/battle.vue',

@@ -116,13 +116,20 @@ type TerrainPlacement struct {
 
 // GeneratedLevel 是生成器的输出。
 type GeneratedLevel struct {
-	ID              int                `json:"id"`
-	Chapter         int                `json:"chapter"`
-	Name            string             `json:"name"`
-	Seed            int64              `json:"seed"`
-	BaseHP          int64              `json:"base_hp"`
-	WaveCount       int                `json:"wave_count"`
-	Difficulty      int                `json:"difficulty"` // 千分比
+	ID        int    `json:"id"`
+	Chapter   int    `json:"chapter"`
+	Name      string `json:"name"`
+	Seed      int64  `json:"seed"`
+	BaseHP    int64  `json:"base_hp"`
+	WaveCount int    `json:"wave_count"`
+	// Difficulty 是选关页/难度曲线上的**展示趋势标签**（千分比，见 stage.vue 的
+	// 「难度 N‰」与难度折线、分享卡片）。
+	//
+	// ⚠️ 它不是战斗旋钮：既不进战斗引擎的数值参数，也不进 replay_hash 的 A 段。
+	// 真实难度由 base_hp / waves / armor_permille / element_cap 等派生字段决定。
+	// 把 Difficulty 接进引擎或哈希会让所有历史战报失配（见
+	// replay_hash_contract_test.go 的 7 项锚点注释与 TestDifficultyIsDisplayOnlyNeverEntersHash）。
+	Difficulty      int                `json:"difficulty"`
 	EnergyCost      int                `json:"energy_cost"`
 	StarTargets     []int64            `json:"star_targets"`
 	Terrain         []TerrainPlacement `json:"terrain"`

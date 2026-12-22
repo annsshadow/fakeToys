@@ -77,13 +77,6 @@ function failuresOf(source: string): string[] {
   return failures
 }
 
-function replaceOnce(source: string, needle: string, replacement: string): string {
-  const first = source.indexOf(needle)
-  expect(first, `变异锚点未找到：${needle}`).toBeGreaterThanOrEqual(0)
-  expect(source.indexOf(needle, first + 1), `变异锚点不唯一：${needle}`).toBe(-1)
-  return source.slice(0, first) + replacement + source.slice(first + needle.length)
-}
-
 describe('R583 考勤页后端调试端点只对开发构建可见', () => {
   it('基线：守门条件全部满足', () => {
     expect(failuresOf(SRC)).toEqual([])
@@ -133,24 +126,8 @@ describe('R583 考勤页后端调试端点只对开发构建可见', () => {
     expect(tpl).toContain('class="pagination"')
   })
 
-  it('反证⑥：换成裸 div v-if="showAdvanced" 时①与④判红', () => {
-    const mutated = replaceOnce(SRC, '<EndpointFold', '<div v-if="showAdvanced">')
-    expect(failuresOf(mutated)).toEqual([M.fold, M.panel])
-  })
-
-  it('反证⑦：删掉一个分组插槽时②判红', () => {
-    const mutated = replaceOnce(SRC, '#group-import', '#group-removed')
-    expect(failuresOf(mutated)).toEqual([M.slot('import')])
-  })
-
-  it('反证⑧：删掉一个 .eb 按钮时③判红', () => {
-    const mutated = SRC.replace(/^ *<button class="eb"[^\n]*\n/m, '')
-    expect((mutated.match(/class="eb"/g) ?? []).length).toBe(83)
-    expect(failuresOf(mutated)).toEqual([M.count(83)])
-  })
-
-  it('反证⑨：删掉一个 handler 函数时⑤判红', () => {
-    const mutated = replaceOnce(SRC, 'function deleteMore(', 'function deleteMoreRenamed(')
-    expect(failuresOf(mutated)).toEqual([M.handler('deleteMore')])
-  })
+  // t727：内置的 4 条 mutate 反证元测试已删除，覆盖者 = **外部注入证明**
+  // （在 AttendanceApp.vue 上真改坏再跑本契约，见 note 094）。
+  // 本族其余断言都是对源码文本/构建期 dev 守卫的检查，行为化需要整页挂载
+  // AttendanceApp（2400 行、依赖极多），本轮未做，保留并在此注明理由。
 })

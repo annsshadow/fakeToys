@@ -8,7 +8,7 @@
 // heading and an isolated focus context, so every family needs the same dialog
 // semantics (WCAG 2.1.2 / 2.4.3 / 4.1.2).
 const OVERLAY_SELECTOR =
-  '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer'
+  '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer,.o2-drawer-panel'
 const CONFIRM_OVERLAY_ID = 'oa4-confirm-overlay'
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -28,6 +28,9 @@ type ManagedModal = {
   restoreFocus: boolean
   /** Heading we injected an id into, so we can undo it on close/dispose. */
   titledBy: HTMLElement | null
+  /** 作者本来就写了的属性，释放时原样保留（手写抽屉自带 role=dialog/aria-modal）。 */
+  hadRole: boolean
+  hadAriaModal: boolean
 }
 
 /** A dialog's accessible name comes from a visible heading (WCAG 4.1.2). */
@@ -113,8 +116,8 @@ export function installViewModalManager(): () => void {
     if (!record) return
     managed.delete(overlay)
     overlay.removeAttribute(ATTRIBUTE_MARKER)
-    overlay.removeAttribute('role')
-    overlay.removeAttribute('aria-modal')
+    if (!record.hadRole) overlay.removeAttribute('role')
+    if (!record.hadAriaModal) overlay.removeAttribute('aria-modal')
     if (record.titledBy?.id.startsWith(TITLE_ID_PREFIX)) {
       record.titledBy.removeAttribute('id')
     }
@@ -152,9 +155,11 @@ export function installViewModalManager(): () => void {
         opener: overlay.contains(opener) ? null : opener,
         restoreFocus: false,
         titledBy,
+        hadRole: overlay.hasAttribute('role'),
+        hadAriaModal: overlay.hasAttribute('aria-modal'),
       })
       overlay.setAttribute(ATTRIBUTE_MARKER, '')
-      overlay.setAttribute('role', 'dialog')
+      if (!overlay.hasAttribute('role')) overlay.setAttribute('role', 'dialog')
       overlay.setAttribute('aria-modal', 'true')
       ignoreFocusIn = true
       ;(focusableWithin(overlay)[0] ?? overlay).focus()
@@ -181,6 +186,15 @@ export function installViewModalManager(): () => void {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopImmediatePropagation()
+      // 手写抽屉（.o2-drawer-panel）没有 @click.self：点它自己的关闭按钮，
+      // 沿用视图原有的关闭逻辑（设置状态、清空选择、取消在途）。
+      const dismiss = overlay.matches('.o2-drawer-panel')
+        ? overlay.querySelector<HTMLElement>('.o2-drawer-close')
+        : null
+      if (dismiss) {
+        dismiss.click()
+        return
+      }
       overlay.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
       return
     }

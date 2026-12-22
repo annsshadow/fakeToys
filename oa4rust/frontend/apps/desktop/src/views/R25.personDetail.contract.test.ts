@@ -1,152 +1,256 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R25 P3-02 人员详情深链契约：/org/person/:id 去 redirect 空壳。
  * 三分区叙事：基本信息 → 身份与角色 → 返回通讯录；id 域一致按名走门面取数。
- * R6-F1 禁死控件、R11-F1 禁位置拆分、R15/R16c 禁错域伪造与造假成功。
- * 行为级/结构级断言：删分区/旁路交互/伪造 id/路由回退均须转红。
+ *
+ * t914：原先读 `PersonDetailView.vue` 源码的断言改为**真挂载**（沿用 PersonDetailView.email 的 harness）：
+ * 分区顺序、按名字段真值、三列表、四态与刷新/返回交互、路由 id 直达门面。
+ * 两类**不存在性**源码守卫保留并写理由（jsdom 证不了「源码没写」）：
+ * 分区内禁 split/parts 位置拆分；视图禁直连 api 字面量。
+ * main.ts 路由断言保留源码判据（main.ts 有启动副作用，不可 import）。
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, h, nextTick, ref } from 'vue'
 import { textOrDash } from '../utils/display'
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'PersonDetailView.vue')
-const DISPLAY_TS = resolve(VDIR, '../utils/display.ts')
 const MAIN_TS = readFileSync(resolve(VDIR, '../main.ts'), 'utf8')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
-const has = () => existsSync(VIEW)
-const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
+const src = () => readFileSync(VIEW, 'utf8')
 
-const A_OPEN = '<section class="o2-card basic-section" role="region" aria-label="基本信息">'
-const B_OPEN = '<section class="o2-card identity-section" role="region" aria-label="身份与角色">'
-const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回通讯录">'
+const H = vi.hoisted(() => ({
+  detail: {} as Record<string, unknown>,
+  loading: false,
+  queryReject: '',
+  refetchCalls: 0,
+  calls: [] as Array<{ verb: string; path: string }>,
+}))
 
-function between(start: string, end: string): string {
-  const text = src()
-  const i = text.indexOf(start)
-  const j = text.indexOf(end)
-  if (i < 0) throw new Error('missing start anchor: ' + start)
-  if (j < 0) throw new Error('missing end anchor: ' + end)
-  if (j <= i) throw new Error('anchor order wrong: ' + start + ' / ' + end)
-  return text.slice(i, j)
-}
-const basic = () => between(A_OPEN, B_OPEN)
-const identity = () => between(B_OPEN, C_OPEN)
-const back = () => between(C_OPEN, '</template>')
-function loadTextOrDash(code: string): (value: unknown) => string {
-  const start = code.indexOf('export function textOrDash')
-  const end = code.indexOf('\n}', start) + 2
-  const body = code
-    .slice(start, end)
-    .replace('export function textOrDash(value: unknown): string', 'function textOrDash(value)')
-  return new Function(body + '\nreturn textOrDash')() as (value: unknown) => string
-}
-
-const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: (path: string) => { calls.push({ verb: 'get', path }); return Promise.resolve({ data: {} }) },
-    post: (path: string, _body?: unknown) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
-    put: (path: string, _body?: unknown) => { calls.push({ verb: 'put', path }); return Promise.resolve({ data: {} }) },
-    delete: (path: string) => { calls.push({ verb: 'delete', path }); return Promise.resolve({ data: {} }) },
-    upload: (path: string) => { calls.push({ verb: 'post', path }); return Promise.resolve({ data: {} }) },
+    get: (path: string) => {
+      H.calls.push({ verb: 'get', path })
+      return Promise.resolve({ data: {}, type: 'success' })
+    },
+    post: (path: string) => {
+      H.calls.push({ verb: 'post', path })
+      return Promise.resolve({ data: H.detail, type: 'success' })
+    },
+    put: (path: string) => {
+      H.calls.push({ verb: 'put', path })
+      return Promise.resolve({ data: {}, type: 'success' })
+    },
+    delete: (path: string) => {
+      H.calls.push({ verb: 'delete', path })
+      return Promise.resolve({ data: {} })
+    },
   },
-  useSession: () => ({ state: { user: null } }),
+  useSession: () => ({ state: { user: { name: '员工', roles: [] } } }),
+  ApiError: class ApiError extends Error {},
+  isRequestCancelled: () => false,
 }))
-beforeEach(() => { calls.length = 0 })
 
-describe('R25 P3-02 人员详情深链视图：三分区 + id 域一致 + 四态诚实', () => {
-  it('三分区语义锚点存在且顺序正确（基本信息→身份与角色→返回通讯录）', () => {
-    expect(has(), '人员详情视图必须存在').toBe(true)
-    const text = src()
-    const i = text.indexOf(A_OPEN)
-    const j = text.indexOf(B_OPEN)
-    const k = text.indexOf(C_OPEN)
-    expect(i, '基本信息分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(j, '身份与角色分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(k, '返回通讯录分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(i).toBeLessThan(j)
-    expect(j).toBeLessThan(k)
-    expect(text, '视图根 testid 缺失').toContain('data-testid="person-detail-view"')
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: any) => {
+    const data = ref<unknown>(null)
+    const error = ref<unknown>(null)
+    const isLoading = ref(Boolean(H.loading))
+    if (!H.loading) {
+      Promise.resolve()
+        .then(() => (H.queryReject ? Promise.reject(new Error(H.queryReject)) : opts.queryFn()))
+        .then((value: unknown) => {
+          data.value = value
+        })
+        .catch((e: unknown) => {
+          error.value = e
+        })
+        .finally(() => {
+          isLoading.value = false
+        })
+    }
+    return {
+      data,
+      error,
+      isLoading,
+      refetch: () => {
+        H.refetchCalls += 1
+        return Promise.resolve()
+      },
+    }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve() }),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ params: { id: 'p-1' } }),
+}))
+
+async function mountView(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: View } = await import('./PersonDetailView.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.component('router-link', {
+    props: ['to'],
+    setup(props: any, { slots }: any) {
+      return () => h('a', { href: props.to }, slots.default?.())
+    },
+  })
+  app.mount(host)
+  for (let i = 0; i < 60; i++) {
+    await Promise.resolve()
+    await nextTick()
+  }
+  return { host, unmount: () => { app.unmount(); host.remove() } }
+}
+
+const regions = (host: HTMLElement): Array<[string, HTMLElement]> =>
+  Array.from(host.querySelectorAll('[role="region"]')).map((node) => [
+    node.getAttribute('aria-label') ?? '',
+    node as HTMLElement,
+  ])
+
+function ddOf(host: HTMLElement, label: string): string {
+  const dt = Array.from(host.querySelectorAll('dt')).find((n) => (n.textContent ?? '').trim() === label)
+  if (!dt) throw new Error('缺少字段行 ' + label)
+  return (dt.nextElementSibling?.textContent ?? '').trim()
+}
+
+beforeEach(() => {
+  H.detail = {}
+  H.loading = false
+  H.queryReject = ''
+  H.refetchCalls = 0
+  H.calls = []
+  document.body.innerHTML = ''
+})
+
+describe('R25 人员详情深链视图（挂载行为）', () => {
+  it('三分区语义锚点存在且顺序正确（基本信息 → 身份与角色 → 返回通讯录）', async () => {
+    H.detail = { name: '甲' }
+    const { host, unmount } = await mountView()
+    try {
+      const labels = regions(host).map(([label]) => label)
+      expect(labels.slice(0, 3)).toEqual(['基本信息', '身份与角色', '返回通讯录'])
+      expect(host.querySelector('[data-testid="person-detail-view"]')).not.toBeNull()
+    } finally {
+      unmount()
+    }
   })
 
-  it('基本信息按名取自门面数据，禁位置拆分（R11-F1）', () => {
-    expect(has()).toBe(true)
-    const s = basic()
-    for (const field of ['detail.name', 'detail.userName', 'detail.credential', 'detail.person', 'detail.unitName', 'detail.unit', 'detail.cell', 'detail.phone', 'detail.email']) {
-      expect(s, '基本信息缺按名字段 ' + field).toContain(field)
+  it('基本信息按名取自门面数据并渲染真值', async () => {
+    H.detail = {
+      name: '张工', userName: 'zhang', credential: 'cred-1', person: 'u-1',
+      unitName: '研发部', unit: 'unit-1', cell: '13800000000', phone: '010-1',
+      email: 'zhang@example.test',
     }
-    expect(s, '禁 split/parts 位置拆分').not.toMatch(/\.split\(|parts\[\d+\]/)
-    // t64：占位不再写成裸 '—'，由 textOrDash 统一提供；锁「五字段都被它包裹」且「它确实回退 '—'」。
-    for (const expr of ['textOrDash(detail.name', 'textOrDash(detail.person', 'textOrDash(detail.unitName', 'textOrDash(detail.cell', 'textOrDash(detail.email']) {
-      expect(s, '字段未经统一空值兜底 ' + expr).toContain(expr)
+    const { host, unmount } = await mountView()
+    try {
+      expect(ddOf(host, '姓名')).toBe('张工')
+      expect(ddOf(host, '账号')).toBe('u-1')
+      expect(ddOf(host, '部门')).toBe('研发部')
+      expect(ddOf(host, '手机号')).toBe('13800000000')
+      expect(ddOf(host, '邮箱')).toBe('zhang@example.test')
+    } finally {
+      unmount()
     }
-    expect(s, "不应再有裸 ?? '—'").not.toContain("?? '—'")
+    // 不存在性守卫（保留源码判据）：分区内不得用 split/parts 位置拆分
+    const basic = src().slice(src().indexOf('basic-section'), src().indexOf('identity-section'))
+    expect(basic).not.toMatch(/\.split\(|parts\[\d+\]/)
     expect(textOrDash(''), '空串必须回退占位').toBe('—')
     expect(textOrDash('   '), '全空白必须回退占位').toBe('—')
   })
 
-  it("反证：textOrDash 退化为恒 String(value ?? '') 时占位断言必须失守（t64）", () => {
-    const source = readFileSync(DISPLAY_TS, 'utf8')
-    expect(loadTextOrDash(source)('   '), '加载器须真实可用').toBe('—')
-    const anchor = "text === '' ? '—' : text"
-    expect(source, '空白判断锚点须存在').toContain(anchor)
-    const mutated = source.replace(anchor, "String(value ?? '')")
-    expect(mutated, '反证注入须命中').not.toBe(source)
-    const naive = loadTextOrDash(mutated)
-    expect(naive(''), '退化实现不再回退占位').toBe('')
-    expect(naive('   '), '退化实现不再回退占位').toBe('   ')
-    expect(() => expect(naive('')).toBe(textOrDash('')), '正断言必须能抓住退化').toThrow()
-  })
-
-  it('身份与角色分区渲染身份/角色/组织字段，非空壳', () => {
-    expect(has()).toBe(true)
-    const b = identity()
-    for (const field of ['detail.identityList', 'detail.roleList', 'detail.unitList']) {
-      expect(b, '身份与角色缺字段 ' + field).toContain(field)
+  it('身份与角色分区渲染三列表真值，非空壳', async () => {
+    H.detail = { name: '甲', identityList: ['员工', '主管'], roleList: ['管理员'], unitList: ['研发部'] }
+    const { host, unmount } = await mountView()
+    try {
+      expect(ddOf(host, '身份')).toBe('员工、主管')
+      expect(ddOf(host, '角色')).toBe('管理员')
+      expect(ddOf(host, '所属组织')).toBe('研发部')
+      const identity = regions(host).find(([label]) => label === '身份与角色')?.[1]
+      expect(identity?.textContent).toContain('身份与角色')
+    } finally {
+      unmount()
     }
-    expect(b, '分区标题缺失').toContain('身份与角色')
-    expect(b, '禁位置拆分').not.toMatch(/\.split\(|parts\[\d+\]/)
+    const identitySrc = src().slice(src().indexOf('identity-section'), src().indexOf('back-section'))
+    expect(identitySrc).not.toMatch(/\.split\(|parts\[\d+\]/)
   })
 
-  it('返回分区交互真消费 + 四态齐备（R6-F1 禁死控件，role=alert/status）', () => {
-    expect(has()).toBe(true)
-    const text = src()
-    const tpl = text.slice(text.indexOf('<template>'), text.lastIndexOf('</template>'))
-    const c = back()
-    expect(c, '返回通讯录未指向通讯录页').toContain('/org/directory')
-    expect(c, '刷新按钮未绑定 reload').toMatch(/@click="reload"/)
-    expect(text, 'reload 未真调用 refetch').toMatch(/function reload\(\)[^}]*\.refetch\(\)/s)
-    const errStart = tpl.indexOf('role="alert"')
-    expect(errStart, '错误态缺 role=alert').toBeGreaterThanOrEqual(0)
-    const errBlock = tpl.slice(errStart, tpl.indexOf('</div>', errStart))
-    expect(errBlock, '错误态缺重试入口').toMatch(/@click="reload"/)
-    expect(tpl, '加载/空态缺 role=status').toMatch(/role="status"/)
-    expect(tpl, '缺加载态文案').toContain('加载中')
-    expect(tpl, '缺空态文案').toMatch(/暂无|—/)
-    expect(text, '不得造假成功').not.toMatch(/操作成功|保存成功/)
+  it('返回分区交互真消费：返回链接指向通讯录、刷新按钮真调 refetch', async () => {
+    H.detail = { name: '甲' }
+    const { host, unmount } = await mountView()
+    try {
+      const back = regions(host).find(([label]) => label === '返回通讯录')?.[1] as HTMLElement
+      expect(back.querySelector('a')?.getAttribute('href')).toBe('/org/directory')
+      const before = H.refetchCalls
+      ;(Array.from(back.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('刷新')) as HTMLButtonElement).click()
+      await nextTick()
+      expect(H.refetchCalls).toBe(before + 1)
+    } finally {
+      unmount()
+    }
   })
 
-  it('id 域一致：route.params.id 按名直传门面，禁 api 字面与 id 伪造', async () => {
-    expect(has()).toBe(true)
-    const text = src()
-    expect(text, '未导入人员门面').toContain('orgPersonService')
-    expect(text, '未使用 useRoute').toContain('useRoute()')
-    expect(text, 'route.params.id 未取人员 id').toMatch(/const personId = computed\(\(\) => String\(route\.params\.id \?\? ''\)\)/)
-    expect(text, '门面调用未传 personId').toMatch(/orgPersonService\.getPersonDetail\(personId\.value\)/)
-    expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
+  it('四态齐备：错误 alert + 重试、加载/空态 status、不造假成功', async () => {
+    H.queryReject = '人员详情加载失败'
+    let mounted = await mountView()
+    try {
+      const alert = mounted.host.querySelector('[role="alert"]')
+      expect(alert?.textContent).toContain('人员详情加载失败')
+      expect(alert?.querySelector('button')).not.toBeNull()
+      mounted.host.querySelector('[role="alert"] button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(H.refetchCalls).toBeGreaterThan(0)
+    } finally {
+      mounted.unmount()
+    }
+
+    H.queryReject = ''
+    H.loading = true
+    mounted = await mountView()
+    try {
+      expect(mounted.host.querySelector('[role="status"]')?.textContent).toContain('加载中')
+    } finally {
+      mounted.unmount()
+    }
+
+    H.loading = false
+    H.detail = {}
+    mounted = await mountView()
+    try {
+      expect(mounted.host.querySelector('[role="status"]')?.textContent).toMatch(/暂无|—/)
+      expect(mounted.host.textContent).not.toMatch(/操作成功|保存成功/)
+    } finally {
+      mounted.unmount()
+    }
+  })
+
+  it('id 域一致：路由 id 经门面直达（POST /person/detail/p-1）', async () => {
+    H.detail = { name: '甲' }
+    const { unmount } = await mountView()
+    try {
+      expect(H.calls).toContainEqual({ verb: 'post', path: '/person/detail/p-1' })
+    } finally {
+      unmount()
+    }
+    // 不存在性守卫（保留源码判据）：视图不得绕开门面直连 api 字面量
+    expect(src()).not.toMatch(/api\.(get|post|put|delete)\(/)
     const facades = await import(FACADE)
-    const o = facades.orgPersonService as any
-    await o.getPersonDetail('p-1')
-    expect(calls).toEqual([{ verb: 'post', path: '/person/detail/p-1' }])
+    H.calls = []
+    await (facades as any).orgPersonService.getPersonDetail('p-1')
+    expect(H.calls).toEqual([{ verb: 'post', path: '/person/detail/p-1' }])
   })
 
-  it('main.ts person 路由真改 component，通讯录/别名/兜底零回归', () => {
-    expect(MAIN_TS, 'person 深链未改 component').toMatch(/path: '\/org\/person\/:id',\s*name: 'PersonDetailView',\s*component: \(\) => import\('\.\/views\/PersonDetailView\.vue'\),\s*meta: \{ title: '人员详情' \}/)
-    expect(MAIN_TS, 'person 深链仍为 redirect').not.toMatch(/path: '\/org\/person\/:id',\s*redirect:/)
-    expect(MAIN_TS, 'org/directory 路由被破坏').toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
+  it('main.ts person 路由真改 component，通讯录/别名/兜底零回归（保留源码判据：main.ts 有启动副作用不可 import）', () => {
+    expect(MAIN_TS).toMatch(/path: '\/org\/person\/:id',\s*name: 'PersonDetailView',\s*component: \(\) => import\('\.\/views\/PersonDetailView\.vue'\),\s*meta: \{ title: '人员详情' \}/)
+    expect(MAIN_TS).not.toMatch(/path: '\/org\/person\/:id',\s*redirect:/)
+    expect(MAIN_TS).toMatch(/path: '\/org\/directory',\s*name: 'OrgDirectoryView',\s*component: \(\) => import\('\.\/views\/OrgDirectoryView\.vue'\)/)
     const redirects = [...MAIN_TS.matchAll(/redirect: '([^']+)'/g)].map((m) => m[1])
     expect(redirects.sort(), '旧 58 别名已整体删除').toEqual(['/login', '/workbench/today'])
     expect(MAIN_TS).toContain("{ path: '/:pathMatch(.*)*', redirect: '/login' }")

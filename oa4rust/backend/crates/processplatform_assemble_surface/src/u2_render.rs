@@ -54,9 +54,9 @@ pub async fn general_file_store(
             tracing::warn!(error = %e, "general file insert failed");
             AppError::Internal
         })?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([("id".to_string(), Value::String(id))]),
-    ))))
+    let data = serde_json::to_value(crate::dto::id_row::IdRow { id })
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(Json(ActionResult::success(data)))
 }
 
 /// HTML 片段包进 OLE2/CFB 容器（复刻 o2 `ActionDocToWord.local()`：

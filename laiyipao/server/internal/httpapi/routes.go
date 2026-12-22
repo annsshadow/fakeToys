@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -125,6 +126,12 @@ func (s *Server) Register(app *fiber.App) {
 	// C13 埋点批量上报：鉴权 + 按用户限流，容量上限在 service 二次校验。
 	events := v1.Group("/events", requireUser(s.Svc))
 	events.Post("/batch", authRateLimit("telemetry_batch", economyWriteLimit), s.telemetryEventsPost)
+
+	// t386 分享码最小闭环：服务端确定性分享码（生成 + 解析），挂 requireUser。
+	// 不承诺微信侧能力、不含任何分享奖励；签名密钥从 env 注入，缺失时 fail-loud。
+	share := v1.Group("/share", requireUser(s.Svc))
+	share.Get("/card/:levelID", s.shareCardGet)
+	share.Post("/resolve", s.shareResolvePost)
 
 	// C15 邮件闭环：全部挂 requireUser，领取按 economyWriteLimit 限流。
 	mailAPI := v1.Group("/mail", requireUser(s.Svc))
@@ -416,7 +423,12 @@ func (s *Server) Register(app *fiber.App) {
 	adm.Get("/orders", s.adminOrders)
 	// 订单 CSV 导出（2026-11-01 新一轮第 40 轮）：读操作，readonly 可访问。
 	adm.Get("/orders/export", s.withExportSlot(s.adminExportOrders))
+	// 批量重排（t68）：必须注册在 /shop/:id 之前，否则 "reorder" 会被当成 :id。
+	adm.Put("/shop/reorder", requireWritable(), s.adminReorderShop)
 	adm.Put("/shop/:id", requireWritable(), s.adminUpdateShop)
+	// 赛季框架（t369）：列表只读，启停/改期是写操作（readonly 账号 403）。
+	adm.Get("/seasons", s.adminSeasons)
+	adm.Put("/seasons/:id", requireWritable(), s.adminUpdateSeason)
 	adm.Get("/announcements", s.adminAnnouncements)
 	// 公告 CSV 导出（2026-10-31 实质优化第 38 轮）：读操作，readonly 可访问。
 	adm.Get("/announcements/export", s.withExportSlot(s.adminExportAnnouncements))
@@ -695,10 +707,24 @@ func (s *Server) myStars(c fiber.Ctx) error {
 // （余额不足 / 未拥有 / 已满级 → 400，不泄漏「该技能存在但你没拥有」）。
 func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil || id <= 0 {
+	if err != nil || id <= 0 || id > math.MaxInt32 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "技能 id 必须是正整数")
 	}
 	uid := userIDFrom(c)
+	// 幂等路径：同一用户动作的重试（网络重试/401 刷新后重发）复用同一 key，
+	// 只执行一次；无 key 走下面的老路径（老客户端零影响）。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		// 指纹含 path 里的技能 id（不在 body 里），否则同 key 换技能会被重放旧响应。
+		fingerprint := append([]byte(c.Params("id")+"|"), c.Body()...)
+		bodyBytes, replayed, err := s.Svc.UpgradeSkillIdem(c.RequestCtx(), uid, int64(id),
+			key, service.HashRequestBody(fingerprint))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
+	}
 	beforeBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
 	if err != nil {
 		return err
@@ -708,11 +734,10 @@ func (s *Server) upgradeSkill(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	afterBuild, _, _, err := s.Svc.LoadMeProfile(c.RequestCtx(), uid)
-	if err != nil {
-		return err
-	}
-	afterPower := s.Svc.ComputePowerFor(afterBuild)
+	// 升级只改一个技能的 level（+钱包），构筑其余战力输入在单次请求内不变，
+	// 因此在升级前快照上覆盖该 level 即可得到与「再查一次构筑」相同的战力，
+	// 省掉一趟六表查询。before/after 同源快照也更自洽（见 t538 note）。
+	afterPower := service.ComputePowerAfterSkillUpgrade(beforeBuild, int64(id), level)
 	// 余额一并回给客户端：升级必然花钱，让前端再发一次 /wallet 才能刷新余额
 	// 是个可避免的竞态（玩家连点两次会看到中间态）。
 	// 这里的钱包必须在 UpgradeSkill 之后读（扣费已入账），不能复用升级前的值；
@@ -749,6 +774,17 @@ func (s *Server) synthesizeSkill(c fiber.Ctx) error {
 	}
 	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "熔炼请求体需为 {\"a\":int,\"b\":int}")
+	}
+	// 幂等路径：body 已含 a/b，直接 hash 原始请求体即可区分不同熔炼。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		bodyBytes, replayed, err := s.Svc.SynthesizeSkillsIdem(c.RequestCtx(), userIDFrom(c), in.A, in.B,
+			key, service.HashRequestBody(c.Body()))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
 	}
 	output, err := s.Svc.SynthesizeSkills(c.RequestCtx(), userIDFrom(c), in.A, in.B)
 	if err != nil {
@@ -982,6 +1018,18 @@ func (s *Server) washGem(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
 	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "宝石 ID 非法")
+	}
+	// 幂等路径：指纹含 path 里的宝石 id（不在 body 里）。
+	if key, kerr := idemKey(c); kerr != nil {
+		return kerr
+	} else if key != "" {
+		fingerprint := append([]byte(c.Params("id")+"|"), c.Body()...)
+		bodyBytes, replayed, err := s.Svc.WashGemIdem(c.RequestCtx(), userIDFrom(c), id,
+			key, service.HashRequestBody(fingerprint))
+		if err != nil {
+			return err
+		}
+		return sendIdempotent(c, bodyBytes, replayed)
 	}
 	g, err := s.Svc.WashGem(c.RequestCtx(), userIDFrom(c), id)
 	if err != nil {
@@ -1341,7 +1389,7 @@ func (s *Server) tasks(c fiber.Ctx) error {
 	}
 	if !service.ValidTaskScope(scope) {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
-			"scope 只能是 daily / weekly / achievement")
+			"scope 只能是 daily / weekly / achievement / season")
 	}
 	items, err := s.Svc.LoadTasks(c.RequestCtx(), userIDFrom(c), scope)
 	if err != nil {
@@ -1352,7 +1400,7 @@ func (s *Server) tasks(c fiber.Ctx) error {
 
 func (s *Server) claimTask(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil {
+	if err != nil || id > math.MaxInt32 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "task id 非法")
 	}
 	reward, err := s.Svc.ClaimTask(c.RequestCtx(), userIDFrom(c), id)

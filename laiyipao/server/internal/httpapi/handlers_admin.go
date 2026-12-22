@@ -164,8 +164,9 @@ func (s *Server) adminLevels(c fiber.Ctx) error {
 	}
 	keyword := c.Query("keyword")
 	// ⚠️ 2026-10-21（P3-4）：分页参数。
-	// limit=0 表示「不限制」（保持旧行为：一次拉全部 100 关）。
-	limit, err := queryInt(c, "limit", 0)
+	// t956：limit 由 service 统一夹取（缺省 50、上限 200），offset 始终生效。
+	// 前端需要全量时显式传 limit=200（关卡总数 ~100）。
+	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
 	}
@@ -181,9 +182,9 @@ func (s *Server) adminLevels(c fiber.Ctx) error {
 }
 
 func (s *Server) adminLevelWaves(c fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+	id, err := parseAdminPathID(c.Params("id"), "关卡")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "level id 非法")
+		return err
 	}
 	waves, err := s.Svc.AdminLevelWaves(c.RequestCtx(), id)
 	if err != nil {
@@ -293,9 +294,9 @@ func (s *Server) adminSkills(c fiber.Ctx) error {
 }
 
 func (s *Server) adminUpdateSkill(c fiber.Ctx) error {
-	id, err := strconv.Atoi(c.Params("id"))
+	id, err := parseAdminPathID(c.Params("id"), "技能")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "skill id 非法")
+		return err
 	}
 	var patch map[string]any
 	if err := c.Bind().Body(&patch); err != nil {
@@ -637,6 +638,19 @@ func (s *Server) adminResetPlayerPassword(c fiber.Ctx) error {
 	return c.JSON(fiber.Map{"ok": true})
 }
 
+// nextBattlesCursor 决定 /admin/battles 是否返回下一页游标。
+//
+// 判据必须是「本页已满」且用**生效后**的 limit 比较：服务层会把请求的
+// limit 夹到 [1,200]（service.AdminKeysetLimit）。此前这里直接用原始 limit
+// （`len(items) == limit`），请求 limit=0/-1/201/500 时该等式永远为假 →
+// next_cursor 恒空 → 尾部战报翻不到（R131 G1 在 /admin/users 上修过的同一课）。
+func nextBattlesCursor(items []service.AdminBattleView, requestedLimit int) int64 {
+	if len(items) == 0 || len(items) != service.AdminKeysetLimit(requestedLimit) {
+		return 0
+	}
+	return items[len(items)-1].ID
+}
+
 func (s *Server) adminBattles(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
@@ -684,10 +698,7 @@ func (s *Server) adminBattles(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var next int64
-	if len(items) == limit && len(items) > 0 {
-		next = items[len(items)-1].ID
-	}
+	next := nextBattlesCursor(items, limit)
 	return c.JSON(service.NormalizeNilSlices(service.AdminBattlesResp{Items: items, Total: total, NextCursor: next}))
 }
 
@@ -1043,6 +1054,59 @@ func (s *Server) adminEconomy(c fiber.Ctx) error {
 	return c.JSON(service.NormalizeNilSlices(data))
 }
 
+// adminSeasons 返回全部赛季（含未启用），供后台启停/改期。
+func (s *Server) adminSeasons(c fiber.Ctx) error {
+	items, err := s.Svc.AdminSeasons(c.RequestCtx())
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"items": service.NormalizeNilSlices(items)})
+}
+
+// adminUpdateSeason 启停/改期。body: {"enabled": bool, "starts_on": "YYYY-MM-DD", "ends_on": "YYYY-MM-DD"}
+//
+// 省略的字段不改；DATE 语义由 service 按业务时区解释。启用第二个赛季会被
+// 唯一部分索引拒绝，service 翻成 400（不静默停用另一个）。
+func (s *Server) adminUpdateSeason(c fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "season id 非法")
+	}
+	var patch struct {
+		Enabled  *bool   `json:"enabled"`
+		StartsOn *string `json:"starts_on"`
+		EndsOn   *string `json:"ends_on"`
+	}
+	if err := c.Bind().Body(&patch); err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
+	}
+	parseDay := func(raw *string) (*time.Time, error) {
+		if raw == nil || *raw == "" {
+			return nil, nil
+		}
+		d, err := time.ParseInLocation("2006-01-02", *raw, time.UTC)
+		if err != nil {
+			return nil, httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput,
+				"日期必须是 YYYY-MM-DD")
+		}
+		return &d, nil
+	}
+	startsOn, err := parseDay(patch.StartsOn)
+	if err != nil {
+		return err
+	}
+	endsOn, err := parseDay(patch.EndsOn)
+	if err != nil {
+		return err
+	}
+	item, err := s.Svc.AdminUpdateSeason(c.RequestCtx(), id, patch.Enabled, startsOn, endsOn,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"item": item})
+}
+
 // adminOrders 返回支付订单列表（2026-10-31 实质优化第 33 轮）。
 func (s *Server) adminOrders(c fiber.Ctx) error {
 	limit, err := queryInt(c, "limit", 50)
@@ -1088,20 +1152,39 @@ func (s *Server) adminExportOrders(c fiber.Ctx) error {
 }
 
 func (s *Server) adminUpdateShop(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	id, err := parseAdminPathID(c.Params("id"), "商品")
 	if err != nil {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "item id 非法")
+		return err
 	}
 	var patch map[string]any
 	if err := c.Bind().Body(&patch); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	item, err := s.Svc.AdminUpdateShopItem(c.RequestCtx(), id, patch,
+	item, err := s.Svc.AdminUpdateShopItem(c.RequestCtx(), int64(id), patch,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err
 	}
 	return c.JSON(service.AdminShopItemResp{Item: item})
+}
+
+// adminReorderShop 批量重排同一分类内的商城顺序（t68）。
+//
+// 后台的「上移/下移」此前是两次单条 PUT，第二次失败会留下部分生效的顺序；
+// 这里一次事务完成，旧单条端点保持不变。
+func (s *Server) adminReorderShop(c fiber.Ctx) error {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := c.Bind().Body(&body); err != nil {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
+	}
+	out, err := s.Svc.AdminReorderShopItems(c.RequestCtx(), body.IDs,
+		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
 }
 
 func (s *Server) adminAnnouncements(c fiber.Ctx) error {

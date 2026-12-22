@@ -50,13 +50,27 @@
           </view>
         </view>
       </view>
-      <!-- R27 AI 波次推进解读：同源只读快照；只读展示不拦截点击 -->
-      <view v-if="r27Progress && !r27Progress.empty" class="r27-ai-note">
-        <text class="r27-ai-title">AI · 波次推进</text>
-        <text class="r27-ai-conclusion">{{ r27Progress.ai }}</text>
-        <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
-        <text class="r27-ai-cta">继续清理场上敌人 →</text>
-        <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
+      <!-- R27 AI 波次推进解读：同源只读快照；默认折叠成一行摘要，点按展开（t494） -->
+      <view v-if="r27Progress && !r27Progress.empty" class="r27-ai-note" :data-r27-ai-open="r27AiOpen ? '1' : '0'">
+        <view
+          class="r27-ai-summary"
+          role="button"
+          tabindex="0"
+          :aria-label="r27AiOpen ? '收起 AI 波次推进解读' : '展开 AI 波次推进解读'"
+          @click.stop="r27AiOpen = !r27AiOpen"
+          @keydown.enter="r27AiOpen = !r27AiOpen"
+        >
+          <text class="r27-ai-title">AI</text>
+          <text class="r27-ai-one-line">{{ r27Progress.ai }}</text>
+          <text class="r27-ai-toggle">{{ r27AiOpen ? '收起 ▴' : '展开 ▾' }}</text>
+        </view>
+        <view v-if="r27AiOpen" class="r27-ai-body">
+          <text class="r27-ai-conclusion">{{ r27Progress.ai }}</text>
+          <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
+          <text class="r27-ai-cta">继续清理场上敌人 →</text>
+          <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
+          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false">关闭 ×</text>
+        </view>
       </view>
       <!-- R9：最近反应记录。与星级/钳分胶囊同属顶部浮层，不拦截点击。 -->
       <view v-if="recentReactions.length" class="reaction-feed" aria-live="polite">
@@ -371,7 +385,7 @@
     </view>
 
     <!-- 结算界面 -->
-    <view v-if="settleResult" class="sheet">
+    <view v-if="settleResult" class="sheet polish-surface polish-rise">
       <text class="result-title" :style="settleFailed ? { color: 'var(--bad)' } : undefined">{{ settleFailed ? (settleResult.win ? '战绩未入账' : '防线失守 · 战绩未入账') : (settleResult.win ? '通关' : '防线失守') }}</text>
       <!-- G91 战斗评级徽章：一个可追求的综合目标 -->
       <view v-if="battleGrade && !settleFailed" class="grade-badge" :style="{ borderColor: battleGrade.color, color: battleGrade.color }">
@@ -380,12 +394,13 @@
       </view>
       <!-- G92 下次目标：一句可执行的改进方向 -->
       <text v-if="nextGoal && !settleFailed" class="next-goal">下一步：{{ nextGoal }}</text>
-      <view v-if="!settleFailed" class="stars-big">
+      <view v-if="!settleFailed" class="stars-big polish-star" :class="ratingMotion.className">
         <text
           v-for="i in 3"
           :key="i"
           class="star-big"
           :class="{ off: i > settleResult.stars }"
+          :style="{ animationDelay: ratingMotion.starDelaysMs[i - 1] + 'ms' }"
         >★</text>
       </view>
       <text v-if="settleFailed" class="settle-local-note">以下为本地战绩（仅供参考，未入账）</text>
@@ -436,6 +451,14 @@
       </view>
       <!-- 结算失败时 token 仍未 used_at，服务端仍允许放弃退体力；
            不给出入口，玩家会白白损失开战时已扣的体力（或被迫再来一局再扣一次）。 -->
+      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。
+           t504 限流：倒计时期间禁用，归零才解禁；文案显示剩余秒数。 -->
+      <view
+        v-if="settleResult.retryable"
+        class="btn"
+        :class="{ disabled: rateLimitRemaining > 0 }"
+        @click="retrySettle"
+      >{{ rateLimitRemaining > 0 ? `重试上报（${rateLimitRemaining}s）` : '重试上报' }}</view>
       <view v-if="settleResult.error" class="btn" @click="abandon">{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
       <view v-if="!settleFailed" class="reward-row">
         <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
@@ -460,12 +483,27 @@
       <!-- 再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
            重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
       <view v-if="!settleFailed" class="btn" style="margin-top: 20rpx" @click="retryLevel">再来一局</view>
+      <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
+           永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
+           组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
+      <ShareChallengeCard v-if="!settleFailed" :level-id="levelId" />
       <view
         v-if="canGoNextLevel"
         class="btn btn-primary next-level-btn"
         style="margin-top: 20rpx"
         @click="goNextLevel"
       >前往第 {{ nextLevelId }} 关 →</view>
+      <!-- t396：结算 → 终局与日常 → 邮件领取 的可达入口。mail 页有服务端
+           按自然日/周幂等发放的补给奖励，但客户端唯一能进 mail 的是
+           endgame 页，而它此前在业务代码 0 引用、玩家无从到达。这里在成功
+           结算面板补上入口，对齐 e2e critical-flow 的「结算→终局→邮件」流程；
+           不碰首页菜单（C15 契约守卫），只挂成功结算（失败局无奖励可领）。 -->
+      <view
+        v-if="!settleFailed"
+        class="btn"
+        style="margin-top: 20rpx"
+        @click="goEndgame()"
+      >终局与日常 →</view>
       <view class="btn btn-primary" style="margin-top: 20rpx" @click="backToStage">返回关卡</view>
     </view>
 
@@ -490,11 +528,15 @@ import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/
 import { BattleEngine, type ElementLayerHudRow } from '@/game/engine'
 import { equippedFromSnapshot } from '@/game/replay'
 import { buildNextWaveBrief } from './nextWaveBrief'
+import ShareChallengeCard from '@/components/share/ShareChallengeCard.vue'
 import { buildWaveProgress } from './waveProgressHud'
 import { attributeLiveReactions, attributionText, buildLiveFeedAi } from './liveReactionFeed'
 import { buildReactionTimelineView } from './reactionTimelineView'
 import { battleShare } from '@/utils/share'
+import { track } from '@/utils/telemetry'
 import { playBattleEvents } from '@/audio/battle-sfx'
+import { PresentationPlanner } from '@/render/presentation'
+import { settleRatingMotion } from './settleRatingMotion'
 // 音效解锁（2026-10-23）：模板根节点的 `@touchstart="unlockSfx()"` 是**第二道保险**。
 //
 // 主入口在 `stage.vue` 的「开始战斗」——那是一次真实的用户手势，且发生在
@@ -542,6 +584,8 @@ function refreshWaveProgress(eng: BattleEngine): void {
   r27ProgressRaw.value = typeof eng.waveProgressHud === 'function' ? eng.waveProgressHud() : null
 }
 const r27Progress = computed(() => r27ProgressRaw.value ? buildWaveProgress(r27ProgressRaw.value) : null)
+// t494：AI 解读默认折叠，只留一行摘要；点开关展开完整依据/红线。
+const r27AiOpen = ref(false)
 
 const r24ElementRows = computed(() => r24ElementHud.value.map(row => {
   const elements = (Object.keys(row.stacks) as Element[]).filter(el => (row.stacks[el] ?? 0) > 0)
@@ -581,8 +625,66 @@ const r24Conclusion = computed(() => {
   return 'AI 提示：' + first.name + '已附着' + ELEMENT_NAME[first.hints[0]!.existing] + '，' + actions
 })
 const renderer = ref<BattleRenderer | null>(null)
+// 表现编排层：把每 tick 的事件编排为 cue（对象池复用，零稳定帧分配）。
+// reducedMotion 跟随持久化开关；无设置时默认 false（与既有表现一致）。
+let presentation: PresentationPlanner | null = null
+const presentationPlanner = (): PresentationPlanner => {
+  if (!presentation) {
+    let reduced = false
+    try {
+      reduced = uni.getStorageSync('lyp_reduced_motion') === true
+    } catch (_) {
+      reduced = false
+    }
+    presentation = new PresentationPlanner(128, { reducedMotion: reduced })
+  }
+  return presentation
+}
 const startError = ref('')
 const settleResult = ref<any>(null)
+
+/**
+ * t504：429 rate_limited 的 Retry-After 倒计时。
+ * t508：倒计时优先用服务端 Retry-After 头（client 层 ApiError.retryAfterSec 已解析），
+ * 缺失 / 非法时回退服务端默认 60s（httperr/codes.go CodeRateLimited）。倒计时期间
+ * 禁用「重试上报」按钮，归零才解禁；不自动重试（绝无无限重报）。
+ * t511：改为截止时间戳（expiresAt）派生剩余秒数。旧实现每秒递减 rateLimitRemaining，
+ * 小程序 onHide 后 setInterval 被节流/暂停，回前台时剩余值停在离开时（偏多），按钮被多锁。
+ * 新实现只存 expiresAt，tick 与 onShow 都按墙钟重算，后台回来不偏多；前台正常使用行为不变。
+ */
+const RETRY_AFTER_DEFAULT_SEC = 60
+const rateLimitRemaining = ref(0)
+let rateLimitTimer: ReturnType<typeof setInterval> | null = null
+/** 截止时间戳（Date.now() 毫秒）；0 表示当前无倒计时。 */
+let rateLimitExpiresAt = 0
+/** 按墙钟重算剩余秒数（t511）：tick 与 onShow 共用，唯一剩余值来源。 */
+function recalcRateLimitRemaining() {
+  if (!rateLimitExpiresAt) return
+  rateLimitRemaining.value = Math.max(0, Math.ceil((rateLimitExpiresAt - Date.now()) / 1000))
+  if (rateLimitRemaining.value === 0) stopRateLimitCountdown()
+}
+function stopRateLimitCountdown() {
+  if (rateLimitTimer) {
+    clearInterval(rateLimitTimer)
+    rateLimitTimer = null
+  }
+  rateLimitExpiresAt = 0
+}
+function startRateLimitCountdown(seconds: number) {
+  stopRateLimitCountdown()
+  rateLimitExpiresAt = Date.now() + Math.max(1, Math.floor(seconds)) * 1000
+  recalcRateLimitRemaining()
+  if (rateLimitExpiresAt) rateLimitTimer = setInterval(recalcRateLimitRemaining, 1000)
+}
+function isRateLimited(e: unknown): boolean {
+  const err = e as { status?: number; code?: string }
+  return Number(err?.status) === 429 || err?.code === 'rate_limited'
+}
+/** t508：从 ApiError 取服务端下发的 Retry-After 秒数；缺失 / 非法回退默认 60s。 */
+function retryAfterSecondsOf(e: unknown): number {
+  const sec = (e as { retryAfterSec?: unknown } | null)?.retryAfterSec
+  return typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? sec : RETRY_AFTER_DEFAULT_SEC
+}
 
 /** R10 §1I.2：结算卡上的养成前后视图只认同关两次真实结算的确定性差值。 */
 const growthCompare = ref<GrowthCompareView>(normalizeGrowthCompare([]))
@@ -636,12 +738,38 @@ const settleCardPicks = ref<number[]>([])
  * 那会让玩家以为奖励已到账，直到去背包/战报才发现什么都没有（2026-11-21 实测）。
  */
 const settleFailed = computed(() => Boolean(settleResult.value?.error))
+
+/**
+ * t535 ③：结算星级的入场节奏。
+ *
+ * 三星和两星此前只是「亮星数量不同」，同一帧一起出现，没有「拿到了」的
+ * 仪式感；reduced-motion 下必须完全不表演（无障碍红线）。节奏计算是纯函数
+ * （settleRatingMotion.ts），这里只负责接线。
+ */
+function prefersReducedMotion(): boolean {
+  try {
+    return uni.getStorageSync('lyp_reduced_motion') === true
+  } catch (_) {
+    return false
+  }
+}
+const ratingMotion = computed(() =>
+  settleRatingMotion(Number(settleResult.value?.stars ?? 0), prefersReducedMotion()),
+)
+
 const settleErrorHint = computed(() => {
   const raw = String(settleResult.value?.error ?? '')
   if (raw.includes('replay_skills') || raw.includes('构筑不符')) {
     return '本地构筑与服务端记录不一致，这一局未计入战绩。可放弃退回体力，或返回关卡重新挑战。'
   }
-  return '战绩上报失败，这一局未计入战绩。可放弃退回体力，或稍后重试。'
+  // t504：429 限流给专门的倒计时文案，明确「N 秒后重试」，不伪装成瞬时错误。
+  if (settleResult.value?.rateLimited) {
+    return `请求过于频繁，服务要求等待后重试，请 ${rateLimitRemaining.value} 秒后重试。倒计时结束前不能重试。`
+  }
+  if (settleResult.value?.retryable) {
+    return '网络或服务暂时不可用，已自动重试一次仍未入账。可点「重试上报」再试，或放弃退回体力。'
+  }
+  return '战绩上报失败，这一局未计入战绩。可放弃退回体力，或返回关卡重新挑战。'
 })
 
 /** R7：星级门槛只认服务端下发的关卡配置；拿不到就不显示差额，绝不硬编码。 */
@@ -1344,6 +1472,8 @@ function fallbackTick(): void {
   // 同上：step() 的内部写不走响应式代理，需手动触发
   triggerRef(engine)
   if (renderer.value) renderer.value.handleEvents(events)
+  // 表现层是纯视觉增强：测试替身/旧渲染器无此方法时静默跳过，不影响战斗推进。
+  if (renderer.value) renderer.value.applyPresentationCues?.(presentationPlanner().ingest(events))
   if (eng.phase === 'card_select') hand.value = [...eng.deck.hand]
   if (eng.phase === 'won' || eng.phase === 'lost') {
     if (timerId) {
@@ -1407,6 +1537,9 @@ async function setup() {
     // startBattle 的 await 期间可能已退出页面
     if (pageUnloaded) return
     tokenId.value = token.token_id
+    // 战斗埋点：新开局上报一次 battle_start；恢复快照的路径不重复上报
+    // （那一局此前已上报过）。props 只用服务端白名单且不含禁用词 token 的键。
+    if (!bt) track('battle_start', { level_id: String(levelId.value) })
     const level = token.level as GeneratedLevel
     const skills = store.skillMap
 
@@ -1519,6 +1652,7 @@ async function setup() {
         // （HP/波次/选牌界面）感知不到 —— 必须手动触发一次 ref。
         triggerRef(engine)
         r.handleEvents(events)
+        r.applyPresentationCues?.(presentationPlanner().ingest(events))
         if (eng.phase === 'card_select') {
           hand.value = [...eng.deck.hand]
         }
@@ -1555,6 +1689,30 @@ function isInvalidBattleToken(e: unknown): boolean {
   return err?.status === 404 && err?.code === 'not_found'
 }
 
+/**
+ * t500：结算的「瞬时错误」判据 —— 只对这类错误做一次退避重报。
+ *
+ * 服务端幂等权威是 battle_tokens.used_at（game.go SettleBattle）：同一 token
+ * 重复结算会被 422 settle_rejected 挡住，不会重复发奖/重复扣体力。所以：
+ *   - 可重试的是「这次请求没到/服务端暂时不可用」：网络错误(status 0)、
+ *     5xx（internal_error / service_unavailable / db_unavailable / export_busy）。
+ *   - 不可重试的是明确答复：400/401/403/404(走重取)/409/413/422/429。
+ *     429 rate_limited 的退避窗口是 60s，超出「一次短退避」范围，如实提示。
+ *
+ * 为什么重报不伪造成功：若首次请求其实已在服务端落账、只是响应丢失，
+ * 重报会撞 422 → 落兜底战报（settleFailed），绝不把未确认的一局渲染成通关。
+ */
+function isRetryableSettleError(e: unknown): boolean {
+  const err = e as { status?: number; code?: string }
+  const status = Number(err?.status)
+  if (status === 0) return true // 网络错误/超时（uni.request fail → network_error）
+  if (status >= 500 && status < 600) return true
+  return false
+}
+
+/** 退避时长：短到不伤体验，长到让瞬时故障（连接重建/依赖恢复）有机会恢复。 */
+const SETTLE_RETRY_DELAY_MS = 20
+
 async function settle(eng: BattleEngine) {
   if (settled.value) return
   settled.value = true
@@ -1579,16 +1737,26 @@ async function settle(eng: BattleEngine) {
     try {
       res = await api.settleBattle(payload)
     } catch (e) {
-      if (!isInvalidBattleToken(e)) throw e
-      // 只重试一次：网络故障也可能表现为 404 之外的错误，
-      // 但 404 若持续存在，再开局只会多扣一次体力，不会多拿奖励。
-      const bt = await api.startBattle(levelId.value)
-      tokenId.value = bt.token_id
-      payload = { ...payload, token_id: bt.token_id }
-      res = await api.settleBattle(payload)
+      if (isRetryableSettleError(e)) {
+        // t500 瞬时错误：退避一次，用同一 token/同一 payload 重报（服务端 used_at
+        // 幂等保证不会重复发奖；若首报其实已落账只是响应丢失，重报撞 422 → 落兜底）。
+        await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
+        res = await api.settleBattle(payload)
+      } else if (isInvalidBattleToken(e)) {
+        // 只重取一次凭证：404 not_found 表示 token 行不存在（罕见崩溃丢行），
+        // 重取用新 token 重报；若新 token 仍 404 则不再重取，落兜底。
+        const bt = await api.startBattle(levelId.value)
+        tokenId.value = bt.token_id
+        payload = { ...payload, token_id: bt.token_id }
+        res = await api.settleBattle(payload)
+      } else {
+        throw e // 400/409/422/429 等明确答复：不重试，如实落兜底
+      }
     }
     // 结算成功 → 这枚 token 已终结，清掉快照，避免下次进页面二次恢复。
     clearTokenSnapshot()
+    // 战斗埋点：结算成功（无论胜负）上报一次 battle_end，result 用服务端权威 win。
+    track('battle_end', { level_id: String(levelId.value), result: res.win ? 'win' : 'lose' })
     settleResult.value = {
       battle_id: res.battle_id,
       win: res.win,
@@ -1621,6 +1789,12 @@ async function settle(eng: BattleEngine) {
       await loadGrowthCompare(current)
     }
   } catch (e) {
+    // 结算失败也视为一次战斗结束：用引擎终局相位给 result，口径与兜底战报一致。
+    track('battle_end', { level_id: String(levelId.value), result: eng.phase === 'won' ? 'win' : 'lose' })
+    // t504：429 走倒计时分支——不自动退避（isRetryableSettleError 对 429 为 false），
+    // 也不给「立即重试」，而是启动 Retry-After 倒计时，归零后才允许手动重试。
+    const limited = isRateLimited(e)
+    if (limited) startRateLimitCountdown(retryAfterSecondsOf(e))
     settleResult.value = {
       win: eng.phase === 'won',
       stars: 0,
@@ -1632,8 +1806,31 @@ async function settle(eng: BattleEngine) {
       clamped: false,
       error: (e as Error).message,
       replay_hash: eng.replayHash(),
+      // t500：瞬时错误（已自动退避重报仍失败）允许用户手动重试；
+      // 明确答复错误（404/422/409…）不给重试入口，避免无意义重复请求。
+      // t504：429 限流也给出重试入口，但由 rateLimited+倒计时约束（见 retrySettle 守卫）。
+      retryable: isRetryableSettleError(e) || limited,
+      rateLimited: limited,
     }
   }
+}
+
+
+/**
+ * t500：结算失败后的手动「重试上报」。
+ * 复用同一枚 token 与同一引擎（不动 settled 之外的战斗态），不重新申请凭证，
+ * 因此不会重复扣体力；服务端 used_at 幂等保证不会重复发奖（重复结算只会被拒）。
+ */
+async function retrySettle() {
+  // 与 fallbackTick 同款类型还原：UnwrapRef 把类实例摊成结构映射，运行时仍是原实例。
+  const eng = engine.value as BattleEngine | null
+  if (!eng || !settleResult.value?.retryable) return
+  // t504：429 限流倒计时未归零，不得重试（按钮也 disabled，这里是行为守卫双保险）。
+  if (rateLimitRemaining.value > 0) return
+  stopRateLimitCountdown()
+  settled.value = false // 放开 settle 的单飞守卫
+  settleResult.value = null
+  await settle(eng)
 }
 
 function takeCard(id: string) {
@@ -1657,8 +1854,43 @@ function skipCards() {
   cardChoiceVersion.value++
 }
 
+/**
+ * t500 导航单飞：结算面板的战报/下一关/终局/再来一局/返回关卡都是跳转类按钮。
+ * 快速连点会触发重复 navigateTo/redirectTo（页面栈叠加或双请求）。统一走一个
+ * 短时 busy 窗口：窗口内的后续点击被忽略，窗口过后恢复。不碰任何战斗数值。
+ */
+const navBusy = ref(false)
+let navBusyTimer: ReturnType<typeof setTimeout> | null = null
+function guardedNav(action: () => void) {
+  if (navBusy.value) return
+  navBusy.value = true
+  action()
+  if (navBusyTimer) clearTimeout(navBusyTimer)
+  navBusyTimer = setTimeout(() => {
+    navBusy.value = false
+    navBusyTimer = null
+  }, 600)
+}
+
 function backToStage() {
-  uni.navigateBack()
+  guardedNav(() => uni.navigateBack())
+}
+
+/**
+ * 进入「终局与日常」页（2026-12-19 t396）。
+ *
+ * mail 页有服务端按 Asia/Shanghai 自然日/周幂等发放的补给奖励，领取走
+ * ClaimMail 原子入账；但客户端唯一能进 mail 的是 endgame 页，而 endgame
+ * 此前在业务代码 0 引用、只能靠 e2e 直接 goto，玩家实际领不到奖励。
+ * 这里用 navigateTo 保留战斗页栈，「返回关卡」仍可回到选关流程。
+ */
+function goEndgame() {
+  guardedNav(() =>
+    uni.navigateTo({
+      url: '/subPackages/extra/pages/endgame/endgame',
+      fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+    }),
+  )
 }
 
 /**
@@ -1671,7 +1903,7 @@ function backToStage() {
 function goBattleReport() {
   const id = Number(settleResult.value?.battle_id)
   if (Number.isInteger(id) && id > 0) {
-    uni.navigateTo({ url: `/pages/battles/battles?battle_id=${id}` })
+    guardedNav(() => uni.navigateTo({ url: `/pages/battles/battles?battle_id=${id}` }))
   }
 }
 
@@ -1681,7 +1913,7 @@ function goBattleReport() {
  * 不用 navigateTo：否则每次重开都会叠加一个战斗页，页面栈无限增长。
  */
 function retryLevel() {
-  uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` })
+  guardedNav(() => uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` }))
 }
 
 /** R9 通关后的下一关入口：只认服务端解锁进度与真实存在的关卡配置。 */
@@ -1696,7 +1928,7 @@ const canGoNextLevel = computed(() => {
 })
 function goNextLevel() {
   if (!canGoNextLevel.value) return
-  uni.redirectTo({ url: `/pages/stage/stage?level=${nextLevelId.value}` })
+  guardedNav(() => uni.redirectTo({ url: `/pages/stage/stage?level=${nextLevelId.value}` }))
 }
 
 /**
@@ -1745,8 +1977,14 @@ async function abandon() {
     // 停掉引擎：画面继续跑 800ms 与「已放弃」矛盾，
     // 而且引擎终局会触发 settle() —— 与 abandon() 并发。
     stopLoop()
+    // 放弃成功 → 这局作废：清掉结算快照，避免 800ms 跳转窗口内结算面板残留、
+    // 二次点击放弃（token 已 used → 服务端 409 → 误导性错误 toast）。
+    settleResult.value = null
     // 放弃成功 → 服务端已退体力并标记 used，清掉快照避免二次恢复。
     clearTokenSnapshot()
+    // 战斗埋点：提前退出上报一次 battle_abandon，outcome 语义由 reason 承载，
+    // 不复用 battle_end，避免污染结算漏斗（battle_end 只在真正结算时上报）。
+    track('battle_abandon', { reason: 'user' })
     abandonNavTimer = setTimeout(() => {
       abandonNavTimer = null
       uni.navigateBack()
@@ -1782,6 +2020,8 @@ onUnload(() => {
     clearTimeout(abandonNavTimer)
     abandonNavTimer = null
   }
+  // t504：429 倒计时定时器必须随页面卸载清掉，避免已卸载页面上的无效 tick。
+  stopRateLimitCountdown()
   // 第 137 轮：先置标志，让仍在飞行中的 setup()（各 await 之后）能感知到
   // 「页面已卸载」并停止创建渲染器/定时器。
   pageUnloaded = true
@@ -1877,6 +2117,13 @@ function doResume(): void {
 }
 
 onHide(() => {
+  // t513：清掉 429 倒计时 tick，但**保留 expiresAt**（墙钟剩余不重置）。
+  // 放在早退判断之前 —— 即使已结算/出错也要清，避免后台残留定时器。
+  // 回前台由 onShow 的 recalc 按墙钟重算后决定是否重启。
+  if (rateLimitTimer) {
+    clearInterval(rateLimitTimer)
+    rateLimitTimer = null
+  }
   // 判据不是 `engine.value` —— 而是「战斗已开始、尚未结算」。
   //
   // 用 `engine.value` 会漏掉一个真实窗口：`eng.start()` 之后、`r.start()` 之前
@@ -1889,6 +2136,16 @@ onHide(() => {
 })
 
 onShow(() => {
+  // t511：回前台立即按墙钟重算 429 倒计时。后台 setInterval 被节流时剩余值停
+  // 在离开时的旧值（偏多），这里用 expiresAt 派生把窗口已过的部分扣掉，不多锁按钮。
+  // recalcRateLimitRemaining 在 expiresAt=0（无倒计时）时直接返回，无副作用。
+  recalcRateLimitRemaining()
+  // t513：onHide 清掉了 tick 但保留了 expiresAt；回前台若仍有剩余且 tick 未运行，
+  // 这里重启一个（仅在 rateLimitTimer 为 null 时建，绝不叠加）。归零时 recalc 已
+  // 调 stopRateLimitCountdown 清掉 expiresAt，此处不会误启。
+  if (rateLimitExpiresAt && !rateLimitTimer) {
+    rateLimitTimer = setInterval(recalcRateLimitRemaining, 1000)
+  }
   // 不自动恢复：回来就继续，玩家会发现自己离开的几秒里防线被打掉一半。
   //
   // 这里做一次**对账**：`paused` 是 UI 状态，`renderer.pause()` 是时钟状态，
@@ -2750,6 +3007,25 @@ onShareAppMessage(() =>
   color: var(--border);
 }
 
+/* t535 ③：星级逐颗入场（节奏由 settleRatingMotion 给，样式只管动画本身） */
+.stars-big .star-big {
+  animation: star-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.stars-big.rating-gain-2 .star-big { animation-duration: 320ms; }
+.stars-big.rating-gain-3 .star-big { animation-duration: 420ms; }
+.stars-big.rating-static .star-big { animation: none; }
+
+@keyframes star-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(1.18) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars-big .star-big { animation: none; }
+}
+
 .result-stats {
   display: flex;
   flex-direction: row;
@@ -2974,7 +3250,12 @@ onShareAppMessage(() =>
 .r27-progress-fill { height: 100%; background: var(--accent); }
 .r27-progress-text, .r27-progress-empty { color: var(--text); font-size: 19rpx; flex-shrink: 0; }
 .r27-progress-empty { color: var(--text-2); }
-.r27-ai-note { display: flex; flex-direction: column; gap: 2rpx; margin-top: 6rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; font-size: 18rpx; line-height: 1.35; pointer-events: none; }
+.r27-ai-note { display: flex; flex-direction: column; gap: 2rpx; margin-top: 6rpx; max-width: 100%; font-size: 18rpx; line-height: 1.35; pointer-events: none; }
+      .r27-ai-summary { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6rpx; max-width: 100%; padding: 2rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; pointer-events: auto; }
+      .r27-ai-one-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
+      .r27-ai-toggle { flex-shrink: 0; color: var(--accent); font-weight: 700; font-size: 18rpx; white-space: nowrap; }
+      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 40vh; overflow-y: auto; pointer-events: auto; }
+      .r27-ai-close { color: var(--text-2); font-size: 17rpx; text-decoration: underline; pointer-events: auto; }
 .r27-ai-title { color: var(--accent); font-weight: 700; font-size: 19rpx; }
 .r27-ai-conclusion { color: var(--text); font-size: 18rpx; }
 .r27-ai-basis, .r27-ai-honesty { color: var(--text-2); font-size: 17rpx; }

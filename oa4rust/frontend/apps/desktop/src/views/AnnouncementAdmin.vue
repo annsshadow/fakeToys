@@ -228,19 +228,19 @@ onMounted(() => {
 .announcement-form { display: grid; gap: 12px; max-width: 640px; }
 .announcement-field { display: grid; gap: 6px; font-size: 14px; }
 .announcement-field input,
-.announcement-field textarea { padding: 8px 10px; border: 1px solid var(--o2-border, #d4d4d8); border-radius: 8px; font: inherit; }
-.announcement-error { color: var(--o2-danger, #b91c1c); font-size: 13px; margin: 8px 0 0; }
+.announcement-field textarea { padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 8px; font: inherit; }
+.announcement-error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
 .announcement-btn { padding: 7px 14px; border-radius: 8px; border: 1px solid transparent; background: var(--o2-primary, #2563eb); color: #fff; cursor: pointer; }
 .announcement-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.announcement-btn--ghost { background: transparent; color: inherit; border-color: var(--o2-border, #d4d4d8); }
-.announcement-btn--danger { background: var(--o2-danger, #b91c1c); }
+.announcement-btn--ghost { background: transparent; color: inherit; border-color: var(--hairline); }
+.announcement-btn--danger { background: var(--danger); }
 .announcement-list__head { display: flex; align-items: center; justify-content: space-between; }
 .announcement-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.announcement-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--o2-border, #e4e4e7); border-radius: 10px; }
+.announcement-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; }
 .announcement-row__body { display: grid; gap: 4px; }
 .announcement-row__title { font-size: 15px; }
-.announcement-row__content { margin: 0; color: var(--o2-text-secondary, #52525b); font-size: 13px; }
-.announcement-row__meta { color: var(--o2-text-tertiary, #71717a); }
+.announcement-row__content { margin: 0; color: var(--ink-secondary); font-size: 13px; }
+.announcement-row__meta { color: var(--ink-muted); }
 .announcement-row__actions { display: flex; gap: 8px; }
 .announcement-edit__actions { display: flex; gap: 10px; }
 .announcement-confirm { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); z-index: 60; }

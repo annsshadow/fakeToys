@@ -83,4 +83,44 @@ mod dto_contract_tests {
     fn dto_contract_record_row_null_maps_to_empty_string() {
         assert_legacy_null_semantics::<RecordRow>("RecordRow");
     }
+
+    // t930：record 族 6 个 handler 的内层派生表曾投影 xjob/xtitle/xwork，
+    // 但响应 DTO（IdTimeRow 三键 / RecordRow 四键）从不读这些列。逐 handler
+    // 钉住「已收敛列不得回到投影」——把任一冗余列加回 SELECT 即红。
+    //
+    // 注意 xjob 在 record_list_job_job{,_paging} 里是 WHERE `rec.xjob = $1`
+    // 的过滤列（列值来自内层 `AS xjob`），属工具口径假阳性，必须保留；
+    // xwork 在 record_list_workorworkcompleted_* 里同理（WHERE rec.xwork）。
+    // 所以这两组的断言集合里不含它们真正消费的那一列。
+    const T930_CASES: [(&str, &[&str]); 6] = [
+        ("record_id_manage", &["xjob", "xtitle"]),
+        ("record_job_job_manage", &["xjob", "xtitle"]),
+        ("record_list_job_job", &["xtitle", "xwork"]),
+        (
+            "record_list_job_job_paging_page_size_size",
+            &["xtitle", "xwork"],
+        ),
+        (
+            "record_list_workorworkcompleted_workOrWorkCompleted",
+            &["xjob"],
+        ),
+        (
+            "record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core",
+            &["xjob"],
+        ),
+    ];
+
+    #[test]
+    fn dto_contract_record_unused_projection_columns_are_gone() {
+        for (name, gone) in T930_CASES {
+            let body = function_body(RECORD_SRC, name);
+            for col in gone {
+                let needle = format!("AS {col}");
+                assert!(
+                    !body.contains(&needle),
+                    "{name} 的 SELECT 投影不应再含冗余列 {col}（AS {col}），它从不进入响应；注入反证应在此变红"
+                );
+            }
+        }
+    }
 }

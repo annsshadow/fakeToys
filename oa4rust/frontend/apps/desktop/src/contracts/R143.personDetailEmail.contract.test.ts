@@ -104,18 +104,15 @@ describe('R143 人员详情邮箱字段错配修复', () => {
     )
   })
 
-  it('两视图渲染邮箱真值（旧代码 email 缺键恒—，补列后显示真值）', () => {
-    const p = emailExpr(readFileSync(PERSON_DETAIL_VUE, 'utf8'), 'detail')
+  // t666：PersonDetailView 的一半已改为行为断言
+  //（PersonDetailView.email.contract.test.ts：真挂载组件并断言「邮箱」行）。
+  // OrgDirectoryView 没有挂载 harness，这一半仍保留源码表达式提取。
+  it('OrgDirectoryView 渲染邮箱真值（旧代码 email 缺键恒—，补列后显示真值）', () => {
     const o = emailExpr(readFileSync(ORG_DIRECTORY_VUE, 'utf8'), 'personDetail')
     if (strict()) {
-      for (const [expr, vn] of [
-        [p, 'detail'],
-        [o, 'personDetail'],
-      ]) {
-        expect(render(expr, vn, { email: 'user@example.com' }), '后端 email 真值须渲染').toBe('user@example.com')
-        expect(render(expr, vn, {}), '缺字段兜底—').toBe('—')
-        expect(render(expr, vn, { email: null }), 'NULL 兜底—').toBe('—')
-      }
+      expect(render(o, 'personDetail', { email: 'user@example.com' }), '后端 email 真值须渲染').toBe('user@example.com')
+      expect(render(o, 'personDetail', {}), '缺字段兜底—').toBe('—')
+      expect(render(o, 'personDetail', { email: null }), 'NULL 兜底—').toBe('—')
     }
   })
 

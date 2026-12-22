@@ -4,9 +4,24 @@
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@oa4rust/sdk": ["../sdk/src/index.ts"]
+      "@oa4rust/sdk": [
+        "../sdk/src/index.ts"
+      ],
+      "@oa4rust/sdk/vue": [
+        "../sdk/src/vue.ts"
+      ],
+      "@oa4rust/sdk/core": [
+        "../sdk/src/core.ts"
+      ]
     }
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.test.ts"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.spec.ts",
+    "**/*.test.ts"
+  ]
 }

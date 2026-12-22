@@ -50,13 +50,23 @@ const preloads = [...html.matchAll(/<link rel="modulepreload"[^>]*href="([^"]+)"
 if (preloads.some((p) => p.includes('echarts'))) fail(`首屏 modulepreload 名单含 echarts：${preloads}`)
 else ok(`首屏 modulepreload 无 echarts（${preloads.length} 项）`)
 
-// 5) 已知大 vendor 的基线（只降不升：echarts 全量 ~1.1 MB、antd 全量 ~0.95 MB 是现状基准）
-for (const [prefix, limitKb] of [['antd-vendor-', 1200], ['echarts-vendor-', 1500], ['react-vendor-', 300]]) {
+// 5) 已知大 vendor 的基线（只降不升：echarts ~562 kB、antd ~1154 kB、
+//    antd-icons ~61 kB 是 t894 拆包后的现状基准）。t894 前 icons 被吞进 antd-vendor
+//    使其达 1214 kB 越线告警；拆出独立 chunk 后两者回落，这里各自设基线防回退。
+const VENDOR_BASELINES = [
+  ['antd-vendor-', 1200],
+  ['antd-icons-vendor-', 200],
+  ['echarts-vendor-', 1500],
+  ['react-vendor-', 300],
+]
+for (const [prefix, limitKb] of VENDOR_BASELINES) {
   for (const f of byPrefix(prefix)) {
     if (kb(f) > limitKb) fail(`${f} = ${kb(f).toFixed(1)} kB 超过基线 ${limitKb} kB（vendor 在涨）`)
   }
 }
-ok('大 vendor 未超基线（antd ≤1200 / echarts ≤1500 / react ≤300 kB）')
+// t894：icons 必须是独立 chunk；若被撤并回 antd-vendor，后者会涨到 1214 kB 越线告警。
+if (!byPrefix('antd-icons-vendor-').length) fail('缺少 antd-icons-vendor-*.js（t894 拆包被撤回？）')
+else ok('大 vendor 未超基线（antd ≤1200 / icons ≤200 / echarts ≤1500 / react ≤300 kB）')
 
 // 6) index.html 引用的资源都真实存在（防「改了构建、忘了同步产物」的半截提交）
 for (const ref of [...html.matchAll(/(?:src|href)="(?:\/[^"]*?\/)?(assets\/[^"]+)"/g)].map((m) => m[1])) {

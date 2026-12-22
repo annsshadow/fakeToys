@@ -197,6 +197,11 @@ pub async fn check_email(
     }))))
 }
 
+/// 短信网关的运维日志行：只含后端名与账号标识，**绝不含验证码**（一次性凭据）。
+fn sms_gateway_log(gateway: &str, credential: &str) -> String {
+    format!("[SMS:{gateway}] code issued credential={credential}")
+}
+
 /// POST /person/regist/code — 发送注册验证码
 pub async fn send_regist_code(
     reset_store: Extension<ResetCodeStore>,
@@ -207,18 +212,31 @@ pub async fn send_regist_code(
         .and_then(|v| v.as_str())
         .ok_or_else(|| AppError::BadRequest("credential is required".to_string()))?;
 
-    let code = reset_store.issue(credential).await;
+    let _code = reset_store.issue(credential).await;
     // 发送短信通知（ConsoleSmsGateway 默认，SMS_GATEWAY=mock 切换为 Mock）
+    // t610：验证码是一次性凭据，绝不进日志；只记后端名与账号标识。
     let gateway = std::env::var("SMS_GATEWAY").unwrap_or_else(|_| "console".to_string());
-    match gateway.as_str() {
-        "mock" => {
-            tracing::info!("[SMS:mock] code={} credential={}", code, credential);
-        }
-        _ => {
-            tracing::info!("[SMS:console] code={} credential={}", code, credential);
-        }
-    }
+    let gateway_name = if gateway == "mock" { "mock" } else { "console" };
+    tracing::info!("{}", sms_gateway_log(gateway_name, credential));
     Ok(Json(ActionResult::success(serde_json::json!({
         "message": "code sent",
     }))))
+}
+
+#[cfg(test)]
+mod t610_log_hygiene_tests {
+    use super::*;
+
+    /// 日志行精确相等：任何人把验证码拼回日志，本断言立刻红。
+    #[test]
+    fn sms_gateway_log_never_carries_the_code() {
+        assert_eq!(
+            sms_gateway_log("mock", "alice@P"),
+            "[SMS:mock] code issued credential=alice@P"
+        );
+        assert_eq!(
+            sms_gateway_log("console", "bob@P"),
+            "[SMS:console] code issued credential=bob@P"
+        );
+    }
 }

@@ -467,7 +467,10 @@ const r3AiReaction = computed(() => {
   }
 })
 function r3GoSkills() {
-  uni.navigateTo({ url: '/pages/skills/skills' })
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/skills/skills',
+    fail: () => uni.showToast({ title: '页面加载失败：请检查网络后重试', icon: 'none' }),
+  })
 }
 
 /** R11补丁：evidence.value 为 number|string；数字一位小数，字符串（配置版本 sha）原样。 */
@@ -552,7 +555,7 @@ async function loadR6Recommendation() {
       basis: ['依据：当前出战元素 + 反应表（' + allReactions.value.length + ' 条）；触发率数据待接口下发'],
       evidence: [{ metric: '可达反应', value: myReactions.value.length + '/' + allReactions.value.length, unit: '条', source: 'config/store', window: 'now' }],
       ctaLabel: '去调整出战技能',
-      ctaRoute: '/pages/skills/skills',
+      ctaRoute: '/subPackages/extra/pages/skills/skills',
     })
   }
   r6Loading.value = false

@@ -96,7 +96,7 @@ func TestSettleBattleWinPath(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	// 胜利判定：kills+leaked >= MaxKillsFor（打满全场才算赢）
 	gl := domain.GenerateLevel(1)
@@ -139,7 +139,7 @@ func TestSettleBattleRejections(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 
 	// 击杀数造假 → domain 结算错误（isSettleRejection 依赖这些哨兵值）
@@ -196,7 +196,7 @@ func TestSettleBattleMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		// 拿走构筑路径依赖的表：结算必须在快照一步失败并整体回滚
 		ts.renameTable(t, "user_equipment", "user_equipment_bak")
@@ -215,7 +215,7 @@ func TestSettleBattleMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		// tasks 表拿走 → bumpTasks 的 metric 查询失败
 		// 注意：结算事务内此前的步骤（token/战报/掉落/进度/星级）都会回滚
@@ -234,7 +234,7 @@ func TestSettleBattleMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		ts.renameTable(t, "user_tasks", "user_tasks_bak")
 		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
@@ -248,7 +248,7 @@ func TestSettleBattleMidwayFailures(t *testing.T) {
 		ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 		tp, err := ts.StartBattle(ctx, uid, 1)
 		if err != nil {
-			t.Skipf("开局失败：%v", err)
+			t.Fatalf("开局失败：%v", err)
 		}
 		ts.renameTable(t, "level_stars", "level_stars_bak")
 		_, err = ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput())
@@ -568,7 +568,7 @@ func TestClaimTaskService(t *testing.T) {
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id, target FROM tasks WHERE enabled AND scope = 'daily' ORDER BY id LIMIT 1`).
 		Scan(&taskID, &target); err != nil {
-		t.Skipf("无 daily 任务：%v", err)
+		t.Fatalf("无 daily 任务：%v", err)
 	}
 
 	// 未完成

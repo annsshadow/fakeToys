@@ -55,53 +55,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(text, '列表行标识').toContain('workbench-todo-row')
   })
 
-  it('筛选真消费：keyword→onSearch→appliedKeyword，matchKw 谓词由 appliedKeyword 参与（非死控件）', () => {
-    const text = src()
-    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
-    expect(tpl, '筛选输入未绑定 keyword').toMatch(/id="workbench-todo-keyword"[^>]*v-model="keyword"/)
-    expect(text, '共享组件仅负责布局，筛选控件仍由视图真实绑定').toContain('workbench-todo-filter')
-    expect(tpl, '筛选提交未绑定 onSearch').toMatch(/@submit\.prevent="onSearch"|@click="onSearch"/)
-    const filterBody = text.match(/const visibleTodos = computed\(\(\) => \{[\s\S]*?\n\}\)/)?.[0] ?? ''
-    expect(filterBody, 'visibleTodos computed 未找到').not.toBe('')
-    expect(filterBody, '过滤返回未用 matchKw').toMatch(/return [^\n]*matchKw/)
-    expect(text, 'matchKw 必须由 appliedKeyword 参与').toMatch(/const matchKw = [^\n]*appliedKeyword\.value/)
-    expect(text, 'onSearch 未写入 appliedKeyword').toMatch(/function onSearch\(\)(?::\s*void)?\s*\{[^}]*appliedKeyword\.value\s*=/s)
-  })
+  // t674：以下三条原为「读源码正则断言实现细节」（matchKw 用 appliedKeyword、sortedTodos 调 .sort、
+  // detailPath 拼 /approval/detail/），biome 改空白/引号即可打红但行为不变。已删除源码文本断言，
+  // 转为 WorkbenchTodo.filterSortDetail.contract.test.ts 的 jsdom 挂载行为断言：
+  //   ①输入关键字未提交不过滤、提交后只剩匹配行（appliedKeyword 真消费）；
+  //   ②切换 sortBy 后行顺序翻转（sortedTodos 真消费）；
+  //   ③每行详情 href 指向 /approval/detail/:id 且按行 id 读取。
+  // 结构性断言（筛选/排序区块存在）已由本文件第 1 条覆盖，不再重复。
 
-  it('排序真消费：sortBy→computed 排序，模板消费 sortedTodos（非死控件）', () => {
-    const text = src()
-    const tpl = text.slice(text.indexOf('<form class="workbench-todo-filter'), text.indexOf('</form>'))
-    expect(tpl, '排序控件未绑定 sortBy').toMatch(/id="workbench-todo-sort-select"[^>]*v-model="sortBy"/)
-    expect(tpl, '排序区块仍由视图消费').toContain('workbench-todo-sort')
-    expect(text, '排序未由 computed 实现').toMatch(/const sortedTodos = computed\(\(\) => \{/)
-    // R14b/R14-F1：旧断言 /const sortedTodos[\s\S]*?sortBy\.value/ 会跨函数误匹配到 sortLabel 的 sortBy.value，
-    // 删掉 sortedTodos 排序逻辑仍 GREEN。改为锚点切片限定在 sortedTodos 计算块内，块内校验 sortBy.value 与排序调用。
-    const blockStart = text.indexOf('const sortedTodos = computed')
-    const blockEnd = text.indexOf('const sortLabel', blockStart)
-    const sortBlock = blockStart >= 0 && blockEnd > blockStart ? text.slice(blockStart, blockEnd) : ''
-    expect(sortBlock, 'sortedTodos 计算块未找到').not.toBe('')
-    expect(sortBlock, 'sortedTodos 块内未引用 sortBy').toMatch(/sortBy\.value/)
-    expect(sortBlock, 'sortedTodos 块内未执行排序（.sort( 或等价 sort 调用）').toMatch(/\.sort\(/)
-    expect(text, '列表未消费 sortedTodos').toMatch(/v-for="[^"]* in sortedTodos"/)
-  })
-
-  it('点开真消费：有 id 的行由 detailPath 给出 /approval/detail/:id，行 id 按名读取', () => {
-    const text = src()
-    const tpl = text.slice(text.indexOf('<ul v-else class="workbench-todo-list"'), text.indexOf('</ul>'))
-    expect(tpl, '详情链接未指向审批详情路由').toMatch(/:to="detailPath\(row\)"/)
-    const block = text.slice(text.indexOf('function detailPath('), text.indexOf('\n}', text.indexOf('function detailPath(')))
-    expect(block, 'detailPath 必须按行 id 生成审批详情入口').toMatch(/'\/approval\/detail\/' \+ encodeURIComponent\([^)]*row\.id[^)]*\)/)
-    expect(text, '行 id 未按名读取').toContain('row.id')
-  })
-
-  it('字段按名取值不按位置拆分：标题/来源/截止时间/状态均读命名字段，无 split/parts[0]', () => {
-    const text = src()
-    expect(text, '标题未按名').toMatch(/row\.title/)
-    expect(text, '来源未按名').toMatch(/row\.source/)
-    expect(text, '截止时间未按名').toMatch(/row\.dueTime/)
-    expect(text, '状态未按名').toMatch(/row\.status/)
-    expect(text, '禁位置拆分').not.toMatch(/\.split\(|\[0\]|\[1\]|parts\[/)
-  })
+  // t684：原「字段按名取值」用例与 ① 的 row.title/source/dueTime/status 断言完全重复，已删除（由 ① 覆盖）。
 
   it('门面 getMyTodos 命中 fixture 已注册路由与动词，Object.assign 只追加 workbench 方法', async () => {
     const facades = await import(FACADE)
@@ -109,12 +71,15 @@ describe('R14 P1-02 我的待办：跨类型聚合视图', () => {
     expect(o.getMyTodos, 'getMyTodos 必须存在').toBeTruthy()
     await o.getMyTodos(1, 20)
     expect(calls).toEqual([{ verb: 'get', path: '/processplatform/assemble/surface/task/list/my/paging/1/size/20' }])
-    const source = readFileSync(FACADE, 'utf8')
-    expect(source, '路径必须参数化').toContain('task/list/my/paging/' + '$' + '{page}/size/' + '$' + '{size}')
-    expect(source, 'Object.assign workbench 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?workbench: workbenchService/)
-    expect(source, 'approval 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?approval: approvalTaskService/)
-    expect(source, 'org 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?org: orgPersonService/)
-    expect(source, 'content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
+    // t684：路径已由 :80 的真实调用逐字断言；门面键改为运行时存在性（不再钉源码文本）。
+    for (const [label, svc] of [
+      ['workbench', facades.workbenchService],
+      ['approval', facades.approvalTaskService],
+      ['org', facades.orgPersonService],
+      ['content', facades.contentCenterService],
+    ] as Array<[string, unknown]>) {
+      expect(svc, '门面键缺失 ' + label).toBeDefined()
+    }
   })
 
   it('/workbench/todo 权威 component；裁撤页与旧别名彻底删除；login 兜底保留；ApprovalTodo 仍在', () => {

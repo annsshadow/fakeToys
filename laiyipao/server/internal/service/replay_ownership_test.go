@@ -57,7 +57,7 @@ func newOwnedBattle(t *testing.T, ts *testService, owner int64) int64 {
 	ts.grant(t, ctx, owner, map[string]int64{"energy": 100})
 	tp, err := ts.StartBattle(ctx, owner, 1)
 	if err != nil {
-		t.Skipf("起局失败：%v", err)
+		t.Fatalf("起局失败：%v", err)
 	}
 	if _, err := ts.SettleBattle(ctx, owner, tp.TokenID, loseSettleInput()); err != nil {
 		t.Fatalf("结算失败：%v", err)

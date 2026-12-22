@@ -122,9 +122,9 @@ export default function Settings() {
     try {
       const result = await getDataFiles()
       setFiles(result.files.map((f) => f.name))
-    } catch {
-      // 只影响「按数据推荐配置」这一张卡：配置表单本身走的是 loadConfig，不受牵连
-      console.error('加载文件列表失败')
+    } catch (err) {
+      // 只影响推荐卡（配置表单走 loadConfig）；但不能只 console：运营看不到控制台。
+      message.warning(apiErrorDetail(err, '文件列表加载失败，暂无法按数据推荐配置'))
     }
   }
 
@@ -575,8 +575,8 @@ export default function Settings() {
           留空即可，填了也不会被拒——服务端那一格看见环境变量为空就直接放过。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          影响面（L233 实测、L236 / L243 / L322 复核）：契约面 81 条操作里有 29 条挂着这道门禁，其中
-          29 条是页面上已
+          影响面（L233 实测、L236 / L243 / L322 复核；t344 清空响应缓存端点 ⇒ 82 / 30）：契约面 82
+          条操作里有 30 条挂着这道门禁，其中 30 条是页面上已
           接线的动作——保存配置、上传、导出与批量导出、启动增强、版本创建与回滚、改删单条、
           六只数据集变换、备份那四只（创建、恢复、删除、清理）、数据集登记、质量画像、迁移与流式、批量翻译、
           删除断点与读增强报告。key 不对或没填，它们 一律回 401，错误提示会指回这张卡。

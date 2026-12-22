@@ -39,7 +39,7 @@ cd laiyipao/server
 export DATABASE_URL="postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable"
 export BOOTSTRAP_ADMIN_PASS="admin12345"   # 少于 10 位会被拒绝引导
 
-go run ./cmd/migrate   # 建表（40 个 goose 迁移，61 处建表语句）
+go run ./cmd/migrate   # 建表（42 个 goose 迁移，61 处建表语句）
 go run ./cmd/seed      # 写入游戏内容（首次必须执行）
 go run ./cmd/api       # 监听 :8080
 ```
@@ -83,9 +83,17 @@ pwsh -NoProfile -File scripts/e2e.ps1
 
 ```bash
 export TEST_DATABASE_URL="postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable"
-go test ./... -timeout 1200s -coverprofile=coverage-go.out -covermode=atomic
+go test ./... -p 1 -timeout 1200s -coverprofile=coverage-go.out -covermode=atomic
 go tool cover -func=coverage-go.out
 ```
+
+> **为什么必须加 `-p 1`**：一批 e2e 包（`cmd/api`、`httpapi` 的
+> `handlers_error`/`routes_e2e`/`routes_share_e2e`、`service` 的并发用例）故意直连
+> 同一个已 migrate+seed 的共享库 `TEST_DATABASE_URL`，而 `internal/testutil/scratchdb`
+> 的"每包独立库"只覆盖其余包。`go test` 默认包间并行，多个包同时对共享库做写
+> 初始化会触发 PostgreSQL `40P01 deadlock` / `closed pool`（隔离运行均通过，见
+> `docs/work/laiyipao/notes/2026-12-19-053-go-test-triage.md` §2.1）。`-p 1` 让包
+> 串行执行以根治抢锁，不是放宽断言；CI 的 server job 用同一参数。
 
 `internal/httpapi` 的 e2e 与 `internal/service`/`store` 的集成用例按
 `TEST_DATABASE_URL` → `DATABASE_URL` → 本机 `laiyipao` 库的顺序取 DSN。库必须已

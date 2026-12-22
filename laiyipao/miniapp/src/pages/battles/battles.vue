@@ -233,6 +233,11 @@
           <!-- 详情（2026-11-01 新一轮第 41 轮）：展开时按需拉取单局完整回顾 -->
           <view v-if="expandedId === it.id" class="battle-detail">
             <view v-if="detailLoadingIds.has(it.id)" class="dim" style="padding: 8rpx 0">加载中…</view>
+            <!-- t6：详情拉取失败可见，并给一键重试（不必先收起再展开） -->
+            <view v-else-if="detailErrorIds.has(it.id)" class="detail-error" role="status" aria-live="polite">
+              <text class="detail-error-text">详情加载失败，请检查网络后重试。</text>
+              <text class="detail-retry" role="button" tabindex="0" @click.stop="retryDetail(it)" @keydown.enter.stop="retryDetail(it)">重试 →</text>
+            </view>
             <template v-else-if="detail">
               <view class="kv">
                 <text class="muted">发射 / 命中</text>
@@ -506,6 +511,11 @@ async function reload(): Promise<void> {
 const details = ref<Record<number, BattleDetail>>({})
 // 第 140 轮：按战报 id 归属「加载中」，避免并行拉取时先回的响应误清后者的提示
 const detailLoadingIds = ref<Set<number>>(new Set())
+// t6：按战报 id 归属「加载失败」，展开区内据此给可见提示与一键重试。
+const detailErrorIds = ref<Set<number>>(new Set())
+// t8：按战报 id 归属的请求序号。同一场可能并发两次请求（开→收→再开），
+// 旧响应的成功/失败/清加载态都必须丢弃，否则失败态会永久盖住已成功的详情。
+const detailReqSeqs = new Map<number, number>()
 
 /** 深链目标战报 id（2026-11-01 新一轮第 43 轮）：结算页跳转时携带。 */
 const focusBattleId = ref(0)
@@ -904,21 +914,36 @@ async function toggleDetail(it: BattleHistoryItem) {
   await loadDetail(it)
 }
 
+/** t6：失败后一键重试，不必先收起再展开。 */
+function retryDetail(it: BattleHistoryItem): void {
+  void loadDetail(it)
+}
+
 /** 拉取单局详情（已缓存则直接返回）。 */
 async function loadDetail(it: BattleHistoryItem): Promise<void> {
   const seq = ++detailPanelSeq
   if (details.value[it.id]) return
+  // t8：per-id 序号守卫 —— 只有最新一次请求能写详情/失败态/清加载标记。
+  const reqSeq = (detailReqSeqs.get(it.id) ?? 0) + 1
+  detailReqSeqs.set(it.id, reqSeq)
+  const isLatest = () => detailReqSeqs.get(it.id) === reqSeq
   detailLoadingIds.value.add(it.id)
+  detailErrorIds.value.delete(it.id)
   try {
     const d = await api.myBattleDetail(it.id)
+    if (!isLatest()) return
     details.value[it.id] = d
+    detailErrorIds.value.delete(it.id)
     await loadGrowthCompare(d, seq)
     void loadR14Advice(d, seq)
   } catch {
-    // 详情加载失败：保留展开态，可再次点击重试
+    // t6：详情本身没拿到才记失败（辅助面板失败不覆盖已落地的详情），
+    // 展开区内给一键重试，而不是留一块空白。
+    if (isLatest() && !details.value[it.id]) detailErrorIds.value.add(it.id)
   } finally {
-    // 只清当前战报的加载标记，不能触碰其它仍在飞的战报（第 140 轮竞态修复）
-    detailLoadingIds.value.delete(it.id)
+    // 只清当前战报的加载标记，不能触碰其它仍在飞的战报（第 140 轮竞态修复；
+    // t8：同一场的旧请求也不能清掉新请求的加载标记）。
+    if (isLatest()) detailLoadingIds.value.delete(it.id)
   }
 }
 
@@ -928,7 +953,13 @@ async function loadDetail(it: BattleHistoryItem): Promise<void> {
  * 玩家从战报详情一键跳转即可验真，无需手动复制哈希。
  */
 function goVerify(battleId: number) {
-  uni.navigateTo({ url: `/pages/verify/verify?battle_id=${battleId}` })
+  // t539：verify 在分包里，下载失败时提示并留在当前页（不白屏）。
+  uni.navigateTo({
+    url: `/subPackages/extra/pages/verify/verify?battle_id=${battleId}`,
+    fail: () => {
+      uni.showToast({ title: '验真页加载失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 /** R4：把总账与连胜状态翻译成一条防守质量结论；无战报时返回 null。 */
@@ -1234,6 +1265,27 @@ onMounted(async () => {
   margin-top: 10rpx;
   padding-top: 8rpx;
   border-top: 1rpx dashed var(--border);
+}
+
+/* t6：详情加载失败的可见态 + 一键重试 */
+.detail-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 12rpx 0;
+}
+
+.detail-error-text {
+  font-size: 22rpx;
+  color: var(--bad);
+}
+
+.detail-retry {
+  flex: none;
+  font-size: 22rpx;
+  color: var(--accent, #58a6ff);
+  text-decoration: underline;
 }
 
 .defeat-review {

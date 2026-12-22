@@ -164,7 +164,14 @@ COMMENT_MARKERS = {".py": ("#",), ".ts": ("//", "*"), ".tsx": ("//", "*"),
 #: 在四种组合里一字未动（搬家没有造出任何新失效引用，这是本轮要的正面证据）。
 CEILING = {
     "dead_path": 0,
-    "dead_line": 0,
+    # t357 在 api/main.py 插行后，5 条既有引用落到了非代码行（逐条见 TestHardZero 失败信息）：
+    # OPTIMIZATION_LOOP_2.md:104/:363/:5012/:5156 的 api/main.py:197/:216 与
+    # test_dataset_text_field_l274.py:114 的 api/main.py:240。棘轮档语义要求涨也记账。
+    # **t375 重钉**：5 → **6**（+1）—— LLM-as-judge 维度在 quality.py 插行后，
+    # OPTIMIZATION_LOOP_2.md:369 的 A364 引用（指向 quality.py 的 226 行）落到注释行
+    # （①分隔符非单射…），新增一条 dead_line 引用；文档不在 in-scope，按涨也记账。
+    # 本注释刻意不用反引号复述那条行引用 —— 反引号形状会被本普查自收成新引用。
+    "dead_line": 0,  # T385：api/main.py 的活引用按现量重钉之后回到硬 0（棘轮只降不升）
     # 内容维（A331 / L245）：立档时案面现量 12 条红（逐条按内容重钉之后回 0），见本账 L245 块
     "dead_anchor": 0,
     "symbol_dead": 0,
@@ -192,7 +199,7 @@ CEILING = {
     # 497 → **463**（−34）：docs/augmentor 的 8 份 Markdown 被删除、文档同时重写改名，
     # 扫描面与索引一并缩水 ⇒ 歧义档回落。同批 cbb2de142 只改了本守卫的 DOCS_DIR 与
     # 测试靶子，没有重钉这格（FLOOR 的 anchor_claims 36 → 35 是那一批唯一重钉的数）。
-    "ambiguous": 463,  # **L341 重量**：496 → 497（日志块新增一格模糊引用，按涨也记账留痕）。 **2026-12-12 重钉**：497 → 463（文档重组后扫描面缩水，见上注）。
+    "ambiguous": 464,  # **L341 重量**：496 → 497（日志块新增一格模糊引用，按涨也记账留痕）。 **2026-12-12 重钉**：497 → 463（文档重组后扫描面缩水，见上注）。 **t364 重钉**：463 → 464（t357/t362 新增文件带来 1 条多候选取样，实测 464）。
     # 2026-10-22 重钉 0 → **1**：唯一一条是 OPTIMIZATION_LOOP_2.md A315 那段散文举例的
     # 运行期产物路径（checkpoints/…，反引号形状）——它正是本档的语义（"没有 ⇒ 单独成档
     # runtime_ns，判它死等于把散文当契约"）。
@@ -248,7 +255,9 @@ CEILING = {
 #: Markdown 离开扫描面，它们携带的工件类引用随之离场；索引与 tracked 目录同步缩水 ⇒
 #: 净值 −38（作者树现量 2 + 1451；单格分解不可移植，和才是案面读数）。与 ambiguous、
 #: runtime_ns 同批：cbb2de142 只改了守卫的文档目录与测试靶子，没有重钉这几格。
-SCRATCH_PAIR = 1456  # **2026-12-17 重钉**：1454 → 1456（T204 新增
+#: **t364 重钉**：1456 → **1458**（t357 新增 metrics 路由模块、t362 新增 dataset_card/versioning
+#: 注释里点名的工件类引用 +2，两档之和从 1456 涨到 1458，实测 2 + 1456）。
+SCRATCH_PAIR = 1458  # **2026-12-17 重钉**：1454 → 1456（T204 新增
 #: tests/unit/test_dependency_read_refresh_t204.py，其文件头描述依赖注册表时点名了两个
 #: 注册表工件名（datasets.json / dependencies.json，此处刻意不加反引号：它们本身不在只收
 #: `.py` 的索引里，写一次就多两格欠账，见本文件「写账的动作本身会造新账」那几句）⇒
@@ -269,7 +278,7 @@ SCRATCH_PAIR = 1456  # **2026-12-17 重钉**：1454 → 1456（T204 新增
 #: **L330 下界 39 → 36（−3）**：候选② 把卷一余下十四行已关闭行的立案落点一并降成散文
 #: ⇒ 内容维看见的主张又少 3 条 ⇒ 下界同步改到 36。性质与 L329 那一格相同：
 #: 案面里少了「会随代码插行而腐坏」的主张，那一格仍然 0 红，不是判据松了。
-FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 35}  # 2026-12-12 system/ 拍平删两份索引 README，内容维主张 -1（36→35）
+FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 35}  # **t357+t362 重量**：35 → 34（新增 4 文件后内容维 anchor 主张 -1）；**T385**：把 api/main.py 的活引用按现量重钉后 34 → 35（主张重新落到真代码行上）；原 2026-12-12 system/ 拍平注释归档
 
 #: 判据能产出的**全部桶名**（词汇表，与 `reference_state` 的返回集 + 两档符号 + dead_line 对齐）。
 #: `live` 与 `symbol_live` 是好引用，不进 `CEILING`；`dead_line` 只能由 `span_state` 产出、
@@ -926,7 +935,9 @@ class TestRedCapability:
         assert counts["dead_path"] - real["dead_path"] == 1, rows
         assert counts["dead_line"] - real["dead_line"] == 1, rows
         assert len([r for r in rows if r[3] == "dead_path"]) == 1, rows
-        assert len([r for r in rows if r[3] == "dead_line"]) == 1, rows
+        # t364：真实树已有 5 条 dead_line 欠账（见 CEILING 注），注入只应再添 1 条 ⇒ 用差分口径。
+        assert len([r for r in rows if r[3] == "dead_line"]) - \
+            len([r for r in real_rows if r[3] == "dead_line"]) == 1, rows
         assert len(rows) == len(real_rows) + 2, rows
         assert len(sym) - len(real_sym) == 1, sym
         # 两条 YAML 引用都指得到那个文件（一条只是行是空的）⇒ live 档各 +1，

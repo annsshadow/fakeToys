@@ -1803,5 +1803,83 @@ page {
   .r14-enter { animation: none !important; }
 }
 
+/* ============================================================
+ * 视觉 polish（t448）：纯代码质感（渐变 / 阴影 / 伪元素），零位图。
+ *
+ * 只在页面显式加类时生效，不覆盖任何既有组件的基础样式；
+ * 所有动效都在本节末尾的 reduced-motion 块里有对应关断。
+ * ============================================================ */
+.polish-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.polish-lift {
+  box-shadow: var(--shadow-2), var(--polish-glow);
+}
+
+.polish-lift-gold {
+  box-shadow: var(--shadow-2), var(--polish-glow-gold);
+}
+
+.polish-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--polish-sheen);
+  background-size: 240% 100%;
+  pointer-events: none;
+  opacity: 0.5;
+  animation: polish-sheen var(--polish-sheen-duration) ease-in-out infinite;
+}
+
+@keyframes polish-sheen {
+  from { background-position: 180% 0; }
+  to { background-position: -120% 0; }
+}
+
+.polish-press {
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    filter var(--motion-fast) var(--motion-ease);
+}
+
+.polish-press:active {
+  transform: scale(0.97);
+  filter: brightness(1.06);
+}
+
+.polish-rise {
+  animation: polish-rise var(--motion-base) var(--motion-ease) both;
+}
+
+@keyframes polish-rise {
+  from { opacity: 0; transform: translateY(14rpx) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 锁定态只叠纹底，不降亮度：降亮度会把本来刚过 AA 的文字压到门槛以下。 */
+.polish-locked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--polish-hatch);
+  pointer-events: none;
+}
+
+.polish-star {
+  text-shadow: 0 0 12rpx rgba(255, 215, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polish-sheen::after,
+  .polish-rise,
+  .polish-press {
+    animation: none !important;
+    transition: none !important;
+  }
+  .polish-sheen::after { opacity: 0; }
+}
 
 

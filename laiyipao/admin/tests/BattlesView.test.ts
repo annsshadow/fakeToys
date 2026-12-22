@@ -97,7 +97,7 @@ async function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/battles', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/battles')
@@ -605,7 +605,7 @@ describe('BattlesView 运营侧验真入口', () => {
 })
 
 describe('BattlesView 点击玩家跳转用户详情（第 38 轮）', () => {
-  it('点击用户列链接：跳转 /users 并携带 user_id', async () => {
+  it('点击用户列链接：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountBattles([battleFixture({ id: 1, user_id: 9, nickname: '测试玩家' })])
     const link = wrapper.find('.el-table__row \.el-button.is-link')
     expect(link.exists(), '找不到用户列链接').toBe(true)
@@ -614,7 +614,7 @@ describe('BattlesView 点击玩家跳转用户详情（第 38 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })
@@ -629,7 +629,7 @@ describe('BattlesView 点击玩家跳转用户详情（第 38 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('42')
     wrapper.unmount()
   })
@@ -676,7 +676,7 @@ describe('BattlesView 结果筛选（第 44 轮）', () => {
 })
 
 describe('BattlesView 详情抽屉点击玩家跳转用户详情（第 63 轮）', () => {
-  it('点击详情里的玩家昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击详情里的玩家昵称：跳转 /admin/users 并携带 user_id', async () => {
     fetchBattleDetail.mockResolvedValueOnce({
       battle: { ...detailBase, id: 1, user_id: 9, nickname: '铁壁玩家' },
     })
@@ -691,7 +691,7 @@ describe('BattlesView 详情抽屉点击玩家跳转用户详情（第 63 轮）
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })

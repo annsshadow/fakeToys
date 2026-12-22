@@ -35,3 +35,8 @@ tracing-subscriber.workspace = true
 
 [lints]
 workspace = true
+
+# unix：Blob 存储用 openat 逐段打开（O_NOFOLLOW）消除 check-then-open 竞态；
+# Windows 无 openat/O_NOFOLLOW 语义，保留 canonicalize 前缀判定保底。
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs", "std"] }

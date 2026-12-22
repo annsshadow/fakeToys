@@ -249,6 +249,84 @@ def normalize(raw):
     return "/api" + path if not path.startswith("/api/") else path, keys
 
 
+def strip_ts_comments(text: str) -> str:
+    """把 TS 的 `//` 与 `/* */` 注释换成空格（**保持长度与偏移不变**）
+
+    字符串里的 `//` 不算注释：状态机先认引号（' " `），再认注释。
+    只抹注释、不抹字符串，因为调用的路径实参本身就是字符串。
+    """
+    out = list(text)
+    i, quote = 0, None
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "'\"`":
+            quote = ch
+            i += 1
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            for k in range(i, end):
+                out[k] = " "
+            i = end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = len(text) if end < 0 else end + 2
+            for k in range(i, end):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = end
+            continue
+        i += 1
+    return "".join(out)
+
+
+def string_spans(text: str):
+    """字符串字面量的 `(起点, 终点)` 区间（含引号）"""
+    spans, i, quote, start = [], 0, None, 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                spans.append((start, i))
+                quote = None
+        elif ch in "'\"`":
+            quote, start = ch, i
+        i += 1
+    return spans
+
+
+def code_call_matches(text: str):
+    """真正的调用匹配：注释里的不算，**字符串里出现的调用字样**也不算
+
+    判据：先抹注释（保偏移），再算字符串区间；匹配起点落在字符串内部就丢弃。
+    真调用的 `api.` 在代码里，路径实参才在随后的字符串里。
+    """
+    clean = strip_ts_comments(text)
+    spans = string_spans(clean)
+    return [
+        m for m in CALL.finditer(clean)
+        if not any(lo < m.start() < hi for lo, hi in spans)
+    ]
+
+
+def extract_calls(text: str):
+    """`[(方法, 原始路径)]`，只含真正的调用"""
+    return [(m.group(1).upper(), m.group(2)) for m in code_call_matches(text)]
+
+
 def call_shapes():
     """服务层发出的调用：`{(方法, 路径, query 键)}`
 
@@ -259,10 +337,10 @@ def call_shapes():
     text = API_TS.read_text(encoding="utf-8")
     extra = {(m, p): keys for m, p, keys, _ in params_bindings()}
     out = set()
-    for verb, raw in CALL.findall(text):
+    for verb, raw in extract_calls(text):
         path, keys = normalize(raw)
-        merged = set(keys) | extra.get((verb.upper(), path), set())
-        out.add((verb.upper(), path, tuple(sorted(merged))))
+        merged = set(keys) | extra.get((verb, path), set())
+        out.add((verb, path, tuple(sorted(merged))))
     return out
 
 
@@ -275,7 +353,7 @@ def params_bindings():
     换成「最近的前一个调用」之后实测收回 4 条，间隔 4~14 字符。
     """
     text = API_TS.read_text(encoding="utf-8")
-    calls = list(CALL.finditer(text))
+    calls = code_call_matches(text)
     merged = {}
     for block in PARAMS_BLOCK.finditer(text):
         prev = [c for c in calls if c.end() <= block.start()]
@@ -298,30 +376,70 @@ def params_bindings():
     ]
 
 
+FRONT_SOURCE_SUFFIXES = {".ts", ".tsx", ".vue", ".js"}
+
+
+def is_front_test_double(rel: Path) -> bool:
+    """相对 `web/src` 的路径是不是测试替身
+
+    两种命名：`*.test.*`，以及 `web/src/test/` 下的共享夹具
+    （`setup.ts` / `valid-response.ts`）。只按 `.test.` 过滤会把夹具算成产品文件，
+    让「产品语料规模」这个 ratchet 虚涨 —— Z-FULL 加 `test/valid-response.ts` 时
+    就出现过这种假位移。
+    """
+    return ".test." in rel.name or "test" in rel.parts or "__tests__" in rel.parts
+
+
+def all_front_source_files(root=None):
+    """前端全部源码文件（产品 + 测试替身），不做任何排除"""
+    base = root or FRONT_SRC
+    return [
+        path for path in sorted(base.rglob("*"))
+        if path.is_file() and path.suffix in FRONT_SOURCE_SUFFIXES
+        and "__pycache__" not in path.parts
+    ]
+
+
 def front_source_files(root=None):
     """前端源码语料（不含测试替身）——接线判据不吃测试替身，L211 的教训
 
     `root` 这一格是自查之后添的：排除档若只能读 `web/src`，「测试替身被排掉了」这件事就
     永远只有空读数。注入臂⑤拿它读一份临时目录（`Panel.tsx` 收、`Panel.test.tsx` 排），
     当场证明这道过滤真的在排东西。
-
-    测试替身有两种命名：`*.test.*`，以及 `web/src/test/` 下的共享夹具
-    （`setup.ts` / `valid-response.ts`）。只按 `.test.` 过滤会把夹具算成产品文件，
-    让「产品语料规模」这个 ratchet 虚涨 —— Z-FULL 加 `test/valid-response.ts` 时
-    就出现过这种假位移。
     """
-    out = []
     base = root or FRONT_SRC
-    for path in sorted(base.rglob("*")):
-        if not path.is_file() or path.suffix not in {".ts", ".tsx", ".vue", ".js"}:
-            continue
-        rel = path.relative_to(base)
-        if "__pycache__" in path.parts or "test" in rel.parts or "__tests__" in rel.parts:
-            continue
-        if ".test." in path.name:
-            continue
-        out.append(path)
-    return out
+    return [path for path in all_front_source_files(root)
+            if not is_front_test_double(path.relative_to(base))]
+
+
+def front_corpus_problems(files, is_double=is_front_test_double):
+    """产品集 / 替身集作为一份**划分**的全部问题（空清单 = 合格）
+
+    判据是集合关系而不是绝对计数：新增一支测试替身只会让它落进替身集，
+    不会让这里红；而「真实端点被误判成替身」会当场点名。
+
+    Args:
+        files: 前端源码文件（绝对路径，都在 FRONT_SRC 下）
+        is_double: 替身判定，默认就是产品用的那一份（注入臂可换）
+
+    Returns:
+        问题描述清单
+    """
+    products = [p for p in files if not is_double(p.relative_to(FRONT_SRC))]
+    doubles = [p for p in files if is_double(p.relative_to(FRONT_SRC))]
+    problems = []
+    if not products:
+        problems.append("产品集为空：判据把全部文件都当成了测试替身")
+    if not doubles:
+        problems.append("替身集为空：判据一个测试文件都没认出来")
+    overlap = set(products) & set(doubles)
+    if overlap:
+        problems.append(f"同一文件既算产品又算替身：{sorted(overlap)[:3]}")
+    if set(products) | set(doubles) != set(files):
+        problems.append("产品/替身没有覆盖全部语料")
+    if any(is_double(API_TS.relative_to(FRONT_SRC)) for p in files if p == API_TS):
+        problems.append("服务层 api.ts 被当成测试替身排除")
+    return problems
 
 
 def cli_subcommands():
@@ -356,7 +474,7 @@ def query_keys_of(method, path):
 def raw_matches(method, path):
     """逐段匹配命中的全部契约操作（不做去歧义）—— 只给歧义判据用"""
     return {(om, op) for om, op in operations()
-            if om == method and match_operation(op, path)}
+        if om == method and match_operation(op, path)}
 
 
 def bind(method, path):
@@ -504,11 +622,12 @@ class TestRulerSeesTheRealSurface:
         assert not outside, f"这些文件绕过服务层直接拼路径：{outside}"
 
     def test_corpus_excludes_test_files(self):
-        """语料口径本身：25 只产品文件在场（含 `api.ts`），40 只测试替身被排除在外
+        """语料口径本身：产品文件（含 `api.ts`）全部在场，测试替身全部被排除
 
         旧写法里的第二支 `assert not any(p == API_TS for p in tests)` 是构造式恒真 ——
         `tests` 是按 `.test.` 筛出来的，而 `API_TS` 叫 `api.ts`，两条名单永不相交。
-        改成读**排除是否真的排掉了东西**：两侧规模各自钉住，且在场判据直接点名服务层。
+        t600 起两侧不再是「各自规模钉死」：产品侧留规模 ratchet（新增产品文件需人工
+        确认），替身侧改判**划分关系**（产品集 + 替身集覆盖全量、互不相交）。
 
         22 → **23** 是 Z 批次（zod 运行时校验）的连带位移：产品侧多一只
         `web/src/schemas/main-schemas.ts`。Z-FULL 又添了 `schemas/full-schemas.ts`
@@ -539,13 +658,31 @@ class TestRulerSeesTheRealSurface:
         # 不是测试替身，按现量续钉。
         # 25 → 26：新增 lib/qualityMode.ts（质量闸四键的档位标签与英文 key 映射），
         # 同样是产品代码不是测试替身，按现量续钉。
-        assert len(front_source_files()) == 26, \
-            f"前端产品语料现量 26 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 26 → 27（2026-12-20 按现量重钉）：新增 components/VersionTimeline.tsx 与
+        # components/QualityChart.tsx，都是随版本时间线回滚确认、忙态 Set 记账等
+        # 可用性修复落地的产品组件（不是测试替身），按 ratchet 规矩人工确认后续钉。
+        # 27 → 28（2026-12-20 按现量重钉）：t621 新增 RouteErrorBoundary.tsx（路由级
+        # 错误边界组件）、t626 新增 globalErrorGuard.ts（全局异步错误兜底），两者都是
+        # 产品代码不是测试替身；同期新增的 *.test.tsx 均落进替身集，未借测试抬数。
+        assert len(front_source_files()) == 28, \
+            f"前端产品语料现量 28 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
-        excluded = [p for p in FRONT_SRC.rglob("*")
-                    if p.is_file() and p.suffix in {".ts", ".tsx", ".vue", ".js"}
-                    and (".test." in p.name or "test" in p.relative_to(FRONT_SRC).parts)]
-        assert len(excluded) == 45, f"被排除的测试替身现量 45 只，实得 {len(excluded)} 只"
+        # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
+        # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、
+        # 服务层不被排除。新增替身只会落进替身集，判据不为它红。
+        problems = front_corpus_problems(all_front_source_files())
+        assert problems == [], problems
+
+    def test_a_new_test_double_does_not_turn_it_red(self):
+        """新增一支 web 测试替身：集合判据仍绿（不再是「计数变了就红」）"""
+        files = all_front_source_files() + [FRONT_SRC / "pages" / "BrandNew.test.tsx"]
+        assert front_corpus_problems(files) == []
+
+    def test_a_real_endpoint_misclassified_as_double_turns_it_red(self):
+        """注入反证：把服务层 api.ts 误判成替身，判据必须当场点名"""
+        problems = front_corpus_problems(
+            all_front_source_files(), is_double=lambda rel: rel.name == "api.ts")
+        assert any("api.ts" in problem for problem in problems), problems
 
 
 class TestNoGhostCalls:
@@ -902,3 +1039,77 @@ class TestRulerIsNotBlind:
             "`.test.` 那一档没被排除 ⇒ 语料口径退化，接线判据会吃到测试替身（L211 的教训）"
         # 另一半牙齿：没被排除的那只文件确实会被读出来（不是靠「什么都读不到」绿的）
         assert CALL.findall((tmp_path / "Panel.tsx").read_text(encoding="utf-8"))
+
+
+class TestTheMatchingRulerHasTeethForRealDrift:
+    """真实漂移四场景：匹配尺必须红（t607）
+
+    判据是「精确路径 + 方法」：`match_operation` 逐段相等（契约的 `{param}` 那一段
+    才允许任意实段），`raw_matches` 再要求方法相同。
+    """
+
+    def test_a_a_call_to_an_undeclared_path_does_not_bind(self):
+        """a) 前端调用契约里不存在的路径 ⇒ 绑不到任何操作（ghost）"""
+        assert match_operation("/api/status", "/api/__drifted__") is False
+        assert bind("GET", "/api/__drifted__") == set()
+
+    def test_b_the_contract_losing_a_consumed_operation_turns_it_into_a_ghost(self, monkeypatch):
+        """b) 契约删掉一条被前端调用的操作 ⇒ 该调用当场成 ghost"""
+        target = ("GET", "/api/status")
+        real = operations()
+        assert target in real, "前提：/api/status 确实在契约里"
+        assert not [g for g in ghosts() if (g[0], g[1]) == target], "前提：现在它不是幽灵"
+
+        monkeypatch.setattr(sys.modules[__name__], "operations", lambda: real - {target})
+
+        assert [g for g in ghosts() if (g[0], g[1]) == target], \
+            "契约删了这条操作，调用却没被点名"
+
+    def test_c_same_path_different_method_does_not_bind(self):
+        """c) 路径在、方法不同 ⇒ 不许算命中（方法参与匹配）"""
+        assert ("GET", "/api/status") in operations()
+        assert bind("POST", "/api/status") == set()
+
+    def test_d_commented_or_quoted_calls_are_not_calls(self):
+        """d) 注释里的、字符串里的调用字样都不算调用"""
+        text = (
+            "// api.get('/ghost_line')\n"
+            "/* api.post('/ghost_block') */\n"
+            "const label = \"api.put('/ghost_string')\"\n"
+            "const real = () => api.get('/status')\n"
+        )
+        assert extract_calls(text) == [("GET", "/status")]
+
+
+class TestTheReverseDirectionAndParameters:
+    """反向与参数漂移（t617）：路径参数名、契约新增无人调用、未声明 query"""
+
+    def test_a_path_parameter_name_is_positional_and_need_not_match(self):
+        """a) 前端 `${workId}` vs 契约 `{work_id}`：名字不同不算漂移（HTTP 路径参数按位置）"""
+        assert match_operation("/api/versions/{version_id}", "/api/versions/{}") is True
+        assert bind("GET", "/api/versions/{}") == {("GET", "/api/versions/{version_id}")}
+
+    def test_b_a_new_contract_operation_without_a_caller_is_reported(self, monkeypatch):
+        """b) 契约新增一条没人调用的操作 ⇒ 必须进缺口账（除非名单显式声明）"""
+        real = operations()
+        fake = ("GET", "/api/__new_unconsumed__")
+        monkeypatch.setattr(sys.modules[__name__], "operations", lambda: real | {fake})
+
+        measured = unconsumed_operations()
+
+        assert "GET /api/__new_unconsumed__" in measured
+        assert roster_partition_problems(measured, CLI_ENTRY, NO_ENTRY), \
+            "新增未消费操作必须落进缺口账，除非名单显式声明"
+
+    def test_c_an_undeclared_query_key_is_reported(self, monkeypatch):
+        """c) 前端多发一个契约没声明的 query 键 ⇒ 必须点名"""
+        real = call_shapes()
+        target = next(iter(real))
+        drifted = (target[0], target[1],
+                   tuple(sorted(set(target[2]) | {"__drifted__"})))
+        monkeypatch.setattr(sys.modules[__name__], "call_shapes",
+                            lambda: (real - {target}) | {drifted})
+
+        problems = undeclared_queries()
+
+        assert any("__drifted__" in str(problem) for problem in problems), problems

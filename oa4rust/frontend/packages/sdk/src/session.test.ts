@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 // single-flight init promise, so each test gets a fresh module instance.
 async function loadSession() {
   const sessionModule = await import('./session.js')
-  const apiModule = await import('./api.js')
+  const apiModule = await import('@oa4rust/core')
   return { sessionModule, api: apiModule.api }
 }
 
@@ -42,6 +42,24 @@ describe('session store (cookie-only)', () => {
     expect(store.state.user).toBeNull()
   })
 
+  it('login 收到 HTTP 401 → 保持既有 401 语义：抛认证错误、不当成功、不调 who', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    const { AuthenticationError } = await import('@oa4rust/core')
+    postSpy.mockRejectedValue(new AuthenticationError('用户名或密码错误'))
+    await expect(store.login('u', 'p')).rejects.toBeInstanceOf(AuthenticationError)
+    expect(getSpy, '401 不得再调 who').not.toHaveBeenCalled()
+    expect(store.isAuthenticated).toBe(false)
+  })
+
+  it('login 成功（200 无 error）→ 调 who 一次并返回用户', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    postSpy.mockResolvedValue({ data: null } as never)
+    getSpy.mockResolvedValue({ data: { unique: 'u9', name: 'Nine' } } as never)
+    const user = await store.login('u9', 'p')
+    expect(user.unique).toBe('u9')
+    expect(getSpy, '成功路径必须调 who 一次').toHaveBeenCalledTimes(1)
+  })
+
   it('init(true) forces a re-read and picks up a changed user', async () => {
     const { store, getSpy } = await freshStore()
     getSpy.mockResolvedValue({ data: { unique: 'u2' } } as never)
@@ -63,6 +81,20 @@ describe('session store (cookie-only)', () => {
     await store.logout()
     expect(store.state.user).toBeNull()
     expect(store.isAuthenticated).toBe(false)
+  })
+
+  it('login surfaces the 200 error envelope and does not ask current-user', async () => {
+    const { store, getSpy, postSpy } = await freshStore()
+    // t659 起登录失败是 HTTP 200 + {"error":"invalid credentials"}（防枚举）。
+    postSpy.mockResolvedValue({ error: 'invalid credentials' } as never)
+    await expect(store.login('it-login', 'pw')).rejects.toThrow('账号或密码错误')
+    expect(getSpy).not.toHaveBeenCalled()
+  })
+
+  it('login maps captcha errors to a readable message', async () => {
+    const { store, postSpy } = await freshStore()
+    postSpy.mockResolvedValue({ error: 'invalid captcha' } as never)
+    await expect(store.login('it-login', 'pw', 'cid', 'ans')).rejects.toThrow('验证码错误或已过期')
   })
 
   it('login posts the credential contract and resolves the user from current-user', async () => {

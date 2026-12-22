@@ -16,6 +16,7 @@ pub(crate) mod data;
 pub(crate) mod designer;
 pub(crate) mod draft;
 pub(crate) mod filter;
+pub(crate) mod id_row;
 pub(crate) mod idtime;
 pub(crate) mod invoice;
 pub(crate) mod process_manager;
@@ -30,3 +31,4 @@ pub(crate) mod worklog;
 
 #[cfg(test)]
 pub(crate) mod contract;
+pub mod id_deleted_row;

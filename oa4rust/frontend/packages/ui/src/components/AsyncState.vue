@@ -1,10 +1,12 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ loading?: boolean; error?: string }>(), { loading: false })
+// retryLabel / retryable 是 t454 的最小扩展：迁移页面要保持原文案（「重新加载」）
+// 或原本没有重试按钮的语义；默认值与既有用法（AccountManagementView）不变。
+withDefaults(defineProps<{ loading?: boolean; error?: string; retryLabel?: string; retryable?: boolean }>(), { loading: false, retryLabel: '重试', retryable: true })
 const emit = defineEmits<{ retry: [] }>()
 </script>
 <template>
   <div v-if="loading" class="o2-async" role="status">加载中…</div>
-  <div v-else-if="error" class="o2-async o2-async--error" role="alert">{{ error }} <button type="button" @click="emit('retry')">重试</button></div>
+  <div v-else-if="error" class="o2-async o2-async--error" role="alert">{{ error }} <button v-if="retryable" type="button" @click="emit('retry')">{{ retryLabel }}</button></div>
   <slot v-else />
 </template>
 <style scoped>

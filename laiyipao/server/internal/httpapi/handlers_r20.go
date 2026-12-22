@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/laiyipao/server/internal/httpapi/httperr"
 	"github.com/laiyipao/server/internal/service"
 )
 
@@ -30,7 +31,7 @@ func battleEfficiencyWindowDays(c fiber.Ctx) (int, error) {
 
 func (s *Server) meBattleEfficiency(c fiber.Ctx) error {
 	if _, err := battleEfficiencyWindowDays(c); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
 	res, err := s.Svc.MeBattleEfficiency(c.RequestCtx(), userIDFrom(c))
 	if err != nil {
@@ -41,7 +42,7 @@ func (s *Server) meBattleEfficiency(c fiber.Ctx) error {
 
 func (s *Server) adminBattleEfficiency(c fiber.Ctx) error {
 	if _, err := battleEfficiencyWindowDays(c); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, err.Error())
 	}
 	res, err := s.Svc.AdminBattleEfficiency(c.RequestCtx())
 	if err != nil {

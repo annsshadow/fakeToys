@@ -39,7 +39,7 @@ applies_when:
 
 ### 1）助手层：缺键 = 不写（根因收口）
 
-`shared/src/crud.rs` 的 `crud_save` 只对**载荷里出现**的键生成 `SET col=$N`：
+`shared_http/src/crud.rs` 的 `crud_save` 只对**载荷里出现**的键生成 `SET col=$N`：
 
 - 缺键 → 不落笔（保持原值）；
 - 显式 `""` / `null` → 写 `""`（清空要走显式值）；
@@ -101,4 +101,4 @@ job 带 PostgreSQL 会真跑）：
 
 - [IDOR Vulnerability in Write Handlers](../security-issues/idor-vulnerability-write-handlers.md)
 - [main 既有红全量修复（2026-10-19）](../development-workflow/main-existing-reds-fix-2026-10-19.md)（§2.3 首次定性，§6 本轮收口）
-- **实现**：`oa4rust/backend/crates/shared/src/crud.rs`
+- **实现**：`oa4rust/backend/crates/shared_http/src/crud.rs`

@@ -214,13 +214,15 @@
         <view
           v-for="lv in chapterLevels"
           :key="lv.id"
-          class="level-cell"
+          class="level-cell polish-surface polish-press"
           :class="{
             locked: lv.id > store.unlockedLevel,
             cleared: starOf(lv.id) > 0,
             current: lv.id === activeLevelId,
             terrain: lv.terrain && lv.terrain.length > 0,
             boss: lv.is_boss,
+            'polish-locked': lv.id > store.unlockedLevel,
+            'polish-lift-gold': lv.is_boss,
           }"
           @click="enter(lv.id)"
           role="button"
@@ -253,7 +255,7 @@
           >地形</text>
           <!-- R41 「可以打」提示保留在最新关：那是下一个该推进的目标 -->
           <text v-if="lv.id === store.unlockedLevel" class="play-glyph">▶</text>
-          <view v-if="starOf(lv.id) > 0" class="stars">
+          <view v-if="starOf(lv.id) > 0" class="stars polish-star">
             <text v-for="i in 3" :key="i" class="star" :class="{ off: i > starOf(lv.id) }">★</text>
           </view>
         </view>
@@ -332,7 +334,7 @@
       -->
       <view
         class="btn btn-primary start-btn"
-        :class="{ 'btn-disabled': !canEnter }"
+        :class="{ 'btn-disabled': !canEnter, shake: energyGateShake }"
         @click="startBattle"
         role="button"
         tabindex="0"
@@ -342,6 +344,8 @@
       >
         {{ startLabel }}
       </view>
+      <!-- t535 ④：toast 一闪而过，这里常驻一行「差多少」，并配可重复的 shake -->
+      <text v-if="energyGateText" class="energy-gate-text" role="status" aria-live="polite">{{ energyGateText }}</text>
 
       <!-- 连续失败时展示针对性诊断（L-1） -->
       <view v-if="diagnoseInfo" class="card" style="border-color: var(--warn)">
@@ -400,6 +404,7 @@ import * as api from '@/api/client'
 import Icon from '@/components/Icon.vue'
 import { TERRAIN_NAME, TERRAIN_DESCR } from '@/game/terrain'
 import type { EnemyDef, LevelSummary, TerrainKind, Wave } from '@/game/types'
+import { energyGateFeedback } from './energyGateFeed'
 
 const store = useGameStore()
 
@@ -742,6 +747,32 @@ const startLabel = computed(() => {
   return `开始战斗（消耗 ${selected.value.energy_cost} 体力）`
 })
 
+/**
+ * t535 ④ 体力门禁的可见反馈。
+ *
+ * 此前体力不足只弹一次 toast（瞬间消失），按钮本身纹丝不动 —— 连点没反应、
+ * 也不知道差多少。这里给出常驻文案（数字来自真实钱包/关卡配置）和一个
+ * 可重复触发的 shake 类；纯计算放在 energyGateFeed.ts 里单独测试。
+ */
+const energyGateText = computed(() => {
+  const cost = selected.value?.energy_cost ?? 0
+  return energyGateFeedback(cost, store.wallet.energy).text
+})
+const energyGateShake = ref(false)
+let energyShakeTimer: ReturnType<typeof setTimeout> | null = null
+function triggerEnergyShake() {
+  // 先摘再挂：连点时同名类不会重放 CSS 动画，必须在下一拍重新挂上。
+  energyGateShake.value = false
+  if (energyShakeTimer) clearTimeout(energyShakeTimer)
+  void nextTick(() => {
+    energyGateShake.value = true
+  })
+  energyShakeTimer = setTimeout(() => {
+    energyGateShake.value = false
+    energyShakeTimer = null
+  }, 500)
+}
+
 /** 第六批 R7 章节关卡数（内容元数据，只读）。 */
 function chapterLevelCount(id: number): number {
   return (store.config?.levels ?? []).filter((l) => l.chapter === id).length
@@ -782,10 +813,14 @@ function startBattle() {
   // navigateTo 是同步的，两个 battle.vue 实例会各自 onLoad→api.startBattle，
   // 服务端扣两次体力；这里在第一击就锁住，第二击直接返回。
   if (battleNavigating.value) return
+  // t535 ④：体力不足必须给出可见反馈，而不是静默。toast 一闪而过，
+  // 所以再配按钮抖动（可重复）与按钮旁常驻的差额文案。
+  // 注意：这不改变既有契约 —— 可进入的关卡仍照常导航，真正的门禁在服务端。
+  if (selected.value && store.wallet.energy < (selected.value.energy_cost ?? 0)) {
+    uni.showToast({ title: '体力不足', icon: 'none' })
+    triggerEnergyShake()
+  }
   if (!canEnter.value || !selected.value) {
-    if (store.wallet.energy < (selected.value?.energy_cost ?? 0)) {
-      uni.showToast({ title: '体力不足', icon: 'none' })
-    }
     return
   }
   battleNavigating.value = true
@@ -793,7 +828,21 @@ function startBattle() {
   // **最后一个手势** —— 在这里解锁，进战斗后第一发子弹就有声音，
   // 不必等玩家去碰战斗页的屏幕。
   unlockSfx()
-  uni.navigateTo({ url: `/pages/battle/battle?level=${selected.value.id}` })
+  // t654：导航在途锁必须在失败/异常时也复位，否则一次 navigateTo 失败
+  // 会让锁永久停在 true（onShow 只在页面真正显示时触发），玩家再点被挡死。
+  // fail/complete 都是异步回调：同步双击的第二次 tap 发生在回调之前，
+  // 仍被锁挡住 —— 「双击只导航一次」的成功路径语义不变。
+  const resetNavLock = () => { battleNavigating.value = false }
+  try {
+    uni.navigateTo({
+      url: `/pages/battle/battle?level=${selected.value.id}`,
+      fail: resetNavLock,
+      complete: resetNavLock,
+    })
+  } catch {
+    // navigateTo 同步抛错（参数异常 / mock 抛错）同样复位，避免锁残留。
+    resetNavLock()
+  }
 }
 
 /**
@@ -1085,6 +1134,32 @@ onMounted(() => {
   position: sticky;
   bottom: calc(16rpx + env(safe-area-inset-bottom));
   z-index: 15;
+}
+
+/* t535 ④：体力不足时给按钮一个可重复的抖动 + 常驻差额文案 */
+.start-btn.shake {
+  animation: energy-shake 0.5s ease;
+}
+
+@keyframes energy-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10rpx); }
+  40% { transform: translateX(10rpx); }
+  60% { transform: translateX(-6rpx); }
+  80% { transform: translateX(6rpx); }
+}
+
+.energy-gate-text {
+  display: block;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--warn);
+  margin: 8rpx 0 16rpx;
+  padding: 0 24rpx;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-btn.shake { animation: none; }
 }
 
 .level-cell.terrain {

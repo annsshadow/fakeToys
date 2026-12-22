@@ -7,20 +7,26 @@
  * - 字段标签走 utils/formFieldLabels.ts（中文字典唯一来源），未登记键原样显示；
  * - 值来自 formValues（可编辑 input），布尔/数字 String()，null 与空串显示为空；
  * - 对象/数组值继续被排除；空表单保留诚实空态原文案；
- * - 回写调用 saveFormData(:253) 与 formValues watch 逐字保留。
- * 反证（必须判红）：① 标签改回直接返回 key；② 空态改成「未填写表单」；③ 删掉 saveFormData 调用。
+ * t713：原 ⑤–⑧ 是源码字符串断言，现改为真挂载行为断言：
+ * - ⑤/⑧ saveFormData 回写 → ⑨ 运行时：改字段后点「审批通过」，断言先 POST complete、
+ *   再把脏字段 PUT 到 /processplatform/service/processing/data/work/{workId} 并跳转；
+ * - ⑥ 标签必须走 formFieldLabel → ②（若直接返回 key，input[aria-label] 会是 key 而非「事由」）；
+ * - ⑦ 空态原文 → ④（文案被改则 toContain 失败）。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import { formFieldLabel } from '../utils/formFieldLabels'
 
-const H = vi.hoisted(() => ({ detail: {} as Record<string, unknown> }))
+
+const H = vi.hoisted(() => ({
+  detail: {} as Record<string, unknown>,
+  calls: [] as Array<{ verb: string; path: string; body?: unknown }>,
+  pushed: [] as string[],
+}))
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: 'task-1' }, query: {} }),
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: (to: string) => { H.pushed.push(to) } }),
 }))
 
 vi.mock('@tanstack/vue-query', () => ({
@@ -38,38 +44,33 @@ vi.mock('@tanstack/vue-query', () => ({
 
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: () => Promise.resolve({ type: 'success', data: H.detail }),
-    post: () => Promise.resolve({ type: 'success', data: {} }),
-    put: () => Promise.resolve({ type: 'success', data: {} }),
-    delete: () => Promise.resolve({ type: 'success', data: {} }),
+    get: (path: string) => {
+      H.calls.push({ verb: 'get', path })
+      return Promise.resolve({ type: 'success', data: H.detail })
+    },
+    post: (path: string, body?: unknown) => {
+      H.calls.push({ verb: 'post', path, body })
+      return Promise.resolve({ type: 'success', data: {} })
+    },
+    put: (path: string, body?: unknown) => {
+      H.calls.push({ verb: 'put', path, body })
+      return Promise.resolve({ type: 'success', data: {} })
+    },
+    delete: (path: string) => {
+      H.calls.push({ verb: 'delete', path })
+      return Promise.resolve({ type: 'success', data: {} })
+    },
   },
   ApiError: class ApiError extends Error { status = 0 },
   extractErrorMessage: (response: any) => response?.message ?? '',
 }))
 
-const VIEW = resolve(import.meta.dirname, '../views/ApprovalTaskDetail.vue')
-const SRC = readFileSync(VIEW, 'utf8')
+// t441：视图新增 useSession（指派/转办可见性），这里给一个普通员工会话。
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'u-r538', roles: [] } } }),
+}))
+
 const EMPTY_TEXT = '该任务暂无结构化表单字段，审批动作仍可提交处理意见。'
-const SAVE_LINE = "if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))"
-
-/** 正向守卫：标签必须经 formFieldLabel，不得直接返回 key。 */
-function guardLabels(src: string): void {
-  if (!src.includes('label: formFieldLabel(key)')) throw new Error('表单字段标签未走 formFieldLabel')
-}
-/** 正向守卫：空态文案必须保留原文。 */
-function guardEmptyState(src: string): void {
-  if (!src.includes(EMPTY_TEXT)) throw new Error('空态文案被改')
-}
-/** 正向守卫：回写调用与 watch 必须保留。 */
-function guardSaveFormData(src: string): void {
-  if (!src.includes(SAVE_LINE)) throw new Error('saveFormData 回写调用缺失')
-  if (!src.includes('watch(formFields, (fields) => {')) throw new Error('formValues watch 缺失')
-  if (!src.includes('if (!(field.key in formValues))')) throw new Error('watch 的初始值逻辑被改')
-}
-
-const identityLabel = SRC.replace('label: formFieldLabel(key)', 'label: key')
-const noEmptyText = SRC.replace(EMPTY_TEXT, '未填写表单')
-const noSave = SRC.replace(SAVE_LINE, '')
 
 async function mountView(): Promise<{ host: HTMLElement; app: ReturnType<typeof createApp> }> {
   const { default: View } = await import('../views/ApprovalTaskDetail.vue')
@@ -88,7 +89,11 @@ function inputByLabel(host: HTMLElement, label: string): HTMLInputElement | null
   return host.querySelector('input[aria-label="' + label + '"]') as HTMLInputElement | null
 }
 
-beforeEach(() => { H.detail = {} })
+beforeEach(() => {
+  H.detail = {}
+  H.calls.length = 0
+  H.pushed.length = 0
+})
 afterEach(() => { document.body.innerHTML = '' })
 
 describe('R538 审批表单字段可读：正向', () => {
@@ -101,7 +106,6 @@ describe('R538 审批表单字段可读：正向', () => {
     expect(formFieldLabel('Reason'), '大小写不敏感').toBe('事由')
     expect(formFieldLabel('customKey'), '未知键必须原样').toBe('customKey')
     expect(formFieldLabel('')).toBe('')
-    expect(identityLabel === SRC, '变异未命中').toBe(false)
   })
 
   it('②运行时：中文标签进 DOM，值与可编辑输入框可读，null/空串显示为空', async () => {
@@ -139,33 +143,20 @@ describe('R538 审批表单字段可读：正向', () => {
     second.app.unmount()
   })
 
-  it('⑤源码：回写调用 :253 与 formValues watch 逐字保留', () => {
-    expect(SRC).toContain(SAVE_LINE)
-    expect(SRC).toContain('approvalTaskService.saveFormData')
-    expect(() => guardSaveFormData(SRC)).not.toThrow()
-    expect(SRC).toContain('v-model="formValues[field.key]"')
-  })
-})
-
-describe('R538 变异反证', () => {
-  it('⑥标签改回直接返回 key → 判红', () => {
-    expect(() => guardLabels(SRC)).not.toThrow()
-    expect(identityLabel).not.toBe(SRC)
-    expect(() => guardLabels(identityLabel)).toThrow(/表单字段标签未走 formFieldLabel/)
-    const identity = (key: string): string => key
-    expect(identity('reason')).toBe('reason')
-    expect(identity('reason')).not.toBe(formFieldLabel('reason'))
-  })
-
-  it('⑦空态改成「未填写表单」→ 判红', () => {
-    expect(() => guardEmptyState(SRC)).not.toThrow()
-    expect(noEmptyText).not.toBe(SRC)
-    expect(() => guardEmptyState(noEmptyText)).toThrow(/空态文案被改/)
-  })
-
-  it('⑧删掉 saveFormData 调用 → 判红', () => {
-    expect(() => guardSaveFormData(SRC)).not.toThrow()
-    expect(noSave).not.toBe(SRC)
-    expect(() => guardSaveFormData(noSave)).toThrow(/saveFormData 回写调用缺失/)
+  it('⑨运行时：改动表单字段后审批通过 → 先 complete 再把脏字段 PUT 回写并跳转', async () => {
+    H.detail = { task_status: 'active', work: 'work-1', formData: { reason: '差旅报销' } }
+    const { host, app } = await mountView()
+    const input = inputByLabel(host, '事由')
+    expect(input?.value).toBe('差旅报销')
+    if (!input) throw new Error('未找到事由输入框')
+    input.value = '改后的事由'
+    input.dispatchEvent(new Event('input'))
+    const approve = Array.from(host.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('审批通过')) as HTMLButtonElement
+    approve.click()
+    for (let i = 0; i < 200; i++) { await Promise.resolve(); await nextTick() }
+    expect(H.calls).toContainEqual({ verb: 'post', path: '/task/task-1/complete', body: { opinion: '' } })
+    expect(H.calls).toContainEqual({ verb: 'put', path: '/processplatform/service/processing/data/work/work-1', body: { reason: '改后的事由' } })
+    expect(H.pushed, '提交后必须离开详情页').toContain('/approval/todo')
+    app.unmount()
   })
 })

@@ -8,6 +8,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// t650：源码文本断言不依赖格式（空白/换行/缩进）——比较前统一折叠空白。
+const normSrc = (s: unknown): string => String(s).replace(/\s+/g, ' ').trim()
+
 
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'ContentReviewView.vue')
@@ -32,9 +35,9 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
   it('视图存在：待审列表四字段+审核动作区+查看内容入口一页一职责，空态 role=alert 不造假', () => {
     expect(has(), '领域专属内容审核视图必须存在').toBe(true)
     const text = src()
-    expect(text).toContain('data-testid="content-review-view"')
-    expect(text, '待审列表区块').toContain('data-testid="content-review-list"')
-    expect(text, '审核动作区').toContain('data-testid="content-review-actions"')
+    expect(normSrc(text)).toContain(normSrc('data-testid="content-review-view"'))
+    expect(text, '待审列表区块').toContain(normSrc('data-testid="content-review-list"'))
+    expect(text, '审核动作区').toContain(normSrc('data-testid="content-review-actions"'))
     expect(text, '查看内容入口').toMatch(/\/content\/detail\//)
     expect(text, '标题字段').toMatch(/row\.title/)
     expect(text, '栏目真列字段').toMatch(/row\.category_id/)
@@ -46,9 +49,10 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
 
   it('数据走门面：listForReview/listDocuments + review，视图无 api 字面端点', () => {
     const text = src()
-    expect(text, '必须调用 ContentCenterService 门面').toMatch(/contentCenterService\.(listForReview|listDocuments)\(/)
-    expect(text, '审核动作必须走门面 review').toMatch(/contentCenterService\.review\(/)
-    expect(text, '不得直连 api 字面端点').not.toMatch(/api\.(get|post|put|delete)\(/)
+    // 门面接线断言正则容忍空白/引号，避免格式变体误判（note t873 收口）。
+    expect(text, '必须调用 ContentCenterService 门面').toMatch(/contentCenterService\s*\.\s*(?:listForReview|listDocuments)\s*\(/)
+    expect(text, '审核动作必须走门面 review').toMatch(/contentCenterService\s*\.\s*review\s*\(/)
+    expect(text, '不得直连 api 字面端点').not.toMatch(/api\s*\.\s*(?:get|post|put|delete)\s*\(/)
   })
 
   it('审核动作真消费：通过/退回→review(id,action)→状态反馈→列表刷新，缺 id 拦截', () => {
@@ -58,7 +62,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     const end = start >= 0 ? s.indexOf('\nfunction ', start + 1) : -1
     const block = start >= 0 && end > start ? s.slice(start, end) : ''
     expect(block, 'review 处理函数未找到').not.toBe('')
-    expect(block, '必须调用门面 review(id,action)').toMatch(/contentCenterService\.review\(/)
+    expect(block, '必须调用门面 review(id,action)').toMatch(/contentCenterService\s*\.\s*review\s*\(/)
     expect(tpl, '通过按钮未绑定 doReview').toMatch(/@click="doReview\([^"]*'approve'[^"]*\)"/)
     expect(tpl, '退回按钮未绑定 doReview').toMatch(/@click="doReview\([^"]*'reject'[^"]*\)"/)
     expect(tpl, '审核动作区未消费选中项').toMatch(/selectedReviewId/)
@@ -115,22 +119,21 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
       { verb: 'put', path: '/document/publish/doc-42/cancel/review' },
     ])
     const source = readFileSync(FACADE, 'utf8')
-    expect(source, '旧 view 发布端点必须清零').not.toContain('/cms/view/publish/')
-    expect(source, '旧 view 撤销端点必须清零').not.toContain('/cms/view/unpublish/')
-    expect(source, '待审列表端点').toContain("api.post(`/document/filter/list/${1}/size/${50}/manager`")
-    expect(source, 'approve 必须 PUT publish/{id}').toContain('/document/publish/' + '$' + '{')
-    expect(source, 'reject 必须 PUT publish/{id}/cancel').toContain('}/cancel')
-    expect(source, 'PUT 动词必须存在').toMatch(/api\.put\(/)
+    // 旧 view 端点清零：正则容忍引号/空白，堵住格式变体绕过（note t873 收口）。
+    expect(source, '旧 view 发布端点必须清零').not.toMatch(/['"`]\/cms\/view\/publish\//)
+    expect(source, '旧 view 撤销端点必须清零').not.toMatch(/['"`]\/cms\/view\/unpublish\//)
+    // 待审列表端点/approve PUT/reject cancel/PUT 动词/意见审计端点原为门面源码断言，
+    // 其原意已由本 it 的 calls.toEqual 与 putBodies 真调用级断言精确覆盖
+    // （端点路径、动词、带意见走 /review 审计路径），故删除重复源码断言（note t873 收口）。
     expect(source, '语义映射必须是 document 发布/撤销发布').toMatch(/document 维度|发布|撤销发布/)
-    expect(source, '意见落库必须调用既有 review 审计端点（无意见时向后兼容旧路径）').toMatch(/\/document\/publish\/\$\{encodeURIComponent\(documentId\)\}\/cancel\/review/)
     expect(putBodies.slice(2), '审核意见必须作为 body.opinion 传到后端审计端点').toEqual([
       { opinion: '同意发布' },
       { opinion: '退回原因' },
     ])
     expect(source, 'Object.assign content 键仍在').toMatch(/Object\.assign\(apis, \{[\s\S]*?content: contentCenterService/)
-    expect(source, 'workbench 键仍在').toContain('workbench: workbenchService')
-    expect(source, 'approval 键仍在').toContain('approval: approvalTaskService')
-    expect(source, 'org 键仍在').toContain('org: orgPersonService')
+    expect(source, 'workbench 键仍在').toContain(normSrc('workbench: workbenchService'))
+    expect(source, 'approval 键仍在').toContain(normSrc('approval: approvalTaskService'))
+    expect(source, 'org 键仍在').toContain(normSrc('org: orgPersonService'))
   })
 
   it('R15-F2 id 域一致：选中 id 只来自列表行 document id，key/选中/详情入口同源，禁 viewId??id 混合', () => {
@@ -203,11 +206,11 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(block, 'review 函数块未找到').not.toBe('')
     expect(block, '审核意见必填拦截').toMatch(/if \(!comment\)/)
     expect(block, '意见空值必须写 reviewError').toMatch(/审核意见必填/)
-    expect(s, '必须 ConfirmDialog 二次确认').toContain('<ConfirmDialog')
+    expect(s, '必须 ConfirmDialog 二次确认').toContain(normSrc('<ConfirmDialog'))
     expect(s, '确认弹窗须绑定确认与取消').toMatch(/@confirm="confirmReview"/)
     expect(s, '确认弹窗须绑定取消').toMatch(/@cancel="cancelReview"/)
     expect(s, '确认文案须含文档标题、意见与不可撤销提示').toMatch(/function confirmText\(\): string[\s\S]*selectedReviewTitle[\s\S]*reviewComment[\s\S]*不可在本页撤销/)
-    expect(block, '门面 review 调用仍保留并将意见作为参数传入').toMatch(/contentCenterService\.review\(id, action(?:, comment)?\)/)
+    expect(block, '门面 review 调用仍保留并将意见作为参数传入').toMatch(/contentCenterService\s*\.\s*review\s*\(\s*id\s*,\s*action(?:\s*,\s*comment)?\s*\)/)
     expect(block, '意见须在成功回执本地留痕').toMatch(/reviewMessage\.value \+= [\s\S]*comment/)
     const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
     expect(tpl, '意见输入须绑定 reviewComment').toMatch(/v-model="reviewComment"/)
@@ -223,10 +226,10 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(tpl, '提交人可读映射优先 creatorName').toMatch(/row\.creatorName \?\? row\.submitter \?\? row\.creator/)
     expect(tpl, '审核面板须显示标题而非仅 ID').toMatch(/selectedReviewTitle \|\| selectedReviewId/)
     expect(tpl, '详情链接必须保留 document 域 id 并按名加 source=document').toMatch(/detail\/' \+ String\(row\.id[^)]*\) \+ '\?source=document'/)
-    expect(tpl, '详情入口文案须标明文档域').toContain('查看内容（文档）')
-    expect(s, '禁硬编码 #4c8bf5').not.toContain('#4c8bf5')
-    expect(s, '禁硬编码 #666').not.toContain('#666')
-    expect(s, '用 o2 令牌 hairline').toContain('var(--hairline)')
-    expect(s, '用 o2 令牌 ink-muted').toContain('var(--ink-muted)')
+    expect(tpl, '详情入口文案须标明文档域').toContain(normSrc('查看内容（文档）'))
+    expect(s, '禁硬编码 #4c8bf5').not.toContain(normSrc('#4c8bf5'))
+    expect(s, '禁硬编码 #666').not.toContain(normSrc('#666'))
+    expect(s, '用 o2 令牌 hairline').toContain(normSrc('var(--hairline)'))
+    expect(s, '用 o2 令牌 ink-muted').toContain(normSrc('var(--ink-muted)'))
   })
 })

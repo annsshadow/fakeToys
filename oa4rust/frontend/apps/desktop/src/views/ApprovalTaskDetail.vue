@@ -8,14 +8,15 @@
         <h1>审批任务详情</h1>
         <p>任务 {{ taskId || '—' }} · 基本信息 → 表单/附件 → 流转记录 → 办理</p>
       </div>
-      <router-link class="o2-btn o2-btn--ghost" to="/approval/todo">返回待办</router-link>
+      <router-link class="o2-btn o2-btn--ghost" :to="backTarget">返回</router-link>
     </header>
 
-    <div v-if="loadError" class="state error-state" role="alert">
-      {{ loadError }}
-      <button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button>
-    </div>
-    <div v-else-if="query.isLoading.value" class="state">加载中...</div>
+    <AsyncState
+      v-if="loadError || query.isLoading.value"
+      :loading="query.isLoading.value"
+      :error="loadError"
+      @retry="reload"
+    />
     <template v-else>
       <section class="o2-card detail-section" data-testid="task-basic">
         <h2>任务基本信息</h2>
@@ -50,8 +51,12 @@
 
       <section class="o2-card detail-section" data-testid="task-form-attachments">
         <h2>表单与附件</h2>
-        <div v-if="formLoading" class="state">表单加载中...</div>
-        <div v-else-if="formError" class="state error-state" role="alert">{{ formError }}</div>
+        <AsyncState
+          v-if="formLoading || formError"
+          :loading="formLoading"
+          :error="formError"
+          :retryable="false"
+        />
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
@@ -62,7 +67,7 @@
         <p v-else class="state">该任务暂无结构化表单字段，审批动作仍可提交处理意见。</p>
         <h3>附件</h3>
         <p v-if="attachmentsQuery.isError.value" class="state error-state" role="alert">附件加载失败，可重试刷新。</p>
-        <p v-else-if="attachments.length === 0" class="state">暂无附件</p>
+        <EmptyState v-else-if="attachments.length === 0" title="暂无附件" />
         <ul v-else class="detail-list">
           <li v-for="(file, i) in attachments" :key="i">
             <a v-if="fileUrl(file)" :href="fileUrl(file)" :download="fileName(file)">{{ fileName(file) }}</a>
@@ -73,7 +78,8 @@
 
       <section class="o2-card detail-section" data-testid="task-flow-log">
         <h2>流转记录</h2>
-        <p v-if="flowLogs.length === 0" class="state">暂无流转记录</p>
+        <ListLoadError v-if="flowLoadError" mode="empty" :message="flowLoadError" @retry="() => void flowQuery.refetch()" />
+        <EmptyState v-else-if="flowLogs.length === 0" title="暂无流转记录" />
         <ol v-else class="flow-log">
           <li v-for="(row, i) in flowLogs" :key="i" class="flow-row" data-testid="flow-log-row" :title="flowText(row)">
             <span class="flow-index">{{ i + 1 }}.</span>
@@ -92,33 +98,112 @@
         <h2>审批动作</h2>
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
-        <p v-if="actionError" class="state error-state" role="alert">{{ actionError }}</p>
+        <AsyncState v-if="actionError" :error="actionError" :retryable="false" />
         <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
           <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
           <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
         </div>
+        <!-- t441（选项 C）：指派/转办。可见性按角色（当前办理人 / 发起人 / admin），
+             目标人从人员目录选，二次确认后才发请求。 -->
+        <div v-if="canAssign" class="transfer-row">
+          <p class="transfer-current" data-testid="transfer-current-person">
+            当前处理人：{{ currentPersonName || currentPersonId || '—' }}
+          </p>
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="transferOpen = !transferOpen">指派/转办</button>
+          <div v-if="transferOpen" class="transfer-panel" data-testid="task-transfer">
+            <label class="opinion-label" for="transfer-person">指派/转办给（从人员目录选择）</label>
+            <OrganizationSelector
+              id="transfer-person"
+              v-model="transferSelected"
+              :types="['person']"
+              :searcher="searchAssignPersons"
+              :disabled="submitting"
+              placeholder="搜索姓名后选择目标人员"
+            />
+            <button
+              type="button"
+              class="o2-btn o2-btn--primary"
+              :disabled="submitting || !transferPerson.trim()"
+              @click="askTransfer"
+            >
+              提交指派
+            </button>
+            <p v-if="transferNotice" class="state success-state" role="status">{{ transferNotice }}</p>
+          </div>
+        </div>
+        <ConfirmDialog
+          :open="transferConfirmOpen"
+          title="确认指派/转办"
+          :message="transferConfirmMessage"
+          confirm-text="确认指派"
+          :busy="submitting"
+          @confirm="submitTransfer"
+          @cancel="transferConfirmOpen = false"
+        />
+        <!-- t474：退回（回到上一节点重新审批，原意见保留）。只在可办理态显示。 -->
+        <div v-if="actionable" class="rollback-row" data-testid="task-rollback">
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="rollbackOpen = !rollbackOpen">退回</button>
+          <div v-if="rollbackOpen" class="rollback-panel">
+            <label class="opinion-label" for="rollback-reason">退回原因（必填）</label>
+            <textarea id="rollback-reason" v-model="rollbackReason" rows="2" aria-label="退回原因" />
+            <button
+              type="button"
+              class="o2-btn o2-btn--danger"
+              :disabled="submitting || !rollbackReason.trim()"
+              @click="askRollback"
+            >
+              提交退回
+            </button>
+            <p v-if="rollbackNotice" class="state success-state" role="status">{{ rollbackNotice }}</p>
+          </div>
+        </div>
+        <ConfirmDialog
+          :open="rollbackConfirmOpen"
+          title="确认退回"
+          :message="rollbackConfirmMessage"
+          confirm-text="确认退回"
+          tone="warning"
+          :busy="submitting"
+          @confirm="submitRollback"
+          @cancel="rollbackConfirmOpen = false"
+        />
       </section>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
+import { approvalTaskService, orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { StatusTag } from '@oa4rust/ui'
+import { useSession } from '@oa4rust/sdk/vue'
+import { AsyncState, ConfirmDialog, EmptyState, OrganizationSelector, StatusTag, type OrganizationSelectorItem } from '@oa4rust/ui'
 import { formatBusinessDateTime } from '../utils/date'
 import { formFieldLabel } from '../utils/formFieldLabels'
 import { displayTodoTitle, isRawProcessKey } from '../utils/processTitle'
 import { TASK_STATUS_LABELS, TASK_STATUS_TONES, isTaskStatusActionable, taskStatusBlockReason } from '../utils/taskStatus'
 import { describeFailure, requireSuccess } from './envelopeGuard'
+// biome-ignore lint/correctness/noUnusedImports: Vue 模板消费组件导入。
+import ListLoadError from './ListLoadError.vue'
+import { describeListError } from './listQuery'
 
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
 const route = useRoute()
 const router = useRouter()
 const taskId = computed(() => String(route.params.id ?? ''))
+/**
+ * 「返回」与提交后的落点：有来源页就回来源页，深链直达才回待办。
+ *
+ * 详情可以从待办、抄送、工作台多处进入；写死 /approval/todo 会让从抄送页
+ * 进来的人办完/看完被丢进一个不包含该条目的列表（可用性排查 ⑤ 返回状态）。
+ */
+const backTarget = computed(() => {
+  // 可选链：部分测试替身只实现了 push，没有 options/history（真实 vue-router 必有）。
+  const back = router.options?.history?.state?.back
+  return typeof back === 'string' && back.startsWith('/') ? back : '/approval/todo'
+})
 const opinion = ref('')
 const submitting = ref(false)
 const actionError = ref('')
@@ -218,6 +303,7 @@ const flowQuery = useQuery({
 })
 const attachments = computed(() => asRows(attachmentsQuery.data.value))
 const flowLogs = computed(() => asRows(flowQuery.data.value))
+const flowLoadError = computed(() => (flowQuery.error.value ? describeListError('流转记录加载失败', flowQuery.error.value) : ''))
 function fileName(file: Record<string, unknown>): string {
   return String(file.name || file.fileName || file.title || '附件')
 }
@@ -277,9 +363,134 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
-    void router.push('/approval/todo')
+    void router.push(backTarget.value)
   } catch (error: any) {
     actionError.value = describeFailure('提交失败', error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+/**
+ * t418：转办给指定人员。后端真实端点 POST /task/{id}/transfer/{person}
+ * （会话门 + 归属门 + 状态守卫 active/pending/processing + x_record transfer）；
+ * 失败时把服务端 message 原文回显，不吞成通用文案。
+ */
+// t441（选项 C）：指派/转办的可见性与目标人选择。
+// 后端授权面 = 当前办理人 ∪ 发起人 ∪ 上游办理人 ∪ admin（见 task_transfer）；
+// 前端只据此决定可见性，真正的判定在服务端。
+const session = useSession()
+const me = computed(() => String(session.state.user?.unique ?? session.state.user?.id ?? ''))
+const isAdminRole = computed(() =>
+  (session.state.user?.roles ?? []).some((r: unknown) => String(r).toLowerCase() === 'admin'),
+)
+const initiator = computed(() => String(basic.value.creator ?? basic.value.creatorPerson ?? ''))
+const canAssign = computed(
+  () => actionable.value || isAdminRole.value || (me.value !== '' && initiator.value === me.value),
+)
+const currentPersonId = computed(() => String(basic.value.person ?? ''))
+const currentPersonName = ref('')
+const transferSelected = ref<OrganizationSelectorItem[]>([])
+const transferOpen = ref(false)
+const transferConfirmOpen = ref(false)
+const transferNotice = ref('')
+const transferPerson = computed(() => String(transferSelected.value[0]?.id ?? ''))
+const transferConfirmMessage = computed(
+  () =>
+    `将把「${String(basic.value.title ?? taskId.value)}」指派/转办给 ` +
+    `${String(transferSelected.value[0]?.name ?? '')}（${transferPerson.value}）。` +
+    '这会改变当前处理人。',
+)
+// 当前处理人姓名：复用组织人员详情端点（id → name），失败时退回显示 id。
+watch([currentPersonId, transferOpen], async () => {
+  const id = currentPersonId.value
+  if (!id || !transferOpen.value) return
+  try {
+    const response: any = requireSuccess(await orgPersonService.getPersonDetail(id))
+    const row = (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
+    currentPersonName.value = String(row.name ?? '')
+  } catch {
+    currentPersonName.value = ''
+  }
+})
+/** 目标人候选：真实人员目录搜索；过滤自己与当前处理人。 */
+async function searchAssignPersons(
+  _type: string,
+  keyword: string,
+): Promise<OrganizationSelectorItem[]> {
+  const response: any = requireSuccess(
+    await orgPersonService.searchPeople({ name: keyword.trim() }, 1, 20),
+  )
+  const list = response?.data?.data ?? response?.data ?? []
+  const rows = Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+  return rows.flatMap((row) => {
+    const id = String(row.id ?? row.unique ?? '')
+    if (!id || id === currentPersonId.value || (me.value !== '' && id === me.value)) return []
+    return [{ id, name: String(row.name ?? row.userName ?? '未命名人员'), type: 'person' as const }]
+  })
+}
+function askTransfer(): void {
+  if (submitting.value || !transferPerson.value) return
+  transferConfirmOpen.value = true
+}
+async function submitTransfer(): Promise<void> {
+  const person = transferPerson.value
+  transferConfirmOpen.value = false
+  if (!taskId.value || submitting.value || !person) return
+  submitting.value = true
+  actionError.value = ''
+  transferNotice.value = ''
+  try {
+    const response: any = requireSuccess(
+      await approvalTaskService.transferTask(taskId.value, person),
+    )
+    const payload = (response?.data ?? response ?? {}) as Record<string, unknown>
+    const to = String(payload.toPerson ?? payload.person ?? person)
+    transferSelected.value = []
+    transferNotice.value = `已指派/转办给 ${to}`
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+  } catch (error: any) {
+    actionError.value = describeFailure('转办失败', error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+// t474：退回（回到上一节点重新审批）。后端 PUT /work/v2/{id}/rollback 有状态机守卫
+// 与归属门；前端要求必填原因、二次确认、busy 防重，失败回显服务端原文。
+const rollbackOpen = ref(false)
+const rollbackReason = ref('')
+const rollbackConfirmOpen = ref(false)
+const rollbackNotice = ref('')
+const rollbackConfirmMessage = computed(
+  () =>
+    `将把「${String(basic.value.title ?? taskId.value)}」退回到上一节点重新审批。` +
+    `原因：${rollbackReason.value.trim()}。原审批意见会保留。`,
+)
+function askRollback(): void {
+  if (submitting.value || !rollbackReason.value.trim()) return
+  rollbackConfirmOpen.value = true
+}
+async function submitRollback(): Promise<void> {
+  const reason = rollbackReason.value.trim()
+  rollbackConfirmOpen.value = false
+  if (!workId.value || submitting.value || !reason) return
+  submitting.value = true
+  actionError.value = ''
+  rollbackNotice.value = ''
+  try {
+    requireSuccess(await approvalTaskService.rollbackTask(workId.value, reason))
+    rollbackReason.value = ''
+    rollbackOpen.value = false
+    rollbackNotice.value = '已退回上一节点'
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
+    void router.push(backTarget.value)
+  } catch (error: any) {
+    actionError.value = describeFailure('退回失败', error)
   } finally {
     submitting.value = false
   }

@@ -79,7 +79,10 @@ function overrideForeground(css: string, theme: 'dark' | 'light'): string | null
 // dark.css 的 --color-primary 同值，所以这里按 R490 的口径读 --color-primary。
 describe('R501 回收站主按钮前景对比度（WCAG 2.1 AA / 1.4.3）', () => {
   it('RecycleApp 的 .btn-primary 原行仍在（R474/R97 锁定对象不得被本修复替换）', () => {
-    expect(recycle).toContain('.btn-primary{padding:8px 20px;background:var(--brand)')
+    // t803：容忍空白/换行（格式化不应让这条守卫变红），仍是同一段被锁定的声明。
+    expect(recycle).toMatch(
+      /\.btn-primary\s*\{\s*padding:\s*8px 20px;\s*background:\s*var\(--brand\)/,
+    )
     expect(originalForeground, '.btn-primary 原前景须可定位').toMatch(/^#[0-9a-fA-F]{3,8}$/)
   })
 

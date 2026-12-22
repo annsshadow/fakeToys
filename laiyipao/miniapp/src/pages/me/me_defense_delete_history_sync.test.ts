@@ -161,8 +161,14 @@ describe('me.vue 删除防线后同步被挑战记录（R246）', () => {
 
     const delBtn = wrapper.findAll('.btn').find((b) => b.text().includes('删除防线'))
     expect(delBtn).toBeDefined()
-    await delBtn!.trigger('click')
-    await new Promise((r) => setTimeout(r, 30))
+    // 删除走 30ms 的 schedulePending 延迟；用可控时钟推进，不靠真实等待。
+    vi.useFakeTimers()
+    try {
+      await delBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
 
     expect(mockApi.deleteMyDefense).toHaveBeenCalledTimes(1)

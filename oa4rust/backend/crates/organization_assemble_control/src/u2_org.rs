@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::u2_helpers::*;
+use crate::dto::org_person_brief_row::OrgPersonBriefRow;
 use axum::{
     Json,
     extract::{Extension, Path},
@@ -1225,25 +1226,8 @@ pub async fn users_list(pool: Extension<Pool>) -> HandlerResult {
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(row.get::<_, String>("id"))),
-                (
-                    "name".to_string(),
-                    Value::String(row.get::<_, String>("name")),
-                ),
-                (
-                    "mobile".to_string(),
-                    Value::String(row.get::<_, Option<String>>("mobile").unwrap_or_default()),
-                ),
-                (
-                    "email".to_string(),
-                    Value::String(row.get::<_, Option<String>>("email").unwrap_or_default()),
-                ),
-                (
-                    "unitId".to_string(),
-                    Value::String(row.get::<_, Option<String>>("unit_id").unwrap_or_default()),
-                ),
-            ]))
+            serde_json::to_value(OrgPersonBriefRow::from_row(row))
+                .expect("OrgPersonBriefRow 必须可序列化")
         })
         .collect();
     list_ok(data)

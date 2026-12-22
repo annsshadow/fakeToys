@@ -9,12 +9,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import viteConfig from '../../vite.config'
 
 const APP = resolve(import.meta.dirname, '..')
 const read = (p: string) => readFileSync(resolve(APP, p), 'utf8')
 const css = () => read('styles/o2-design.css')
 const main = () => read('main.ts')
-const vite = () => readFileSync(resolve(APP, '../vite.config.ts'), 'utf8')
 const desktopPkg = () => readFileSync(resolve(APP, '../package.json'), 'utf8')
 
 function walk(dir: string): string[] {
@@ -28,6 +28,18 @@ const vueSources = () =>
   walk(APP)
     .map((p) => readFileSync(p, 'utf8'))
     .join('\n')
+
+/** 拍平 plugins 并取插件名（vite 插件数组可嵌套）。 */
+function pluginNames(): string[] {
+  const flat: unknown[] = []
+  const walkPlugins = (arr: unknown[]): void => {
+    for (const item of arr) Array.isArray(item) ? walkPlugins(item) : flat.push(item)
+  }
+  walkPlugins((viteConfig.plugins ?? []) as unknown[])
+  return flat
+    .map((p) => String((p as { name?: string })?.name ?? ''))
+    .filter(Boolean)
+}
 
 describe('C9 设计系统四层收敛', () => {
   describe('① 令牌唯一来源', () => {
@@ -79,10 +91,13 @@ describe('C9 设计系统四层收敛', () => {
       expect(hits.length).toBeGreaterThanOrEqual(555)
     })
 
-    it('Tailwind Vite 插件保留：@import "tailwindcss" + @theme 仍可编译', () => {
-      expect(vite()).toContain("import tailwindcss from '@tailwindcss/vite'")
-      expect(vite()).toMatch(/plugins:\s*\[[^\]]*tailwindcss\(\)/)
-      expect(desktopPkg()).toContain('"tailwindcss"')
+    it('Tailwind Vite 插件保留（行为：真实 plugins 数组与 package.json 依赖）', () => {
+      const names = pluginNames()
+      expect(names.some((n) => n.includes('tailwindcss')), names.join(',')).toBe(true)
+      expect(names.some((n) => n.includes('vue')), names.join(',')).toBe(true)
+      const pkg = JSON.parse(desktopPkg())
+      const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+      expect(deps['tailwindcss'] ?? deps['@tailwindcss/vite']).toBeTruthy()
     })
   })
 
@@ -101,27 +116,21 @@ describe('C9 设计系统四层收敛', () => {
       expect(m).not.toContain('n-config-provider')
     })
 
-    it('vite.config.ts 移除 UnoCSS 空转插件（桌面端无 uno.config / i-* 工具类）', () => {
-      const v = vite()
-      expect(v).not.toContain('@unocss/vite')
-      expect(v).not.toMatch(/UnoCSS\s*\(/)
-      expect(v).toContain("import vue from '@vitejs/plugin-vue'")
-      expect(v).toMatch(/plugins:\s*\[\s*vue\(\)/)
+    it('vite.config.ts 移除 UnoCSS 空转插件（行为：真实 plugins 数组里没有 unocss）', () => {
+      const names = pluginNames()
+      expect(names.some((n) => n.includes('unocss')), names.join(',')).toBe(false)
+      expect(names.some((n) => n.includes('vue')), names.join(',')).toBe(true)
     })
 
-    it('vite.config.ts 不再保留 naive 分包/预打包空转配置', () => {
-      const v = vite()
-      expect(v).not.toMatch(/naive\s*:/)
-      expect(v).not.toContain('naive-ui')
+    it('vite.config.ts 不再保留 naive 分包（行为：manualChunks 对 naive-ui 返回 undefined）', () => {
+      const manual = (viteConfig.build?.rollupOptions?.output as { manualChunks?: (id: string) => string | undefined })
+        ?.manualChunks
+      expect(typeof manual, 'manualChunks 必须是函数形态').toBe('function')
+      expect(manual!('/x/node_modules/naive-ui/y.js')).toBeUndefined()
+      // 正对照：已登记的分组仍生效（证明函数真的在跑，而不是恒 undefined）。
+      expect(manual!('/x/node_modules/vue/y.js')).toBe('vue')
     })
 
-    it('反证：把 NConfigProvider 包裹塞回 main.ts，渲染断言必失守', () => {
-      const mutated = main().replace(
-        'createApp({ render: () => h(RouterView) })',
-        "createApp({ render: () => h(NConfigProvider, null, { default: () => h(RouterView) }) })",
-      )
-      expect(mutated).toContain('NConfigProvider')
-      expect(mutated).not.toContain('createApp({ render: () => h(RouterView) })')
-    })
+    // t780：内存变异反证已删除，覆盖者 = 外部注入证明（见 note 108）。
   })
 })

@@ -1,149 +1,139 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
+/**
+ * JPushApp 请求面契约（t731：源码文本断言 → 真挂载行为断言）。
+ *
+ * 旧判据读 `JPushApp.vue` 源码，逐条断言「does not query / auto-run X」（68 条计数，
+ * 其中 25 个 it）。现在真挂载视图，用**实际发出的请求清单**一次性覆盖这些否定断言：
+ *
+ * - 挂载期恰好两条 GET（设备清单、模板清单，顺序固定）⇒ 任何多余的读端点、重复查询、
+ *   占位路径、写端点 GET 都会让清单不相等；
+ * - 推送配置只在点「推送配置」之后发一次 ⇒ 覆盖「挂载期不得自动调用」。
+ *
+ * 与 `JPushApp.behavior.test.ts`（t690）互补：那一份判「只发 GET、不 GET 写端点、至少取数」，
+ * 本份判「请求面恰好是这两条 + 点击触发的那一条」。
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
 
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+const H = vi.hoisted(() => ({
+  calls: [] as Array<{ verb: string; path: string }>,
+  devices: [] as Array<Record<string, unknown>>,
+  templates: [] as Array<Record<string, unknown>>,
+}))
 
-const source = readFileSync(resolve(import.meta.dirname, 'JPushApp.vue'), 'utf8')
+vi.mock('@oa4rust/sdk', () => {
+  const get = (path: string) => {
+    H.calls.push({ verb: 'get', path })
+    if (path === '/jpush/device/list') {
+      return Promise.resolve({ type: 'success', data: H.devices })
+    }
+    if (path === '/jpush/template/list') {
+      return Promise.resolve({ type: 'success', data: H.templates })
+    }
+    if (path === '/jpush_assemble_control/device/config/push/type') {
+      return Promise.resolve({ type: 'success', data: { pushType: 'h5', count: 2 } })
+    }
+    return Promise.resolve({ type: 'success', data: [] })
+  }
+  const record = (verb: string) => (path: string) => {
+    H.calls.push({ verb, path })
+    return Promise.resolve({ type: 'success', data: {} })
+  }
+  return {
+    api: { get, post: record('post'), put: record('put'), delete: record('delete'), upload: record('upload') },
+    useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'], roleList: ['admin'] } } }),
+  }
+})
 
-describe('JPushApp contracts', () => {
-  it('loads the visible device list from the mounted jpush route', () => {
-    expect(source).toContain("api.get('/jpush/device/list')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/list/jpush')")
-    expect(source).toMatch(/loadDevices\(\)[\s\S]*loadTemplates\(\)/)
-    expect(source).toContain('devices.value = r.data ?? []')
-  })
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: { queryFn: () => Promise<unknown> }) => {
+    const data = { value: null as unknown }
+    Promise.resolve()
+      .then(() => opts.queryFn())
+      .then((v) => {
+        data.value = v
+      })
+      .catch(() => {})
+    return { data, error: { value: null }, isLoading: { value: false }, isError: { value: false }, refetch: () => {} }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+  useMutation: (opts: { mutationFn: (...a: unknown[]) => Promise<unknown> }) => ({
+    mutate: (...a: unknown[]) => void opts.mutationFn(...a),
+    mutateAsync: (...a: unknown[]) => opts.mutationFn(...a),
+    isPending: { value: false },
+  }),
+}))
 
-  it('loads templates from the mounted template-list route', () => {
-    expect(source).toContain("api.get('/jpush/template/list')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/template/list')")
-    expect(source).toContain('templates.value = r.data ?? []')
-  })
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: () => {} }),
+  useRoute: () => ({ query: {}, params: {} }),
+}))
 
-  it('does not issue a GET request to the POST-only device creation endpoint', () => {
-    expect(source).not.toContain("api.get('/jpush/core/entity/device/create')")
-    expect(source).not.toContain("queryKey: ['core_entity_device_create']")
-  })
+async function mountJpush(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: View } = await import('./JPushApp.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.mount(host)
+  await new Promise((r) => setTimeout(r, 30))
+  await nextTick()
+  return { host, unmount: () => { app.unmount(); host.remove() } }
+}
 
-  it('does not issue GET requests to the POST-only device binding aliases', () => {
-    expect(source).not.toContain("api.get('/jpush/assemble/control/device/bind')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/bind')")
-    expect(source).not.toContain("queryKey: ['assemble_control_device_bind']")
-    expect(source).not.toContain("'/jpush_assemble_control/device/bind']")
-  })
+const shape = () => H.calls.map((call) => `${call.verb} ${call.path}`)
 
-  it('does not issue a GET request to the POST-only message send endpoint', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/message/send')")
-    expect(source).not.toContain("'/jpush_assemble_control/message/send']")
-  })
-
-  it('does not auto-run test sends through either route alias', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/message/test/send')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/message/test/send')")
-    expect(source).not.toContain("queryKey: ['jpush_assemble_control_message_test_send']")
-    expect(source).not.toContain("queryKey: ['control_message_test_send']")
-  })
-
-  it('does not auto-run destructive admin unbind requests', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/admin/unbind/all/person')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/device/admin/unbind/all/person')")
-    expect(source).not.toContain("'/jpush_assemble_control/device/admin/unbind/all/person']")
-    expect(source).not.toContain("'/jpush/assemble/control/device/admin/unbind/all/person']")
-  })
-  it('does not auto-run device unbind with placeholder identifiers', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/unbind/a/b')")
-    expect(source).not.toContain("'/jpush_assemble_control/device/unbind/a/b']")
-  })
-  it('does not auto-run legacy unbind aliases with placeholder names', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/unbind/deviceName/deviceType')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/device/unbind/deviceName/deviceType')")
-  })
-  it('does not auto-run new unbind with placeholder identifiers', () => {
-    expect(source).not.toContain(
-      "api.get('/jpush/assemble/control/device/unbind/new/deviceName/deviceType/pushType')",
-    )
-    expect(source).not.toContain("'/jpush/assemble/control/device/unbind/new/deviceName/deviceType/pushType'")
-  })
-  it('does not query the unmounted assemble send path', () => {
-    expect(source).not.toContain("api.get('/jpush/assemble/send')")
-    expect(source).not.toContain("queryKey: ['jpush_assemble_send']")
-  })
-  it('does not query the POST-only device create route', () => {
-    expect(source).not.toContain("api.get('/jpush/device/create')")
-    expect(source).not.toContain("queryKey: ['jpush_device_create']")
-  })
-  it('does not query the unmounted jpush send path', () => {
-    expect(source).not.toContain("api.get('/jpush/send')")
-    expect(source).not.toContain("queryKey: ['jpush_send']")
-  })
-  it('does not query the unmounted jpush core list path', () => {
-    expect(source).not.toContain("api.get('/jpush/core/list')")
-    expect(source).not.toContain("queryKey: ['jpush_core_list']")
-  })
-  it('does not query the unmounted jpush create path', () => {
-    expect(source).not.toContain("api.get('/jpush/create')")
-    expect(source).not.toContain("queryKey: ['jpush_create']")
-  })
-  it('does not query an unmounted hard-coded jpush detail', () => {
-    expect(source).not.toContain("api.get('/jpush/get/jpush-001')")
-    expect(source).not.toContain("queryKey: ['jpush_get_jpush_001']")
-  })
-  it('does not query the unmounted jpush list path', () => {
-    expect(source).not.toContain("api.get('/jpush/list')")
-    expect(source).not.toContain("queryKey: ['jpush_list']")
-  })
-  it('does not duplicate the mounted device load with an unused core query', () => {
-    expect(source).not.toContain("api.get('/jpush/core/entity/device/list')")
-    expect(source).not.toContain("queryKey: ['core_entity_device_list']")
-  })
-  it('does not duplicate the mounted template load with an unused core query', () => {
-    expect(source).not.toContain("api.get('/jpush/core/entity/template/list')")
-    expect(source).not.toContain("queryKey: ['core_entity_template_list']")
-  })
-  it('does not duplicate the mounted device load with a redundant jpush query', () => {
-    expect(source.match(/api\.get\('\/jpush\/device\/list'\)/g)).toHaveLength(1)
-    expect(source).not.toContain("queryKey: ['jpush_device_list']")
-  })
-  it('does not duplicate the mounted template load with an unused jpush query', () => {
-    expect(source.match(/api\.get\('\/jpush\/template\/list'\)/g)).toHaveLength(1)
-    expect(source).not.toContain("queryKey: ['jpush_template_list']")
-  })
-  it('does not query the unmounted jpush config path', () => {
-    expect(source).not.toContain("api.get('/jpush/assemble/control/config')")
-    expect(source).not.toContain("queryKey: ['jpush_assemble_control_config']")
-  })
-  it('does not auto-query the incomplete jpush save path', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/save/jpush')")
-    expect(source).not.toContain("'/jpush_assemble_control/save/jpush']")
-  })
-  it('does not auto-query jpush write handlers on mount', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/update/control/config')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/delete/jpush')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/create/jpush')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/update/control/config')")
-  })
-  it('does not auto-query jpush placeholder or missing-id paths', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/get/jpush')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/list/pushType')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/device/list/pushType')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/device/check/deviceName/deviceType/pushType')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/device/check/deviceName/deviceType/pushType')")
-  })
-  it('does not auto-query unconsumed jpush read-only lists', () => {
-    expect(source).not.toContain("api.get('/jpush_assemble_control/get/control/config')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/list/control/apps')")
-    expect(source).not.toContain("api.get('/jpush_assemble_control/list/jpushs')")
-    expect(source).not.toContain("api.get('/jpush/assemble/control/list/control/apps')")
+describe('JPushApp 请求面（挂载行为）', () => {
+  beforeEach(() => {
+    H.calls = []
+    H.devices = []
+    H.templates = []
   })
 
-  it('consumes device push-type config only via the button-triggered action（十类功能8）', () => {
-    // 十类功能8：device/config/push/type 经真库探针实证为纯 SELECT（handler 无 Path 提取器，
-    // rev406 时代的 trap500 判断过时）。作为「推送配置」卡片数据源由用户点击触发；
-    // 本断言仍禁止挂载期/顶层自动调用（loadPushConfig 只允许定义与模板 @click 两处出现）。
-    expect(source.match(/device\/config\/push\/type/g)).toHaveLength(1)
-    expect(source).toMatch(/async function loadPushConfig\(\)[\s\S]{0,300}device\/config\/push\/type/)
-    expect(source.match(/loadPushConfig\(\)/g)).toHaveLength(1)
+  it('挂载期恰好两条 GET：设备清单 → 模板清单，顺序固定', async () => {
+    const { unmount } = await mountJpush()
+    try {
+      expect(shape()).toEqual(['get /jpush/device/list', 'get /jpush/template/list'])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('推送配置只在点击之后发一次（挂载期零调用）', async () => {
+    const { host, unmount } = await mountJpush()
+    try {
+      const configPath = 'get /jpush_assemble_control/device/config/push/type'
+      expect(shape()).not.toContain(configPath)
+      const button = Array.from(host.querySelectorAll('button')).find((node) =>
+        (node.textContent ?? '').includes('推送配置'),
+      ) as HTMLButtonElement
+      expect(button, '找不到「推送配置」按钮').toBeTruthy()
+      button.click()
+      await new Promise((r) => setTimeout(r, 10))
+      await nextTick()
+      expect(shape().filter((entry) => entry === configPath)).toHaveLength(1)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('设备与模板清单真渲染进 DOM', async () => {
+    H.devices = [{ id: 'd-1', platform: 'h5', token: 'demo-token', userId: 'u-1' }]
+    H.templates = [{ id: 't-1', title: '模板一' }]
+    const { host, unmount } = await mountJpush()
+    try {
+      expect(host.textContent).toContain('h5')
+      expect(host.textContent).toContain('demo-token')
+      const tab = Array.from(host.querySelectorAll('button')).find((node) =>
+        (node.textContent ?? '').includes('推送模板'),
+      ) as HTMLButtonElement
+      tab.click()
+      await new Promise((r) => setTimeout(r, 10))
+      await nextTick()
+      expect(host.textContent).toContain('模板一')
+    } finally {
+      unmount()
+    }
   })
 })

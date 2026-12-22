@@ -140,18 +140,19 @@ function closeDetail() {
 async function approve(row: Row) {
   const id = idOf(row)
   if (!id || busy.value) return
-  const confirmed = await new Promise<boolean>((resolve) => {
-    uni.showModal({
-      title: '通过确认',
-      content: '确认通过文档「' + titleOf(row) + '」？',
-      success: (r) => resolve(!!r.confirm),
-      fail: () => resolve(false),
-    })
-  })
-  if (!confirmed) return
+  // 弹窗阶段就占住守卫：否则确认框打开期间再点一次会叠出第二个弹窗与两次写请求。
   busy.value = true
-  error.value = ''
   try {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '通过确认',
+        content: '确认通过文档「' + titleOf(row) + '」？',
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      })
+    })
+    if (!confirmed) return
+    error.value = ''
     await contentCenter.approve(id)
     uni.showToast({ title: '已通过', icon: 'success' })
     closeDetail()
@@ -162,7 +163,6 @@ async function approve(row: Row) {
     busy.value = false
   }
 }
-
 async function reject(row: Row) {
   const id = idOf(row)
   if (!id || busy.value) return
@@ -171,18 +171,19 @@ async function reject(row: Row) {
     actionError.value = '退回意见必填'
     return
   }
-  const confirmed = await new Promise<boolean>((resolve) => {
-    uni.showModal({
-      title: '退回确认',
-      content: '确认退回文档「' + titleOf(row) + '」？',
-      success: (r) => resolve(!!r.confirm),
-      fail: () => resolve(false),
-    })
-  })
-  if (!confirmed) return
+  // 同 approve：确认框打开前即占住守卫，避免叠弹窗与重复退回。
   busy.value = true
-  error.value = ''
   try {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '退回确认',
+        content: '确认退回文档「' + titleOf(row) + '」？',
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      })
+    })
+    if (!confirmed) return
+    error.value = ''
     await contentCenter.reject(id, reason)
     uni.showToast({ title: '已退回', icon: 'success' })
     closeDetail()

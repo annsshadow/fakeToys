@@ -172,7 +172,7 @@ def test_pipeline_failure_is_503_with_unchanged_body(client, monkeypatch):
     assert set(payload) == {
         "status", "version", "model_default", "model_available",
         "model_retry_count", "model_retry_wait_seconds", "model_generate_seconds",
-        "dependencies",
+        "dependencies", "response_cache",  # t339：响应缓存只读读数随 /api/status 一并返回
     }
 
 

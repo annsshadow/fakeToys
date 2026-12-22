@@ -17,7 +17,7 @@
 在真实中间件链上量到的形状，逐条是下面这些判据的依据：
 
 * **两张格式表差一格，而且差的是最危险的那一格**：`INPUT_FORMAT_CHOICES`（13，那一行是
-  `augmentor/converter.py:91`）与 `OUTPUT_FORMAT_CHOICES`（12，同文件 `:99`）只差一个 `xls`。
+  `augmentor/converter.py:93`）与 `OUTPUT_FORMAT_CHOICES`（12，同文件 `:99`）只差一个 `xls`。
   读边认 `.xls`（openpyxl 读得了老 BIFF），写边**刻意不认**——写 `.xls` 会得到「扩展名是 xls、
   字节是 zip」的假容器。端点对 `target_format="xls"` 回 400，且 detail 里**逐条列出那十二个
   合法目标**，所以本文件不比两份字面清单了事，而是把端点自己列出的那份抓回来与页面逐项相等。

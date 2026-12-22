@@ -84,6 +84,12 @@ func TestEverySentinelErrorIsClassified(t *testing.T) {
 		// 它在 idempotency.go 声明已久，却漏进了 sentinelNames ——
 		// 于是分类守卫一直红着（22 个声明 vs 21 个登记）。
 		service.ErrIdemConflict,
+		// t411：分享卡两个哨兵（f7e4a6911 新增，未同步登记）。
+		// 密钥缺失 → 503（部署配置缺失）；分享码无效 → 400（客户端输入）。
+		domain.ErrShareSignKeyMissing,
+		domain.ErrInvalidShareCode,
+		// t517：分享码过期 → 410（4xx，明确语义），与无效码同属「有明确 HTTP 语义」。
+		domain.ErrShareCodeExpired,
 	}
 
 	// 具名豁免。理由为空也会红 —— 那等于没表态。
@@ -198,6 +204,9 @@ var sentinelNames = map[error]string{
 	domain.ErrTooManyLeaked:         "domain.ErrTooManyLeaked",
 	domain.ErrInvalidField:          "domain.ErrInvalidField",
 	domain.ErrHPLeftExceedsBase:     "domain.ErrHPLeftExceedsBase",
+	domain.ErrShareSignKeyMissing:   "domain.ErrShareSignKeyMissing",
+	domain.ErrInvalidShareCode:      "domain.ErrInvalidShareCode",
+	domain.ErrShareCodeExpired:      "domain.ErrShareCodeExpired",
 	service.ErrSlotBudgetExceeded:   "service.ErrSlotBudgetExceeded",
 	service.ErrReplaySkillsMismatch: "service.ErrReplaySkillsMismatch",
 	service.ErrUnauthorized:         "service.ErrUnauthorized",

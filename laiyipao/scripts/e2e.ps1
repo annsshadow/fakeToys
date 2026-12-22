@@ -1,4 +1,4 @@
-﻿# 端到端验收脚本：启动真实服务端 + 真实 PostgreSQL，跑通完整玩家链路。
+# 端到端验收脚本：启动真实服务端 + 真实 PostgreSQL，跑通完整玩家链路。
 # 前置：本地 PostgreSQL 15 可连，用户 postgres。
 # 用法：pwsh -File scripts/e2e.ps1
 #
@@ -34,6 +34,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $serverDir = Join-Path $root 'server'
 
+# 跨平台临时目录：Linux pwsh 的 $env:TEMP 为空，且反斜杠不是路径分隔符
+# （实测 "$env:TEMP\lyp-server.exe" 在 Linux 变成坏路径 \lyp-server.exe，
+#  Join-Path $env:TEMP 直接报 null 参数错）。用 .NET GetTempPath() + Join-Path，
+# Windows 返回 …\Temp\，Linux 返回 /tmp/。这里只改路径可移植性，不触碰任何断言。
+$tmpDir = [System.IO.Path]::GetTempPath()
+$serverBin = Join-Path $tmpDir 'lyp-server.exe'
+$apiOut = Join-Path $tmpDir 'lyp-api.out'
+$apiErr = Join-Path $tmpDir 'lyp-api.err'
+
 function Step($msg) { Write-Host "`n=== $msg ===" -ForegroundColor Cyan }
 function Ok($msg)   { Write-Host "  OK  $msg" -ForegroundColor Green }
 function Bad($msg)  { Write-Host "  !!  $msg" -ForegroundColor Red; $script:failed++ }
@@ -45,6 +54,12 @@ $env:GOFLAGS = '-mod=mod'
 $pgPort = if ($env:PGPORT) { $env:PGPORT } else { '5432' }
 $pgUser = if ($env:PGUSER) { $env:PGUSER } else { 'postgres' }
 if (-not $env:PGPASSWORD) { $env:PGPASSWORD = '' }
+# DATABASE_URL 必须在这里就设好：Step 1 的 cmd/seed 也连库。
+# 若等到 Step 2 才设（旧行为），seed 会吃 config 默认的 127.0.0.1:5432，
+# 在 PG 映射到非默认端口时（CI/容器）种子阶段就失败 —— 与文件头「端口可用
+# 环境变量覆盖」的承诺矛盾。服务端在 Step 2 直接继承同一个值。
+$pgAuth = if ($env:PGPASSWORD) { "${pgUser}:$($env:PGPASSWORD)" } else { $pgUser }
+$env:DATABASE_URL = "postgres://$pgAuth@127.0.0.1:$pgPort/laiyipao?sslmode=disable"
 
 Step "0. 重建数据库（保证从干净状态验收）"
 # ⚠️ -d postgres 是必需的：psql 不指定库时默认连「与用户名同名」的库，
@@ -69,7 +84,7 @@ Ok "数据库就绪"
 
 Step "2. 编译并启动服务端"
 Push-Location $serverDir
-& go build -o "$env:TEMP\lyp-server.exe" ./cmd/api
+& go build -o $serverBin ./cmd/api
 if ($LASTEXITCODE -ne 0) { Bad "编译失败"; Pop-Location; exit 1 }
 Pop-Location
 
@@ -77,18 +92,16 @@ $env:ADDR = ':8080'
 # shadow：让结算链路能走通（理由见文件头）。不设的话服务端吃默认值 enforce，
 # 手搓 replay_hash 首次结算即被判不符 → 422 → 本脚本从第 8 步起连锁失败。
 $env:SETTLE_RECOMPUTE_MODE = 'shadow'
-# 显式给服务端连接串（含端口）。口令非空时才拼 user:pass@，避免留下 "@" 让 PG 解析错。
-$pgAuth = if ($env:PGPASSWORD) { "${pgUser}:$($env:PGPASSWORD)" } else { $pgUser }
-$env:DATABASE_URL = "postgres://$pgAuth@127.0.0.1:$pgPort/laiyipao?sslmode=disable"
-$proc = Start-Process -FilePath "$env:TEMP\lyp-server.exe" -PassThru `
-  -RedirectStandardOutput "$env:TEMP\lyp-api.out" -RedirectStandardError "$env:TEMP\lyp-api.err"
+# DATABASE_URL 已在开头设好（Step 1 的 seed 也要用），服务端直接继承，无需重设。
+$proc = Start-Process -FilePath $serverBin -PassThru `
+  -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr
 Start-Sleep -Seconds 4
 
 $base = 'http://127.0.0.1:8080'
 try {
   $h = Invoke-RestMethod "$base/healthz" -TimeoutSec 8
   Ok "healthz = $($h.ok)"
-} catch { Bad "服务端未启动：$($_.Exception.Message)"; Get-Content "$env:TEMP\lyp-api.err"; Stop-Process -Id $proc.Id -Force; exit 1 }
+} catch { Bad "服务端未启动：$($_.Exception.Message)"; Get-Content $apiErr; Stop-Process -Id $proc.Id -Force; exit 1 }
 
 Step "3. 游客登录"
 $login = Invoke-RestMethod "$base/api/v1/auth/guest" -Method Post -ContentType 'application/json' `
@@ -200,7 +213,11 @@ $liar = @{
 $r3 = Invoke-RestMethod "$base/api/v1/battle/settle" -Method Post -Headers $hdr `
   -ContentType 'application/json' -Body ($liar | ConvertTo-Json -Depth 5) -TimeoutSec 15
 Ok "客户端报 3 星 → 服务端判定 $($r3.stars) 星（已修正=$($r3.clamped)）"
-if ($r3.stars -ne 1) { Bad "星级未被正确重算" }
+# 判据是「谎报被修正」，不是具体星数：seed 随机 → shadow 重算的真实得分可能低于一星
+# 门槛而得 0 星（domain/battle.go computeStars 按分档累加；battle_service_test.go:120
+# 明确低分胜利 0 星合法）。钉死 1 星既过拟合又会 flaky。
+if (-not $r3.clamped) { Bad "客户端谎报 3 星未被服务端修正（clamped=$($r3.clamped)）" }
+if ($r3.stars -lt 0 -or $r3.stars -gt 3) { Bad "重算星级越界：$($r3.stars)" }
 
 Step "10b. 未解锁关卡必须被拒（关卡门禁）"
 try {
@@ -255,9 +272,15 @@ $lb = Invoke-RestMethod "$base/api/v1/leaderboard?type=power" -TimeoutSec 10
 Ok "战力榜 $($lb.items.Count) 人，榜首 = $($lb.items[0].nickname) ($($lb.items[0].score))"
 $def = Invoke-RestMethod "$base/api/v1/defenses" -Headers $hdr -TimeoutSec 10
 Ok "防线候选 $($def.candidates.Count) 条（挑战次数上限 $($def.attempt_limit)）"
-$save = Invoke-RestMethod "$base/api/v1/defenses/save" -Method Post -Headers $hdr `
-  -ContentType 'application/json' -Body '{"name":"验收防线","skills":[1,2,3,4],"equipment":[1,10],"works":["slow_belt","block_wall","tesla_grid"],"shield_hours":24}' -TimeoutSec 15
-Ok "防线已保存：id=$($save.defense.id) 战力=$($save.defense.power) 快照哈希=$($save.defense.snapshot_hash)"
+# 技能必须是新号**已拥有**的 1/4/7（service.go:919 赠送三元素包）。
+# 旧值 [1,2,3,4] 里 2/3 未解锁，服务端正确拒 400；且 $ErrorActionPreference='Stop'
+# 下这 400 会中断整轮，或（Continue 时）空 $save 仍打 OK —— 两种都是假象。
+try {
+  $save = Invoke-RestMethod "$base/api/v1/defenses/save" -Method Post -Headers $hdr `
+    -ContentType 'application/json' -Body '{"name":"验收防线","skills":[1,4,7],"equipment":[1,10],"works":["slow_belt","block_wall","tesla_grid"],"shield_hours":24}' -TimeoutSec 15
+  if ($null -eq $save.defense.id) { throw "防线保存返回空 id" }
+  Ok "防线已保存：id=$($save.defense.id) 战力=$($save.defense.power) 快照哈希=$($save.defense.snapshot_hash)"
+} catch { Bad "防线保存失败：$($_.ErrorDetails.Message)$($_.Exception.Message)" }
 $diag = Invoke-RestMethod "$base/api/v1/diagnose?level_id=5&failed_times=3" -Headers $hdr -TimeoutSec 10
 Ok "诊断[$($diag.stage)]：$($diag.title)"
 

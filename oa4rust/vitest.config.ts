@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@oa4rust/sdk': resolve(__dirname, 'frontend/packages/sdk/src'),
+      '@oa4rust/core': resolve(__dirname, 'frontend/packages/core/src'),
       '@oa4rust/ui': resolve(__dirname, 'frontend/packages/ui/src'),
     },
   },
@@ -26,7 +27,8 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 15000,
     include: ['**/*.test.ts'],
-    exclude: ['node_modules', 'dist', '**/node_modules/**', 'mobile/**', 'test-results/**'],
+    // t662：包级 dist 里的旧编译测试也会被收集（ENOENT dist/api.ts），排除任意层级的 dist。
+    exclude: ['node_modules', '**/dist/**', '**/node_modules/**', 'mobile/**', 'test-results/**'],
     // 持久化 transform 缓存：全量跑「transforming modules 45s · re-done on every run」占墙钟近半；
     // 开启 fsModuleCache 后重跑直接命中 node_modules/.vitest-cache，CI（每 job 冷启动）
     // 与本地反复验证均受益，测试语义不变。
@@ -38,6 +40,7 @@ export default defineConfig({
       // Coverage for files that can be tested with Node environment
       include: [
         'frontend/packages/sdk/src/**/*.ts',
+        'frontend/packages/core/src/**/*.ts',
         'frontend/packages/apis/src/index.ts',
         'frontend/apps/desktop/src/views/**/*.ts',
         'frontend/apps/desktop/src/contracts/**/*.ts',
@@ -54,9 +57,10 @@ export default defineConfig({
         'frontend/packages/apis/src/api-coverage-generated.test.ts',
         'frontend/packages/apis/src/api-functional-tests.test.ts',
         // 结构不可测：纯类型声明（interface/type），运行时无语句可执行。
-        'frontend/packages/sdk/src/types.ts',
+        'frontend/packages/core/src/types.ts',
         // 结构不可测：纯 barrel re-export，逻辑都在被转出的模块里（已各自计入覆盖）。
         'frontend/packages/sdk/src/index.ts',
+        'frontend/packages/core/src/index.ts',
       ],
       // Per-file thresholds
       // ── 覆盖率豁免策略（2026-09-18 审计，详见 oa4rust/docs/unit-test-coverage-exemptions.md）：

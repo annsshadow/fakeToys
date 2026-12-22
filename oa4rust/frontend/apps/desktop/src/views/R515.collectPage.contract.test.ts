@@ -61,9 +61,11 @@ describe('R515 桌面收藏页（/content/collect）', () => {
       'delete /program/collect/delete/' + '${encodeURIComponent(id)}',
     ])
     const assignBlock = facadeSrc.slice(facadeSrc.indexOf('Object.assign(apis'))
-    for (const key of ['workbench', 'approval', 'org', 'content', 'systemAdmin', 'processStart', 'columnAdmin', 'fileAdmin']) {
+    // t384 删除了 systemAdminService（t395 复核确认 0 调用）；不再期待它出现在聚合里。
+    for (const key of ['workbench', 'approval', 'org', 'content', 'processStart', 'columnAdmin', 'fileAdmin']) {
       expect(assignBlock, key).toContain(key + ': ')
     }
+    expect(assignBlock, 'systemAdmin').not.toContain('systemAdmin: systemAdminService')
     expect(assignBlock).toContain('collect: collectService,')
   })
 
@@ -129,6 +131,7 @@ describe('R515 桌面收藏页（/content/collect）', () => {
     expect(viewSrc).toContain('<AsyncState')
     expect(viewSrc).toContain('<EmptyState v-if="rows.length === 0" title="还没有收藏任何内容" description="在浏览页或内容详情点收藏后会出现在这里" />')
     expect(viewSrc).toContain('<DataTable')
+    expect(viewSrc, 't581: prop 级注入证明裸标签断言不够').toContain(':rows="pagedRows"')
     expect(viewSrc).toContain('const total = computed(() => rows.value.length)')
     expect(viewSrc).toContain(':total="total"')
     expect(viewSrc).toContain('<ConfirmDialog')

@@ -148,6 +148,19 @@ jobs:
             --snapshot field_inventory.mcp_server.snapshot.json \
             --crate mcp_server
 
+      # 第四把尺子（t363）：attendance_assemble_control 的手写行映射同样收敛到
+      # typed DTO，独立快照 + 独立 --check/--self-test（同一套 drift/注入判据）。
+      - name: Field inventory drift guard - attendance_assemble_control (no DB)
+        run: |
+          python3 scripts/field_inventory_snapshot.py --check \
+            --source crates/attendance_assemble_control/src \
+            --snapshot field_inventory.attendance_assemble_control.snapshot.json \
+            --crate attendance_assemble_control
+          python3 scripts/field_inventory_snapshot.py --self-test \
+            --source crates/attendance_assemble_control/src \
+            --snapshot field_inventory.attendance_assemble_control.snapshot.json \
+            --crate attendance_assemble_control
+
   unit-tests:
     needs: changes
     if: needs.changes.outputs.backend == 'true'

@@ -23,7 +23,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const SHOP_VUE = join(__dirname, '../pages/shop/shop.vue')
+const SHOP_VUE = join(__dirname, '../subPackages/extra/pages/shop/shop.vue')
 
 /** 提取 load 函数块。 */
 function loadBlock(): string {

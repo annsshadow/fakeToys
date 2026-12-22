@@ -12,11 +12,10 @@
         <button type="button" role="tab" class="cc-tab" :aria-selected="tab === 'done'" :class="{ 'is-active': tab === 'done' }" @click="switchTab('done')">抄送已办</button>
       </div>
       <div v-show="tab === 'pending'">
-        <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
-        <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost" @click="reload">重试</button></div>
-        <p v-else-if="!rows.length" role="status" class="cc-state">暂无待阅记录</p>
-        <ul v-else class="cc-rows">
-          <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
+        <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload">
+          <EmptyState v-if="!rows.length" title="暂无待阅记录" />
+          <ul v-else class="cc-rows">
+            <li v-for="row in rows" :key="row.id" class="cc-row" data-testid="approval-cc-row">
             <div class="cc-row-head">
               <span class="cc-title">标题：{{ readableTitle(row.title ?? '—', row.processName) }}</span>
               <span v-if="foldRawKeySubtext(row.title)" class="cc-title-raw">{{ foldRawKeySubtext(row.title) }}</span>
@@ -34,16 +33,16 @@
                 {{ markingId === row.id ? '标记中…' : '标记已读' }}
               </button>
             </div>
-          </li>
-        </ul>
-        <p v-if="markError" role="alert" class="cc-state cc-error">{{ markError }}</p>
+            </li>
+          </ul>
+        </AsyncState>
+        <AsyncState v-if="markError" :error="markError" :retryable="false" />
       </div>
       <div v-if="tab === 'done'" class="cc-done" data-testid="approval-cc-done">
-        <p v-if="doneQuery.isLoading.value" role="status" class="cc-state">加载中...</p>
-        <div v-else-if="doneLoadError" role="alert" class="cc-state cc-error"><span>{{ doneLoadError }}</span><button type="button" class="o2-btn o2-btn--ghost" @click="reloadDone">重试</button></div>
-        <p v-else-if="!doneRows.length" role="status" class="cc-state">暂无抄送已办记录</p>
-        <ul v-else class="cc-rows">
-          <li v-for="row in doneRows" :key="row.id" class="cc-row" data-testid="approval-cc-done-row">
+        <AsyncState :loading="doneQuery.isLoading.value" :error="doneLoadError" @retry="reloadDone">
+          <EmptyState v-if="!doneRows.length" title="暂无抄送已办记录" />
+          <ul v-else class="cc-rows">
+            <li v-for="row in doneRows" :key="row.id" class="cc-row" data-testid="approval-cc-done-row">
             <div class="cc-row-head">
               <span class="cc-title">标题：{{ readableTitle(row.title ?? '—', row.processName) }}</span>
               <StatusTag :status="doneStatusKey(row)" :labelMap="DONE_STATUS_LABELS" />
@@ -54,8 +53,9 @@
               <span class="cc-id">记录号：{{ row.id }}</span>
               <span class="cc-time">完成时间：{{ formatBusinessDateTime(row.createTime ?? row.updateTime ?? '—') }}</span>
             </div>
-          </li>
-        </ul>
+            </li>
+          </ul>
+        </AsyncState>
       </div>
     </section>
     <Pagination :page="activePage" :page-size="activePageSize" :total="totalCount" @update:page="onActivePageChange" @update:page-size="onActivePageSizeChange" />
@@ -69,7 +69,7 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
+import { AsyncState, EmptyState, PageHeader, Pagination, StatusTag } from '@oa4rust/ui'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
 import { describeListError } from './listQuery'
@@ -175,8 +175,6 @@ function readableTitle(title?: string, processName?: string): string {
 .cc-limit { margin: 0; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .back-section h2 { margin: 0 0 var(--space-1); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
 .back-line { margin: 0; color: var(--ink-secondary); font-size: var(--font-size-sm); }
-.cc-state { padding: var(--space-3); color: var(--ink-muted); font-size: var(--font-size-sm); }
-.cc-error { display: flex; align-items: center; gap: var(--space-2); color: var(--color-error); }
 .cc-rows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .cc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface); transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
 .cc-row:hover { border-color: var(--brand); box-shadow: var(--shadow-elev-1); }

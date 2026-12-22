@@ -50,7 +50,7 @@ func TestShopDayBoundaryMatchesTaskDayBoundary(t *testing.T) {
 	var itemID int64
 	if err := ts.pool.QueryRow(ctx,
 		`SELECT id FROM shop_items WHERE enabled ORDER BY id LIMIT 1`).Scan(&itemID); err != nil {
-		t.Skipf("商城是空的：%v", err)
+		t.Fatalf("商城是空的：%v", err)
 	}
 
 	ts.grant(t, ctx, uid, map[string]int64{"coin": 100_000_000, "gem": 100_000})

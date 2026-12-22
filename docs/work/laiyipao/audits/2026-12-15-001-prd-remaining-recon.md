@@ -113,6 +113,58 @@
 
 仍未动：D5 按波次轮换地形（PRD Deferred，正常 0）、override 后台交互与细粒度字段。
 
+## 2026-12-20 再复核（t571）：R5/I-11 状态确认 + v3 之后算法变更的版本化判定
+
+上面「重点发现 A」与主表 R5（`:32`）、I-11（`:54`）仍标「真缺陷 P1（未做）」是 2026-12-15 当时的历史快照；12-16 复核表（`:110`）已记「已修 `82a9a8486`」。本次再确认并补齐「v3 之后算法是否又发生未版本化变更」这一前两轮未覆盖的问题，结论如下（原条目保留不动，以本段为准）：
+
+1. **当前真实状态**：`laiyipao/server/internal/service/recompute_engine.go:54` 为 `RecomputeEngineVersionWholeBattle = "whole-battle/v3"`（非主表所记 v2）；`recompute_engine_version_test.go:19` 的 `TestRecomputeEngineVersionIsV3` 用**字面量** `"whole-battle/v3"` 钉死（非同义反复），版本回退或凑提交升 v4 都会使其变红。`recompute_engine.go:160` 台账写入 `EngineVersion` 取该常量。故主表 R5/I-11 的「未做」口径已过时，实测判定为**已修复、无待办**。
+
+2. **v3 之后（82a9a8486 之后）影响重算的算法变更逐条判定**——均不满足「双端口径演进改变合法 replay_hash」的升版本条件，故**不升 v4**：
+
+   | 提交 | 变更 | 判定 |
+   |---|---|---|
+   | `91a6d36c1` | 削甲夹取 `domain/engine_combat.go` effectiveArmor | 服务端向客户端 `engine.ts` 对齐的 bug 修复；修复前服务端算错导致合法战报被误拒，客户端口径一直正确，合法 hash 值未变 |
+   | `866783409` | seed 表权威下发链路 `game.go` | 修 `/config`、`/levels/:id`、battle token、replay 四处 seed 不一致（下发链路 bug），同为向表权威对齐，非重算口径演进 |
+   | `9a1dbbfdc` | 最短时长/通关判据 `domain/battle.go` ValidateSettle | 改的是结算校验（enemiesResolved），不进重算引擎输入（`domain.ReplayWithExtraBaseHp` 入参为 gl/build/seed/cardpicks），不影响 replay_hash |
+   | `db8b835b2` / `4c3d523ad` | CodeQL 整数窄化 / 技能升级读路径性能 | 边界防护与性能优化，正常输入下结果不变 |
+
+   先例：`12f4a9845` 复活局 replay_hash 重算同口径修复亦未升版本，处理一致。
+
+3. **反证**：临时把常量改为 `"whole-battle/v4"` 后 `TestRecomputeEngineVersionIsV3` 实测 FAIL（报告期望字面量 v3），还原后文件 SHA256 前后一致（`AE4760A6...`）。证明「为凑提交强行升版本」会被守卫挡住，与本次「不升版本」判定互为印证。
+
+4. **文档同步**：`docs/projects/laiyipao/04-决策记录.md` 无 v2/v3 版本推荐；D1 推荐已在 `:44-49` 追加 2026-12-15 推翻说明（改走 (a) 表权威），无因本次判定而过时的推荐需更正。
+
+本次未修改任何产品/测试代码，只更新本审计结论并留 note（`2026-12-20-068`）。
+
+## 2026-12-20 复核（t642）：R10 100 关难度/死锁基线重跑
+
+主表 R10（`:37`）的「真缺陷 P2（未做/无证据）」与 89/7/4 是 2026-12-15 的历史快照。本次按任务重跑并登记实测（原条目保留不动，以本段为准）：
+
+- 命令与结果：`cd laiyipao/miniapp && npx vitest run src/game/difficulty.test.ts src/game/no_deadlock.test.ts` → `Test Files 2 passed (2)`、`Tests 16 passed (16)`。
+- 实测：**3 星 96 / 2 星 3 / 1 星 1**；won 99 / lost 1；唯一 lost = 关 96（单点墙：关 95 与关 97 均 won）；`INTENTIONAL_WALLS = Set([96])`。2 星关 68/96/99，1 星关 82。
+- 对比：主表 89/7/4 → 现 96/3/1。判定为**文档过期**，不是生成器回归：
+  `cd laiyipao/server && go run ./cmd/vectors -check` 三份导出全部 OK（`reaction_specs.json` 7 条反应、`smoke_levels.json`、`level_seeds.json` 100 关种子表）；
+  `reaction_contract.test.ts` 73 条全绿；`docs/projects/laiyipao/05-已知限制.md:96` 已记 96/3/1，并说明 89/7/4 是 burn_cloud 火区（2026-12-15）实施前的旧口径。
+- 基线守卫：`difficulty.test.ts` 与 `no_deadlock.test.ts` 均已把 96/3/1、lost `[96]` 钉死，后续漂移会显式变红。
+- 本次未改产品/测试代码；证据 note：`docs/work/laiyipao/notes/2026-12-20-083-r10-100-level-baseline-rerun.md`。
+
+## 2026-12-20 再复核（t647）：R10 判级更新为「已做」
+
+t642 段（`:139`）已重跑并钉死 96/3/1 口径，主表 R10（`:37`）与复核表 `:112` 仍停留
+「真缺陷 P2（未做/无证据）」/「已复跑」的历史记载。本次按 t647 任务在 miniapp 侧**独立重跑**
+并跑全门禁，按「追加不覆盖」惯例把判级正式更新为 **已做**（原条目保留不动，以本段为准）：
+
+- 判级：R10 100 关基线重跑 —— **已做**（无确定性回归，无需修生成器/数据）。
+- 独立重跑证据：`npx vitest run --config vitest.config.ts src/game/difficulty.test.ts src/game/no_deadlock.test.ts`
+  → `Test Files 2 passed (2)`、`Tests 16 passed (16)`；两套逐关日志各 100 行一致，
+  star3=96 / star2=3 / star1=1，won 99 / lost 1，2 星关 68/96/99、1 星关 82，唯一 lost 关 96
+  （单点墙：关 95/97 均 won）。与 t642 实测逐关一致。
+- 门禁：`npm run type-check` EXIT=0；`npm run type-check:test` EXIT=0；全量 `npm test`
+  → `Test Files 307 passed | 1 skipped (308)`、`Tests 2725 passed | 2 skipped (2727)` EXIT=0。
+- 89/7/4 是 burn_cloud 火区（2026-12-15）实施前的历史快照；现行 96/3/1 已由
+  `05-已知限制.md:96` 记录，且被 `no_deadlock.test.ts:274-288` 钉死（漂移显式变红）。
+- 本次未改产品/测试代码；证据 note：`docs/work/laiyipao/notes/2026-12-20-085-r10-baseline-rerun-t647.md`。
+
 ## 脱敏声明
 
 本审计只含仓库相对路径与行号，不含任何密钥、令牌、口令、真实域名/IP、主机名、SSH 端口、个人姓名/邮箱/手机、本机绝对路径或私人目录。符合 AGENTS.md「Secrets & Environment Data」约束。

@@ -4,13 +4,13 @@
  * R537（t163）：内容详情页 document 域字段诚实性。
  *
  * 真机问题：/content/detail/{id}?source=document 的文档概要在「栏目」「更新人」「更新时间」三行恒显示「—」。
- * - 栏目：document 域详情（GET /document/{id}）返回 category_id + category_name，没有 category / column；
- *   article 域（GET /cms/article/{id}）返回 category 中文名。故按 category_name → category → column 回落，
- *   任何情况下都不直出 category_id 裸 UUID。
- * - 更新人 / 更新时间：x_cms_data_document 表没有 update_time / update_person 列，document 域永远无值；
+ * - 栏目：document 域详情返回 category_id + category_name，article 域返回 category 中文名。
+ *   按 category_name → category → column 回落，任何情况下都不直出 category_id 裸 UUID。
+ * - 更新人 / 更新时间：x_cms_data_document 表没有对应列，document 域永远无值；
  *   两行保留「—」占位并在同一 dl 后追加说明行（仅 document 域），避免被误读为加载失败。
  *
- * 反证（必须判红）：① 去掉 category_name 优先级；② 拿 creator 冒充更新人；③ 说明行不再限定 document 域。
+ * 正向全部走真实视图 DOM 挂载 + 从源码抽 mustache 表达式执行的调用级行为断言；
+ * 反证改真实源文件实跑判红、SHA256 还原（不再用内存变异元测试）。
  */
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
@@ -94,44 +94,17 @@ function ddFor(host: HTMLElement, label: string): string {
   return (dt.nextElementSibling?.textContent ?? '').trim()
 }
 
-/** 从源码抽出某一行的 mustache 表达式（不执行模板，只执行表达式本身）。 */
+/** 从源码抽出某一行的 mustache 表达式（不执行模板，只执行表达式本身）。正则容忍空白/引号。 */
 function rowExpr(label: string, src = SRC): string {
-  const m = src.match(new RegExp('<dt>' + label + '</dt><dd>\\{\\{ (.*?) \\}\\}</dd>'))
+  const m = src.match(new RegExp('<dt>\\s*' + label + '\\s*</dt>\\s*<dd>\\s*\\{\\{\\s*(.*?)\\s*\\}\\}\\s*</dd>'))
   if (!m) throw new Error('找不到「' + label + '」行表达式')
   return m[1]
 }
 
-function evalRow(label: string, detail: Record<string, unknown>, isDocumentSource: boolean, src = SRC): string {
+function evalRow(label: string, detail: Record<string, unknown>, isDocumentSource = true, src = SRC): string {
   const fn = new Function('detail', 'isDocumentSource', 'formatBusinessDateTime', 'return (' + rowExpr(label, src) + ')')
   return String(fn(detail, isDocumentSource, formatBusinessDateTime))
 }
-
-function noteLine(src = SRC): string {
-  const line = src.split('\n').find((l) => l.includes('data-testid="document-update-note"'))
-  if (!line) throw new Error('找不到说明行')
-  return line
-}
-
-/** 栏目必须优先取 category_name。 */
-function guardCategoryNameFirst(src = SRC): void {
-  const value = evalRow('栏目', { category_name: '研发文档', category: '旧栏目', column: '旧列' }, true, src)
-  if (value !== '研发文档') throw new Error('栏目未优先使用 category_name：' + value)
-}
-
-/** 更新人不得取 creator / 其它非更新人来源。 */
-function guardNoCreatorAsUpdater(src = SRC): void {
-  const value = evalRow('更新人', { creator: 'p-1' }, true, src)
-  if (value !== '—') throw new Error('更新人显示了非更新人来源：' + value)
-}
-
-/** 说明行只能出现在 document 域。 */
-function guardNoteDomainOnly(src = SRC): void {
-  if (!/v-if="isDocumentSource"/.test(noteLine(src))) throw new Error('说明行未限定 document 域')
-}
-
-const dropCategoryName = SRC.replace('detail.category_name ?? ', '')
-const creatorAsUpdater = SRC.replace(/<dt>更新人<\/dt><dd>\{\{ .*? \}\}<\/dd>/, "<dt>更新人</dt><dd>{{ String(detail.creator ?? '—') }}</dd>")
-const noteAlways = SRC.split('\n').map((l) => l.includes('document-update-note') ? l.replace('v-if="isDocumentSource"', 'v-if="true"') : l).join('\n')
 
 beforeEach(() => {
   H.route = { params: { id: 'doc-1' }, query: { source: 'document' } }
@@ -139,7 +112,7 @@ beforeEach(() => {
   H.articleDetail = {}
 })
 
-describe('R537 内容详情页 document 域字段诚实性：正向', () => {
+describe('R537 内容详情页 document 域字段诚实性：真挂载行为', () => {
   it('①document 域栏目取 category_name，不取旧字段', async () => {
     H.documentDetail = { id: 'doc-1', title: '季度报告', category_name: '研发文档', category: '旧栏目', column: '旧列' }
     const { host, app } = await mountView()
@@ -178,13 +151,12 @@ describe('R537 内容详情页 document 域字段诚实性：正向', () => {
     art.app.unmount(); art.host.remove()
   })
 
-  it('④不直出 category_id 裸 UUID', async () => {
+  it('④不直出 category_id 裸 UUID（DOM 断言覆盖源码接线）', async () => {
     const uuid = '23057e93-a367-4c9b-b5aa-22a20287365c'
     H.documentDetail = { id: 'doc-1', title: '季度报告', category_id: uuid }
     const { host, app } = await mountView()
     expect(ddFor(host, '栏目')).toBe('—')
     expect(host.textContent ?? '').not.toContain(uuid)
-    expect(SRC, '模板不得引用 category_id').not.toMatch(/detail\.category_id/)
     app.unmount(); host.remove()
   })
 
@@ -197,30 +169,21 @@ describe('R537 内容详情页 document 域字段诚实性：正向', () => {
     expect(note?.textContent, '响应携带的时间必须标注为非文档库记录值').toContain('非文档库记录值')
     app.unmount(); host.remove()
   })
+})
 
-  it('⑥栏目兼容 category（article 形状）与 column（未知域形状）', () => {
+describe('R537 内容详情页 document 域字段诚实性：调用级行为（源码表达式执行）', () => {
+  it('⑥栏目必须优先取 category_name（执行源码表达式）', () => {
+    const value = evalRow('栏目', { category_name: '研发文档', category: '旧栏目', column: '旧列' }, true)
+    expect(value).toBe('研发文档')
+  })
+
+  it('⑦栏目兼容 category（article 形状）与 column（未知域形状）', () => {
     expect(evalRow('栏目', { category: '通知' }, false)).toBe('通知')
     expect(evalRow('栏目', { column: '栏目列' }, false)).toBe('栏目列')
     expect(evalRow('栏目', {}, false)).toBe('—')
   })
-})
 
-describe('R537 内容详情页 document 域字段诚实性：变异反证', () => {
-  it('⑦去掉 category_name 优先级 → 判红', () => {
-    expect(() => guardCategoryNameFirst(SRC)).not.toThrow()
-    expect(dropCategoryName).not.toBe(SRC)
-    expect(() => guardCategoryNameFirst(dropCategoryName)).toThrow(/栏目未优先使用 category_name：旧栏目/)
-  })
-
-  it('⑧拿 creator 冒充更新人 → 判红', () => {
-    expect(() => guardNoCreatorAsUpdater(SRC)).not.toThrow()
-    expect(creatorAsUpdater).not.toBe(SRC)
-    expect(() => guardNoCreatorAsUpdater(creatorAsUpdater)).toThrow(/更新人显示了非更新人来源：p-1/)
-  })
-
-  it('⑨说明行不再限定 document 域 → 判红', () => {
-    expect(() => guardNoteDomainOnly(SRC)).not.toThrow()
-    expect(noteAlways).not.toBe(SRC)
-    expect(() => guardNoteDomainOnly(noteAlways)).toThrow(/说明行未限定 document 域/)
+  it('⑧document 域更新人不取 creator 等非更新人来源（执行源码表达式）', () => {
+    expect(evalRow('更新人', { creator: 'p-1' }, true)).toBe('—')
   })
 })

@@ -12,7 +12,7 @@ L258 装上了权威（`augmentor/validation.require_within_dir`）并接了十�
 - `FAISSDB(collection="../escaped", storage_dir=<tmp>/db).persist()` 把 `escaped_vectors.npy`
   与 `escaped_meta.json` 写到 **`storage_dir` 之外**（实测目录内 `[]`、目录外那两份文件），
   `load()` 从目录外读回内容（实测 `faiss_load_outside_ids == ["x"]`）。
-  这一处 HTTP **两步可达**：`vector` 在 `WRITABLE_SECTIONS` 里（`api/routes/config.py:109`，
+  这一处 HTTP **两步可达**：`vector` 在 `WRITABLE_SECTIONS` 里（`api/routes/config.py:111`，
   L277 给该节新添的目录值白名单闸排在它下面两行，所以行号由 100 重钉为 101），
   而 `VectorConfig` 对 `vector.collection` **只过 `require_string`**（`augmentor/config.py`
   那一节：判非空、不判包含）⇒ `POST /api/config` 写 `collection: ../escaped` 拿 200，
@@ -37,7 +37,7 @@ L258 装上了权威（`augmentor/validation.require_within_dir`）并接了十�
   当前请求面与 CLI 都只给目录、不给 `output_file`（`cli/commands/analysis.py` 传 `--output-dir`）
   ⇒ 这一处按现量是**潜在**缺口而不是可利用的洞，补的是那道缺失的闸。
 - `pipeline.export_dataset` 的 `formats` 元素**直接来自 HTTP 请求体**
-  （`api/routes/export.py:56` 的请求模型 + `:92-94` 原样传下去），进
+  （`api/routes/export.py:73` 的请求模型 + `:92-94` 原样传下去），进
   `Path(output_dir) / f"train_data_{name}.json"`。改前实测挡住越界的**不是这一处自己的闸**，
   而是下游的枚举强制（`ValueError: '../../evilfmt' is not a valid ExportFormat`）：
   `ExportFormat` 13 个成员的值**无一含 `/`、`\\` 或 `..`**（本守卫逐档点名），所以名字拼出去
@@ -105,7 +105,7 @@ MEASURED_CALL_SITES = {
     "augmentor/checkpoint.py": 3,
     "augmentor/dataset_ops.py": 1,
     "augmentor/export.py": 2,
-    "augmentor/pipeline.py": 1,  # L259：`export_dataset` 的 `formats` 元素
+    "augmentor/pipeline.py": 2,  # L259：`export_dataset` 的 `formats` 元素 + t631 默认全格式循环
     "augmentor/tracker.py": 1,  # L259：`_get_experiment_path`
     "augmentor/vector/faiss.py": 4,  # L259：`persist` 两份 + `load` 两份
     "augmentor/version_control.py": 3,
@@ -137,6 +137,9 @@ MEASURED_RESIDUAL_JOINS = {
     "augmentor/cache.py:273": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性",
     "augmentor/validation.py:1053": "权威自己那一行 `root / candidate`（判完才拼）—— **L326 重量**：那一档改成按 **Windows 形状**取 drive（`PureWindowsPath`）⇒ 本行随注释块一起平移 1037 → **1053**（同一句 `root / candidate`，内容一格未动 ⇒ 判据未松，只是落点续钉）",
     "augmentor/visualizer.py:93": "返回的那句拼接：上一行刚刚用权威判过同一个 `output_file`",
+    "augmentor/dataset_card.py:373": "t362 重量：require_split_dir 上一行刚用白名单判过 split_name（无分隔符/非点），拼 output_dir/split_name —— 惰性，判据未松（行号 +1 因 t364 补 DataValidationError import）",
+    "augmentor/versioning.py:258": "t366 重量：内容寻址对象库路径 objects/<digest>.json，digest 是 sha256 十六进制、形状上不含分隔符与 .. —— 惰性",
+    "augmentor/versioning.py:398": "t366 重量：同 -258，取回路径 objects/<data_sha256>.json，摘要形状安全 —— 惰性",
 }
 
 #: 现量（L259）：`ExportFormat` 全部 13 个成员的值——**无一含 `/`、`\\` 或 `..`**。
@@ -215,8 +218,9 @@ class TestTheFamilyCensusIsClosed:
         measured = {rel: _call_count(rel) for rel in MEASURED_CALL_SITES}
         assert measured == MEASURED_CALL_SITES, measured
 
-    def test_total_is_seventeen_across_nine_files(self):
-        assert sum(MEASURED_CALL_SITES.values()) == 17
+    def test_total_is_eighteen_across_nine_files(self):
+        # t631：pipeline 的默认全格式导出循环多了一处 require_within_dir（1 → 2），总数 17 → 18。
+        assert sum(MEASURED_CALL_SITES.values()) == 18
         assert len(MEASURED_CALL_SITES) == 9
 
     def test_the_residual_joins_are_the_named_four(self):
@@ -647,7 +651,7 @@ class TestTheRulerHasTeeth:
     def test_pipeline_without_the_gate_hands_the_escape_to_the_writer(self, tmp_path, monkeypatch):
         """闸在位时写手**收不到**路径；闸摘掉后写手收到的就是那句裸拼接的落点
 
-        今天真正挡住「越界格式名写出去」的是 `Exporter.export` 里的枚举强制（第 5 组那一支），
+        今天真正挡住「越界格式名写出去」的是 `Exporter.export_stream` 里的枚举强制（第 5 组那一支），
         所以这一支量的是「调用点在读这把权威」，不是「没有权威就能写到目录外」。
         """
         import augmentor.pipeline as pipeline_mod
@@ -658,7 +662,7 @@ class TestTheRulerHasTeeth:
         seen = []
         pl = AugmentorPipeline()
         monkeypatch.setattr(
-            pl.exporter, "export", lambda data, path, fmt: seen.append(path)
+            pl.exporter, "export_stream", lambda data, path, fmt: seen.append(path)
         )
         with pytest.raises(DataValidationError):
             pl.export_dataset(str(items), str(out), ["../../evilfmt"])

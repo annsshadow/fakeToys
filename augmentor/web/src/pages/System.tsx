@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   AutoComplete,
@@ -53,6 +53,26 @@ import type {
   TestSuiteResponse,
 } from '../types/api'
 import type { StatusResponse, VectorStatusResponse } from '../types/api'
+
+/**
+ * 依赖边的四档类型：与 `augmentor/dependency.py` 的 `DEPENDENCY_TYPES` 逐项相同（t12）。
+ * 以前页面只会送服务端默认的 `derived`，另外三档从界面上根本送不出去。
+ */
+const DEPENDENCY_TYPE_OPTIONS = [
+  { value: 'derived', label: 'derived · 派生' },
+  { value: 'merged', label: 'merged · 合并' },
+  { value: 'filtered', label: 'filtered · 过滤' },
+  { value: 'transformed', label: 'transformed · 转换' },
+]
+
+/**
+ * 「校验问题」逐条展开的上限（t72）。
+ *
+ * 总数仍在三格计数与标题里，这里只是不把上千条 issue 一次铺进 DOM：超大图下每条都是一个
+ * <li>，全量渲染会先卡死页面、再把真正要紧的前几条挤出视野。超出的部分给一句汇总，
+ * 不假装它们不存在。
+ */
+const GRAPH_ISSUE_PREVIEW_LIMIT = 20
 
 /**
  * `stream` 的 `operation` 档：与 CLI `--operation` 的 choices、与 `/api/system/stream` 认的那
@@ -110,9 +130,9 @@ const MIGRATION_RULE_OPTIONS = [
  * 第四张卡是数据集血缘那一族三条（A279 第八批接线，L232）：`GET` / `POST
  * /api/system/dependency/datasets` 与 `GET /api/system/dependency/graph`。它跟上面那张
  * 「依赖明细」不是一件事——那张讲的是**可选依赖包**装没装，这张讲的是**数据集之间**谁由谁
- * 派生，所以标题刻意不叫「依赖」。这一族最要紧的一条实测脾气是：边在产品面上建不出来
- * （没有建边端点，CLI 的 `dependency --action` 也没有），因此这张卡的 `edges` 对纯前端用户
- * 恒为空，页面把这句写在正文里而不是装作画了一张图。
+ * 派生，所以标题刻意不叫「依赖」。这一族最要紧的一条实测脾气是：L338/A309 之后 HTTP 已有
+ * 建边与注销入口（`POST …/edges`、`DELETE …/datasets/{id}`），页面上的两只按钮就是入口；
+ * CLI 的 `dependency --action` 仍只有 register/list/graph/validate。
  *
  * 第五张卡是监控与自测两只（A279 第九批接线，L234）：`POST /api/system/monitor` 与
  * `POST /api/system/auto-test`。两支都**不写盘、不挂门禁**，但都是 POST——这一族没有 GET。
@@ -163,8 +183,12 @@ export default function System() {
   const [restoreTarget, setRestoreTarget] = useState('')
   const [verifyRows, setVerifyRows] = useState<BackupVerifyEntry[] | null>(null)
   const [keepCount, setKeepCount] = useState(10)
-  // 一格 busy 同时管三只写操作：'create' 或某个 backup_id，避免同一行被点两次
-  const [busy, setBusy] = useState('')
+  // 备份写动作的忙态按动作记账（t488）：单字符串会被先完成的那只清空，
+  // 把仍在飞的动作的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   const [datasets, setDatasets] = useState<DatasetRegistryEntry[] | null>(null)
   const [datasetsLoading, setDatasetsLoading] = useState(false)
   const [graph, setGraph] = useState<DependencyGraphResponse | null>(null)
@@ -174,9 +198,19 @@ export default function System() {
   const [dsDesc, setDsDesc] = useState('')
   const [dsTags, setDsTags] = useState('')
   const [dsBusy, setDsBusy] = useState(false)
-  // 第五、六张卡（监控/自测 与 迁移/流式）共用一格 busy：'monitor' | 'auto-test' | 'migrate' | 'stream'
-  const [opsBusy, setOpsBusy] = useState('')
+  // t12：建边不再让人手敲两个 md5——源/目标从已登记数据集里选，类型从服务端认的四档里选
+  const [edgeSource, setEdgeSource] = useState('')
+  const [edgeTarget, setEdgeTarget] = useState('')
+  const [edgeType, setEdgeType] = useState('derived')
+  // 第五、六张卡（监控/自测 与 迁移/流式）的动作忙态同样按动作记账（t488）。
+  const opsBusyRef = useRef<Set<string>>(new Set())
+  const [opsBusyActions, setOpsBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncOpsBusy = () => setOpsBusyActions(new Set(opsBusyRef.current))
   const [edgeLoading, setEdgeLoading] = useState(false)
+  // t72：注销是逐行的写动作，在途时同一行 loading、其它行 disabled。
+  // ref 是并发下的权威（同步读改写），state 只为触发渲染。
+  const deletingDatasetRef = useRef<string | null>(null)
+  const [deletingDatasetId, setDeletingDatasetId] = useState<string | null>(null)
   const [qaFile, setQaFile] = useState('')
   const [snapshot, setSnapshot] = useState<QualitySnapshotResponse | null>(null)
   const [suiteResult, setSuiteResult] = useState<TestSuiteResponse | null>(null)
@@ -291,7 +325,8 @@ export default function System() {
       message.warning('先填要备份的那份服务端数据文件')
       return
     }
-    setBusy('create')
+    busyRef.current.add('create')
+    syncBusy()
     try {
       const info = await createBackup(sourceFile, { name: backupName })
       message.success(`已备份 ${info.item_count} 条 ⇒ ${info.backup_id}`)
@@ -300,7 +335,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '创建备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('create')
+      syncBusy()
     }
   }
 
@@ -309,19 +345,22 @@ export default function System() {
       message.warning('先填恢复目标文件名')
       return
     }
-    setBusy(row.backup_id)
+    busyRef.current.add(row.backup_id)
+    syncBusy()
     try {
       const result = await restoreBackup(row.backup_id, restoreTarget)
       message.success(`已恢复 ${result.item_count} 条 ⇒ ${result.output_path}`)
     } catch (err) {
       message.error(apiErrorDetail(err, '恢复备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete(row.backup_id)
+      syncBusy()
     }
   }
 
   const handleDelete = async (row: BackupInfo) => {
-    setBusy(row.backup_id)
+    busyRef.current.add(row.backup_id)
+    syncBusy()
     try {
       await deleteBackup(row.backup_id)
       message.success(`已删除备份 ${row.backup_id}`)
@@ -329,7 +368,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '删除备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete(row.backup_id)
+      syncBusy()
     }
   }
 
@@ -339,7 +379,8 @@ export default function System() {
    * `verifyRows` 里，直到下一次刷新列表或清理动作把它清掉——留着旧读数比假装它在动更好。
    */
   const handleVerify = async () => {
-    setBusy('verify')
+    busyRef.current.add('verify')
+    syncBusy()
     try {
       const result = await verifyBackups()
       setVerifyRows(result.results)
@@ -353,12 +394,14 @@ export default function System() {
       setVerifyRows(null)
       message.error(apiErrorDetail(err, '校验备份完整性失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('verify')
+      syncBusy()
     }
   }
 
   const handleCleanup = async () => {
-    setBusy('cleanup')
+    busyRef.current.add('cleanup')
+    syncBusy()
     try {
       const result = await cleanupBackups({ maxBackups: keepCount })
       message.success(`已删除 ${result.deleted_count} 只旧备份，保留最新 ${result.max_backups} 只`)
@@ -367,7 +410,8 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '清理旧备份失败'))
     } finally {
-      setBusy('')
+      busyRef.current.delete('cleanup')
+      syncBusy()
     }
   }
 
@@ -397,6 +441,15 @@ export default function System() {
   useEffect(() => {
     refreshLineage()
   }, [])
+
+  // t72：注册表一变就 prune 悬空选择。注销（本页或别的会话）之后下拉里不能再留着一个
+  // 已不存在的 id 假装还能建边；取列表失败时 datasets 为 null，此时不动用户已选的。
+  useEffect(() => {
+    if (!datasets) return
+    const ids = new Set(datasets.map((ds) => ds.dataset_id))
+    setEdgeSource((prev) => (prev && !ids.has(prev) ? '' : prev))
+    setEdgeTarget((prev) => (prev && !ids.has(prev) ? '' : prev))
+  }, [datasets])
 
   const handleRegisterDataset = async () => {
     if (!dsName) {
@@ -429,20 +482,75 @@ export default function System() {
     }
   }
 
+  // 下拉只列已登记的数据集：手敲一个不存在的 id 后端也会收下（开放 SDK），页面却会说「已建立」
+  const edgeDatasetOptions = (datasets ?? []).map((ds) => ({
+    value: ds.dataset_id,
+    label: `${ds.name}（${ds.dataset_id}）`,
+  }))
+
+  const handleAddEdge = async () => {
+    if (!edgeSource || !edgeTarget) {
+      message.warning('先选源数据集和目标数据集')
+      return
+    }
+    if (edgeSource === edgeTarget) {
+      message.warning('源数据集和目标数据集不能是同一个——那会形成自环')
+      return
+    }
+    setEdgeLoading(true)
+    try {
+      await addDependencyEdge({
+        sourceDataset: edgeSource,
+        targetDataset: edgeTarget,
+        dependencyType: edgeType,
+      })
+      message.success('依赖边已建立')
+      setEdgeSource('')
+      setEdgeTarget('')
+      await refreshLineage()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '建边失败'))
+    } finally {
+      setEdgeLoading(false)
+    }
+  }
+
+  const handleDeleteDataset = async (datasetId: string) => {
+    // t72：连点/多行并发时只放行一次 DELETE（ref 同步判定，state 更新是异步的）
+    if (deletingDatasetRef.current) return
+    deletingDatasetRef.current = datasetId
+    setDeletingDatasetId(datasetId)
+    try {
+      const receipt = await deleteDependencyDataset(datasetId)
+      message.success(receipt.deleted ? '已注销（连边一起清掉）' : '这个 id 本来就不在注册表里')
+      // 不等刷新：即使列表重取失败，已注销的 id 也不能留在下拉与内部状态里
+      setEdgeSource((prev) => (prev === datasetId ? '' : prev))
+      setEdgeTarget((prev) => (prev === datasetId ? '' : prev))
+      await refreshLineage()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '注销失败'))
+    } finally {
+      deletingDatasetRef.current = null
+      setDeletingDatasetId(null)
+    }
+  }
+
   // 监控与自测都是「读一份数据、回一份判决」，不写盘也不挂门禁，所以共用一格输入、各自报错
   const handleMonitor = async () => {
     if (!qaFile) {
       message.warning('先填要做质量监控的那份服务端数据文件')
       return
     }
-    setOpsBusy('monitor')
+    opsBusyRef.current.add('monitor')
+    syncOpsBusy()
     try {
       setSnapshot(await runQualityMonitor(qaFile))
     } catch (err) {
       setSnapshot(null)
       message.error(apiErrorDetail(err, '质量监控失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('monitor')
+      syncOpsBusy()
     }
   }
 
@@ -451,7 +559,8 @@ export default function System() {
       message.warning('先填要跑自动化测试的那份服务端数据文件')
       return
     }
-    setOpsBusy('auto-test')
+    opsBusyRef.current.add('auto-test')
+    syncOpsBusy()
     try {
       const result = await runDatasetAutoTest(qaFile)
       setSuiteResult(result)
@@ -462,7 +571,8 @@ export default function System() {
       setSuiteResult(null)
       message.error(apiErrorDetail(err, '自动化测试失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('auto-test')
+      syncOpsBusy()
     }
   }
 
@@ -490,7 +600,8 @@ export default function System() {
   const handleMigrate = async () => {
     setMigrateConfirmOpen(false)
     if (!checkMigrateInput()) return
-    setOpsBusy('migrate')
+    opsBusyRef.current.add('migrate')
+    syncOpsBusy()
     try {
       const result = await migrateDataset(wsIn, migOut, { rules: migRules })
       setMigration(result)
@@ -501,7 +612,8 @@ export default function System() {
       setMigration(null)
       message.error(apiErrorDetail(err, '迁移数据集失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('migrate')
+      syncOpsBusy()
     }
   }
 
@@ -514,7 +626,8 @@ export default function System() {
       message.warning('先填流式产物的文件名')
       return
     }
-    setOpsBusy('stream')
+    opsBusyRef.current.add('stream')
+    syncOpsBusy()
     try {
       const report = await streamProcess(wsIn, stOut, {
         operation: stOp,
@@ -527,7 +640,8 @@ export default function System() {
       setStreamReport(null)
       message.error(apiErrorDetail(err, '流式处理失败'))
     } finally {
-      setOpsBusy('')
+      opsBusyRef.current.delete('stream')
+      syncOpsBusy()
     }
   }
 
@@ -833,7 +947,7 @@ export default function System() {
           <Button
             type="primary"
             aria-label="创建备份"
-            loading={busy === 'create'}
+            loading={busyActions.has('create')}
             onClick={handleCreateBackup}
           >
             创建备份
@@ -854,7 +968,11 @@ export default function System() {
         </Space>
 
         <Space wrap style={{ marginTop: 12 }}>
-          <Button aria-label="校验备份完整性" loading={busy === 'verify'} onClick={handleVerify}>
+          <Button
+            aria-label="校验备份完整性"
+            loading={busyActions.has('verify')}
+            onClick={handleVerify}
+          >
             校验完整性
           </Button>
           <InputNumber
@@ -870,7 +988,7 @@ export default function System() {
             description="按索引里的时间戳从新到旧排，多出来的那些会连文件一起删掉"
             onConfirm={handleCleanup}
           >
-            <Button danger aria-label="清理旧备份" loading={busy === 'cleanup'}>
+            <Button danger aria-label="清理旧备份" loading={busyActions.has('cleanup')}>
               清理旧备份
             </Button>
           </Popconfirm>
@@ -925,7 +1043,7 @@ export default function System() {
                       <Button
                         size="small"
                         aria-label={`恢复备份 ${row.backup_id}`}
-                        loading={busy === row.backup_id}
+                        loading={busyActions.has(row.backup_id)}
                       >
                         恢复
                       </Button>
@@ -1081,56 +1199,44 @@ export default function System() {
         </Space>
 
         <Space size="small" wrap style={{ marginTop: 12 }}>
-          <Button
+          <Select
             size="small"
-            loading={edgeLoading}
-            onClick={async () => {
-              const source = window.prompt('源数据集 id')
-              const target = window.prompt('目标数据集 id')
-              if (!source || !target) return
-              setEdgeLoading(true)
-              try {
-                await addDependencyEdge({ sourceDataset: source, targetDataset: target })
-                message.success('依赖边已建立')
-                await refreshLineage()
-              } catch (err) {
-                message.error(apiErrorDetail(err, '建边失败'))
-              } finally {
-                setEdgeLoading(false)
-              }
-            }}
-          >
+            style={{ width: 250 }}
+            aria-label="源数据集"
+            placeholder="源数据集（从已登记的里选）"
+            value={edgeSource || undefined}
+            options={edgeDatasetOptions}
+            onChange={(value: string) => setEdgeSource(value)}
+          />
+          <Select
+            size="small"
+            style={{ width: 250 }}
+            aria-label="目标数据集"
+            placeholder="目标数据集（从已登记的里选）"
+            value={edgeTarget || undefined}
+            options={edgeDatasetOptions}
+            onChange={(value: string) => setEdgeTarget(value)}
+          />
+          <Select
+            size="small"
+            style={{ width: 170 }}
+            aria-label="依赖类型"
+            value={edgeType}
+            options={DEPENDENCY_TYPE_OPTIONS}
+            onChange={(value: string) => setEdgeType(value)}
+          />
+          <Button size="small" type="primary" loading={edgeLoading} onClick={handleAddEdge}>
             建立依赖边
           </Button>
-          <Popconfirm
-            title="注销后与它相连的边会一起清掉"
-            onConfirm={async () => {
-              const id = window.prompt('要注销的数据集 id')
-              if (!id) return
-              try {
-                const receipt = await deleteDependencyDataset(id)
-                message.success(
-                  receipt.deleted ? '已注销（连边一起清掉）' : '这个 id 本来就不在注册表里',
-                )
-                await refreshLineage()
-              } catch (err) {
-                message.error(apiErrorDetail(err, '注销失败'))
-              }
-            }}
-          >
-            <Button size="small" danger>
-              注销数据集
-            </Button>
-          </Popconfirm>
         </Space>
 
-        {datasets ? (
+        {datasets || datasetsLoading ? (
           <Table
             size="small"
             style={{ marginTop: 12 }}
             rowKey="dataset_id"
             loading={datasetsLoading}
-            dataSource={datasets}
+            dataSource={datasets ?? []}
             pagination={false}
             columns={[
               { title: '名称', dataIndex: 'name' },
@@ -1155,6 +1261,29 @@ export default function System() {
               },
               { title: '服务端路径', dataIndex: 'path', ellipsis: true },
               { title: '更新时间', dataIndex: 'updated_at', width: 190 },
+              {
+                title: '操作',
+                key: 'actions',
+                width: 90,
+                render: (_: unknown, record: DatasetRegistryEntry) => (
+                  <Popconfirm
+                    title="注销后与它相连的边会一起清掉"
+                    onConfirm={() => handleDeleteDataset(record.dataset_id)}
+                  >
+                    <Button
+                      size="small"
+                      danger
+                      aria-label={`注销数据集 ${record.name}`}
+                      loading={deletingDatasetId === record.dataset_id}
+                      disabled={
+                        deletingDatasetId !== null && deletingDatasetId !== record.dataset_id
+                      }
+                    >
+                      注销
+                    </Button>
+                  </Popconfirm>
+                ),
+              },
             ]}
           />
         ) : (
@@ -1195,11 +1324,17 @@ export default function System() {
             title={`依赖关系上有 ${graph.issues.length} 处问题`}
             description={
               <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {graph.issues.map((issue) => (
+                {graph.issues.slice(0, GRAPH_ISSUE_PREVIEW_LIMIT).map((issue) => (
                   <li key={`${issue.type}:${issue.message}`}>
                     {issue.type}：{issue.message}
                   </li>
                 ))}
+                {graph.issues.length > GRAPH_ISSUE_PREVIEW_LIMIT && (
+                  <li>
+                    还有 {graph.issues.length - GRAPH_ISSUE_PREVIEW_LIMIT}{' '}
+                    条未展开（总数见「校验问题」）
+                  </li>
+                )}
               </ul>
             }
           />
@@ -1253,12 +1388,16 @@ export default function System() {
             onChange={(value) => setQaFile(value)}
             options={dataFiles.map((path) => ({ value: path }))}
           />
-          <Button aria-label="生成质量快照" loading={opsBusy === 'monitor'} onClick={handleMonitor}>
+          <Button
+            aria-label="生成质量快照"
+            loading={opsBusyActions.has('monitor')}
+            onClick={handleMonitor}
+          >
             质量监控快照
           </Button>
           <Button
             aria-label="运行自动化测试"
-            loading={opsBusy === 'auto-test'}
+            loading={opsBusyActions.has('auto-test')}
             onClick={handleAutoTest}
           >
             运行自动化测试
@@ -1438,7 +1577,7 @@ export default function System() {
               type="primary"
               danger
               aria-label="迁移数据集结构"
-              loading={opsBusy === 'migrate'}
+              loading={opsBusyActions.has('migrate')}
             >
               迁移结构
             </Button>
@@ -1511,7 +1650,7 @@ export default function System() {
           <Button
             type="primary"
             aria-label="流式处理"
-            loading={opsBusy === 'stream'}
+            loading={opsBusyActions.has('stream')}
             onClick={handleStream}
           >
             流式处理

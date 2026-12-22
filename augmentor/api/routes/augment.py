@@ -4,14 +4,16 @@
 """数据增强 API 路由"""
 
 import logging
+import shutil
 import threading
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ..deps import raise_internal_error, raise_boundary_error, get_pipeline, resolve_data_path, verify_api_key
+from ..deps import raise_internal_error, raise_boundary_error, get_pipeline, path_lock, resolve_data_path, verify_api_key
 from ..schemas import MessageResponse
 
 logger = logging.getLogger(__name__)
@@ -59,6 +61,87 @@ def _get_report(task_id: str) -> Optional[Dict]:
         if report is not None:
             _REPORTS.move_to_end(task_id)
         return report
+
+
+# t98：同一输入的并发请求只真正跑一次。task_id 只由输入路径派生
+# （`AugmentorPipeline.build_task_id`），并发的两次请求共用同一份断点，各自把模型
+# 再打一遍（t90 实测同输入并发 12 次调用而非 6 次）。这里做进程内的幂等占位：
+# 后到者等先到者的结果，参数相同就把产物复制到自己的输出路径，不再重复调用模型。
+# 边界与 `_REPORTS` 相同：单进程部署适用；多 worker 时各进程各有一份占位表。
+class _InflightRun:
+    """一次在途增强的占位：完成信号 + 先到者的参数与结果"""
+
+    __slots__ = ("done", "error", "options", "output_path", "report")
+
+    def __init__(self, options: tuple, output_path: str):
+        self.options = options
+        self.output_path = output_path
+        self.done = threading.Event()
+        self.report: dict | None = None
+        self.error: BaseException | None = None
+
+
+_INFLIGHT: dict[str, _InflightRun] = {}
+_INFLIGHT_LOCK = threading.Lock()
+
+
+def _run_deduped(task_id: str, options: tuple, output_path: str, run):
+    """按 task_id 去重地执行一次增强
+
+    先到者真正调用 `run()`；同参数的后到者只等结果，然后把先到者的产物复制到
+    自己的输出路径（同一份工作的重复请求）。参数不同、先到者失败、先到者有失败
+    条目或产物已不在时，后到者自己正常跑一遍 —— 去重只吃掉真正重复的那一份。
+
+    后到者会阻塞等待先到者跑完（可能是长时间任务）。这是为了不把「重复请求」变成
+    「静默少写一个产物」；不同输入之间没有任何共享，并发度不变。
+
+    Args:
+        task_id: 本次输入派生的任务 ID
+        options: 影响结果的请求参数元组（相同才复用）
+        output_path: 本次请求的输出路径
+        run: 真正执行增强并返回报告的无参可调用
+
+    Returns:
+        增强报告（后到者复用时 `output_file` 换成自己的路径）
+    """
+    with _INFLIGHT_LOCK:
+        leader = _INFLIGHT.get(task_id)
+        if leader is None:
+            leader = _InflightRun(options, str(output_path))
+            _INFLIGHT[task_id] = leader
+            is_leader = True
+        else:
+            is_leader = False
+
+    if not is_leader:
+        leader.done.wait()
+        same_path = str(output_path) == leader.output_path
+        if (
+            leader.error is None
+            and leader.options == options
+            and leader.report is not None
+            and not leader.report.get("failed_items")
+            and (same_path or Path(leader.output_path).exists())
+        ):
+            if not same_path:
+                with path_lock(Path(output_path)):
+                    shutil.copyfile(leader.output_path, str(output_path))
+            return dict(leader.report, output_file=str(output_path))
+        return run()
+
+    try:
+        report = run()
+    except BaseException as exc:
+        leader.error = exc
+        raise
+    else:
+        leader.report = report
+        return report
+    finally:
+        leader.done.set()
+        with _INFLIGHT_LOCK:
+            if _INFLIGHT.get(task_id) is leader:
+                del _INFLIGHT[task_id]
 
 
 
@@ -185,18 +268,35 @@ async def start_augmentation(
 
         p = get_pipeline()
 
+        # A408：把**这次运行**的任务身份递回客户端。id 的算法与
+        # `augment_dataset` 内部用的是同一个（`build_task_id` 按解析后的输入
+        # 路径取 md5 前 12 位）⇒ 客户端拿它去问「我这次任务的进度」能问到同一份。
+        # 走**类**上的静态方法而不是 `p.build_task_id(...)`：那个 id 是路径的纯
+        # 函数，与实例无关 ⇒ 注入的替身管道（测试里常见）也能给出同一个 id。
+        from augmentor.pipeline import AugmentorPipeline
+        task_id = AugmentorPipeline.build_task_id(str(input_path))
+
         def run_augment():
             # L215：这里**不做**任何默认值判断，缺席就是 `None` 原样传下去，
             # 由 `augment_dataset` 那一层的权威序（调用参数 > 配置 > 内置默认）解析。
             # 端点若在这里补成 True，配置臂就永远拿不到控制权——那正是要避免的
             # 「键写在请求模型里、读者却只有代码默认值」的幽灵面。
-            report = p.augment_dataset(
-                str(input_path),
+            def run():
+                return p.augment_dataset(
+                    str(input_path),
+                    str(output_path),
+                    use_checkpoint=request.use_checkpoint,
+                    use_quality_check=request.use_quality,
+                    use_dedup=request.use_dedup,
+                    use_async=request.use_async
+                )
+
+            # t98：同输入的并发请求去重（见 _run_deduped）。
+            report = _run_deduped(
+                task_id,
+                (request.use_checkpoint, request.use_quality, request.use_dedup, request.use_async),
                 str(output_path),
-                use_checkpoint=request.use_checkpoint,
-                use_quality_check=request.use_quality,
-                use_dedup=request.use_dedup,
-                use_async=request.use_async
+                run,
             )
             # 第 35 轮：报告（含 errors 失败明细）按 task_id 存下，
             # 前端轮询到终态后能拉取「哪条失败、为什么」。
@@ -208,13 +308,6 @@ async def start_augmentation(
 
         background_tasks.add_task(run_augment)
 
-        # A408：把**这次运行**的任务身份递回客户端。id 的算法与
-        # `augment_dataset` 内部用的是同一个（`build_task_id` 按解析后的输入
-        # 路径取 md5 前 12 位）⇒ 客户端拿它去问「我这次任务的进度」能问到同一份。
-        # 走**类**上的静态方法而不是 `p.build_task_id(...)`：那个 id 是路径的纯
-        # 函数，与实例无关 ⇒ 注入的替身管道（测试里常见）也能给出同一个 id。
-        from augmentor.pipeline import AugmentorPipeline
-        task_id = AugmentorPipeline.build_task_id(str(input_path))
         return {"success": True, "message": "增强任务已启动", "task_id": task_id}
     except HTTPException:
         raise

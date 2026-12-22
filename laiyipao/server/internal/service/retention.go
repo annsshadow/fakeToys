@@ -24,6 +24,13 @@ type RetentionCohortView struct {
 	D7Ready  bool   `json:"d7Ready"`
 }
 
+// MaxRetentionWindowDays 是留存查询允许的最大窗口跨度（天）。
+//
+// 依据：留存看板按「年」对账已经够用（366 覆盖闰年），默认只看最近 14 个业务日；
+// 更大的窗口只会让表达式索引上的范围扫描无界增长（from=2000-01-01 会把全表
+// 都算一遍），对看板没有额外价值。
+const MaxRetentionWindowDays = 366
+
 // retentionCohortSQL 按首访日聚合 D1/D7。
 //
 // 口径（与 docs/work/laiyipao/notes/2026-12-19-003-retention-cohort-design.md 一致）：
@@ -69,11 +76,33 @@ SELECT f.first_day,
 // AdminRetentionCohorts 计算 [from, to) 内首访 cohort 的 D1/D7 留存。
 //
 // from/to 是时间点，内部先归一到 Asia/Shanghai 业务日再传给 SQL（右端开区间）。
+//
+// 窗口校验（放在服务层而不是只靠 handler 的 queryTimeRange，保证任何调用方都受约束）：
+//   - from 不早于 to → ErrBadInput；
+//   - 跨度超过 MaxRetentionWindowDays → ErrBadInput。
+//
+// 两者都经 httperr 映射成 400 bad_input。
 func (s *Service) AdminRetentionCohorts(ctx context.Context, from, to time.Time) ([]RetentionCohortView, error) {
-	fromDay := domain.TelemetryDay(from).Format("2006-01-02")
-	toDay := domain.TelemetryDay(to).Format("2006-01-02")
+	fromDay := domain.TelemetryDay(from)
+	toDay := domain.TelemetryDay(to)
+	if !fromDay.Before(toDay) {
+		return nil, fmt.Errorf("%w: 留存窗口无效：from=%s 必须早于 to=%s",
+			ErrBadInput, fromDay.Format("2006-01-02"), toDay.Format("2006-01-02"))
+	}
+	// Asia/Shanghai 无夏令时，业务日零点之间的差值就是整天数；
+	// 用 AddDate 比较而不是 Sub/24h，避免以后换成有 DST 的时区时算错。
+	spanDays := 0
+	for d := fromDay; d.Before(toDay); d = d.AddDate(0, 0, 1) {
+		spanDays++
+	}
+	if spanDays > MaxRetentionWindowDays {
+		return nil, fmt.Errorf("%w: 留存窗口过大：%d 天超过上限 %d 天（from=%s to=%s）",
+			ErrBadInput, spanDays, MaxRetentionWindowDays,
+			fromDay.Format("2006-01-02"), toDay.Format("2006-01-02"))
+	}
 
-	rows, err := s.pool.Query(ctx, retentionCohortSQL, fromDay, toDay)
+	rows, err := s.pool.Query(ctx, retentionCohortSQL,
+		fromDay.Format("2006-01-02"), toDay.Format("2006-01-02"))
 	if err != nil {
 		return nil, fmt.Errorf("admin retention query: %w", err)
 	}

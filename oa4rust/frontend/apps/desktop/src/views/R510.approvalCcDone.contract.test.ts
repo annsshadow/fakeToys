@@ -60,23 +60,6 @@ const FACADE_SRC = readFileSync(FACADE, 'utf8')
 const DONE_LIST = '/processplatform/assemble/surface/readcompleted/list/my/paging/1/size/20'
 const DONE_COUNT = '/processplatform/assemble/surface/readcompleted/list/count/application'
 
-/** 反证用纯谓词：真实源码必须命中；改路径 / 删 count 方法必须失守。 */
-function facadeGuard(src: string): boolean {
-  const list = src.indexOf('listMyReadCompleted: (page: number, size: number) =>') >= 0 &&
-    src.indexOf('guardEnvelope(api.get(`${SURFACE}/readcompleted/list/my/paging/${page}/size/${size}`))') >= 0
-  const count = src.indexOf('countMyReadCompleted: () =>') >= 0 &&
-    src.indexOf('guardEnvelope(api.get(`${SURFACE}/readcompleted/list/count/application`))') >= 0
-  return list && count
-}
-
-function viewGuard(src: string): boolean {
-  return src.indexOf("const tab = ref<'pending' | 'done'>('pending')") >= 0 &&
-    src.indexOf('approvalTaskService.listMyReadCompleted(donePage.value, donePageSize.value)') >= 0 &&
-    src.indexOf('approvalTaskService.countMyReadCompleted()') >= 0 &&
-    src.indexOf("enabled: computed(() => tab.value === 'done')") >= 0 &&
-    src.indexOf('暂无抄送已办记录') >= 0
-}
-
 async function mountCc() {
   const { default: View } = await import('./ApprovalCcView.vue')
   const host = document.createElement('div')
@@ -103,14 +86,12 @@ beforeEach(() => {
 })
 
 describe('R510 t81 抄送已办页签：门面 readcompleted 读端 + 双页签 + 独立 count', () => {
-  it('1 门面只新增两个 readcompleted 方法且路径为真实注册字面量（反证：改路径或删 count 必须红）', () => {
-    expect(facadeGuard(FACADE_SRC), '真实门面必须命中守卫').toBe(true)
-    expect(facadeGuard(FACADE_SRC.replace('readcompleted/list/my/paging/${page}/size/${size}', 'read/list/my/paging/${page}/size/${size}')), '已办列表改回待阅路径后必须失守').toBe(false)
-    expect(facadeGuard(FACADE_SRC.replace('countMyReadCompleted: () =>', 'countMyReadCompletedRenamed: () =>')), '删掉 count 方法后必须失守').toBe(false)
+  it('1 门面其余抄送方法仍在（listMyReads / markCcRead 没有运行时用例，只能源码守卫）', () => {
+    // 已办列表与 count 的路径接线由 test 2 的运行时精确断言覆盖，不再重复源码文本守卫。
     const aStart = FACADE_SRC.indexOf('export const approvalTaskService')
     const aBlock = FACADE_SRC.slice(aStart, FACADE_SRC.indexOf('\n}', aStart))
-    expect(aBlock, 'listMyReads 被改').toContain('listMyReads:')
-    expect(aBlock, 'markCcRead 被改').toContain('markCcRead:')
+    expect(aBlock).toMatch(/listMyReads\s*:/)
+    expect(aBlock).toMatch(/markCcRead\s*:/)
   })
 
   it('2 门面运行时真发列表与 count 两条 GET', async () => {
@@ -124,13 +105,11 @@ describe('R510 t81 抄送已办页签：门面 readcompleted 读端 + 双页签 
     ])
   })
 
-  it('3 视图双页签默认待阅、已办查询与 count 独立、空态诚实（反证：默认页签改成已办必须红）', () => {
-    expect(viewGuard(VIEW_SRC), '真实视图必须命中守卫').toBe(true)
-    expect(viewGuard(VIEW_SRC.replace("ref<'pending' | 'done'>('pending')", "ref<'pending' | 'done'>('done')")), '默认页签改成已办后必须失守').toBe(false)
-    expect(viewGuard(VIEW_SRC.replace('approvalTaskService.countMyReadCompleted()', 'approvalTaskService.listMyReadCompleted(1, 20)')), '去掉独立 count 后必须失守').toBe(false)
-    expect(VIEW_SRC).toContain('role="tablist"')
-    expect(VIEW_SRC).toContain("switchTab('pending')")
-    expect(VIEW_SRC).toContain("switchTab('done')")
+  it('3 视图双页签可访问结构（默认页签/独立 count/空态已由 test 4/5 运行时覆盖）', () => {
+    // 模板接线：容忍空白与引号风格。
+    expect(VIEW_SRC).toMatch(/role=["']tablist["']/)
+    expect(VIEW_SRC).toMatch(/switchTab\(\s*['"]pending['"]\s*\)/)
+    expect(VIEW_SRC).toMatch(/switchTab\(\s*['"]done['"]\s*\)/)
   })
 
   it('4 运行时：默认待阅不渲染已办；切页签后已办行按真字段显示，计数来自 count 端点不是页长', async () => {

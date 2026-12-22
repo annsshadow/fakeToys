@@ -13,7 +13,8 @@
 </template>
 
 <script setup lang="ts">
-import { DEFAULT_LANDING, useSession } from '@oa4rust/sdk'
+import { DEFAULT_LANDING } from '@oa4rust/sdk'
+import { useSession } from '@oa4rust/sdk/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 

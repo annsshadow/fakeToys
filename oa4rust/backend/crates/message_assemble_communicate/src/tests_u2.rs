@@ -1140,6 +1140,326 @@ mod u2_tests {
     /// 把自己发的消息也标成未读，而 unread/count 有 sender<>actor 返回 0，同屏矛盾。
     /// 本用例断言三态：自发无水位 → isRead=true 且不计未读；他人无水位 → isRead=false
     /// 且计未读；匿名 → 401。
+    /// t96（真库）：收件箱 keyset 游标在翻页期间顶部插入新消息时不跳条/不重复；
+    /// 同 create_time 按 id 决胜；非法游标 400；旧 offset 分页保持兼容。
+    #[tokio::test]
+    async fn t96_inbox_cursor_paging_no_skip_on_new_message() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t96_inbox_cursor_paging_no_skip_on_new_message: DATABASE_URL not reachable"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t96-cur-me@u2@P";
+        let conv = "t96-cur-conv";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't96-cur-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't96-cur-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't96-cur-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't96-cur-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, 't96 conv', 'group', NOW()::text)",
+            &[&conv],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ('t96-cur-mem', $1, $2, NOW()::text, NOW()::text)",
+            &[&conv, &me],
+        )
+        .await
+        .unwrap();
+        for n in 1..=6 {
+            let id = format!("t96-cur-m{n:02}");
+            let ts = format!("2000-01-01 00:00:{n:02}");
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, 't96', 'other', 'text', $3)",
+                &[&id, &conv, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = crate::router(pool.clone())
+            .layer(axum::extract::Extension(shared::testing::test_session(me)));
+        let base = "/message/assemble/communicate/message/inbox/paging";
+        let (status, body) = get_json(app.clone(), &format!("{base}/1/size/3")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t96-cur-m06", "t96-cur-m05", "t96-cur-m04"],
+            "{body}"
+        );
+        let cursor = ids(&body).last().cloned().unwrap_or_default();
+        assert!(!cursor.is_empty(), "满页必须给出末行 id 作为游标: {body}");
+
+        // 顶部插入一条更新的消息：旧 offset 翻页会把 m04 再读一遍并跳过 m01。
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ('t96-cur-m07', $1, 't96', 'other', 'text', '2000-01-01 00:00:07')",
+            &[&conv],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        let (status, body2) =
+            get_json(app.clone(), &format!("{base}/1/size/3?cursor={cursor}")).await;
+        assert_eq!(status, StatusCode::OK, "{body2}");
+        assert_eq!(
+            ids(&body2),
+            vec!["t96-cur-m03", "t96-cur-m02", "t96-cur-m01"],
+            "顶部插入新消息后游标续页不得跳条/重复: {body2}"
+        );
+        let cursor2 = ids(&body2).last().cloned().unwrap_or_default();
+        assert!(!cursor2.is_empty(), "续页仍满页必须给出下一游标: {body2}");
+        let (status, body3) =
+            get_json(app.clone(), &format!("{base}/1/size/3?cursor={cursor2}")).await;
+        assert_eq!(status, StatusCode::OK, "{body3}");
+        assert!(ids(&body3).is_empty(), "尾页应为空: {body3}");
+
+        // 非法游标必须 400，不能静默退化成第一页。
+        let (status, bad) =
+            get_json(app.clone(), &format!("{base}/1/size/3?cursor=bad%20cursor")).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
+
+        // 格式合法但行已不存在的游标：空页而非跳条/重行（与 shared::db::keyset 同口径）。
+        let (status, missing) = get_json(
+            app.clone(),
+            &format!("{base}/1/size/3?cursor=t96-cur-nonexistent"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{missing}");
+        assert!(ids(&missing).is_empty(), "{missing}");
+
+        // 同 create_time 的 ties 按 id DESC 稳定决胜，逐条游标不丢不重。
+        let c = pool.get().await.unwrap();
+        for id in ["t96-cur-tie-a", "t96-cur-tie-b"] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, 'tie', 'other', 'text', '2000-01-01 00:01:00')",
+                &[&id, &conv],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+        let (status, tie1) = get_json(app.clone(), &format!("{base}/1/size/1")).await;
+        assert_eq!(status, StatusCode::OK, "{tie1}");
+        assert_eq!(
+            ids(&tie1),
+            vec!["t96-cur-tie-b"],
+            "同时间戳按 id DESC 决胜: {tie1}"
+        );
+        let tie_cursor = ids(&tie1).last().cloned().unwrap_or_default();
+        let (status, tie2) =
+            get_json(app.clone(), &format!("{base}/1/size/1?cursor={tie_cursor}")).await;
+        assert_eq!(status, StatusCode::OK, "{tie2}");
+        assert_eq!(ids(&tie2), vec!["t96-cur-tie-a"], "同时间戳第二条: {tie2}");
+        let tie_cursor2 = ids(&tie2).last().cloned().unwrap_or_default();
+        let (status, tie3) = get_json(
+            app.clone(),
+            &format!("{base}/1/size/1?cursor={tie_cursor2}"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{tie3}");
+        assert_eq!(
+            ids(&tie3),
+            vec!["t96-cur-m07"],
+            "并列之后回到次新消息: {tie3}"
+        );
+
+        // 旧 offset 分页兼容：page=2/size=3 仍可用且排序稳定。
+        let (status, legacy) = get_json(app, &format!("{base}/2/size/3")).await;
+        assert_eq!(status, StatusCode::OK, "{legacy}");
+        assert_eq!(
+            legacy["data"].as_array().map(|a| a.len()),
+            Some(3),
+            "{legacy}"
+        );
+
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t102（真库）：自包含复合游标在上一页末行被硬删后仍能续页，不重不跳；
+    /// 旧 id 游标与非法游标口径不变。
+    #[tokio::test]
+    async fn t102_inbox_cursor_survives_hard_delete_of_cursor_row() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t102_inbox_cursor_survives_hard_delete_of_cursor_row: DATABASE_URL not reachable"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let me = "t102-cur-me@u2@P";
+        let conv = "t102-cur-conv";
+        let cleanup = [
+            "DELETE FROM x_message WHERE id LIKE 't102-cur-%'",
+            "DELETE FROM x_message_conversation_member WHERE conversation_id LIKE 't102-cur-%'",
+            "DELETE FROM x_message_conversation_ext WHERE conversation_id LIKE 't102-cur-%'",
+            "DELETE FROM x_message_conversation WHERE id LIKE 't102-cur-%'",
+        ];
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+        c.execute(
+            "INSERT INTO x_message_conversation (id, name, type, create_time) VALUES ($1, 't102 conv', 'group', NOW()::text)",
+            &[&conv],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_message_conversation_member (id, conversation_id, person_id, create_time, join_time) VALUES ('t102-cur-mem', $1, $2, NOW()::text, NOW()::text)",
+            &[&conv, &me],
+        )
+        .await
+        .unwrap();
+        // 6 条：前 3 条同时间（验证 id DESC 决胜），后 3 条时间递增
+        for (id, ts) in [
+            ("t102-cur-m01", "2000-01-01 00:00:01"),
+            ("t102-cur-m02", "2000-01-01 00:00:02"),
+            ("t102-cur-m03", "2000-01-01 00:00:03"),
+            ("t102-cur-m04", "2000-01-01 00:01:00"),
+            ("t102-cur-m05", "2000-01-01 00:01:00"),
+            ("t102-cur-m06", "2000-01-01 00:01:00"),
+        ] {
+            c.execute(
+                "INSERT INTO x_message (id, conversation_id, content, sender, type, create_time) VALUES ($1, $2, 't102', 'other', 'text', $3)",
+                &[&id, &conv, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        drop(c);
+
+        let app = crate::router(pool.clone())
+            .layer(axum::extract::Extension(shared::testing::test_session(me)));
+        let base = "/message/assemble/communicate/message/inbox/paging";
+        let (status, body) = get_json(app.clone(), &format!("{base}/1/size/3")).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            ids(&body),
+            vec!["t102-cur-m06", "t102-cur-m05", "t102-cur-m04"],
+            "{body}"
+        );
+        let last = body["data"].as_array().unwrap().last().unwrap();
+        let composite = format!(
+            "c1_{}",
+            base64::Engine::encode(
+                &base64::engine::general_purpose::URL_SAFE_NO_PAD,
+                format!(
+                    "{}\0{}",
+                    last["createTime"].as_str().unwrap(),
+                    last["id"].as_str().unwrap()
+                )
+            )
+        );
+
+        // 硬删上一页末行（含同时间戳并列行），旧 id 游标子查询将 NULL → 空页；
+        // 自包含复合游标必须仍能按 (create_time, id) 全序续页。
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_message WHERE id = 't102-cur-m04'", &[])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM x_message WHERE id = 't102-cur-m05'", &[])
+            .await
+            .unwrap();
+        drop(c);
+
+        let (status, page2) =
+            get_json(app.clone(), &format!("{base}/1/size/3?cursor={composite}")).await;
+        assert_eq!(status, StatusCode::OK, "{page2}");
+        assert_eq!(
+            ids(&page2),
+            vec!["t102-cur-m03", "t102-cur-m02", "t102-cur-m01"],
+            "硬删上一页末行后复合游标续页不得空页/跳条/重行: {page2}"
+        );
+        let last2 = page2["data"].as_array().unwrap().last().unwrap();
+        let composite2 = format!(
+            "c1_{}",
+            base64::Engine::encode(
+                &base64::engine::general_purpose::URL_SAFE_NO_PAD,
+                format!(
+                    "{}\0{}",
+                    last2["createTime"].as_str().unwrap(),
+                    last2["id"].as_str().unwrap()
+                )
+            )
+        );
+        let (status, page3) =
+            get_json(app.clone(), &format!("{base}/1/size/3?cursor={composite2}")).await;
+        assert_eq!(status, StatusCode::OK, "{page3}");
+        assert!(ids(&page3).is_empty(), "尾页应为空: {page3}");
+
+        // 旧 id 游标（未删除行）仍可用。
+        let (status, legacy) =
+            get_json(app.clone(), &format!("{base}/1/size/2?cursor=t102-cur-m06")).await;
+        assert_eq!(status, StatusCode::OK, "{legacy}");
+        assert_eq!(
+            ids(&legacy),
+            vec!["t102-cur-m03", "t102-cur-m02"],
+            "旧 id 游标兼容: {legacy}"
+        );
+        // 非法复合游标（损坏 base64 / 缺分隔符）400。
+        for bad in ["c1_!!!", "c1_YWJj", "c1_AAAA"] {
+            let (status, resp) =
+                get_json(app.clone(), &format!("{base}/1/size/3?cursor={bad}")).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "cursor={bad}: {resp}");
+        }
+
+        let c = pool.get().await.unwrap();
+        for sql in cleanup {
+            c.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t102：复合游标编解码向量与 mobile/src/utils/inboxCursor.ts 互操作，并钉住
+    /// 排序键与复合谓词同形（防止 O33 类漏行/重行）。
+    #[test]
+    fn t102_inbox_cursor_codec_and_ordering_consistency() {
+        assert_eq!(
+            crate::INBOX_KEYSET.order_by(false),
+            "COALESCE(m.create_time, '') DESC, COALESCE(m.id, '') DESC"
+        );
+        assert!(
+            crate::INBOX_COMPOSITE_PREDICATE
+                .contains("COALESCE(m.create_time, ''), COALESCE(m.id, '')")
+        );
+        let cursor = crate::encode_inbox_cursor("2000-01-01 00:01:00", "t102-cur-m04");
+        assert_eq!(cursor, "c1_MjAwMC0wMS0wMSAwMDowMTowMAB0MTAyLWN1ci1tMDQ");
+        assert_eq!(
+            crate::decode_inbox_cursor(&cursor).unwrap(),
+            (
+                "2000-01-01 00:01:00".to_string(),
+                "t102-cur-m04".to_string()
+            )
+        );
+        for bad in [
+            "c1_!!!",
+            "c1_YWJj",
+            "c1_AAAA",
+            "c1_AAAAAAAA",
+            "c1_",
+            "c1_MQAAAQID",
+        ] {
+            assert!(
+                crate::decode_inbox_cursor(bad).is_err(),
+                "bad cursor: {bad}"
+            );
+        }
+    }
+
     #[tokio::test]
     async fn t138_inbox_isread_matches_unread_count() {
         if !shared::testing::is_db_available().await {

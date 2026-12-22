@@ -27,7 +27,7 @@ describe('utils/share', () => {
     expect(p.path).toBe('/pages/index/index')
   })
 
-  it('所有分享路径都以 /pages/ 开头（否则微信无法跳转）', () => {
+  it('所有分享路径都指向已注册页面（主包 /pages/ 或分包 /subPackages/，否则微信无法跳转）', () => {
     const all = [
       indexShare(),
       rankShare({ label: '战力榜', rank: 3, type: 'power' }),
@@ -36,7 +36,9 @@ describe('utils/share', () => {
       battleShare({ settled: false, levelId: 3, stars: 0, score: 0 }),
     ]
     for (const p of all) {
-      expect(p.path.startsWith('/pages/')).toBe(true)
+      // t539：rank 页迁入 subPackages/extra，分享路径随之变成 /subPackages/...；
+      // 微信要求分享 path 是「/ + 已注册页面路径」，分包页面同样合法。
+      expect(p.path.startsWith('/pages/') || p.path.startsWith('/subPackages/')).toBe(true)
       expect(p.title.length).toBeGreaterThan(0)
       // 微信分享标题上限 32 字，超了会被截断成「…」
       expect(p.title.length).toBeLessThanOrEqual(32)
@@ -46,7 +48,7 @@ describe('utils/share', () => {
   it('排行分享：有名次 → 标题带榜名与名次，路径带 type', () => {
     const p = rankShare({ label: '关卡榜', rank: 12, type: 'stage' })
     expect(p.title).toBe('我在关卡榜排第 12')
-    expect(p.path).toBe('/pages/rank/rank?type=stage')
+    expect(p.path).toBe('/subPackages/extra/pages/rank/rank?type=stage')
   })
 
   it('排行分享：无名次（rank=0）→ 不出现「第 0」，退回邀请式文案', () => {
@@ -54,12 +56,12 @@ describe('utils/share', () => {
     expect(p.title).not.toContain('第 0')
     expect(p.title).toContain('效率榜')
     // 路径仍要带 type —— 接收方点进来应该看到同一个榜
-    expect(p.path).toBe('/pages/rank/rank?type=efficiency')
+    expect(p.path).toBe('/subPackages/extra/pages/rank/rank?type=efficiency')
   })
 
   it('排行分享：type 需要 URL 编码（防止未来出现特殊字符）', () => {
     const p = rankShare({ label: '榜', rank: 1, type: 'a&b' })
-    expect(p.path).toBe('/pages/rank/rank?type=a%26b')
+    expect(p.path).toBe('/subPackages/extra/pages/rank/rank?type=a%26b')
   })
 
   it('战斗分享：已结算 → 带关卡/星级/分数', () => {

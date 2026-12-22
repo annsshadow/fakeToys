@@ -52,24 +52,15 @@ pub async fn sign_list_job_job(
 #[allow(non_snake_case)]
 pub async fn sign_save_task_taskId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(taskId): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DOC_SIGN WHERE xid = $1",
-            &[&taskId],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("sign not found"))),
-    }
+    // t440：写方法却只 SELECT 一行就返回成功，且无会话门。
+    // 本动作没有真实实现（无对应写库路径），因此会话门后返回明确错误，绝不假成功。
+    let _ = pool;
+    crate::u4_require_session(session)?;
+    let _ = taskId;
+    Err(AppError::NotImplemented)
 }
 
 #[allow(non_snake_case)]

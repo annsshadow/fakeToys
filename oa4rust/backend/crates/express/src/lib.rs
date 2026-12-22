@@ -9,6 +9,7 @@ use serde_json::Value;
 use shared::{error::AppError, response::ActionResult};
 
 pub mod batch_query;
+pub mod dto;
 pub mod routes;
 
 /// 安全审计（round4-b71）：快递订阅真写收"会话存在档"门禁。

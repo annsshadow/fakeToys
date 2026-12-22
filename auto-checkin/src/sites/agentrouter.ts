@@ -18,6 +18,7 @@ export const agentrouterAdapter: SiteAdapter = {
   name: "AgentRouter",
   baseUrl: BASE_URL,
   authType: "oauth",
+  wafGate: true,
 
   async checkin(ctx: AdapterContext): Promise<AdapterOutcome> {
     const page = await ctx.browserContext.newPage();

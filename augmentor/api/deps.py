@@ -725,15 +725,32 @@ def assert_dataset_shape(data: Any, subject: str = "数据文件") -> list:
             detail=f"{subject}的顶层必须是 JSON 数组，当前是{_json_kind(data)}",
         )
     for index, item in enumerate(data):
-        if not isinstance(item, dict):
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"{subject}的第 {index + 1} 个数据项必须是 JSON 对象，"
-                    f"当前是{_json_kind(item)}"
-                ),
-            )
+        assert_dataset_item(item, index, subject)
     return data
+
+
+def assert_dataset_item(item: Any, index: int, subject: str = "数据文件") -> None:
+    """单条数据项的形态判据：必须是 JSON 对象
+
+    流式上传边逐条解析、写完就丢，拿不到整份列表，所以把「第 N 个数据项」这一判
+    收成一条可单独调用的判据；文案仍只住一处，两条路给用户的措辞不会漂移。
+
+    Args:
+        item: 已解析的一条记录
+        index: 它在数据集里的 0 基下标（文案里显示为 1 基）
+        subject: 文案里的主体名
+
+    Raises:
+        HTTPException: 400 该条不是 JSON 对象
+    """
+    if not isinstance(item, dict):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{subject}的第 {index + 1} 个数据项必须是 JSON 对象，"
+                f"当前是{_json_kind(item)}"
+            ),
+        )
 
 
 def read_items(file_path: Path) -> list:
@@ -873,6 +890,32 @@ async def run_in_thread(func: Callable[..., Any], *args, **kwargs) -> Any:
         函数返回值
     """
     return await asyncio.to_thread(func, *args, **kwargs)
+
+
+async def run_in_thread_locked(file_path: Path, func: Callable[..., Any],
+                               *args, **kwargs) -> Any:
+    """在按路径的锁里跑一段同步的整段操作（t427）
+
+    `mutate_json_file` 管的是「读回列表 → 就地改 → 写回」的短段；写盘变换类端点
+    的整段（读输入 → 变换 → 整份写回）同样不能拆成两次原子：输入与输出是同一个
+    文件时，两个请求各自拿着旧快照写回，后写的那一份会把前一次 update / delete
+    抹掉（与 t419 的 translate 同因）。这里与 `mutate_json_file` 共用同一把
+    `path_lock`（可重入的线程锁）⇒ 整段必须放进工作线程，并与并发写者互斥。
+
+    Args:
+        file_path: 被读写的那个文件（锁的键）
+        func: 同步函数，整段在锁内执行
+        *args: 位置参数
+        **kwargs: 关键字参数
+
+    Returns:
+        函数返回值
+    """
+    def _locked():
+        with path_lock(file_path):
+            return func(*args, **kwargs)
+
+    return await asyncio.to_thread(_locked)
 
 
 def require_file(filename: str) -> Path:

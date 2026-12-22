@@ -131,3 +131,58 @@ func TestLevelAuthorityInvalidateDuringLoad(t *testing.T) {
 		t.Fatalf("失效后应重新加载，实际 %d 次", n)
 	}
 }
+
+// panickingLevelSource：第一次加载 panic，之后正常返回。
+type panickingLevelSource struct {
+	mu    sync.Mutex
+	loads int
+}
+
+func (p *panickingLevelSource) load(ctx context.Context) ([]generatedLevelRow, error) {
+	p.mu.Lock()
+	p.loads++
+	n := p.loads
+	p.mu.Unlock()
+	if n == 1 {
+		panic("level source boom")
+	}
+	return []generatedLevelRow{fakeRow(1, "恢复关", 778)}, nil
+}
+
+func (p *panickingLevelSource) loadWaves(ctx context.Context) (map[int][]waveRow, error) {
+	return map[int][]waveRow{}, nil
+}
+
+func (p *panickingLevelSource) invalidate() {}
+
+// loader panic 不得毒化 singleflight：收尾（loading=nil + close(wait)）必须
+// 在 panic 展开时也执行，否则之后每个读都卡到 ctx 超时。
+func TestLevelAuthorityPanickingLoadDoesNotPoisonCache(t *testing.T) {
+	src := &panickingLevelSource{}
+	cache := newLevelAuthorityCache(src)
+
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("第一次加载应 panic")
+			}
+		}()
+		_, _ = cache.get(context.Background())
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	snap, err := cache.get(ctx)
+	if err != nil {
+		t.Fatalf("panic 之后重读失败（singleflight 被毒化）：%v", err)
+	}
+	if len(snap.levels) != 1 {
+		t.Fatalf("应拿到重新加载的快照，实际 %d 关", len(snap.levels))
+	}
+	src.mu.Lock()
+	n := src.loads
+	src.mu.Unlock()
+	if n != 2 {
+		t.Fatalf("panic 后应重试加载一次，实际加载 %d 次", n)
+	}
+}

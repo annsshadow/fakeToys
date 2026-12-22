@@ -1,5 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 /**
  * R232 图表文字替代契约（WCAG 1.1.1 Non-text Content）。
  *
@@ -11,10 +12,44 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
 import { describeChart } from './chartA11y'
 
 const source = readFileSync(resolve(import.meta.dirname, '../components/EChartsView.vue'), 'utf8')
+
+const DATA = [{ 月份: '1月', 销售额: 120 }]
+const COLUMNS = ['月份', '销售额']
+
+vi.mock('echarts/core', () => ({
+  use: () => {},
+  init: () => ({ setOption: () => {}, resize: () => {}, dispose: () => {} }),
+}))
+vi.mock('echarts/charts', () => ({ BarChart: {}, LineChart: {}, PieChart: {} }))
+vi.mock('echarts/components', () => ({ GridComponent: {}, TooltipComponent: {} }))
+vi.mock('echarts/renderers', () => ({ CanvasRenderer: {} }))
+
+async function mountChart() {
+  const { default: EChartsView } = await import('../components/EChartsView.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(EChartsView, {
+    data: DATA,
+    columns: COLUMNS,
+    chartType: 'bar',
+    dimension: '月份',
+    metric: '销售额',
+  })
+  app.mount(host)
+  await nextTick()
+  return {
+    host,
+    unmount: () => {
+      app.unmount()
+      host.remove()
+    },
+  }
+}
 
 describe('describeChart 纯函数（图表可访问名称）', () => {
   const rows = [
@@ -58,35 +93,47 @@ describe('describeChart 纯函数（图表可访问名称）', () => {
 })
 
 describe('EChartsView 图表文字替代接线（WCAG 1.1.1）', () => {
-  it('图表容器声明 role="img" 并绑定可访问名称', () => {
-    const container = source.match(/<div[^>]*class="chart-container"[^>]*>/)?.[0] ?? ''
-    expect(container).toMatch(/role="img"/)
-    expect(container).toMatch(/:aria-label="chartDescription"/)
-  })
-
+  
   it('通过 computed 调用 describeChart 生成描述', () => {
     expect(source).toMatch(/chartDescription\s*=\s*computed\(/)
     expect(source).toContain('describeChart(')
     expect(source).toContain("from '../utils/chartA11y'")
   })
 
-  it('提供视觉隐藏的等价数据表，含 caption 与列/行表头', () => {
-    const table = source.match(/<table[^>]*data-oa-chart-data[^>]*>[\s\S]*?<\/table>/)?.[0] ?? ''
-    expect(table).toContain('<caption>')
-    expect(table).toMatch(/scope="col"/)
-    expect(table).toMatch(/scope="row"/)
-    expect(table).toMatch(/class="chart-data-sr"/)
-  })
-
-  it('等价数据表逐行渲染所有列，不丢失数据点', () => {
-    expect(source).toMatch(/v-for="\(row, ri\) in data"/)
-    expect(source).toMatch(/v-for="col in columns"/)
-  })
-
+  
+  
   it('sr-only 样式采用 clip 视觉隐藏而非 display:none', () => {
     const css = source.match(/\.chart-data-sr\s*\{[^}]*\}/)?.[0] ?? ''
     expect(css).toMatch(/clip:\s*rect\(0, 0, 0, 0\)/)
     expect(css).toMatch(/position:\s*absolute/)
     expect(css).not.toMatch(/display:\s*none/)
+  })
+
+  // t702：以下改为真挂载行为断言（jsdom + createApp），不再读源码字符串。
+  // echarts 全部 mock（画布渲染在 jsdom 里没有意义），断言的是可访问性接线。
+  it('行为：容器 role=img 且 aria-label 等于 describeChart 的输出', async () => {
+    const { host, unmount } = await mountChart()
+    const container = host.querySelector('.chart-container') as HTMLElement
+    const expected = describeChart(DATA, COLUMNS, 'bar', '月份', '销售额')
+    expect(container.getAttribute('role')).toBe('img')
+    expect(container.getAttribute('aria-label')).toBe(expected)
+    unmount()
+  })
+
+  it('行为：等价数据表 caption=同一描述、列/行表头 scope 正确、逐行逐列渲染', async () => {
+    const { host, unmount } = await mountChart()
+    const table = host.querySelector('table[data-oa-chart-data]') as HTMLTableElement
+    expect(table.querySelector('caption')?.textContent).toBe(
+      describeChart(DATA, COLUMNS, 'bar', '月份', '销售额'),
+    )
+    const headers = [...table.querySelectorAll('thead th')]
+    expect(headers.map((th) => th.getAttribute('scope'))).toEqual(['col', 'col'])
+    expect(headers.map((th) => th.textContent)).toEqual(['月份', '销售额'])
+    const bodyRows = [...table.querySelectorAll('tbody tr')]
+    expect(bodyRows).toHaveLength(DATA.length)
+    // 每行第一格是行表头，且逐列都有值（不丢数据点）
+    expect(bodyRows[0].querySelector('th')?.getAttribute('scope')).toBe('row')
+    expect([...bodyRows[0].children].map((c) => c.textContent)).toEqual(['1月', '120'])
+    unmount()
   })
 })

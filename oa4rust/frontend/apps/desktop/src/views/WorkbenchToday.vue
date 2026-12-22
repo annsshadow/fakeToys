@@ -11,10 +11,8 @@
       <span class="o2-btn o2-btn--ghost">{{ roleLabel }}</span>
     </header>
 
-    <div v-if="loadError" class="mc-error-banner" role="alert">
-      <span>{{ loadError }}</span>
-      <button type="button" class="o2-btn o2-btn--sm" @click="reload">重新加载</button>
-    </div>
+    <!-- t454：统一用共享 AsyncState（错误 + 重试），不再本页手写 banner。 -->
+    <AsyncState v-if="loadError" :error="loadError" retry-label="重新加载" @retry="reload" />
 
     <section class="today-cards" aria-label="今日任务卡片" data-testid="workbench-today-cards">
       <article v-for="card in cards" :key="card.key" class="today-card o2-card" :data-testid="'today-card-' + card.key">
@@ -39,9 +37,9 @@
 </template>
 
 <script setup lang="ts">
-import { useSession } from '@oa4rust/sdk'
-import { NoticeBar } from '@oa4rust/ui'
-import { workbenchService, contentCenterService } from '../../../../packages/apis/src/domainFacades'
+import { useSession } from '@oa4rust/sdk/vue'
+import { AsyncState, NoticeBar } from '@oa4rust/ui'
+import { workbenchService, contentCenterService, approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { describeListError } from './listQuery'
@@ -80,14 +78,30 @@ const todos = useQuery({
     return { rows, total: typeof total === 'number' && Number.isFinite(total) ? total : null }
   },
 })
+/** 待办卡每页条数：与 listMyTodos(1, 20) 的 20 一致。 */
+const TODO_PAGE_SIZE = 20
+/**
+ * 待办卡数字：信封带 count 时用真值；缺 count 时，**整页满**只能证明「至少一页」，
+ * 显示 `20+`（而不是把页长冒充成精确总数，也不是显示一个看起来精确的 20）；
+ * 连一页都没满时无法判断总数，保持占位 `null`（渲染成「—」）。
+ */
+function todoCardValue(state?: { rows: unknown[]; total: number | null }): number | string | null {
+  if (!state) return null
+  if (state.total !== null) return state.total
+  return state.rows.length >= TODO_PAGE_SIZE ? `${TODO_PAGE_SIZE}+` : null
+}
 const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
-const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const r: any = await workbenchService.countStarted(); return typeof r?.data?.count === 'number' ? r.data.count : null } })
+// t402：`workbenchService.countStarted()` 打的是 /work/count/currentperson，而后端
+// /work/count/{credential} 把 credential 当 xcreatorPerson 直接进 SQL（work.rs:32-46），
+// 于是恒为 0（除非真有人叫 currentperson）。改用同一权威数据源：我发起的 work 分页端点
+// 的 legacy 信封 count（approvalTaskService.listStarted 已包该端点）。
+const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const r: any = await approvalTaskService.listStarted(); const total = r?.data?.count ?? r?.count ?? r?.data?.total; return typeof total === 'number' && Number.isFinite(total) ? total : null } })
 const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => { const r: any = await workbenchService.listRecentMessages(5); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
 const pendingContent = useQuery({ queryKey: ['r4', 'workbench', 'pendingContent'], queryFn: async () => { const r: any = await contentCenterService.listForReview(); const l = r?.data?.data ?? r?.data ?? []; if (!Array.isArray(l)) return 0; return l.filter((row: any) => { const s = String(row?.status ?? ''); return s === 'draft' || s === '' }).length } })
 const loadError = computed(() => { const f = [todos, unread, started, notices, pendingContent].find((q) => q.isError.value); return f ? describeListError('今日概览数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
-type Card = { key: string; title: string; hint: string; to: string; linkText: string; value: number | null }
+type Card = { key: string; title: string; hint: string; to: string; linkText: string; value: number | string | null }
 const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
   todo: { title: '待我处理', hint: '需要你处理的审批任务', to: '/approval/todo', linkText: '去处理' },
   unread: { title: '待阅消息', hint: '尚未阅读的即时消息', to: '/workbench/messages', linkText: '去阅读' },
@@ -100,8 +114,8 @@ const CARD_META: Record<string, Omit<Card, 'key' | 'value'>> = {
   systemHealth: { title: '日志与审计摘要', hint: '系统日志与审计记录', to: '/admin/log-viewer', linkText: '查看' },
 }
 const cards = computed<Card[]>(() => {
-  const values: Record<string, number | null> = {
-    todo: todos.data.value?.total ?? null,
+  const values: Record<string, number | string | null> = {
+    todo: todoCardValue(todos.data.value),
     unread: typeof unread.data.value === 'number' ? unread.data.value : null,
     started: typeof started.data.value === 'number' ? started.data.value : null,
     notice: notices.data.value ? notices.data.value.length : null,
@@ -119,7 +133,6 @@ const noticeItems = computed(() => (notices.data.value ?? []).slice(0, 3).map((r
 /* 与全站 .view-header h1 同档：20px/700，不再单独放大到 2xl */
 .today-hero h1 { margin: 0 0 var(--space-2); font-size: 20px; font-weight: 700; }
 .today-subtitle { margin: 0; color: var(--text-secondary); }
-.mc-error-banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md); }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); }
 .today-card { min-height: 130px; }
 .today-card h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }

@@ -120,6 +120,10 @@ export default function Augmentation() {
     }
   }
 
+  // T589：同一段轮询故障只提示一次，成功一拍后重新允许提示（对齐 AugmentForm.tsx:52）。
+  // 改前这里没有此 ref，catch 完全静默 —— 进度 API 故障时用户卡在旧读数却毫无提示。
+  const pollErrorShownRef = useRef(false)
+
   // `useCallback` 的依赖是空集：函数体只碰 setter（React 保证身份稳定）与模块级服务函数。
   // 这不是「为了过 lint 而包一层」——它进下面那只 effect 的依赖数组，身份不稳定就会每次渲染
   // 清表再起表，轮询节奏变成随渲染抖动。
@@ -128,6 +132,8 @@ export default function Augmentation() {
       // A408：点名任务 ⇒ 读的是**我这次**的进度；没点名时仍是后端的环境态读法
       // （「当下谁的断点在跑」）。回执里的 `task_id` 因此不再可能是别人的那次。
       const result = await getProgress(taskIdRef.current)
+      // T589：成功一拍 ⇒ 重置去重窗口，下一拍若再失败仍能提示。
+      pollErrorShownRef.current = false
       // 后端有两种响应：`{ status: 'no_checkpoint' }`，或完整进度（**不带** `status`）。
       // 所以判别只能用 `task_id` 在不在——读 `status` 既收窄不了类型，
       // 也不比这个判断更贴合后端实现。
@@ -164,7 +170,13 @@ export default function Augmentation() {
         // runningRef.current 为 true（任务可能还没创建断点），不会被误关。
         setPolling(false)
       }
-    } catch {
+    } catch (err) {
+      // T589：失败不能永久静默 —— 进度面板停在上一次读数，用户以为任务还在跑。
+      // 与同功能的 AugmentForm.tsx:70-75 同款：去重后透出后端 detail 文案。
+      if (!pollErrorShownRef.current) {
+        pollErrorShownRef.current = true
+        message.error(apiErrorDetail(err, '获取增强进度失败'))
+      }
       // A408：点名读法在「那个任务还没建断点」时回 404 —— 运行中就继续等
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。
       if (!runningRef.current) setPolling(false)

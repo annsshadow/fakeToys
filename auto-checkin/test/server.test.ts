@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +15,10 @@ const DATA_DIR = mkdtempSync(join(tmpdir(), "auto-checkin-server-"));
 process.env.AUTO_CHECKIN_DATA_DIR = DATA_DIR;
 // 锁目录与数据目录一起隔离，避免与并行测试文件抢同一把 .run.lock
 process.env.AUTO_CHECKIN_LOCK_DIR = DATA_DIR;
+// 持久化会话目录也隔离：sitesConfigured 只看 sessions/<siteId> 是否存在，
+// 不能让测试读到本机真实登录态。
+const SESSIONS_DIR = mkdtempSync(join(tmpdir(), "auto-checkin-server-sessions-"));
+process.env.AUTO_CHECKIN_SESSIONS_DIR = SESSIONS_DIR;
 
 // run 路由会触发 runAll/runSite → 浏览器启动；指向存在但为空的目录让其确定性失败，
 // 测试绝不碰真实站点（必须在 server.js 加载 runner 链之前设置）。
@@ -40,7 +44,7 @@ function config(token = ""): AppConfig {
   return {
     schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: false },
     browser: { headless: true, timeoutMs: 45000 },
-    sites: { vyceai: { enabled: true }, agentrouter: { enabled: true }, justwoker: { enabled: true } },
+    sites: { agentrouter: { enabled: true }, xingchi: { enabled: true } },
     panel: { host: "127.0.0.1", port: 0, token },
   };
 }
@@ -66,8 +70,8 @@ async function withServer(
 
 function record(message: string) {
   return {
-    siteId: "vyceai",
-    siteName: "VyceAI",
+    siteId: "xingchi",
+    siteName: "星驰API",
     timestamp: new Date().toISOString(),
     status: "success" as const,
     reward: 1,
@@ -159,7 +163,7 @@ test("趋势接口：days 夹取到 [7, 90]，返回站点清单与点位", asyn
   await withServer("", async (base) => {
     const r = await (await fetch(`${base}/api/trend`)).json();
     assert.equal(r.days, 30, "缺省 30 天");
-    assert.ok(Array.isArray(r.sites) && r.sites.length >= 3, "应列出全部注册站点");
+    assert.ok(Array.isArray(r.sites) && r.sites.length >= 2, "应列出全部注册站点（agentrouter + xingchi）");
     assert.ok("points" in r);
 
     assert.equal((await (await fetch(`${base}/api/trend?days=5`)).json()).days, 7, "下限夹到 7");
@@ -193,7 +197,7 @@ test("面板触发单站：未知站点 404（不占锁），已知站点 200", 
     // 单站的 409 守卫不在此断言：单站 runSite（浏览器启动失败）毫秒级完成，
     // 第二个请求必然赶不上 running 窗口，严格断言是 flaky——守卫语义已由
     // 「全部签到」路由的 409 用例覆盖（同一 isRunning 判据）。
-    const known = await fetch(`${base}/api/run/vyceai`, { method: "POST" });
+    const known = await fetch(`${base}/api/run/xingchi`, { method: "POST" });
     assert.equal(known.status, 200);
   });
 });
@@ -210,8 +214,8 @@ test("trend 缓存：无写入时快照稳定，写入后更新", async () => {
     // 写入一条记录 → 版本号变化 → 趋势必须更新（不能返回旧缓存）
     const { addRecord } = await import("../src/store.js")
     addRecord({
-      siteId: "vyceai",
-      siteName: "vyceai",
+      siteId: "xingchi",
+      siteName: "xingchi",
       timestamp: new Date().toISOString(),
       status: "success",
       reward: 1,
@@ -249,7 +253,7 @@ test("单站手动触发同样推 webhook", async () => {
 
   try {
     await withServer("", async (base) => {
-      const res = await fetch(`${base}/api/run/vyceai`, { method: "POST" });
+      const res = await fetch(`${base}/api/run/xingchi`, { method: "POST" });
       assert.equal(res.status, 200);
       await waitForIdle();
       // webhook 是 fire-and-forget，等投递完成（最多 3 秒）
@@ -260,7 +264,7 @@ test("单站手动触发同样推 webhook", async () => {
       assert.ok(got.length >= 1, "单站触发必须推送 webhook");
       assert.equal(got[got.length - 1].type, "auto-checkin.results");
       assert.equal(got[got.length - 1].results.length, 1, "单站 webhook 只含该站一条结果");
-      assert.equal(got[got.length - 1].results[0].site, "VyceAI");
+      assert.equal(got[got.length - 1].results[0].site, "星驰API");
     }, `http://127.0.0.1:${port}/hook`);
   } finally {
     await new Promise((r) => receiver.close(r));
@@ -273,8 +277,8 @@ test("单站手动触发同样推 webhook", async () => {
 // （静默回空集会被误读成「今天没有成功记录」——那是句假话）。
 test("records 按状态过滤 + CSV 状态过滤 + 未知状态 fail-loud", async () => {
   const baseTime = Date.now()
-  addRecord({ siteId: "vyceai", siteName: "VyceAI", timestamp: new Date(baseTime).toISOString(), status: "success", reward: 1, balance: 2, currency: "quota", durationMs: 10, message: "l71-success", screenshot: null })
-  addRecord({ siteId: "vyceai", siteName: "VyceAI", timestamp: new Date(baseTime + 1).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 20, message: "l71-vyceai-failed", screenshot: null })
+  addRecord({ siteId: "xingchi", siteName: "星驰API", timestamp: new Date(baseTime).toISOString(), status: "success", reward: 1, balance: 2, currency: "quota", durationMs: 10, message: "l71-success", screenshot: null })
+  addRecord({ siteId: "xingchi", siteName: "星驰API", timestamp: new Date(baseTime + 1).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 20, message: "l71-xingchi-failed", screenshot: null })
   addRecord({ siteId: "agentrouter", siteName: "AgentRouter", timestamp: new Date(baseTime + 2).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 30, message: "l71-agent-failed", screenshot: null })
 
   await withServer("", async (base) => {
@@ -284,13 +288,13 @@ test("records 按状态过滤 + CSV 状态过滤 + 未知状态 fail-loud", asyn
     const onlyFailed = (await (await fetch(`${base}/api/records?status=failed`)).json()) as Row[]
     assert.ok(onlyFailed.length >= 2)
     assert.ok(onlyFailed.every((r) => r.status === "failed"))
-    assert.ok(onlyFailed.some((r) => r.message === "l71-vyceai-failed"))
+    assert.ok(onlyFailed.some((r) => r.message === "l71-xingchi-failed"))
     assert.ok(!onlyFailed.some((r) => r.message === "l71-success"))
 
     // 站点 + 状态：两个条件必须同时成立（不是「或」）
-    const combo = (await (await fetch(`${base}/api/records?siteId=vyceai&status=failed`)).json()) as Row[]
+    const combo = (await (await fetch(`${base}/api/records?siteId=xingchi&status=failed`)).json()) as Row[]
     assert.ok(combo.length >= 1)
-    assert.ok(combo.every((r) => r.siteId === "vyceai" && r.status === "failed"))
+    assert.ok(combo.every((r) => r.siteId === "xingchi" && r.status === "failed"))
     assert.ok(!combo.some((r) => r.message === "l71-agent-failed"))
 
     // 未知状态：接口必须 400，不能静默回空集
@@ -301,7 +305,7 @@ test("records 按状态过滤 + CSV 状态过滤 + 未知状态 fail-loud", asyn
 
     // CSV 同样按状态过滤
     const csv = await (await fetch(`${base}/api/records.csv?status=failed`)).text()
-    assert.ok(csv.includes("l71-vyceai-failed"))
+    assert.ok(csv.includes("l71-xingchi-failed"))
     assert.ok(!csv.includes("l71-success"))
   })
 })
@@ -309,14 +313,14 @@ test("records 按状态过滤 + CSV 状态过滤 + 未知状态 fail-loud", asyn
 test("records 按站点过滤 + CSV 导出", async () => {
   const { addRecord } = await import("../src/store.js")
   const baseTime = Date.now()
-  addRecord({ siteId: "vyceai", siteName: "VyceAI", timestamp: new Date(baseTime).toISOString(), status: "success", reward: 1, balance: 2, currency: "quota", durationMs: 10, message: "a", screenshot: null })
+  addRecord({ siteId: "xingchi", siteName: "星驰API", timestamp: new Date(baseTime).toISOString(), status: "success", reward: 1, balance: 2, currency: "quota", durationMs: 10, message: "a", screenshot: null })
   addRecord({ siteId: "agentrouter", siteName: "AgentRouter", timestamp: new Date(baseTime + 1).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 20, message: "b", screenshot: null })
 
   await withServer("", async (base) => {
     // 站点过滤
-    const filtered = await (await fetch(`${base}/api/records?siteId=vyceai`)).json()
+    const filtered = await (await fetch(`${base}/api/records?siteId=xingchi`)).json()
     assert.ok(filtered.length >= 1)
-    assert.ok(filtered.every((r: { siteId: string }) => r.siteId === "vyceai"))
+    assert.ok(filtered.every((r: { siteId: string }) => r.siteId === "xingchi"))
 
     // CSV 导出：BOM + 表头 + 数据行（Response.text() 会剥离 BOM，用字节验证）
     const csvResp = await fetch(`${base}/api/records.csv`)
@@ -324,12 +328,12 @@ test("records 按站点过滤 + CSV 导出", async () => {
     assert.deepEqual([...buf.slice(0, 3)], [0xef, 0xbb, 0xbf], "CSV 应以 UTF-8 BOM 开头")
     const csv = new TextDecoder().decode(buf)
     assert.ok(csv.includes("timestamp,site_id"), "CSV 应含表头")
-    assert.ok(csv.includes("vyceai,VyceAI"))
+    assert.ok(csv.includes("xingchi,星驰API"))
     assert.ok(csv.includes("agentrouter,AgentRouter"))
 
     // CSV 按站点过滤
-    const csvFiltered = await (await fetch(`${base}/api/records.csv?siteId=vyceai`)).text()
-    assert.ok(csvFiltered.includes("vyceai"))
+    const csvFiltered = await (await fetch(`${base}/api/records.csv?siteId=xingchi`)).text()
+    assert.ok(csvFiltered.includes("xingchi"))
     assert.ok(!csvFiltered.includes("agentrouter,AgentRouter"))
   })
 })
@@ -339,8 +343,8 @@ test("records 按站点过滤 + CSV 导出", async () => {
 // （排除 skipped）自相矛盾；面板脚注也把 skipped 当成了成功。
 test("总成功率排除 skipped，与单站口径一致", async () => {
   const baseTime = Date.now()
-  addRecord({ siteId: "justwoker", siteName: "JustWoker", timestamp: new Date(baseTime).toISOString(), status: "skipped", reward: null, balance: null, currency: null, durationMs: 0, message: "l79-skipped", screenshot: null })
-  addRecord({ siteId: "justwoker", siteName: "JustWoker", timestamp: new Date(baseTime + 1).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 20, message: "l79-failed", screenshot: null })
+  addRecord({ siteId: "agentrouter", siteName: "AgentRouter", timestamp: new Date(baseTime).toISOString(), status: "skipped", reward: null, balance: null, currency: null, durationMs: 0, message: "l79-skipped", screenshot: null })
+  addRecord({ siteId: "agentrouter", siteName: "AgentRouter", timestamp: new Date(baseTime + 1).toISOString(), status: "failed", reward: null, balance: null, currency: null, durationMs: 20, message: "l79-failed", screenshot: null })
 
   await withServer("", async (base) => {
     const body = await (await fetch(`${base}/api/stats`)).json() as {
@@ -368,7 +372,7 @@ test("总成功率排除 skipped，与单站口径一致", async () => {
 // 导出后若以 = + - @ 开头会被 Excel 当公式执行。
 test("CSV 导出对公式前缀做文本化处理", async () => {
   addRecord({
-    siteId: "vyceai", siteName: "VyceAI", timestamp: new Date().toISOString(),
+    siteId: "xingchi", siteName: "星驰API", timestamp: new Date().toISOString(),
     status: "success", reward: 1, balance: 2,
     currency: "+1", durationMs: 10,
     message: '=HYPERLINK("http://evil")', screenshot: null,
@@ -388,11 +392,11 @@ test("CSV 导出对公式前缀做文本化处理", async () => {
 // 总量读数越失真。
 test("总平均耗时按样本数加权，而非站点平均再平均", async () => {
   const baseTime = Date.now()
-  // 制造悬殊样本量：vyceai 5 条 5000ms，justwoker 1 条 1ms
+  // 制造悬殊样本量：xingchi 5 条 5000ms，agentrouter 1 条 1ms
   for (let i = 0; i < 5; i++) {
-    addRecord({ siteId: "vyceai", siteName: "VyceAI", timestamp: new Date(baseTime + i).toISOString(), status: "success", reward: 1, balance: 1, currency: "quota", durationMs: 5000, message: `l87-heavy-${i}`, screenshot: null })
+    addRecord({ siteId: "xingchi", siteName: "星驰API", timestamp: new Date(baseTime + i).toISOString(), status: "success", reward: 1, balance: 1, currency: "quota", durationMs: 5000, message: `l87-heavy-${i}`, screenshot: null })
   }
-  addRecord({ siteId: "justwoker", siteName: "JustWoker", timestamp: new Date(baseTime + 10).toISOString(), status: "success", reward: 1, balance: 1, currency: "quota", durationMs: 1, message: "l87-light", screenshot: null })
+  addRecord({ siteId: "agentrouter", siteName: "AgentRouter", timestamp: new Date(baseTime + 10).toISOString(), status: "success", reward: 1, balance: 1, currency: "quota", durationMs: 1, message: "l87-light", screenshot: null })
 
   await withServer("", async (base) => {
     const body = await (await fetch(`${base}/api/stats`)).json() as {
@@ -410,34 +414,28 @@ test("总平均耗时按样本数加权，而非站点平均再平均", async ()
   })
 })
 
-// 第 92 轮：`sitesConfigured` 依赖凭据 / oauth 会话，不能只按记录库版本缓存。
-// 旧实现无签到写入时永远返回首次快照——刚配好凭据的站点在面板上一直显示「未配置」。
-test("凭据变化必须让统计缓存失效（sitesConfigured 不冻结）", async () => {
+// 第 92 轮：`sitesConfigured` 依赖 oauth 会话目录，不能只按记录库版本缓存。
+// 旧实现无签到写入时永远返回首次快照——刚建立会话的站点在面板上一直显示「未配置」。
+test("会话目录变化必须让统计缓存失效（sitesConfigured 不冻结）", async () => {
   await waitForIdle()
-  const savedEmail = process.env.VYCEAI_EMAIL
-  const savedPassword = process.env.VYCEAI_PASSWORD
-  delete process.env.VYCEAI_EMAIL
-  delete process.env.VYCEAI_PASSWORD
+  const sessionDir = join(SESSIONS_DIR, "xingchi")
+  rmSync(sessionDir, { recursive: true, force: true })
   try {
     await withServer("", async (base) => {
       const r1 = await (await fetch(`${base}/api/stats`)).json() as {
         totals: { sitesConfigured: number }
       }
       const before = r1.totals.sitesConfigured
-      // 配置一份假凭据（无需真实站点，getCredentials 只看环境变量）
-      process.env.VYCEAI_EMAIL = "placeholder@example.invalid"
-      process.env.VYCEAI_PASSWORD = "placeholder"
+      // 建立一份假会话目录（无需真实登录，isSiteReady 只看 sessions/<siteId> 是否存在）
+      mkdirSync(sessionDir, { recursive: true })
       const r2 = await (await fetch(`${base}/api/stats`)).json() as {
         totals: { sitesConfigured: number }
       }
       // 旧实现按记录版本缓存：无写入时这里必回旧快照，before+1 当场失败
-      assert.equal(r2.totals.sitesConfigured, before + 1, "新配置的站点必须立即计入已配置数")
+      assert.equal(r2.totals.sitesConfigured, before + 1, "新建立会话的站点必须立即计入已配置数")
     })
   } finally {
-    if (savedEmail === undefined) delete process.env.VYCEAI_EMAIL
-    else process.env.VYCEAI_EMAIL = savedEmail
-    if (savedPassword === undefined) delete process.env.VYCEAI_PASSWORD
-    else process.env.VYCEAI_PASSWORD = savedPassword
+    rmSync(sessionDir, { recursive: true, force: true })
   }
 })
 

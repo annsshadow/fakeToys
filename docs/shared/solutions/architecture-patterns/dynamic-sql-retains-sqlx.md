@@ -15,7 +15,7 @@ resolution_type: code_fix
 tags: [seaorm, sqlx, dynamic-sql, person-flag-clause, migration-strategy]
 related_components:
   - oa4rust/backend/crates/control/src/person.rs
-  - oa4rust/backend/crates/shared/src/middleware.rs
+  - oa4rust/backend/crates/shared_http/src/middleware/
 applies_when:
   - "Deciding which queries to migrate from SQLx to SeaORM"
   - "Queries involve dynamic WHERE clause construction"

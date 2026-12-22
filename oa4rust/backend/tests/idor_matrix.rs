@@ -943,6 +943,9 @@ mod idor_matrix {
         match (table, col) {
             ("init_server_command", "command") => Some("'execute'"),
             ("x_query_neural_job", "action") => Some("'learn'"),
+            // 迁移 126（t974）约束 x_automation_rule_action_type_chk：
+            // action_type IN ('webhook', 'message')，通用 'seed' 会撞 23514。
+            ("x_automation_rule", "action_type") => Some("'webhook'"),
             _ => None,
         }
     }

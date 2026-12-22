@@ -113,9 +113,8 @@ mod dto_contract_tests {
         );
     }
 
-    /// 契约二：9 个 handler 全部改用对应 DTO，且无残留手写**行映射**。
-    /// list 类函数末尾合法的 `{count,data}` 包装仍用手写 Map（保留，见 NOTES），
-    /// 故按函数允许的残留 Map 数精确统计：list=1（count/data 包装），其余=0。
+    /// 契约二：9 个 handler 全部改用对应 DTO，且无残留手写 Map。
+    /// t929：list 类函数末尾的 `{count,data}` 包装也已收敛到 `DataListRow`，故一律 0。
     #[test]
     fn dto_contract_handlers_use_dto() {
         for (name, dto) in HANDLERS {
@@ -125,17 +124,10 @@ mod dto_contract_tests {
                 "{name} 未使用 {dto}"
             );
             let leftover = body.matches("Map::from_iter").count();
-            let allowed = if name.ends_with("_list") { 1 } else { 0 };
             assert_eq!(
-                leftover, allowed,
-                "{name} 残留手写 Map::from_iter {leftover} 处（预期 {allowed}：仅 count/data 包装）"
+                leftover, 0,
+                "{name} 残留手写 Map::from_iter {leftover} 处（预期 0：count/data 包装已收敛到 DataListRow）"
             );
-            if allowed == 1 {
-                assert!(
-                    body.contains("\"count\".to_string()") && body.contains("\"data\".to_string()"),
-                    "{name} 的残留 Map 必须是 count/data 包装"
-                );
-            }
         }
     }
 

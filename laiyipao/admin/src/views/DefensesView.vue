@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import {onMounted, ref, computed, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -22,7 +23,7 @@ const router = useRouter()
  * 跳到用户管理页并携带 user_id，UsersView 挂载时会自动打开详情抽屉。
  */
 function openUserDetail(userId: number) {
-  router.push({ path: '/users', query: { user_id: String(userId) } })
+  router.push({ path: '/admin/users', query: { user_id: String(userId) } })
 }
 
 /**
@@ -57,6 +58,9 @@ const loading = ref(false)
 // 列表拉取失败：持久错误态（toast 会消失，空表却会一直留着）
 const loadError = ref('')
 const rows = ref<AdminDefenseView[]>([])
+// t88：删除会连带挑战记录；确认框关闭后请求在途时按钮仍可点，
+// 按防线 id 锁住同一行的重复删除，避免二次 DELETE 与误报。
+const deleteInFlight = ref(new Set<number>())
 const total = ref(0)
 
 /** R6 §1E：薄弱防线洞察（接口优先，未上线回退本地真实数据）。 */
@@ -243,24 +247,29 @@ function resetFilters() {
  * 删除会连带该防线的挑战记录（CASCADE），需二次确认。
  */
 async function onDeleteDefense(r: AdminDefenseView) {
-  if (isReadonly.value) return
+  if (isReadonly.value || deleteInFlight.value.has(r.id)) return
+  deleteInFlight.value.add(r.id)
   try {
-    await ElMessageBox.confirm(
-      `删除「${r.owner_name}」的防线「${r.name}」？该玩家将失去防线，相关挑战记录也会删除。`,
-      '删除防线',
-      { type: 'warning', confirmButtonText: '删除' },
-    )
-  } catch {
-    return // 取消
-  }
-  try {
-    await deleteDefense(r.id)
-    ElMessage.success('防线已删除')
-    // 删除的是当前页最后一条且不在第一页：先回退一页，避免重拉后停在已不存在的空页
-    if (rows.value.length === 1 && page.value > 1) page.value -= 1
-    await load()
-  } catch (e) {
-    ElMessage.error(`删除失败：${(e as Error).message}`)
+    try {
+      await ElMessageBox.confirm(
+        `删除「${r.owner_name}」的防线「${r.name}」？该玩家将失去防线，相关挑战记录也会删除。`,
+        '删除防线',
+        { type: 'warning', confirmButtonText: '删除' },
+      )
+    } catch {
+      return // 取消
+    }
+    try {
+      await deleteDefense(r.id)
+      ElMessage.success('防线已删除')
+      // 删除的是当前页最后一条且不在第一页：先回退一页，避免重拉后停在已不存在的空页
+      if (rows.value.length === 1 && page.value > 1) page.value -= 1
+      await load()
+    } catch (e) {
+      ElMessage.error(`删除失败：${(e as Error).message}`)
+    }
+  } finally {
+    deleteInFlight.value.delete(r.id)
   }
 }
 
@@ -380,6 +389,7 @@ load()
           background
           @current-change="load"
         />
+        <OffsetCapHint :total="total" :page-size="PAGE_SIZE" />
         <el-button @click="load">刷新</el-button>
         <el-button @click="openChallenges">挑战记录</el-button>
         <span class="toolbar-spacer" />
@@ -452,7 +462,14 @@ load()
         <!-- 删除（2026-10-31 实质优化第 26 轮） -->
         <el-table-column label="操作" width="70" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="!isReadonly" size="small" text type="danger" @click="onDeleteDefense(asRow(row))">删除</el-button>
+            <el-button
+              v-if="!isReadonly"
+              size="small"
+              text
+              type="danger"
+              :disabled="deleteInFlight.has(asRow(row).id)"
+              @click="onDeleteDefense(asRow(row))"
+            >删除</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -539,6 +556,7 @@ load()
         background
         @current-change="loadChallenges"
       />
+      <OffsetCapHint :total="challengeTotal" :page-size="50" />
     </el-dialog>
   </div>
 </template>

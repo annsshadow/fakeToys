@@ -635,7 +635,7 @@ pub async fn data_work_id(
     // 门过了但 work 不存在（PP_C_WORK 无行且 x_data 无 bundle）→ work not found，不再回空对象。
     let exists = client
         .query_opt(
-            "SELECT 1 AS one FROM PP_C_WORK WHERE xid = $1 UNION ALL SELECT 1 AS one FROM x_data WHERE scope = 'work' AND bundle = $1 LIMIT 1",
+            "SELECT 1 FROM PP_C_WORK WHERE xid = $1 UNION ALL SELECT 1 FROM x_data WHERE scope = 'work' AND bundle = $1 LIMIT 1",
             &[&id],
         )
         .await

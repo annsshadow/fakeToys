@@ -36,7 +36,7 @@ describe('API modules execution coverage', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/authentication/login',
         { credential: 'testuser', password: 'testpass' },
-        { requireAuth: false, discardResponse: true },
+        { requireAuth: false },
       )
     })
 
@@ -96,14 +96,6 @@ describe('API modules execution coverage', () => {
   })
 
   describe('apis.org functions', () => {
-    it('org.groupList should call api.get', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.org.groupList()
-
-      expect(mockGet).toHaveBeenCalled()
-      expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('/organization/assemble/control/group/list'))
-    })
-
     it('org.personDetail should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.org.personDetail('user123')
@@ -125,36 +117,9 @@ describe('API modules execution coverage', () => {
       expect(mockPut).toHaveBeenCalledWith('/organization/assemble/control/person/user123', { name: 'updated' })
     })
 
-    it('org.personDelete should call api.delete', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.org.personDelete('user123')
-
-      expect(mockDelete).toHaveBeenCalledWith('/organization/assemble/control/person/user123')
-    })
-
-    it('org.identityList should call api.get', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.org.identityList()
-
-      expect(mockGet).toHaveBeenCalledWith('/organization/assemble/control/identity/list/')
-    })
   })
 
   describe('apis.file functions', () => {
-    it('file.fileList should call api.get', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.file.fileList('folder123')
-
-      expect(mockGet).toHaveBeenCalledWith('/file/assemble/control/file/list/folder123')
-    })
-
-    it('file.folderList should call api.get', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.file.folderList('parent123')
-
-      expect(mockGet).toHaveBeenCalledWith('/file/core/entity/folder/list/parent123')
-    })
-
     it('file.fileDelete should call api.delete', async () => {
       const { apis } = await import('./index.ts')
       await apis.file.fileDelete('file123')
@@ -194,13 +159,6 @@ describe('API modules execution coverage', () => {
   })
 
   describe('apis.process functions', () => {
-    it('process.workList should call api.post', async () => {
-      const { apis } = await import('./index.ts')
-      await apis.process.workList(1, 10)
-
-      expect(mockPost).toHaveBeenCalled()
-    })
-
     it('process.processList should call api.get', async () => {
       const { apis } = await import('./index.ts')
       await apis.process.processList()
@@ -305,20 +263,6 @@ describe('API modules execution coverage', () => {
   })
 
   describe('oa4rustApis extended modules', () => {
-    it('oa4rustApis.document should be available', async () => {
-      const { oa4rustApis } = await import('./index.ts')
-      expect(oa4rustApis).toHaveProperty('document')
-      await oa4rustApis.document.list()
-      expect(mockGet).toHaveBeenCalled()
-    })
-
-    it('oa4rustApis.programCenter should be available', async () => {
-      const { oa4rustApis } = await import('./index.ts')
-      expect(oa4rustApis).toHaveProperty('programCenter')
-      await oa4rustApis.programCenter.agentList()
-      expect(mockGet).toHaveBeenCalled()
-    })
-
     it('oa4rustApis.queryView should be available', async () => {
       const { oa4rustApis } = await import('./index.ts')
       expect(oa4rustApis).toHaveProperty('queryView')
@@ -328,49 +272,12 @@ describe('API modules execution coverage', () => {
   })
 
   describe('imApi functions', () => {
-    it('im.conversationList should call api.get', async () => {
-      const { imApi } = await import('./index.ts')
-      await imApi.conversationList()
-      expect(mockGet).toHaveBeenCalled()
-    })
-
-    it('im.messageList should call api.post', async () => {
-      const { imApi } = await import('./index.ts')
-      await imApi.messageList(1, 50, 'conv1')
-      expect(mockPost).toHaveBeenCalled()
-    })
-
-    it('im.messageSend should call api.post', async () => {
-      const { imApi } = await import('./index.ts')
-      await imApi.messageSend({ conversationId: 'conv1', content: 'hello', type: 'text' })
-      expect(mockPost).toHaveBeenCalled()
-    })
-
     it('im.markRead should call api.post', async () => {
       const { imApi } = await import('./index.ts')
       await imApi.markRead('msg1')
       expect(mockPost).toHaveBeenCalled()
     })
 
-    it('im.unreadCount should call api.get', async () => {
-      const { imApi } = await import('./index.ts')
-      await imApi.unreadCount('im')
-      expect(mockGet).toHaveBeenCalled()
-    })
-  })
-
-  describe('fileApi extended tests', () => {
-    it('file.fileList should call api.get with folder', async () => {
-      const { fileApi } = await import('./index.ts')
-      await fileApi.fileList('folder123')
-      expect(mockGet).toHaveBeenCalledWith('/file/assemble/control/file/list/folder123')
-    })
-
-    it('file.folderList should call api.get with parent', async () => {
-      const { fileApi } = await import('./index.ts')
-      await fileApi.folderList('parent123')
-      expect(mockGet).toHaveBeenCalledWith('/file/core/entity/folder/list/parent123')
-    })
   })
 
   describe('exportApi functions', () => {

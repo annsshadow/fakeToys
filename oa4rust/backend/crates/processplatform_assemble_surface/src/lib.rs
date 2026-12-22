@@ -33,6 +33,9 @@ mod work;
 pub use task::*;
 pub use work::*;
 
+mod approval_sla;
+pub use approval_sla::*;
+
 mod read;
 mod readcompleted;
 mod taskcompleted;

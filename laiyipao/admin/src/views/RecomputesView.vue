@@ -19,6 +19,7 @@
 import PageSkeleton from "@/components/PageSkeleton.vue"
 import LoadErrorAlert from "@/components/LoadErrorAlert.vue"
 import AiInsightCard from "@/components/AiInsightCard.vue"
+import OffsetCapHint from "@/components/OffsetCapHint.vue"
 import { buildAdminAiInsight } from '@/utils/adminAiInsight'
 import {computed, onMounted, ref, onActivated} from 'vue'
 import { useRouter } from 'vue-router'
@@ -47,7 +48,7 @@ const router = useRouter()
  * 跳到用户管理页并携带 user_id，UsersView 挂载时会自动打开详情抽屉。
  */
 function openUserDetail(userId: number) {
-  router.push({ path: '/users', query: { user_id: String(userId) } })
+  router.push({ path: '/admin/users', query: { user_id: String(userId) } })
 }
 
 const loading = ref(false)
@@ -221,6 +222,10 @@ async function loadMode() {
 }
 
 async function switchMode(next: string) {
+  // t13：模板里的 v-if 只是界面提示，不是权限边界。
+  // 直接调函数（键盘快捷键、状态竞态重渲染、未来的代码路径）时也必须 fail-closed，
+  // 否则只读账号仍能把反作弊档位切到 off —— 这是全站最危险的写操作之一。
+  if (isReadonly.value) return
   if (modeSaving.value || next === modeState.value?.mode) return
   const info = MODE_LABEL[next]
   try {
@@ -481,6 +486,7 @@ const asLevel = (r: unknown) => r as RecomputeLevelStat
           background
           @current-change="load"
         />
+        <OffsetCapHint :total="total" :page-size="LEDGER_PAGE_SIZE" />
         <span class="muted">统计窗口</span>
         <el-select v-model="hours" size="small" style="width: 130px" @change="loadStats">
           <el-option :value="1" label="最近 1 小时" />

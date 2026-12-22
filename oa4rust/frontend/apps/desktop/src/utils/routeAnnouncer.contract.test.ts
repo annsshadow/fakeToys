@@ -100,13 +100,19 @@ describe('routeAnnouncer 路由导航无障碍（WCAG 2.4.3 / 4.1.3）', () => {
     expect(document.activeElement).not.toBe(main)
   })
 
-  it('main.ts 在 router.afterEach 内调用 announcer.announce(to)', () => {
+  // main.ts 是装配入口（import 即启动 app、routes 内联未 export），createApp 挂载范式不适用；
+  // 保留配置源码断言，但用容忍空白/引号的正则（note 167 收口，与 t812/t814/t820/t832/t851/t855 同口径）。
+  it('main.ts import 并创建 routeAnnouncer 实例（容忍空白/引号）', () => {
     const main = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf8')
-    expect(main).toContain("from './utils/routeAnnouncer'")
-    expect(main).toContain('createRouteAnnouncer()')
-    const afterEachAt = main.indexOf('router.afterEach')
-    const announceAt = main.indexOf('routeAnnouncer.announce(to)')
-    const titleAt = main.indexOf('document.title = title ?')
+    expect(main, 'import routeAnnouncer').toMatch(/from\s+['"]\.\/utils\/routeAnnouncer['"]/)
+    expect(main, '创建实例').toMatch(/createRouteAnnouncer\s*\(\s*\)/)
+  })
+
+  it('main.ts 在 router.afterEach 内先设 title 再 announce（容忍空白/引号）', () => {
+    const main = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf8')
+    const afterEachAt = main.search(/router\s*\.\s*afterEach\s*\(/)
+    const titleAt = main.search(/document\s*\.\s*title\s*=\s*title\s*\?/)
+    const announceAt = main.search(/routeAnnouncer\s*\.\s*announce\s*\(\s*to\s*\)/)
     expect(afterEachAt).toBeGreaterThan(-1)
     expect(titleAt).toBeGreaterThan(afterEachAt)
     expect(announceAt).toBeGreaterThan(titleAt)

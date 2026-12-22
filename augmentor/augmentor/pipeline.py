@@ -23,10 +23,11 @@ from .config import (REQUEST_TIMEOUT_RANGE, AppConfig, load_config,
 from .validation import require_count, require_ratio, require_seconds, require_within_dir
 from .retry import MAX_RETRY_AFTER
 from .models import create_model_backend, extract_json_array
-from .exceptions import ModelNotConfiguredError
+from .exceptions import DataFormatError, ModelNotConfiguredError
 from .quality import QualityScorer
 from .dedup import Deduplicator
-from .export import Exporter, ExportFormat
+from .export import Exporter, ExportFormat, NATIVE_FORMATS
+from .streaming import _iter_json_array_items, _peek_first_non_space
 from .context import ContextAugmentor
 from .checkpoint import CheckpointManager
 from .memory_monitor import MemoryMonitor, get_memory_summary
@@ -43,6 +44,29 @@ logger = logging.getLogger(__name__)
 # 函数已经结束（`as_completed` 只交付完成的 future），所以信箱要么有货要么永远
 # 不会有货——这一格给的是「永远不会有货」那一档的上界，不是单条处理的耗时预算。
 RESULT_WAIT_SECONDS = 60
+
+
+def _iter_export_items(input_file: str):
+    """流式读导出输入（t631）：JSON 数组逐条产出，其余形状保持旧口径整份 `json.load`
+
+    数组路径用 strict 模式（截断 / 尾随逗号 / 数组后多余内容都抛
+    `DataFormatError`），这里接住后回退到 `json.load`，让错误类型与文案与改前
+    **逐字一致**。回退只发生在错误路径上：正常路径的内存上界与文件大小无关。
+
+    Yields:
+        输入文件中的每个数据条目
+    """
+    with open(input_file, 'r', encoding='utf-8') as f:
+        first = _peek_first_non_space(f)
+        f.seek(0)
+        if first == '[':
+            try:
+                yield from _iter_json_array_items(f, strict=True)
+                return
+            except DataFormatError:
+                # 合法数组不会走到这里；只为复刻 json.load 的异常而重读。
+                f.seek(0)
+        yield from json.load(f)
 
 
 class AugmentorPipeline:
@@ -196,7 +220,7 @@ class AugmentorPipeline:
         seed_json = json.dumps([{"instruction": instruction}], ensure_ascii=False)
         return f"""作为AI领域数据增强专家，你的任务是把原JSON对象中的instruction字段内容在保持相同含义的情况下，扩充为{self.config.augmentation.variants_per_seed}种不同的提问方式，新JSON对象只需包含instruction字段，并将新JSON对象追加到JSON数组里面，注意最终结果只需要JSON数组，不需要任何说明文字，原JSON对象如下：{seed_json}"""
 
-    def _parse_variants(self, response: str, output: str) -> List[Dict]:
+    def _parse_variants(self, response: str, output: str, seed_input: str = "") -> List[Dict]:
         """把模型响应解析成变体列表（同步/异步共用）。
 
         # 为什么复用 `extract_json_array`
@@ -212,7 +236,7 @@ class AugmentorPipeline:
             if isinstance(v, dict) and "instruction" in v:
                 result.append({
                     "instruction": v["instruction"],
-                    "input": "",
+                    "input": seed_input,
                     "output": output
                 })
         return result
@@ -232,7 +256,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = self.model_backend.generate(self._variants_prompt(item))
-            return self._parse_variants(response, output)
+            return self._parse_variants(response, output, item.get("input", ""))
         except Exception as e:
             logger.warning(f"生成变体失败: {e}")
 
@@ -266,7 +290,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = await self.model_backend.agenerate(self._variants_prompt(item))
-            return self._parse_variants(response, output)
+            return self._parse_variants(response, output, item.get("input", ""))
         except Exception as e:
             logger.warning(f"生成变体失败（异步）: {e}")
 
@@ -293,7 +317,7 @@ class AugmentorPipeline:
             if score.passed:
                 filtered.append({
                     "instruction": v.get("instruction", ""),
-                    "input": "",
+                    "input": item.get("input", ""),  # 血缘：seed input（无则空串）
                     "output": v.get("output", "")
                 })
         return _QualityFilteredVariants(
@@ -626,7 +650,7 @@ class AugmentorPipeline:
                 ]
                 logger.info(f"载入上一轮已生成的 {len(all_results)} 条数据")
             else:
-                logger.warning(f"断点显示已处理 {skipped} 条，但输出文件不存在，仅能保留本轮结果")
+                ckpt, remaining_indices, skipped = self._recover_missing_output(task_id, ckpt, items, remaining_indices, skipped)
         
         # 异步档的准入判定放在分支之前：`use_async=True` 但后端没有原生异步时，
         # 下面会落回线程池那条分支（而不是让 to_thread 把线程池换个壳）。
@@ -919,7 +943,7 @@ class AugmentorPipeline:
             for item in filtered:
                 result.append({
                     "instruction": item["generated"],
-                    "input": "",
+                    "input": seed_item.get("input", ""),  # 血缘：seed input
                     "output": item["output"]
                 })
             # T199：条数挂在返回值上，串行支路据此累计（不落共享实例态）
@@ -934,19 +958,22 @@ class AugmentorPipeline:
                       output_dir: str,
                       formats: Optional[List[str]] = None) -> Dict[str, str]:
         """导出数据集为多种格式
-        
+
+        读侧与写侧都是流式的（t631）：JSON 数组文件逐条产出，导出器逐条写盘，
+        进程峰值不再随数据集大小线性增长。非数组文件（旧口径能读的其他 JSON）
+        仍走整份 `json.load`，错误类型与文案与改前一致。
+
         Args:
             input_file: 输入文件路径
             output_dir: 输出目录
             formats: 导出格式列表，元素可传字符串（如 "jsonl"）或 `ExportFormat` 成员
-        
+
         Returns:
             格式到文件路径的映射
         """
-        # 加载数据
-        with open(input_file, 'r', encoding='utf-8') as f:
-            items = json.load(f)
-        
+        output_dir_path = Path(output_dir)
+        output_dir_path.mkdir(parents=True, exist_ok=True)
+
         # 判据是 `is not None` 而不是 truthiness（A343 族）：显式送空清单是
         # 「这一族一个格式都不导」，交回空映射；只有不表态才走默认全格式。
         # 从前 `if formats:` 把空清单读成没传，实测落进 `export_all_formats`
@@ -957,12 +984,24 @@ class AugmentorPipeline:
                 # 归一化为字符串：ExportFormat 成员直接进 f-string 会渲染成
                 # "ExportFormat.OPENAI"，把枚举类名写进文件名与返回值的键。
                 name = fmt.value if isinstance(fmt, ExportFormat) else fmt
-                output_path = require_within_dir("导出格式名", f"train_data_{name}.json", Path(output_dir))
-                self.exporter.export(items, str(output_path), name)
+                output_path = require_within_dir(
+                    "导出格式名", f"train_data_{name}.json", output_dir_path)
+                self.exporter.export_stream(
+                    _iter_export_items(input_file), str(output_path), name)
                 results[name] = str(output_path)
             return results
-        else:
-            return self.exporter.export_all_formats(items, output_dir)
+
+        # 与 `export_all_formats` 同一批产物与文件名，但逐格式流式导出：
+        # 每种格式重新打开一次输入，换掉「先把整份数据读进内存」。
+        results = {}
+        for fmt in NATIVE_FORMATS:
+            ext = self.exporter.format_extension(fmt)
+            output_path = require_within_dir(
+                "导出基础名", f"train_data_{fmt.value}{ext}", output_dir_path)
+            self.exporter.export_stream(
+                _iter_export_items(input_file), str(output_path), fmt.value)
+            results[fmt.value] = str(output_path)
+        return results
     
     def analyze_dataset(self, input_file: str) -> Dict:
         """分析数据集
@@ -1142,6 +1181,29 @@ class AugmentorPipeline:
             "dedup": use_dedup,
             "vector_index": vector_index
         }
+
+    def _recover_missing_output(self, task_id, ckpt, items, remaining_indices, skipped):
+        """断点声称全部完成、产物却不存在时，丢弃陈旧断点并从头重跑。
+
+        产物文件才是真相，断点只是加速缓存。同一输入换输出路径重跑时
+        task_id 仍由输入路径派生（见 build_task_id），命中的旧断点声称
+        "已完成"，remaining 为空，三个处理分支都不进循环，末尾会把空
+        all_results 写成"成功产物"——静默空成功。这里作废旧断点、新建
+        一份，让本轮重新处理全部条目，进度也以新断点为准。
+
+        只在 remaining 为空（断点声称无待处理项）时才兜底：部分进度续传
+        （remaining 非空、上一轮产物尚未写出）必须保持原语义，只跑剩余
+        条目，否则会把已完成条目的产物重复生成、破坏 R4 断点续传契约。
+        """
+        if remaining_indices:
+            return ckpt, remaining_indices, skipped
+        logger.warning(
+            f"断点显示已处理 {skipped} 条，但输出文件不存在；"
+            "判定断点与产物脱节，丢弃该断点并从头重跑全部条目"
+        )
+        self.checkpoint_manager.delete_checkpoint(task_id)
+        fresh = self.checkpoint_manager.create_checkpoint(task_id, len(items))
+        return fresh, list(range(len(items))), 0
 
 
 class _QualityFilteredVariants(list):

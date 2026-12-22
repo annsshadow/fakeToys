@@ -4,18 +4,13 @@
 import { describe, expect, it } from 'vitest'
 import { formatBusinessDateTime } from './date'
 
-/** 独立对照口径：直接用 Date 的本地字段拼 YYYY-MM-DD HH:mm，不复用被测实现。 */
-function localStamp(d: Date): string {
-  const p = (n: number): string => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-}
-
 describe('formatBusinessDateTime（YYYY-MM-DD HH:mm，截到分）', () => {
   it('微秒 + 时区后缀截到分，不回声小数与偏移', () => {
     const input = '2026-12-10 07:24:30.622218+08'
     const out = formatBusinessDateTime(input)
     expect(out).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
-    expect(out).toBe(localStamp(new Date(input)))
+    // 显式北京墙钟期望值：不依赖测试机的本地时区。
+    expect(out).toBe('2026-12-10 07:24')
   })
 
   it('无时区串保留到分，秒被截掉', () => {
@@ -27,8 +22,9 @@ describe('formatBusinessDateTime（YYYY-MM-DD HH:mm，截到分）', () => {
     expect(formatBusinessDateTime('2026-12-01')).toBe('2026-12-01 00:00')
   })
 
-  it('Date 实例按本地字段输出', () => {
-    expect(formatBusinessDateTime(new Date(2026, 11, 10, 7, 24, 30))).toBe('2026-12-10 07:24')
+  it('Date 实例按业务时区（UTC+8）输出', () => {
+    // 显式 UTC 瞬时：2026-12-09 23:24:30Z 即北京 2026-12-10 07:24。
+    expect(formatBusinessDateTime(new Date('2026-12-09T23:24:30Z'))).toBe('2026-12-10 07:24')
   })
 
   it('解析失败回落原始值（既有语义不变）', () => {

@@ -10,6 +10,7 @@
 pub(crate) mod group_row;
 pub(crate) mod identity;
 pub(crate) mod import_result_row;
+pub(crate) mod org_person_brief_row;
 pub(crate) mod person_attribute_row;
 pub(crate) mod person_card_row;
 pub(crate) mod role;

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::dto::id_deleted_row::IdDeletedRow;
 #[allow(dead_code, non_snake_case)]
 use axum::{
     Json,
@@ -450,13 +451,13 @@ pub async fn delete_hotpic(
         )));
     }
 
-    Ok(Json(ActionResult::success(Value::Object(
-        // 保留手写：deleted 为删除结果标志、非行字段，保留手写。
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(id)),
-            ("deleted".to_string(), Value::Bool(result > 0)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(IdDeletedRow {
+            id,
+            deleted: result > 0,
+        })
+        .expect("IdDeletedRow 必须可序列化"),
+    )))
 }
 
 #[allow(non_snake_case)]
@@ -763,13 +764,10 @@ pub async fn user_hotpic_id(
         let owner = match owner {
             Some(o) if !o.is_empty() => o,
             _ => {
-                return Ok(Json(ActionResult::success(Value::Object(
-                    // 保留手写：DELETE 分支的 {id, deleted} 标志，非行映射，保留手写。
-                    serde_json::Map::from_iter([
-                        ("id".to_string(), Value::String(id)),
-                        ("deleted".to_string(), Value::Bool(false)),
-                    ]),
-                ))));
+                return Ok(Json(ActionResult::success(
+                    serde_json::to_value(IdDeletedRow { id, deleted: false })
+                        .expect("IdDeletedRow 必须可序列化"),
+                )));
             }
         };
         shared::middleware::require_owner(&pool, &sess, &owner).await?;
@@ -780,13 +778,13 @@ pub async fn user_hotpic_id(
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        return Ok(Json(ActionResult::success(Value::Object(
-            // 保留手写：DELETE 分支的 {id, deleted} 标志，非行映射，保留手写。
-            serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(id)),
-                ("deleted".to_string(), Value::Bool(result > 0)),
-            ]),
-        ))));
+        return Ok(Json(ActionResult::success(
+            serde_json::to_value(IdDeletedRow {
+                id,
+                deleted: result > 0,
+            })
+            .expect("IdDeletedRow 必须可序列化"),
+        )));
     }
 
     let client = shared::db::acquire(&pool).await?;

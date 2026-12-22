@@ -210,7 +210,7 @@ pnpm install && pnpm dev
 
 **工程完善**
 - CI 全面进仓：Go server / Vue admin / uni-app H5 三端自动化测试
-- 61 张业务表 + 40 个 goose 迁移、端到端验收脚本
+- 61 张业务表 + 42 个 goose 迁移、端到端验收脚本
 - 双端契约守卫、公式一致性测试、100 关零死锁验证
 
 ```bash
@@ -237,7 +237,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
 - 健壮性：**约 1.08 万单测全绿 / 2 skipped**（`coverage.xml` 行覆盖 **99.51%**、门禁汇总 **99.37%**），错误分类、自动重试、配置写入闭环
-- API：**81 个 REST 端点**全部声明 `response_model`
+- API：**82 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
 ```bash
@@ -317,7 +317,7 @@ fakeToys/
 │   ├── shared/       # 📚 跨项目解决方案与报告
 │   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
-└── .github/workflows # 🤖 12 条 CI 流水线
+└── .github/workflows # 🤖 13 条 CI 流水线
 ```
 
 <a id="quickstart"></a>

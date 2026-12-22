@@ -83,7 +83,7 @@ test("未设置 PANEL_TOKEN 时截图保持可读（向后兼容）", async () =
 
 test("面板 API 响应与 CSV 不回显账号邮箱与余额数值", async () => {
   addRecord({
-    siteId: "vyceai", siteName: "VyceAI", timestamp: new Date().toISOString(),
+    siteId: "xingchi", siteName: "星驰API", timestamp: new Date().toISOString(),
     status: "failed", reward: null, balance: 12345.67, currency: "$",
     durationMs: 10, message: "登录失败 alice@example.com 余额 12345.67",
     screenshot: null,

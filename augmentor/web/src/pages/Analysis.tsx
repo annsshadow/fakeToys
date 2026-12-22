@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Alert,
   Button,
@@ -266,7 +266,22 @@ export default function Analysis() {
   const [compareKeyFields, setCompareKeyFields] = useState<string[]>([])
   const [comparison, setComparison] = useState<CompareResponse | null>(null)
   const [charts, setCharts] = useState<Record<string, string> | null>(null)
-  const [loading, setLoading] = useState(false)
+  // 忙态按「动作」记账，而不是一只共用布尔：11 个 handler 共用一只时，先回的那只在
+  // finally 里无条件置 false，会把仍在飞的那只的 loading 摘掉（按钮可再点、回车可再发）。
+  // Set 里每一格只由自己的 handler 删；入口守卫读 ref（同一 tick 内的第二次触发也挡得住）。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<Set<string>>(new Set())
+  const isBusy = (action: string) => busyActions.has(action)
+  const beginAction = (action: string) => {
+    if (busyRef.current.has(action)) return false
+    busyRef.current.add(action)
+    setBusyActions(new Set(busyRef.current))
+    return true
+  }
+  const endAction = (action: string) => {
+    busyRef.current.delete(action)
+    setBusyActions(new Set(busyRef.current))
+  }
   // 自动加载与动作按钮的 loading 分开：文件列表与分析结果互不覆盖
   const [filesLoading, setFilesLoading] = useState(false)
   const [analysisLoading, setAnalysisLoading] = useState(false)
@@ -285,16 +300,22 @@ export default function Analysis() {
     }
   }, [])
 
+  // 请求序号：切换文件时旧的 analyzeData 响应若晚于新的到达，不能覆盖新文件的分析读数
+  // （与 Versions/DataList/DataManagement 同款；t616）。
+  const analysisSeq = useRef(0)
+
   const loadAnalysis = useCallback(async () => {
+    const seq = ++analysisSeq.current
     setLoadError('')
     setAnalysisLoading(true)
     try {
       const result = await analyzeData(selectedFile)
+      if (seq !== analysisSeq.current) return
       setAnalysis(result)
     } catch (err) {
-      setLoadError(apiErrorDetail(err, '分析数据失败'))
+      if (seq === analysisSeq.current) setLoadError(apiErrorDetail(err, '分析数据失败'))
     } finally {
-      setAnalysisLoading(false)
+      if (seq === analysisSeq.current) setAnalysisLoading(false)
     }
   }, [selectedFile])
 
@@ -340,13 +361,13 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('clean')) return
     try {
       setCleaning(await cleanData(selectedFile))
     } catch (err) {
       message.error(apiErrorDetail(err, '数据清洗失败'))
     } finally {
-      setLoading(false)
+      endAction('clean')
     }
   }
 
@@ -355,13 +376,13 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('benchmark')) return
     try {
       setBenchmark(await runBenchmark(selectedFile))
     } catch (err) {
       message.error(apiErrorDetail(err, '基准测试失败'))
     } finally {
-      setLoading(false)
+      endAction('benchmark')
     }
   }
 
@@ -370,14 +391,14 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('visualize')) return
     try {
       const result = await visualizeData(selectedFile)
       setCharts(result.charts)
     } catch (err) {
       message.error(apiErrorDetail(err, '图表生成失败'))
     } finally {
-      setLoading(false)
+      endAction('visualize')
     }
   }
 
@@ -386,13 +407,13 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('profile')) return
     try {
       setProfile(await languageProfile(selectedFile))
     } catch (err) {
       message.error(apiErrorDetail(err, '语言画像失败'))
     } finally {
-      setLoading(false)
+      endAction('profile')
     }
   }
 
@@ -403,13 +424,13 @@ export default function Analysis() {
       message.warning('评估需要同时选中生成集与参照集')
       return
     }
-    setLoading(true)
+    if (!beginAction('evaluate')) return
     try {
       setEvaluation(await evaluateDataset(selectedFile, referenceFile))
     } catch (err) {
       message.error(apiErrorDetail(err, '批量评估失败'))
     } finally {
-      setLoading(false)
+      endAction('evaluate')
     }
   }
 
@@ -424,13 +445,13 @@ export default function Analysis() {
       message.warning('请输入检索词')
       return
     }
-    setLoading(true)
+    if (!beginAction('search')) return
     try {
       setSearchResult(await searchDataset(selectedFile, searchQuery, { method: searchMethod }))
     } catch (err) {
       message.error(apiErrorDetail(err, '内容检索失败'))
     } finally {
-      setLoading(false)
+      endAction('search')
     }
   }
 
@@ -445,7 +466,7 @@ export default function Analysis() {
       message.warning('请输入查询文本')
       return
     }
-    setLoading(true)
+    if (!beginAction('semantic')) return
     try {
       setSemanticResult(
         await semanticSearch(selectedFile, semanticQuery, {
@@ -456,7 +477,7 @@ export default function Analysis() {
     } catch (err) {
       message.error(apiErrorDetail(err, '语义检索失败'))
     } finally {
-      setLoading(false)
+      endAction('semantic')
     }
   }
 
@@ -465,7 +486,7 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('stats')) return
     try {
       // 一个都没勾 ⇒ 连 `fields` 这个键都不发（服务层传 undefined，JSON 序列化会丢掉它），
       // 让契约默认值 `None` 去决定「看全部字段」。实测 `fields: []` 与缺省等价，但缺省才是权威。
@@ -481,7 +502,7 @@ export default function Analysis() {
     } catch (err) {
       message.error(apiErrorDetail(err, '字段统计失败'))
     } finally {
-      setLoading(false)
+      endAction('stats')
     }
   }
 
@@ -490,13 +511,13 @@ export default function Analysis() {
       message.warning('请先选择文件')
       return
     }
-    setLoading(true)
+    if (!beginAction('features')) return
     try {
       setFeatures(await detectFeatures(selectedFile))
     } catch (err) {
       message.error(apiErrorDetail(err, '特征普查失败'))
     } finally {
-      setLoading(false)
+      endAction('features')
     }
   }
 
@@ -507,7 +528,7 @@ export default function Analysis() {
       message.warning('双集对比需要同时选中 A 侧与 B 侧')
       return
     }
-    setLoading(true)
+    if (!beginAction('compare')) return
     try {
       setComparison(
         await compareDatasets(selectedFile, compareFile, {
@@ -517,7 +538,7 @@ export default function Analysis() {
     } catch (err) {
       message.error(apiErrorDetail(err, '双集对比失败'))
     } finally {
-      setLoading(false)
+      endAction('compare')
     }
   }
 
@@ -528,7 +549,7 @@ export default function Analysis() {
       message.warning('影响评估需要同时选中基线集与增强后数据集')
       return
     }
-    setLoading(true)
+    if (!beginAction('impact')) return
     try {
       setImpact(
         await assessImpact(selectedFile, afterFile, {
@@ -539,7 +560,7 @@ export default function Analysis() {
     } catch (err) {
       message.error(apiErrorDetail(err, '影响评估失败'))
     } finally {
-      setLoading(false)
+      endAction('impact')
     }
   }
 
@@ -713,10 +734,10 @@ export default function Analysis() {
 
           <Card title="质量速览" style={{ marginTop: 16 }}>
             <Space style={{ marginBottom: 16 }}>
-              <Button loading={loading} onClick={handleClean}>
+              <Button loading={isBusy('clean')} onClick={handleClean}>
                 运行数据清洗
               </Button>
-              <Button type="primary" loading={loading} onClick={handleBenchmark}>
+              <Button type="primary" loading={isBusy('benchmark')} onClick={handleBenchmark}>
                 运行质量基准
               </Button>
             </Space>
@@ -748,7 +769,7 @@ export default function Analysis() {
           </Card>
 
           <Card title="可视化图表文件" style={{ marginTop: 16 }}>
-            <Button loading={loading} onClick={handleVisualize}>
+            <Button loading={isBusy('visualize')} onClick={handleVisualize}>
               生成图表文件
             </Button>
             {charts && (
@@ -767,7 +788,7 @@ export default function Analysis() {
           </Card>
 
           <Card title="语言画像" style={{ marginTop: 16 }}>
-            <Button loading={loading} onClick={handleProfile}>
+            <Button loading={isBusy('profile')} onClick={handleProfile}>
               运行语言画像
             </Button>
             {profile && (
@@ -821,7 +842,7 @@ export default function Analysis() {
                   </Select.Option>
                 ))}
               </Select>
-              <Button type="primary" loading={loading} onClick={handleEvaluate}>
+              <Button type="primary" loading={isBusy('evaluate')} onClick={handleEvaluate}>
                 运行批量评估
               </Button>
             </Space>
@@ -858,11 +879,12 @@ export default function Analysis() {
               />
               <Select
                 style={{ width: 180 }}
+                aria-label="检索方法"
                 value={searchMethod}
                 onChange={setSearchMethod}
                 options={SEARCH_METHOD_OPTIONS}
               />
-              <Button type="primary" loading={loading} onClick={handleSearch}>
+              <Button type="primary" loading={isBusy('search')} onClick={handleSearch}>
                 运行检索
               </Button>
             </Space>
@@ -929,6 +951,7 @@ export default function Analysis() {
               <InputNumber
                 min={0}
                 max={50}
+                aria-label="语义检索前 K 条"
                 value={semanticTopK}
                 onChange={(value) => setSemanticTopK(value ?? 5)}
               />
@@ -936,6 +959,7 @@ export default function Analysis() {
                   实测只影响回显的 `text`，排序与 `backend`/`dimension` 的回显口径不变。 */}
               <Select
                 style={{ width: 170 }}
+                aria-label="编码字段"
                 value={semanticTextKey}
                 onChange={setSemanticTextKey}
                 options={[
@@ -943,7 +967,7 @@ export default function Analysis() {
                   { value: 'output', label: '编码 output' },
                 ]}
               />
-              <Button type="primary" loading={loading} onClick={handleSemantic}>
+              <Button type="primary" loading={isBusy('semantic')} onClick={handleSemantic}>
                 运行语义检索
               </Button>
             </Space>
@@ -993,6 +1017,7 @@ export default function Analysis() {
               />
               <Select
                 style={{ width: 180 }}
+                aria-label="影响评估字段"
                 value={impactField}
                 onChange={setImpactField}
                 options={[
@@ -1006,10 +1031,11 @@ export default function Analysis() {
               <span>规模增益门槛</span>
               <InputNumber
                 step={0.05}
+                aria-label="规模增益门槛"
                 value={minScaleGain}
                 onChange={(value) => setMinScaleGain(value ?? 0)}
               />
-              <Button type="primary" loading={loading} onClick={handleImpact}>
+              <Button type="primary" loading={isBusy('impact')} onClick={handleImpact}>
                 运行影响评估
               </Button>
             </Space>
@@ -1081,7 +1107,7 @@ export default function Analysis() {
                 onChange={setStatsFields}
                 options={statFieldUniverse.map((f) => ({ value: f, label: f }))}
               />
-              <Button type="primary" loading={loading} onClick={handleStats}>
+              <Button type="primary" loading={isBusy('stats')} onClick={handleStats}>
                 运行字段统计
               </Button>
               {/* 字段候选只能来自回执：实测 `fields` 给一个数据集中不存在的名字，端点照样回
@@ -1235,7 +1261,7 @@ export default function Analysis() {
           <Card title="特征普查" style={{ marginTop: 16 }}>
             <Space style={{ marginBottom: 16 }} wrap>
               <span>当前文件：{selectedFile || '未选'}</span>
-              <Button type="primary" loading={loading} onClick={handleFeatures}>
+              <Button type="primary" loading={isBusy('features')} onClick={handleFeatures}>
                 运行特征普查
               </Button>
               {/* 稀疏判据 `min_coverage`（`augmentor/feature_detect.py:59`，出厂 0.1）是这只端点
@@ -1339,7 +1365,7 @@ export default function Analysis() {
                   (f) => ({ value: f, label: f }),
                 )}
               />
-              <Button type="primary" loading={loading} onClick={handleCompare}>
+              <Button type="primary" loading={isBusy('compare')} onClick={handleCompare}>
                 运行双集对比
               </Button>
             </Space>

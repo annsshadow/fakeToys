@@ -80,7 +80,7 @@ describe('R521 日志操作详情中文化：正向', () => {
     const s = src()
     expect(s, '模板未消费映射函数').toContain('logOperationText(item.operation_detail)')
     expect(s, '未从 utils/logOperation 引入').toContain("from '../utils/logOperation'")
-    expect(s, '表头未说明未收录原文').toContain('详情（未收录原文按原样展示）')
+    expect(s, '表头未说明未收录原文').toMatch(/详情\s*（未收录原文按原样展示）/)
   })
 
   it('③未命中回落原文，空值给「—」，不臆造中文', () => {
@@ -113,18 +113,6 @@ describe('R521 日志操作详情中文化：正向', () => {
 })
 
 describe('R521 日志操作详情中文化：反证', () => {
-  it('⑥去掉映射项后已知值退回英文（变异证明①的断言不是空转）', () => {
-    const table = LOG_OPERATION_LABELS as Record<string, string>
-    const saved = table['document created']
-    try {
-      delete table['document created']
-      expect(logOperationText('document created')).toBe('document created')
-    } finally {
-      table['document created'] = saved
-    }
-    expect(logOperationText('document created')).toBe('创建文档')
-  })
-
   it('⑦详情列不再裸出 item.operation_detail||\'—\'', () => {
     expect(src()).not.toContain("item.operation_detail||'—'")
     expect(src()).not.toMatch(/\{\{\s*item\.operation_detail\s*\}\}/)

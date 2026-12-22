@@ -2,7 +2,7 @@
 title: "Input Validation Pattern for Write Handlers"
 date: 2026-08-10
 category: best-practices
-module: oa4rust/crates/*/src/lib.rs
+module: oa4rust/backend/crates/*/src/lib.rs
 problem_type: best_practice
 component: authentication
 severity: medium
@@ -14,8 +14,8 @@ root_cause: missing_validation
 resolution_type: code_fix
 tags: [validation, input-sanitization, app-error, bad-request]
 related_components:
-  - oa4rust/crates/program_center_core_entity/src/lib.rs
-  - oa4rust/crates/shared/src/error.rs
+  - oa4rust/backend/crates/program_center_core_entity/src/lib.rs
+  - oa4rust/backend/crates/shared_db/src/error.rs
 applies_when:
   - "Implementing create or update handlers for any entity"
   - "Adding write operations to a core_entity crate"

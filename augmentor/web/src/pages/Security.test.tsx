@@ -11,7 +11,7 @@
  * DataList 用替身（把 'a.json' 选进父组件），服务层 `importOriginal` 部分替身。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -179,5 +179,63 @@ describe('Security 泄漏检测', () => {
     expect(train).toBe('train.json')
     expect(test).toBeTruthy()
     expect(threshold).toBe(0.8)
+  })
+})
+
+describe('Security 并发防重（busy 状态）', () => {
+  it('两只动作并发时，先回的那只不许清掉另一只的 loading，也不许让它重复提交', async () => {
+    // 缺陷形状：busy 是单个字符串，run() 的 finally 无条件 setBusy('')。
+    // 脱敏在飞时审计按钮既不转圈也不禁用 ⇒ 两只都进 busy；
+    // 脱敏先回就把审计的 loading 一起清掉 ⇒ 审计按钮提前可点、可重复提交。
+    let resolveSanitize!: (value: unknown) => void
+    let resolveAudit!: (value: unknown) => void
+    spies.sanitizeData.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSanitize = resolve
+      }),
+    )
+    spies.auditDataset.mockReturnValue(
+      new Promise((resolve) => {
+        resolveAudit = resolve
+      }),
+    )
+
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+
+    const sanitizeBtn = screen.getByRole('button', { name: /隐私脱敏/ })
+    const auditBtn = screen.getByRole('button', { name: /就绪审计/ })
+
+    fireEvent.click(sanitizeBtn)
+    await waitFor(() => expect(spies.sanitizeData).toHaveBeenCalledTimes(1))
+    fireEvent.click(auditBtn)
+    await waitFor(() => expect(spies.auditDataset).toHaveBeenCalledTimes(1))
+
+    await act(async () => {
+      resolveSanitize({
+        items: [],
+        report: { total_items: 0, touched_items: 0, matches: {}, total_matches: 0 },
+      })
+    })
+
+    // 审计仍在飞：按钮必须还带着 loading（旧实现已被脱敏的 finally 清掉）。
+    expect(auditBtn.className).toContain('ant-btn-loading')
+    // 再点也不能发出第二次审计请求。
+    fireEvent.click(auditBtn)
+    await act(async () => {
+      resolveAudit({
+        total_items: 0,
+        pii_matches: 0,
+        duplicate_count: 0,
+        duplicate_rate: 0,
+        empty_field_rate: 0,
+        leak_count: 0,
+        leak_rate: 0,
+        findings: [],
+        ready: true,
+      })
+    })
+    expect(spies.auditDataset).toHaveBeenCalledTimes(1)
   })
 })

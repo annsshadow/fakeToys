@@ -13,6 +13,8 @@ use shared::{
     error::AppError, middleware::require_owner, response::ActionResult, session::Session,
 };
 
+use crate::dto::data_list_row::DataListRow;
+use crate::dto::script_row::ScriptRow;
 use crate::{MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 
 #[derive(utoipa::ToSchema, Debug, Deserialize)]
@@ -38,29 +40,16 @@ pub async fn script_list(
 
     let data: Vec<Value> = models
         .iter()
-        .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("alias".to_string(), Value::String(m.alias.clone())),
-                ("validated".to_string(), Value::Bool(m.validated)),
-                (
-                    "creatorPerson".to_string(),
-                    Value::String(m.creator_person.clone()),
-                ),
-            ]))
-        })
+        .map(|m| serde_json::to_value(ScriptRow::from_model(m)).expect("ScriptRow 必须可序列化"))
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub async fn script_create(
@@ -87,18 +76,9 @@ pub async fn script_create(
     };
     let model = active.insert(&db.0).await?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(model.id.clone())),
-            ("name".to_string(), Value::String(model.name.clone())),
-            ("alias".to_string(), Value::String(model.alias.clone())),
-            ("validated".to_string(), Value::Bool(model.validated)),
-            (
-                "creatorPerson".to_string(),
-                Value::String(model.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(ScriptRow::from_model(&model)).expect("ScriptRow 必须可序列化"),
+    )))
 }
 
 pub async fn script_update(
@@ -138,18 +118,9 @@ pub async fn script_update(
     }
 
     let updated = active.update(&db.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(updated.id.clone())),
-            ("name".to_string(), Value::String(updated.name.clone())),
-            ("alias".to_string(), Value::String(updated.alias.clone())),
-            ("validated".to_string(), Value::Bool(updated.validated)),
-            (
-                "creatorPerson".to_string(),
-                Value::String(updated.creator_person.clone()),
-            ),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(ScriptRow::from_model(&updated)).expect("ScriptRow 必须可序列化"),
+    )))
 }
 
 pub async fn script_delete(

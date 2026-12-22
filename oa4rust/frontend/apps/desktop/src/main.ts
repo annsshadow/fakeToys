@@ -1,7 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { api, createThemeProvider, setWebSocketBase, useSession } from '@oa4rust/sdk'
+import { api, setWebSocketBase } from '@oa4rust/sdk'
+import { createThemeProvider, useSession } from '@oa4rust/sdk/vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'
@@ -222,6 +223,18 @@ const router = createRouter({
           name: 'AdminAnnouncements',
           component: () => import('./views/AnnouncementAdmin.vue'),
           meta: { title: '公告管理' },
+        },
+        {
+          path: '/admin/automation-rules',
+          name: 'AdminAutomationRules',
+          component: () => import('./views/AutomationRulesView.vue'),
+          meta: { title: '自动化规则' },
+        },
+        {
+          path: '/admin/process-bpmn',
+          name: 'AdminProcessBpmn',
+          component: () => import('./views/ProcessBpmnView.vue'),
+          meta: { title: '流程 BPMN 导入导出' },
         },
 
         // 日志与审计：独立一级域，唯一权威路径，不再内嵌系统管理或保留 /admin/logs 别名。

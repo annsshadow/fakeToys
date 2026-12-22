@@ -62,6 +62,11 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: TASK_ID } }),
   useRouter: () => ({ push: () => {} }),
 }))
+// t441：视图新增 useSession（指派/转办可见性），给一个普通员工会话。
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'u-contract', roles: [] } } }),
+}))
+
 vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (p: string) => {

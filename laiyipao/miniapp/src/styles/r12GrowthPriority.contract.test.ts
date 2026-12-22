@@ -15,9 +15,9 @@ const srcRoot = join(__dirname, '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 
 const PAGES = {
-  skills: 'pages/skills/skills.vue',
+  skills: 'subPackages/extra/pages/skills/skills.vue',
   equipment: 'pages/equipment/equipment.vue',
-  gems: 'pages/gems/gems.vue',
+  gems: 'subPackages/extra/pages/gems/gems.vue',
   bag: 'pages/bag/bag.vue',
 } as const
 
@@ -44,7 +44,7 @@ describe('R12 跨系统成长优先级契约', () => {
     }
     // 与首页 marginalGain 同口径：权重份额 × 缺口
     expect(h).toMatch(/weightPct[\s\S]{0,120}gap|gap[\s\S]{0,120}weightPct/)
-    for (const route of ['/pages/equipment/equipment', '/pages/bag/bag', '/pages/reactions/reactions', '/pages/mastery/mastery']) {
+    for (const route of ['/pages/equipment/equipment', '/pages/bag/bag', '/pages/reactions/reactions', '/subPackages/extra/pages/mastery/mastery']) {
       expect(h, '缺 hint 路由 ' + route).toContain(route)
     }
     expect(h).not.toMatch(/from '@\/game\/(damage|combat|stage|enemy)/)

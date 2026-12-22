@@ -90,7 +90,7 @@ function config(schedule: Partial<AppConfig["schedule"]>): AppConfig {
   return {
     schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: false, ...schedule },
     browser: { headless: true, timeoutMs: 1000 },
-    sites: { vyceai: { enabled: false }, agentrouter: { enabled: false }, justwoker: { enabled: false } },
+    sites: { agentrouter: { enabled: false }, xingchi: { enabled: false } },
     panel: { host: "127.0.0.1", port: 0, token: "" },
   };
 }

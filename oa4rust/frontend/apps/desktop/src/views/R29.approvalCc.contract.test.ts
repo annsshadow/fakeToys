@@ -32,27 +32,6 @@ const FACADE_SRC = readFileSync(FACADE, 'utf8')
 const DONE_VIEW = readFileSync(resolve(VDIR, 'ApprovalDoneView.vue'), 'utf8')
 const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
-const tpl = () => {
-  const t = src()
-  return t.slice(t.indexOf('<template>'), t.lastIndexOf('</template>'))
-}
-
-const A_OPEN = '<section class="o2-card overview-section" role="region" aria-label="待阅概览">'
-const B_OPEN = '<section class="o2-card list-section" role="region" aria-label="待阅列表">'
-const C_OPEN = '<section class="o2-card back-section" role="region" aria-label="返回审批">'
-
-function between(start: string, end: string): string {
-  const text = tpl()
-  const i = text.indexOf(start)
-  const j = text.indexOf(end, i + start.length)
-  if (i < 0) throw new Error('missing start anchor: ' + start)
-  if (j < 0) throw new Error('missing end anchor: ' + end)
-  if (j <= i) throw new Error('anchor order wrong: ' + start + ' / ' + end)
-  return text.slice(i, j)
-}
-const overview = () => between(A_OPEN, B_OPEN)
-const listing = () => between(B_OPEN, C_OPEN)
-const back = () => between(C_OPEN, '</section>')
 
 const READ_PATH = '/processplatform/assemble/surface/read/list/my/paging/1/size/20'
 // 真实端点字段形状（PP_C_READ 17 列映射）：含 title/applicationName/processName/createTime，禁塞端点外字段。
@@ -73,21 +52,10 @@ vi.mock('@oa4rust/sdk', () => ({
 beforeEach(() => { calls.length = 0; readResponse = REAL_READ })
 
 describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真消费 + 四态无死控件', () => {
-  it('1 三区块 role=region+aria-label 顺序正确且锚点切片非空（待阅概览→待阅列表→返回审批）', () => {
+  it('1 三区块 role=region+aria-label 顺序正确（待阅概览→待阅列表→返回审批）', () => {
+    // t682/t688：分区存在/role/aria-label/顺序与根 testid 均已由 R29.approvalCc.behavior.test.ts 的挂载断言覆盖。
+    // 保留：视图文件存在性（行为测试也依赖它，但存在性本身只有源码可查）。
     expect(has(), '抄送待阅视图必须存在').toBe(true)
-    const text = tpl()
-    const i = text.indexOf(A_OPEN)
-    const j = text.indexOf(B_OPEN)
-    const k = text.indexOf(C_OPEN)
-    expect(i, '待阅概览分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(j, '待阅列表分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(k, '返回审批分区缺 role=region/aria-label 或 class 不符').toBeGreaterThanOrEqual(0)
-    expect(i).toBeLessThan(j)
-    expect(j).toBeLessThan(k)
-    expect(overview(), '概览切片为空').toContain('待阅概览')
-    expect(listing(), '列表切片为空').toContain('待阅列表')
-    expect(back(), '返回切片为空').toContain('返回审批')
-    expect(text, '视图根 testid 缺失').toContain('data-testid="approval-cc-view"')
   })
 
   it('2 main.ts cc 路由真改 component，process 重定向全局清零，别名与兜底零回归', () => {
@@ -120,61 +88,28 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(calls).toEqual([{ verb: 'get', path: '/processplatform/assemble/surface/read/list/my/paging/3/size/15' }])
   })
 
-  it('4 字段按名诚实渲染：标题/应用/流程真字段按名取，缺失破折号占位，禁后端列名/伪造/位置拆分', () => {
+  it('4 禁后端列名/伪造/位置拆分（字段渲染真值见行为用例）', () => {
     expect(has()).toBe(true)
     const text = src()
-    const b = listing()
-    expect(b, '记录号未按名 id 显示').toContain('row.id')
-    expect(b, '时间未按名 createTime??updateTime 取值').toContain('row.createTime ?? row.updateTime')
-    expect(b, '标题未按名 title 渲染').toContain('row.title')
-    expect(b, '应用未按名 applicationName 渲染').toContain('row.applicationName')
-    expect(b, '流程未按名 processName 渲染').toContain('row.processName')
-    expect(b, '标题缺失须破折号回退').toContain("row.title ?? '—'")
-    expect(b, '应用缺失须破折号回退').toContain("row.applicationName ?? '—'")
-    expect(b, '流程缺失须破折号回退').toContain("row.processName ?? '—'")
-    expect(b, '禁后端 SELECT 列名伪造').not.toMatch(/row\.(xtitle|xapplicationName|xprocessName)\b/)
-    expect(overview(), '未声明缺失占位策略').toContain('缺失时以破折号占位')
+    // t688：标题/应用/流程/记录号/时间按名渲染、缺失破折号兜底、概览占位策略文案，
+    // 已由 R29.approvalCc.behavior.test.ts 的 it4 挂载断言覆盖并删除。
+    expect(text, '禁后端 SELECT 列名伪造').not.toMatch(/row\.(xtitle|xapplicationName|xprocessName)\b/)
     expect(text, '禁 split 位置拆分').not.toMatch(/\.split\(/)
     expect(text, '禁 parts[n] 位置拆分').not.toMatch(/parts\[\d+\]/)
     expect(text, '禁伪造固定 id').not.toMatch(/read-\d+|task-\d+|view-\d+|msg-\d+/)
     expect(text, '禁造假成功').not.toMatch(/操作成功|保存成功/)
   })
 
-  it('5 四态严格相邻链 + 错误态重试 + 无死筛选控件（R24-F1/R16b-F2）', () => {
+  it('5 无死筛选控件（R24-F1/R16b-F2）：四态与重试交给行为用例', () => {
     expect(has()).toBe(true)
     const text = src()
-    const b = listing()
-    const openings: Array<{ line: string; idx: number }> = []
-    b.split('\n').forEach((line, idx) => {
-      if (/v-if=|v-else-if=|v-else/.test(line)) openings.push({ line, idx })
-    })
-    expect(openings.length, '四态链条数不足').toBeGreaterThanOrEqual(4)
-    expect(openings[0].line, '首态须 loading v-if').toContain('v-if=')
-    expect(openings[0].line, 'loading 须 role=status').toContain('role="status"')
-    expect(openings[1].line, '第二态须 error v-else-if').toContain('v-else-if=')
-    expect(openings[1].line, 'error 须 role=alert').toContain('role="alert"')
-    expect(openings[2].line, '第三态须 empty v-else-if').toContain('v-else-if=')
-    expect(openings[2].line, 'empty 须 role=status').toContain('role="status"')
-    expect(openings[3].line, '第四态须正常 v-else').toContain('v-else')
-    expect(openings[1].idx, 'error 未紧随 loading').toBe(openings[0].idx + 1)
-    expect(openings[2].idx, 'empty 未紧随 error').toBe(openings[1].idx + 1)
-    expect(openings[3].idx, '正常态未紧随 empty').toBe(openings[2].idx + 1)
-    expect(b, '缺加载态文案').toContain('加载中')
-    expect(b, '缺空态文案').toContain('暂无')
-    expect(b, '正常态缺列表渲染').toContain('v-for')
-    const errStart = b.indexOf('role="alert"')
-    const errBlock = b.slice(errStart, b.indexOf('</div>', errStart))
-    expect(errBlock, '错误态缺重试按钮').toMatch(/@click="reload"/)
-    expect(text, 'reload 未真调用 invalidateQueries').toMatch(/function reload\(\)[^}]*invalidateQueries/)
-    expect(b, '正常态缺按名渲染').toContain('v-for="row in rows"')
+    // t688：loading/error/empty/normal 四态、错误态重试触发刷新，已由 R29.approvalCc.behavior.test.ts 的 it5 四例覆盖并删除。
     expect(text, '不得做无法兑现的筛选控件').not.toMatch(/<select|type="checkbox"|按结果筛选|按应用筛选/)
   })
 
-  it('6 返回审批真指向待我审批，历史视图与门面守卫锚点原样', () => {
+  it('6 历史视图与门面守卫锚点原样（返回链接见行为用例）', () => {
     expect(has()).toBe(true)
-    const c = back()
-    expect(c, '未指向待我审批').toContain('/approval/todo')
-    expect(c, '不是 router-link').toContain('<router-link')
+    // t688：返回审批 href=/approval/todo 与 router-link 结构，已由 R29.approvalCc.behavior.test.ts 的 it6 挂载断言覆盖并删除。
     expect(DONE_VIEW, 'ApprovalDoneView 历史视图被改').toContain('data-testid="approval-done-view"')
     expect(DONE_VIEW, 'R16c 诚实说明被改').toContain('数据源暂不提供办理结果')
     expect(MAIN_TS, '审批待办路由被破坏').toMatch(/path: '\/approval\/todo',\s*name: 'ApprovalTodo'/)

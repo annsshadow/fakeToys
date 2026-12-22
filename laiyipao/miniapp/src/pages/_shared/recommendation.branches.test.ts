@@ -12,7 +12,7 @@ const rec = {
   insights: [{
     headline: '推荐升级', confidence: null,
     basis: ['battle#1', '', 42],
-    cta: { label: '去看看', route: '/pages/skills/skills', params: { id: 7, name: 'x', bad: {} } },
+    cta: { label: '去看看', route: '/subPackages/extra/pages/skills/skills', params: { id: 7, name: 'x', bad: {} } },
   }],
   evidence: [
     { metric: '伤害', value: 12, source: 'server' },

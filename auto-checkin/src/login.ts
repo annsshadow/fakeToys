@@ -4,14 +4,14 @@
 import { loadConfig } from "./config.js";
 import { openSiteContext, closeContext } from "./browser.js";
 import { fetchSelf } from "./sites/newapi-client.js";
-import { getAdapter } from "./sites/index.js";
+import { adapters, getAdapter } from "./sites/index.js";
 import { runSiteInContext } from "./runner.js";
 import { createLogger } from "./logger.js";
 import { acquireRunLock, releaseRunLock, wasInterrupted } from "./lock.js";
 import { pathToFileURL } from "node:url";
 
 /**
- * 一次性手动登录引导：为 GitHub/LinuxDO OAuth 类站点建立持久化会话。
+ * 一次性手动登录引导：为 OAuth / 需人工过人机验证的站点建立持久化会话。
  *
  * 用法：npm run login -- <siteId>
  * 打开有头浏览器，你在里面自己用第三方登录一次（含 2FA）；工具检测到登录成功后
@@ -22,7 +22,7 @@ export async function main(): Promise<void> {
   const siteId = process.argv[2];
   const log = createLogger("login");
   if (!siteId) {
-    log.error("请指定站点：npm run login -- <siteId>（vyceai/agentrouter/justwoker）");
+    log.error(`请指定站点：npm run login -- <siteId>（${adapters.map((a) => a.id).join("/")}）`);
     process.exit(1);
   }
   const adapter = getAdapter(siteId);
@@ -64,7 +64,7 @@ export async function main(): Promise<void> {
       if (onSite) {
         const notAuthPage = /\/login|\/sign-?in|\/register|\/oauth/i.test(url);
 
-        // 信号1：接口（Cookie 会话类站点，如 VyceAI/AgentRouter）
+        // 信号1：接口（Cookie 会话类站点，如 AgentRouter）
         const self = await fetchSelf(page, adapter.baseUrl).catch(() => null);
         if (self) {
           ok = true;
@@ -72,7 +72,7 @@ export async function main(): Promise<void> {
           break;
         }
 
-        // 信号2：localStorage 里有用户对象（token 类 new-api 分支，如 JustWoker）
+        // 信号2：localStorage 里有用户对象（token 类站点，如 Xingchi）
         const hasLsUser = await page
           .evaluate(() => {
             try {
@@ -104,11 +104,16 @@ export async function main(): Promise<void> {
 
   if (!ok) log.warn("超时未检测到登录。请重试，或确认是在本工具弹出的窗口里登录的。");
   if (ok) {
-    const cleared = await clearWafGate(page, adapter.baseUrl, log);
+    // 只有声明了 wafGate 的站点才需要过余额接口的 WAF 滑块；其它站点登录成功即可直接签到
+    const cleared = adapter.wafGate ? await clearWafGate(page, adapter.baseUrl, log) : true;
     // WAF 放行窗口实测只有十几秒，拆成"先登录再单独跑签到"两步大概率已经过期，
     // 所以过完滑块立刻在同一个上下文里把签到做完。
     if (cleared && process.argv.includes("--checkin")) {
-      log.info("人机验证已通过，立即执行签到（放行窗口很短，不另开浏览器）…");
+      log.info(
+        adapter.wafGate
+          ? "人机验证已通过，立即执行签到（放行窗口很短，不另开浏览器）…"
+          : "立即执行签到（不另开浏览器）…",
+      );
       const result = await runSiteInContext(siteId, config, context);
       if (result) {
         log.info(`签到结果：${result.status} — ${result.message}`);

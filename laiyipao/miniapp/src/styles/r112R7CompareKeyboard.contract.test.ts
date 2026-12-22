@@ -14,6 +14,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { pageSourcePath } from '../test/pageSourcePath'
+
 const srcRoot = join(__dirname, '..')
 const readSrc = (p: string) => readFileSync(join(srcRoot, p), 'utf-8')
 const BS = String.fromCharCode(92)
@@ -54,7 +56,7 @@ describe('R112 R7 对比弹层键盘闭环契约', () => {
   const battle = readSrc('pages/battle/battle.vue')
 
   for (const pg of PAGES) {
-    const src = readSrc('pages/' + pg.name + '/' + pg.name + '.vue')
+  const src = readSrc(pageSourcePath(pg.name))
     const tpl = src.slice(0, src.indexOf('</template>'))
     const mask = () => tagBefore(tpl, 'class="r7-compare-mask"', 'view')
     const openBody = () => blockAfter(src, 'function r7OpenCompare')
@@ -113,7 +115,7 @@ describe('R112 R7 对比弹层键盘闭环契约', () => {
 
   it('I1 不变量：两步确认（open 只预览、confirm 才写入）', () => {
     for (const pg of PAGES) {
-      const src = readSrc('pages/' + pg.name + '/' + pg.name + '.vue')
+  const src = readSrc(pageSourcePath(pg.name))
       const open = blockAfter(src, 'function r7OpenCompare')
       const confirm = blockAfter(src, 'function r7ConfirmApply')
       expect(open, pg.name + ' open 须设 r7CompareOpen=true').toContain('r7CompareOpen.value = true')
@@ -124,7 +126,7 @@ describe('R112 R7 对比弹层键盘闭环契约', () => {
 
   it('I2 不变量：写入失败保留原配置 + 请重试', () => {
     for (const pg of PAGES) {
-      const src = readSrc('pages/' + pg.name + '/' + pg.name + '.vue')
+  const src = readSrc(pageSourcePath(pg.name))
       const confirm = blockAfter(src, 'function r7ConfirmApply')
       expect(confirm).toContain('r7Applying.value = true')
       expect(confirm).toContain('r7ApplyError.value')
@@ -138,7 +140,7 @@ describe('R112 R7 对比弹层键盘闭环契约', () => {
     expect(tokens).toContain('--lyp-r3-version: lyp-tokens-v3-r3')
     expect(tokens).toContain('--lyp-r6-version: lyp-tokens-r6')
     for (const pg of PAGES) {
-      const src = readSrc('pages/' + pg.name + '/' + pg.name + '.vue')
+  const src = readSrc(pageSourcePath(pg.name))
       expect(src + tokens, '业务源码不得新增 --r112-').not.toContain('--r112-')
     }
   })
@@ -170,7 +172,7 @@ describe('R112 R7 对比弹层键盘闭环契约', () => {
 
   it('I6 不变量：mask v-if 与内层 @click.stop 保留', () => {
     for (const pg of PAGES) {
-      const src = readSrc('pages/' + pg.name + '/' + pg.name + '.vue')
+  const src = readSrc(pageSourcePath(pg.name))
       expect(tagBefore(src, 'class="r7-compare-mask"', 'view'), pg.name + ' mask v-if 须保留').toContain('v-if="r7CompareOpen"')
       expect(src, pg.name + ' 内层 @click.stop 须保留').toContain('@click.stop')
     }

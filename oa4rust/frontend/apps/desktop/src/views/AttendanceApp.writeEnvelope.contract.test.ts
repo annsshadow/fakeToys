@@ -1,20 +1,43 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // R371: AttendanceApp.vue 写响应信封守护契约（源码级真执行，非文本断言）
+// t874：整页真挂载要为 2408 行页面 mock 全部依赖，成本过高；按分诊保留「源码写入口 token
+// 检查」并在此写明理由。但不再手写 stripTs 正则改写源码（内存变异）——改用真实的 TypeScript
+// 编译器转换；函数定位改为按名正则，参数换行/空白/默认值都不影响提取。
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const source = readFileSync(fileURLToPath(new URL('./AttendanceApp.vue', import.meta.url)), 'utf8')
 
+/**
+ * 按函数名提取函数源码：只匹配 `[async] function <name>(`，再用括号配对找到参数列表
+ * 结束处，函数体从其后第一个 `{` 开始按引号感知的括号配对截取。
+ */
 function extractFn(sig: string): string | null {
-  const i = source.indexOf(sig)
-  if (i < 0) return null
-  const open = source.indexOf('{', i)
+  const name = /function\s+([A-Za-z0-9_$]+)/.exec(sig)?.[1]
+  if (!name) return null
+  const head = new RegExp(`(?:async\\s+)?function\\s+${name}\\s*\\(`).exec(source)
+  if (!head) return null
+  const start = head.index
+  let depth = 0
+  let open = -1
+  for (let j = start + head[0].length - 1; j < source.length; j++) {
+    const c = source[j]
+    if (c === '(') depth++
+    else if (c === ')') {
+      depth--
+      if (depth === 0) {
+        open = source.indexOf('{', j + 1)
+        break
+      }
+    }
+  }
   if (open < 0) return null
-  let depth = 0,
+  let bodyDepth = 0,
     quote: string | null = null,
     esc = false
   for (let j = open; j < source.length; j++) {
@@ -35,47 +58,30 @@ function extractFn(sig: string): string | null {
       quote = c
       continue
     }
-    if (c === '{') depth++
+    if (c === '{') bodyDepth++
     else if (c === '}') {
-      depth--
-      if (depth === 0) return source.slice(i, j + 1)
+      bodyDepth--
+      if (bodyDepth === 0) return source.slice(start, j + 1)
     }
   }
   return null
 }
 
-function stripTs(s: string): string {
-  return s
-    .replace(/\(resp: any\)/g, '(resp)')
-    .replace(/\(r: any\)/g, '(r)')
-    .replace(/\(p: Promise<any>\)/g, '(p)')
-    .replace(/\(e: any\)/g, '(e)')
-    .replace(/\(e: unknown\)/g, '(e)')
-    .replace(/<T>/g, '')
-    .replace(/: T \| null/g, '')
-    .replace(/: Promise<void>/g, '')
-    .replace(/: Promise<any>/g, '')
-    .replace(/: boolean/g, '')
-    .replace(/: string/g, '')
-    .replace(/: number/g, '')
-    .replace(/: A(?=[,)\s])/g, '')
-    .replace(/: R(?=[,)\s])/g, '')
-    .replace(/: WP(?=[,)\s])/g, '')
-    .replace(/: ST(?=[,)\s])/g, '')
-    .replace(/: MoreItem(?=[,)\s])/g, '')
-    .replace(/: any/g, '')
-    .replace(/\s+as\s+(MoreItem|A|R|WP|ST|string|number|boolean|any)\b/g, '')
-    .replace(/: T/g, '')
+/** 用真实 TypeScript 编译器去掉类型标注，不再手写正则在内存里改写源码。 */
+function toJs(code: string): string {
+  return ts.transpileModule(code, {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None },
+  }).outputText
 }
 
 const wsSrc = extractFn('function writeSucceeded(')
 const gwSrc = extractFn('async function guardedWrite(')
-const succeeded: (resp: any) => boolean = wsSrc
-  ? new Function(`${stripTs(wsSrc)}\nreturn writeSucceeded`)()
-  : () => true
-const guarded: (p: Promise<any>) => Promise<any> = gwSrc
-  ? new Function('writeSucceeded', `${stripTs(gwSrc)}\nreturn guardedWrite`)(succeeded)
-  : async (p: Promise<any>) => await p
+if (!wsSrc || !gwSrc) throw new Error('AttendanceApp.vue 中找不到 writeSucceeded / guardedWrite')
+const succeeded: (resp: any) => boolean = new Function(`${toJs(wsSrc)}\nreturn writeSucceeded`)()
+const guarded: (p: Promise<any>) => Promise<any> = new Function(
+  'writeSucceeded',
+  `${toJs(gwSrc)}\nreturn guardedWrite`,
+)(succeeded)
 
 type Opts = { prompts?: string[]; confirm?: boolean; moreTab?: string; form?: Record<string, string> }
 function makeCtx(resp: any, opts: Opts = {}) {
@@ -134,13 +140,16 @@ function makeCtx(resp: any, opts: Opts = {}) {
       loadRules = () => {}, loadWorkplaces = () => {}, loadSettings = () => {},
       switchMore = () => { __calls.switchMore++ },
       records = __rows, moreItems = __moreItems, moreTab = __moreTab, configForm = __configForm,
+      // t525：attWrite3 新增模块级在途旗标（防重复提交），切片 harness 需同形 stub。
+      attWriteBusy = { value: false },
       businessTodayYMD = () => '2026-11-22',
+      businessTodayYM = () => '2026-11',
       qc = { invalidateQueries() {} }, am = { mutate() {} };
   `
   const compile = (sig: string, name: string) => {
     const body = extractFn(sig)
     if (!body) throw new Error(`无法提取函数: ${sig}`)
-    return new Function(...names, `${prelude}\n${stripTs(body)}\nreturn ${name}`)(...params)
+    return new Function(...names, `${prelude}\n${toJs(body)}\nreturn ${name}`)(...params)
   }
   return { calls, compile }
 }

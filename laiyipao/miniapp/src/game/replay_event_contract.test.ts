@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import fixture from '@vectors/smoke_levels.json'
 import { BattleEngine, MAX_BATTLE_TICKS, type BattleConfig } from './engine'
 import { defaultAttacker } from './damage'

@@ -75,7 +75,7 @@ func TestRevivedSettleRecomputeMatchesClientHash(t *testing.T) {
 
 	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 
 	build, err := ts.LoadBuildSnapshot(ctx, uid)
@@ -132,7 +132,7 @@ func TestRevivedSettleBattleEndToEnd(t *testing.T) {
 
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if !tp.Revived || tp.ExtraBaseHP <= 0 {
 		t.Fatalf("复活开局响应异常：revived=%t extra=%d", tp.Revived, tp.ExtraBaseHP)

@@ -28,7 +28,7 @@ function tagBefore(src: string, needle: string, tag: string): string | null {
 }
 
 const indexSrc = read('pages/index/index.vue')
-const enemiesSrc = read('pages/enemies/enemies.vue')
+const enemiesSrc = read('subPackages/extra/pages/enemies/enemies.vue')
 const battlesSrc = read('pages/battles/battles.vue')
 const meSrc = read('pages/me/me.vue')
 const r61Src = read('styles/r61FormA11y.contract.test.ts')
@@ -109,7 +109,7 @@ describe('R101 语义可访问性补全契约', () => {
   })
 
   it('不变量：排除项不被误改（导航/选择态/dialog/link 详情/双入口）', () => {
-    const mastery = read('pages/mastery/mastery.vue')
+    const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const bag = read('pages/bag/bag.vue')
     const battle = read('pages/battle/battle.vue')
     expect(mastery, 'mastery 选择态不补 aria-expanded').not.toContain('aria-expanded')

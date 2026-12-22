@@ -253,6 +253,7 @@ use crate::{
     application_list,
     application_list_complex,
     application_list_range,
+    approval_overdue_list,
     attachment_u2_delete_by_work,
     attachment_u2_get_by_work,
     attachment_u2_get_by_workcompleted,
@@ -1032,6 +1033,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/task/list/{id}/next/{count}/filter", post(task_list_id_next_count_filter))
         .route("/processplatform/assemble/surface/task/list/{id}/prev/{count}/filter", post(task_list_id_prev_count_filter))
         .route("/processplatform/assemble/surface/task/list/my/paging/{page}/size/{size}", get(task_list_my_paging_page_size_size))
+        .route("/processplatform/assemble/surface/approval/overdue/list", get(approval_overdue_list))
         .route("/processplatform/assemble/surface/task/list/my/filter/{page}/size/{size}", post(task_list_my_filter_page_size_size))
         .route("/processplatform/assemble/surface/task/{id}/processing/neural", post(task_id_processing_neural))
         .route("/processplatform/assemble/surface/task/{id}", put(task_id))

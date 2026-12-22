@@ -70,15 +70,29 @@ describe('移动端写操作防重复 / 防误触（R150）', () => {
 
   it('流程：确认框打开期间即占住进行中守卫', () => {
     const source = pageSource('process/process.vue')
-    expect(source).toContain('if (!taskId || busy.value) return')
+    // 只截通过/驳回这一段（t1006 之后同一文件还有退回动作，整文件计数会误伤）。
+    const section = source.slice(source.indexOf('function act('), source.indexOf('function actRollback'))
+    expect(section).toContain('if (!taskId || busy.value) return')
     // 守卫必须在弹窗之前置位，否则确认框打开期间再点一次会叠出第二个弹窗。
-    const setBusy = source.indexOf('busy.value = true')
-    const modal = source.indexOf('uni.showModal({')
+    const setBusy = section.indexOf('busy.value = true')
+    const modal = section.indexOf('uni.showModal({')
     expect(setBusy).toBeGreaterThan(-1)
     expect(modal).toBeGreaterThan(-1)
     expect(setBusy).toBeLessThan(modal)
-    expect(source.split('busy.value = true').length - 1).toBe(1)
-    // 取消、弹窗失败、请求结束三条分支都要复位守卫。
-    expect(source.split('busy.value = false').length - 1).toBe(3)
+    expect(section.split('busy.value = true').length - 1).toBe(1)
+    // 取消、弹窗失败、请求结束（含节流命中）四条分支都要复位守卫。
+    expect(section.split('busy.value = false').length - 1).toBe(4)
+  })
+
+  it('流程：退回动作同样先占守卫、每条失败分支都复位', () => {
+    const source = pageSource('process/process.vue')
+    const section = source.slice(source.indexOf('function actRollback'))
+    const setBusy = section.indexOf('busy.value = true')
+    const modal = section.indexOf('uni.showModal({')
+    expect(setBusy).toBeGreaterThan(-1)
+    expect(modal).toBeGreaterThan(-1)
+    expect(setBusy).toBeLessThan(modal)
+    // 取消、原因为空、弹窗失败、节流命中、请求结束（finally）五条分支复位。
+    expect(section.split('busy.value = false').length - 1).toBe(5)
   })
 })

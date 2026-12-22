@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 pub mod avatar;
+pub mod dto;
 pub mod personal;
 pub mod routes;
 

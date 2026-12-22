@@ -16,6 +16,16 @@
 //! - IDOR 门禁：跨引用参数必须匹配归属（attachment×work/workcompleted、
 //!   taskcompleted press×work），不匹配返回业务错误而非静默删除。
 
+// DTO 契约测试（dto/id_value_row.rs）逐字取证写操作回执必须是
+// `IdValueRow` 的 `id: id, value: true` 的显式字段形态；该形态必然触发
+// clippy::redundant_field_names，这里整模块豁免该风格 lint，语义与简写等价。
+#![allow(clippy::redundant_field_names)]
+// 带库测试以 `DB_TEST_LOCK`（std Mutex）串行化共享库访问，守卫有意贯穿整个
+// #[tokio::test]（每个测试各自 runtime），clippy::await_holding_lock 在此是误报。
+#![allow(clippy::await_holding_lock)]
+
+use crate::dto::id_deleted_row::IdDeletedRow;
+use crate::dto::id_value_row::IdValueRow;
 use axum::{
     Json,
     extract::{Extension, Path},
@@ -30,6 +40,9 @@ use shared::{
 use uuid::Uuid;
 
 type H = Result<Json<ActionResult<Value>>, AppError>;
+
+/// t76：与 x_work.idempotency_key VARCHAR(255) 对齐的幂等键长度上限。
+const MAX_IDEMPOTENCY_KEY_LEN: usize = 255;
 type Row = deadpool_postgres::tokio_postgres::Row;
 type Client = deadpool_postgres::Client;
 
@@ -210,27 +223,26 @@ pub async fn dict_edit(
     if id.is_empty() {
         return biz_err("id is required");
     }
-    let client = shared::db::acquire(&pool).await?;
-    client
-        .execute(
-            "INSERT INTO x_application_dict (id, data) VALUES ($1, '{}'::jsonb) \
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    tx.execute(
+        "INSERT INTO x_application_dict (id, data) VALUES ($1, '{}'::jsonb) \
              ON CONFLICT (id) DO NOTHING",
-            &[&id],
+        &[&id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(name) = body.get("name").and_then(|v| v.as_str()) {
+        tx.execute(
+            "UPDATE x_application_dict SET name = $2, update_time = NOW() WHERE id = $1",
+            &[&id, &name.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if let Some(name) = body.get("name").and_then(|v| v.as_str()) {
-        client
-            .execute(
-                "UPDATE x_application_dict SET name = $2, update_time = NOW() WHERE id = $1",
-                &[&id, &name.to_string()],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
     if let Some(data) = body.get("data") {
         if !data.is_null() {
-            client
+            tx
                 .execute(
                     "UPDATE x_application_dict SET data = ($2::text)::jsonb, update_time = NOW() WHERE id = $1",
                     &[&id, &data.to_string()],
@@ -239,7 +251,7 @@ pub async fn dict_edit(
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         }
     }
-    let row = client
+    let row = tx
         .query_opt(
             "SELECT id, name, category, COALESCE(data::text, '{}') AS data FROM x_application_dict WHERE id = $1",
             &[&id],
@@ -251,6 +263,7 @@ pub async fn dict_edit(
         .get::<_, Option<String>>("data")
         .unwrap_or_else(|| "{}".to_string());
     let data: Value = serde_json::from_str(&raw).unwrap_or(json!({}));
+    tx.commit().await?;
     ok(json!({
         "id": row.get::<_, String>("id"),
         "name": opt_str(&row, "name"),
@@ -315,7 +328,11 @@ async fn dict_del(pool: &Pool, parts: &[String]) -> H {
     if n == 0 {
         return biz_err("application dict not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 macro_rules! dict_data_fns {
@@ -727,7 +744,10 @@ pub async fn att_delete_id(
     if n == 0 {
         return biz_err("attachment not found");
     }
-    ok(json!({ "id": id, "deleted": true }))
+    ok(
+        serde_json::to_value(IdDeletedRow { id, deleted: true })
+            .expect("IdDeletedRow 必须可序列化"),
+    )
 }
 
 /// DELETE attachment/{id}/work/{workId}：IDOR 门禁——附件必须归属该 work
@@ -763,7 +783,8 @@ pub async fn att_delete_with_work(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    ok(json!({ "id": id, "deleted": n > 0 }))
+    ok(serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+        .expect("IdDeletedRow 必须可序列化"))
 }
 
 /// DELETE attachment/{id}/workcompleted/{workCompletedId}：IDOR 门禁同理
@@ -798,7 +819,8 @@ pub async fn att_delete_with_workcompleted(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    ok(json!({ "id": id, "deleted": n > 0 }))
+    ok(serde_json::to_value(IdDeletedRow { id, deleted: n > 0 })
+        .expect("IdDeletedRow 必须可序列化"))
 }
 
 /// PUT attachment/{id}：编辑元信息（name）
@@ -1157,7 +1179,11 @@ pub async fn read_delete(
     if n == 0 {
         return biz_err("read not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// PUT read/{id}/processing：标记已读——事务内迁移至 x_readcompleted 并软删源记录
@@ -1267,7 +1293,11 @@ pub async fn read_reset(
     if n == 0 {
         return biz_err("read not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── readcompleted ──────────────────────────────────────────────────────────
@@ -1292,7 +1322,11 @@ pub async fn readcompleted_delete(
     if n == 0 {
         return biz_err("readcompleted not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── record（RecordAction）──────────────────────────────────────────────────
@@ -1324,7 +1358,11 @@ async fn record_create_dedup(pool: &Pool, work_id: &str, body: Value) -> H {
         return ok(json!({ "value": true, "duplicated": true }));
     }
     let id = record_insert(&client, work_id, &r#type, &content, &creator).await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// POST record/job/{job}
@@ -1445,7 +1483,11 @@ pub async fn record_delete(
     if n == 0 {
         return biz_err("record not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── review（ReviewAction）──────────────────────────────────────────────────
@@ -1599,7 +1641,11 @@ pub async fn review_delete(
     if n == 0 {
         return biz_err("review not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── snap（SnapAction）──────────────────────────────────────────────────────
@@ -1620,7 +1666,11 @@ pub async fn snap_delete(
     if n == 0 {
         return biz_err("snap not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// 快照类型操作公共实现：事务内快照 + 状态迁移
@@ -1783,7 +1833,11 @@ pub async fn task_delete(
     if n == 0 {
         return biz_err("task not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 // ── taskcompleted（TaskCompletedAction 补缺）───────────────────────────────
@@ -1808,7 +1862,11 @@ pub async fn taskcompleted_delete(
     if n == 0 {
         return biz_err("taskcompleted not found");
     }
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// GET taskcompleted/{id}/press/work/{work}：催办；IDOR 门禁——记录必须归属该 work
@@ -1842,7 +1900,11 @@ pub async fn taskcompleted_press(
         "system",
     )
     .await?;
-    ok(json!({ "id": rid, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: rid,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// PUT taskcompleted/next/task/identity：设置任务的下一处理身份
@@ -2295,35 +2357,86 @@ async fn work_start_impl(
     if exists == 0 {
         return biz_err("process not found");
     }
-    let id = Uuid::new_v4().to_string();
     // 发起人以会话为权威：原取请求体 creator / person，任一登录用户可替他人建 work 并
     // 把首个待办塞给对方
     let creator = person.to_string();
-    tx.execute(
-        "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time) \
-         VALUES ($1, $2, $3, '', 'pending', $4, NOW(), NOW())",
-        &[&id, &title, &process_id, &creator],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let task_id = Uuid::new_v4().to_string();
-    let app_name = crate::resolve_application_name(&tx, &id).await?;
-    tx.execute(
-        "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
-         VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
-        &[&task_id, &format!("start:{title}"), &id, &creator, &app_name],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    // 初始化该 work 的数据 bundle（scope='work'），使前端填报数据可 PUT/GET（update 需行存在）
-    tx.execute(
-        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{}'::jsonb)",
-        &[&id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // t31：建单幂等键。客户端提交时携带 idempotencyKey；同一 creator + 键只建一单。
+    // 用 ON CONFLICT DO NOTHING + 部分唯一索引（uq_x_work_creator_idempotency_key）
+    // 让顺序重试与并发竞态都在一条 INSERT 内收敛：命中冲突时不抛错、不新增 task/data，
+    // 而是回读原单返回原 id/taskId；无键流量（key_opt=None）行为完全不变。
+    let idempotency_key = body_str(&body, &["idempotencyKey", "idempotency_key"]);
+    // 与 x_work.idempotency_key VARCHAR(255) 对齐：超长键在入库前 400 拒绝，避免 DB 500。
+    if idempotency_key.chars().count() > MAX_IDEMPOTENCY_KEY_LEN {
+        return Err(AppError::BadRequest(format!(
+            "idempotencyKey too long (max {MAX_IDEMPOTENCY_KEY_LEN} chars)"
+        )));
+    }
+    let key_opt: Option<&str> = if idempotency_key.is_empty() {
+        None
+    } else {
+        Some(&idempotency_key)
+    };
+    let id = Uuid::new_v4().to_string();
+    let inserted = tx
+        .query_opt(
+            "INSERT INTO x_work (id, title, process, application, work_status, creator, create_time, start_time, idempotency_key) \
+             VALUES ($1, $2, $3, '', 'pending', $4, NOW(), NOW(), $5) \
+             ON CONFLICT (creator, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING \
+             RETURNING id",
+            &[&id, &title, &process_id, &creator, &key_opt],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let (work_id, task_id) = if let Some(row) = inserted {
+        // 新单：初始化 start 待办 + 数据 bundle
+        let work_id: String = row.get("id");
+        let task_id = Uuid::new_v4().to_string();
+        let app_name = crate::resolve_application_name(&tx, &work_id).await?;
+        tx.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
+             VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
+            &[&task_id, &format!("start:{title}"), &work_id, &creator, &app_name],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        // 初始化该 work 的数据 bundle（scope='work'），使前端填报数据可 PUT/GET（update 需行存在）
+        tx.execute(
+            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{}'::jsonb)",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        (work_id, task_id)
+    } else {
+        // 同 creator+键已存在（顺序重试或并发胜出者）：回读原单与原 start 待办，不新增任何行。
+        let existing: String = tx
+            .query_one(
+                "SELECT id FROM x_work WHERE creator = $1 AND idempotency_key = $2",
+                &[&creator, &idempotency_key],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .get("id");
+        // 命中幂等键却找不到 start task 属于数据不一致：显式报错而不是返回空 taskId
+        // 让前端拿着空值继续办理。
+        let original_task: String = tx
+            .query_opt(
+                "SELECT id FROM x_task WHERE work = $1 AND activity = 'start' ORDER BY start_time LIMIT 1",
+                &[&existing],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .ok_or_else(|| {
+                AppError::internal_with_source(
+                    concat!(file!(), ":", line!()),
+                    format!("start task missing for idempotent work {existing}"),
+                )
+            })?
+            .get("id");
+        (existing, original_task)
+    };
     tx.commit().await?;
-    ok(json!({ "id": id, "taskId": task_id }))
+    ok(json!({ "id": work_id, "taskId": task_id }))
 }
 
 /// GET work/{id}
@@ -2404,13 +2517,12 @@ pub async fn work_delete(
     let session = crate::u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    // 级联物理删 x_work / x_task / x_draft 之前先锁行取发起人，
-    // 非发起人 / 非 admin 退回时事务不进入任何 DELETE
+    // 级联物理删 x_work / x_task / x_draft 之前先取发起人做归属门，**这里不加行锁**：
+    // 锁序必须与 task_complete（先锁 x_task、最后写 x_work）一致，否则 ABBA 死锁
+    // （t612 已用两条并发事务复现 40P01：A 锁 x_task→等 x_work，B 锁 x_work→等 x_task）。
+    // x_work 的行锁由最后那条 DELETE 自然获得（子表先、父表后）。
     let row = tx
-        .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
-            &[&id],
-        )
+        .query_opt("SELECT creator FROM x_work WHERE id = $1", &[&id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let Some(creator) = row.map(|r| opt_str(&r, "creator")) else {
@@ -2437,7 +2549,11 @@ pub async fn work_delete(
         return biz_err("work not found");
     }
     tx.commit().await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// DELETE work/{id}/draft：删除该工作的全部草稿；无草稿报错（ExceptionDeleteDraft）
@@ -2497,7 +2613,11 @@ pub async fn work_manual_after(
         "system",
     )
     .await?;
-    ok(json!({ "id": id, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: id,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 /// POST work/v3/retract：按 body.work 撤回（状态机迁移 + 任务取消，事务内）
@@ -2544,7 +2664,11 @@ pub async fn work_v3_retract_body(
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     record_insert_tx(&tx, &work, "retract", "v3 retract", &session.person_unique).await?;
     tx.commit().await?;
-    ok(json!({ "id": work, "value": true }))
+    ok(serde_json::to_value(IdValueRow {
+        id: work,
+        value: true,
+    })
+    .expect("IdValueRow 必须可序列化"))
 }
 
 async fn record_insert_tx(
@@ -2609,10 +2733,7 @@ pub async fn work_processing_signal(
     // t113：完成信号同样是审批完成的一种，必须补已办投影 —— 否则这条路径完成的
     // 任务在「已办」列表里缺席，surface 的撤回门禁（按 xjob + xperson 查该表）随之失效。
     if !was_completed {
-        let completed_time = chrono::Local::now()
-            .naive_local()
-            .format("%Y-%m-%d %H:%M:%S")
-            .to_string();
+        let completed_time = crate::completed_time_now();
         crate::insert_taskcompleted_projection(
             &tx,
             &task_id,
@@ -3093,5 +3214,418 @@ mod security_gate_tests {
         )
         .await
         .unwrap();
+    }
+}
+
+// ── t31/t76：startWork 建单幂等键测试 ─────────────────────────────────────────
+// 同一 creator + 幂等键只建一单；重试返回原单（同 id/taskId），不同键/无键各自建单。
+// t76：清理按实际 UUID 删除并断言 0 残留；键/creator 带唯一前缀避免跨运行污染。
+#[cfg(test)]
+mod work_idempotency_tests {
+    use super::*;
+
+    static DB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn tag() -> String {
+        format!("t31-{}", uuid::Uuid::new_v4().simple())
+    }
+
+    async fn insert_process(client: &deadpool_postgres::Object, pid: &str) {
+        client
+            .execute(
+                "INSERT INTO x_process_definition (id, name, status) VALUES ($1, $1, 'enabled') \
+                 ON CONFLICT (id) DO NOTHING",
+                &[&pid],
+            )
+            .await
+            .unwrap();
+    }
+
+    /// 完整清理：按实际创建的 work UUID 删除 task / data bundle / work，并按唯一前缀删流程定义。
+    /// 不再用 `id LIKE 'prefix%'` 匹配 UUID 主键（永不命中，遗留工作行）。
+    async fn cleanup(client: &deadpool_postgres::Object, prefix: &str, work_ids: &[String]) {
+        let pat = format!("{prefix}%");
+        if !work_ids.is_empty() {
+            client
+                .execute("DELETE FROM x_task WHERE work = ANY($1)", &[&work_ids])
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "DELETE FROM x_data WHERE bundle = ANY($1) AND scope='work'",
+                    &[&work_ids],
+                )
+                .await
+                .unwrap();
+            client
+                .execute("DELETE FROM x_work WHERE id = ANY($1)", &[&work_ids])
+                .await
+                .unwrap();
+            let left: i64 = client
+                .query_one(
+                    "SELECT count(*) FROM x_work WHERE id = ANY($1)",
+                    &[&work_ids],
+                )
+                .await
+                .unwrap()
+                .get(0);
+            assert_eq!(left, 0, "cleanup 后 x_work 残留必须为 0");
+        }
+        client
+            .execute("DELETE FROM x_process_definition WHERE id LIKE $1", &[&pat])
+            .await
+            .unwrap();
+    }
+
+    /// 从 work_start_impl 返回值里取 id/taskId 信封数据。
+    fn data_of(res: H) -> Value {
+        res.unwrap().0.data.expect("成功信封必须带 data")
+    }
+
+    /// 带库（[ignore]）：同一幂等键重复提交只建一单，第二次返回原 id/taskId。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn same_key_replay_returns_original_work() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        let creator = format!("{prefix}-u");
+        let key = format!("{prefix}-key-A");
+        insert_process(&client, &pid).await;
+
+        let body = serde_json::json!({"title": "idem-title", "idempotencyKey": &key});
+        let r1 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                body.clone(),
+                &creator,
+            )
+            .await,
+        );
+        let r2 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                body.clone(),
+                &creator,
+            )
+            .await,
+        );
+        assert_eq!(r1["id"], r2["id"], "同一幂等键重复提交必须返回同一 work id");
+        assert_eq!(r1["taskId"], r2["taskId"], "重放必须返回原 start task id");
+
+        let cnt: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",
+                &[&creator, &key],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(cnt, 1, "同一 creator+键只能有 1 条 work");
+        let task_cnt: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_task WHERE work=$1 AND activity='start'",
+                &[&r1["id"].as_str().unwrap()],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(task_cnt, 1, "重放不得新增第二个 start task");
+
+        cleanup(&client, &prefix, &[r1["id"].as_str().unwrap().to_string()]).await;
+    }
+
+    /// 带库（[ignore]）：不同键各自建单；无键保留旧行为（每次新建）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn different_and_absent_keys_create_separate_works() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        let creator = format!("{prefix}-u");
+        insert_process(&client, &pid).await;
+
+        let k1 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({"idempotencyKey":format!("{prefix}-k1")}),
+                &creator,
+            )
+            .await,
+        );
+        let k2 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({"idempotencyKey":format!("{prefix}-k2")}),
+                &creator,
+            )
+            .await,
+        );
+        assert_ne!(k1["id"], k2["id"], "不同幂等键必须各建一单");
+        let n1 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({}),
+                &creator,
+            )
+            .await,
+        );
+        let n2 = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({}),
+                &creator,
+            )
+            .await,
+        );
+        assert_ne!(n1["id"], n2["id"], "无键必须保留旧行为：每次新建");
+
+        cleanup(
+            &client,
+            &prefix,
+            &[
+                k1["id"].as_str().unwrap().to_string(),
+                k2["id"].as_str().unwrap().to_string(),
+                n1["id"].as_str().unwrap().to_string(),
+                n2["id"].as_str().unwrap().to_string(),
+            ],
+        )
+        .await;
+    }
+
+    /// 带库（[ignore]）：两真实连接并发同键，仍只建一单（DB 唯一索引兜底竞态）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn concurrent_same_key_creates_single_work() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(ca) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        let creator = format!("{prefix}-u");
+        insert_process(&ca, &pid).await;
+        let key = format!("{prefix}-race-key");
+        let body = serde_json::json!({"title":"race", "idempotencyKey": key});
+
+        let p = Extension(pool.clone());
+        let body_a = body.clone();
+        let pid_a = pid.clone();
+        let creator_a = creator.clone();
+        let a = tokio::spawn(async move {
+            data_of(work_start_impl(p, pid_a, None, body_a, &creator_a).await)
+        });
+        let p = Extension(pool.clone());
+        let pid_b = pid.clone();
+        let creator_b = creator.clone();
+        let b = tokio::spawn(async move {
+            data_of(work_start_impl(p, pid_b, None, body, &creator_b).await)
+        });
+        let (ra, rb) = (a.await.unwrap(), b.await.unwrap());
+        assert_eq!(ra["id"], rb["id"], "并发同键必须收敛到同一 work id");
+
+        let cnt: i64 = ca
+            .query_one(
+                "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",
+                &[&creator, &key],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(cnt, 1, "并发同键 DB 中只应有 1 条 work");
+        drop(ca);
+        let Ok(cc) = pool.get().await else { return };
+        cleanup(&cc, &prefix, &[ra["id"].as_str().unwrap().to_string()]).await;
+    }
+
+    /// t76 F1：cleanup 必须按实际创建的 work UUID 清干净，不能只靠 id LIKE 'prefix%'（UUID 主键永不命中）。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t76_cleanup_removes_actual_work_ids_with_zero_residue() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        let creator = format!("{prefix}-u");
+        insert_process(&client, &pid).await;
+        let body = serde_json::json!({"title": "cleanup-probe", "idempotencyKey": format!("{prefix}-key")});
+        let r = data_of(
+            work_start_impl(Extension(pool.clone()), pid.clone(), None, body, &creator).await,
+        );
+        let wid = r["id"].as_str().unwrap().to_string();
+        assert!(
+            !wid.starts_with(&prefix),
+            "work id 为 UUID，不会被前缀匹配命中"
+        );
+
+        cleanup(&client, &prefix, std::slice::from_ref(&wid)).await;
+
+        let work_cnt: i64 = client
+            .query_one("SELECT count(*) FROM x_work WHERE id=$1", &[&wid])
+            .await
+            .unwrap()
+            .get(0);
+        let task_cnt: i64 = client
+            .query_one("SELECT count(*) FROM x_task WHERE work=$1", &[&wid])
+            .await
+            .unwrap()
+            .get(0);
+        let data_cnt: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_data WHERE bundle=$1 AND scope='work'",
+                &[&wid],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(work_cnt, 0, "cleanup 后 x_work 残留必须 0");
+        assert_eq!(task_cnt, 0, "cleanup 后 x_task 残留必须 0");
+        assert_eq!(data_cnt, 0, "cleanup 后 x_data 残留必须 0");
+    }
+
+    /// t76 F3：幂等键超过 VARCHAR(255) 必须 400 拒绝，不能落到 DB 触发 500。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t76_oversized_idempotency_key_returns_bad_request() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        insert_process(&client, &pid).await;
+        let key = "k".repeat(256);
+        let res = work_start_impl(
+            Extension(pool.clone()),
+            pid.clone(),
+            None,
+            serde_json::json!({"title": "too-long", "idempotencyKey": key}),
+            &format!("{prefix}-u"),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(AppError::BadRequest(_))),
+            "超长幂等键必须 400，而不是入库 500 或成功"
+        );
+        cleanup(&client, &prefix, &[]).await;
+    }
+
+    /// t76 F3：命中幂等键但 start task 缺失时必须显式报错，不能返回空 taskId。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t76_missing_start_task_is_explicit_error_not_empty_task_id() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        insert_process(&client, &pid).await;
+        let creator = format!("{prefix}-u");
+        let key = format!("{prefix}-key");
+        let r = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({"title": "orphan", "idempotencyKey": &key}),
+                &creator,
+            )
+            .await,
+        );
+        let wid = r["id"].as_str().unwrap().to_string();
+        client
+            .execute(
+                "DELETE FROM x_task WHERE work=$1 AND activity='start'",
+                &[&wid],
+            )
+            .await
+            .unwrap();
+        let res = work_start_impl(
+            Extension(pool.clone()),
+            pid.clone(),
+            None,
+            serde_json::json!({"title": "orphan", "idempotencyKey": &key}),
+            &creator,
+        )
+        .await;
+        assert!(
+            res.is_err(),
+            "start task 缺失时必须显式报错，不得返回空 taskId"
+        );
+        cleanup(&client, &prefix, &[wid]).await;
+    }
+
+    /// t76 F4：事务中途失败（x_task.title 超长触发 DB 错误）后回滚，同键重试仍能成功建单。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn t76_failed_transaction_does_not_poison_idempotency_key() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let prefix = tag();
+        let pid = format!("{prefix}-proc");
+        insert_process(&client, &pid).await;
+        let creator = format!("{prefix}-u");
+        let key = format!("{prefix}-retry-key");
+        // x_work.title 与 x_task.title 均为 VARCHAR(500)，但 x_task 的 title 为 "start:" + title，
+        // 500 字符标题可以通过 x_work INSERT，却会在同一事务的 x_task INSERT 处真实失败并回滚。
+        let bad = work_start_impl(
+            Extension(pool.clone()),
+            pid.clone(),
+            None,
+            serde_json::json!({"title": "x".repeat(500), "idempotencyKey": &key}),
+            &creator,
+        )
+        .await;
+        assert!(bad.is_err(), "注入的 x_task.title 超长必须导致事务失败");
+        let cnt: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",
+                &[&creator, &key],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(cnt, 0, "事务回滚后不得残留 x_work，也不得占用幂等键");
+
+        let ok = data_of(
+            work_start_impl(
+                Extension(pool.clone()),
+                pid.clone(),
+                None,
+                serde_json::json!({"title": "recovered", "idempotencyKey": &key}),
+                &creator,
+            )
+            .await,
+        );
+        assert!(
+            !ok["taskId"].as_str().unwrap_or_default().is_empty(),
+            "同键重试成功必须带回 start task id"
+        );
+        let cnt: i64 = client
+            .query_one(
+                "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",
+                &[&creator, &key],
+            )
+            .await
+            .unwrap()
+            .get(0);
+        assert_eq!(cnt, 1, "失败不污染键：同键重试只应建 1 单");
+        cleanup(&client, &prefix, &[ok["id"].as_str().unwrap().to_string()]).await;
     }
 }

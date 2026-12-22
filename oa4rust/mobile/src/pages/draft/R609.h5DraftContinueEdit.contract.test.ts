@@ -191,8 +191,8 @@ describe('R609 H5 草稿继续编辑回填', () => {
   })
 
   it('反证 ② 删掉 onLoad 读 options.draft 的分支必须失守', () => {
-    const branch = "  const raw = options?.draft\n  const draftId = String(Array.isArray(raw) ? raw[0] : (raw ?? '')).trim()\n  await loadProcesses()\n  if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })\n"
-    const mutated = start.replace(branch, '  loadProcesses()\n')
+    // 用正则整段删除「读 options.draft → loadDraft」分支，新增的其它 onLoad 行不影响本反证。
+    const mutated = start.replace(/  const raw = options\?\.draft[\s\S]*?loadBoundForm \}\)\n/, '  loadProcesses()\n')
     expect(mutated).not.toBe(start)
     expect(onLoadConsumesDraft(mutated)).toBe(false)
   })

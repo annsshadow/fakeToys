@@ -758,3 +758,78 @@ def test_arms_have_teeth_when_the_lock_is_faked_away(tmp_path, monkeypatch):
     # ⇒ 每一跑 `lost > 0` 都成立，这一支咬的是丢更新本身而不是回执码形状。
     assert set(codes) <= {200, 500}, codes
     assert lost > 0 or bad > 0, "替身没生效：全落盘且全 200，这一支量不出丢更新"
+
+# ============ 二·续（t445）：写盘变换类端点的就地 RMW ============
+
+MIGRATE_ITEMS: List[Dict] = [{"instruction": f"问句 {i}", "output": f"答句 {i}"} for i in range(3)]
+
+
+def test_inplace_migrate_does_not_overwrite_concurrent_update(tmp_path, monkeypatch):
+    """就地迁移（input == output）也必须持锁：读快照 → 整份写回之间不能夹着一次 update。
+
+    旧实现：`system_migrate` 直接 `run_in_thread(migrate_file, ...)`；`migrate_file`
+    先读整份、后在锁外 `atomic_write_json` 写回 ⇒ 窗口内的 update 被旧快照覆盖，
+    两个请求都回 200。
+    修后：整段放进 `run_in_thread_locked(output_path, ...)`，update 要么在前、要么在后。
+    """
+    import time
+
+    monkeypatch.setenv("AUGMENTOR_DATA_ROOTS", str(tmp_path))
+    _authorize(monkeypatch)
+    name = _seed(tmp_path, name="migrate.json", items=MIGRATE_ITEMS)
+    path = tmp_path / name
+
+    from augmentor import migration
+
+    real_write = migration.atomic_write_json
+    entered, release = threading.Event(), threading.Event()
+
+    def hooked_write(target, data, *a, **kw):
+        entered.set()
+        assert release.wait(5), "测试未放行写回"
+        return real_write(target, data, *a, **kw)
+
+    monkeypatch.setattr(migration, "atomic_write_json", hooked_write)
+
+    def do_migrate():
+        _single(lambda c: c.post(
+            "/api/system/migrate",
+            json={"input_file": name, "output_file": name, "rules": ["flatten_conversations"]},
+        ))
+
+    def do_update():
+        return _single(lambda c: c.put(
+            f"/api/data/update/{name}",
+            params={"index": 0},
+            json={"instruction": "并发改写", "output": "并发输出"},
+        ))
+
+    t = threading.Thread(target=do_migrate)
+    t.start()
+    assert entered.wait(5), "迁移没有走到写回点"
+    u = threading.Thread(target=do_update)
+    u.start()
+    time.sleep(0.3)  # 旧实现：update 在这个窗口里落盘；新实现：它被同一把锁挡住
+    release.set()
+    t.join(10)
+    u.join(10)
+
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk[0]["instruction"] == "并发改写", "迁移的旧快照覆盖了并发 update"
+
+def test_inplace_stream_rejects_and_keeps_input(tmp_path, monkeypatch):
+    """就地流式处理（input == output）必须先拒绝：StreamWriter 以 'w' 打开输出，
+    会在读第一块之前把输入截断（旧实现：200，文件变空）。"""
+    monkeypatch.setenv("AUGMENTOR_DATA_ROOTS", str(tmp_path))
+    _authorize(monkeypatch)
+    name = _seed(tmp_path, name="stream.json", items=ITEMS)
+    path = tmp_path / name
+    before = path.read_text(encoding="utf-8")
+
+    r = _single(lambda c: c.post(
+        "/api/system/stream",
+        json={"input_file": name, "output_file": name, "operation": "none", "output_format": "json"},
+    ))
+
+    assert r.status_code == 400, f"就地流式必须先拒：{r.status_code} {r.text}"
+    assert path.read_text(encoding="utf-8") == before, "被拒绝的请求不得动输入文件"

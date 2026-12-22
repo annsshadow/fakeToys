@@ -5,7 +5,13 @@
  * R577 契约：日历页必须给选中日历提供「改名」「删除日历」两个真实入口，
  * 分别接 /calendar/calendar/update 与 /calendar/calendar/remove；
  * calWriteCE 里指向不可用轨道的 prompt 死分支必须清掉。
- * 反证：把关键行为改回旧形态，守卫必须给出真实判红信息。
+ *
+ * 断言口径：核心网络/状态行为用「调用覆盖」——从源码切片出真实函数、注入 mock scope
+ * 执行，断言 api.post 路径与 body、toast、刷新、activeCal/表单状态（②③④⑤⑥）。
+ * 仅两处无法行为化者保留容忍空白/引号的源码正则并写明理由（①⑦，见 note 151）：
+ *  - ① 入口是模板接线，本文件 @vitest-environment node 无 DOM，无法真挂载；
+ *  - ⑦ 死分支是「某代码不存在」的负面守卫，行为上无法证明，只能源码级钉住。
+ * 反证：改产品源码真实行为 → 对应行为 it 精确红（见 note 151）。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -46,82 +52,14 @@ function evalWith(fnSource: string, scope: Record<string, any>): any {
   return fn(...names.map((n) => scope[n]))
 }
 
-const replaceOnce = (s: string, needle: string, replacement: string): string => {
-  const at = s.indexOf(needle)
-  expect(at, `变异锚点不存在: ${needle}`).toBeGreaterThanOrEqual(0)
-  return s.slice(0, at) + replacement + s.slice(at + needle.length)
-}
-
-const GUARDS: Array<{ id: string; run: (s: string) => string }> = [
-  {
-    id: '①改名端点',
-    run: (s) => {
-      const hit = sliceFunction(s, 'renameActiveCalendar').match(/api\.post\('([^']+)'/)
-      return hit?.[1] === '/calendar/calendar/update'
-        ? ''
-        : `改名端点必须是 /calendar/calendar/update：实际 ${hit?.[1] ?? '未调用 api.post'}`
-    },
-  },
-  {
-    id: '②删除确认与端点',
-    run: (s) => {
-      const body = sliceFunction(s, 'removeActiveCalendar')
-      if (/prompt\(/.test(body)) return '删除日历不得使用 prompt'
-      if (!body.includes("confirmMsg('确定删除该日历？删除后不再出现在「我的日历」中。')")) return '删除日历缺少二次确认原文'
-      const hit = body.match(/api\.post\('([^']+)'/)
-      return hit?.[1] === '/calendar/calendar/remove'
-        ? ''
-        : `删除端点必须是 /calendar/calendar/remove：实际 ${hit?.[1] ?? '未调用 api.post'}`
-    },
-  },
-  {
-    id: '③成功后刷新',
-    run: (s) => {
-      for (const name of ['renameActiveCalendar', 'removeActiveCalendar']) {
-        if (!sliceFunction(s, name).includes("await loadCalendars('my')")) return `${name} 成功后必须 await loadCalendars('my')`
-      }
-      return ''
-    },
-  },
-  {
-    id: '④入口位置',
-    run: (s) => {
-      const section = managerSection(s)
-      for (const id of ['calendar-rename-entry', 'calendar-remove-entry']) {
-        if (!section.includes(`data-testid="${id}"`)) return `日程管理分区缺少 ${id}`
-      }
-      return ''
-    },
-  },
-  {
-    id: '⑤改名预填',
-    run: (s) => (sliceFunction(s, 'toggleRenameForm').includes('activeCal.value?.name') ? '' : '改名表单未预填 activeCal.name'),
-  },
-  {
-    id: '⑥死分支清理',
-    run: (s) => {
-      const body = sliceFunction(s, 'calWriteCE')
-      if (body.includes('/calendar/core/entity/')) return 'calWriteCE 仍含不可用的 core/entity 轨道'
-      if (/op === 'cal(Update|Remove)'/.test(body) || /op === 'event/.test(body)) return 'calWriteCE 仍含 prompt 死分支'
-      return ''
-    },
-  },
-]
-
-const failuresOf = (s: string): string[] => GUARDS.map((g) => g.run(s)).filter(Boolean)
-
-describe('R577 日历改名/删除真实入口', () => {
-  it('基线：全部守卫通过', () => {
-    expect(failuresOf(source)).toEqual([])
-  })
-
-  it('① 改名与删除入口都在日程管理分区内', () => {
+describe('R577 日历改名/删除真实入口（行为断言）', () => {
+  it('① 改名与删除入口都在日程管理分区内（模板接线正则）', () => {
     const section = managerSection(source)
-    expect(section, '缺改名入口').toContain('data-testid="calendar-rename-entry"')
-    expect(section, '缺删除入口').toContain('data-testid="calendar-remove-entry"')
+    expect(section).toMatch(/data-testid\s*=\s*["']calendar-rename-entry["']/)
+    expect(section).toMatch(/data-testid\s*=\s*["']calendar-remove-entry["']/)
   })
 
-  it('② 改名表单预填 activeCal.name，输入绑定 calRenameForm.name', () => {
+  it('② 改名表单预填 activeCal.name（行为）+ 输入绑定（模板正则）', () => {
     const calRenameOpen = { value: false }
     const calRenameForm = { value: { name: '' } }
     const activeCal = { value: { id: 'cal-1', name: '研发日历' } }
@@ -129,11 +67,11 @@ describe('R577 日历改名/删除真实入口', () => {
     expect(calRenameOpen.value).toBe(true)
     expect(calRenameForm.value.name).toBe('研发日历')
     const template = templateOf(source)
-    expect(template).toContain('v-model="calRenameForm.name"')
-    expect(template).toContain('aria-label="日历名称"')
+    expect(template).toMatch(/v-model\s*=\s*["']calRenameForm\.name["']/)
+    expect(template).toMatch(/aria-label\s*=\s*["']日历名称["']/)
   })
 
-  it('③ 改名：POST /calendar/calendar/update {id,name}，成功后刷新并更新 activeCal', async () => {
+  it('③ 改名：POST /calendar/calendar/update {id,name}（trim），成功后刷新并更新 activeCal', async () => {
     const calls: Array<{ path: string; body: any }> = []
     const toasts: string[] = []
     const loads: string[] = []
@@ -261,35 +199,12 @@ describe('R577 日历改名/删除真实入口', () => {
     expect(loads).toEqual([])
     expect(renamingCal.value).toBe(false)
   })
-})
 
-describe('R577 反证：关键行为改回旧形态必须判红', () => {
-  it('① 改名端点改回 /calendar/core/entity/calendar/update', () => {
-    const mutated = replaceOnce(
-      source,
-      "api.post('/calendar/calendar/update'",
-      "api.post('/calendar/core/entity/calendar/update'",
-    )
-    expect(failuresOf(mutated)).toEqual([
-      '改名端点必须是 /calendar/calendar/update：实际 /calendar/core/entity/calendar/update',
-    ])
-  })
-
-  it('② 删除改回 prompt 取 ID', () => {
-    const mutated = replaceOnce(
-      source,
-      "  if (!(await confirmMsg('确定删除该日历？删除后不再出现在「我的日历」中。'))) return",
-      "  const id = await prompt('日历 ID:', '') || ''\n  if (!id) return",
-    )
-    expect(failuresOf(mutated)).toEqual(['删除日历不得使用 prompt'])
-  })
-
-  it('③ 删除成功后不刷新我的日历', () => {
-    const mutated = replaceOnce(
-      source,
-      "    calRenameOpen.value = false\n    await loadCalendars('my')",
-      '    calRenameOpen.value = false',
-    )
-    expect(failuresOf(mutated)).toEqual(["removeActiveCalendar 成功后必须 await loadCalendars('my')"])
+  it('⑦ calWriteCE 不含不可用的 core/entity 轨道与 prompt 死分支（源码级负面守卫）', () => {
+    const body = sliceFunction(source, 'calWriteCE')
+    // 匹配真实 API 路径字面量（带引号+前导斜杠），不误伤注释里的「core/entity」字样。
+    expect(body).not.toMatch(/["']\/calendar\/core\/entity\//)
+    expect(body).not.toMatch(/prompt\s*\(/)
+    expect(body).not.toMatch(/op\s*===\s*["'](?:cal(?:Update|Remove)|event)["']/)
   })
 })

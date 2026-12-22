@@ -183,10 +183,8 @@ mod dto_contract_tests {
             "work_v2_workorworkcompleted_workOrWorkCompleted",
             "work_v2_id_add_split",
             "work_v2_id_reroute",
-            "work_v2_id_retract",
-            "work_v2_id_rollback",
-            "work_v2_id_terminate",
-            "work_v2_id_terminate_manage",
+            // t413：work_v2_id_retract/rollback/terminate/terminate_manage 已改为
+            // 委托 processing 的真实实现 / 明确 501，不再投影 IdTimeRow。
             "work_v2_id_trigger_processing",
             "work_v3_retract",
             "work_v3_retract_stage_job_job",
@@ -207,6 +205,27 @@ mod dto_contract_tests {
         }
     }
 
+    // t926：form_v2_lookup desktop 版此前 SELECT 7 列却只用 IdTimeRow 三键，
+    // xname/xapplication/xapplicationName/xcreatorPerson 从不进响应；同文件其余 8 处
+    // PP_E_FORM 查询早已是三列窄投影。收窄后必须与 mobile 版同形，四列不得回退。
+    #[test]
+    fn dto_contract_form_v2_lookup_desktop_select_is_narrow() {
+        let src = include_str!("../form.rs");
+        let body = function_body(
+            src,
+            "form_v2_lookup_workorworkcompleted_workOrWorkCompleted",
+        );
+        // 函数体内有多条 SELECT（新栈契约的 x_work/x_process_definition/x_cms_form），
+        // 取最后一条即 PP_E_FORM 的回退投影，避免锚点落到前面的 SELECT。
+        let tail = &body[body.rfind("SELECT ").expect("函数体内无 SELECT")..];
+        let aliases = select_aliases(tail, "SELECT ", " FROM PP_E_FORM WHERE xid = $1");
+        assert_eq!(
+            aliases,
+            ["xid", "xcreateTime", "xupdateTime"],
+            "desktop 版 lookup 投影必须与 mobile 版一致；name/application/applicationName/creatorPerson 从未被读，不得回退成宽投影"
+        );
+    }
+
     // t11：把三键宽投影收窄推广到 work.rs 以外的族。每份源码里被扫到的窄投影都
     // 逐条断言 serde 键与 SELECT 归一化别名一一对应；数量断言锁住投影数，防止
     // 漏收窄或回退成宽投影。扫描只认常规字符串字面量里的
@@ -219,31 +238,31 @@ mod dto_contract_tests {
         let files: [(&str, usize); 27] = [
             (include_str!("../application.rs"), 9),
             (include_str!("../applicationdict.rs"), 27),
-            (include_str!("../correlation.rs"), 5),
+            (include_str!("../correlation.rs"), 4),
             (include_str!("../data.rs"), 66),
             (include_str!("../datarecord.rs"), 2),
             (include_str!("../documentversion.rs"), 6),
             (include_str!("../draft.rs"), 6),
             (include_str!("../file.rs"), 3),
-            (include_str!("../form.rs"), 9),
+            (include_str!("../form.rs"), 10),
             (include_str!("../handover.rs"), 3),
             (include_str!("../job.rs"), 4),
             (include_str!("../mode.rs"), 4),
             (include_str!("../process.rs"), 11),
-            (include_str!("../read.rs"), 36),
+            (include_str!("../read.rs"), 35),
             (include_str!("../readcompleted.rs"), 27),
             (include_str!("../readrecord.rs"), 2),
-            (include_str!("../record.rs"), 2),
-            (include_str!("../review.rs"), 17),
+            (include_str!("../record.rs"), 4),
+            (include_str!("../review.rs"), 15),
             (include_str!("../route.rs"), 4),
             (include_str!("../script.rs"), 2),
             (include_str!("../serialnumber.rs"), 6),
             (include_str!("../service.rs"), 2),
-            (include_str!("../sign.rs"), 7),
-            (include_str!("../task.rs"), 46),
+            (include_str!("../sign.rs"), 6),
+            (include_str!("../task.rs"), 45),
             (include_str!("../taskcompleted.rs"), 31),
-            (include_str!("../work.rs"), 57),
-            (include_str!("../workcompleted.rs"), 23),
+            (include_str!("../work.rs"), 53),
+            (include_str!("../workcompleted.rs"), 22),
         ];
         for (src, expected) in files {
             let sets = narrow_select_alias_sets(src);

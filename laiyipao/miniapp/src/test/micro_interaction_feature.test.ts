@@ -14,6 +14,24 @@ import { join } from 'node:path'
 const read = (rel: string) => readFileSync(join(__dirname, rel), 'utf-8')
 const CSS = () => read('../styles/common.css')
 
+const MOVED_PAGES = new Set([
+  'rank',
+  'skins',
+  'verify',
+  'share',
+  'endgame',
+  'signin',
+  'mastery',
+  'shop',
+  'announcements',
+  'gems',
+  'enemies',
+  'skills',
+])
+// t539：rank/skins/verify 已迁入 subPackages/extra，读源码时按实际位置取。
+const pageSource = (p: string) =>
+  read(MOVED_PAGES.has(p) ? `../subPackages/extra/pages/${p}/${p}.vue` : `../pages/${p}/${p}.vue`)
+
 describe('微交互与加载反馈守卫', () => {
   it('R31 按钮/链接按压反馈 + 减少动效无障碍分支', () => {
     const css = CSS()
@@ -31,28 +49,28 @@ describe('微交互与加载反馈守卫', () => {
 
   it('R32 四个列表页加载态使用骨架占位且保留加载文案', () => {
     for (const p of ['rank', 'battles', 'shop', 'announcements']) {
-      const src = read(`../pages/${p}/${p}.vue`)
+      const src = pageSource(p)
       expect(src, p).toContain('skeleton-row')
       expect(src, p).toContain('加载中…')
     }
   })
 
   it('R33 验真裁定结果带弹入动效', () => {
-    const src = read('../pages/verify/verify.vue')
+    const src = read('../subPackages/extra/pages/verify/verify.vue')
     expect(src).toContain('verdict-box pop-in')
     expect(src).toContain('card pop-in')
     expect(CSS()).toContain('@keyframes pop-in')
   })
 
   it('R34 签到/领奖成功高亮动效', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain('claim-pop')
     expect(src).toContain('flashFeedback')
     expect(CSS()).toContain('@keyframes claim-pop')
   })
 
   it('R35 商城购买成功行高亮', () => {
-    const src = read('../pages/shop/shop.vue')
+    const src = read('../subPackages/extra/pages/shop/shop.vue')
     expect(src).toContain('bought-flash')
     expect(src).toContain('justBoughtId')
   })
@@ -60,7 +78,7 @@ describe('微交互与加载反馈守卫', () => {
   it('R36 六个图鉴页列表错峰入场', () => {
     expect(CSS()).toContain('@keyframes stagger-in')
     for (const p of ['enemies', 'equipment', 'skills', 'skins', 'gems', 'reactions']) {
-      const src = read(`../pages/${p}/${p}.vue`)
+      const src = pageSource(p)
       expect(src, p).toContain('stagger-in')
     }
   })
@@ -68,7 +86,7 @@ describe('微交互与加载反馈守卫', () => {
   it('R37 错误消息抖动反馈（key 强制重播）', () => {
     expect(CSS()).toContain('@keyframes shake')
     for (const p of ['login', 'verify', 'signin']) {
-      const src = read(`../pages/${p}/${p}.vue`)
+      const src = pageSource(p)
       expect(src, p).toContain('shake')
       expect(src, p).toContain(':key=')
     }
@@ -76,19 +94,19 @@ describe('微交互与加载反馈守卫', () => {
 
   it('R38 进度完成态脉冲', () => {
     expect(CSS()).toContain('@keyframes ok-pulse')
-    expect(read('../pages/shop/shop.vue')).toContain("'ok-pulse': soldOut(it)")
-    expect(read('../pages/signin/signin.vue')).toContain("'ok-pulse': t.done")
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain("'ok-pulse': soldOut(it)")
+    expect(read('../subPackages/extra/pages/signin/signin.vue')).toContain("'ok-pulse': t.done")
   })
 
   it('R39 加载态转圈 spinner', () => {
     expect(CSS()).toContain('@keyframes spin')
     for (const p of ['login', 'shop', 'verify']) {
-      expect(read(`../pages/${p}/${p}.vue`), p).toContain('spinner')
+      expect(pageSource(p), p).toContain('spinner')
     }
   })
 
   it('R40 签到连续进度条', () => {
-    const src = read('../pages/signin/signin.vue')
+    const src = read('../subPackages/extra/pages/signin/signin.vue')
     expect(src).toContain('streak-track')
     expect(src).toContain('streak-fill')
     expect(src).toContain('streakPct')
@@ -108,7 +126,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R43 专精可选节点加号脉冲', () => {
-    const src = read('../pages/mastery/mastery.vue')
+    const src = read('../subPackages/extra/pages/mastery/mastery.vue')
     expect(src).toContain('node-plus')
     expect(src).toContain('@keyframes node-plus-pulse')
   })
@@ -134,7 +152,7 @@ describe('微交互与加载反馈守卫', () => {
   })
 
   it('R49 排行榜「我」行标记与呼吸', () => {
-    const src = read('../pages/rank/rank.vue')
+    const src = read('../subPackages/extra/pages/rank/rank.vue')
     expect(src).toContain('me-chip')
     expect(src).toContain('@keyframes me-glow')
   })

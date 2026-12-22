@@ -36,38 +36,18 @@ function openTagNear(html: string, labelIndex: number): string {
 }
 
 describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志筛选 → 日志结果）', () => {
-  it('三个 role=region + aria-label 分区按任务顺序出现且开标签完整', () => {
-    const html = tpl(src())
-    const a = html.indexOf('aria-label="页面标题与刷新"')
-    const b = html.indexOf('aria-label="日志筛选"')
-    const c = html.indexOf('aria-label="日志结果"')
-    expect(a, '标题刷新分区缺失').toBeGreaterThan(-1)
-    expect(b, '日志筛选分区缺失').toBeGreaterThan(a)
-    expect(c, '日志结果分区缺失').toBeGreaterThan(b)
-    for (const [name, at] of [['页面标题与刷新', a], ['日志筛选', b], ['日志结果', c]] as const) {
-      const tag = openTagNear(html, at)
-      expect(tag, name + ' section 开标签缺失').not.toBe('')
-      expect(tag, name + ' 缺 role=region').toContain('role="region"')
-      expect(tag, name + ' 缺 aria-label').toContain('aria-label="' + name + '"')
-    }
-  })
-
+  // t777：三区块 role/aria-label/顺序已改为挂载 DOM 断言
+  // （R23.logViewerSections.behavior.test.ts 用例①），原模板切片断言删除。
   it('标题刷新分区真消费：刷新 @click=loadData + 渐变标题锚点 + 根容器守卫锚点', () => {
     const html = tpl(src())
     const block = between(html, 'aria-label="页面标题与刷新"', 'aria-label="日志筛选"')
-    expect(block).toContain('@click="loadData"')
+    // t791：@click=loadData 已改为行为断言（behavior 用例④：点 .btn-refresh 真的重取数）。
     expect(block).toContain('o2-brand')
     expect(block).toContain('b5-title')
     expect(html).toContain('class="crud-view page-shell" data-testid="log-viewer-page"')
   })
 
-  it('日志筛选分区真消费：搜索框 v-model=search 在分区内（非死控件）', () => {
-    const html = tpl(src())
-    const block = between(html, 'aria-label="日志筛选"', 'aria-label="日志结果"')
-    expect(block).toContain('v-model="search"')
-    expect(block).toContain('search-input')
-  })
-
+  // t777：搜索框 v-model 已改为真实交互断言（behavior 用例③：输入后行数 2→1），原文本断言删除。
   it('日志结果分区四态互斥链同分区且相邻，六列按名取值禁位置拆分', () => {
     const html = tpl(src())
     const result = html.slice(html.indexOf('aria-label="日志结果"'))

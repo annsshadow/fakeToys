@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Card, Timeline, Tag, Empty, Button, message, Popconfirm } from 'antd'
 import { apiErrorDetail, rollbackVersion } from '../services/api'
 import type { VersionInfo } from '../types/api'
@@ -24,8 +24,12 @@ export default function VersionTimeline({
   onRollback,
   currentVersion,
 }: VersionTimelineProps) {
-  // 正在回滚的版本 id：驱动按钮的 loading 与禁用，防连点重复提交
-  const [rollingBack, setRollingBack] = useState<string | null>(null)
+  // 正在回滚的行键集合：ref 权威 + state 渲染派生。
+  // 以「行:动作」为键记账，交叉回滚时先回的一只只删自己那格，不清掉另一行的 loading。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
+  const rollbackKey = (versionId: string) => `${versionId}:rollback`
 
   if (!versions?.length) {
     return (
@@ -36,7 +40,10 @@ export default function VersionTimeline({
   }
 
   const handleRollback = async (versionId: string) => {
-    setRollingBack(versionId)
+    const key = rollbackKey(versionId)
+    if (busyRef.current.has(key)) return
+    busyRef.current.add(key)
+    syncBusy()
     try {
       await rollbackVersion(versionId)
       message.success(`已回滚到 ${versionId}`)
@@ -44,7 +51,8 @@ export default function VersionTimeline({
     } catch (err) {
       message.error(apiErrorDetail(err, '回滚失败'))
     } finally {
-      setRollingBack(null)
+      busyRef.current.delete(key)
+      syncBusy()
     }
   }
 
@@ -82,8 +90,10 @@ export default function VersionTimeline({
                     size="small"
                     type="link"
                     style={{ paddingLeft: 0 }}
-                    loading={rollingBack === version.version_id}
-                    disabled={rollingBack !== null && rollingBack !== version.version_id}
+                    loading={busyActions.has(rollbackKey(version.version_id))}
+                    disabled={
+                      busyActions.size > 0 && !busyActions.has(rollbackKey(version.version_id))
+                    }
                   >
                     回滚到此版本
                   </Button>

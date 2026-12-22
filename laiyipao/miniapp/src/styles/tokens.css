@@ -116,4 +116,20 @@ page,
   --z-popover: 100;
   --z-command: 1000;
   --z-toast: 2000;
+
+  /* 视觉 polish（t448）：纯代码质感的共享刻度。页面里不许再写魔法数。 */
+  --polish-sheen: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.16) 46%,
+    transparent 60%
+  );
+  --polish-glow: 0 0 34rpx rgba(255, 107, 53, 0.32);
+  --polish-glow-gold: 0 0 26rpx rgba(255, 215, 0, 0.35);
+  --polish-hatch: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05) 0 8rpx,
+    transparent 8rpx 18rpx
+  );
+  --polish-sheen-duration: 3.2s;
 }

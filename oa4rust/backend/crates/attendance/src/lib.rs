@@ -1,6 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::dto::data_list_row::DataListRow;
 use axum::{
     Json, Router,
     extract::{Extension, Path},
@@ -10,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use shared::{error::AppError, middleware::is_admin, response::ActionResult, session::Session};
 
+pub mod dto;
 pub mod routes;
 
 #[cfg(test)]
@@ -303,15 +305,13 @@ pub async fn list_statistical_cycles(
         })
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub fn attendance_router(pool: Pool) -> Router {

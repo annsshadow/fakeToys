@@ -196,7 +196,7 @@ export function defeatReview(input: DefeatReviewInput): string {
     : '失守波次未上报'
   if (wave !== null) basis.push('wave')
 
-  let leakText = ''
+  let leakText: string
   if (kills !== null && leaked !== null) {
     const denom = kills + leaked
     const pct = denom > 0 ? Math.round(leaked * 100 / denom) : 0

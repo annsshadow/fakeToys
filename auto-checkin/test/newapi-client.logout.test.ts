@@ -42,9 +42,9 @@ test("keeps the Cloudflare clearance cookie too", async () => {
   const cleared: Array<Record<string, unknown>> = [];
   const ctx = {
     cookies: async () => [
-      { name: "session", domain: ".vyceai.com", path: "/" },
-      { name: "cf_clearance", domain: ".vyceai.com", path: "/" },
-      { name: "_vfp_s", domain: "vyceai.com", path: "/" },
+      { name: "session", domain: ".xingchiapi.com", path: "/" },
+      { name: "cf_clearance", domain: ".xingchiapi.com", path: "/" },
+      { name: "_vfp_s", domain: "xingchiapi.com", path: "/" },
     ],
     clearCookies: async (filter: Record<string, unknown>) => {
       cleared.push(filter);
@@ -55,7 +55,7 @@ test("keeps the Cloudflare clearance cookie too", async () => {
     evaluate: async () => {},
   } as unknown as Page;
 
-  await logout(page, "https://vyceai.com");
+  await logout(page, "https://xingchiapi.com");
 
   const names = cleared.map((c) => c.name);
   assert.ok(names.includes("session"));

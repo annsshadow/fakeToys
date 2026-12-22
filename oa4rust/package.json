@@ -20,6 +20,7 @@
     "test:mobile": "pnpm --filter @oa4rust/mobile test",
     "test:mobile:coverage": "pnpm --filter @oa4rust/mobile test:coverage",
     "test:e2e": "playwright test",
+    "test:e2e:mocked": "playwright test -c frontend/apps/desktop/e2e/playwright.config.ts",
     "test:e2e:list": "playwright test --list",
     "gen-api": "tsx scripts/gen-api.ts",
     "gen-api-tests": "tsx scripts/generate-api-tests.ts",

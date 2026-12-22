@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8')
 const src = read('src/views/EconomyView.vue')
+const currencySrc = read('src/utils/currency.ts')
 const count = (hay: string, needle: string) => hay.split(needle).length - 1
 
 describe('R588 EconomyView 订单状态中文映射', () => {
@@ -44,7 +45,8 @@ describe('R588 EconomyView 订单状态中文映射', () => {
     expect(src).toContain("row.status === 'paid' || row.status === 'delivered' ? 'success' : 'info'")
     expect(src).toContain("placeholder=\"全部状态\"")
     expect(count(src, 'coin: \u91d1\u5e01,')).toBeGreaterThanOrEqual(0)
-    expect(src).toContain('CURRENCY_LABEL: Record<string, string>')
+    expect(src).toContain("import { CURRENCY_LABEL } from '@/utils/currency'")
+    expect(currencySrc).toContain('export const CURRENCY_LABEL: Record<string, string>')
     expect(src).toContain('REASON_LABEL: Record<string, string>')
   })
 

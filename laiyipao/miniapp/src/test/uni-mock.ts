@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-﻿/**
+/**
  * 全局 `uni` 对象的可编程 mock。
  *
  * 小程序端所有平台能力都走全局 `uni`（request / storage / 导航 / toast...），
@@ -42,6 +42,8 @@ export function createUniMock() {
       storage.delete(key)
     }),
     showToast: vi.fn(),
+    // 分享落地页用它替换当前页跳关（与 battle.vue 重开同语义：不留页面栈）。
+    redirectTo: vi.fn(),
     // 第六批 R2：选关页点选后把详情卡滚进视野
     pageScrollTo: vi.fn(),
     // 确认弹窗（2026-11-01 新一轮第 91 轮）：商店购买二次确认等场景。

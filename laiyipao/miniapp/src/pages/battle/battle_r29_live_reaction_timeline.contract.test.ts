@@ -103,7 +103,9 @@ describe('R29 battle.vue 真实源码守卫', () => {
 
   it('结算结果 sheet 内含真实可见可点的时间线入口（结算态用户可达）', () => {
     // t227：结算 sheet 遮挡战斗态 R28 CTA，必须在结果页内提供独立入口
-    const sheetStart = battleSrc.indexOf('v-if="settleResult" class="sheet"')
+    // 只按元素身份定位（不加右引号）：t448 给结算 sheet 追加了视觉 polish 类，
+    // 本条判据关心的是「入口在结算 sheet 内」，不是 class 列表逐字不变。
+    const sheetStart = battleSrc.indexOf('v-if="settleResult" class="sheet')
     expect(sheetStart).toBeGreaterThanOrEqual(0)
     // 取结算 sheet 到下一个 startError sheet 之间的片段，确保入口在结果 sheet 内
     const resultSheet = battleSrc.slice(sheetStart, battleSrc.indexOf('v-if="startError" class="sheet"'))

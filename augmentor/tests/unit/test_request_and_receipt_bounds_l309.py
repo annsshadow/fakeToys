@@ -128,6 +128,69 @@ class TestTheRequestSideLengthIsBounded:
         assert MAX_MERGE_INPUTS >= 2
 
 
+class TestTheExportFormatListIsBounded:
+    """① 请求侧：导出格式清单也有长度上限（与 datasets / inputs 同族）
+
+    `formats` 是「每个元素都要把整份数据转换一遍」的清单：同一个格式重复写 N 次
+    就真的转换 N 次。受支持格式总数（`ExportFormat` 的成员数）是它的自然上界
+    —— 比这还长的清单只可能是重复项或拼错的格式名。与 A402 的判据同形：
+    超限 400 且**盘面一格未动**，上限之内照旧。
+    """
+
+    def _dataset(self, tmp_path):
+        """一份最小数据集"""
+        return str(_write_json(tmp_path / "src.json", [
+            {"instruction": "问", "input": "", "output": "答"},
+        ]))
+
+    def test_batch_export_rejects_more_formats_than_supported(self, client, tmp_path):
+        """批量导出：比受支持格式总数多一条 ⇒ 400"""
+        from augmentor.export_enhanced import ExportFormat
+
+        too_many = ["json"] * (len(ExportFormat) + 1)
+        out = tmp_path / "out"
+
+        response = client.post("/api/export/batch", json={
+            "datasets": {"d": self._dataset(tmp_path)},
+            "output_dir": str(out),
+            "formats": too_many,
+        })
+
+        assert response.status_code == 400, response.text
+        assert str(len(ExportFormat)) in response.json()["detail"]
+        assert not out.exists(), "被拒的请求仍然开始写产物"
+
+    def test_single_export_rejects_more_formats_than_supported(self, client, tmp_path):
+        """单数据集导出：同一条上限"""
+        from augmentor.export_enhanced import ExportFormat
+
+        too_many = ["json"] * (len(ExportFormat) + 1)
+        out = tmp_path / "out1"
+
+        response = client.post("/api/data/export", json={
+            "input_file": self._dataset(tmp_path),
+            "output_dir": str(out),
+            "formats": too_many,
+        })
+
+        assert response.status_code == 400, response.text
+        assert not out.exists()
+
+    def test_at_the_supported_count_still_exports(self, client, tmp_path):
+        """恰好等于受支持格式数 ⇒ 照旧 200（上限不是把端点关掉）"""
+        from augmentor.export_enhanced import ExportFormat
+
+        out = tmp_path / "ok"
+        response = client.post("/api/export/batch", json={
+            "datasets": {"d": self._dataset(tmp_path)},
+            "output_dir": str(out),
+            "formats": ["json"] * len(ExportFormat),
+        })
+
+        assert response.status_code == 200, response.text
+        assert out.exists()
+
+
 class TestTheReceiptSaysWhenItTruncated:
     """②③ 截断旗：被截了要点名，且与真数对得上"""
 

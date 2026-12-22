@@ -56,6 +56,8 @@ ROUTES = PRODUCT_ROOT / "api" / "routes"
 API_DOC = PRODUCT_ROOT.parent / "docs" / "projects" / "augmentor" / "03-API文档.md"
 
 #: 一刀切那一族（`raise_internal_error`）的**逐文件**现量名册。
+#: **t357 重量**：/metrics 路由 `clear_response_cache` 一支新落 status.py
+#: ⇒ 名册加 `"status.py": 1`，逐文件现量 6 → 7 文件、调用点 10 → 11。
 ONE_SHOT_ROSTER = {
     "augment.py": 2,
     "config.py": 3,
@@ -63,6 +65,7 @@ ONE_SHOT_ROSTER = {
     "export.py": 1,
     "multimodal.py": 1,
     "privacy.py": 1,
+    "status.py": 1,
 }
 
 #: 分档那一族（`to_http_error`）的**逐文件**现量名册。
@@ -106,10 +109,10 @@ def corpus(tmp_path, monkeypatch):
 class TestTheRoutingRoster:
     """名册面：两扇门口一共 45 处，逐文件点名"""
 
-    def test_the_one_shot_family_is_exactly_ten_sites(self):
+    def test_the_one_shot_family_is_exactly_eleven_sites(self):
         got = {fn: _call_sites(fn, "raise_internal_error") for fn in ONE_SHOT_ROSTER}
         assert got == ONE_SHOT_ROSTER, got
-        assert sum(got.values()) == 10, sum(got.values())
+        assert sum(got.values()) == 11, sum(got.values())  # **t357/t362**：10 → 11
 
     def test_the_split_door_family_is_exactly_thirty_five_sites(self):
         got = {fn: _call_sites(fn, "to_http_error") for fn in SPLIT_ROSTER}

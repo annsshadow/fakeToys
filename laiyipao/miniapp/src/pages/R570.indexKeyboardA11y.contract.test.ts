@@ -14,7 +14,7 @@ const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const CLIENT = fileURLToPath(new URL('../api/client.ts', import.meta.url))
 const GAME = fileURLToPath(new URL('../store/game.ts', import.meta.url))
 const BATTLES = fileURLToPath(new URL('./battles/battles.vue', import.meta.url))
-const RANK = fileURLToPath(new URL('./rank/rank.vue', import.meta.url))
+const RANK = fileURLToPath(new URL('../subPackages/extra/pages/rank/rank.vue', import.meta.url))
 const STAGE = fileURLToPath(new URL('./stage/stage.vue', import.meta.url))
 const source = readFileSync(SRC, 'utf8')
 const main = readFileSync(MAIN, 'utf8')
@@ -86,7 +86,8 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.space.prevent="m.hint && go(m.hint)"')
   })
   it('6 actionCard 补 role=button/动态 aria-label/keydown 复用 goStage', () => {
-    const b = lineWith('class="action-card card-hero tap"')
+    // 只认类名前缀：t448 给 hero 追加了视觉 polish 类，本条判据是键盘可达性。
+    const b = lineWith('class="action-card card-hero tap')
     expect(b).toContain('@click="goStage"')
     hasA11y(b, 'button', (s) => s.includes('store.unlockedLevel'))
     expect(b).toContain('@keydown.enter="goStage"')
@@ -115,16 +116,27 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     hasA11y(b, 'button', (s) => s.includes('e.name'))
     expect(b).toContain('@keydown.enter="go(')
     expect(b).toContain('@keydown.space.prevent="go(')
-    expect((source.match(/@click=/g) || []).length).toBe(12)
+    // t16：t963 公告失败重试新增第 13 处 @click，且已带完整键盘三件套（见 9b）。
+    // 计数是防止新增裸 @click 的基线，不是语义上限；此处只更新基线，不放宽任何断言。
+    expect((source.match(/@click=/g) || []).length).toBe(13)
+  })
+  it('9b annRetry（t963 第 13 处 @click）键盘可达：role/tabindex/aria-label/keydown 复用 loadAnnouncements', () => {
+    const b = blockFrom('class="ann-retry"')
+    expect(b).toContain('@click="loadAnnouncements()"')
+    hasA11y(b, 'button', (s) => s.includes('aria-label="重新加载公告"'))
+    expect(b).toContain('@keydown.enter="loadAnnouncements()"')
+    expect(b).toContain('@keydown.space.prevent="loadAnnouncements()"')
   })
 })
 
 describe('R570 守卫（业务/数据/样式/对照零改）', () => {
   it('10 业务 handler 函数体零改：go/goAnnouncements/goStage/retry/toggleAnn', () => {
     expect(source).toContain('function go(path: string) {')
-    expect(source).toContain('uni.navigateTo({ url: path })')
+    // t539：rank/skins/verify 迁入分包后，go 必须保留原跳转并补下载失败提示。
+    expect(source).toContain('url: path,')
+    expect(source).toMatch(/fail: \(\) => \{\s*uni\.showToast/)
     expect(source).toContain('function goAnnouncements() {')
-    expect(source).toContain('/pages/announcements/announcements')
+    expect(source).toContain('/subPackages/extra/pages/announcements/announcements')
     expect(source).toContain('function goStage() {')
     expect(source).toContain('stage?level=')
     expect(source).toContain('async function retry() {')

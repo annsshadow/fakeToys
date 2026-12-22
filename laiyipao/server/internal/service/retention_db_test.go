@@ -5,6 +5,8 @@ package service
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,7 +56,7 @@ func TestAdminRetentionCohortsDedupAndBusinessDay(t *testing.T) {
 	ctx := context.Background()
 	d := domain.TelemetryDay(time.Now()).AddDate(0, 0, -10) // 足够久之前，D1/D7 都可判定
 	at := func(day time.Time, hh, mm int) time.Time {
-		return time.Date(day.Year(), day.Month(), day.Day(), hh, mm, 0, 0, day.Location())
+		return time.Date(day.Year(), day.Month(), day.Day(), hh, mm, 0, 0, businessLocation)
 	}
 
 	uid1 := ts.newUser(t, ctx)
@@ -116,5 +118,50 @@ func TestAdminRetentionCohortsFutureCohortNotReady(t *testing.T) {
 	}
 	if c.D1Ready || c.D7Ready {
 		t.Fatalf("今天首访的 cohort，D1/D7 尚不可判定，Ready 必须为 false：%+v", c)
+	}
+}
+
+// 反转/空窗口必须是 ErrBadInput（400 bad_input），不是静默空结果。
+func TestAdminRetentionCohortsRejectsInvertedWindow(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	d := domain.TelemetryDay(time.Now()).AddDate(0, 0, -3)
+	_, err := ts.AdminRetentionCohorts(ctx, d, d)
+	if !errors.Is(err, ErrBadInput) {
+		t.Fatalf("from == to 应返回 ErrBadInput，实际 %v", err)
+	}
+	if !strings.Contains(err.Error(), "留存窗口无效") {
+		t.Fatalf("错误信息应可被精确断言（含「留存窗口无效」），实际 %v", err)
+	}
+}
+
+// 超过 MaxRetentionWindowDays 的窗口必须被拒（防止 from=2000-01-01 全表扫描）。
+func TestAdminRetentionCohortsRejectsOversizedWindow(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	to := domain.TelemetryDay(time.Now())
+	from := to.AddDate(0, 0, -(MaxRetentionWindowDays + 1))
+	_, err := ts.AdminRetentionCohorts(ctx, from, to)
+	if !errors.Is(err, ErrBadInput) {
+		t.Fatalf("超窗口应返回 ErrBadInput，实际 %v", err)
+	}
+	want := "367 天超过上限 366 天"
+	if !strings.Contains(err.Error(), "留存窗口过大") || !strings.Contains(err.Error(), want) {
+		t.Fatalf("错误信息应含「留存窗口过大」与 %q，实际 %v", want, err)
+	}
+}
+
+// 恰好等于上限必须允许（边界不误杀）。
+func TestAdminRetentionCohortsAcceptsMaxWindow(t *testing.T) {
+	ts := openScratchService(t)
+	ctx := context.Background()
+	to := domain.TelemetryDay(time.Now())
+	from := to.AddDate(0, 0, -MaxRetentionWindowDays)
+	got, err := ts.AdminRetentionCohorts(ctx, from, to)
+	if err != nil {
+		t.Fatalf("恰好 %d 天应允许，实际 %v", MaxRetentionWindowDays, err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("空库应返回空列表，实际 %+v", got)
 	}
 }

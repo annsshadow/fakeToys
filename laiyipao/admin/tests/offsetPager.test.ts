@@ -7,7 +7,7 @@
  * 而不是让用户点一下看到 400。这里锁死两个函数在边界上的行为。
  */
 import { describe, expect, it } from 'vitest'
-import { MAX_OFFSET, canGoNext, cappedTotal } from '@/utils/offsetPager'
+import { MAX_OFFSET, canGoNext, cappedTotal, isCapped } from '@/utils/offsetPager'
 
 describe('cappedTotal', () => {
   it('真实总量远大于上界时，只排到「最后一页起点仍合法」为止', () => {
@@ -40,5 +40,23 @@ describe('canGoNext', () => {
   it('本来就没有下一页时禁用（与既有语义一致）', () => {
     expect(canGoNext(100, 50, 120)).toBe(false)
     expect(canGoNext(50, 50, 120)).toBe(true)
+  })
+})
+
+describe('isCapped', () => {
+  it('总数超过「上界 + 一页」时为真（需要提示用户用筛选）', () => {
+    expect(isCapped(1_000_000, 50)).toBe(true)
+    expect(isCapped(MAX_OFFSET + 51, 50)).toBe(true)
+  })
+
+  it('恰好可达时为假（不误报提示）', () => {
+    expect(isCapped(MAX_OFFSET + 50, 50)).toBe(false)
+    expect(isCapped(120, 50)).toBe(false)
+    expect(isCapped(0, 50)).toBe(false)
+  })
+
+  it('异常值不误报', () => {
+    expect(isCapped(Number.NaN, 50)).toBe(false)
+    expect(isCapped(1_000_000, 0)).toBe(false)
   })
 })

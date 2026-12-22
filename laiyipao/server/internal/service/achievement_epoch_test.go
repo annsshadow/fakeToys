@@ -85,7 +85,7 @@ func TestAchievementRowsAreSinglePerUser(t *testing.T) {
 	var taskID int
 	if err := scratch.pool.QueryRow(ctx,
 		`SELECT id FROM tasks WHERE scope='achievement' LIMIT 1`).Scan(&taskID); err != nil {
-		t.Skipf("没有成就任务：%v", err)
+		t.Fatalf("没有成就任务：%v", err)
 	}
 
 	// 模拟三个不同日期的 bump
@@ -147,7 +147,7 @@ func TestAchievementClaimedOnceStaysClaimed(t *testing.T) {
 	if err := scratch.pool.QueryRow(ctx,
 		`SELECT id, target FROM tasks WHERE scope='achievement' AND target = 1 LIMIT 1`).
 		Scan(&id, &target); err != nil {
-		t.Skipf("没有 target=1 的成就：%v", err)
+		t.Fatalf("没有 target=1 的成就：%v", err)
 	}
 
 	// ⚠️ 这一次**预期**失败（还没做完），不是 Fatal。
@@ -212,7 +212,7 @@ func TestAchievementMigrationConsolidatesRows(t *testing.T) {
 	var achID int
 	if err := scratch.pool.QueryRow(ctx,
 		`SELECT id FROM tasks WHERE scope='achievement' LIMIT 1`).Scan(&achID); err != nil {
-		t.Skipf("没有成就任务：%v", err)
+		t.Fatalf("没有成就任务：%v", err)
 	}
 	u1 := scratch.newUser(t, ctx)
 	u2 := scratch.newUser(t, ctx)

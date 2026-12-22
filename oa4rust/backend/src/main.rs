@@ -255,15 +255,28 @@ async fn main() -> anyhow::Result<()> {
     }
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;
     tracing::info!("listening on {}", listener.local_addr()?);
-    // 优雅停机：SIGINT/SIGTERM 后停止接新连接，等在途请求跑完（最多 10s）。
-    // 修前直接 `axum::serve(...).await`，部署重启会打断在途事务。
+    // 优雅停机：SIGINT/SIGTERM 后停止接新连接，等在途请求跑完（最多 10s），
+    // 再通知并排空 automation outbox 后台 worker（F3）。
+    let shutdown = async {
+        shared::graceful::shutdown_signal().await;
+        processplatform_service_processing::automation_outbox::request_outbox_worker_shutdown();
+    };
     shared::graceful::serve_router_with_shutdown(
         listener,
         app,
         shared::graceful::DEFAULT_GRACE_PERIOD,
-        shared::graceful::shutdown_signal(),
+        shutdown,
     )
     .await?;
+    // 排空窗口默认覆盖单次最大投递超时（60s）+ 余量，可由 AUTOMATION_OUTBOX_DRAIN_SECS 覆盖；
+    // 超时返回 false 时记 error（租约到期后由其它 worker 重试，不静默截断在途投递）。
+    if !processplatform_service_processing::automation_outbox::await_outbox_worker_drain(
+        processplatform_service_processing::automation_outbox::outbox_drain_timeout(),
+    )
+    .await
+    {
+        tracing::error!("automation outbox worker 未在排空窗口内退出，进程即将退出");
+    }
 
     Ok(())
 }

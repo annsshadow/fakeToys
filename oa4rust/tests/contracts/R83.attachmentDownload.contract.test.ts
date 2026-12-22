@@ -61,6 +61,11 @@ const FIELD_KEYS = ['application','completed','createTime','extension','id','job
 let attRows: any[] = [ATT]
 const calls: Array<{ method: string; path: string }> = []
 
+// t441：视图新增 useSession（指派/转办可见性），给一个普通员工会话。
+vi.mock('@oa4rust/sdk/vue', () => ({
+  useSession: () => ({ state: { user: { unique: 'u-r83', roles: [] } } }),
+}))
+
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: 'task-r83' } }),
   useRouter: () => ({ push: () => {} }),

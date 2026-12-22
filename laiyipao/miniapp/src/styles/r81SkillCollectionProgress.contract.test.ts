@@ -17,7 +17,7 @@ const linesOf = (text: string) => text.split(String.fromCharCode(10))
 
 
 describe('R81 skills 收集进度条一致性美化契约', () => {
-  const skills = readSrc('pages/skills/skills.vue')
+  const skills = readSrc('subPackages/extra/pages/skills/skills.vue')
   const equip = readSrc('pages/equipment/equipment.vue')
   const tokens = readSrc('styles/tokens.css')
   const lines = linesOf(skills)
@@ -82,7 +82,7 @@ describe('R81 skills 收集进度条一致性美化契约', () => {
     expect(tokens).toContain('--lyp-r3-version: lyp-tokens-v3-r3')
     expect(tokens).toContain('--lyp-r6-version: lyp-tokens-r6')
     expect(skills + equip + tokens, '不得新增 r81 视觉令牌').not.toContain('--r81-')
-    const allowed = new Set(['pages/skills/skills.vue', 'pages/equipment/equipment.vue', 'styles/tokens.css'])
+    const allowed = new Set(['subPackages/extra/pages/skills/skills.vue', 'pages/equipment/equipment.vue', 'styles/tokens.css'])
     const self = readFileSync(__filename, 'utf-8')
     const calls = self.match(/readSrc\([^)]+\)/g) || []
     for (const call of calls) {

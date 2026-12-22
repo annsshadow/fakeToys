@@ -63,7 +63,7 @@ async function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/content', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/content')
@@ -436,7 +436,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     }
   }
 
-  it('点击使用记录玩家昵称：跳转 /users 并携带 user_id', async () => {
+  it('点击使用记录玩家昵称：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountContent()
     // ⚠️ mountContent 内部会重置 mock，必须先挂载再设置使用记录数据
     fetchAdminRedeemUsages.mockResolvedValue({ items: [usageFixture()], total: 1 })
@@ -453,7 +453,7 @@ describe('ContentView 使用记录玩家跳转用户详情（第 51 轮）', () 
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })
@@ -595,7 +595,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     return wrapper
   }
 
-  it('用户操作（ban_user）的 target 可点击：跳转 /users 并携带 user_id', async () => {
+  it('用户操作（ban_user）的 target 可点击：跳转 /admin/users 并携带 user_id', async () => {
     const wrapper = await mountWithLogs([
       { id: 1, username: 'admin', action: 'ban_user', target: '9', detail: { reason: '刷分' }, created_at: '2026-01-01T00:00:00Z' },
     ])
@@ -606,7 +606,7 @@ describe('ContentView 审计对象点击跳转用户详情（第 68 轮）', () 
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })
@@ -1642,6 +1642,149 @@ describe('ContentView 审计 action 中文标签（t249）', () => {
     expect(tableText, 'rebuild_level_waves 必须显示中文').toContain('从生成器重建波次')
     expect(tableText, '不得回退成英文原名').not.toContain('update_level_waves')
     expect(tableText).not.toContain('rebuild_level_waves')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码奖励安全解析（t47）', () => {
+  it('奖励数量必须是正的安全整数，重复货币不得静默覆盖（t47）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    expect(vm.parseReward('coin:1')).toEqual({ coin: 1 })
+    expect(vm.parseReward('coin:0')).toBeNull()
+    expect(vm.parseReward('coin:9007199254740992')).toBeNull() // Number.MAX_SAFE_INTEGER + 1
+    expect(vm.parseReward('coin:9007199254740993')).toBeNull() // 解析后会丢精度
+    expect(vm.parseReward('coin:1, coin:2')).toBeNull() // 不能被静默覆盖为 2
+    wrapper.unmount()
+  })
+
+  it('奖励数量不安全时拦截创建，不发请求（t47）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    vm.codeForm = { code: 'LYP-UNSAFE', reward: 'coin:9007199254740993', max_uses: 1, expires_at: '' }
+    await vm.submitCode()
+    expect(createRedeemCode).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('奖励数值必须是正的安全整数：「coin:9007199254740993」不合法（最大 9007199254740991）')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码货币键白名单（t54）', () => {
+  it('货币键必须对齐服务端兑换发奖白名单，道具 payload 键不接受（t54）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    // 来自 service.go:1306-1308 walletColumns 与 :1348-1352 walletTokens。
+    expect(vm.parseReward('coin:1, gem:2, energy:3, keys:4')).toEqual({ coin: 1, gem: 2, energy: 3, keys: 4 })
+    expect(vm.parseReward('revive_token:1, mastery_reset:2, gem_wash_token:3')).toEqual({
+      revive_token: 1, mastery_reset: 2, gem_wash_token: 3,
+    })
+    expect(vm.parseReward('cino:1')).toBeNull() // 打错字不能进到服务端才报 400
+    expect(vm.parseReward('equipment_5:1')).toBeNull() // 商城 payload 键不是兑换码奖励键
+    wrapper.unmount()
+  })
+
+  it('未知货币键在提交前拦截并给出可读提示（t54）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    vm.codeForm = { code: 'LYP-CINO', reward: 'cino:100', max_uses: 1, expires_at: '' }
+    await vm.submitCode()
+    expect(createRedeemCode, '未知货币键不得发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('未知货币键「cino」')
+    expect(document.body.textContent).toContain('revive_token')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码奖励错误分因提示（t64）', () => {
+  const cases: Array<{ name: string; reward: string; message: string }> = [
+    {
+      name: '格式错误',
+      reward: 'coin-100',
+      message: '奖励格式错误，应为「coin:10000, gem:100」，货币键与数量用半角或全角冒号分隔',
+    },
+    {
+      name: '数值不是正的安全整数',
+      reward: 'coin:0',
+      message: '奖励数值必须是正的安全整数：「coin:0」不合法（最大 9007199254740991）',
+    },
+    {
+      name: '货币键重复',
+      reward: 'coin:100, coin:200',
+      message: '货币键「coin」重复：同一奖励只能配置一次，请合并为一个「coin:总数」',
+    },
+    {
+      name: '未知货币键',
+      reward: 'cino:100',
+      message: '未知货币键「cino」：兑换码支持 coin / gem / energy / keys / revive_token / mastery_reset / gem_wash_token',
+    },
+  ]
+
+  for (const c of cases) {
+    it(`${c.name}：给出分因文案且不发请求（t64）`, async () => {
+      const wrapper = await mountContent()
+      const vm = wrapper.vm as unknown as Vm
+      vm.codeForm = { code: 'LYP-T64', reward: c.reward, max_uses: 1, expires_at: '' }
+      await vm.submitCode()
+      expect(createRedeemCode, '错误奖励不得发请求').not.toHaveBeenCalled()
+      expect(document.body.textContent).toContain(c.message)
+      wrapper.unmount()
+    })
+  }
+
+  it('合法输入保持兼容：半角/全角冒号、多币种、道具键、安全整数上界（t64）', async () => {
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    expect(vm.parseReward('coin:10000, gem:100')).toEqual({ coin: 10000, gem: 100 })
+    expect(vm.parseReward('coin：10，gem：20')).toEqual({ coin: 10, gem: 20 })
+    expect(vm.parseReward(' coin : 50 , energy:1 ')).toEqual({ coin: 50, energy: 1 })
+    expect(vm.parseReward('revive_token:1, mastery_reset:2, gem_wash_token:3')).toEqual({
+      revive_token: 1, mastery_reset: 2, gem_wash_token: 3,
+    })
+    expect(vm.parseReward('coin:9007199254740991')).toEqual({ coin: 9007199254740991 })
+    expect(vm.parseReward('coin:007')).toEqual({ coin: 7 })
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 批量兑换码货币键守卫（t55 观察）', () => {
+  it('批量生成遇到未知货币键也在提交前拦截并给出同一分因提示（t55）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as {
+      codeForm: { code: string; reward: string; max_uses: number; expires_at: string }
+      submitCodeBatch: () => Promise<void>
+    }
+    vm.codeForm.reward = 'cino:100'
+    await vm.submitCodeBatch()
+    expect(createRedeemCodesBatch, '未知货币键不得批量发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('未知货币键「cino」')
+    wrapper.unmount()
+  })
+})
+
+describe('ContentView 兑换码奖励只解析一次（t80）', () => {
+  it('submitCode 对非法 reward 只读取一次，旧双解析实现会精确变红（t84）', async () => {
+    document.querySelectorAll('.el-message').forEach((el) => el.remove())
+    const wrapper = await mountContent()
+    const vm = wrapper.vm as unknown as Vm
+    // 关键：用非法值走失败分支。旧实现会先 parseReward 再 rewardErrorText(reward)，
+    // 合法奖励只走前者；只有非法奖励才能让「双解析」精确读出两次。
+    vm.codeForm = { code: 'LYP-T84', reward: 'coin:0', max_uses: 1, expires_at: '' }
+    let reads = 0
+    let raw = 'coin:0'
+    let tracking = false
+    Object.defineProperty(vm.codeForm, 'reward', {
+      configurable: true,
+      get() { if (tracking) reads++; return raw },
+      set(v: string) { raw = v },
+    })
+    tracking = true
+    const submit = vm.submitCode()
+    tracking = false
+    await submit
+    expect(createRedeemCode, '非法奖励不得发请求').not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('奖励数值必须是正的安全整数')
+    expect(reads, '失败分支也只能读取/解析一次').toBe(1)
     wrapper.unmount()
   })
 })

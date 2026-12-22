@@ -32,3 +32,14 @@ export function cappedTotal(total: number, pageSize: number): number {
 export function canGoNext(offset: number, pageSize: number, total: number): boolean {
   return offset + pageSize < total && offset + pageSize <= MAX_OFFSET
 }
+
+/**
+ * 是否已触达 offset 上界（总数超过「上界 + 一页」）。
+ *
+ * 封顶后页码只排到最后一页合法起点，用户会看不到「为什么翻不下去」：
+ * 视图据此显示一行提示（请用筛选缩小范围），而不是静默截断。
+ */
+export function isCapped(total: number, pageSize: number): boolean {
+  if (!Number.isFinite(total) || pageSize <= 0) return false
+  return total > MAX_OFFSET + pageSize
+}

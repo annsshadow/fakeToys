@@ -193,8 +193,14 @@ describe('me.vue 挑战成功后同步挑战历史（R245）', () => {
     expect(wrapper.text()).toContain('旧防线 · 旧对手')
 
     // 页内完成一次成功挑战：服务端写入新记录，页面应重拉历史。
-    await wrapper.findAll('.cand .btn')[0]!.trigger('click')
-    await new Promise((r) => setTimeout(r, 60))
+    // 挑战模拟走 30ms 的 schedulePending 延迟；用可控时钟推进，不靠真实等待。
+    vi.useFakeTimers()
+    try {
+      await wrapper.findAll('.cand .btn')[0]!.trigger('click')
+      await vi.advanceTimersByTimeAsync(30)
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
 
     expect(mockApi.challengeDefense).toHaveBeenCalledTimes(1)

@@ -32,7 +32,7 @@ describe('B7 死代码防复活守卫', () => {
   })
 
   it('rank.vue 的 formatScore 仍是单一 return，无同值死分支', () => {
-    const src = read('pages/rank/rank.vue')
+    const src = read('subPackages/extra/pages/rank/rank.vue')
     const m = src.match(/function formatScore\s*\([^)]*\)\s*:\s*string\s*\{([\s\S]*?)\n\s*\}/)
     expect(m, '应能定位到 formatScore 函数体').toBeTruthy()
     const body = m![1]

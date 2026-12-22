@@ -16,7 +16,7 @@ resolution_type: documentation_update
 tags: [migration-status, single-source-of-truth, documentation, tracking]
 related_components:
   - docs/work/oa4rust/ops/2026-11-08-002-oa4rust-migration-status-2026-08-08.md
-  - docs/plans/
+  - docs/work/
 applies_when:
   - "Managing a large-scale technology migration (Java → Rust, SQLx → SeaORM)"
   - "Multiple team members or sessions contribute to migration progress"

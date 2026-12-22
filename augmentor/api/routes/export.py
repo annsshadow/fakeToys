@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from augmentor.export_enhanced import ExportFormat
 
 from ..deps import (
     raise_internal_error,
@@ -22,6 +23,30 @@ from ..deps import (
 )
 
 router = APIRouter(tags=["export"])
+
+#: 批量导出的请求侧 `datasets` 数量上限（t393，对齐 A402 的
+#: `MAX_MERGE_INPUTS` / `MAX_AGGREGATE_DATASETS`）：请求体只是路径字符串映射、
+#: 很小，但每个条目都要 `load_items` 把整份文件读进内存——同一「小请求体大
+#: 内存」形态。超出即 400 拒（不是截断，截断会静默改变语义），且校验前置于
+#: `load_items` 循环 ⇒ 被拒的请求一格文件都没读。数字为出厂默认，请求面不
+#: 接受覆盖（客户端自己抬高上限就等于绕过这一道闸）。
+MAX_BATCH_EXPORT_DATASETS = 100
+
+#: 导出请求点名的 `formats` 数量上限 = **受支持格式总数**（t409，同一「列表长度」
+#: 家族）。`formats` 是「每个元素都要把整份数据转换一遍」的清单：同一个格式重复
+#: N 次就真的转换 N 次。比受支持格式总数还长的清单只可能是重复项或拼错的格式名，
+#: 没有额外语义；超出即 400（不截断），与 A402 的 datasets / inputs 同一判据。
+#: 上界直接取枚举成员数，不手抄数字（A77 一份权威）。
+MAX_EXPORT_FORMATS = len(ExportFormat)
+
+
+def _require_formats_within_cap(formats: Optional[List[str]]) -> None:
+    """请求点名的 formats 不得超过受支持格式总数（出厂上限，请求面不接受覆盖）"""
+    if formats is not None and len(formats) > MAX_EXPORT_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"formats 最多 {MAX_EXPORT_FORMATS} 个，当前 {len(formats)} 个",
+        )
 
 
 class ExportResponse(BaseModel):
@@ -83,6 +108,7 @@ class PreviewRequest(BaseModel):
 async def export_data(request: ExportRequest, _auth: None = Depends(verify_api_key)):
     """导出数据"""
     try:
+        _require_formats_within_cap(request.formats)
         # 读写路径都必须落在 web.data_roots 白名单内
         input_path = resolve_data_path(request.input_file)
         output_dir = resolve_data_dir(request.output_dir)
@@ -111,6 +137,16 @@ async def export_data(request: ExportRequest, _auth: None = Depends(verify_api_k
 async def batch_export(request: BatchExportRequest, _auth: None = Depends(verify_api_key)):
     """批量导出多个数据集"""
     try:
+        _require_formats_within_cap(request.formats)
+        # t393：请求侧 datasets 数量上限，对齐 A402 的 merge/aggregate。校验前置于
+        # load_items 循环 ⇒ 超限时一格文件都没读（请求体只是路径字符串，读全在下方）。
+        if len(request.datasets) > MAX_BATCH_EXPORT_DATASETS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"datasets 最多 {MAX_BATCH_EXPORT_DATASETS} 个，"
+                       f"当前 {len(request.datasets)} 个",
+            )
+
         output_dir = resolve_data_dir(request.output_dir)
 
         def run():

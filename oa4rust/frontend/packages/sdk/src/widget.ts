@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createApp, type DefineComponent } from 'vue'
-import type { OADesktop } from './types.js'
+import type { OADesktop } from '@oa4rust/core'
 
 export interface WidgetDefinition {
   name: string

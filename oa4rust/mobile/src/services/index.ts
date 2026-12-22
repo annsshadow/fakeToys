@@ -11,7 +11,7 @@
  * "约定式"路径。类型（OAUser）复用 @oa4rust/sdk 的既有契约。
  */
 
-import type { ApiResponse, OAUser } from '@oa4rust/sdk/core'
+import type { ApiResponse, OAUser } from '@oa4rust/core'
 import { getApiBase, mapi } from './http'
 
 /**
@@ -116,6 +116,19 @@ export const processApi = {
         discardResponse: true,
       },
     ),
+  /**
+   * 退回（当前办理人）：PUT /processplatform/service/processing/work/v2/{workId}/rollback
+   * （routes.rs 注册，u2::work_v2_id_rollback），body { reason }。后端有状态机守卫与
+   * 归属门，恢复到上一节点重新审批并保留原意见；与桌面端 ApprovalTaskDetail 同一端点。
+   */
+  rollbackTask: (workId: string, reason: string) =>
+    mapi.put<never>(
+      `/processplatform/service/processing/work/v2/${encodeURIComponent(workId)}/rollback`,
+      { reason },
+      {
+        discardResponse: true,
+      },
+    ),
   /** 可发起的流程清单（桌面 ProcessWork「发起流程」同源端点）。 */
   startableProcesses: () =>
     list(mapi.get<Record<string, unknown>[]>('/processplatform/assemble/designer/list/all')),
@@ -125,8 +138,13 @@ export const processApi = {
   /** 表单定义（moduleList JSON；移动端做简版渲染）。 */
   getForm: (formFlag: string) => mapi.get<Record<string, unknown>>(`/form/${formFlag}`),
   /** 发起：创建工作实例，返回 work id（与桌面 submitStart 一致）。 */
-  startWork: (processId: string, title: string) =>
-    mapi.post<{ id?: string }>('/processplatform/service/processing/work', { process: processId, title }),
+  /** idempotencyKey（t31）：客户端稳定键，服务端按 (creator, key) 去重，失败重试复用同键只建一单。 */
+  startWork: (processId: string, title: string, idempotencyKey?: string) =>
+    mapi.post<{ id?: string }>('/processplatform/service/processing/work', {
+      process: processId,
+      title,
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+    }),
   /** 填报：把表单数据写回工作实例（仅当流程绑定了表单时调用）。 */
   saveWorkData: (workId: string, values: Record<string, unknown>) =>
     mapi.put<never>(`/processplatform/service/processing/data/work/${workId}`, values, { discardResponse: true }),
@@ -597,8 +615,14 @@ export interface MessageRow {
 export const messageApi = {
   unreadCount: (_consume?: string) =>
     mapi.get<{ count?: number; person?: string }>('/message/assemble/communicate/message/inbox/unread/count'),
-  listMine: (count = 20) =>
-    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/1/size/${count}`),
+  listMine: (count = 20, page = 1) =>
+    mapi.get<MessageRow[]>(`/message/assemble/communicate/message/inbox/paging/${page}/size/${count}`),
+  /** t96：游标续页（cursor = 上一页末行 id），新消息插入顶部时不跳条；保留 listMine 兼容旧调用。 */
+  listMineByCursor: (count = 20, cursor?: string) =>
+    mapi.get<MessageRow[]>(
+      `/message/assemble/communicate/message/inbox/paging/1/size/${count}` +
+        (cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''),
+    ),
   markConversationRead: (conversationId: string) =>
     mapi.post<{ updated?: number; person?: string }>(
       '/message/assemble/communicate/message/inbox/read',

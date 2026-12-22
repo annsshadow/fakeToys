@@ -160,7 +160,7 @@ func TestSummaryExposesEngineReadings(t *testing.T) {
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, in); err != nil {
 		t.Fatalf("结算应成功：%v", err)

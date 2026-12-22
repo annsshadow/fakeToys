@@ -1,17 +1,81 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment jsdom
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-// @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { fileURLToPath } from 'node:url'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
 
-let source = ''
-try {
-  source = readFileSync(new URL('./JPushApp.vue', import.meta.url), 'utf8')
-} catch {
-  source = readFileSync(path.resolve(process.cwd(), 'frontend/apps/desktop/src/views/JPushApp.vue'), 'utf8')
-}
+const H = vi.hoisted(() => ({
+  calls: [] as Array<{ verb: string; path: string; body?: unknown }>,
+  writeResp: { type: 'success', data: {} } as Record<string, unknown>,
+  confirm: true,
+  devices: [] as Array<Record<string, unknown>>,
+  successes: [] as string[],
+  errors: [] as string[],
+}))
+
+vi.mock('@oa4rust/sdk', () => {
+  const record = (verb: string) => (path: string, body?: unknown) => {
+    H.calls.push({ verb, path, body })
+    return Promise.resolve(H.writeResp)
+  }
+  return {
+    api: {
+      get: (path: string) => {
+        H.calls.push({ verb: 'get', path })
+        if (path.includes('device/list')) return Promise.resolve({ type: 'success', data: H.devices })
+        return Promise.resolve({ type: 'success', data: [] })
+      },
+      post: record('post'),
+      put: record('put'),
+      delete: record('delete'),
+      upload: record('upload'),
+    },
+    useSession: () => ({
+      state: { user: { name: '管理员', roles: ['admin'], roleList: ['admin'] } },
+    }),
+  }
+})
+
+vi.mock('../utils/toast', () => ({
+  confirmMsg: async () => H.confirm,
+  toast: {
+    success: (message: string) => H.successes.push(String(message)),
+    error: (message: string) => H.errors.push(String(message)),
+    info: () => {},
+  },
+}))
+
+vi.mock('@tanstack/vue-query', () => ({
+  useQuery: (opts: { queryFn: () => Promise<unknown> }) => {
+    const data = { value: null as unknown }
+    Promise.resolve()
+      .then(() => opts.queryFn())
+      .then((value) => {
+        data.value = value
+      })
+      .catch(() => {})
+    return { data, error: { value: null }, isLoading: { value: false }, isError: { value: false }, refetch: () => {} }
+  },
+  useQueryClient: () => ({ invalidateQueries: () => {} }),
+  useMutation: (opts: { mutationFn: (...a: unknown[]) => Promise<unknown> }) => ({
+    mutate: (...a: unknown[]) => void opts.mutationFn(...a),
+    mutateAsync: (...a: unknown[]) => opts.mutationFn(...a),
+    isPending: { value: false },
+  }),
+}))
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: () => {} }),
+  useRoute: () => ({ query: {}, params: {} }),
+}))
+
+// jsdom 环境里全局 URL 是 jsdom 的实现，node:fs 不接受它作为路径；用 fileURLToPath 解析字符串，
+// 同时避免依赖 process.cwd()（全量测试从 apps/desktop 起跑时旧兜底路径会重复拼接）。
+const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'JPushApp.vue'), 'utf8')
 
 const AsyncFn = Object.getPrototypeOf(async () => {}).constructor as any
 const BT = String.fromCharCode(96)
@@ -290,5 +354,142 @@ describe('delDevice 删除设备', () => {
     const s = await runDel({ type: 'success' }, false)
     expect(s.writes.length).toBe(0)
     expect(s.devices.value.length).toBe(2)
+  })
+})
+
+// ── t736：以下为真挂载行为断言 ─────────────────────────────────────────────
+//
+// 上面几组保留的理由（逐条）：它们从 SFC 切出**真实函数体**再执行，覆盖的是
+// 「十条操作分支各自的 URL / 提示字段」以及 envelope 判定的防御性输入
+// （null / 非对象 / 缺 type）。逐支挂载要驱动每条操作自己的 FormDialog 或提示序列；
+// 而它们共享的 envelope 后果（成功/失败提示）已由下面的挂载用例在真实 UI 上覆盖。
+
+async function mountJpush(): Promise<{ host: HTMLElement; unmount: () => void }> {
+  const { default: View } = await import('./JPushApp.vue')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const app = createApp(View)
+  app.mount(host)
+  await new Promise((r) => setTimeout(r, 30))
+  await nextTick()
+  return { host, unmount: () => { app.unmount(); host.remove() } }
+}
+
+function clickButton(host: HTMLElement, text: string): void {
+  const button = Array.from(host.querySelectorAll('button')).find((node) =>
+    (node.textContent ?? '').includes(text),
+  ) as HTMLButtonElement | undefined
+  if (!button) throw new Error('找不到按钮: ' + text)
+  button.click()
+}
+
+async function settle(ms = 10): Promise<void> {
+  await new Promise((r) => setTimeout(r, ms))
+  await nextTick()
+}
+
+describe('JPushApp 写回执的产品后果（挂载行为）', () => {
+  beforeEach(() => {
+    H.calls = []
+    H.writeResp = { type: 'success', data: {} }
+    H.confirm = true
+    H.devices = []
+    H.successes = []
+    H.errors = []
+    document.body.innerHTML = ''
+  })
+
+  it('type:error：不弹成功，错误里是服务端原文', async () => {
+    H.writeResp = { type: 'error', message: 'R395后端拒绝' }
+    const { host, unmount } = await mountJpush()
+    try {
+      clickButton(host, '解绑全部')
+      await settle()
+      expect(H.successes).toEqual([])
+      expect(H.errors.join(' ')).toContain('R395后端拒绝')
+    } finally {
+      unmount()
+    }
+  })
+
+  it('type:success：弹成功', async () => {
+    const { host, unmount } = await mountJpush()
+    try {
+      clickButton(host, '解绑全部')
+      await settle()
+      expect(H.successes.length).toBeGreaterThan(0)
+      expect(H.errors).toEqual([])
+    } finally {
+      unmount()
+    }
+  })
+
+  it('删除设备：确认后成功才删行；失败保留；取消零请求', async () => {
+    H.devices = [{ id: 'd-1', platform: 'h5', token: 'tok-1' }]
+    const { host, unmount } = await mountJpush()
+    try {
+      const deleteBtn = () =>
+        Array.from(host.querySelectorAll('.jpush-item .jpush-btn--danger')).find((node) =>
+          (node.textContent ?? '').includes('删除'),
+        ) as HTMLButtonElement
+
+      H.confirm = false
+      deleteBtn().click()
+      await settle()
+      expect(H.calls.filter((c) => c.verb === 'delete'), '取消后仍发了删除').toEqual([])
+
+      H.confirm = true
+      H.writeResp = { type: 'error', message: '删除被拒' }
+      deleteBtn().click()
+      await settle()
+      expect(host.querySelectorAll('.jpush-item').length, '失败却删了行').toBe(1)
+      expect(H.errors.join(' ')).toContain('删除被拒')
+
+      H.writeResp = { type: 'success', data: {} }
+      deleteBtn().click()
+      await settle()
+      expect(H.calls.some((c) => c.verb === 'delete' && c.path.includes('/jpush/core/entity/device/d-1'))).toBe(true)
+      expect(host.querySelectorAll('.jpush-item').length, '成功后没删行').toBe(0)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('微信测试：accepted 提示已入队、无 flags 提示已受理、error 两样都不提示', async () => {
+    const { host, unmount } = await mountJpush()
+    try {
+      clickButton(host, '微信模板测试')
+      await settle()
+      const fill = (label: string, value: string) => {
+        const input = host.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement
+        input.value = value
+        input.dispatchEvent(new Event('input'))
+      }
+      fill('目标人员 unique', 'p')
+      fill('模板 ID', 't')
+      fill('发送内容', 'c')
+
+      H.writeResp = { type: 'success', data: { accepted: true } }
+      clickButton(host, '发送测试')
+      await settle()
+      expect(H.calls.some((c) => c.verb === 'post' && c.path === '/mpweixin/menu/test/send/to/p')).toBe(true)
+      expect(H.successes.join(' ')).toContain('已入队')
+
+      H.successes = []
+      H.writeResp = { type: 'success', data: {} }
+      clickButton(host, '发送测试')
+      await settle()
+      expect(H.successes.join(' ')).toContain('已受理')
+
+      H.successes = []
+      H.errors = []
+      H.writeResp = { type: 'error', message: '微信被拒' }
+      clickButton(host, '发送测试')
+      await settle()
+      expect(H.successes.join(' ')).not.toMatch(/已入队|已受理/)
+      expect(H.errors.join(' ')).toContain('微信被拒')
+    } finally {
+      unmount()
+    }
   })
 })

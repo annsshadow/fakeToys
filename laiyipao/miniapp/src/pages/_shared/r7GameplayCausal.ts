@@ -32,7 +32,7 @@ function topPairs(map: Record<string, unknown>): { name: string; count: number }
 }
 
 function labelPair(key: string): string {
-  return key.replace(/[+"\-]/g, ' + ').split(' + ').map((k) => ELEMENT_LABEL[k] ?? k).join('+')
+  return key.replace(/[+"-]/g, ' + ').split(' + ').map((k) => ELEMENT_LABEL[k] ?? k).join('+')
 }
 
 export function normalizeBattleCausal(detail: BattleDetail | null): BattleCausalView {

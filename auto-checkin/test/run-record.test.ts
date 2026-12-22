@@ -24,15 +24,15 @@ const RECORD_PATH = join(DATA_DIR, "run-records.jsonl");
 
 function result(overrides: Partial<CheckinResult> = {}): CheckinResult {
   return {
-    siteId: "vyceai",
-    siteName: "VyceAI",
+    siteId: "xingchi",
+    siteName: "星驰API",
     timestamp: new Date().toISOString(),
     status: "failed",
     reward: null,
     balance: 12345.67,
     currency: "积分",
     message: "登录失败：邮箱 alice@example.com 余额 12345.67",
-    screenshot: "screenshots/vyceai-2026.png",
+    screenshot: "screenshots/xingchi-2026.png",
     durationMs: 42,
     ...overrides,
   };
@@ -73,7 +73,7 @@ test("appendRunRecord 每次追加一行，字段稳定且通过 schema 校验",
 test("run record 不泄露邮箱/余额/截图内容，也不含绝对路径", () => {
   const rec = appendRunRecord(result({
     message: "邮箱 alice@example.com 余额 12345.67 截图内容 SECRET_PIXEL_DATA",
-    screenshot: "screenshots/vyceai-2026.png",
+    screenshot: "screenshots/xingchi-2026.png",
   }));
   const line = readFileSync(RECORD_PATH, "utf8")
     .split("\n")
@@ -83,7 +83,7 @@ test("run record 不泄露邮箱/余额/截图内容，也不含绝对路径", (
     assert.equal(line.includes(secret), false, `run record 泄漏了 ${secret}`);
   }
   assert.equal(rec.message, "");
-  assert.deepEqual(rec.artifacts, [{ kind: "screenshot", path: "screenshots/vyceai-2026.png" }]);
+  assert.deepEqual(rec.artifacts, [{ kind: "screenshot", path: "screenshots/xingchi-2026.png" }]);
   assert.equal(line.includes(DATA_DIR), false);
 });
 
@@ -111,15 +111,15 @@ test("runSite 结束时追加一条 run record（与结果状态一致）", asyn
   const cfg: AppConfig = {
     schedule: { cron: "0 9 * * *", timezone: "Asia/Shanghai", runOnStartup: false },
     browser: { headless: true, timeoutMs: 1000 },
-    sites: { vyceai: { enabled: false } },
+    sites: { agentrouter: { enabled: false } },
     panel: { host: "127.0.0.1", port: 8787, token: "" },
   };
-  const out = await runSite("vyceai", cfg);
+  const out = await runSite("agentrouter", cfg);
   assert.equal(out?.status, "skipped");
   const after = readRecords();
   assert.equal(after.length, before + 1);
   const record = after[after.length - 1] as RunRecord;
   assert.equal(record.status, "skipped");
-  assert.equal(record.component, "vyceai");
+  assert.equal(record.component, "agentrouter");
   assert.equal(validateRunRecord(record), true);
 });

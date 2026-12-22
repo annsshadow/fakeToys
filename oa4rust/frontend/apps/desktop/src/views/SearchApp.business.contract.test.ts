@@ -1,29 +1,28 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-
+/**
+ * SearchApp 业务化契约（t799 后）。
+ *
+ * 可行为化的部分已迁到 SearchApp.business.behavior.test.ts 的真挂载用例：
+ * 搜索面板/表单两个 testid、「全局搜索」「跨查询设计与查询视图的统一检索」文案、
+ * type=search 输入 + 提交按钮 + v-model 绑定。
+ *
+ * 这里保留两类：
+ *  - 结果区/分类 tab（需要精确的响应形状才能驱动，行为侧尚未覆盖）；
+ *  - 源码级负向守卫（不暴露 /api/、无孪生端点函数）。
+ */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-/** A 类页面业务化契约：全局搜索以搜索框 + 结果分类 tab 组织。 */
-describe('SearchApp 业务视图契约', () => {
+describe('SearchApp 业务视图契约（保留项）', () => {
   const source = readFileSync(fileURLToPath(new URL('./SearchApp.vue', import.meta.url)), 'utf8')
   const template = source.slice(source.indexOf('<template>'), source.indexOf('</template>'))
 
-  it('默认视图提供搜索面板、搜索表单与结果区业务区块', () => {
-    expect(template).toContain('全局搜索')
-    expect(template).toContain('跨查询设计与查询视图的统一检索')
-    for (const id of ['search-panel', 'search-form', 'search-results', 'search-results-tabs']) {
+  it('结果区与分类 tab 区块存在（需精确响应形状，行为侧未覆盖）', () => {
+    for (const id of ['search-results', 'search-results-tabs']) {
       expect(template, `缺少业务区块 data-testid: ${id}`).toContain(`data-testid="${id}"`)
     }
-  })
-
-  it('搜索框是带提交按钮的真实表单', () => {
-    const form = template.slice(template.indexOf('<form'))
-    expect(form).toContain('<form')
-    expect(form).toContain('type="search"')
-    expect(form).toMatch(/<button[^>]*type="submit"/)
-    expect(form).toContain('v-model="query"')
   })
 
   it('结果区按全部/查询设计/查询视图分类呈现 tab', () => {

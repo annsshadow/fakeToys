@@ -2253,7 +2253,7 @@ mod security_gate_tests {
             ),
             (
                 "work_v2_id_rollback_p2",
-                crate::work_v2_id_rollback_p2(Extension(pool.clone()), None, p2("w", "w"))
+                crate::work_v2_id_rollback_p2(Extension(pool.clone()), None, p2("w", "w"), None)
                     .await
                     .map(|_| ()),
             ),
@@ -2732,7 +2732,7 @@ mod security_gate_tests {
             ),
             (
                 "work_v2_id_rollback",
-                crate::work_v2_id_rollback(Extension(pool.clone()), None, p1("w"))
+                crate::work_v2_id_rollback(Extension(pool.clone()), None, p1("w"), None)
                     .await
                     .map(|_| ()),
             ),
@@ -2966,6 +2966,58 @@ mod security_gate_tests {
         }
     }
 
+    /// t431：撤回必须拒绝终态 work。
+    ///
+    /// 旧实现只校会话 + `u4_require_actor(creator)`，对已完成的 work 也会把
+    /// `work_status` 改回 `retracted` 并把全部 task 置 `cancelled`，直接破坏已办记录。
+    /// 本用例先复现（RED：返回 Ok 且状态被改），修复后必须 403 且零写入。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r7_retract_rejects_terminal_work() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().to_string();
+        let work_id = format!("r431-work-{tag}");
+        let task_id = format!("r431-task-{tag}");
+        let creator = format!("u-r431-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        seed_task(&pool, &task_id, &work_id, &creator, "active").await;
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+                &[&work_id],
+            )
+            .await
+            .unwrap();
+
+        let result = crate::work_v2_id_retract(
+            Extension(pool.clone()),
+            Some(Extension(sess(&creator))),
+            axum::extract::Path(work_id.clone()),
+        )
+        .await
+        .map(|_| ());
+
+        assert!(
+            matches!(result, Err(AppError::Forbidden)),
+            "已完成的 work 必须拒绝撤回（403），实际 {result:?}"
+        );
+        let work_status: String = client
+            .query_one("SELECT work_status FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap()
+            .get("work_status");
+        assert_eq!(work_status, "completed", "拒绝后 work 状态不得被改");
+        let task_status: String = client
+            .query_one("SELECT task_status FROM x_task WHERE id = $1", &[&task_id])
+            .await
+            .unwrap()
+            .get("task_status");
+        assert_eq!(task_status, "active", "拒绝后任务不得被取消");
+    }
     /// DB 臂（workcompleted / snap 键）：完成项与快照行自身没有可用属主，
     /// 必须 hop 到 x_work.creator；放行侧要能看见物理删与状态写真的落库。
     #[tokio::test]
@@ -3196,6 +3248,421 @@ mod security_gate_tests {
             .unwrap();
         client
             .execute("DELETE FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap();
+    }
+    /// t441（选项 C）：指派/转办的授权面与审计内容。
+    /// ① 陌生人 403；② 发起人可指派；③ 上游办理人（有本 work 已办记录）可指派；
+    /// ④ x_record 内容含 action/fromPerson/toPerson/operator 且 operator 是会话人；
+    /// ⑤ 终态 4xx 明确文案。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r441_assign_authorization_and_record() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u441-creator-{tag}");
+        let handler = format!("u441-handler-{tag}");
+        let upstream = format!("u441-upstream-{tag}");
+        let stranger = format!("u441-stranger-{tag}");
+        let target = format!("u441-target-{tag}");
+        let work_id = format!("w441-{tag}");
+        let task_id = format!("t441-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        seed_task(&pool, &task_id, &work_id, &handler, "active").await;
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+                &[&format!("wc441-{tag}"), &work_id, &upstream],
+            )
+            .await
+            .unwrap();
+
+        let call = |person: String, target: String| {
+            let pool = pool.clone();
+            let task_id = task_id.clone();
+            async move {
+                crate::task_transfer(
+                    Extension(pool),
+                    Some(Extension(sess(&person))),
+                    axum::extract::Path((task_id, target)),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+
+        let res = call(stranger.clone(), target.clone()).await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "非发起人、非办理人、非上游必须 403（实际 {res:?}）"
+        );
+
+        let res = call(creator.clone(), target.clone()).await;
+        assert!(res.is_ok(), "发起人应可指派（实际 {res:?}）");
+
+        let res = call(upstream.clone(), target.clone()).await;
+        assert!(res.is_ok(), "上游办理人应可指派（实际 {res:?}）");
+
+        let rec = client
+            .query_one(
+                "SELECT content, creator FROM x_record WHERE task_id = $1 ORDER BY create_time DESC LIMIT 1",
+                &[&task_id],
+            )
+            .await
+            .unwrap();
+        let content: String = rec.get("content");
+        let creator_col: String = rec.get("creator");
+        let v: serde_json::Value = serde_json::from_str(&content).expect("content 必须是 JSON");
+        assert_eq!(v["action"], "assign", "record 必须带 action=assign");
+        assert_eq!(v["toPerson"], target.as_str(), "record 必须带 toPerson");
+        assert_eq!(
+            v["operator"],
+            upstream.as_str(),
+            "record 的 operator 必须是会话人"
+        );
+        assert_eq!(
+            creator_col, upstream,
+            "x_record.creator 必须是会话人，不是 system"
+        );
+        assert!(!content.contains("system"), "不得残留 system");
+
+        client
+            .execute(
+                "UPDATE x_task SET task_status = 'completed' WHERE id = $1",
+                &[&task_id],
+            )
+            .await
+            .unwrap();
+        let res = call(target.clone(), stranger.clone()).await;
+        match res {
+            Err(AppError::BadRequest(msg)) => {
+                assert!(msg.contains("无法指派"), "终态文案必须明确（实际 {msg}）")
+            }
+            other => panic!("终态必须 4xx，实际 {other:?}"),
+        }
+    }
+    /// t474：退回（rollback）真实语义。
+    /// 合法退回后：当前 task=returned、上一节点新 task=active（原办理人）、work 仍 processing、
+    /// x_record(return) 含 operator/reason/目标节点；越权 403；终态 403；无上一节点 400。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_r474_rollback_returns_to_previous_node() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u474-creator-{tag}");
+        let approver = format!("u474-approver-{tag}");
+        let stranger = format!("u474-stranger-{tag}");
+        let work_id = format!("w474-{tag}");
+        let prev_task = format!("t474-prev-{tag}");
+        let cur_task = format!("t474-cur-{tag}");
+        seed_work(&pool, &work_id, &creator).await;
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'prev', $2, 'submit', 'node-prev', $3, 'completed')",
+            &[&prev_task, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'cur', $2, 'approve', 'node-cur', $3, 'active')",
+            &[&cur_task, &work_id, &approver],
+        )
+        .await
+        .unwrap();
+        // 已办投影：上一节点（xactivityUnique = 上一节点 token）。
+        c.execute(
+            "INSERT INTO pp_c_taskcompleted (xid, xjob, xperson, \"xactivityUnique\", id, create_time) \
+             VALUES ($1, $2, $3, 'node-prev', $1, NOW())",
+            &[&prev_task, &work_id, &creator],
+        )
+        .await
+        .unwrap();
+
+        let rollback = |person: String, reason: &str| {
+            let pool = pool.clone();
+            let work_id = work_id.clone();
+            let reason = reason.to_string();
+            async move {
+                crate::work_v2_id_rollback(
+                    Extension(pool),
+                    Some(Extension(sess(&person))),
+                    axum::extract::Path(work_id),
+                    Some(Json(serde_json::json!({ "reason": reason }))),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+
+        // ① 非审批人 → 403
+        let res = rollback(stranger.clone(), "越权").await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "非审批人退回必须 403（实际 {res:?}）"
+        );
+
+        // ② 合法退回
+        let res = rollback(approver.clone(), "材料不全，请补充").await;
+        assert!(res.is_ok(), "当前审批人退回应成功（实际 {res:?}）");
+        let cur_status: String = c
+            .query_one("SELECT task_status FROM x_task WHERE id = $1", &[&cur_task])
+            .await
+            .unwrap()
+            .get("task_status");
+        assert_eq!(cur_status, "returned", "当前任务必须置 returned（不删除）");
+        let new_task: (String, String) = {
+            let row = c
+                .query_one(
+                    "SELECT person, activity_token FROM x_task WHERE work = $1 AND task_status = 'active' AND activity_token = 'node-prev'",
+                    &[&work_id],
+                )
+                .await
+                .expect("上一节点必须有新的 active 任务");
+            (row.get("person"), row.get("activity_token"))
+        };
+        assert_eq!(new_task.0, creator, "上一节点任务应回到原办理人");
+        let work_status: String = c
+            .query_one("SELECT work_status FROM x_work WHERE id = $1", &[&work_id])
+            .await
+            .unwrap()
+            .get("work_status");
+        assert_eq!(work_status, "processing", "退回后 work 仍是进行中");
+        let content: String = c
+            .query_one(
+                "SELECT content FROM x_record WHERE work_id = $1 AND record_type = 'return' ORDER BY create_time DESC LIMIT 1",
+                &[&work_id],
+            )
+            .await
+            .unwrap()
+            .get("content");
+        let v: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(v["operator"], approver.as_str(), "记录必须含退回人");
+        assert_eq!(v["reason"], "材料不全，请补充", "记录必须含原因");
+        assert_eq!(v["toActivityToken"], "node-prev", "记录必须含目标节点");
+
+        // ③ 终态 → 403（不得把已结束的单据退回成活跃）
+        c.execute(
+            "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+            &[&work_id],
+        )
+        .await
+        .unwrap();
+        // 终态用例必须由当前任务办理人调用：否则会先被归属门 403，掩盖状态机守卫失效。
+        let res = rollback(creator.clone(), "终态").await;
+        assert!(
+            matches!(res, Err(AppError::Forbidden)),
+            "终态 work 退回必须 403（实际 {res:?}）"
+        );
+
+        // ④ 无上一节点 → 400
+        let work2 = format!("w474b-{tag}");
+        let task2 = format!("t474b-{tag}");
+        seed_work(&pool, &work2, &creator).await;
+        c.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status) \
+             VALUES ($1, 'cur', $2, 'approve', 'node-x', $3, 'active')",
+            &[&task2, &work2, &approver],
+        )
+        .await
+        .unwrap();
+        let res = crate::work_v2_id_rollback(
+            Extension(pool.clone()),
+            Some(Extension(sess(&approver))),
+            axum::extract::Path(work2.clone()),
+            None,
+        )
+        .await
+        .map(|_| ());
+        match res {
+            Err(AppError::BadRequest(msg)) => assert!(
+                msg.contains("上一节点"),
+                "文案应说明无可退回节点（实际 {msg}）"
+            ),
+            other => panic!("无上一节点必须 400（实际 {other:?}）"),
+        }
+
+        // 清理
+        for sql in [
+            "DELETE FROM x_record WHERE work_id = $1",
+            "DELETE FROM pp_c_taskcompleted WHERE xjob = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            c.execute(sql, &[&work_id]).await.unwrap();
+        }
+        for sql in [
+            "DELETE FROM pp_c_taskcompleted WHERE xjob = $1",
+            "DELETE FROM x_task WHERE work = $1",
+            "DELETE FROM x_work WHERE id = $1",
+        ] {
+            c.execute(sql, &[&work2]).await.unwrap();
+        }
+    }
+    /// t612：work_delete 与 task_complete 的加锁顺序必须一致（子表行先、x_work 后），
+    /// 否则 ABBA 死锁。先锁 x_task 的并发事务与 work_delete 同时跑：
+    /// 修复前 PG 必报 40P01，修复后两者都成功。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_work_delete_does_not_deadlock_with_task_locks() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let owner = format!("u612-owner-{tag}");
+        let work_id = format!("w612-{tag}");
+        let task_id = format!("t612-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) \
+             VALUES ($1, 't612', 'p612', 'processing', $2)",
+            &[&work_id, &owner],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_task (id, title, work, person, task_status) \
+             VALUES ($1, 't612', $2, $3, 'active')",
+            &[&task_id, &work_id, &owner],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        // A：模仿 task_complete 的锁序（先锁 x_task → 稍后写 x_work）。
+        let pool_a = pool.clone();
+        let (wid, tid) = (work_id.clone(), task_id.clone());
+        let a = tokio::spawn(async move {
+            let mut client = pool_a.get().await.unwrap();
+            let tx = client.transaction().await.unwrap();
+            tx.query_opt("SELECT id FROM x_task WHERE id = $1 FOR UPDATE", &[&tid])
+                .await
+                .unwrap();
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            tx.execute(
+                "UPDATE x_work SET work_status = 'completed' WHERE id = $1",
+                &[&wid],
+            )
+            .await
+            .unwrap();
+            tx.commit().await.unwrap();
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        // B：真实 work_delete（修复前它会先锁 x_work 再删 x_task）。
+        let res = crate::u2::work_delete(
+            Extension(pool.clone()),
+            Some(Extension(sess(&owner))),
+            axum::extract::Path(work_id.clone()),
+        )
+        .await
+        .map(|_| ());
+        a.await.expect("并发事务 A 不得失败（死锁会返回 40P01）");
+        assert!(
+            res.is_ok(),
+            "work_delete 不得与 task 锁构成死锁（实际 {res:?}）"
+        );
+    }
+    /// t625：workcompleted_flag_merge 的 UPDATE + DELETE 必须同事务。
+    /// 用触发器让第二步 DELETE 必然失败：第一步（UPDATE）不得落库。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn ppsvc_workcompleted_merge_is_atomic() {
+        use axum::Json;
+        use axum::extract::Extension;
+
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let person = format!("u625-{tag}");
+        let work_id = format!("w625-{tag}");
+        let id1 = format!("wc625-a-{tag}");
+        let id2 = format!("wc625-b-{tag}");
+        let work2 = format!("w625-b-{tag}");
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) \
+             VALUES ($1, 't625', 'p625', 'processing', $2)",
+            &[&work_id, &person],
+        )
+        .await
+        .unwrap();
+        for (id, wid) in [(&id1, &work_id), (&id2, &work2)] {
+            c.execute(
+                "INSERT INTO x_workcompleted (id, work_id, creator) VALUES ($1, $2, $3)",
+                &[id, wid, &person],
+            )
+            .await
+            .unwrap();
+        }
+        // 让第二步 DELETE 只对 id2 必然失败（先清掉可能残留的同名对象，保证可重跑）。
+        c.execute("DROP TRIGGER IF EXISTS t625_block ON x_workcompleted", &[])
+            .await
+            .unwrap();
+        c.execute("DROP FUNCTION IF EXISTS t625_block_delete()", &[])
+            .await
+            .unwrap();
+        c.execute(
+            &format!(
+                "CREATE OR REPLACE FUNCTION t625_block_delete() RETURNS trigger AS $$ \
+                 BEGIN IF OLD.id = '{id2}' THEN RAISE EXCEPTION 't625 injected delete failure'; END IF; \
+                 RETURN OLD; END; $$ LANGUAGE plpgsql"
+            ),
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "CREATE TRIGGER t625_block BEFORE DELETE ON x_workcompleted \
+             FOR EACH ROW EXECUTE FUNCTION t625_block_delete()",
+            &[],
+        )
+        .await
+        .unwrap();
+
+        let res = crate::workcompleted_flag_merge(
+            Extension(pool.clone()),
+            Some(Extension(sess(&person))),
+            axum::extract::Path(id1.clone()),
+            Json(serde_json::json!({ "targetId": id2 })),
+        )
+        .await
+        .map(|_| ());
+        assert!(res.is_err(), "第二步失败必须返回错误（实际 {res:?}）");
+
+        let merged: String = c
+            .query_one("SELECT work_id FROM x_workcompleted WHERE id = $1", &[&id2])
+            .await
+            .unwrap()
+            .get("work_id");
+        assert_eq!(
+            merged, work2,
+            "第二步失败时第一步必须回滚（不得改写 id2 的 work_id）"
+        );
+
+        c.execute("DROP TRIGGER t625_block ON x_workcompleted", &[])
+            .await
+            .unwrap();
+        c.execute("DROP FUNCTION t625_block_delete()", &[])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_workcompleted WHERE id = ANY($1)",
+            &[&vec![id1, id2]],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&work_id])
             .await
             .unwrap();
     }

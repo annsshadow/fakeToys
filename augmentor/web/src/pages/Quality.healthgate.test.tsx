@@ -173,7 +173,9 @@ function statValue(container: HTMLElement, title: string): string {
 
 /** 「规则名单」那张卡里某一行标签后面的名字（空名单渲染成「（无）」） */
 function ruleRow(container: HTMLElement, label: string): string {
-  const row = Array.from(container.querySelectorAll('.ant-list-item')).find((node) =>
+  // t534：List → Listy 后行容器类名随组件变（ant-list-item → ant-listy-item）；
+  // 判据仍是「按 label 找行、返回标签后的名字」。
+  const row = Array.from(container.querySelectorAll('.ant-listy-item')).find((node) =>
     node.textContent?.includes(label),
   )
   expect(row, `名单里没有「${label}」这一行`).toBeTruthy()

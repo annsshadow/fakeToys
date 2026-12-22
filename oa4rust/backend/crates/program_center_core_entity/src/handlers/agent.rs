@@ -14,6 +14,8 @@ use serde::Deserialize;
 use serde_json::Value;
 use shared::{error::AppError, middleware::is_admin, response::ActionResult, session::Session};
 
+use crate::dto::agent_row::AgentRow;
+use crate::dto::data_list_row::DataListRow;
 use crate::{MAX_LONG_TEXT_LEN, MAX_NAME_LEN, MAX_TEXT_LEN, entities};
 
 #[derive(Debug, Deserialize)]
@@ -44,32 +46,16 @@ pub async fn agent_list(
 
     let data: Vec<Value> = models
         .iter()
-        .map(|m| {
-            Value::Object(serde_json::Map::from_iter([
-                ("id".to_string(), Value::String(m.id.clone())),
-                ("name".to_string(), Value::String(m.name.clone())),
-                ("type".to_string(), Value::String("agent".to_string())),
-                ("alias".to_string(), Value::String(m.alias.clone())),
-                (
-                    "description".to_string(),
-                    Value::String(m.description.clone()),
-                ),
-                ("validated".to_string(), Value::Bool(m.validated)),
-                ("enable".to_string(), Value::Bool(m.enable)),
-                ("cron".to_string(), Value::String(m.cron.clone())),
-            ]))
-        })
+        .map(|m| serde_json::to_value(AgentRow::from_model(m)).expect("AgentRow 必须可序列化"))
         .collect();
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            (
-                "count".to_string(),
-                Value::Number(serde_json::Number::from(data.len() as i64)),
-            ),
-            ("data".to_string(), Value::Array(data)),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(DataListRow {
+            count: data.len(),
+            data,
+        })
+        .expect("DataListRow 必须可序列化"),
+    )))
 }
 
 pub async fn agent_create(
@@ -98,21 +84,9 @@ pub async fn agent_create(
     };
     let model = active.insert(&db.0).await?;
 
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(model.id.clone())),
-            ("name".to_string(), Value::String(model.name.clone())),
-            ("type".to_string(), Value::String("agent".to_string())),
-            ("alias".to_string(), Value::String(model.alias.clone())),
-            (
-                "description".to_string(),
-                Value::String(model.description.clone()),
-            ),
-            ("validated".to_string(), Value::Bool(model.validated)),
-            ("enable".to_string(), Value::Bool(model.enable)),
-            ("cron".to_string(), Value::String(model.cron.clone())),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(AgentRow::from_model(&model)).expect("AgentRow 必须可序列化"),
+    )))
 }
 
 pub async fn agent_update(
@@ -170,21 +144,9 @@ pub async fn agent_update(
     }
 
     let updated = active.update(&db.0).await?;
-    Ok(Json(ActionResult::success(Value::Object(
-        serde_json::Map::from_iter([
-            ("id".to_string(), Value::String(updated.id.clone())),
-            ("name".to_string(), Value::String(updated.name.clone())),
-            ("type".to_string(), Value::String("agent".to_string())),
-            ("alias".to_string(), Value::String(updated.alias.clone())),
-            (
-                "description".to_string(),
-                Value::String(updated.description.clone()),
-            ),
-            ("validated".to_string(), Value::Bool(updated.validated)),
-            ("enable".to_string(), Value::Bool(updated.enable)),
-            ("cron".to_string(), Value::String(updated.cron.clone())),
-        ]),
-    ))))
+    Ok(Json(ActionResult::success(
+        serde_json::to_value(AgentRow::from_model(&updated)).expect("AgentRow 必须可序列化"),
+    )))
 }
 
 pub async fn agent_delete(

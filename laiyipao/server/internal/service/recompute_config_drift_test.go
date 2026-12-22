@@ -90,7 +90,7 @@ func TestAdminSkillEditDoesNotAffectRecompute(t *testing.T) {
 	// 而真正的原因是我比错了对象。
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
-		t.Skipf("开局失败：%v", err)
+		t.Fatalf("开局失败：%v", err)
 	}
 	picks := loseSettleInput().CardPicks
 

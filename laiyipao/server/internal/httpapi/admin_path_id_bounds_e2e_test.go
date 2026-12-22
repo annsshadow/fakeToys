@@ -63,4 +63,27 @@ func TestE2EAdminPathIDsBeyondInt32AreRejected(t *testing.T) {
 			t.Fatalf("越界兑换码 id 应 400，实际 %d %v", st, body)
 		}
 	})
+
+	// 2026-12-21（t940 审计）：这三条路径此前仍是 Atoi/ParseInt 之后直接
+	// 拿去查 int4 列，2^31 会以「pgx 无法编码成 int4」变成 500。
+	t.Run("关卡波次读取", func(t *testing.T) {
+		st, body := e.get(t, "/api/v1/admin/levels/"+huge+"/waves", tok)
+		if st != fiber.StatusBadRequest {
+			t.Fatalf("越界关卡 id 应 400，实际 %d %v", st, body)
+		}
+	})
+	t.Run("技能更新", func(t *testing.T) {
+		st, body := e.put(t, "/api/v1/admin/skills/"+huge, tok,
+			map[string]any{"name": "x"})
+		if st != fiber.StatusBadRequest {
+			t.Fatalf("越界技能 id 应 400，实际 %d %v", st, body)
+		}
+	})
+	t.Run("商品更新", func(t *testing.T) {
+		st, body := e.put(t, "/api/v1/admin/shop/"+huge, tok,
+			map[string]any{"limit_per_day": 1})
+		if st != fiber.StatusBadRequest {
+			t.Fatalf("越界商品 id 应 400，实际 %d %v", st, body)
+		}
+	})
 }

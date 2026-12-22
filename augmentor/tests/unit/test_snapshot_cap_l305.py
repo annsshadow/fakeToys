@@ -66,7 +66,8 @@ def _version_dirs(root: Path):
     Returns:
         目录名集合
     """
-    return {p.name for p in root.iterdir() if p.is_dir() and p.name != "current"}
+    # t366：objects/ 是内容寻址对象库，不是版本；与 current 一样排除在版本目录集合外。
+    return {p.name for p in root.iterdir() if p.is_dir() and p.name not in ("current", "objects")}
 
 
 class TestTheCapHolds:
@@ -214,7 +215,8 @@ class TestTheCapUnderConcurrency:
     #: `current` 是**指针**（符号链接 / `.txt`），不是一份版本。
     @staticmethod
     def _version_dirs(root):
-        return {p.name for p in root.iterdir() if p.is_dir() and p.name != "current"}
+        # t366：objects/ 是对象库目录，不算一份版本，排除以免误计数。
+        return {p.name for p in root.iterdir() if p.is_dir() and p.name not in ("current", "objects")}
 
     def test_with_the_cap_open_no_version_is_lost(self, tmp_path):
         """封顶开到够用的值 ⇒ 并发建的版本一份都不丢（与 l273 那一支同口径）"""

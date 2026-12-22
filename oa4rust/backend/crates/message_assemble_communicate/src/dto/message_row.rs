@@ -69,7 +69,7 @@ mod dto_contract_tests {
         let keys = serialized_keys(&MessageRow::default());
         for name in FUNCS {
             let body = function_body(LIB_SRC, name);
-            let flat = body.replace("\\\n", "");
+            let flat = body.replace("\r\n", "\n").replace("\\\n", "");
             let sets = select_aliases_all(&flat, "SELECT ", " FROM ");
             let data_proj = sets
                 .iter()

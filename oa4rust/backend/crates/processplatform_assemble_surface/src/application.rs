@@ -52,6 +52,11 @@ pub async fn application_list_complex_manage_person(
     // R4-7：路径在 AUTH_EXEMPT_PREFIXES 内、注册在 GET 上，中间件层两道门都够不着，
     // 而函数体首条 SQL 就是按 ID 的 UPDATE——匿名可按 ID 改任意应用的时间戳并回读其
     // create/updateTime。这是应用管理面（桌面侧仅运维控制台调用），收 admin。
+    // t595 决策（方案 c：保留 + 文档化 + 测试钉住）：该 UPDATE 只 touch xupdateTime，
+    // 没有业务计数；admin 门先于写。改 POST 要动路由/OpenAPI/MCP 目录且前端零调用方；
+    // 改成纯只读会改变响应里 xupdateTime 的既有语义。带库用例
+    // surface_application_manage_person_write_only_after_admin_gate 钉住
+    // 「匿名 401、非 admin 403 且不写、admin 才写」。
     require_admin_opt(&pool.0, session.as_ref().map(|Extension(s)| s)).await?;
     let client = shared::db::acquire(&pool).await?;
     let result = client

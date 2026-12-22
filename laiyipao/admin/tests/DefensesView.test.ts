@@ -65,7 +65,7 @@ async function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/defenses', component: { template: '<div />' } },
-      { path: '/users', component: { template: '<div />' } },
+      { path: '/admin/users', component: { template: '<div />' } },
     ],
   })
   await router.push('/defenses')
@@ -206,7 +206,7 @@ describe('DefensesView 渲染细节', () => {
 })
 
 describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
-  it('点击属主昵称：跳转 /users 并携带 owner_id', async () => {
+  it('点击属主昵称：跳转 /admin/users 并携带 owner_id', async () => {
     const wrapper = await mountDefenses([defenseFixture({ owner_id: 9, owner_name: '铁壁玩家' })])
     const link = wrapper.find('.el-table \.el-button.is-link')
     expect(link.exists(), '找不到属主列链接').toBe(true)
@@ -215,7 +215,7 @@ describe('DefensesView 属主跳转用户详情（第 50 轮）', () => {
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('9')
     wrapper.unmount()
   })
@@ -252,7 +252,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     return wrapper
   }
 
-  it('点击挑战者昵称：跳转 /users 并携带 challenger_id', async () => {
+  it('点击挑战者昵称：跳转 /admin/users 并携带 challenger_id', async () => {
     fetchAdminDefenseChallenges.mockResolvedValue({ items: [challengeFixture()], total: 1 })
     const wrapper = await mountDefenses([defenseFixture()])
     await openChallenges(wrapper)
@@ -264,7 +264,7 @@ describe('DefensesView 挑战记录挑战者跳转用户详情（第 65 轮）',
     await link.trigger('click')
     await flushPromises()
 
-    expect(lastRouter?.currentRoute.value.path).toBe('/users')
+    expect(lastRouter?.currentRoute.value.path).toBe('/admin/users')
     expect(lastRouter?.currentRoute.value.query.user_id).toBe('7')
     wrapper.unmount()
   })
@@ -442,6 +442,38 @@ describe('DefensesView 挑战记录加载竞态（第 90 轮）', () => {
     expect(dialog.exists(), '找不到挑战记录对话框').toBe(true)
     expect(dialog.text()).toContain('新筛选玩家')
     expect(dialog.text()).not.toContain('旧筛选玩家')
+    wrapper.unmount()
+  })
+})
+
+describe('DefensesView 删除在途守卫（t88）', () => {
+  it('同一防线在途重复删除只发一次 DELETE', async () => {
+    const row = defenseFixture()
+    const wrapper = await mountDefenses([row])
+    const vm = wrapper.vm as unknown as { onDeleteDefense: (r: unknown) => Promise<void> }
+    box.confirm.mockResolvedValue(undefined)
+    let resolveDelete!: () => void
+    deleteDefense.mockImplementationOnce(() => new Promise<void>((resolve) => { resolveDelete = resolve }))
+
+    const p1 = vm.onDeleteDefense(row)
+    await flushPromises()
+    expect(deleteDefense).toHaveBeenCalledTimes(1)
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '删除')!.attributes('disabled'),
+      '请求在途时删除按钮应禁用',
+    ).toBeDefined()
+
+    const p2 = vm.onDeleteDefense(row)
+    await flushPromises()
+    expect(deleteDefense, '在途重复调用不得再发一次 DELETE').toHaveBeenCalledTimes(1)
+
+    resolveDelete()
+    await Promise.all([p1, p2])
+    expect(deleteDefense).toHaveBeenCalledTimes(1)
+    expect(
+      wrapper.findAll('button').find((b) => b.text() === '删除')!.attributes('disabled'),
+      '请求完成后按钮应恢复可用',
+    ).toBeUndefined()
     wrapper.unmount()
   })
 })

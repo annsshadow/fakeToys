@@ -1351,6 +1351,7 @@ class TestWriteRouteAuthCoverage:
         ("POST", "/api/versions/create"),
         ("POST", "/api/versions/{version_id}/rollback"),
         ("PUT", "/api/data/update/{filename}"),
+        ("POST", "/api/cache/response/clear"),  # t344 清空响应缓存，挂鉴权
     }
 
     # 只读路由：全部经 `read_items` / 白名单校验，不落盘
@@ -1373,6 +1374,7 @@ class TestWriteRouteAuthCoverage:
         ("GET", "/api/multimodal/formats"),
         ("GET", "/api/privacy/patterns"),
         ("GET", "/api/status"),
+        ("GET", "/metrics"),  # t357 Prometheus 文本出口，include_in_schema=False，只读
         ("GET", "/api/system/backups"),
         # L243（A300 的另一半）：校验只读地把索引逐份哈希，一个字节都不写；目录不存在时
         # 它连目录都不建（与清理那一档相反，两侧各有守卫点名，见 test_backup_integrity_l243）。
@@ -1504,7 +1506,11 @@ class TestWriteRouteAuthCoverage:
             if isinstance(route, APIRoute) and route.path.startswith("/api")
             for method in route.methods
         }
-        enumerated = protected | open_routes | app_level
+        # t357：metrics 路由显式 include_in_schema=False，不进 OpenAPI paths，
+        # 但会被 router 模块枚举进 open_routes；从枚举集合剔除才能与 declared 对齐。
+        # 它已在 OPEN_ALLOWLIST 中完成只读分类，这里只是让两把尺子口径一致。
+        SCHEMA_HIDDEN = {("GET", "/metrics")}
+        enumerated = (protected | open_routes | app_level) - SCHEMA_HIDDEN
 
         declared = {
             (method.upper(), path)

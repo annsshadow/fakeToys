@@ -120,7 +120,7 @@ def test_export_roster_scale():
 
 
 def test_scanned_corpus_scale():
-    """尺子读的语料规模钉住：产品面 133 只 + 测试面 460 只（现量，不含再导出点自身）
+    """尺子读的语料规模钉住：产品面 137 只 + 测试面 518 只（现量，不含再导出点自身）
 
     扫描面缩水（换目录、加过滤）会把「量不到的 0」重新变成假绿，所以这里先量自己。
     **L326 那一笔**：457 → **458** 就是那轮新增的那一支守卫；**L327 那一笔**：458 → **460** 就是本轮新增的两支守卫（`test_config_multilingual_readonly_l327.py` / `test_free_subobject_whitelist_l327.py`，两支**都零 `parametrize`** ⇒ l97 / l98 的量面没有新增成员）
@@ -207,8 +207,58 @@ def test_scanned_corpus_scale():
     #   metrics ⇒ `augmentor/api/routes/metrics.py` + `tests/integration/test_api_metrics.py`。
     # 本轮只新增这四个文件、没删旧文件，故产品面 135→137、测试面 494→496。
     # 两支新测试文件都零 parametrize ⇒ l97 / l98 那两把尺子的量面未动）。
-    assert (n_products, n_tests) == (137, 496), \
-        f"语料规模现量 (137, 496)，实得 {(n_products, n_tests)}（t362 数据集卡 + metrics 路由 各 +1）"
+    # **t366 版本内容寻址**：496 → **497**（新增
+    # `tests/unit/test_version_content_addressing_t366.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮改的是 augmentor/versioning.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t375 LLM-as-judge**：497 → **498**（新增
+    # `tests/unit/test_llm_judge.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/quality.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t385 质量审计轨迹**：498 → **499**（新增
+    # `tests/unit/test_quality_audit_t385.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/quality.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t393 批量导出上限**：499 → **500**（新增
+    # `tests/unit/test_batch_export_dataset_cap_t393.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/api/routes/export.py 的**内容**，没新增产品文件）。
+    # **t404 断点产物缺失续传**：500 → **501**（新增
+    # `tests/unit/test_checkpoint_output_loss_t404.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/pipeline.py 的**内容**，没新增产品文件）。
+    # **t416 输入血缘**：501 → **502**（新增
+    # `tests/unit/test_pipeline_input_lineage_l215.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/pipeline.py 的**内容**，没新增产品文件）。
+    # **t419 translate 就地 RMW**：502 → **503**（新增
+    # `tests/integration/test_translate_inplace_rmw_t419.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/api/routes/language.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t427 写盘变换就地 RMW**：503 → **504**（新增
+    # `tests/integration/test_transform_inplace_rmw_t427.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/api/routes/dataset_tools.py 与 deps.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t453 path_lock 跨进程**：504 → **505**（新增
+    # `tests/integration/test_path_lock_cross_process_t453.py` ⇒ 测试面 +1；产品面 137 一格未动
+    # —— 本轮只改 augmentor/atomic_write.py 的**内容**，没新增产品文件。
+    # 这支新文件零 parametrize，不改下面按 parametrize 展开的量面）。
+    # **t466 向量索引读写一致性**：505 → **506**（新增
+    # `tests/integration/test_vector_status_concurrent_persist_t466.py` ⇒ 测试面 +1；
+    # 产品面 137 一格未动 —— 本轮只改 augmentor/vector/faiss.py 的**内容**）。
+    # **t479 非原子持久化收尾**：506 → **507**（新增
+    # `tests/integration/test_converter_output_atomic_t479.py` ⇒ 测试面 +1；
+    # 产品面 137 一格未动 —— 本轮只改 augmentor/converter.py 与 atomic_write.py 的**内容**）。
+    # **t528 契约漂移扫描**：507 → **508**（新增
+    # `tests/unit/test_web_api_contract_l528.py` ⇒ 测试面 +1；产品面 137 未动
+    # —— `scripts/check_web_api_contract.py` 不在产品语料的口径里）。
+    # **t631 导出流式化**：508 → **509**（新增
+    # `tests/unit/test_export_stream_memory_t631.py` ⇒ 测试面 +1；产品面 137 未动）。
+    # **t122 收口**：510 → **518**（t631 之后新增 8 支测试文件；逐只在 `73f0a49b2` 那颗树上按
+    # `git ls-tree -r --name-only` 与现量对照：t40 三支 `test_dependency_route_error_paths_t40.py` /
+    # `test_model_adapter_error_paths_t40.py` / `test_status_cache_clear_error_paths_t40.py`，t90 两支
+    # `test_cli_io_jsonl_t90.py` / `integration/test_cli_jsonl_input_t90.py`，t98 两支
+    # `test_augment_dedup_t98.py` / `test_upload_jsonl_stream_t98.py`，t114 一支
+    # `test_cli_io_jsonl_domain_error_t114.py`；同期无删除 ⇒ 518 = 510 + 8。产品面 137 未动）。
+    assert (n_products, n_tests) == (137, 518), \
+        f"语料规模现量 (137, 518)，实得 {(n_products, n_tests)}（t122：510 → 518）"
 
 
 def test_every_all_symbol_has_a_consumer():

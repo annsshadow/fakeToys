@@ -212,8 +212,11 @@ const values = ref<Record<string, FormValue>>({})
 const errors = ref<Record<string, string>>({})
 // 草稿回填状态先于 definition watcher 声明：immediate 回调会立即读取它。
 const draftForm = ref<{ title: string; data: Record<string, FormValue> } | null>(null)
+// 草稿里的表单值单独留一份，直到用户显式换流程：definition watcher 会在定义到达时
+// 重算 values，若草稿已经先应用，单靠 draftForm（应用后即清空）会被那次重算冲掉。
+const draftValues = ref<Record<string, FormValue> | null>(null)
 watch(definition, (def) => {
-  values.value = def ? initialFormValues(def) : {}
+  values.value = def ? { ...initialFormValues(def), ...(draftValues.value ?? {}) } : {}
   errors.value = {}
   // 草稿值在表单定义就绪后再叠加，避免被 initialFormValues 覆盖。
   applyDraftToForm()
@@ -292,6 +295,7 @@ function pickProcess(p: ProcessRow): void {
   values.value = {}
   errors.value = {}
   attachments.value = {}
+  draftValues.value = null
   submitError.value = ''
   submitNotice.value = ''
   // 从草稿箱继续编辑时，重新选中流程后仍保留草稿标题（表单值由 applyDraftToForm 叠加）。
@@ -388,6 +392,7 @@ async function loadDraft(id: string): Promise<void> {
     const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, FormValue>) : {}
     const draftTitle = String(payload.title ?? payload.xtitle ?? '')
     draftForm.value = { title: draftTitle, data }
+    draftValues.value = data
     if (draftTitle) title.value = draftTitle
     if (definition.value) applyDraftToForm()
     else values.value = data

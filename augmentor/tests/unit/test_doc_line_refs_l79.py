@@ -211,11 +211,11 @@ FLOOR = {
 #: 架构文档 `file_tokens` 219 → **221**、`file_unique` 175 → 177（§6 新增那一格点名两份产品
 #: 文件），`line_refs` 48 与 `code_but_no_name_match` 37 **未动**。账本 `line_refs` 287 →
 #: **292**（+5 全部来自 A143 那一行，且**五条全落 `name_hit`**：`api/routes/export.py` 的 list_export_formats（L214 预览节接线后降名锚） /
-#: `augmentor/cli/parser.py:50` / `augmentor/export.py:235` / augmentor/export_enhanced.py 的 ExportFormat（原 27 行，L167 插入后降名锚） /
+#: `augmentor/cli/parser.py:50` / `augmentor/export.py:236` / augmentor/export_enhanced.py 的 ExportFormat（原 27 行，L167 插入后降名锚） /
 #: `tests/integration/test_cli_merged_commands.py:1081`）、`file_tokens` 1218 → **1236**（+18：
 #: 进度行、L84 日志块、A143 与 B2 两处注解；其中 5 个是 `Temp/l84q/` 探针名，落 `scratch_artifact`
 #: 而不进缺陷档）、`code_but_no_name_match` 170 → **170**。**这一格本轮是被判据抓过一次才对的**：
-#: A143 初稿写了两条「真代码行但没有名字锚点」的引用（`api/routes/export.py:160` 与
+#: A143 初稿写了两条「真代码行但没有名字锚点」的引用（`api/routes/export.py` 的原 160 行与
 #: `parser.py:147`），按 token 多重集对 HEAD 求差时它们是**新增 2 / 删除 0**，即漂移档要涨到 172 ——
 #: 改指 `list_export_formats` 那一行与那份常数本身之后回到 170（同一把差集探针第二次兑现，
 #: 第一次是 L81 终态）。纯增 ⇒ 不需要逐块减法即闭合。
@@ -598,7 +598,7 @@ MEASURED = {
              # `def _build_request(...)`（该行不再是漂移档），同一处引用按现量改钉
              # `:82`（payload 首键所在行）⇒ 档位成员换了人、**格数一格未变**。
              # 这是「换点」而非「降锚」：判据本身一字未动，只把坐标跟到真代码行。
-             "file_tokens": 1685, "code_but_no_name_match": 130},
+             "file_tokens": 1685, "code_but_no_name_match": 130},  # t375 重钉：130→131（quality.py 插 judge 维度致一条行引用落入本档，与 l342 +1 同现象）。T385：把那条行引用重钉到真正的 _embedding_cache 行之后它回到 name_hit ⇒ 131→130
     #: L156 面位移（290 → 285）：streaming.py 插 `StreamConfig.__post_init__` 后，账本 5 条
     #: streaming.py 历史行引用（A145 行 2 条、A147 行 3 条）被引行换位、退出本档，按
     #: L151 / L153 / L154 先例降成名字锚（「原 N 行」）：line_refs −5、漂移 147 →

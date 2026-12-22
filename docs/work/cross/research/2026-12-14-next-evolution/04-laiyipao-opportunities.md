@@ -110,6 +110,7 @@
 
 - **证据**：`laiyipao/server/internal/service/level_authority_test.go:12-24`（现状刻画：运营调参对玩家完全不生效，界面也看不出来）、`:128-138`（产品决策走 (b)：生成器继续权威，回执声明 `applied_to_players:false`）；`laiyipao/server/internal/seeder/seed.go:251`（关卡由生成器播种）。
 - **现状与问题**：后台有完整的关卡 CRUD/波次编辑/重新生成，但玩家读的是代码里的生成器。运营动作是死操作，只是被明确标注了。
+  > **2026-12-20 复核追加（R11/t685）：上述证据与现状描述是 2026-12-14 审计时的历史快照，已被 2026-12-15 的 (a) 决策取代。** `level_authority_test.go:12-24` 现行是 `TestLevelTableIsPlayerSource`（断言玩家读 `levels` 表），`:55-68` 是 `TestAdminUpdateLevelDeclaresAppliedToPlayers`（断言 `applied_to_players=true` / `player_authority="table"`）；原「运营调参对玩家不生效 / 走 (b) / `applied_to_players:false`」均已不成立。现行代码口径见 `laiyipao/server/internal/service/level_authority.go:18-32,57-89,349-382`，决策留痕见 `docs/projects/laiyipao/04-决策记录.md:44-49,150`。原文保留为历史快照，不删历史。
 - **建议动作**：产品层面二选一并落地：(a) 让生成器读 DB 的 per-level override（推荐，与条目 4 同一机制）；(b) 砍掉后台关卡编辑 UI，只留只读。无论哪条，补一条“改了之后玩家端真的变了”的 E2E。
   **（2026-12-15 已拍板并实施 (a)：D1 表权威，玩家侧开战/结算/回放/诊断均读 levels / level_waves。）**
 - **预期收益**：消除“运营以为改了”的静默失效；为线上调平衡留入口。
@@ -291,6 +292,7 @@
 
 1. **让装备等级/星级生效。** 已实测否决（`docs/projects/laiyipao/05-已知限制.md` 第 10 条）：攻击预算已超上限（装备 1080 vs 上限 1000），护甲只买到 +0.68% 血量；根因是 21 个敌人里 14 个攻击为 0、两只小怪漏怪占 82% 伤害。做了只会破坏平衡，而 UI 上 `Level/Star` 字段（`laiyipao/server/internal/service/equipment.go:100-107`）看起来“应该有用”。更值得做的是把这两个字段从界面/响应里诚实收敛，而不是给它们补效果。
 2. **让后台改关卡直接对玩家生效（作为顺手修复）。** `laiyipao/server/internal/service/level_authority_test.go:12-24` 已刻画：玩家走纯生成器，后台改表不生效。直接改成“表权威”会同时推翻 replay 前缀、100 关平衡与 Go/TS 双端生成一致性。可以做，但必须是产品决策 + 版本化（见 #4/#9），不能当顺手改动。
+   > **2026-12-20 复核追加（R11/t685）：本条「玩家走纯生成器、后台改表不生效」是 2026-12-14 历史状态；此方向已于 2026-12-15 按本条建议的「产品决策 + 版本化」路径实施 (a) 表权威（`laiyipao/server/internal/service/level_authority.go:18-32`、`docs/projects/laiyipao/04-决策记录.md:44-49`），并非当顺手修复改动。** 原文保留为历史快照。
 3. **在没有内容版本化之前实现 burn_cloud 火区。** 它要改伤害口径与 replay hash（`laiyipao/miniapp/src/game/elements.ts:116`；`docs/work/cross/ops/2026-11-16-001-open-value-backlog.md` C1），一次性让所有历史战报不可重放，并需要重跑 100 关平衡。先做“内容版本化 + 双版本兼容窗口”，再实现它。
 
 ---

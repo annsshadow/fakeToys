@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '../..')
-const src = readFileSync(resolve(ROOT, 'src/pages/verify/verify.vue'), 'utf8')
+const src = readFileSync(resolve(ROOT, 'src/subPackages/extra/pages/verify/verify.vue'), 'utf8')
 
 /** 从起始锚点行向下扫到开标签结束(trimEnd().endsWith('>'))，返回该开标签块 */
 function blockFrom(anchor: string): string {

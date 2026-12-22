@@ -26,6 +26,60 @@ mod tests_u2;
 // create_time 为 TEXT（见 006/032 migration），NULL 归一为 ''。
 const CREATED_AT_COL: &[KeyColumn] = &[KeyColumn::text("create_time")];
 
+// t96：收件箱 keyset 排序键与并列裁决键。table 带别名 m，令 predicate/order_by
+// 生成的表达式在含 JOIN 的外查询与子查询中都带 m. 限定，避免列名歧义。
+const INBOX_KEYSET: KeySet<'static> = KeySet {
+    table: "x_message m",
+    columns: &[KeyColumn::text("m.create_time")],
+    dir: SortDir::Desc,
+    tiebreak: "m.id",
+};
+
+// t102：自包含复合游标 c1_<base64url_nopad(create_time + "\0" + id)>。
+// 上一页末行被硬删时旧 id 游标反查为 NULL 会提前空页；复合键把排序键
+// 随游标携带，续页不依赖游标行仍然存在。字母表 [A-Za-z0-9_-] 仍在
+// 既有游标白名单内。旧 id 游标保持兼容。
+const INBOX_CURSOR_PREFIX: &str = "c1_";
+// 与 INBOX_KEYSET.order_by(false) = COALESCE(m.create_time,'') DESC, COALESCE(m.id,'') DESC 同形。
+const INBOX_COMPOSITE_PREDICATE: &str =
+    "((COALESCE(m.create_time, ''), COALESCE(m.id, '')) < ($3::text, $4::text))";
+
+/// 生成自包含复合游标（与 mobile/src/utils/inboxCursor.ts 编解码互操作）。
+#[cfg(test)]
+pub(crate) fn encode_inbox_cursor(create_time: &str, id: &str) -> String {
+    let raw = format!("{create_time}\0{id}");
+    format!(
+        "{INBOX_CURSOR_PREFIX}{}",
+        base64::Engine::encode(
+            &base64::engine::general_purpose::URL_SAFE_NO_PAD,
+            raw.as_bytes()
+        )
+    )
+}
+
+pub(crate) fn decode_inbox_cursor(cursor: &str) -> Result<(String, String), AppError> {
+    let invalid = || AppError::BadRequest("invalid inbox cursor".to_string());
+    let b64 = cursor
+        .strip_prefix(INBOX_CURSOR_PREFIX)
+        .ok_or_else(invalid)?;
+    let bytes = base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, b64)
+        .map_err(|_| invalid())?;
+    let text = String::from_utf8(bytes).map_err(|_| invalid())?;
+    let (create_time, id) = text.split_once('\0').ok_or_else(invalid)?;
+    if create_time.is_empty()
+        || create_time.len() > 64
+        || id.is_empty()
+        || id.len() > 128
+        || create_time.bytes().any(|b| b < 0x20 || b == 0x7f)
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':' | b'@'))
+    {
+        return Err(invalid());
+    }
+    Ok((create_time.to_string(), id.to_string()))
+}
+
 // R237：批量 idList 端点上限，防 N+1 授权往返耗尽资源（与 express/organization 100 口径一致）
 const MAX_BATCH_IDS: usize = 100;
 
@@ -2630,17 +2684,67 @@ pub async fn message_inbox_paging_page_size_size(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // 会话门先于任何 pool.get()：无会话直接 401（离线可证）。
     let actor = require_session(session)?.person_unique;
     let (limit, offset) = shared::response::page_window(page, size)?;
+    // t96/t102：cursor 为上一页末行的自包含复合游标 c1_...；
+    // 传了非空 cursor 即走 keyset 续页（忽略 offset），否则保留旧 offset 分页兼容。
+    let cursor = params
+        .get("cursor")
+        .map(|s| s.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("");
+    // 非法游标（超长或含空白/控制符）须 400，不能静默当成首页或空页。
+    if !cursor.is_empty()
+        && (cursor.len() > 128
+            || !cursor.bytes().all(|b| {
+                b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':' | b'@')
+            }))
+    {
+        return Err(AppError::BadRequest("invalid inbox cursor".to_string()));
+    }
     let client = shared::db::acquire(&pool).await?;
 
+    // t102：复合游标自带 (create_time, id)，游标行被硬删也能续页；
+    // 旧 id 游标反查同一行的排序键保持兼容，行不存在时沿用空页口径。
+    let (cursor_ct, cursor_id, first_page): (String, String, bool) = if cursor.is_empty() {
+        (String::new(), String::new(), true)
+    } else if cursor.starts_with(INBOX_CURSOR_PREFIX) {
+        let (ct, id) = decode_inbox_cursor(cursor)?;
+        (ct, id, false)
+    } else {
+        match client
+                .query_opt(
+                    "SELECT COALESCE(create_time, ''), COALESCE(id, '') FROM x_message m WHERE m.id = $1 LIMIT 1",
+                    &[&cursor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            {
+                Some(r) => (r.get(0), r.get(1), false),
+                None => {
+                    return Ok(Json(ActionResult::legacy_success(
+                        Value::Array(Vec::new()),
+                        0,
+                        size,
+                    )));
+                }
+            }
+    };
+    let offset = if first_page { offset } else { 0 };
+    let cursor_ct_opt = (!first_page).then_some(cursor_ct);
+
+    // 排序与游标谓词共用同一组归一化复合键（create_time DESC, id DESC），
+    // 避免顶部插入新消息时 offset 跳条、同 create_time 时并列乱序。
+    let sql = format!(
+        "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $1 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $1 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $1) AND ($3::text IS NULL OR {}) ORDER BY {} LIMIT $2 OFFSET $5",
+        INBOX_COMPOSITE_PREDICATE,
+        INBOX_KEYSET.order_by(false),
+    );
     let rows = client
-        .query(
-            "SELECT m.id, m.conversation_id, m.content, m.sender, m.type, m.create_time, (m.sender = $3 OR (e.last_read_time IS NOT NULL AND m.create_time <= e.last_read_time)) AS is_read FROM x_message m LEFT JOIN x_message_conversation_ext e ON e.conversation_id = m.conversation_id AND e.person = $3 WHERE m.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_message_conversation_member mem WHERE mem.conversation_id = m.conversation_id AND mem.person_id = $3) ORDER BY m.create_time DESC LIMIT $1 OFFSET $2",
-            &[&limit, &offset, &actor],
-        )
+        .query(&sql, &[&actor, &limit, &cursor_ct_opt, &cursor_id, &offset])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -2877,7 +2981,8 @@ pub async fn connector_create(
     axum::extract::Json(req): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let sess = require_session(session)?;
-    let client = shared::db::acquire(&pool).await?;
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
 
     // R620a: person 身份绑定会话人, body.person 不再自证。
     let person = sess.person_unique.clone();
@@ -2897,7 +3002,7 @@ pub async fn connector_create(
     };
 
     let instant_id = Uuid::new_v4().to_string();
-    client
+    tx
         .execute(
             "INSERT INTO x_message_instant (id, body, type, person, title, consumed, create_time) VALUES ($1, $2, $3, $4, $5, false, NOW())",
             &[&instant_id, &body, &msg_type, &person, &title],
@@ -2906,7 +3011,7 @@ pub async fn connector_create(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     // 启用的 consumer 渠道来自消息配置；无配置时仅保留 Instant 落库。
-    let consumers = client
+    let consumers = tx
         .query(
             "SELECT DISTINCT consume FROM x_message_config WHERE enabled = true AND consume IS NOT NULL",
             &[],
@@ -2921,7 +3026,7 @@ pub async fn connector_create(
             continue;
         }
         let message_id = Uuid::new_v4().to_string();
-        dispatched += client
+        dispatched += tx
             .execute(
                 "INSERT INTO x_message (id, content, sender, type, create_time) VALUES ($1, $2, $3, $4, NOW())",
                 &[&message_id, &body, &person, &consumer],
@@ -2930,6 +3035,7 @@ pub async fn connector_create(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     }
 
+    tx.commit().await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("value".to_string(), Value::Bool(true)),

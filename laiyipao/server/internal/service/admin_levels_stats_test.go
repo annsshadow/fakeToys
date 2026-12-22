@@ -69,7 +69,7 @@ func TestAdminLevelsStatsMatchBattleRecords(t *testing.T) {
 
 	check := func(stage string) {
 		t.Helper()
-		list, total, err := ts.AdminListLevels(ctx, 0, "", 0, 0)
+		list, total, err := ts.AdminListLevels(ctx, 0, "", 200, 0)
 		if err != nil {
 			t.Fatalf("%s：读列表失败：%v", stage, err)
 		}

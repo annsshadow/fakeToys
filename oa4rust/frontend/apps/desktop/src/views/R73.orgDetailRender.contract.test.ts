@@ -128,10 +128,18 @@ describe('R73 组织通讯录详情视图 v-if 短路修复：真实字段进 DO
     app.unmount(); host.remove()
   })
 
+  it('⑤行为：?view=detail 不改变渲染（没有 view 机制，选中态由 person 查询参数驱动）', async () => {
+    H.query = { person: 'p-42', view: 'detail' }
+    const { host, app } = await mountView()
+    expect(host.querySelector('[data-testid="org-person-detail"]'), '详情面板应仍按 person 渲染').not.toBeNull()
+    expect(host.textContent ?? '').toContain('测试用户甲')
+    app.unmount(); host.remove()
+  })
+
   it('⑤三点实证：纯前端选中态驱动，无 ?view= 机制，门面/后端/端点本轮零改', () => {
     expect(src()).toContain('v-if="selectedPersonId"')
     expect(src()).toContain('@click="closeDetail"')
-    expect(src()).not.toContain('?view=')
+    // t818：?view= 的负向已改为行为断言（⑤行为：带 ?view=detail 时渲染不变）。
     expect(readFileSync(F, 'utf8')).toContain('org: orgPersonService')
   })
 })

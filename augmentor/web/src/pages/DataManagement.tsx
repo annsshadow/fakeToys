@@ -134,6 +134,18 @@ const AGGREGATE_STRATEGIES = ['union', 'intersection', 'weighted', 'consistent']
 const RAG_FORMATS = ['llamaindex', 'langchain', 'custom']
 
 /**
+ * 列表单页的渲染窗口硬上限（t627）。
+ *
+ * 正常路径靠服务端分页（本页 pageSize 默认 20、分页器选项上限 100，后端
+ * `/api/data/load` clamp 1000）把一次渲染压在百级；但 `dataSource` 完全信任后端
+ * 返回的 `items` 条数，一旦后端异常回传超大列表（clamp 失效 / 内部直调 / 未来 bug），
+ * antd Table 会一次渲染全部行——实测 10 万行直接打爆 4GB 堆（vitest worker exit 134）。
+ * 这里给一次渲染套一个硬窗口：超出部分不进 DOM，避免不可恢复的卡死。
+ * 200 > UI 可选上限 100，正常分页翻页不受影响。
+ */
+const LIST_RENDER_WINDOW = 200
+
+/**
  * 文件类动作的统一闸：未选中文件时按钮禁用，并用 tooltip 说明为什么点不了
  *
  * 禁用态的按钮收不到鼠标事件（antd 的 Tooltip 因此不会触发），必须由这层
@@ -159,6 +171,12 @@ function FileGuard({
 export default function DataManagement() {
   const [files, setFiles] = useState<DataFileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<string>('')
+  // 刷新文件列表时按稳定键（文件名）保留用户的选择：loadFiles 也被上传成功复用，
+  // 旧实现无条件 setSelectedFile(files[0]) 会把选择静默跳走（t516）。
+  const selectedFileRef = useRef(selectedFile)
+  useEffect(() => {
+    selectedFileRef.current = selectedFile
+  }, [selectedFile])
   const [data, setData] = useState<DataItem[]>([])
   /** `items` 每一行在盘上文件里的下标，写端点只认这一格（分页/搜索后与行号不等） */
   const [rowIndices, setRowIndices] = useState<number[]>([])
@@ -167,6 +185,9 @@ export default function DataManagement() {
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
+  // 列表读自己的忙态（t488）：与写动作共用一只时，翻页/搜索的列表重取先回会把
+  // 仍在飞的写动作的 loading 一起清掉（写按钮提前可点 ⇒ 可重复提交）。
+  const [listLoading, setListLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadFormat, setUploadFormat] = useState('')
   const [editModalVisible, setEditModalVisible] = useState(false)
@@ -184,9 +205,20 @@ export default function DataManagement() {
       // 默认档（只列 train_data*.json）会让刚上传成功的文件在表格里消失。
       const result = await getDataFiles()
       setFiles(result.files)
-      if (result.files.length > 0) {
-        setSelectedFile(result.files[0].name)
+      const current = selectedFileRef.current
+      if (!current) {
+        // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
+        if (result.files.length > 0) setSelectedFile(result.files[0].name)
+        return
       }
+      // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
+      if (result.files.some((file) => file.name === current)) return
+      // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
+      message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
+      setSelectedFile('')
+      setData([])
+      setRowIndices([])
+      setTotal(0)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载文件列表失败'))
     }
@@ -198,7 +230,7 @@ export default function DataManagement() {
 
   const loadDataList = useCallback(async () => {
     const seq = ++listSeq.current
-    setLoading(true)
+    setListLoading(true)
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
       if (seq !== listSeq.current) return
@@ -208,7 +240,7 @@ export default function DataManagement() {
     } catch (err) {
       if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载数据失败'))
     } finally {
-      if (seq === listSeq.current) setLoading(false)
+      if (seq === listSeq.current) setListLoading(false)
     }
   }, [selectedFile, page, pageSize, search])
 
@@ -233,17 +265,26 @@ export default function DataManagement() {
     if (page > maxPage) setPage(maxPage)
   }, [page, maxPage])
 
-  const [exportingFormat, setExportingFormat] = useState('')
+  // 正在导出的「格式:动作」键集合：ref 权威 + state 渲染派生。
+  // 交叉导出时先回的一只只删自己那格，不清掉另一格式的 loading。
+  const exportingRef = useRef<Set<string>>(new Set())
+  const [exportingActions, setExportingActions] = useState<ReadonlySet<string>>(new Set())
+  const syncExporting = () => setExportingActions(new Set(exportingRef.current))
+  const exportKey = (format: string) => `${format}:export`
 
   const handleExport = async (format: string) => {
-    setExportingFormat(format)
+    const key = exportKey(format)
+    if (exportingRef.current.has(key)) return
+    exportingRef.current.add(key)
+    syncExporting()
     try {
       await exportData(selectedFile, './exports', [format])
       message.success(`导出为 ${format} 格式成功`)
     } catch (err) {
       message.error(bulkErrorDetail(err, '导出失败'))
     } finally {
-      setExportingFormat('')
+      exportingRef.current.delete(key)
+      syncExporting()
     }
   }
 
@@ -284,6 +325,9 @@ export default function DataManagement() {
    * 喂给 `uploadData`（上传端点只吃 multipart，不能直接收 JSON body）。
    */
   const handleLoadDemo = async () => {
+    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，此前既没绑 loading 也没有
+    // 入口守卫，连点两下就是两份上传。与同页其它写按钮共用同一只 loading。
+    if (loading) return
     setLoading(true)
     try {
       const items = await getDemoData()
@@ -401,6 +445,7 @@ export default function DataManagement() {
           sourceFormat: convertSource,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '格式转换失败'))
     } finally {
@@ -416,6 +461,7 @@ export default function DataManagement() {
     setLoading(true)
     try {
       setMergeResult(await mergeDatasets(mergeInputs, mergeOut, { deduplicate: mergeDedup }))
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '合并失败'))
     } finally {
@@ -443,6 +489,7 @@ export default function DataManagement() {
           shuffle: splitShuffle,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '分割失败'))
     } finally {
@@ -508,6 +555,7 @@ export default function DataManagement() {
           stratifyKey: sampleKey,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '采样失败'))
     } finally {
@@ -553,6 +601,7 @@ export default function DataManagement() {
           targetSize: aggTargetSize ?? undefined,
         }),
       )
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '聚合失败'))
     } finally {
@@ -568,6 +617,7 @@ export default function DataManagement() {
     setLoading(true)
     try {
       setRagResult(await convertToRag(selectedFile, ragOut, { format: ragFormat }))
+      loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, 'RAG 转换失败'))
     } finally {
@@ -606,6 +656,7 @@ export default function DataManagement() {
           keepOriginal: trKeep,
         }),
       )
+      loadFiles()
     } catch (err) {
       setTrResult(null)
       message.error(apiErrorDetail(err, '翻译失败'))
@@ -724,13 +775,13 @@ export default function DataManagement() {
               上传数据
             </Button>
           </Upload>
-          <Button icon={<PlayCircleOutlined />} onClick={handleLoadDemo}>
+          <Button icon={<PlayCircleOutlined />} loading={loading} onClick={handleLoadDemo}>
             加载演示数据
           </Button>
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'jsonl'}
+              loading={exportingActions.has(exportKey('jsonl'))}
               onClick={() => handleExport('jsonl')}
               disabled={noFileSelected}
             >
@@ -740,7 +791,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'llama_factory'}
+              loading={exportingActions.has(exportKey('llama_factory'))}
               onClick={() => handleExport('llama_factory')}
               disabled={noFileSelected}
             >
@@ -750,7 +801,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'alpaca'}
+              loading={exportingActions.has(exportKey('alpaca'))}
               onClick={() => handleExport('alpaca')}
               disabled={noFileSelected}
             >
@@ -760,7 +811,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               icon={<DownloadOutlined />}
-              loading={exportingFormat === 'sharegpt'}
+              loading={exportingActions.has(exportKey('sharegpt'))}
               onClick={() => handleExport('sharegpt')}
               disabled={noFileSelected}
             >
@@ -772,13 +823,16 @@ export default function DataManagement() {
 
       <Table
         columns={columns}
-        dataSource={data}
+        // 渲染窗口硬上限（t627）：正常分页下 data 就是当前页（≤100 条），slice 不改变
+        // 任何东西；只有后端异常回传超大列表时才截断到 200 行，避免一次渲染打爆堆。
+        // 编辑/删除用的 rowIndices 与 data 平行，取的是同一批对象的前 200 项，下标仍对齐。
+        dataSource={data.slice(0, LIST_RENDER_WINDOW)}
         // 行的身份用「该行在盘上文件里的下标」（rowIndices 与 data 平行；写端点只认这一格，
         // 分页/搜索后与渲染行号不等），不用渲染下标：换页会把不同记录认成同一行。
         // WeakMap 按对象身份取值：内容重复的行也是不同对象，因此不会撞键；
         // 兜底下标取负数，保证与真实下标不撞。
         rowKey={rowKeyOf}
-        loading={loading}
+        loading={listLoading}
         pagination={false}
       />
 

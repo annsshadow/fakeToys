@@ -157,7 +157,10 @@ def build_parser() -> argparse.ArgumentParser:
     # 导出预览命令
     preview_parser = subparsers.add_parser("preview", help="预览导出格式转换结果")
     preview_parser.add_argument("--input", type=str, required=True, help="输入文件路径")
-    preview_parser.add_argument("--format", type=str, default="jsonl", help="目标格式")
+    # default=None：省略时让命令体读 config.export.default_format，与 API 的
+    # /api/export/preview 同一权威序（请求参数 > 配置键 > 代码内置默认）。
+    # 写死 "jsonl" 会让 CLI 在配置改成别的默认格式时与 API 分叉（t638）。
+    preview_parser.add_argument("--format", type=str, default=None, help="目标格式（省略时取配置的 export.default_format）")
     preview_parser.add_argument("--size", type=int, default=5, help="预览条数")
 
     # 质量命令
@@ -358,7 +361,8 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--input", type=str, required=True, help="输入文件路径")
     search_parser.add_argument("--query", type=str, required=True, help="搜索查询")
     search_parser.add_argument("--field", type=str, nargs="+",
-                               default=["instruction", "output"], help="搜索字段")
+                               default=None,
+                               help="搜索字段（缺省与 API/SDK 同口径：instruction/output/input）")
     search_parser.add_argument("--method", type=str, default="contains",
                                choices=["exact", "contains", "ngram", "fuzzy", "regex"],
                                help="搜索方法")

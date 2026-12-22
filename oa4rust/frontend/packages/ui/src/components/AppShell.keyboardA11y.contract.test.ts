@@ -34,15 +34,6 @@ function semanticAttrs(tag: string): string {
 }
 
 describe('AppShell 交互控件键盘可达性契约', () => {
-  it('模板中存在预期的交互控件（防止契约因模板消失而空跑）', () => {
-    const tags = interactiveTags()
-    expect(tags.length).toBeGreaterThanOrEqual(4)
-    expect(tags.some((t) => /class="logo"/.test(t))).toBe(true)
-    expect(tags.some((t) => /class="nav-item"/.test(t))).toBe(true)
-    expect(tags.some((t) => /class="user-menu"/.test(t))).toBe(true)
-    expect(tags.some((t) => /class="tab-item"/.test(t))).toBe(true)
-  })
-
   it('每个 @click 控件都必须键盘可聚焦', () => {
     for (const tag of interactiveTags()) {
       const focusable = /^<(button|a)\b/i.test(tag) || /\btabindex="0"/.test(tag)
@@ -65,9 +56,7 @@ describe('AppShell 交互控件键盘可达性契约', () => {
     }
   })
 
-  it('装饰图标按钮（collapse-btn）必须提供可访问名', () => {
-    const collapse = interactiveTags().find((t) => /class="collapse-btn"/.test(t))
-    expect(collapse).toBeDefined()
-    expect(/aria-label="[^"]+"/.test(collapse!) || /title="[^"]+"/.test(collapse!)).toBe(true)
-  })
+  // t875：控件存在性与 collapse-btn 可访问名已改为 AppShell.aiShell.behavior.test.ts 的 DOM 断言。
+  // 保留下面三条通用守卫：它们检查**所有** @click 标签（含未来新增），DOM 版只覆盖已知选择器。
+
 })

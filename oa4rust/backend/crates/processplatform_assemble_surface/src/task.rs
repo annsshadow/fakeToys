@@ -749,7 +749,9 @@ pub async fn task_v2_list_create_paging_page_size_size_p3(
 pub async fn task_v2_list_create_id_next_count(
     pool: Extension<Pool>,
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
+    u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -771,7 +773,9 @@ pub async fn task_v2_list_create_id_next_count(
 pub async fn task_v2_list_create_id_prev_count(
     pool: Extension<Pool>,
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
+    u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -1407,24 +1411,12 @@ pub async fn task_id_reference(
 #[allow(non_snake_case)]
 pub async fn task_id_reset_manage(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
-    }
+    // t440：干净路径此前只 SELECT 一行就返回成功（写方法假成功）。
+    // 真实实现（归属门 + 写库）在 mockputtopost 别名上，直接委托，响应形状不变。
+    task_id_reset_manage_mockputtopost(pool, session, axum::extract::Path(id)).await
 }
 
 #[allow(non_snake_case)]
