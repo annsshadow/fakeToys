@@ -38,7 +38,7 @@ vi.mock('./http', () => ({
       return Promise.resolve({ success: true, data: {} })
     },
   },
-  getApiBase: () => 'http://o2.local:5432',
+  getApiBase: () => 'http://example.test:5432',
   setApiBase: () => {},
 }))
 
@@ -177,8 +177,8 @@ describe('fileApi + attachment request shapes', () => {
   })
 
   it('download URL builders join the configured apiBase (native/offline targets)', () => {
-    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://o2.local:5432/file/assemble/control/file/f-1/download')
-    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://o2.local:5432/attachment/a-1/download')
+    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://example.test:5432/file/assemble/control/file/f-1/download')
+    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://example.test:5432/attachment/a-1/download')
   })
 })
 
