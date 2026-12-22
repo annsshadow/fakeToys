@@ -13,17 +13,13 @@ fn require_session(
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
 }
 
-/// 日历列表分页上限（公开/我的）。
-pub const CALENDAR_LIST_LIMIT: i64 = 50;
-/// 事件列表分页上限（与 ORM 版 calendar_core_entity 的口径对齐）。
-pub const CALENDAR_EVENT_PAGE_MAX: i64 = 100;
-
-/// 日历访问意图：Read = 可见即可；Write = 必须属主/admin。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CalendarAccess {
-    Read,
-    Write,
-}
+// t159：访问意图/分页上限/白名单与 ORM 版共用同一份定义（shared::calendar_access）。
+pub use shared::calendar_access::{
+    CalendarAccess, CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT,
+};
+use shared::calendar_access::{
+    CALENDAR_BY_ID_SQL, calendar_target_allowed, normalize_status, normalize_visibility,
+};
 
 /// 打开中的日历行（helper 内部）。
 struct OpenCalendar {
@@ -43,10 +39,7 @@ pub async fn require_calendar_access(
 ) -> Result<(), AppError> {
     let client = shared::db::acquire(pool).await?;
     let row = client
-        .query_opt(
-            "SELECT id, createor, is_public FROM CAL_CALENDAR WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL",
-            &[&calendar_id],
-        )
+        .query_opt(CALENDAR_BY_ID_SQL, &[&calendar_id])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let Some(row) = row else {
@@ -100,37 +93,13 @@ async fn authorize_calendar_target(
     sess: &shared::session::Session,
     target: &str,
 ) -> Result<(), AppError> {
-    let t = target.trim();
-    if t.is_empty() || t.eq_ignore_ascii_case("person") || t.eq_ignore_ascii_case(&sess.person_unique)
-    {
+    if calendar_target_allowed(target, &sess.person_unique) {
         return Ok(());
     }
     if shared::middleware::is_admin(pool, &sess.person_unique).await {
         return Ok(());
     }
     Err(AppError::Forbidden)
-}
-
-/// visibility 白名单（缺省 PUBLIC）。
-fn normalize_visibility(raw: Option<&str>) -> Result<String, AppError> {
-    match raw.map(|s| s.trim().to_ascii_uppercase()) {
-        None => Ok("PUBLIC".to_string()),
-        Some(v) if v == "PUBLIC" || v == "PRIVATE" => Ok(v),
-        Some(other) => Err(AppError::BadRequest(format!(
-            "unsupported visibility: {other}"
-        ))),
-    }
-}
-
-/// status 白名单（缺省沿用现值）。
-fn normalize_status(raw: Option<&str>) -> Result<Option<String>, AppError> {
-    match raw.map(|s| s.trim().to_ascii_uppercase()) {
-        None => Ok(None),
-        Some(v) if v == "OPEN" || v == "CLOSED" => Ok(Some(v)),
-        Some(other) => Err(AppError::BadRequest(format!(
-            "unsupported status: {other}"
-        ))),
-    }
 }
 
 pub mod routes;

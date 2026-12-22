@@ -42,6 +42,9 @@ pub use shared_http::{
 
 pub use deadpool_postgres::Pool;
 
+/// 日历访问语义（t159）：SQL 版与 ORM 版共用。
+pub mod calendar_access;
+
 #[cfg(test)]
 #[allow(clippy::module_inception)]
 mod tests;
