@@ -557,10 +557,20 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		tm.TxProgress = settleSince(txSeg)
 
 		// 4) 更新关卡星级（取历史最好）
+		//
+		// ⚠️ 只在**胜利**时写（t184 W3/W4，t190）：stars 是「本局分数对应的
+		// 星级」（battle.go computeStars），失败局同样可以 >0；而选关页把
+		// stars>0 当「已通关」（stage.vue cleared = starOf > 0）。失败局也写
+		// 的话，一局高分失败就会把没通的关永久显示成已通关；best_score 同理
+		// （当前无读取方，但语义同样只属于胜利）。clears 本就按胜利取值、
+		// min_power_clear 失败局为 0，所以整条跳过与逐列门控结果一致，
+		// 而且失败局不再留下任何星级行。
+		//
 		// min_power_clear：第 143 轮起真的写值了 —— 效率榜（L-2）靠它排名。
-		// EXCLUDED=0（失败局）时保持旧值；两侧 >0 取更小（「通关时用的最低战力」）。
+		// 两侧 >0 取更小（「通关时用的最低战力」）。
 		txSeg = settleNow()
-		if _, err := tx.Exec(ctx, `
+		if res.Win {
+			if _, err := tx.Exec(ctx, `
 			INSERT INTO level_stars (user_id, level_id, stars, best_score, clears, min_power_clear)
 			VALUES ($1,$2,$3,$4,$5,$6)
 			ON CONFLICT (user_id, level_id) DO UPDATE SET
@@ -573,8 +583,9 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 							THEN LEAST(level_stars.min_power_clear, EXCLUDED.min_power_clear)
 							ELSE EXCLUDED.min_power_clear END
 					ELSE level_stars.min_power_clear END`,
-			userID, gl.ID, res.Stars, res.Score, boolToInt(res.Win), minPower); err != nil {
-			return fmt.Errorf("upsert level stars: %w", err)
+				userID, gl.ID, res.Stars, res.Score, boolToInt(res.Win), minPower); err != nil {
+				return fmt.Errorf("upsert level stars: %w", err)
+			}
 		}
 		tm.TxStars = settleSince(txSeg)
 
