@@ -20,6 +20,6 @@ func testReq(method, target string, body io.Reader) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Host = "test.local"
+	req.Host = "example.test"
 	return req, nil
 }
