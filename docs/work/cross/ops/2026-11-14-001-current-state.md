@@ -281,7 +281,7 @@ $env:NODE_OPTIONS = $null
 $env:PYTHONPATH = $null
 $env:CODEBUDDY_SAFE_DELETE_ENABLED = '0'
 $env:CHECK_CONCURRENCY = '1'
-$env:PATH = "C:\Users\user\AppData\Local\Programs\Python\Python312;$env:PATH"
+$env:PATH = "<HOME>\AppData\Local\Programs\Python\Python312;$env:PATH"
 Set-Location D:\WORKSPACE\fakeToys
 # 旧 dist 与 .vite 缓存移到备份目录（移动而非删除，随时可还原）
 $backup = Join-Path $PWD "Temp\l330q\dist-backup-replay"

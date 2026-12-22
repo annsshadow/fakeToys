@@ -30,7 +30,7 @@
 | 参数 `--dsn` | PostgreSQL DSN | `postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable` |
 | 参数 `--port-a` / `--port-b` | 双实例端口 | 18090 / 18091 |
 | 环境变量（脚本注入给子进程） | `DATABASE_URL=<dsn>`、`ADDR=:<port>`、`LOG_LEVEL=error`、`METRICS_ENABLED=true` | — |
-| 文件系统 | `<tmp>/r87-multi/api.exe`（`go build ./cmd/api` 产物）、`a.log` / `b.log`（两个实例的 stderr） | `%TEMP%\r87-multi`（Windows） |
+| 文件系统 | `<tmp>/r87-multi/api.exe`（`go build ./cmd/api` 产物）、`a.log` / `b.log`（两个实例的 stderr） | `<TEMP>\r87-multi`（Windows） |
 
 ### 前置条件
 
@@ -133,7 +133,7 @@ FATAL: 连接数据库: ping database: failed to connect to `user=postgres datab
 
 ### 失败判读
 
-- `Error: A 启动超时` / `B 启动超时` → 实例 60s 内没就绪。读 `%TEMP%\r87-multi\a.log`：DSN 错、库不存在、未 migrate、端口被占都会在这里。
+- `Error: A 启动超时` / `B 启动超时` → 实例 60s 内没就绪。读 `<TEMP>\r87-multi\a.log`：DSN 错、库不存在、未 migrate、端口被占都会在这里。
 - ④ 幂等键 FAIL → 资金级问题，**必须单实例**部署。
 - ⑤ 看板不一致 → 检查是否同一个库。
 - ① 不是 FAIL：双实例合计额度翻倍是预期，解法是 `RATE_LIMIT_SCALE=1/N`。
@@ -144,7 +144,7 @@ FATAL: 连接数据库: ping database: failed to connect to `user=postgres datab
 2. 默认 DSN 不带口令，且指向 5432 的 `laiyipao` 库；本机常被别的任务的 PG 占用该端口。
 3. 需要 `admin/admin12345` 引导账号；没 seed 时登录失败（`:114`）。
 4. 会在库里**写入**用户、钱包、公告和授权记录（`:160-170`，账号名带 `r87mi_` 前缀），别指向共享的重要库。
-5. 首次 `go build` 慢；之后复用 `%TEMP%\r87-multi\api.exe`。
+5. 首次 `go build` 慢；之后复用 `<TEMP>\r87-multi\api.exe`。
 6. 结束时脚本会 kill 两个子进程（`:103-104`），异常退出也一样；若手工中断，检查 18090/18091 是否残留。
 
 ---
