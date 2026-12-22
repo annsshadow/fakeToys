@@ -49,8 +49,9 @@ enforce 档 fail-closed、shadow/off 计数告警；score_rules 本轮只记录�
 
 ## 3. 测试
 
-- 新增 `internal/domain/settle_conservation_test.go`：3 个用例先 RED（改前实测 3 个全 FAIL）：
-  超总漏怪、`kills>0` 且 `shots=0`、胜利局 `hp_left=0`。
+- 新增 `internal/domain/settle_conservation_test.go`：4 个用例（前 3 个先 RED，改前实测全 FAIL）：
+  超总漏怪、`kills>0` 且 `shots=0`、胜利局 `hp_left=0`；补充的胜利局全部漏怪
+  （`TestValidateSettleRejectsWinWithAllEnemiesLeaked`，c96789787）。
 - 新增 `internal/service/recompute_mode_fixture_test.go`：`useRecomputeMode` 夹具（改 Cfg 后必须
   `initRecomputeGate`）、`fillHonestStats`。
 - 新增 `internal/service/recompute_stats_compare_test.go`：`replayStatsMismatches` 各维度容差边界的
