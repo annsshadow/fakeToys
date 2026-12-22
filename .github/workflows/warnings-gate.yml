@@ -87,8 +87,8 @@ jobs:
     steps:
       # paths-filter 要在仓库里跑 git diff：没有 checkout 时它会以
       # "not a git repository" 失败，整个 changes job 变红。
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
         # dispatch 没有 diff 基准（github.event.before 为空）：不让过滤器在
         # 运维专轨上猜，直接跳过。warnings-gate 因此被 skip（matched 为空），
         # 门禁把它当「未命中路径」处理；ops-checks 不依赖本 job。
@@ -126,11 +126,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
       # ci-workflow-gate.py 解析 .github/workflows/*.yml，需要 PyYAML。
@@ -169,9 +169,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
           # 第 64 轮：augmentor-web 项的 `npm ci` 走 lockfile；加缓存后非依赖
@@ -179,7 +179,7 @@ jobs:
           cache: npm
           cache-dependency-path: augmentor/web/package-lock.json
 
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           # 钉 3.12：llm-lab 的 95 条用例在 3.12.10 上验证过；3.x 会漂到
           # 当天最新的 3.15，新解释器的 DeprecationWarning 会误触本门禁。
@@ -245,13 +245,13 @@ jobs:
       PG_DB: ${{ inputs.pg_database }}
       PG_PASSWORD: ${{ secrets.OPS_PG_PASSWORD }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Set up Go
-        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: laiyipao/server/go.mod
           cache-dependency-path: laiyipao/server/go.sum
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
       - name: Assemble DSN (password never echoed)

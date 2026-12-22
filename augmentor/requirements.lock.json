@@ -1,6 +1,6 @@
 {
   "requirements-core.txt": {
-    "sha256": "b33159bf54bcc120954244f76eaed7957de73f242fbcda70c7449fb43a9afe71",
+    "sha256": "49699695501091f89d025f2551b7ad911fef79ce297d59a05f2e642a6a70faa4",
     "packages": [
       "requests",
       "pyyaml",
@@ -39,7 +39,7 @@
     ]
   },
   "requirements.txt": {
-    "sha256": "4a8bb4255e3db549cd96f331eda37fe0371a47639dcc31bd6c8f0be6e5c9f9f2",
+    "sha256": "05ecf3a2ddad0f24fc119bfb9b8d78e2acdb3779836f9fa366c314230f8c88ae",
     "packages": [
       "requests",
       "pyyaml",

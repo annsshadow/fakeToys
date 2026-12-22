@@ -1,14 +1,14 @@
 # 11 · API 参考
 
-> 服务端 `routes.go` 共注册 **125 条路由**：Get 73 / Post 38 / Put 10 / Delete 4；管理端 56 条（adminLogin 1 + adm 55）。
-> 根端点 `/healthz`、`/readyz`、`/metrics`（仅 `METRICS_ENABLED` 开启时注册）。下表沿用历史编号 1–75，编号不重排（它们是外部引用锚）；完整 125 条以 `routes.go` 为准。
+> 服务端 `routes.go` 共注册 **136 条路由**：Get 77 / Post 42 / Put 13 / Delete 4；管理端 62 条（adminLogin 1 + adm 61）。
+> 根端点 `/healthz`、`/readyz`、`/metrics`（仅 `METRICS_ENABLED` 开启时注册）。下表沿用历史编号 1–75，编号不重排（它们是外部引用锚）；完整 136 条以 `routes.go` 为准。
 > 本文是 `server/internal/httpapi/routes.go` 的对照表，字段名以 Go 的 `json` tag 为准。
 
 ---
 
-## 现量复核（2026-11-16）
+## 现量复核（2026-12-22）
 
-> 权威现量入口：`docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核），本分册正文已按该现量改写：125 条路由（Get73/Post38/Put10/Delete4、管理端 56）、31 个迁移、55 处建表、15 条已分类结案边界。
+> 现量以当前 HEAD 代码为准（2026-12-22 核对）：136 条路由（Get77/Post42/Put13/Delete4、管理端 62）、42 个 goose 迁移（00001…00042）、62 处建表；已知边界见 `05-已知限制.md`（条目编号是引用锚，不重排）。旧快照 `docs/work/cross/ops/2026-11-14-001-current-state.md` 已过时，仅作历史参考。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
@@ -29,22 +29,31 @@
 | **int64 字段** | 种子、battle_id 等可能超 2^53 的值**一律以字符串下发**（`seed`、`level.seed_str`） |
 | 空集合 | 服务端保证是 `{}` / `[]`，不是 `null`（jsonb `null` 会让聚合 SQL 静默漏行或报错） |
 | 尾斜杠 | Fiber 非严格路由，`/me` 与 `/me/` 等价 |
+| 分页 | 列表端点用 `limit`/`offset`；`/admin/users`、`/admin/battles` 另支持 keyset 游标 `?cursor=<上一页 next_cursor>`（`cursor>0` 时忽略 offset），响应带 `next_cursor`（`omitempty`，0/缺省 = 到底）。offset 上限 25000，超限 400 并提示改用 cursor |
+| 幂等键 | 部分写端点接受可选 `Idempotency-Key` 头（8~128 位字母数字或 `_-.:`）：同 key + 同请求体重放首次响应并带 `X-Idempotent-Replay: true`；同 key 换请求体 → 409 `idempotency_conflict`；不带 key 为现状行为。玩家端：`/shop/:id/buy`、`/me/gems/:id/wash`、`/me/skills/:id/upgrade`、`/me/skills/synthesize`；管理端：`POST /admin/users/:id/grant`、`POST /admin/announcements`、`POST /admin/redeem-codes/batch` |
 
 ### 1.1 错误码
 
 | `code` | HTTP | 含义 | 客户端建议 |
 |---|---|---|---|
 | `bad_json` | 400 | 请求体不是合法 JSON | 检查序列化 |
-| `bad_input` | 400 | 参数非法（含 id 非正整数、余额不足、未拥有、已满级） | 提示具体原因 |
-| `bad_id` / `bad_body` | 400 | 路径 id / 请求体形状不对 | 同上 |
+| `bad_input` | 400 | 参数非法（含 id 非正整数、余额不足、未拥有、已满级；`bad_id`/`bad_body` 已并入） | 提示具体原因 |
 | `unauthorized` | 401 | 缺 Authorization / 令牌无效或过期 | 刷新令牌后重试一次 |
 | `forbidden` | 403 | 无权 / 被封禁 / 关卡未解锁 / 微信登录未启用 | 提示，不重试 |
-| `not_found` | 404 | 资源不存在（含「不是你的」——刻意不区分） | 提示 |
-| `settle_rejected` | 422 | 上报被判定不可信（见 §6） | 不要重试 |
 | `role_not_writable` | 403 | 管理端当前角色不可写 | 提示联系管理员 |
-| `rate_limited` | 429 | 触发限流 | 退避重试 |
-| `db_unavailable` | 503 | `/readyz` 探测失败 | 提示维护中 |
+| `login_required` | 403 | 该环境关闭游客建号（`PLAYER_LOGIN_REQUIRED`） | 跳登录页，不要当令牌失效去刷新 |
+| `not_found` | 404 | 资源不存在或不属于调用方（刻意同码，防 id 预言机） | 提示 |
+| `idempotency_conflict` | 409 | 同一个 `Idempotency-Key` 换了请求体 | 换新 key 或修正请求体 |
+| `share_expired` | 410 | 分享码已过期 | 提示重新生成 |
+| `export_too_large` | 413 | 导出超过行数/字节上限 | 缩小筛选范围 |
+| `settle_rejected` | 422 | 上报被判定不可信（见 §6） | 不要重试 |
+| `rate_limited` | 429 | 触发限流（带 `Retry-After: 60`） | 退避重试 |
 | `internal_error` | 500 | 服务内部错误（真实原因只在日志） | 上报 |
+| `service_unavailable` | 503 | 依赖瞬时故障（带 `Retry-After: 5`） | 按 Retry-After 重试 |
+| `export_busy` | 503 | 导出槽位排队超时（带 `Retry-After: 3`） | 稍后重试 |
+| `db_unavailable` | 503 | `/readyz` 探测失败（带 `Retry-After: 5`） | 提示维护中 |
+| `http_error` | 404/405/413… | 框架错误（未知路由 / 方法不允许 / body 超限），状态码不固定 | 按 HTTP 状态处理 |
+
 
 ---
 
@@ -106,7 +115,7 @@
 
 > 编号 1–9 是公开端点（计入玩家侧总数），10–42 需玩家认证，
 > 74/75 为 2026-10-23 追加。
-> 注册表现量为 **125 条**（Get73/Post38/Put10/Delete4；管理端 56 条含 adminLogin 1 + adm 55）。
+> 注册表现量为 **136 条**（Get77/Post42/Put13/Delete4；管理端 62 条含 adminLogin 1 + adm 61）。
 > 下表编号 1–75 是历史引用锚，不重排、不删号；新增端点以 `routes.go` 注册为准。
 >
 > **2026-10-23 追加 74 / 75 两个端点，编号不重排** —— 与
@@ -150,6 +159,16 @@
 | 73 | GET | `/admin/audit-logs` | — | 审计日志 |
 
 ---
+
+### 2.4 未纳入历史编号的新增端点
+
+2026-11 之后 routes.go 又注册了大量端点，它们没有历史编号（编号是外部引用锚，不重排）。代表性的有：
+
+- 管理端导出族：`/admin/{users,battles,recomputes,orders,announcements,redeem-codes,redeem-usages,audit-logs,defense-challenges}/export`（CSV，受导出并发闸门与 413/503 约束）；
+- 管理端写族：`PUT /admin/shop/reorder`（批量重排同一分类内顺序，body `{ids:[…]}`，必须注册在 `/shop/:id` 之前）、`PUT /admin/levels/:id/waves`、`POST /admin/levels/:id/waves/rebuild`、`PUT /admin/seasons/:id`、`DELETE /admin/announcements/:id`、`PUT /admin/redeem-codes/:id/enabled`、`POST /admin/users/:id/reset-password`；
+- 玩家端：`/me/gems/:id/equip|unequip`、`/me/presets*`、`/me/challenges`、`/me/purchases`、`/me/redemptions`、`/me/orders`、`/me/offline-reward*`、`/mail*`、`/events/batch`、`/share/card/:levelID`、`/share/resolve`、`/announcements`。
+
+完整 136 条以 `server/internal/httpapi/routes.go` 为准（方法分布 Get77/Post42/Put13/Delete4）。
 
 ## 3. 玩家端详解
 

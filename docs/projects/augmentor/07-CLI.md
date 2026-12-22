@@ -1,10 +1,10 @@
 # 07 · CLI
 
-> **现量复核**：依据 `augmentor/cli.py`（分发、37 个规范命令）、`augmentor/cli/commands/`（按领域分组）、`augmentor/cli/parser.py`（`build_parser`）。端点无关的 CLI 口径；REST 清单见 [03-API文档.md](03-API文档.md)。
+> **现量复核**：依据 `cli.py`（分发、37 个规范命令）、`augmentor/cli/commands/`（按领域分组）、`augmentor/cli/parser.py`（`build_parser`）。端点无关的 CLI 口径；REST 清单见 [03-API文档.md](03-API文档.md)。
 
 ## 1. 结构
 
-`augmentor/cli.py` 只负责 stdio 加固、参数解析、查分发表、统一异常处理；命令实现在 `augmentor/cli/commands/<组>.py`，新增命令只需加 `run_xxx(args, config)` 并登记。共 **37 个子命令，分 9 组**：
+`cli.py` 只负责 stdio 加固、参数解析、查分发表、统一异常处理；命令实现在 `augmentor/cli/commands/<组>.py`，新增命令只需加 `run_xxx(args, config)` 并登记。共 **37 个子命令，分 9 组**：
 
 `profiling / pipeline / quality / export / analysis / data_ops / version / security / ops`
 
@@ -16,8 +16,8 @@
 ## 3. 调用形态
 
 ```bash
-python -m augmentor.cli --help              # 列出 9 组、37 子命令
-python -m augmentor.cli <command> --config config.yaml
+python cli.py --help                       # 列出 9 组、37 子命令
+python cli.py <command> --config config.yaml
 ```
 
 配置由 `augmentor/load_config` 读取；坏配置（如 `web.port: 99999`）统一转成「错误: …」+ 退出码 1，不抛裸 traceback。

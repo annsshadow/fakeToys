@@ -384,6 +384,12 @@
       "name": "yocto-queue",
       "reason": "laiyipao admin/miniapp 新增 ESLint 10.17.0 与 typescript-eslint 8.75.0 lint 工具链引入的传递依赖（已复核锁文件依赖树）",
       "source": "laiyipao/admin/pnpm-lock.yaml, laiyipao/miniapp/pnpm-lock.yaml"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "character-entities",
+      "reason": "laiyipao admin 升级 jsdom 31.3.0（Dependabot #384 等）新增的 HTML 命名实体解码表传递依赖（wooorm/character-entities，MIT，零依赖，仅随 jsdom 用于 document 解析）",
+      "source": "laiyipao/admin/pnpm-lock.yaml (jsdom@31.3.0)"
     }
   ]
 }

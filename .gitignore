@@ -777,8 +777,9 @@ docs/site/.hugo_cache/
 /docs/go.work
 /docs/go.work.sum
 
-# 本地工具缓存（Hugo 可执行文件等）
+# 本地工具缓存（Hugo 可执行文件等）与本机状态目录
 .tools/
+/.local/
 
 # D4-b 后续策略：docs/work 下的过程截图不再入库
 docs/work/**/screenshots/
