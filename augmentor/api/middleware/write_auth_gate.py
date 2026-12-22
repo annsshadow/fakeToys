@@ -1,108 +1,345 @@
 # Copyright (C) 2026 annsshadow
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""未配密钥时的「传输边界」闸
+"""写请求的传输与来源判据（A347 / t164）
 
 `api/deps.py::verify_api_key` 的既有约定是：没设 ``AUGMENTOR_API_KEY`` 就不校验，
-零配置可用（A347）。出厂 ``web.host`` 默认 ``0.0.0.0``，容器 CMD 也显式
+零配置可用（A347）。出厂 ``web.host`` 改前默认 ``0.0.0.0``，容器 CMD 也显式
 ``--host 0.0.0.0`` ⇒ 「改配置 / 删数据 / 清备份 / 回滚版本 / 发起增强」这一族写操作
 在默认部署上是**全网卡匿名可达**，只有一条启动告警守着。
 
-这一层不取消零配置可用，而是把它**收回到本地**：写方法只在受信传输（回环地址、
-Unix 套接字、ASGI 测试夹具）上匿名放行；请求从一个非回环的本地监听地址进来就是
-``403``，文案给出两条出路（设密钥，或走回环）。设了密钥时本层一个字都不管，
-仍然是路由依赖的 ``401`` 契约。
+这一层不取消零配置可用，而是把它**收回到本地**，并按「谁真的在连」判定：
+
+- **连接对端**（ASGI ``scope["client"]``）是回环地址 / ASGI 测试夹具 ⇒ 本机；
+  其余地址（含同机反代的另一侧、Docker 发布的端口）都按远端处理。
+  改前判的是 ``scope["server"]``（连接**本地侧**地址）⇒ 同机 nginx 反代时本地侧
+  恒为回环，远端客户端被误当成本机。
+- **不自己解析 X-Forwarded-For**：那条头是自报的，换值就能伪造来源。跑在反代后面
+  请用 uvicorn ``--proxy-headers --forwarded-allow-ips=...``，由服务器在信任的代理上
+  改写 ``scope["client"]``（默认只信任 127.0.0.1 的代理）。
+- 未设密钥时，远端匿名写一律 ``403``（文案给出两条出路）；设了密钥时，远端写请求
+  即使某条路由漏挂依赖，本层也自己验 ``X-API-Key``（``401``），兜住挂载盲区。
+
+同一层还管**来源**（CSRF / DNS rebinding）：本 API 不用 cookie，防护不靠 SameSite，
+而是：
+
+- ``Host`` 必须是本机名（localhost / 回环 / 私有网段 IP 字面量 / 显式配置）——
+  DNS rebinding 的攻击页无论怎么重新解析，浏览器发出的 Host 仍是攻击者的域名；
+- 带 ``Origin`` 时必须是同源、本机开发源或 ``web.cors_origins`` 白名单（字面量
+  ``null`` 拒绝）；没有 ``Origin`` 但有 ``Referer`` 时按其源判；
+- 两者都没有且 ``Sec-Fetch-Site: cross-site`` ⇒ 拒；
+- 可选 ``AUGMENTOR_REQUIRE_CUSTOM_HEADER=1`` 强制 ``X-Requested-With: XMLHttpRequest``。
+
+反代域名请加进 ``web.cors_origins``（前端源），或直接同源访问。
 """
 
 import ipaddress
-from typing import Optional, Tuple
+import os
+from typing import Iterable, Optional, Tuple
+from urllib.parse import urlsplit
 
+from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 from api import deps
 
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
-# ASGI 测试夹具（httpx/TestClient）写进 `scope["server"]` 的固定主机名。
-_TEST_TRANSPORT_HOSTS = frozenset({"", "localhost", "testserver"})
+# ASGI 测试夹具（httpx/TestClient）写进 `scope["client"]` 的固定主机名。
+_TEST_CLIENT_HOSTS = frozenset({"", "testclient", "localhost", "testserver"})
+
+# 允许的 Host 名字（不带端口、小写）。空串 = 请求没带 Host（HTTP/1.0 或测试夹具）。
+_LOOPBACK_HOSTNAMES = frozenset({"", "localhost", "testserver", "127.0.0.1", "::1"})
 
 API_PREFIX = "/api/"
 
+#: 强制自定义头的开关与取值（防跨站「简单请求」表单提交）
+CUSTOM_HEADER_ENV = "AUGMENTOR_REQUIRE_CUSTOM_HEADER"
+CUSTOM_HEADER_NAME = "x-requested-with"
+CUSTOM_HEADER_VALUE = "XMLHttpRequest"
 
-def is_trusted_transport(server: Optional[Tuple[str, int]]) -> bool:
-    """请求是不是从「只有本机才够得着」的监听地址进来的
 
-    ``scope["server"]`` 是**这条连接本地侧的地址**，由 ASGI 服务器写，不是请求头
-    能伪造的东西：实测 uvicorn 绑 ``0.0.0.0`` 而从 ``127.0.0.1`` 访问时给出
-    ``("127.0.0.1", port)``，从局域网地址访问时给出那个非回环 IP。因此「绑在 0.0.0.0
-    但只有本机能用」照常工作，而跨机器的一次写请求必然落到闸外。
+def is_trusted_client(client: Optional[Tuple[str, int]]) -> bool:
+    """请求是不是从「只有本机才够得着」的一侧发起的
+
+    ``scope["client"]`` 是**连接对端地址**，由 ASGI 服务器写。它不能由请求头伪造：
+    uvicorn 只在 ``--proxy-headers`` 且对端在 ``--forwarded-allow-ips`` 内时才按
+    ``X-Forwarded-For`` 改写它（默认只信任 127.0.0.1 的代理）。
+
+    与改前判 ``scope["server"]`` 的差别（本轮的核心）：同一个请求
+    「nginx(127.0.0.1) 反代一个公网客户端」，本地侧是回环、对端是公网 ⇒
+    旧判据放行、新判据拒绝。
 
     Args:
-        server: ``scope.get("server")``，形如 ``(host, port)``；缺省或 None 表示
-            ASGI 服务器没有给出监听地址（Unix 套接字、手工构造的 scope）
+        client: ``scope.get("client")``，形如 ``(host, port)``；None 表示 ASGI
+            服务器没有给出对端地址（Unix 套接字、手工构造的 scope）
 
     Returns:
-        是否按受信传输放行
+        是否按本机来源放行
     """
-    if server is None:
+    if client is None:
         return True
-    host = str(server[0] if server else "")
-    if not host:
-        return True
-    if host in _TEST_TRANSPORT_HOSTS:
+    host = str(client[0] if client else "")
+    if host in _TEST_CLIENT_HOSTS:
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
     except ValueError:
-        # 主机名而不是 IP（本仓唯一的真实服务器 uvicorn 给的是 IP）：解析成 IP 再判，
-        # 解析不了就按非回环拒——放行一个认不出的地址等于把这一层变成装饰。
-        try:
-            return ipaddress.ip_address(host.replace("[", "").replace("]", "")).is_loopback
-        except ValueError:
-            return False
+        # 主机名而不是 IP（unix 套接字名等）：认不出就是不可信，放行等于把这一层
+        # 变成装饰。
+        return False
+
+
+def host_name(host_header: Optional[str]) -> str:
+    """``Host`` 头的主机部分（去端口、去 IPv6 方括号、小写）
+
+    Args:
+        host_header: 原始 ``Host`` 头
+
+    Returns:
+        主机名；空头返回空串
+    """
+    raw = (host_header or "").strip().lower()
+    if raw.startswith("["):
+        end = raw.find("]")
+        return raw[1:end] if end != -1 else raw
+    if raw.count(":") == 1:
+        return raw.rsplit(":", 1)[0]
+    return raw
+
+
+def is_local_hostname(name: str) -> bool:
+    """主机名是不是「本机可达」的那一类：本机名，或回环 / 私有 / 链路本地 IP 字面量
+
+    DNS rebinding 的攻击者只能控制一个**域名**：浏览器发出的 Host 永远是那个域名，
+    重新解析只改它此刻指向的 IP。所以「只认 IP 字面量与 localhost」就足以把攻击页
+    挡在门外，而局域网用户直接访问 ``http://192.168.1.5:8000``（IP 字面量）照常。
+
+    Args:
+        name: `host_name` 归一化后的主机名
+
+    Returns:
+        是否按本机/局域网主机名放行
+    """
+    if name in _LOOPBACK_HOSTNAMES:
+        return True
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
+
+
+def allowed_host_names(extra_hosts: Iterable[str] = ()) -> frozenset:
+    """Host 白名单 = 本机名族 ∪ 显式配置的主机名
+
+    Args:
+        extra_hosts: ``web.host`` 与 ``web.cors_origins`` 里的主机名
+
+    Returns:
+        归一化后的主机名集合
+    """
+    return frozenset(
+        name
+        for name in (host_name(h) for h in extra_hosts)
+        if name
+    )
+
+
+def is_allowed_host(host_header: Optional[str], extra_hosts: Iterable[str] = ()) -> bool:
+    """``Host`` 头是否在白名单内（DNS rebinding 的核心判据）
+
+    Args:
+        host_header: 原始 ``Host`` 头
+        extra_hosts: 额外允许的主机名（部署显式声明的反代域名等）
+
+    Returns:
+        是否放行
+    """
+    name = host_name(host_header)
+    return is_local_hostname(name) or name in allowed_host_names(extra_hosts)
+
+
+def origin_host(origin: Optional[str]) -> Optional[str]:
+    """``Origin`` / ``Referer`` 的主机部分
+
+    Args:
+        origin: 形如 ``http://host:port`` 的源（Referer 是完整 URL）
+
+    Returns:
+        小写主机名；解析不出 http(s) 源时返回 None（含字面量 ``null``）
+    """
+    raw = (origin or "").strip()
+    if not raw or raw.lower() == "null":
+        return None
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    return parts.hostname.lower()
+
+
+def is_allowed_origin(
+    origin: Optional[str],
+    host_header: Optional[str],
+    extra_origins: Iterable[str] = (),
+) -> bool:
+    """来源是否可信：白名单、本机源、或与 Host 同源
+
+    Args:
+        origin: ``Origin`` 头（或由 ``Referer`` 推出的源）
+        host_header: 同一请求的 ``Host`` 头
+        extra_origins: ``web.cors_origins`` 白名单
+
+    Returns:
+        是否放行
+    """
+    host = origin_host(origin)
+    if host is None:
+        return False
+    if is_local_hostname(host):
+        return True
+    normalized = (origin or "").strip().rstrip("/").lower()
+    if normalized in {o.strip().rstrip("/").lower() for o in extra_origins}:
+        return True
+    # 同源：Host 已经过白名单，Origin 与它同主机就等价于「页面就是本服务发的」
+    return host == host_name(host_header)
+
+
+def _referer_origin(referer: Optional[str]) -> Optional[str]:
+    """把 ``Referer`` 折成 ``scheme://netloc`` 形式的源"""
+    raw = (referer or "").strip()
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        return None
+    return f"{parts.scheme}://{parts.netloc}"
 
 
 class WriteTransportGate:
-    """没配密钥时，把匿名写操作限制在受信传输上"""
+    """写请求的传输、密钥与来源闸（装在 CORS 之内、限流之外）"""
 
-    def __init__(self, app):
+    def __init__(self, app, config=None):
         """初始化中间件
 
         Args:
             app: 下游 ASGI 应用
+            config: ``WebConfig``（读 ``host`` 与 ``cors_origins``）；None 时只认本机名
         """
         self.app = app
+        self.config = config
+
+    def _extra_hosts(self) -> list:
+        if self.config is None:
+            return []
+        hosts = [self.config.host]
+        hosts += [urlsplit(o).hostname or "" for o in self.config.cors_origins]
+        return hosts
+
+    def _extra_origins(self) -> list:
+        return list(self.config.cors_origins) if self.config is not None else []
+
+    def _rejection(self, scope, headers: Headers):
+        """判一次写请求
+
+        Returns:
+            None 表示放行；否则 ``(status, detail)``
+        """
+        client = scope.get("client")
+        trusted = is_trusted_client(client)
+        host = headers.get("host")
+
+        if not deps.api_key_required():
+            if not trusted:
+                return 403, (
+                    f"未设置 {deps.API_KEY_ENV}：写操作只允许从本机（回环）访问，"
+                    f"而本连接的对端地址是 {client}。"
+                    "请设置该环境变量后由客户端携带 X-API-Key，"
+                    "或把服务绑到回环地址（web.host: 127.0.0.1）。"
+                )
+        elif not trusted:
+            # 路由依赖之外的第二道：某条写路由漏挂 verify_api_key 时仍然 401。
+            # 对端不是本机时才验，避免本机开发（依赖负责 401）被重复判。
+            supplied = headers.get("x-api-key")
+            if not deps.api_key_matches(supplied):
+                return 401, "缺少或无效的 X-API-Key"
+
+        if not is_allowed_host(host, self._extra_hosts()):
+            return 403, (
+                f"Host {host!r} 不在允许的主机名列表内：写请求只接受本机名 / "
+                "私有网段 IP 字面量，或 web.cors_origins 里显式声明的域名"
+                "（防 DNS rebinding）。"
+            )
+
+        origin = headers.get("origin")
+        referer = headers.get("referer")
+        if origin is not None:
+            if not is_allowed_origin(origin, host, self._extra_origins()):
+                return 403, (
+                    f"来源 {origin!r} 不是同源、不是本机源，也不在 web.cors_origins "
+                    "白名单内（防跨站请求伪造）。"
+                )
+        elif referer:
+            derived = _referer_origin(referer)
+            if not is_allowed_origin(derived, host, self._extra_origins()):
+                return 403, (
+                    f"Referer 来源 {derived!r} 不是同源、不是本机源，也不在 "
+                    "web.cors_origins 白名单内（防跨站请求伪造）。"
+                )
+        elif (headers.get("sec-fetch-site") or "").lower() == "cross-site":
+            return 403, "跨站写请求既没有 Origin 也没有 Referer，无法核验来源。"
+
+        if os.environ.get(CUSTOM_HEADER_ENV) == "1" and (
+            headers.get(CUSTOM_HEADER_NAME) != CUSTOM_HEADER_VALUE
+        ):
+            return 403, (
+                f"本服务要求自定义头 {CUSTOM_HEADER_NAME}: {CUSTOM_HEADER_VALUE}"
+                f"（{CUSTOM_HEADER_ENV}=1）。"
+            )
+
+        return None
 
     async def __call__(self, scope, receive, send):
-        """非回环监听地址上的匿名写请求直接 403，其余原样下传
+        """写请求先过本闸，其余原样下传
 
         Args:
             scope: ASGI 连接范围
             receive: 接收消息的可等待函数
             send: 发送消息的可等待函数
         """
-        if (
+        if not (
             scope["type"] == "http"
             and scope["method"] in WRITE_METHODS
             and str(scope.get("path", "")).startswith(API_PREFIX)
-            and not deps.api_key_required()
-            and not is_trusted_transport(scope.get("server"))
         ):
-            response = JSONResponse(
-                status_code=403,
-                content={
-                    "detail": (
-                        f"未设置 {deps.API_KEY_ENV}：写操作只允许从本机（回环）访问，"
-                        f"而本请求到达的监听地址是 {scope.get('server')}。"
-                        "请设置该环境变量后由客户端携带 X-API-Key，"
-                        "或把服务绑到回环地址（web.host: 127.0.0.1）。"
-                    )
-                },
-            )
-            await response(scope, receive, send)
+            await self.app(scope, receive, send)
             return
 
-        await self.app(scope, receive, send)
+        rejection = self._rejection(scope, Headers(scope=scope))
+        if rejection is None:
+            await self.app(scope, receive, send)
+            return
+
+        status, detail = rejection
+        await JSONResponse(status_code=status, content={"detail": detail})(
+            scope, receive, send
+        )
 
 
-__all__ = ["API_PREFIX", "WRITE_METHODS", "WriteTransportGate", "is_trusted_transport"]
+__all__ = [
+    "API_PREFIX",
+    "CUSTOM_HEADER_ENV",
+    "WRITE_METHODS",
+    "WriteTransportGate",
+    "allowed_host_names",
+    "host_name",
+    "is_allowed_host",
+    "is_allowed_origin",
+    "is_local_hostname",
+    "is_trusted_client",
+    "origin_host",
+]

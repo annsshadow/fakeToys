@@ -144,8 +144,8 @@ def _restore_http_handler(saved):
 def client(monkeypatch):
     """带密钥的 TestClient（`raise_server_exceptions=False` ⇒ 未捕获异常落成 500）
 
-    `WriteTransportGate` 在未配密钥时按监听地址判信任传输，而 TestClient 给的
-    `server` 是 `("testserver", …)`，解析不成 IP ⇒ 匿名 POST 一律 403，量不到 422。
+    t164 起 `WriteTransportGate` 按连接对端地址判来源、并校验 Host；设了密钥时
+    路由依赖 `verify_api_key` 仍要求请求头，缺了就是 401、量不到 422。
     因此这里显式设密钥并随请求携带（与 `tests/integration/test_api_dataset_system_tools.py`
     同一手法）。
 

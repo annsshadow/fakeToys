@@ -58,7 +58,7 @@ def verify_api_key(x_api_key: Optional[str] = Header(None, alias="X-API-Key")) -
     if not expected:
         return
 
-    if not x_api_key or not secrets.compare_digest(x_api_key.encode(), expected.encode()):
+    if not api_key_matches(x_api_key):
         raise HTTPException(status_code=401, detail="缺少或无效的 X-API-Key")
 
 
@@ -1140,3 +1140,56 @@ def stage_gates(config) -> dict:
         "active_learning": config.active_learning.enabled,
         "frameworks": config.frameworks.enabled,
     }
+
+
+# ---------------------------------------------------------------------------
+# t164：密钥取值与安全配置（刻意追加在文件末尾，不动上方任何在册引用的行号）
+# ---------------------------------------------------------------------------
+
+
+class SecurityConfigError(RuntimeError):
+    """安全相关配置自相矛盾（空白密钥等）：启动期就该拒绝，而不是静默降级"""
+
+
+def api_key_value() -> Optional[str]:
+    """``AUGMENTOR_API_KEY`` 的有效值
+
+    ``api_key_required`` 判的是「有没有可用密钥」；本函数把「没设」与
+    「设了但是空白」分开：后者是一个手滑的 ``AUGMENTOR_API_KEY=``，
+    改前被 ``.strip()`` 折成「未设置」、鉴权静默关闭。启动期由
+    ``api.main.validate_bind_security`` 之外的 ``api.main`` 导入期检查拒收它。
+
+    Returns:
+        去空白后的密钥；环境变量不存在时返回 None
+
+    Raises:
+        SecurityConfigError: 变量存在但值为空白
+    """
+    raw = os.environ.get(API_KEY_ENV)
+    if raw is None:
+        return None
+    value = raw.strip()
+    if not value:
+        raise SecurityConfigError(
+            f"{API_KEY_ENV} 已设置但为空白：请填入真实密钥，或删除该环境变量"
+            "（零配置只在服务绑定回环地址时可用）"
+        )
+    return value
+
+
+def api_key_matches(supplied: Optional[str]) -> bool:
+    """请求头送来的 ``X-API-Key`` 是否与当前密钥匹配（常量时间）
+
+    全仓唯一的密钥比较点：``WriteTransportGate`` 与 ``verify_api_key`` 都调这里，
+    守卫 ``test_api_key_charset_l269`` 因此仍然只量到一处 ``compare_digest``。
+
+    Args:
+        supplied: 请求头里的密钥；缺省为 None
+
+    Returns:
+        是否匹配；未设密钥时恒为 False（没有可比的值）
+    """
+    expected = api_key_value()
+    if not supplied or not expected:
+        return False
+    return secrets.compare_digest(supplied.encode(), expected.encode())

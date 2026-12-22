@@ -1536,3 +1536,59 @@ class TestWriteRouteAuthCoverage:
             f"很可能是新增了路由模块而 `_collect()` 没发现它：{unclassified}"
         )
         assert len(declared) == len(enumerated) | len(declared & enumerated)
+
+    # ---- t164 ⑤：遍历 app.routes 与完整依赖树，消除两层盲区 ----
+
+    @staticmethod
+    def _walk_app_routes(routes):
+        """展开 `include_router` 容器后的真实路由列表
+
+        当前 FastAPI 版本把 include_router 包装成 `_IncludedRouter`；它带着
+        `original_router`，所以 `app.routes` 这一侧也能枚举出真实路由
+        （`_collect()` 是从各 router 模块那一侧枚举的，这一支是独立的第二条路径）。
+        """
+        for route in routes:
+            inner = getattr(route, "original_router", None)
+            if inner is not None:
+                yield from TestWriteRouteAuthCoverage._walk_app_routes(inner.routes)
+            else:
+                yield route
+
+    @classmethod
+    def _dep_names(cls, dependant):
+        """完整依赖树里的 callable 名：不只第一层，子依赖也走"""
+        for dep in dependant.dependencies:
+            yield getattr(dep.call, "__name__", "?")
+            yield from cls._dep_names(dep)
+
+    #: app 级直接声明的只读路由（不在任何 router 模块里，单独分类）
+    APP_LEVEL_OPEN = {("GET", "/api/health")}
+
+    def test_app_routes_tree_is_classified_with_full_dependency_walk(self):
+        """从 `app.routes` 真实路由树出发再分类一遍，且依赖树递归到底
+
+        与 `test_enumeration_covers_every_openapi_route` 的分工：那支只证明
+        「每条 OpenAPI 路由都出现在某个集合里」；本支独立地从 app 的真实路由树
+        重走一遍，并检查受保护路由的**完整依赖树**（含子依赖）里真有
+        `verify_api_key` —— 只看 `route.dependant.dependencies` 第一层时，
+        「某条路由通过子依赖间接鉴权」会被误记为漏挂，反过来「第一层有个
+        同名依赖、子依赖却没挂」这种也会漏看。
+        """
+        from api.main import app
+
+        for route in self._walk_app_routes(app.routes):
+            methods = getattr(route, "methods", None) or set()
+            path = str(getattr(route, "path", ""))
+            if not methods or not path.startswith("/api"):
+                continue
+            for method in methods:
+                key = (method, path)
+                if key in self.PROTECTED:
+                    names = set(self._dep_names(route.dependant))
+                    assert "verify_api_key" in names, (
+                        f"{key} 在受保护清单里，但完整依赖树里没有 verify_api_key"
+                    )
+                    continue
+                assert key in self.OPEN_ALLOWLIST | self.APP_LEVEL_OPEN, (
+                    f"{key} 既不在受保护清单、也不在只读白名单或 app 级只读路由里"
+                )

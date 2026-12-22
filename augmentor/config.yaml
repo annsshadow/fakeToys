@@ -364,8 +364,10 @@ web:
   # 服务端口（1–65535）
   port: 8000
   
-  # 服务地址（非空字符串）
-  host: 0.0.0.0
+  # 服务地址（非空字符串）。默认只绑回环：零配置可用只在本机成立。
+  # 要让局域网 / 容器访问，显式写 0.0.0.0，并配 AUGMENTOR_API_KEY
+  # （否则写操作被传输闸限制在本机；`python -m api.main` 启动时还会直接拒绝）。
+  host: 127.0.0.1
   
   # 静态文件目录（非空字符串）
   static_dir: web/dist
@@ -383,6 +385,8 @@ web:
   # 必须写成序列：`cors_origins: https://api.corp.example`（标量）在 starlette 下走的
   # 是**子串**匹配（1.6.0 与 1.2.1 实测同形），于是 `https://api.corp` 与 `https://api`
   # 两个别的主机被放行 —— 收紧意图拿到放宽结果。现在这种写法加载即拒。
+  # 每一项必须是精确的 http(s) 源；`"*"` 与 file:// 之类的非 http(s) 写法加载即拒。
+  # 反代部署时这里声明的源同时充当写请求的 Host/Origin 白名单（见 API 鉴权文档）。
   cors_origins: []
   
   # 是否允许跨源请求携带凭据（cookie / Authorization）。本仓 API 不用 cookie，

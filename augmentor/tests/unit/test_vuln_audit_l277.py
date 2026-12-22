@@ -26,7 +26,7 @@ from api import deps
 from api.middleware.write_auth_gate import (
     WRITE_METHODS,
     WriteTransportGate,
-    is_trusted_transport,
+    is_trusted_client,
 )
 from augmentor.cache import DiskCache
 from augmentor.cleaner import clean_batch_optimized, clean_dataset
@@ -45,8 +45,8 @@ async def _send_json(send, status, payload):
     await send({"type": "http.response.body", "body": body})
 
 
-def _drive(gate_cls, method, path, server, app_status=200):
-    """用纯 ASGI 消息驱动一次闸：TestClient 给不出任意的 `scope["server"]`"""
+def _drive(gate_cls, method, path, server=None, client=None, headers=(), app_status=200):
+    """用纯 ASGI 消息驱动一次闸：TestClient 给不出任意的 `scope["server"]` / `scope["client"]`"""
     seen = {"down": False, "status": None}
 
     async def downstream(scope, receive, send):
@@ -60,41 +60,74 @@ def _drive(gate_cls, method, path, server, app_status=200):
         if message["type"] == "http.response.start":
             seen["status"] = message["status"]
 
-    scope = {"type": "http", "method": method, "path": path, "headers": [],
-             "server": server, "query_string": b"", "root_path": ""}
-    asyncio.run(gate_cls(downstream)(scope, receive, send))
+    scope = {"type": "http", "method": method, "path": path,
+             "headers": [(k.lower().encode(), v.encode()) for k, v in headers],
+             "server": server, "client": client, "query_string": b"", "root_path": ""}
+    gate = gate_cls(downstream) if isinstance(gate_cls, type) else gate_cls
+    if not isinstance(gate_cls, type):
+        gate.app = downstream
+    asyncio.run(gate(scope, receive, send))
     return seen["down"], seen["status"]
 
 
 class TestWriteTransportGate:
-    REMOTE = ("192.0.2.1", 8000)
+    REMOTE = ("192.0.2.1", 8000)      # 监听地址（本地侧）：反代/Docker 会把它变成回环
     LOOPBACK = ("127.0.0.1", 8000)
+    REMOTE_CLIENT = ("203.0.113.9", 51000)   # 连接对端（真实客户端）
+    LOOPBACK_CLIENT = ("127.0.0.1", 51000)
 
     def test_anonymous_remote_write_is_refused_before_the_app(self, monkeypatch):
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
         for method in sorted(WRITE_METHODS):
-            down, status = _drive(WriteTransportGate, method, "/api/config", self.REMOTE)
+            down, status = _drive(WriteTransportGate, method, "/api/config",
+                                  server=self.LOOPBACK, client=self.REMOTE_CLIENT)
             assert (down, status) == (False, 403), method
+
+    def test_remote_client_behind_a_loopback_proxy_is_still_refused(self, monkeypatch):
+        """同机反代：本地侧是回环，但对端不是 ⇒ 仍 403（改前按 server 判会误放行）"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        down, status = _drive(WriteTransportGate, "POST", "/api/config",
+                              server=self.LOOPBACK, client=self.REMOTE_CLIENT)
+        assert (down, status) == (False, 403)
+
+    def test_forwarded_header_is_not_trusted_by_app(self, monkeypatch):
+        """X-Forwarded-For 是自报的：应用不自己解析，交给 uvicorn --proxy-headers"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        down, status = _drive(WriteTransportGate, "POST", "/api/config",
+                              server=self.LOOPBACK, client=self.REMOTE_CLIENT,
+                              headers=[("x-forwarded-for", "127.0.0.1")])
+        assert (down, status) == (False, 403)
 
     def test_local_write_still_works_with_zero_config(self, monkeypatch):
         """零配置可用是既有契约：本闸只把它的范围收回本机，不取消它"""
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
-        for server in [self.LOOPBACK, ("127.0.0.2", 80), ("::1", 8000), None,
-                       ("", 80), ("testserver", 80)]:
-            assert _drive(WriteTransportGate, "POST", "/api/config", server) == (True, 200)
+        for client in [self.LOOPBACK_CLIENT, ("127.0.0.2", 80), ("::1", 8000), None,
+                       ("", 80), ("testclient", 50000)]:
+            assert _drive(WriteTransportGate, "POST", "/api/config",
+                          client=client) == (True, 200)
 
     def test_reads_are_never_touched(self, monkeypatch):
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
-        assert _drive(WriteTransportGate, "GET", "/api/data/list", self.REMOTE) == (True, 200)
+        assert _drive(WriteTransportGate, "GET", "/api/data/list",
+                      client=self.REMOTE_CLIENT) == (True, 200)
 
     def test_non_api_paths_are_out_of_scope(self, monkeypatch):
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
-        assert _drive(WriteTransportGate, "POST", "/docs", self.REMOTE) == (True, 200)
+        assert _drive(WriteTransportGate, "POST", "/docs",
+                      client=self.REMOTE_CLIENT) == (True, 200)
 
-    def test_with_a_key_the_gate_stays_out_of_the_way(self, monkeypatch):
-        """设了密钥 ⇒ 契约仍是路由那层的 401，本闸一个字都不管"""
+    def test_with_a_key_a_remote_write_needs_the_key_at_the_gate(self, monkeypatch):
+        """设了密钥 ⇒ 非回环对端即使路由漏挂依赖，闸也自己验 key（401 契约同文案）"""
         monkeypatch.setenv(deps.API_KEY_ENV, "s3cret")
-        assert _drive(WriteTransportGate, "POST", "/api/config", self.REMOTE) == (True, 200)
+        assert _drive(WriteTransportGate, "POST", "/api/config",
+                      client=self.REMOTE_CLIENT) == (False, 401)
+        assert _drive(WriteTransportGate, "POST", "/api/config", client=self.REMOTE_CLIENT,
+                      headers=[("x-api-key", "s3cret")]) == (True, 200)
+        assert _drive(WriteTransportGate, "POST", "/api/config", client=self.REMOTE_CLIENT,
+                      headers=[("x-api-key", "wrong")]) == (False, 401)
+        # 本机对端：路由那层的依赖负责 401，闸不重复判
+        assert _drive(WriteTransportGate, "POST", "/api/config",
+                      client=self.LOOPBACK_CLIENT) == (True, 200)
 
     def test_removal_reopens_the_hole(self, monkeypatch):
         """把闸换成直通 ⇒ 同一句请求打到应用；证明 403 是本闸发的，不是别人"""
@@ -107,20 +140,99 @@ class TestWriteTransportGate:
             async def __call__(self, scope, receive, send):
                 await self.app(scope, receive, send)
 
-        assert _drive(Passthrough, "POST", "/api/config", self.REMOTE) == (True, 200)
+        assert _drive(Passthrough, "POST", "/api/config",
+                      client=self.REMOTE_CLIENT) == (True, 200)
 
-    def test_trusted_transport_table(self):
-        assert is_trusted_transport(("127.0.0.1", 80)) is True
-        assert is_trusted_transport(("127.0.0.2", 80)) is True
-        assert is_trusted_transport(("::1", 80)) is True
-        assert is_trusted_transport(("192.0.2.1", 80)) is False
-        assert is_trusted_transport(("0.0.0.0", 80)) is False
-        assert is_trusted_transport(("unix.socket", 80)) is False
-        assert is_trusted_transport(None) is True
+    def test_trusted_client_table(self):
+        assert is_trusted_client(("127.0.0.1", 80)) is True
+        assert is_trusted_client(("127.0.0.2", 80)) is True
+        assert is_trusted_client(("::1", 80)) is True
+        assert is_trusted_client(("192.0.2.1", 80)) is False
+        assert is_trusted_client(("0.0.0.0", 80)) is False
+        assert is_trusted_client(("unix.socket", 80)) is False
+        assert is_trusted_client(("testclient", 50000)) is True
+        assert is_trusted_client(None) is True
 
     def test_the_real_app_has_the_gate_installed(self):
         from api.main import app
         assert any(m.cls is WriteTransportGate for m in app.user_middleware)
+
+
+class TestWriteOriginGuard:
+    """④ CSRF / DNS rebinding：Host 与 Origin/Referer 判据"""
+
+    LOOPBACK_CLIENT = ("127.0.0.1", 51000)
+
+    def _drive(self, headers, client=None, method="POST", path="/api/config"):
+        return _drive(WriteTransportGate, method, path,
+                      client=client or self.LOOPBACK_CLIENT, headers=headers)
+
+    def test_evil_origin_on_a_bodyless_post_is_refused(self, monkeypatch):
+        """跨站表单/XHR 打无 body POST（回滚、清缓存）：Origin 不是同源也不是白名单 ⇒ 403"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("origin", "http://evil.example")]) == (False, 403)
+
+    def test_same_origin_write_is_allowed(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("origin", "http://localhost:8000")]) == (True, 200)
+
+    def test_configured_cors_origin_is_allowed(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        from augmentor.config import WebConfig
+        gate = WriteTransportGate(None, config=WebConfig(cors_origins=["https://ui.example"]))
+        assert _drive(gate, "POST", "/api/config", client=self.LOOPBACK_CLIENT,
+                      headers=[("host", "localhost:8000"),
+                               ("origin", "https://ui.example")]) == (True, 200)
+
+    def test_origin_null_is_refused(self, monkeypatch):
+        """沙箱 iframe / file:// 的 Origin 是字面量 null"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("origin", "null")]) == (False, 403)
+
+    def test_evil_referer_without_origin_is_refused(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("referer", "http://evil.example/page.html")]) == (False, 403)
+
+    def test_dns_rebinding_host_with_loopback_client_is_refused(self, monkeypatch):
+        """DNS rebinding：页面在 evil.com，重新解析到 127.0.0.1 ⇒ Host 仍 evil.com"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "evil.example:8000"),
+                            ("origin", "http://evil.example:8000")]) == (False, 403)
+
+    def test_multipart_upload_with_evil_origin_is_refused(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("origin", "http://evil.example")],
+                           path="/api/data/upload") == (False, 403)
+
+    def test_cross_site_without_origin_or_referer_is_refused(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "localhost:8000"),
+                            ("sec-fetch-site", "cross-site")]) == (False, 403)
+
+    def test_custom_header_mode(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        monkeypatch.setenv("AUGMENTOR_REQUIRE_CUSTOM_HEADER", "1")
+        assert self._drive([("host", "localhost:8000")]) == (False, 403)
+        assert self._drive([("host", "localhost:8000"),
+                            ("x-requested-with", "XMLHttpRequest")]) == (True, 200)
+
+    def test_real_app_refuses_evil_origin(self, monkeypatch):
+        """整装应用上的同一判据（闸确实装在了 on-ramp 上）"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        from fastapi.testclient import TestClient
+        from api.main import app
+        client = TestClient(app)
+        resp = client.post("/api/cache/response/clear",
+                           headers={"origin": "http://evil.example"})
+        assert resp.status_code == 403
+        resp = client.post("/api/cache/response/clear",
+                           headers={"origin": "http://localhost:8000"})
+        assert resp.status_code == 200
 
 
 class TestConfigFamily:

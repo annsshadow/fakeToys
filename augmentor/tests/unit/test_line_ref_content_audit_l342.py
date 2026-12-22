@@ -46,7 +46,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/quality.py:76', 'print(f"总体评分: {report.overall_score:.2f}")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/parser.py:275-281', 'help="数据集A的展示名（缺省取文件名 stem）")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:21-28', 'from .export_enhanced import ExportFormat'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:809', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:823', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config_validator.py:138-143', '# 重试两旋钮自 L45 起真的被消费（经 create_model_backend 透传给模型后端），'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:104-116', 'self._model = None'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:242-290', '"""'),

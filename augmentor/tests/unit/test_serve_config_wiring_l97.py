@@ -13,7 +13,8 @@
 
 口径：相对 `static_dir` 锚在**仓库根**而不是工作目录，与改动前那条硬编码同一锚点，
 所以出厂默认逐字指向同一个目录。接线类改动最容易顺手换掉默认值，因此三条反向用例
-钉在原处：`test_factory_defaults_are_not_replaced`（不写 `web` 节时仍绑 `0.0.0.0:8000`）、
+钉在原处：`test_factory_defaults_are_not_replaced`（不写 `web` 节时绑的就是
+`WebConfig` 的出厂默认；t164 起默认是 `127.0.0.1:8000`，只在本机可达）、
 `test_relative_dir_anchors_at_repo_root`（默认值仍解析到 `<仓根>/web/dist`，未构建时跳过）、
 `test_out_of_range_port_refuses_to_start`（判据没被绕过：越界端口让启动直接抛）。
 """
@@ -91,11 +92,12 @@ class TestBindAddressComesFromConfig:
         assert kwargs.get("host") == "::1"
 
     def test_factory_defaults_are_not_replaced(self, tmp_path, monkeypatch):
-        """没有配置文件时，绑到出厂默认 —— 接线不许顺手换默认值"""
+        """没有配置文件时，绑到出厂默认 —— 接线不许与 WebConfig 各写一套"""
         kwargs, _, _ = _run_main(tmp_path, monkeypatch, "quality:\n  threshold: 0.5\n")
         defaults = WebConfig()
         assert (kwargs.get("host"), kwargs.get("port")) == (defaults.host, defaults.port)
-        assert defaults.host == "0.0.0.0" and defaults.port == 8000
+        # t164：默认收紧为回环（匿名写只在本机成立）；0.0.0.0 需要显式配置。
+        assert defaults.host == "127.0.0.1" and defaults.port == 8000
 
     def test_out_of_range_port_refuses_to_start(self, tmp_path, monkeypatch):
         """越界端口仍然让启动失败，而不是被绕过判据直接绑上"""

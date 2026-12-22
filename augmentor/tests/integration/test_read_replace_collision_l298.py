@@ -65,8 +65,8 @@ WINDOWS_ONLY = pytest.mark.skipif(
     os.name != "nt", reason="Windows 的 MoveFileExW 与句柄共享语义是 A356 的前提"
 )
 
-#: 写路由的鉴权契约（与 L273 同一把钥匙）：`WriteTransportGate` 对非受信传输的匿名写
-#: 请求在进路由之前就回 403，量不到 `os.replace` 那一格。
+#: 写路由的鉴权契约（与 L273 同一把钥匙）：`WriteTransportGate`（t164 起按对端地址与
+#: Host/Origin 判）挡下的写请求在进路由之前就回 403，量不到 `os.replace` 那一格。
 WRITE_KEY = "l298-read-replace-key"
 
 ITEMS: List[Dict] = [
@@ -87,7 +87,7 @@ def _request(method: str, url: str, **kwargs):
     async def go():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
-            base_url="http://t",
+            base_url="http://testserver",
             headers=headers,
         ) as client:
             return await client.request(method, url, **kwargs)

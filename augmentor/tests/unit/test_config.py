@@ -484,13 +484,19 @@ class TestWebCorsKeysReachTheConfig:
         # 同节邻居照旧生效（A78 的症状只在被漏掉的那几个键上）
         assert loaded.web.port == 9999
 
-    def test_an_explicit_wildcard_still_has_to_be_written_out(self, tmp_path):
-        """`["*"]` 不再是默认值，想要它就得显式写 —— 这条是收紧的可见边界"""
-        from augmentor.config import load_config
+    def test_an_explicit_wildcard_is_now_rejected(self, tmp_path):
+        """`["*"]` 从 L50 起不再是默认值；t164 起显式写它也在加载期被拒
 
-        loaded = load_config(self._write(
-            tmp_path, {"cors_origins": ["*"], "cors_credentials": True}))
-        assert (loaded.web.cors_origins, loaded.web.cors_credentials) == (["*"], True)
+        改前的口径是「想要通配就得显式写」；但 `*` 配 `cors_credentials: true`
+        等于任意站点都能带凭据跨源读本 API，所以现在连显式写也不收
+        （判据在 `WebConfig.__post_init__`，见 test_security_config.py）。
+        """
+        from augmentor.config import load_config
+        from augmentor.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="cors_origins"):
+            load_config(self._write(
+                tmp_path, {"cors_origins": ["*"], "cors_credentials": True}))
 
     def test_one_key_does_not_disturb_the_other(self, tmp_path):
         """只写 origins 时 credentials 取表里的默认，而不是被一起吞掉"""

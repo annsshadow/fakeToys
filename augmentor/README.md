@@ -76,7 +76,7 @@ FastAPI 提供 **83 个端点**，全部声明 `response_model` —— `/openapi
 契约，也要每个已声明契约的端点都真实存在。消费面同样对账到底：83 条操作**全部**有入口（`tests/unit/test_api_endpoint_consumption_l224.py`；L236 收掉最后两员——`POST /api/dataset/translate` 与 `GET /api/system/dependencies`——之后 `UNCONSUMED`、`CLI_ENTRY`、`NO_ENTRY` 三个名单都是空集，L322 又把两只 augment 端点接进页面；那把尺子带两支「空集也会响」的牙齿）。
 
 ```bash
-uvicorn api.main:app --host 0.0.0.0 --port 8000
+uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
 交互式文档见 `/docs`，端点总览与字段说明见 [API 文档](../docs/projects/augmentor/03-API文档.md)。

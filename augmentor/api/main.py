@@ -81,13 +81,13 @@ AI 训练数据增强平台的 HTTP 接口。
 写操作（改配置 / 删数据 / 上传 / 导出 / 回滚版本）在设置了环境变量
 `AUGMENTOR_API_KEY` 时要求请求头 `X-API-Key`，不匹配返回 `401`。
 
-**未设置该环境变量时不鉴权**——零配置可用是既有约定（容器探针、本地开发、CI 冒烟
-都依赖它），但服务默认监听 `0.0.0.0`，等于把「任何人可改配置、删数据、回滚版本」
-交到整个网络手里。因此 `WriteTransportGate` 在这道缺口上补了一层连接本地侧地址
-（ASGI `scope["server"]`，客户端伪造不了）判断：**未设密钥时只放行来自回环地址的
-`POST/PUT/PATCH/DELETE`**，非本机匿名写返回 `403`，文案点名两条出路（设
-`AUGMENTOR_API_KEY`，或把服务绑回 `127.0.0.1`）。读操作与 `/api/health` 不受影响。
-启动日志同步给出告警。
+**未设置该环境变量时不鉴权**是既有约定（容器探针、本地开发、CI 冒烟都依赖它），
+但匿名写只在本机成立：`WriteTransportGate` 按连接对端地址（ASGI `scope["client"]`，
+不是可伪造的请求头）判断，**未设密钥时只放行来自回环地址的 `POST/PUT/PATCH/DELETE`**，
+非本机匿名写返回 `403`。设了密钥时，远端写即使某条路由漏挂依赖也在闸上验
+`X-API-Key`（`401`）。同一层还校验 Host 与 Origin/Referer（防 DNS rebinding / CSRF）。
+读操作与 `/api/health` 不受影响，启动日志同步给出告警。
+出厂 `web.host` 默认回环。
 
 ## 其他横切行为
 
@@ -151,7 +151,7 @@ app = FastAPI(
     license_info={"name": "AGPL-3.0-or-later"},
     middleware=[
         Middleware(UploadBodyGate),
-        Middleware(WriteTransportGate),
+        Middleware(WriteTransportGate, config=_config.web),
         Middleware(RateLimitMiddleware, limiter=rate_limiter,
                    exempt_paths=_config.web.rate_limit_exempt_paths),
     ],
@@ -212,9 +212,9 @@ async def health_check():
 # 未配置写操作密钥时给出显式告警。不阻断启动：零配置即可用是既有约定
 # （容器探针、本地开发、CI 冒烟测试都依赖它）。但未鉴权时任何能访问该端口的人
 # 都能改配置、删数据、回滚版本，因此必须在日志里说清楚。
-from api.deps import API_KEY_ENV as _API_KEY_ENV, api_key_required as _api_key_required
+from api.deps import API_KEY_ENV as _API_KEY_ENV, api_key_value as _api_key_value
 
-if not _api_key_required():
+if _api_key_value() is None:
     logging.getLogger(__name__).warning(
         "未设置 %s：写操作（改配置/删数据/上传/导出/回滚版本）当前**无鉴权**，"
         "因此 `WriteTransportGate` 只放行本机（回环）来的写请求，"
@@ -493,9 +493,54 @@ from api.stage_gate import StageGateMiddleware
 
 app.add_middleware(StageGateMiddleware)
 
+
+def _is_loopback_bind(host: str) -> bool:
+    """监听地址是不是只在本机可达（回环 IP / localhost）"""
+    import ipaddress
+
+    raw = (host or "").strip().strip("[]")
+    if raw.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(raw).is_loopback
+    except ValueError:
+        return False
+
+
+def validate_bind_security(web) -> None:
+    """启动期判据：非回环监听 + 无密钥 ⇒ 拒绝启动，除非显式 AUGMENTOR_ALLOW_INSECURE=1
+
+    只在 ``python -m api.main`` 这条路上判：以 ``uvicorn api.main:app --host ...``
+    启动时，应用拿不到服务器命令行里那个绑定地址，这道判据看不见它 —— 那种部署
+    只有 ``WriteTransportGate``（按连接对端地址限制匿名写）兜底。
+
+    Args:
+        web: ``WebConfig``（读 ``host``）
+
+    Raises:
+        RuntimeError: 绑定地址非回环、未设密钥、且没有显式放宽
+    """
+    import os
+
+    from api.deps import API_KEY_ENV, api_key_required
+
+    if _is_loopback_bind(web.host):
+        return
+    if api_key_required():
+        return
+    if os.environ.get("AUGMENTOR_ALLOW_INSECURE") == "1":
+        return
+    raise RuntimeError(
+        f"拒绝启动：web.host={web.host!r} 不是回环地址，而 {API_KEY_ENV} 未设置。"
+        "请设置密钥，或改用 127.0.0.1；确实要在无鉴权的情况下对外监听，"
+        "显式设 AUGMENTOR_ALLOW_INSECURE=1。"
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
 
     # 监听地址与端口取自配置。改动前是 `host="0.0.0.0", port=8000` 两个字面量，
     # 于是 `web.host: 127.0.0.1` 这种「只想绑回环」的收紧意图无声失效。
+    validate_bind_security(_config.web)
     uvicorn.run(app, host=_config.web.host, port=_config.web.port)
