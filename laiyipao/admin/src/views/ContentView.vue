@@ -1337,7 +1337,7 @@ defineExpose({ parseReward, rewardErrorText })
             <!-- t27：IP 过滤（服务端精确匹配；输入完整地址） -->
             <el-input
               v-model="logIP"
-              placeholder="IP（精确，如 10.0.0.1）"
+              placeholder="IP（精确，如 192.0.2.1）"
               clearable
               style="width: 180px"
               @keyup.enter="applyLogFilter"
