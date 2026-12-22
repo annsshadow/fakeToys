@@ -258,9 +258,37 @@ fn apply_mcp_request_guards(
     shared::middleware::apply_body_limit(router, body_limit)
 }
 
+/// /mcp 子应用与主路由同构的认证 / 鉴权 / CSRF / 限流层。
+///
+/// 抽成独立函数是为了让测试能对**同一套层**断言「普通登录用户调
+/// person_create 必须 403」，而不必构造真实 ToolBridge（构建它需要真库）。
+fn apply_mcp_auth_layers(
+    router: Router,
+    security_state: &shared::middleware::SecurityState,
+) -> Router {
+    use axum::middleware;
+    router
+        .layer(middleware::from_fn_with_state(
+            security_state.clone(),
+            authorize_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            security_state.clone(),
+            auth_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            security_state.clone(),
+            shared::middleware::csrf_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            security_state.clone(),
+            rate_limit_middleware,
+        ))
+}
+
 /// Build the MCP HTTP sub-application mounted at /mcp.
-/// Forwards the caller's Authorization header to the internal ToolBridge so
-/// existing session-based auth is reused without duplicating business logic.
+/// The caller's session is established by `apply_mcp_auth_layers` and forwarded
+/// into the ToolBridge router, so per-route RBAC applies there too (t131 B1+B2).
 fn mcp_app(
     bridge: Arc<ToolBridge>,
     security_state: shared::middleware::SecurityState,
@@ -272,6 +300,7 @@ fn mcp_app(
 
     async fn mcp_handler(
         axum::extract::State(bridge): axum::extract::State<Arc<ToolBridge>>,
+        axum::extract::Extension(session): axum::extract::Extension<shared::session::Session>,
         axum::extract::Json(req): axum::extract::Json<serde_json::Value>,
     ) -> axum::Json<serde_json::Value> {
         use mcp_server::tool_bridge::{JsonRpcResponse, ToolCallParams};
@@ -303,7 +332,10 @@ fn mcp_app(
                         );
                     }
                 };
-                match bridge.call_tool(tool_call).await {
+                match bridge
+                    .call_tool_with_session(tool_call, Some(session))
+                    .await
+                {
                     Ok(resp) => Ok(
                         serde_json::to_value(resp).unwrap_or(serde_json::json!({"content": []}))
                     ),
@@ -329,26 +361,12 @@ fn mcp_app(
     }
 
     apply_mcp_request_guards(
-        Router::new()
-            .route("/mcp", post(mcp_handler).with_state(Arc::clone(&bridge)))
-            .layer(middleware::from_fn_with_state(
-                security_state.clone(),
-                authorize_middleware,
-            ))
-            .layer(middleware::from_fn_with_state(
-                security_state.clone(),
-                auth_middleware,
-            ))
-            .layer(middleware::from_fn_with_state(
-                security_state.clone(),
-                shared::middleware::csrf_middleware,
-            ))
-            .layer(middleware::from_fn_with_state(
-                security_state.clone(),
-                rate_limit_middleware,
-            ))
-            .layer(middleware::from_fn(security_headers_middleware))
-            .layer(middleware::from_fn(trace_middleware)),
+        apply_mcp_auth_layers(
+            Router::new().route("/mcp", post(mcp_handler).with_state(Arc::clone(&bridge))),
+            &security_state,
+        )
+        .layer(middleware::from_fn(security_headers_middleware))
+        .layer(middleware::from_fn(trace_middleware)),
         timeout,
         body_limit,
     )
@@ -725,11 +743,16 @@ mod spa_cache_tests {
 /// 直接验证这三层真的生效。
 #[cfg(test)]
 mod mcp_guard_tests {
-    use super::apply_mcp_request_guards;
+    use super::{apply_mcp_auth_layers, apply_mcp_request_guards};
     use axum::Router;
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::routing::{get, post};
+    use shared::middleware::SecurityState;
+    use shared::rate_limit::RateLimiter;
+    use shared::session::SessionManager;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
     use tower::ServiceExt;
 
@@ -821,6 +844,67 @@ mod mcp_guard_tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    /// t131 A1：/mcp 必须在 authorize 层强制 admin，而不是只要求登录。
+    ///
+    /// RED（修前）：普通登录用户带合法会话 POST /mcp 的 tools/call →
+    /// 200 且 handler 被调用（ToolBridge 内部路由无身份校验）。
+    /// GREEN（/mcp 注册为 Admin 后）：403，且 handler 从未被调用。
+    #[tokio::test]
+    async fn mcp_tools_call_requires_admin_before_dispatch() {
+        let session_manager = SessionManager::new();
+        session_manager
+            .create_session("normal-user".to_string(), "normal-token".to_string())
+            .await
+            .expect("内存会话创建不应失败");
+        let state = SecurityState {
+            session_manager,
+            rate_limiter: RateLimiter::new(),
+            pool: shared::db::mock_pool(),
+        };
+
+        let dispatched = Arc::new(AtomicBool::new(false));
+        let flag = dispatched.clone();
+        let app = apply_mcp_auth_layers(
+            Router::new().route(
+                "/mcp",
+                post(move |body: String| {
+                    let flag = flag.clone();
+                    async move {
+                        if body.contains("person_create") {
+                            flag.store(true, Ordering::SeqCst);
+                            "person_create dispatched"
+                        } else {
+                            "other"
+                        }
+                    }
+                }),
+            ),
+            &state,
+        );
+
+        let resp = app
+            .oneshot(
+                Request::post("/mcp")
+                    .header("authorization", "Bearer normal-token")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"person_create","arguments":{"name":"x"}}}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::FORBIDDEN,
+            "普通登录用户不得经 /mcp 派发 person_create"
+        );
+        assert!(
+            !dispatched.load(Ordering::SeqCst),
+            "被拒绝的请求不得到达派发 handler"
+        );
     }
 }
 

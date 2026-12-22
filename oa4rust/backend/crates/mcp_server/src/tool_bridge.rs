@@ -6,8 +6,11 @@ use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{
-    middleware::{SecurityState, cors_middleware, security_headers_middleware, trace_middleware},
-    session::SessionManager,
+    middleware::{
+        SecurityState, authorize_middleware, cors_middleware, security_headers_middleware,
+        trace_middleware,
+    },
+    session::{Session, SessionManager},
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -1325,7 +1328,8 @@ include!("generated_routes.rs");
 
 /// Assemble the full application router (all crate sub-routers + minimal middleware).
 /// Extracted so integration tests can exercise every registered route.
-pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> Router {
+pub async fn build_core_router(pool: Pool, security_state: SecurityState) -> Router {
+    let session_manager = security_state.session_manager.clone();
     // B3：*_core_entity 的 handler 用 sea_orm ORM，需要独立 DatabaseConnection。
     let sea_orm_pool = shared::db::create_sea_orm_pool()
         .await
@@ -1394,13 +1398,34 @@ pub async fn build_core_router(pool: Pool, session_manager: SessionManager) -> R
         .merge(message_core_entity::router(sea_orm_pool.clone()))
         .merge(organization_core_express::router(pool.clone()))
         .merge(query_service_processing::router(pool.clone()))
-        // Minimal middleware: CORS + security headers + trace only.
-        // Auth is injected per-request by callers via request extensions.
+        // CORS + security headers + trace，以及按请求身份生效的 RBAC：
+        // 带 Session 的请求（主应用 /mcp）走与主应用相同的 authorize 门禁，
+        // 不带 Session 的请求（stdio / API-key HTTP）保持本地信任开关。
+        .layer(axum::middleware::from_fn_with_state(
+            security_state.clone(),
+            session_scoped_authorize,
+        ))
         .layer(cors_middleware())
         .layer(axum::middleware::from_fn(security_headers_middleware))
         .layer(axum::middleware::from_fn(trace_middleware))
         .layer(axum::Extension(pool))
         .layer(axum::Extension(session_manager))
+}
+
+/// 仅在请求携带调用者 Session 时执行 RBAC。
+///
+/// 主应用 HTTP 子应用由 [`ToolBridge::call_tool_with_session`] 注入 Session，
+/// 内部路由因此和主应用共用同一套权限注册表；stdio 与独立 HTTP（API key）
+/// 传输没有 Session，走原有的本地信任开关（t131 B1+B2）。
+pub(crate) async fn session_scoped_authorize(
+    axum::extract::State(state): axum::extract::State<SecurityState>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    if request.extensions().get::<Session>().is_some() {
+        return authorize_middleware(axum::extract::State(state), request, next).await;
+    }
+    next.run(request).await
 }
 
 /// Unfiltered registry (authoritative source for the catalog cross-check).
@@ -1431,8 +1456,10 @@ pub struct ToolBridge {
 
 impl ToolBridge {
     /// Build a new ToolBridge from a database pool and session manager.
-    /// The internal router carries the same middleware chain as the main app
-    /// minus auth (the MCP layer injects sessions directly).
+    /// The internal router carries the same middleware chain as the main app;
+    /// requests that arrive with a caller Session are authorized exactly like
+    /// the main app, while Session-less transports (stdio / API key) stay on
+    /// the local trust switch.
     pub async fn new(pool: Pool, session_manager: SessionManager) -> Self {
         let security_state = SecurityState {
             session_manager,
@@ -1440,7 +1467,7 @@ impl ToolBridge {
             pool: pool.clone(),
         };
 
-        let app = build_core_router(pool.clone(), security_state.session_manager.clone()).await;
+        let app = build_core_router(pool.clone(), security_state).await;
 
         let all_defs = all_route_defs();
         let route_map: HashMap<String, RouteDef> = all_defs
@@ -1497,8 +1524,20 @@ impl ToolBridge {
         ListToolsResponse { tools }
     }
 
-    /// Execute a tool call. Returns the raw axum response body as a text block.
+    /// Execute a tool call without a caller Session (stdio / API-key transport).
+    /// Returns the raw axum response body as a text block.
     pub async fn call_tool(&self, params: ToolCallParams) -> Result<CallToolResponse, McpError> {
+        self.call_tool_with_session(params, None).await
+    }
+
+    /// Execute a tool call carrying the caller's Session into the internal
+    /// router, so per-route RBAC (admin / owner) applies exactly as it does on
+    /// the main application (t131 B1+B2).
+    pub async fn call_tool_with_session(
+        &self,
+        params: ToolCallParams,
+        session: Option<Session>,
+    ) -> Result<CallToolResponse, McpError> {
         let name = &params.name;
         let args = params.arguments;
 
@@ -1551,6 +1590,12 @@ impl ToolBridge {
             .method(method)
             .uri(path)
             .header("content-type", "application/json");
+
+        let req_builder = if let Some(session) = session {
+            req_builder.extension(session)
+        } else {
+            req_builder
+        };
 
         let req = req_builder
             .body(body)
