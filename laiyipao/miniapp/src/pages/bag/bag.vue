@@ -80,14 +80,16 @@
             :class="{ empty: !selected[i - 1] }"
           >
             <!-- 槽位图标：元素图形（与战斗画布/图鉴同语言），替代纯文字 tag -->
+            <!-- 旧存档/已下架 id 查不到技能定义：v-if 必须先查表，不能对 undefined 用 ! 断言。 -->
             <view
-              v-if="selected[i - 1]"
+              v-if="skillOf(i - 1)"
               class="slot-icon"
-              :class="'badge-' + skillOf(i - 1)?.element"
+              :class="'badge-' + skillOf(i - 1)!.element"
             >
               <DefIcon :name="'elem:' + skillOf(i - 1)!.element" :size="34" />
             </view>
-            <text v-if="selected[i - 1]" class="slot-name">{{ skillOf(i - 1)!.name }}</text>
+            <text v-if="skillOf(i - 1)" class="slot-name">{{ skillOf(i - 1)!.name }}</text>
+            <text v-else-if="selected[i - 1]" class="dim slot-unknown">未知技能</text>
             <text v-else class="dim">空槽</text>
             <text
               v-if="selected[i - 1]"

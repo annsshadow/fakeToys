@@ -680,6 +680,19 @@ describe('bag.vue 背包页', () => {
     expect((wrapper.vm as any).skillOf(0)!.name).toBe('燃烧弹')
   })
 
+  it('t243 槽位含 allSkills 之外的旧 id → 不崩溃，徽标兜底为「未知技能」', async () => {
+    // 旧存档 / 服务端已下架的技能 id：selected 有值，但技能表里查不到定义。
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [999, 0, 0, 0] } as any)
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const slots = wrapper.findAll('.slot')
+    expect(slots.length).toBe(4)
+    expect(slots[0]!.text()).toContain('未知技能')
+    expect(slots[1]!.text()).toContain('空槽')
+    // 查表本身仍诚实返回 undefined（不伪造技能定义）
+    expect((wrapper.vm as any).skillOf(0)).toBeUndefined()
+  })
+
   it('clearSlot 保存失败 → toast 且槽位保持', async () => {
     mockApi.saveLoadout.mockRejectedValue(new Error('保存失败'))
     const { wrapper } = mountPage(Bag)
