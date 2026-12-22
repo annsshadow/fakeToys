@@ -45,6 +45,7 @@ class TestSanitizeText:
         assert "phone" not in hits
 
     def test_ip_masked(self):
+        # 私网 IP 是 PII 掩码的被测对象，保留 RFC1918 示例（非真实主机）。
         text, hits = PiiSanitizer().sanitize_text("IP 192.168.1.10 挂了")
         assert "192.168.1.10" not in text
         assert "ip" in hits
