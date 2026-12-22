@@ -24,7 +24,7 @@ chrono.workspace = true
 urlencoding.workspace = true
 tower.workspace = true
 zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "lzma", "time", "xz"] }
-cfb = "0.16.0"
+cfb = "0.17.0"
 image.workspace = true
 printpdf = { workspace = true }
 ab_glyph = "0.2.32"
