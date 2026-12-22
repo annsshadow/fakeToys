@@ -23,15 +23,15 @@ use entities::{pp_task, pp_ticket, pp_work, pp_work_completed};
 /// 本 crate 的路由只注入 `DatabaseConnection`（没有 deadpool 池），管理员判定
 /// 直接用 SeaORM 连接查同一套 `auth_person`/`auth_role` 口径。
 async fn db_is_admin(db: &DatabaseConnection, person: &str) -> Result<bool, AppError> {
-    let stmt = Statement::from_sql_and_values(
-        DbBackend::Postgres,
+    let sql = format!(
         "SELECT EXISTS(SELECT 1 FROM auth_person p \
            LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
            LEFT JOIN auth_role r ON r.id = pr.role_id \
-          WHERE (p.unique_id = $1 OR p.id = $1) \
+          WHERE p.id = {} \
             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
-        [person.into()],
+        shared::identity::resolve_expr("$1")
     );
+    let stmt = Statement::from_sql_and_values(DbBackend::Postgres, sql, [person.into()]);
     let row = db
         .query_one_raw(stmt)
         .await

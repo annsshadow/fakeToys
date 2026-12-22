@@ -14,6 +14,7 @@
 
 pub mod db;
 pub mod error;
+pub mod identity;
 pub mod migrate;
 pub mod storage;
 

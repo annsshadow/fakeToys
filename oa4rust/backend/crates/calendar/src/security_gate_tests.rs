@@ -311,12 +311,12 @@ mod security_gate_tests {
             async move { calendar_get(Extension(pool), who, axum::extract::Path(id)).await }
         };
 
+        assert!(get(None, public.clone()).await.is_ok(), "公开日历匿名可读");
         assert!(
-            get(None, public.clone()).await.is_ok(),
-            "公开日历匿名可读"
-        );
-        assert!(
-            matches!(get(None, private.clone()).await, Err(AppError::Unauthorized)),
+            matches!(
+                get(None, private.clone()).await,
+                Err(AppError::Unauthorized)
+            ),
             "私有日历无会话须 401"
         );
         let missing = uuid::Uuid::new_v4().to_string();
@@ -327,7 +327,10 @@ mod security_gate_tests {
             missing.clone(),
         ] {
             assert!(
-                matches!(get(Some("t155-bob"), id.clone()).await, Err(AppError::NotFound)),
+                matches!(
+                    get(Some("t155-bob"), id.clone()).await,
+                    Err(AppError::NotFound)
+                ),
                 "非属主/缺失/关闭/软删须统一 404: {id}"
             );
         }

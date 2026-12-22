@@ -29,23 +29,27 @@ fn require_session(
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
 }
 
-/// 读面归属谓词（批次 7）：`user_id` 命中本人，或管理员；归属为空时仅管理员。
-/// `$2` = 会话 person_unique（可重复引用）。
-const DEVICE_READ_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(user_id), '') = $2 \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $2 OR p.id = $2) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// 读面归属谓词（批次 7 / t178）：`user_id` 命中本人，或管理员；归属为空时仅管理员。
+/// `actor_ph` = 会话 person_unique 占位符（可重复引用）。管理员身份经
+/// shared::identity 解析（unique_id 优先、跨列碰撞歧义拒绝），不再 OR 混用两列。
+fn device_read_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(NULLIF(BTRIM(user_id), '') = {actor_ph} \
+           OR EXISTS(SELECT 1 FROM auth_person p \
+                       JOIN auth_person_role pr ON pr.person_id = p.id \
+                       JOIN auth_role r ON r.id = pr.role_id \
+                      WHERE p.id = {} \
+                        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::resolve_expr(actor_ph)
+    )
+}
 
-/// 列表归属谓词（R626a）：单参数 $1 = 会话 person_unique，口径同 DEVICE_READ_OWNER_PREDICATE。
-/// device_list 用此谓词限定本人/admin 可见设备，非 admin 不得读他人 token。
-const DEVICE_LIST_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(user_id), '') = $1 \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $1 OR p.id = $1) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// 列表归属谓词（R626a）：单参数 $1 = 会话 person_unique，口径同
+/// [`device_read_owner_predicate`]。device_list 用此谓词限定本人/admin 可见设备，
+/// 非 admin 不得读他人 token。
+fn device_list_owner_predicate(actor_ph: &str) -> String {
+    device_read_owner_predicate(actor_ph)
+}
 
 /// 授权读：谓词进 `SELECT EXISTS(...)`，行不存在或无权都返回 false。
 async fn device_read_allowed(
@@ -54,7 +58,8 @@ async fn device_read_allowed(
     me: &str,
 ) -> Result<bool, AppError> {
     let sql = format!(
-        "SELECT EXISTS(SELECT 1 FROM x_jpush_device WHERE id = $1 AND {DEVICE_READ_OWNER_PREDICATE}) AS allowed"
+        "SELECT EXISTS(SELECT 1 FROM x_jpush_device WHERE id = $1 AND {}) AS allowed",
+        device_read_owner_predicate("$2")
     );
     let values: Vec<SeaValue> = vec![id.into(), me.into()];
     let row = db
@@ -98,8 +103,9 @@ pub async fn device_list(
     let sess = require_session(session)?;
     let sql = format!(
         "SELECT id, user_id, platform, token FROM x_jpush_device \
-         WHERE {DEVICE_LIST_OWNER_PREDICATE} \
-         ORDER BY create_time DESC LIMIT 20"
+         WHERE {} \
+         ORDER BY create_time DESC LIMIT 20",
+        device_list_owner_predicate("$1")
     );
     let values: Vec<SeaValue> = vec![sess.person_unique.clone().into()];
     let rows =

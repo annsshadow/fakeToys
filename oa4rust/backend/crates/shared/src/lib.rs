@@ -25,7 +25,7 @@ pub mod testing;
 // C7-S3：数据库层整体迁到 shared_db，这里保持原模块路径
 // （shared::db::* / shared::migrate::* / shared::storage::* / shared::error::*）。
 pub use shared_db::{
-    AppError, ControlClient, ControlClientFuture, ControlPool, DynControlPool, RowGet,
+    AppError, ControlClient, ControlClientFuture, ControlPool, DynControlPool, RowGet, identity,
 };
 pub use shared_db::{db, error, migrate, storage};
 

@@ -22,11 +22,9 @@ pub const CALENDAR_LIST_LIMIT: i64 = 50;
 pub const CALENDAR_EVENT_PAGE_MAX: i64 = 100;
 
 /// SQL 版打开中的日历行。
-pub const CALENDAR_BY_ID_SQL: &str =
-    "SELECT id, createor, is_public FROM CAL_CALENDAR WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL";
+pub const CALENDAR_BY_ID_SQL: &str = "SELECT id, createor, is_public FROM CAL_CALENDAR WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL";
 /// ORM 版打开中的日历行（x_cal_calendar）：谓词与 SQL 版逐字一致，仅表名不同。
-pub const X_CALENDAR_BY_ID_SQL: &str =
-    "SELECT id, createor, is_public FROM x_cal_calendar WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL";
+pub const X_CALENDAR_BY_ID_SQL: &str = "SELECT id, createor, is_public FROM x_cal_calendar WHERE id=$1 AND status='OPEN' AND deleted_at IS NULL";
 
 /// 读可见：公开直读；否则属主或 admin。空属主（遗留行）仅 admin。
 pub fn calendar_visible(is_public: bool, owner: &str, actor: &str, is_admin: bool) -> bool {
@@ -71,8 +69,6 @@ pub fn normalize_status(raw: Option<&str>) -> Result<Option<String>, AppError> {
     match raw.map(|s| s.trim().to_ascii_uppercase()) {
         None => Ok(None),
         Some(v) if v == "OPEN" || v == "CLOSED" => Ok(Some(v)),
-        Some(other) => Err(AppError::BadRequest(format!(
-            "unsupported status: {other}"
-        ))),
+        Some(other) => Err(AppError::BadRequest(format!("unsupported status: {other}"))),
     }
 }

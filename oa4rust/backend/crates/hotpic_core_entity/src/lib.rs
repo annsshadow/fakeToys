@@ -80,7 +80,9 @@ pub async fn list(
     // R626b: 真父 list 身份盲读全表, 任意视图可读他人热图 base64。
     // 可见范围收敛为: 本人创建 OR 全局行(application 与 info_id 皆空) OR admin。
     // admin 判定与 HOTPIC_OWNER_PREDICATE 同口径(auth_person/role, fail-closed)。
-    let sql = r#"SELECT id, application, info_id, title, base64 FROM x_hotpic
+    // t178：管理员身份经 shared::identity 解析（unique_id 优先、跨列碰撞歧义拒绝）。
+    let sql = format!(
+        r#"SELECT id, application, info_id, title, base64 FROM x_hotpic
         WHERE deleted_at IS NULL AND (
           creator = $1
           OR (application = '' AND info_id = '')
@@ -88,10 +90,12 @@ pub async fn list(
             SELECT 1 FROM auth_person p
               JOIN auth_person_role pr ON pr.person_id = p.id
               JOIN auth_role r ON r.id = pr.role_id
-             WHERE (p.unique_id = $1 OR p.id = $1)
+             WHERE p.id = {}
                AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false
           )
-        ) ORDER BY create_time DESC LIMIT 20"#;
+        ) ORDER BY create_time DESC LIMIT 20"#,
+        shared::identity::resolve_expr("$1")
+    );
     let stmt = Statement::from_sql_and_values(DbBackend::Postgres, sql, [actor.into()]);
     let rows =
         db.0.query_all_raw(stmt)

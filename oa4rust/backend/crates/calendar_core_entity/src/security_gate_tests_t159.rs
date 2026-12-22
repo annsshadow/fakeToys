@@ -17,7 +17,7 @@ use super::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use sea_orm::{DbBackend, Statement};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 async fn db_or_skip(test: &str) -> Option<DatabaseConnection> {
@@ -54,7 +54,10 @@ async fn call(
     let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
         .await
         .unwrap();
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 async fn cleanup_tag(db: &DatabaseConnection, tag: &str) {
@@ -89,7 +92,13 @@ async fn seed_calendar(
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         sql,
-        vec![id.into(), target.into(), createor.into(), is_public.into(), status.into()],
+        vec![
+            id.into(),
+            target.into(),
+            createor.into(),
+            is_public.into(),
+            status.into(),
+        ],
     ))
     .await
     .expect("seed x_cal_calendar");
@@ -110,7 +119,12 @@ async fn seed_event(
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         sql,
-        vec![id.into(), calendar_id.into(), visibility.into(), createor.into()],
+        vec![
+            id.into(),
+            calendar_id.into(),
+            visibility.into(),
+            createor.into(),
+        ],
     ))
     .await
     .expect("seed x_cal_event");
@@ -145,7 +159,11 @@ async fn calendar_core_get_missing_is_404() {
         None,
     )
     .await;
-    assert_eq!(st, StatusCode::NOT_FOUND, "缺失日历匿名读须 404，不得先 401");
+    assert_eq!(
+        st,
+        StatusCode::NOT_FOUND,
+        "缺失日历匿名读须 404，不得先 401"
+    );
 }
 
 #[tokio::test]
@@ -177,7 +195,16 @@ async fn calendar_core_require_owner_normalizes_identity() {
         return;
     };
     cleanup_tag(&db, "t159-norm-").await;
-    seed_calendar(&db, "t159-norm-cal", " T159-Owner ", "", false, "OPEN", false).await;
+    seed_calendar(
+        &db,
+        "t159-norm-cal",
+        " T159-Owner ",
+        "",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
     let app = crate::calendar_core_entity_router(db.clone());
     let (st, _) = call(
         app,
@@ -231,8 +258,26 @@ async fn calendar_core_list_my_includes_target_shared() {
         return;
     };
     cleanup_tag(&db, "t159-my-").await;
-    seed_calendar(&db, "t159-my-target", "t159-bob", "t159-alice", false, "OPEN", false).await;
-    seed_calendar(&db, "t159-my-bobprivate", "t159-bob", "", false, "OPEN", false).await;
+    seed_calendar(
+        &db,
+        "t159-my-target",
+        "t159-bob",
+        "t159-alice",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
+    seed_calendar(
+        &db,
+        "t159-my-bobprivate",
+        "t159-bob",
+        "",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
     let app = crate::calendar_core_entity_router(db.clone());
     let (st, v) = call(
         app,
@@ -280,7 +325,16 @@ async fn calendar_core_event_create_requires_calendar_write() {
         return;
     };
     cleanup_tag(&db, "t159-evc-").await;
-    seed_calendar(&db, "t159-evc-private", "t159-bob", "", false, "OPEN", false).await;
+    seed_calendar(
+        &db,
+        "t159-evc-private",
+        "t159-bob",
+        "",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
     seed_calendar(&db, "t159-evc-public", "t159-bob", "", true, "OPEN", false).await;
     let app = crate::calendar_core_entity_router(db.clone());
     let body = |cal: &str| {
@@ -299,7 +353,11 @@ async fn calendar_core_event_create_requires_calendar_write() {
         body("t159-evc-private"),
     )
     .await;
-    assert_eq!(st, StatusCode::NOT_FOUND, "私有他人日历写事件须 404，实得 {v}");
+    assert_eq!(
+        st,
+        StatusCode::NOT_FOUND,
+        "私有他人日历写事件须 404，实得 {v}"
+    );
     let (st, _) = call(
         app,
         Some("t159-alice"),
@@ -319,7 +377,16 @@ async fn calendar_core_event_list_closed_or_missing_is_404() {
         return;
     };
     cleanup_tag(&db, "t159-evl-").await;
-    seed_calendar(&db, "t159-evl-closed", "t159-bob", "", false, "CLOSED", false).await;
+    seed_calendar(
+        &db,
+        "t159-evl-closed",
+        "t159-bob",
+        "",
+        false,
+        "CLOSED",
+        false,
+    )
+    .await;
     let app = crate::calendar_core_entity_router(db.clone());
     let (st, _) = call(
         app.clone(),
@@ -352,7 +419,14 @@ async fn calendar_core_event_list_filters_private_visibility() {
     seed_calendar(&db, "t159-evv-cal", "t159-bob", "", true, "OPEN", false).await;
     seed_event(&db, "t159-evv-public", "t159-evv-cal", "t159-bob", "PUBLIC").await;
     seed_event(&db, "t159-evv-bob", "t159-evv-cal", "t159-bob", "PRIVATE").await;
-    seed_event(&db, "t159-evv-alice", "t159-evv-cal", "t159-alice", "PRIVATE").await;
+    seed_event(
+        &db,
+        "t159-evv-alice",
+        "t159-evv-cal",
+        "t159-alice",
+        "PRIVATE",
+    )
+    .await;
     let app = crate::calendar_core_entity_router(db.clone());
     let titles = |v: &Value| -> Vec<String> {
         v["data"]["data"]
@@ -373,8 +447,14 @@ async fn calendar_core_event_list_filters_private_visibility() {
     assert_eq!(st, StatusCode::OK);
     let list = titles(&v);
     assert!(list.contains(&"t159-evv-public".to_string()));
-    assert!(list.contains(&"t159-evv-alice".to_string()), "本人创建私密事件可见");
-    assert!(!list.contains(&"t159-evv-bob".to_string()), "他人私密事件须过滤");
+    assert!(
+        list.contains(&"t159-evv-alice".to_string()),
+        "本人创建私密事件可见"
+    );
+    assert!(
+        !list.contains(&"t159-evv-bob".to_string()),
+        "他人私密事件须过滤"
+    );
     let (st, v) = call(
         app,
         None,
@@ -409,7 +489,11 @@ async fn calendar_core_event_update_status_whitelist() {
         Some(json!({"id": "t159-evu-ev", "status": "HACKED"})),
     )
     .await;
-    assert_eq!(st, StatusCode::BAD_REQUEST, "status 白名单外须 400，实得 {v}");
+    assert_eq!(
+        st,
+        StatusCode::BAD_REQUEST,
+        "status 白名单外须 400，实得 {v}"
+    );
     assert!(
         v["message"]
             .as_str()

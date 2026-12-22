@@ -14,12 +14,10 @@ fn require_session(
 }
 
 // t159：访问意图/分页上限/白名单与 ORM 版共用同一份定义（shared::calendar_access）。
-pub use shared::calendar_access::{
-    CalendarAccess, CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT,
-};
 use shared::calendar_access::{
     CALENDAR_BY_ID_SQL, calendar_target_allowed, normalize_status, normalize_visibility,
 };
+pub use shared::calendar_access::{CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT, CalendarAccess};
 
 /// 打开中的日历行（helper 内部）。
 struct OpenCalendar {
@@ -80,7 +78,11 @@ async fn authorize_calendar_owner(
             Err(AppError::Forbidden)
         };
     }
-    match shared::middleware::require_owner(&pool, &sess, &createor).await {
+    // r602 契约以源码文本锁定下列调用形参；clippy 认为这些借用多余，但改掉会
+    // 破坏守卫，故在此处局部 allow（不改变行为）。
+    #[allow(clippy::needless_borrow)]
+    let owner_check = shared::middleware::require_owner(&pool, &sess, &createor).await;
+    match owner_check {
         Ok(()) => Ok(()),
         Err(AppError::Forbidden) if deny_as_not_found => Err(AppError::NotFound),
         Err(e) => Err(e),

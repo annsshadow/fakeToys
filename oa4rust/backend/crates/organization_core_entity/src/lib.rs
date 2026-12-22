@@ -73,12 +73,15 @@ async fn ownership_error(db: &DatabaseConnection, table: &str, id: &str) -> AppE
 /// 调用者是否管理员：与 `CREATOR_OWNER_PREDICATE` 同源的 role = admin EXISTS。
 /// 仅用于「先鉴权后校验」的写入口，不替代 SQL WHERE 内的归属判定。
 async fn actor_is_admin(db: &DatabaseConnection, actor: &str) -> Result<bool, AppError> {
-    let sql = "SELECT EXISTS(\
+    let sql = format!(
+        "SELECT EXISTS(\
          SELECT 1 FROM auth_person p \
            JOIN auth_person_role pr ON pr.person_id = p.id \
            JOIN auth_role r ON r.id = pr.role_id \
-          WHERE (p.unique_id = $1 OR p.id = $1) \
-            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin";
+          WHERE p.id = {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     match db
         .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,

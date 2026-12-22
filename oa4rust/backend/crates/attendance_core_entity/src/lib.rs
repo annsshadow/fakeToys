@@ -40,14 +40,18 @@ fn require_actor(session: Option<Extension<shared::session::Session>>) -> Result
 /// admin 角色，角色未删且未停用）。本 crate 只有 SeaORM 连接，没有 deadpool Pool，
 /// 故就地实现；查询失败按「非管理员」处理（fail-closed）。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
+    let sql = format!(
+        "SELECT EXISTS(SELECT 1 FROM auth_person p \
+           LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
+           LEFT JOIN auth_role r ON r.id = pr.role_id \
+           WHERE p.id = {} \
+             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     let row = db
         .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
-            "SELECT EXISTS(SELECT 1 FROM auth_person p \
-               LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
-               LEFT JOIN auth_role r ON r.id = pr.role_id \
-               WHERE (p.unique_id = $1 OR p.id = $1) \
-                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+            sql,
             vec![person_unique.into()],
         ))
         .await;

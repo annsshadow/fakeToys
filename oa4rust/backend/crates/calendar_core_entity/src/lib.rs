@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use shared::{
     calendar_access::{
+        CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT, CalendarAccess, X_CALENDAR_BY_ID_SQL,
         calendar_target_allowed, calendar_writable, normalize_status, normalize_visibility,
-        CalendarAccess, CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT, X_CALENDAR_BY_ID_SQL,
     },
     error::AppError,
     response::{ActionResult, option_to_json},
@@ -44,12 +44,15 @@ fn require_session(
 /// 归属判定（写面）：`createor = 会话身份` 放行，管理员放行，其余 403。
 /// 与读侧 `CALENDAR_READ_PREDICATE` 的 admin EXISTS 同源。
 async fn actor_is_admin(db: &DatabaseConnection, actor: &str) -> Result<bool, AppError> {
-    let sql = "SELECT EXISTS(\
+    let sql = format!(
+        "SELECT EXISTS(\
          SELECT 1 FROM auth_person p \
            JOIN auth_person_role pr ON pr.person_id = p.id \
            JOIN auth_role r ON r.id = pr.role_id \
-          WHERE (p.unique_id = $1 OR p.id = $1) \
-            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin";
+          WHERE p.id = {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     match db
         .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
@@ -927,9 +930,8 @@ pub async fn event_list_by_calendar(
     }
 
     // t159（O6）：分页上限共用常量；total 与可见性过滤同谓词，count 只算总数。
-    let total: i64 = db
-        .0
-        .query_one_raw(Statement::from_sql_and_values(
+    let total: i64 =
+        db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT COUNT(*)::bigint AS total FROM x_cal_event \
               WHERE calendar_id = $1 AND status = 'OPEN' \
