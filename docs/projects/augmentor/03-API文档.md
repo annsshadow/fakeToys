@@ -1,6 +1,6 @@
 # 03 · API 文档
 
-> **现量复核**：依据 `augmentor/api/main.py`（15 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:105-119`）、`augmentor/api/routes/*.py`（80 个 `@router` 装饰器）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:461,462,480`（82 操作 / 78 路径 / 82 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
+> **现量复核**：依据 `augmentor/api/main.py`（16 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:105-119`）、`augmentor/api/routes/*.py`（81 个 `@router` 装饰器）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:461,462,480`（82 操作 / 78 路径 / 82 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
 
 REST API 由 FastAPI 提供，监听地址与静态目录取自配置的 `web` 节（出厂默认回环 `127.0.0.1:8000`，生产地址由部署环境注入）。交互文档在 `/docs`。
 
@@ -29,13 +29,13 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 
 | 指标 | 数值 | 来源 |
 |------|------|------|
-| 操作数 | **81** | 80 个 router 端点 + 1 个内联 `GET /api/health` |
-| 真实路径 | **77** | 下方逐端点表共 77 个唯一路径 |
+| 操作数 | **82** | 81 个 router 端点 + 1 个内联 `GET /api/health` |
+| 真实路径 | **78** | 下方逐端点表共 78 个唯一路径 |
 | OpenAPI tag | **13** | `main.py:105-119` |
-| router 文件 | 15 | `api/routes/` 下 15 个模块；`routes/__init__.py` 只导出 14 个（缺 `language`，由 `main.py:36` 直接导入） |
+| router 文件 | 16 | `api/routes/` 下 16 个模块；`routes/__init__.py` 只导出 14 个（缺 `language` 与 `metrics`，二者由 `main.py:36` 起的 from-import 导入） |
 | 前端调用形状 | 82 | 同路径不同封装形态，故大于路径数 |
 
-## 端点总览（共 82 个端点，77 个路径）
+## 端点总览（共 82 个端点，78 个路径）
 
 > 现量（共 82 个）：下表逐条列出全部端点。
 
@@ -156,7 +156,7 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | `multimodal` | multimodal | 3 |
 | `privacy` | privacy | 2 |
 | `quality` | quality | 9 |
-| `status` | status | 1 |
+| `status` | status | 2 |
 | `system_ops` | system | 17 |
 | `vector` | dataset | 2 |
 | `version` | version | 8 |
@@ -164,6 +164,8 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | **合计** | 13 tag | **82** |
 
 旧补记里 system 运维面与 dataset 数据集工具的计数均为过时值，已按本表的 17 与 14（`dataset_tools`）+ 2（`language`）+ 2（`vector`）纠正；不要再把旧表搬回来。
+
+> 第 16 个模块 `metrics` 只有 `GET /metrics`（`include_in_schema=False`）：运维出口，不进 OpenAPI 计数，也不在上表内。
 
 ### tag 计数分组（共 13 个 OpenAPI tag，按操作数列示）
 

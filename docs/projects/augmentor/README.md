@@ -1,6 +1,6 @@
 # 企业级 AI 训练数据平台 — 使用指南
 
-> **现量复核**：依据 `augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/requirements-core.txt:16-17`（Python ≥ 3.12）、`augmentor/api/main.py`（81 操作 / 77 路径 / 13 tag）、`web/src/App.tsx:20-30`（11 页）、`augmentor/pytest.ini:15`（覆盖率门槛 99%）。本册是使用指南；端点逐条契约见 [03-API文档.md](03-API文档.md)，部署细节见 [10-部署指南.md](10-部署指南.md)。
+> **现量复核**：依据 `augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/requirements-core.txt:16-17`（Python ≥ 3.12）、`augmentor/api/main.py`（82 操作 / 78 路径 / 13 tag）、`web/src/App.tsx:20-30`（11 页）、`augmentor/pytest.ini:15`（覆盖率门槛 99%）。本册是使用指南；端点逐条契约见 [03-API文档.md](03-API文档.md)，部署细节见 [10-部署指南.md](10-部署指南.md)。
 
 - [架构说明](02-架构.md)
 - [API 文档](03-API文档.md)
@@ -27,15 +27,15 @@
 
 ### 依赖分层
 
-`requirements.txt` 分组：核心依赖必需，可选依赖缺失时自动降级，不会导致进程崩溃。Python 侧核心包共 108 个 `.py` 文件（不含 tests）。
+`requirements.txt` 分组：核心依赖必需，可选依赖缺失时自动降级，不会导致进程崩溃。Python 侧核心包共 109 个 `.py` 文件（不含 tests）。
 
 ## 2. 快速开始
 
 ```bash
 cd augmentor
 pip install -r requirements.txt
-cp config.example.yaml config.yaml     # 按部署环境注入真实值，勿入库
-python -m augmentor.cli --help          # 37 个子命令，分 9 组
+cp config.yaml config.local.yaml       # config.yaml 是出厂默认；另存一份再改，用 --config 指向
+python cli.py --help                   # 37 个子命令，分 9 组
 python api/main.py                     # 启动 REST + Web UI（web.host / web.port 读配置）
 ```
 
@@ -48,8 +48,8 @@ python api/main.py                     # 启动 REST + Web UI（web.host / web.p
 | 方式 | 入口 | 适用 |
 |------|------|------|
 | Python SDK | `augmentor.pipeline.AugmentorPipeline` | 脚本、二次开发，见 [04-SDK速查.md](04-SDK速查.md) |
-| CLI | `augmentor/cli.py`（37 子命令 / 9 组） | 批处理、运维，见 [07-CLI.md](07-CLI.md) |
-| REST + Web UI | `augmentor/api/main.py`（81 操作 / 77 路径 / 13 tag） | 管理端与前端，见 [03-API文档.md](03-API文档.md) |
+| CLI | `cli.py`（37 子命令 / 9 组） | 批处理、运维，见 [07-CLI.md](07-CLI.md) |
+| REST + Web UI | `augmentor/api/main.py`（82 操作 / 78 路径 / 13 tag） | 管理端与前端，见 [03-API文档.md](03-API文档.md) |
 
 Web UI 共 11 页：DataManagement、Analysis、Versions、Settings、Augmentation、Dashboard、Quality、Export、Multimodal、Security、System（依据 `web/src/App.tsx:20-30,34-90,147-159`）。
 
