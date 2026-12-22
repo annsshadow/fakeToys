@@ -294,7 +294,7 @@ npm start  # 启动定时签到 + Web 面板
 ```bash
 cd llm-lab
 pip install -r requirements.txt
-python -m minigrad.train  # loss ~4.1 → ~0.3
+python -m minigrad.train  # loss ~4.1 → ~0.25（末步 train 实测约 0.252）
 pytest tests/ -q          # 172 collected
 ```
 
@@ -332,7 +332,7 @@ fakeToys/
 |--------|---------|
 | **oa4rust** | Rust 1.85+（CI 用 1.100.1）、PostgreSQL 14+、Node 22 + pnpm 11 |
 | **laiyipao** | Go 1.26+、PostgreSQL 15+、Node + pnpm |
-| **augmentor** | Python 3.10+ |
+| **augmentor** | Python 3.12+（核心依赖 numpy 2.5.5 要求 3.12+；产品码语法下限 3.10） |
 | **auto-checkin** | Node 22+ + Playwright |
 | **llm-lab** | Python 3.12+（torch 可选） |
 
