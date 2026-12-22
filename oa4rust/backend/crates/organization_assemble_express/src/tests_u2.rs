@@ -595,4 +595,303 @@ mod u2_tests {
             .await
             .unwrap();
     }
+
+    // t153：软删的组-角色链接不得再授权。现网代码只硬删链接，但历史导入/旧系统
+    // 可能留下 deleted_at 非空的行；group_has_role 原先只过滤组和角色的软删。
+    #[tokio::test]
+    async fn group_has_role_ignores_soft_deleted_link() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for id in ["t153-g1", "t153-g2"] {
+            client
+                .execute("DELETE FROM x_org_group WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+        for id in ["t153-r1", "t153-r2"] {
+            client
+                .execute("DELETE FROM x_org_role WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+        for (g, r) in [
+            ("t153-g1", "t153-r1"),
+            ("t153-g1", "t153-r2"),
+            ("t153-g2", "t153-r1"),
+        ] {
+            client
+                .execute(
+                    "DELETE FROM x_org_group_role WHERE group_id = $1 AND role_id = $2",
+                    &[&g, &r],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, name) in [("t153-g1", "t153-gn1"), ("t153-g2", "t153-gn2")] {
+            client
+                .execute(
+                    "INSERT INTO x_org_group (id, name) VALUES ($1, $2)",
+                    &[&id, &name],
+                )
+                .await
+                .unwrap();
+        }
+        for (id, name) in [("t153-r1", "t153-rn1"), ("t153-r2", "t153-rn2")] {
+            client
+                .execute(
+                    "INSERT INTO x_org_role (id, name) VALUES ($1, $2)",
+                    &[&id, &name],
+                )
+                .await
+                .unwrap();
+        }
+        // g1→r1 活跃；g1→r2 软删；g2→r1 软删。
+        client
+            .execute(
+                "INSERT INTO x_org_group_role (group_id, role_id) VALUES ('t153-g1', 't153-r1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        for (g, r) in [("t153-g1", "t153-r2"), ("t153-g2", "t153-r1")] {
+            client
+                .execute(
+                    "INSERT INTO x_org_group_role (group_id, role_id, deleted_at) \
+                     VALUES ($1, $2, NOW())",
+                    &[&g, &r],
+                )
+                .await
+                .unwrap();
+        }
+
+        async fn has_role(pool: &deadpool_postgres::Pool, group: &str, roles: &[&str]) -> Value {
+            let app = express_router(pool.clone()).layer(axum::extract::Extension(
+                shared::testing::test_session("t153-session"),
+            ));
+            let body = serde_json::json!({"group": group, "roleList": roles});
+            let resp = app
+                .oneshot(
+                    Request::builder()
+                        .method(axum::http::Method::POST)
+                        .uri("/group/has/role")
+                        .header("content-type", "application/json")
+                        .body(Body::from(body.to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()["data"].clone()
+        }
+
+        // 活跃链接 → true（按 id 与 name 均可）。
+        assert_eq!(
+            has_role(&pool, "t153-g1", &["t153-r1"]).await,
+            serde_json::json!({"value": true})
+        );
+        assert_eq!(
+            has_role(&pool, "t153-gn1", &["t153-rn1"]).await,
+            serde_json::json!({"value": true})
+        );
+        // 软删链接 → false（改前 true），且不是 500。
+        assert_eq!(
+            has_role(&pool, "t153-g1", &["t153-r2"]).await,
+            serde_json::json!({"value": false}),
+            "组-角色链接软删后不得授权"
+        );
+        assert_eq!(
+            has_role(&pool, "t153-g2", &["t153-r1"]).await,
+            serde_json::json!({"value": false}),
+            "组-角色链接软删后不得授权"
+        );
+
+        for (g, r) in [
+            ("t153-g1", "t153-r1"),
+            ("t153-g1", "t153-r2"),
+            ("t153-g2", "t153-r1"),
+        ] {
+            client
+                .execute(
+                    "DELETE FROM x_org_group_role WHERE group_id = $1 AND role_id = $2",
+                    &[&g, &r],
+                )
+                .await
+                .unwrap();
+        }
+        for id in ["t153-g1", "t153-g2"] {
+            client
+                .execute("DELETE FROM x_org_group WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+        for id in ["t153-r1", "t153-r2"] {
+            client
+                .execute("DELETE FROM x_org_role WHERE id = $1", &[&id])
+                .await
+                .unwrap();
+        }
+    }
+
+    // t153：person_has_role 同样经 member/group_role 链路，软删的成员或链接行
+    // 不得再返回该人。
+    #[tokio::test]
+    async fn person_has_role_ignores_soft_deleted_links() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for (table, id) in [
+            ("x_org_person", "t153p-p1"),
+            ("x_org_group", "t153p-g1"),
+            ("x_org_role", "t153p-r1"),
+        ] {
+            client
+                .execute(&format!("DELETE FROM {table} WHERE id = $1"), &[&id])
+                .await
+                .unwrap();
+        }
+        client
+            .execute(
+                "DELETE FROM x_org_group_member WHERE group_id = 't153p-g1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM x_org_group_role WHERE group_id = 't153p-g1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_person (id, name) VALUES ('t153p-p1', 't153p-pn1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_group (id, name) VALUES ('t153p-g1', 't153p-gn1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_role (id, name) VALUES ('t153p-r1', 't153p-rn1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_group_member (group_id, person_id) VALUES ('t153p-g1', 't153p-p1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_org_group_role (group_id, role_id) VALUES ('t153p-g1', 't153p-r1')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        async fn has_role(pool: &deadpool_postgres::Pool) -> Value {
+            let app = express_router(pool.clone()).layer(axum::extract::Extension(
+                shared::testing::test_session("t153-session"),
+            ));
+            let resp = app
+                .oneshot(
+                    Request::builder()
+                        .method(axum::http::Method::POST)
+                        .uri("/person/has/role")
+                        .header("content-type", "application/json")
+                        .body(Body::from(
+                            r#"{"personList":["t153p-p1"],"roleList":["t153p-r1"]}"#,
+                        ))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()["data"].clone()
+        }
+
+        // 活跃成员 + 活跃链接 → 返回该人。
+        assert_eq!(
+            has_role(&pool).await,
+            serde_json::json!(["t153p-p1"]),
+            "活跃链路必须返回该人"
+        );
+        // 成员行软删 → 空。
+        client
+            .execute(
+                "UPDATE x_org_group_member SET deleted_at = NOW() \
+                 WHERE group_id = 't153p-g1' AND person_id = 't153p-p1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            has_role(&pool).await,
+            serde_json::json!([]),
+            "软删成员行不得授权"
+        );
+        client
+            .execute(
+                "UPDATE x_org_group_member SET deleted_at = NULL \
+                 WHERE group_id = 't153p-g1' AND person_id = 't153p-p1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 组-角色链接软删 → 空。
+        client
+            .execute(
+                "UPDATE x_org_group_role SET deleted_at = NOW() \
+                 WHERE group_id = 't153p-g1' AND role_id = 't153p-r1'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            has_role(&pool).await,
+            serde_json::json!([]),
+            "软删组-角色链接不得授权"
+        );
+
+        for (table, id) in [
+            ("x_org_person", "t153p-p1"),
+            ("x_org_group", "t153p-g1"),
+            ("x_org_role", "t153p-r1"),
+        ] {
+            client
+                .execute(&format!("DELETE FROM {table} WHERE id = $1"), &[&id])
+                .await
+                .unwrap();
+        }
+        for table in ["x_org_group_member", "x_org_group_role"] {
+            client
+                .execute(
+                    &format!("DELETE FROM {table} WHERE group_id = 't153p-g1'"),
+                    &[],
+                )
+                .await
+                .unwrap();
+        }
+    }
 }

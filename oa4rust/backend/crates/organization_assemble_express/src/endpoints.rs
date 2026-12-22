@@ -475,8 +475,8 @@ pub async fn person_has_role(
     let rows = client
         .query(
             "SELECT DISTINCT p.id FROM x_org_person p \
-             JOIN x_org_group_member m ON m.person_id = p.id \
-             JOIN x_org_group_role gr ON gr.group_id = m.group_id \
+             JOIN x_org_group_member m ON m.person_id = p.id AND m.deleted_at IS NULL \
+             JOIN x_org_group_role gr ON gr.group_id = m.group_id AND gr.deleted_at IS NULL \
              JOIN x_org_role r ON r.id = gr.role_id AND r.deleted_at IS NULL \
              WHERE p.deleted_at IS NULL AND (p.id = ANY($1) OR p.name = ANY($1)) \
                AND (r.id = ANY($2) OR r.name = ANY($2)) ORDER BY p.id",
