@@ -1,16 +1,11 @@
 <template>
   <view class="page-root battle-page" @click="unlockSfx()">
-    <!-- 画布：整个战斗画面 -->
-    <canvas
-      id="battle-canvas"
-      canvas-id="battle-canvas"
-      type="2d"
-      class="battle-canvas"
-      :style="{ width: canvasW + 'px', height: canvasH + 'px' }"
-    />
-
-    <!-- 顶部信息层 -->
-    <view class="overlay-top" :style="{ paddingTop: statusBarPad }">
+    <!-- 顶部独立信息条：占据自己的布局高度，不再浮在画布上遮挡战场 -->
+    <view
+      class="overlay-top"
+      :class="{ 'hud-details-open': hudDetailsOpen }"
+      :style="{ paddingTop: statusBarPad }"
+    >
       <view class="hud-row">
         <view class="hp-box">
           <view class="hp-line">
@@ -94,14 +89,34 @@
       <!-- R24 实时元素层与反应触发预判：只读快照派生，纯展示不拦截点击 -->
       <view class="r24-element-hud">
         <view v-if="r24ElementRows.length" class="r24-hud-rows">
-          <view v-for="row in r24ElementRows" :key="row.uid" class="r24-enemy-row" :data-r24-uid="row.uid">
+          <view
+            v-for="(row, index) in r24ElementRows"
+            :key="row.uid"
+            v-show="hudDetailsOpen || index === 0"
+            class="r24-enemy-row"
+            :data-r24-uid="row.uid"
+          >
             <text class="r24-enemy-name">{{ row.name }}</text>
             <text class="r24-enemy-stacks">{{ row.elements.length ? row.elements.map(el => r24StackText(el, row.stackCounts[el])).join('·') : '无元素层' }}</text>
             <text v-for="h in row.hints" :key="row.uid + '-' + h.reaction + '-' + h.incoming" class="r24-reaction-hint">{{ r24HintText(h) }}</text>
           </view>
+          <text v-if="!hudDetailsOpen && r24ElementRows.length > 1" class="r24-hud-more">另有 {{ r24ElementRows.length - 1 }} 只敌人 · 展开看全部元素层</text>
           <text v-if="!r24HasHints" class="r24-hud-empty">当前场上无可预判的元素反应</text>
         </view>
         <text v-else class="r24-hud-empty">当前场上无可预判的元素反应</text>
+        <view
+          class="r24-detail-toggle"
+          role="button"
+          tabindex="0"
+          :aria-label="hudDetailsOpen ? '收起战况解读' : '展开战况解读'"
+          @click.stop="toggleHudDetails"
+          @keydown.enter="toggleHudDetails"
+          @keydown.space.prevent="toggleHudDetails"
+        >
+          <text class="r24-detail-title">AI · 实时元素层预判</text>
+          <text class="r24-detail-conclusion">{{ r24Conclusion }}</text>
+          <text class="r24-detail-caret">{{ hudDetailsOpen ? '收起 ▴' : '展开 ▾' }}</text>
+        </view>
         <view class="r24-ai-note">
           <text class="r24-ai-title">AI · 实时元素层预判</text>
           <text class="r24-ai-conclusion">{{ r24Conclusion }}</text>
@@ -110,7 +125,7 @@
           <text class="r24-ai-honesty">辅助预判非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
         </view>
       </view>
-      <view class="hud-row">
+      <view class="hud-row hud-row-controls">
         <!-- 音效开关（2026-10-23）：放在战斗 HUD 而不是设置页 —— 玩家想静音
              的时刻几乎总是"正在打"，让他退出战斗去找设置等于把开关藏起来。 -->
         <view class="mute-chip" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
@@ -178,6 +193,17 @@
         <view class="sigil sig-kinetic"><text>动</text></view>
         <text class="sigil-caption">元素连锁 · 命中挂层触发反应</text>
       </view>
+    </view>
+
+    <!-- 画布：只占信息条之外的剩余区域，1000×1000 战场完整落在其中 -->
+    <view class="canvas-stage">
+      <canvas
+        id="battle-canvas"
+        canvas-id="battle-canvas"
+        type="2d"
+        class="battle-canvas"
+        :style="{ width: canvasW + 'px', height: canvasH + 'px' }"
+      />
     </view>
 
     <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」 -->
@@ -569,6 +595,92 @@ const inst = getCurrentInstance()
 const canvasW = ref(375)
 const canvasH = ref(667)
 const engine = ref<BattleEngine | null>(null)
+/** 战况解读详细依据默认折叠，避免长文案占用战场高度；可随时展开阅读。 */
+const hudDetailsOpen = ref(false)
+let canvasEl: any = null
+let stageResizeObserver: ResizeObserver | null = null
+let stageResizeQueued = false
+
+/**
+ * 读取 `.canvas-stage` 的实际尺寸，让画布精确填满信息条之外的区域。
+ * H5 直接量 DOM（最准）；小程序走 uni selectorQuery；单测桩两者都拿不到时
+ * 保持 canvasW/canvasH 的窗口默认值，不破坏既有渲染契约。
+ */
+function measureStageBox(): Promise<{ w: number; h: number } | null> {
+  if (typeof document !== 'undefined') {
+    const el = document.querySelector('.battle-page .canvas-stage') as HTMLElement | null
+    if (el) {
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        return Promise.resolve({ w: Math.round(r.width), h: Math.round(r.height) })
+      }
+    }
+  }
+  return new Promise((resolve) => {
+    try {
+      const q: any = uni.createSelectorQuery().in((inst as any)?.proxy)
+      if (typeof q?.select !== 'function' || typeof q?.boundingClientRect !== 'function') {
+        resolve(null)
+        return
+      }
+      q.select('.canvas-stage').boundingClientRect((res: any) => {
+        resolve(res && res.width > 0 && res.height > 0
+          ? { w: Math.round(res.width), h: Math.round(res.height) }
+          : null)
+      }).exec()
+    } catch (_) {
+      resolve(null)
+    }
+  })
+}
+
+async function syncCanvasSize(): Promise<void> {
+  const box = await measureStageBox()
+  if (pageUnloaded || !box) return
+  // 桌面 H5 内容列限宽 560，与 setup() 的初始口径一致
+  const w = Math.min(box.w, 560)
+  const h = Math.max(120, box.h)
+  if (canvasW.value === w && canvasH.value === h) return
+  canvasW.value = w
+  canvasH.value = h
+  await nextTick()
+  if (canvasEl && typeof canvasEl.getContext === 'function') {
+    const dpr = uni.getSystemInfoSync().pixelRatio || 1
+    canvasEl.width = Math.floor(w * dpr)
+    canvasEl.height = Math.floor(h * dpr)
+  }
+  renderer.value?.setViewport(w, h)
+}
+
+function onStageResize(): void {
+  if (pageUnloaded || stageResizeQueued) return
+  stageResizeQueued = true
+  setTimeout(() => {
+    stageResizeQueued = false
+    void syncCanvasSize()
+  }, 0)
+}
+
+function attachStageResizeObserver(): void {
+  if (typeof window !== 'undefined') window.addEventListener('resize', onStageResize)
+  if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return
+  const el = document.querySelector('.battle-page .canvas-stage')
+  if (!el) return
+  stageResizeObserver = new ResizeObserver(onStageResize)
+  stageResizeObserver.observe(el)
+}
+
+function toggleHudDetails(): void {
+  hudDetailsOpen.value = !hudDetailsOpen.value
+  nextTick(() => {
+    // 收起后回到信息条顶部，让波次/进度读数重新可见；画布随高度变化重算
+    if (!hudDetailsOpen.value && typeof document !== 'undefined') {
+      const overlay = document.querySelector('.battle-page .overlay-top') as HTMLElement | null
+      if (overlay) overlay.scrollTop = 0
+    }
+    void syncCanvasSize()
+  })
+}
 
 /** R24：引擎只读元素层快照，tick 后刷新；纯展示，不写回引擎。 */
 const r24ElementHud = ref<ElementLayerHudRow[]>([])
@@ -1378,6 +1490,7 @@ function getCanvas(): Promise<any | null> {
           const dpr = uni.getSystemInfoSync().pixelRatio || 1
           const cssW = res?.width ?? canvasW.value
           const cssH = res?.height ?? canvasH.value
+          canvasEl = target
           target.width = Math.floor(cssW * dpr)
           target.height = Math.floor(cssH * dpr)
           resolve(target)
@@ -1498,6 +1611,9 @@ async function setup() {
   // 桌面 H5 内容列限宽 560：画布跟随容器宽，否则画布会横向溢出内容列
   canvasW.value = Math.min(Number(info.windowWidth) || 375, 560)
   canvasH.value = Number(info.windowHeight) || 667
+  await nextTick()
+  attachStageResizeObserver()
+  await syncCanvasSize()
 
   // 必须等登录完成再申请凭证：否则可能带着上一个账号的 token 去开局，
   // 服务端会按那个账号扣体力，出现"钱包体力充足但开不了局"。
@@ -1616,6 +1732,7 @@ async function setup() {
 
     // 渲染
     const canvas = await getCanvas()
+    await syncCanvasSize()
     // 第 137 轮：getCanvas 的 await 是关键窗口 —— 若期间已退出页面，
     // 不再创建/启动渲染器（否则会留下无人 stop 的 rAF/定时器 + 引擎步进）。
     if (pageUnloaded) return
@@ -2025,6 +2142,9 @@ onUnload(() => {
   // 第 137 轮：先置标志，让仍在飞行中的 setup()（各 await 之后）能感知到
   // 「页面已卸载」并停止创建渲染器/定时器。
   pageUnloaded = true
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
+  if (typeof window !== 'undefined') window.removeEventListener('resize', onStageResize)
   if (renderer.value) renderer.value.stop()
   if (timerId) clearInterval(timerId)
   // C14：这里**不清** token 快照 —— 未结算就卸载正是需要兜底的场景，
@@ -2136,6 +2256,7 @@ onHide(() => {
 })
 
 onShow(() => {
+  void syncCanvasSize()
   // t511：回前台立即按墙钟重算 429 倒计时。后台 setInterval 被节流时剩余值停
   // 在离开时的旧值（偏多），这里用 expiresAt 派生把窗口已过的部分扣掉，不多锁按钮。
   // recalcRateLimitRemaining 在 expiresAt=0（无倒计时）时直接返回，无副作用。
@@ -2182,26 +2303,38 @@ onShareAppMessage(() =>
 <style scoped>
 .battle-page {
   position: relative;
+  display: flex;
+  flex-direction: column;
   /* 100vw 在 uni-page-body 限宽 560 的桌面 H5 下会比内容列更宽（含滚动条宽），
-     造成横向溢出；100% 跟随容器即可 */
+      造成横向溢出；100% 跟随容器即可 */
   width: 100%;
   height: 100vh;
   overflow: hidden;
+}
+
+/* 战场独占信息条之外的剩余空间：HUD 与画布在文档流中前后排布，互不覆盖 */
+.canvas-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
 }
 
 .battle-canvas {
   position: absolute;
   top: 0;
   left: 0;
+  display: block;
 }
 
 .abandon-btn {
   /*!
    * ⚠️ 必须显式写 `pointer-events: auto`。
    *
-   * `.overlay-top` 有 `pointer-events: none`（为了让顶栏不挡住画布点击），
-   * 而 `pointer-events` 是**可继承**属性 —— 不写这一行，
-   * 按钮就继承到 `none`，**永远点不动**（而且画面上看起来完全正常）。
+   * `pointer-events` 是**可继承**属性；显式写 `auto` 可保证按钮始终命中。
+   * 信息条现在是画布前的独立文档流区块，不再覆盖战场，按钮显式声明与
+   * 信息条自身的 `pointer-events: auto`（详情滚动）不冲突。
    *
    * 这条是 P4-5「放弃战斗」的整个功能：按钮可见、点不动，
    * 玩家只会以为游戏卡了。
@@ -2222,13 +2355,13 @@ onShareAppMessage(() =>
 /*
  * 暂停按钮。
  *
- * ⚠️ 与 `.abandon-btn` / `.speed-row` 同一条坑：`.overlay-top` 的
- * `pointer-events: none` 是**可继承**属性，不写 `auto` 就永远点不动。
+ * ⚠️ 与 `.abandon-btn` / `.speed-row` 同一约定：`.overlay-top` 的
+ * `pointer-events` 可继承；显式写 `auto` 才能避免被未来父级策略改坏。
  * 这已经是本项目第三次踩它了 —— 所以这里连注释一起复制，
  * 而不是指望下一个加按钮的人记得。
  */
 .mute-chip {
-  /* 与 .abandon-btn / .speed-row / .pause-btn 同一条坑：父级 pointer-events: none */
+  /* 与 .abandon-btn / .speed-row / .pause-btn 同一约定：显式 auto 保证可点 */
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -2256,8 +2389,8 @@ onShareAppMessage(() =>
 
 /*
  * 战场图例按钮（2026-11-17）。
- * ⚠️ 与 .abandon-btn / .speed-row 同一条坑：`.overlay-top` 的
- * pointer-events: none 可继承，不写 auto 就点不动（见同文件其他 chip 注释）。
+ * ⚠️ 与 .abandon-btn / .speed-row 同一约定：显式 `pointer-events: auto`
+ * 保证按钮命中，不依赖父级策略（见同文件其他 chip 注释）。
  */
 .help-chip {
   pointer-events: auto;
@@ -2544,8 +2677,8 @@ onShareAppMessage(() =>
 /**
  * 倍速档位。
  *
- * ⚠️ 与 `.abandon-btn` 同一条坑：`.overlay-top` 有 `pointer-events: none`，
- * 而它是**可继承**属性 —— 不写 `auto`，四个档位看起来正常但一个都点不动。
+ * ⚠️ 与 `.abandon-btn` 同一约定：显式 `pointer-events: auto`，
+ * 不依赖父级策略；否则四个档位看起来正常但可能一个都点不动。
  */
 .speed-row {
   pointer-events: auto;
@@ -2578,15 +2711,20 @@ onShareAppMessage(() =>
 }
 
 .overlay-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 20rpx 20rpx 0;
+  /* 独立顶部信息条：不透明背景 + 自身高度，彻底消除对 1000×1000 战场的遮挡 */
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 2;
+  max-height: min(36vh, 240px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12rpx 16rpx 8rpx;
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
-  pointer-events: none;
+  gap: 8rpx;
+  background: var(--bg);
+  border-bottom: 1rpx solid var(--border-soft);
+  pointer-events: auto;
 }
 
 /* HUD 行：胶囊各自排布；窄屏换行但胶囊本身绝不挤压成竖排 */
@@ -2709,11 +2847,11 @@ onShareAppMessage(() =>
   font-weight: 600;
 }
 
-/* R28 归因：行内紧凑不换行；说明块可换行且不拦截画布点击，CTA 单独放行 */
+/* R28 归因：行内紧凑不换行；说明块可换行且不覆盖画布，CTA 单独放行 */
 .r28-attribution { font-size: 18rpx; color: #ffd33d; white-space: nowrap; }
 
 /* t95：390×844 移动视口是 H5 主场景。让 HUD 行换行、胶囊内文字保持单行，
-   并给反应因果链留出宽度；pointer-events 仍由 .overlay-top 关闭，不挡战场。 */
+   并给反应因果链留出宽度；信息条与画布前后排布，详情滚动只在信息条自身生效。 */
 @media (max-width: 430px) {
   .hud-row {
     gap: 6rpx 8rpx;
@@ -2771,7 +2909,49 @@ onShareAppMessage(() =>
   }
 }
 
-/* R9 最近反应：只占顶部浮层一行，pointer-events 由 .overlay-top 关闭。 */
+/* 横屏 / 矮视口（如 844×390）：压缩顶部信息条，保证波次进度与暂停/倍速首屏可见，
+   战场仍完整落在独立画布舞台内；详情按 HUD 内滚动查看，不溢出覆盖画布。 */
+@media (max-height: 480px) {
+  .overlay-top {
+    max-height: min(44vh, 200px);
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  /* 控制按钮排在主读数之后、可滚动详情之前，矮视口首屏即可暂停/切倍速 */
+  .overlay-top > .hud-row:first-child { order: 1; }
+  .overlay-top > .hud-row-controls { order: 2; }
+  .overlay-top > * { order: 3; }
+  .hud-row { gap: 3px 5px; }
+  .hp-box { min-width: 0; padding: 3px 8px; }
+  .hp-line { gap: 6px; }
+  .hp-label { font-size: 11px; line-height: 1.15; }
+  .hp-value { font-size: 12px; line-height: 1.15; }
+  .hp-bar { height: 4px; margin-top: 2px; }
+  .hp-level { font-size: 10px; line-height: 1.15; margin-top: 1px; }
+  .hud-pill { height: 24px; padding: 0 6px; }
+  .wave-text,
+  .kill-text,
+  .star-gap-text,
+  .time-budget-text { font-size: 11px; line-height: 1.15; }
+  .r27-wave-progress { height: 24px; max-height: 24px; padding: 0 6px; }
+  .r27-progress-text { font-size: 11px; line-height: 1.15; }
+  .r27-progress-track { width: 32px; }
+  .mute-chip,
+  .help-chip,
+  .pause-btn { width: 26px; height: 26px; }
+  .speed-chip { height: 24px; min-width: 28px; padding: 0 6px; font-size: 11px; }
+  .abandon-btn { height: 26px; padding: 0 8px; font-size: 11px; }
+  /* 把 .battle-sigil-rail 放在逗号前：避免旧契约的朴素块匹配误命中这条紧凑规则 */
+  .battle-sigil-rail,
+  .r27-ai-note,
+  .r24-element-hud,
+  .reaction-feed { padding-top: 1px; padding-bottom: 1px; }
+  .r27-ai-note { font-size: 10px; }
+  /* 选牌/结算抽屉在矮视口内可滚动，且盖过顶部信息条，避免手卡被裁出屏幕或点击被 HUD 拦截 */
+  .sheet { z-index: 5; box-sizing: border-box; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+}
+
+/* R9 最近反应：只占顶部信息条区域，与画布前后排布不重叠。 */
 .reaction-feed {
   display: flex;
   flex-direction: column;
@@ -3024,6 +3204,8 @@ onShareAppMessage(() =>
 
 @media (prefers-reduced-motion: reduce) {
   .stars-big .star-big { animation: none; }
+  .hp-fill { transition: none; }
+  .help-chip.help-first { animation: none; }
 }
 
 .result-stats {
@@ -3208,7 +3390,7 @@ onShareAppMessage(() =>
 .r22-ai-basis, .r22-ai-honesty { color: var(--text-2); font-size: 19rpx; }
 .r22-ai-cta { color: var(--accent); font-size: 20rpx; font-weight: 700; }
 
-/* R24 实时元素层 HUD：沿用既有 token，零新增视觉令牌；顶部浮层不拦截点击 */
+/* R24 实时元素层 HUD：沿用既有 token，零新增视觉令牌；顶部信息条不覆盖画布 */
 .r24-element-hud {
   margin-top: 8rpx;
   padding: 8rpx 10rpx;
@@ -3219,6 +3401,30 @@ onShareAppMessage(() =>
   line-height: 1.4;
   pointer-events: none;
 }
+/* 默认只显示一行结论摘要，长依据由玩家按需展开；两态同属信息条，不覆盖画布 */
+.r24-detail-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
+  padding: 2rpx 6rpx;
+  border-radius: 8rpx;
+  background: var(--panel-3);
+  pointer-events: auto;
+}
+.r24-detail-title { color: var(--accent); font-weight: 700; font-size: 19rpx; flex-shrink: 0; }
+.r24-detail-conclusion { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
+.r24-detail-caret { flex-shrink: 0; color: var(--accent); font-size: 18rpx; font-weight: 700; white-space: nowrap; }
+/* 折叠态用 v-show 只留首行 + 可见的省略计数，不再用 max-height 裁掉第二行/第三行 */
+.r24-hud-more { color: var(--accent); font-size: 17rpx; }
+.overlay-top:not(.hud-details-open) .r24-ai-note { display: none; }
+.overlay-top:not(.hud-details-open) .r28-feed-ai-title,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-conclusion,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-basis,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-honesty { display: none; }
+/* 展开时保留折叠开关（可鼠标/键盘收回），仅隐藏与详情重复的标题/结论 */
+.overlay-top.hud-details-open .r24-detail-title,
+.overlay-top.hud-details-open .r24-detail-conclusion { display: none; }
 .r24-enemy-row { display: flex; flex-wrap: wrap; gap: 6rpx; margin-bottom: 4rpx; }
 .r24-enemy-name { color: var(--text); font-weight: 700; }
 .r24-enemy-stacks { color: var(--fire); }

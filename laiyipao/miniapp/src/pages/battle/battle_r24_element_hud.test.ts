@@ -189,6 +189,25 @@ describe('battle.vue R24 实时元素层 HUD', () => {
     w2.unmount()
   })
 
+  it('折叠态只展示首行并明示省略数，展开后所有敌人元素层仍可读', async () => {
+    const { wrapper } = await open([
+      { uid: 501, defId: 1, name: '甲', hp: 80, maxHp: 100, stacks: { fire: 1 }, elementCap: 3 },
+      { uid: 502, defId: 2, name: '乙', hp: 80, maxHp: 100, stacks: { ice: 1 }, elementCap: 3 },
+      { uid: 503, defId: 3, name: '丙', hp: 80, maxHp: 100, stacks: { lightning: 1 }, elementCap: 3 },
+    ])
+    const rows = wrapper.findAll('.r24-enemy-row')
+    expect(rows.length).toBe(3)
+    expect(rows[0]!.isVisible()).toBe(true)
+    expect(rows[1]!.attributes('style')).toMatch(/display\s*:\s*none/)
+    expect(rows[2]!.attributes('style')).toMatch(/display\s*:\s*none/)
+    expect(wrapper.find('.r24-hud-more').text()).toBe('另有 2 只敌人 · 展开看全部元素层')
+
+    await wrapper.find('.r24-detail-toggle').trigger('click')
+    expect(wrapper.findAll('.r24-enemy-row').every(r => !/display\s*:\s*none/.test(r.attributes('style') || ''))).toBe(true)
+    expect(wrapper.find('.r24-hud-more').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('AI 四判据 + 诚实红线：AI 标签/真实结论/逐字依据/CTA/红线齐备', async () => {
     const { wrapper } = await open([
       { uid: 303, defId: 3, name: '游荡者', hp: 80, maxHp: 100, stacks: { ice: 1 }, elementCap: 3 },
