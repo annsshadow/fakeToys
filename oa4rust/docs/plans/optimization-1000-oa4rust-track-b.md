@@ -1543,7 +1543,7 @@ hotpic 5 条（`application`/`infoId`）+ portal page 2 条（`portalId`），�
 
 **①-b portal page 2 条（保持 400，本族唯一残留）**
 依赖关系：**先有门户创建流程与至少一条真实门户行，才谈页面创建**。`x_portal` 零行、迁移无
-`INSERT INTO x_portal` = 门户功能没有数据底座。前端 [`PortalApp.vue:437`](../../frontend/apps/desktop/src/views/PortalApp.vue#L437)
+`INSERT INTO x_portal` = 门户功能没有数据底座。前端 `PortalApp.vue:437`
 写死的 `portal/default` 单独登记为**错误常量**（不是待办默认值），不得据此补数据或补默认门户 id。
 
 **② 语义降级：状态值以具名常量落库**
@@ -1653,7 +1653,7 @@ hotpic 5 条（`application`/`infoId`）+ portal page 2 条（`portalId`），�
 |---|---|---|
 | 新增可用端点 | **1** | `POST /api/processplatform/service/processing/timer/start`（once）。真实 POST → 200 + 回库行存在、`fire_at/created_at` 类型与值正确。 |
 | 修复真缺陷 | **3** | ① 写入口 TIMESTAMP 按 String 绑定 → 真实 500；② ticker 每 30s 重复 fire 且覆盖 `fired_at`；③ `restore` 从未接线，重启后未到期/已到期 job 全部失联。 |
-| 仍不可用项 | **1（本模块）** | 前端 [`ProcessManagerApp.vue:682`](../../frontend/apps/desktop/src/views/ProcessManagerApp.vue#L682)「定时器」按钮发空 body `{}` → `workId/fireAt` 缺失 → 400，已登记到 `o24-3-feature-still-unavailable.md`。**O27 已修复**（前端补两字段 + 北京时间→UTC 换算，见 O27 节）。 |
+| 仍不可用项 | **1（本模块）** | 前端 `ProcessManagerApp.vue:682`「定时器」按钮发空 body `{}` → `workId/fireAt` 缺失 → 400，已登记到 `o24-3-feature-still-unavailable.md`。**O27 已修复**（前端补两字段 + 北京时间→UTC 换算，见 O27 节）。 |
 
 ### 结论口径
 
