@@ -43,6 +43,13 @@
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
       </view>
+      <!-- M4（t231）：任务拉取失败是失败态，不是「暂无任务 / 今日任务已领完」。 -->
+      <LoadErrorCard
+        v-else-if="tasksError"
+        title="任务加载失败"
+        :message="tasksError"
+        @retry="load"
+      />
       <view v-else-if="tasks.length === 0" class="card">
         <text class="muted">暂无任务</text>
       </view>
@@ -236,8 +243,8 @@
             {{ t.claimed ? '已领' : t.done ? '领取' : '未完成' }}
           </view>
         </view>
-        <view v-if="tasks.length === 0" class="muted">暂无任务</view>
-        <view v-if="tasks.length === 0 && !loading" class="r3-empty" aria-live="polite" role="status">
+        <view v-if="tasks.length === 0 && !tasksError" class="muted">暂无任务</view>
+        <view v-if="tasks.length === 0 && !loading && !tasksError" class="r3-empty" aria-live="polite" role="status">
           <view class="r3-empty-slot">AI</view>
           <text class="r3-empty-title">今日任务已领完，明天再来</text>
           <text class="r3-empty-reason">当前筛选周期内没有待办任务；离线收益仍可能待领取。</text>
@@ -272,6 +279,7 @@
 
 <script setup lang="ts">
 import { currencyName } from '@/utils/labels'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
@@ -281,6 +289,8 @@ import * as api from '@/api/client'
 const loading = ref(false)
 const store = useGameStore()
 const tasks = ref<any[]>([])
+// M4（t231）：任务拉取失败必须可见可重试，不能被渲染成「暂无任务 / 今日任务已领完」。
+const tasksError = ref('')
 const claimedCount = ref(0)
 const canSign = ref(true)
 const signedToday = ref(false)
@@ -451,6 +461,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  tasksError.value = ''
   try {
     // ⚠️ 传当前 scope，而不是写死 'daily'。
     const res = await api.fetchTasks(scope.value)
@@ -458,6 +469,7 @@ async function load() {
     tasks.value = res.items ?? []
   } catch (e) {
     if (seq !== loadSeq) return
+    tasksError.value = (e as Error).message || '任务拉取失败'
     uni.showToast({ title: (e as Error).message, icon: 'none' })
   } finally {
     if (seq === loadSeq) loading.value = false

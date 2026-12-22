@@ -106,23 +106,39 @@
       <view v-if="store.configLoading" class="card">
         <text class="muted">加载中…</text>
       </view>
+      <!-- H1（t231）：配置加载失败是「失败态」，不是空态；必须给重试。 -->
+      <LoadErrorCard
+        v-else-if="configLoadError"
+        title="反应数据加载失败"
+        :message="configLoadError"
+        @retry="loadPage"
+      />
       <view v-else-if="allReactions.length === 0" class="card">
         <text class="muted">反应表还没加载出来</text>
       </view>
       <!-- 我的构筑能打出哪些反应 -->
       <view class="card">
         <text class="card-title">我的构筑能触发的反应</text>
-        <view v-if="myReactions.length" class="chip-row">
-          <view v-for="k in myReactions" :key="k" class="chip hit">{{ reactionName(k) }}</view>
-        </view>
-        <text v-else class="muted">
-          当前出战技能的元素凑不出任何反应链 —— 反应伤害中元素侧是主力，面板攻击力也有贡献但权重上限 30%，
-          换一种元素搭配比堆面板更有效。
-        </text>
-        <text v-if="myReactions.length" class="muted" style="display: block; margin-top: 12rpx">
-          共 {{ myReactions.length }} / {{ allReactions.length }} 条，还差 {{ allReactions.length - myReactions.length }} 条未解锁。反应伤害里攻击力的权重被结构性限制在
-          30% 以内，所以「凑齐元素」比「堆攻击力」更决定胜负。
-        </text>
+        <!-- H1：构筑或反应表没加载成功时不许断言「凑不出反应链」——那是假结论。 -->
+        <LoadErrorCard
+          v-if="loadoutLoadError || configLoadError"
+          title="构筑加载失败"
+          :message="loadoutLoadError || '反应表未加载，无法判断能触发哪些反应'"
+          @retry="loadPage"
+        />
+        <template v-else>
+          <view v-if="myReactions.length" class="chip-row">
+            <view v-for="k in myReactions" :key="k" class="chip hit">{{ reactionName(k) }}</view>
+          </view>
+          <text v-else class="muted">
+            当前出战技能的元素凑不出任何反应链 —— 反应伤害中元素侧是主力，面板攻击力也有贡献但权重上限 30%，
+            换一种元素搭配比堆面板更有效。
+          </text>
+          <text v-if="myReactions.length" class="muted" style="display: block; margin-top: 12rpx">
+            共 {{ myReactions.length }} / {{ allReactions.length }} 条，还差 {{ allReactions.length - myReactions.length }} 条未解锁。反应伤害里攻击力的权重被结构性限制在
+            30% 以内，所以「凑齐元素」比「堆攻击力」更决定胜负。
+          </text>
+        </template>
       </view>
 
       <!-- G74 元素反应覆盖矩阵：5×5，行=元素A、列=元素B，格子=反应名；可达高亮 -->
@@ -289,6 +305,7 @@ import { ELEMENT_NAME, ELEMENT_ORDER, ELEMENT_COLOR, lookupReaction, reachableRe
 import { REACTION_PAIRS } from '@/utils/reactionPairs'
 import { reactionRadiusKind, reactionRadiusText } from '@/utils/reactionRadius'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchAdviceAction, applyAdviceAction, type R14AdviceAction } from '@/pages/_shared/r14AdviceAction'
 import { fetchMyReactionDamageImpact, type ReactionDamageImpact, type ReactionImpactItem } from '@/api/client'
@@ -408,6 +425,10 @@ function reactionName(key: string): string {
   return allReactions.value.find((r) => r.key === key)?.name ?? key
 }
 
+/** H1（t231）：失败态与空态分开渲染；失败时不许输出「凑不出反应」的结论。 */
+const configLoadError = ref('')
+const loadoutLoadError = ref('')
+
 /**
  * 加载本页需要的数据。
  *
@@ -422,9 +443,16 @@ function reactionName(key: string): string {
  * 替页面做了页面该做的事。
  */
 async function loadPage(): Promise<void> {
-  if (!store.loggedIn) await store.login()
-  await store.loadConfig()
-  await store.loadLoadout()
+  configLoadError.value = ''
+  try {
+    if (!store.loggedIn) await store.login()
+    await store.loadConfig()
+  } catch (e) {
+    configLoadError.value = (e as Error)?.message || String(e)
+  }
+  loadoutLoadError.value = ''
+  const ok = await store.loadLoadout()
+  if (!ok) loadoutLoadError.value = '无法判断当前构筑能触发哪些反应'
 }
 
 onLoad(() => {

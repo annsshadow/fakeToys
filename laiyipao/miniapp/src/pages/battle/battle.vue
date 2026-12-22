@@ -550,6 +550,8 @@
     <view v-if="startError" class="sheet">
       <text class="result-title" style="color: var(--bad)">无法开始战斗</text>
       <text class="muted">{{ startError }}</text>
+      <!-- M2（t231）：失败后要能原地重试，而不是只能退出。 -->
+      <view class="btn btn-primary" style="margin-top: 24rpx" @click="retryStart">重试</view>
       <view class="btn" style="margin-top: 24rpx" @click="backToStage">返回</view>
     </view>
   </view>
@@ -1921,6 +1923,19 @@ async function setup() {
   } catch (e) {
     startError.value = friendlyError(e)
   }
+}
+
+/**
+ * M2（t231）：启动失败的原地重试。
+ *
+ * 失败面此前只有「返回」——玩家（或一次网络抖动）只能退出重进。
+ * setup() 在失败点均已 return，重跑是安全的；重试前清掉旧错误，
+ * 新的失败会再次上屏。
+ */
+function retryStart(): void {
+  if (pageUnloaded) return
+  startError.value = ''
+  void setup()
 }
 
 // 2026-10-21（P4-5）：改成 ref —— 「放弃」按钮要在模板里读它

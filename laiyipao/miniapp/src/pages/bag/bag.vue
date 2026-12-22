@@ -36,6 +36,13 @@
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
       </view>
+      <!-- M3（t231）：主数据拉取失败是失败态，不是「还没有可用技能」。 -->
+      <LoadErrorCard
+        v-else-if="mainLoadError"
+        title="背包数据加载失败："
+        :message="mainLoadError"
+        @retry="loadMainData"
+      />
       <view v-else-if="allSkills.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">还没有可用技能</text>
@@ -529,9 +536,12 @@ import type { OwnedGem } from '@/api/client'
 import { captureGemGain, r10GemGainCacheKey } from '@/pages/_shared/r10GemGain'
 import type { SkillDef } from '@/game/types'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 
 /** 加载中（2026-10-21 P6-1）。 */
 const loading = ref(false)
+/** M3（t231）：主加载失败要上屏并可重试，不能装成空态。 */
+const mainLoadError = ref('')
 const store = useGameStore()
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
 const selfRoute = '/pages/bag/bag'
@@ -1426,6 +1436,35 @@ function r4GoBag() {
   uni.pageScrollTo({ selector: '.bag-tabs', duration: 200 })
 }
 
+/**
+ * M3（t231）：主数据加载（出战槽位 / 档案 / 宝石 / 装备）。
+ *
+ * 失败必须落在 mainLoadError 上：此前 Promise.all 抛错只会留下未处理
+ * rejection，页面随后显示「还没有可用技能」的假空态，且没有重试入口。
+ */
+async function loadMainData(): Promise<void> {
+  loading.value = true
+  mainLoadError.value = ''
+  try {
+    const [loadoutOk] = await Promise.all([
+      store.loadLoadout(),
+      store.refreshProfile(),
+      loadGems(),
+      loadEquipment(),
+    ])
+    // loadLoadout 内部吞掉异常并回退本地值，只能靠返回值判断失败。
+    if (!loadoutOk) mainLoadError.value = '出战配置加载失败'
+  } catch (e) {
+    mainLoadError.value = (e as Error)?.message || '数据加载失败'
+  } finally {
+    // ⚠️ 用 finally：没有它，一次抛错就把 loading 永久留在 true，
+    // 页面从此一直显示「加载中」。
+    loading.value = false
+  }
+  selected.value = [...store.loadout]
+  while (selected.value.length < 4) selected.value.push(0)
+}
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   // 第 145 轮：修前只 loadLoadout 不 refreshProfile —— 已登录态直接进背包时
@@ -1434,16 +1473,7 @@ onMounted(async () => {
   // 宝石（第 150 轮）与它们并发：它只影响下面那块「我的宝石」，不参与槽位逻辑。
   // 2026-10-21（P4-1）：装备也要一起拉 ——
   // 此前背包页的装备区是纯目录，玩家看不到自己有哪些、也装不了。
-  loading.value = true
-  try {
-    await Promise.all([store.loadLoadout(), store.refreshProfile(), loadGems(), loadEquipment()])
-  } finally {
-    // ⚠️ 用 finally：没有它，一次抛错就把 loading 永久留在 true，
-    // 页面从此一直显示「加载中」。
-    loading.value = false
-  }
-  selected.value = [...store.loadout]
-  while (selected.value.length < 4) selected.value.push(0)
+  await loadMainData()
   await loadPresets()
 
 })

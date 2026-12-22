@@ -150,6 +150,14 @@
       </view>
       <view v-else-if="skills.length === 0" class="card">
         <text class="muted">技能表还没加载出来</text>
+        <!-- M5（t231）：失败态不能只有一行字，给一个真能重试的入口。 -->
+        <text
+          class="r3-ai-cta skills-reload"
+          role="button"
+          tabindex="0"
+          @click="loadPage"
+          @keydown.enter="loadPage"
+        >重新加载配置 →</text>
       </view>
 
       <!-- 技能图鉴（服务端下发的权威表） -->

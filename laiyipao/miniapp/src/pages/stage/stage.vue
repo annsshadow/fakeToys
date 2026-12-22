@@ -71,6 +71,14 @@
       <view v-if="store.configLoading" class="card">
         <text class="muted">加载中…</text>
       </view>
+      <!-- M1（t231）：配置根本没加载成功时这是失败态，不是「本章节没有关卡」；
+           也不能把 CTA 指向必然失败的战斗。 -->
+      <LoadErrorCard
+        v-else-if="!store.config"
+        title="配置加载失败"
+        message="关卡数据没能加载，无法进入战斗"
+        @retry="retryConfig"
+      />
       <view v-else-if="chapterLevels.length === 0" class="card empty-block">
         <text class="empty-glyph">🗺️</text>
         <text class="muted">本章节还没有关卡</text>
@@ -113,8 +121,10 @@
         <text class="muted">本章节星级</text>
         <!-- 第六批 R68：星级未到之前不要显示成 0/总，避免误读为「一星没拿」 -->
         <text v-if="!starsLoaded" class="dim">加载中…</text>
+        <!-- M1（t231）：失败不能再显示成 0/总（假数据）。 -->
+        <text v-else-if="starsLoadError" class="dim" role="button" tabindex="0" @click="refreshStars" @keydown.enter="refreshStars">星数不可用 · 重试 →</text>
         <text v-else class="mono">{{ chapterStars }} / {{ chapterTotal }}</text>
-        <view class="chapter-star-track">
+        <view v-if="!starsLoadError" class="chapter-star-track">
           <view
             class="chapter-star-fill"
             :style="{ width: chapterTotal ? (chapterStars / chapterTotal * 100) + '%' : '0%' }"
@@ -402,6 +412,7 @@ import { useGameStore } from '@/store/game'
 import { unlockSfx } from '@/audio/sfx'
 import * as api from '@/api/client'
 import Icon from '@/components/Icon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { TERRAIN_NAME, TERRAIN_DESCR } from '@/game/terrain'
 import type { EnemyDef, LevelSummary, TerrainKind, Wave } from '@/game/types'
 import { energyGateFeedback } from './energyGateFeed'
@@ -424,6 +435,8 @@ const selectedId = ref(0)
 const stars = ref<Record<number, number>>({})
 /** 星级是否已经拉过一次（避免 onLoad + onShow 各拉一次）。 */
 const starsLoaded = ref(false)
+/** M1（t231）：星级拉取失败要显示「不可用」，不能伪装成 0 星。 */
+const starsLoadError = ref(false)
 /** 开始战斗的导航在途锁：双击只进一个战斗页，避免叠加实例重复扣体力。 */
 const battleNavigating = ref(false)
 const diagnoseInfo = ref<any>(null)
@@ -857,8 +870,19 @@ async function refreshStars(): Promise<void> {
   try {
     const r = await api.fetchMyStars()
     stars.value = r.stars
+    starsLoadError.value = false
   } catch {
-    /* 星级拉取失败不阻塞选关 */
+    // M1（t231）：失败信息要上屏（星数不可用 + 重试），不能静默显示 0 星。
+    starsLoadError.value = true
+  }
+}
+
+/** M1（t231）：配置缺失时给一条真正的重试路径，而不是把玩家送去必然失败的战斗。 */
+async function retryConfig(): Promise<void> {
+  try {
+    await store.loadConfig()
+  } catch (e) {
+    uni.showToast({ title: (e as Error)?.message || '配置加载失败', icon: 'none' })
   }
 }
 

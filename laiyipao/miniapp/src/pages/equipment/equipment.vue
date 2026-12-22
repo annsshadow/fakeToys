@@ -129,8 +129,10 @@
       <view v-else-if="!store.configLoading && items.length === 0" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">AI</view>
         <text class="r3-empty-title">还没有装备表数据</text>
-        <text class="r3-empty-reason">服务端配置尚未下发，无法比较各部位天花板。</text>
-        <text class="r3-empty-action" role="button" @click="r3GoStage()" tabindex="0" @keydown.enter="r3GoStage()">去关卡看掉落 →</text>
+        <!-- M6（t231）：配置拉取失败 ≠ 服务端没下发，且失败要给重试入口。 -->
+        <text class="r3-empty-reason">{{ configError ? '配置加载失败，无法比较各部位天花板。' : '服务端配置尚未下发，无法比较各部位天花板。' }}</text>
+        <text v-if="configError" class="r3-empty-action equip-reload" role="button" @click="loadPage()" tabindex="0" @keydown.enter="loadPage()">重新加载配置 →</text>
+        <text v-else class="r3-empty-action" role="button" @click="r3GoStage()" tabindex="0" @keydown.enter="r3GoStage()">去关卡看掉落 →</text>
       </view>
       <!-- 加载中 / 空态（与其它图鉴同款）-->
       <view v-if="store.configLoading" class="card">
@@ -300,6 +302,8 @@ interface EquipmentDef {
  * 未解锁装备的成长路径。这里补上图鉴页，并标注已拥有状态。
  */
 const items = computed(() => (store.config?.equipment ?? []) as unknown as EquipmentDef[])
+// M6（t231）：/config 拉取失败时不能再说「服务端配置尚未下发」。
+const configError = ref(false)
 
 /* -------------------------------------------------------------------------- */
 /* G81 同部位最强装备（第七批）                                                 */
@@ -600,6 +604,7 @@ let loadInflight: Promise<void> | null = null
 
 async function doLoadPage(): Promise<void> {
   if (!store.config) {
+    configError.value = false
     // 此前本页没有任何加载调用，把「尚未加载」谎报成「装备表为空（配置未加载？）」。
     if (!store.loggedIn) {
       const ok = await store.login()
@@ -609,6 +614,7 @@ async function doLoadPage(): Promise<void> {
       await store.loadConfig()
     } catch {
       // 此前静默 return：页面停在「配置未加载」的空表上，玩家无从知道是网络失败。
+      configError.value = true
       uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })
       return
     }

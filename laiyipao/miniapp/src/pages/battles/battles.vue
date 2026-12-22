@@ -170,6 +170,8 @@
       </view>
       <view v-else-if="r20Error" class="r20-efficiency-empty" role="status" aria-live="polite">
         <text>效率数据加载失败，稍后重试</text>
+        <!-- M7（t231）：失败态给可点的重试，而不是让玩家只能刷新整页。 -->
+        <text class="r20-eff-retry" role="button" tabindex="0" @click="loadR20Efficiency()" @keydown.enter="loadR20Efficiency()">重新加载 →</text>
       </view>
 
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
@@ -1048,6 +1050,7 @@ function r20Num(v: unknown): number {
 }
 
 async function loadR20Efficiency(): Promise<void> {
+  r20Error.value = false
   try {
     // 老测试可能只 mock 了部分 api 导出；缺函数时诚实不渲染，绝不本地造数。
     if (typeof api.fetchBattleEfficiency !== 'function') return
