@@ -181,4 +181,28 @@ describe('撤回：只接真实的 /work/v3/retract', () => {
     app.unmount()
     host.remove()
   })
+
+  it('⑥ 缺标识早退后 busy 必须复位，否则整页撤回永久锁死', async () => {
+    // 第一行没有 id/workId：doRetract 校验失败早退。旧实现在校验前就置 busy，
+    // 且早退在 try/finally 之外，之后所有撤回都会被 `if (retractBusy) return` 挡住。
+    H.works = [
+      { title: '无标识事项', workStatus: 'pending' },
+      { id: 'work-1', title: '可撤回事项', workStatus: 'pending' },
+    ]
+    const { host, app } = await mountView()
+    await settle(host)
+    buttonByText(rowList(host)[0]!, '撤回')!.click()
+    await settle(host)
+    buttonByText(host.querySelector('[role="dialog"]')!, '确认撤回')!.click()
+    await settle(host)
+    expect(retractStatus(host)).toContain('该事项缺少可撤回标识')
+    buttonByText(rowList(host)[1]!, '撤回')!.click()
+    await settle(host)
+    buttonByText(host.querySelector('[role="dialog"]')!, '确认撤回')!.click()
+    await settle(host)
+    expect(retractCalls()).toHaveLength(1)
+    expect(retractStatus(host)).toContain('服务端已确认撤回 2 条任务')
+    app.unmount()
+    host.remove()
+  })
 })
