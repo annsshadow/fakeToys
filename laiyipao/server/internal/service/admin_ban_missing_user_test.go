@@ -23,7 +23,7 @@ func TestAdminSetUserStatusMissingUserIsNotFoundWithoutAudit(t *testing.T) {
 	target := strconv.FormatInt(missing, 10)
 
 	_, err := ts.AdminSetUserStatus(ctx, missing, true, "不存在的用户",
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"})
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"})
 	if !errors.Is(err, ErrNotFound) {
 		t.Fatalf("封禁不存在的用户应返回 ErrNotFound，实际 %v", err)
 	}

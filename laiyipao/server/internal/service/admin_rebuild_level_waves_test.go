@@ -54,7 +54,7 @@ func TestAdminRebuildLevelWavesRestoresGenerator(t *testing.T) {
 		t.Fatalf("读重建前波数失败：%v", err)
 	}
 
-	got, err := ts.AdminRebuildLevelWaves(ctx, 1, AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"})
+	got, err := ts.AdminRebuildLevelWaves(ctx, 1, AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"})
 	if err != nil {
 		t.Fatalf("单关重建失败：%v", err)
 	}
@@ -111,7 +111,7 @@ func TestAdminRebuildLevelWavesUnknownLevel(t *testing.T) {
 	adminID := newAdminUser(t, ts)
 
 	if _, err := ts.AdminRebuildLevelWaves(ctx, 999,
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); !errors.Is(err, ErrNotFound) {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("不存在的关卡应返回 ErrNotFound，实际 %v", err)
 	}
 	var n int

@@ -1129,7 +1129,7 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     vm.logPage = 3
     vm.logAction = 'update_redeem'
     vm.logUsername = 'ops'
-    vm.logIP = '10.0.0.1'
+    vm.logIP = '192.0.2.1'
     vm.logTarget = 'user#12'
     vm.logDateRange = ['2026-01-01', '2026-01-31']
     vm.applyLogFilter()
@@ -1139,7 +1139,7 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     expect(fetchAuditLogs).toHaveBeenCalledWith(50, 0, {
       action: 'update_redeem',
       username: 'ops',
-      ip: '10.0.0.1',
+      ip: '192.0.2.1',
       target: 'user#12',
       date_from: '2026-01-01',
       date_to: '2026-01-31',
@@ -1151,7 +1151,7 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     exportAuditLogsCsv.mockResolvedValue(new Blob(['\uFEFFid\n1\n']))
     const wrapper = await mountContent()
     const vm = wrapper.vm as unknown as AuditVm & { onExportAuditLogs: () => Promise<void> }
-    vm.logIP = '10.0.0.1'
+    vm.logIP = '192.0.2.1'
     vm.logUsername = 'ops'
     vm.logTarget = 'user#12'
     await vm.onExportAuditLogs()
@@ -1160,7 +1160,7 @@ describe('ContentView 审计日志筛选/分页/错误（t23）', () => {
     expect(exportAuditLogsCsv).toHaveBeenCalledWith({
       action: undefined,
       username: 'ops',
-      ip: '10.0.0.1',
+      ip: '192.0.2.1',
       target: 'user#12',
       date_from: undefined,
       date_to: undefined,
