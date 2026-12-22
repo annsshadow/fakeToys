@@ -34,13 +34,13 @@
 ```python
 # torchgpt/model.py  GPT.forward
 loss = F.cross_entropy(
-    logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-1
+    logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-100
 )
 ```
 
-注意这里 `ignore_index=-1`：凡是 label 为 `-1` 的位置都不计入损失。做 SFT 时，你只要把 prompt 段对应的 target 全部填成 `-1`，response 段填真实的下一个 token id，就实现了"只在 response 上算 loss"的 loss mask。
+注意这里 `ignore_index=-100`：凡是 label 为 `-100` 的位置都不计入损失。做 SFT 时，你只要把 prompt 段对应的 target 全部填成 `-100`，response 段填真实的下一个 token id，就实现了"只在 response 上算 loss"的 loss mask。
 
-> 顺带一提：`torchgpt/dpo.py` 里的 `sequence_logprob` 用的忽略值是 `-100`（PyTorch 交叉熵的默认忽略值）。两处常数不同是因为它们是独立实现——用的时候按各自约定填 label 即可。
+> 顺带一提：`torchgpt/dpo.py` 里的 `sequence_logprob` 同样按 `-100` 忽略（`mask = labels != -100`），与 `model.py` 一致，都是 PyTorch 交叉熵的默认忽略值。
 
 ### 全参微调的显存账
 
@@ -168,7 +168,7 @@ model = get_peft_model(model, LoraConfig(r=8, lora_alpha=16, target_modules=["c_
 
 1. **测量占比。** 写几行脚本：构造 `GPT(GPTConfig())`，调 `apply_lora(model)` 再 `mark_only_lora_trainable(model)`，最后 `print(trainable_parameter_ratio(model))`。记录可训练参数数、总数、比例。再把 `GPTConfig` 的 `n_embd` 从 128 改成 512 重跑，观察比例变大还是变小，并解释为什么。
 2. **验证"训练起点 = 原模型"。** 对同一个 `GPT`，先记录 `model.generate(idx, 20, temperature=1.0)` 的输出（固定随机种子）；再 `apply_lora` 后、在**未做任何训练**的情况下重新生成。两次输出应完全一致。然后手动把某个 `LoRALinear.lora_b` 用 `torch.randn_like` 填上非零值，再生成一次，观察输出变化。用这个实验说明 B 置零的意义。
-3. **实现 SFT loss mask。** 参照 `torchgpt/train.py` 的 `get_batch`，写一个 `get_sft_batch`：输入是 `(prompt_ids, response_ids)` 列表，拼成 x，并构造 y 使得 prompt 段对应位置为 `-1`（对齐 `model.py` 里 `cross_entropy` 的 `ignore_index=-1`）、response 段为真实的下一个 token。跑一个 batch 确认只有 response 段贡献 loss（提示：把 response 段也设成 -1，loss 应变成 0 或 NaN，以此反证）。
+3. **实现 SFT loss mask。** 参照 `torchgpt/train.py` 的 `get_batch`，写一个 `get_sft_batch`：输入是 `(prompt_ids, response_ids)` 列表，拼成 x，并构造 y 使得 prompt 段对应位置为 `-100`（对齐 `model.py` 里 `cross_entropy` 的 `ignore_index=-100`）、response 段为真实的下一个 token。跑一个 batch 确认只有 response 段贡献 loss（提示：把 response 段也设成 -100，loss 应变成 0 或 NaN，以此反证）。
 
 ## 延伸阅读
 

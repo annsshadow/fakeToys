@@ -77,8 +77,8 @@ def forward(self, idx, targets=None, kv_caches=None, pos_offset=0):
 看 `minigrad/nn.py` 里的 `Block.forward`（来源：`minigrad/nn.py`）：
 
 ```python
-def forward(self, x):
-    x = x + self.attn(self.ln1(x))
+def forward(self, x, cache=None):
+    x = x + self.attn(self.ln1(x), cache)
     x = x + self.mlp(self.ln2(x))
     return x
 ```

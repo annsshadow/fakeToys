@@ -43,7 +43,7 @@ def rope_rotate_half(x):
     return Tensor(rot.reshape(shape))
 ```
 
-旋转两次等于取负（`R(θ)·R(θ) = -I`），这也是它在实现上正确的直观检查。频率表和 Transformer 原版正弦位置编码同构：
+旋转 90° 两次等于取负（`R(90°)² = -I`），这也是它在实现上正确的直观检查。频率表和 Transformer 原版正弦位置编码同构：
 
 ```python
 def rope_cos_sin(seq_len, dim, base=10000.0):

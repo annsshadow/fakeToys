@@ -141,7 +141,7 @@ loss.backward()
 
 ## 常见坑
 
-1. **label 的忽略值用错。** `sequence_logprob` 认的是 **-100**，而 `torchgpt/model.py` 的 `cross_entropy` 用的是 **-1**。做 DPO 构造 labels 时务必填 -100，否则 prompt 段会被错误地计入对数似然。
+1. **label 的忽略值用错。** `sequence_logprob` 与 `torchgpt/model.py` 的 `cross_entropy` 都用 **-100**（PyTorch 默认忽略值）。构造 labels 时 prompt 段务必填 -100，否则 prompt 会被错误地计入对数似然。
 2. **忘了错位。** 若直接用 `logits` 和 `labels` 不做 shift，算出的是"模型对当前位置自己"的概率，完全错位。`sequence_logprob` 已经替你做了 `[:, :-1]` / `[:, 1:]`。
 3. **参考模型没冻结 / 忘了 no_grad。** π_ref 必须全程不更新。忘了 `torch.no_grad()` 不仅浪费显存，若误把它的参数也丢进优化器还会污染训练。
 4. **β 调极端。** β 太小模型容易生成重复退化文本并偏离太远；β 太大则几乎学不动偏好。先从 0.1 起步。
