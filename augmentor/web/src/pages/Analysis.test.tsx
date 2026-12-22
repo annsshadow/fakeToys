@@ -254,7 +254,32 @@ describe('Analysis 文件列表空态（t3）', () => {
     expect(screen.queryByText('总数据量')).not.toBeInTheDocument()
   })
 
-  it('取数中不闪「没有数据集」的假空态', async () => {
+  it('取数中不闪「没有数据集」的假空态（含首帧）', async () => {
+    // t229：此前的守卫只在 await waitFor(getDataFiles 被调用) 之后看 DOM —— 那时 effect 已把
+    // filesLoading 置 true，把初值从 true 改回 false 照样 2 passed，毫无保护力。首帧的空态
+    // 在同一次 act 里就被 effect 覆盖掉了：事后查 DOM 只能看到最终态，连 MutationObserver
+    // 的回调也只拿得到覆盖后的记录。插入时刻的文本只有拦截 DOM 插入才看得到，所以临时包一层
+    // appendChild/insertBefore（render 返回后立刻还原，finally 保证不泄漏）。
+    const flashes = new Set<string>()
+    const origAppend = Node.prototype.appendChild
+    const origInsert = Node.prototype.insertBefore
+    const record = (node: Node) => {
+      const text = (node.textContent || '').replace(/\s+/g, ' ')
+      if (text.includes('还没有可分析的数据集')) flashes.add(text.slice(0, 40))
+    }
+    Node.prototype.appendChild = function patchedAppend<T extends Node>(this: Node, node: T): T {
+      record(node)
+      return origAppend.call(this, node) as T
+    }
+    Node.prototype.insertBefore = function patchedInsert<T extends Node>(
+      this: Node,
+      node: T,
+      ref: Node | null,
+    ): T {
+      record(node)
+      return origInsert.call(this, node, ref) as T
+    }
+
     let resolveFiles: (v: { files: { name: string }[] }) => void = () => {}
     spies.getDataFiles.mockReturnValue(
       new Promise((resolve) => {
@@ -262,12 +287,24 @@ describe('Analysis 文件列表空态（t3）', () => {
       }),
     )
 
-    render(<Analysis />)
+    try {
+      render(<Analysis />)
+    } finally {
+      Node.prototype.appendChild = origAppend
+      Node.prototype.insertBefore = origInsert
+    }
 
     await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
     // 请求还在飞：既不能说「没有」，也不能说「有」
     expect(screen.queryByText('还没有可分析的数据集')).not.toBeInTheDocument()
-    resolveFiles({ files: [{ name: 'seed.json' }] })
+    // 关键断言：请求完成前的任何一帧（包括首帧）都不许把空态送进 DOM
+    expect([...flashes]).toEqual([])
+
+    resolveFiles({ files: [] })
+    // 空态只允许在请求完成之后出现
+    expect(await screen.findByText('还没有可分析的数据集')).toBeInTheDocument()
+    // 夹具复原：afterEach 只清调用记录、不重置实现，后面的用例还等着默认的那份文件列表
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
   })
 })
 
