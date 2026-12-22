@@ -1425,7 +1425,7 @@ mod security_gate_tests {
         let pool = shared::testing::test_pool();
         let body = || Json(serde_json::json!({ "work": "w1", "personList": ["p1"] }));
 
-        let anon_cases: [(&str, Result<(), AppError>); 4] = [
+        let anon_cases: [(&str, Result<(), AppError>); 6] = [
             (
                 "u2::review_create_work",
                 crate::u2::review_create_work(Extension(pool.clone()), None, body())
@@ -1441,6 +1441,18 @@ mod security_gate_tests {
                 )
                 .await
                 .map(|_| ()),
+            ),
+            (
+                "review_create_work (lib.rs)",
+                crate::review_create_work(Extension(pool.clone()), None, body())
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "review_create_workcompleted (lib.rs)",
+                crate::review_create_workcompleted(Extension(pool.clone()), None, body())
+                    .await
+                    .map(|_| ()),
             ),
             (
                 "u2::review_init_for_view",
@@ -1466,7 +1478,7 @@ mod security_gate_tests {
             );
         }
 
-        let nonadmin_cases: [(&str, Result<(), AppError>); 3] = [
+        let nonadmin_cases: [(&str, Result<(), AppError>); 5] = [
             (
                 "u2::review_create_work",
                 crate::u2::review_create_work(
@@ -1483,6 +1495,26 @@ mod security_gate_tests {
                     Extension(pool.clone()),
                     Some(Extension(sess("u-r48-nonadmin"))),
                     Json(serde_json::json!({ "workCompleted": "w1", "personList": ["p1"] })),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "review_create_work (lib.rs)",
+                crate::review_create_work(
+                    Extension(pool.clone()),
+                    Some(Extension(sess("u-r48-nonadmin"))),
+                    body(),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "review_create_workcompleted (lib.rs)",
+                crate::review_create_workcompleted(
+                    Extension(pool.clone()),
+                    Some(Extension(sess("u-r48-nonadmin"))),
+                    body(),
                 )
                 .await
                 .map(|_| ()),

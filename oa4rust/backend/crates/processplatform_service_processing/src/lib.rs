@@ -2547,8 +2547,13 @@ pub async fn touch_touchdelay(
 #[allow(non_snake_case)]
 pub async fn review_create_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): Json<serde_json::Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t227 F1：审批链写是系统级数据，与 u2 的同名活路由同档收 admin
+    // （无会话 401、非 admin 403，门在任何 SQL 之前）。此前的死实现在 lib.rs
+    // 里不取会话、reviewer 直取请求体，一旦被挂载就是伪造审批人的活口。
+    crate::u2::require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let client = shared::db::acquire(&pool).await?;
     let id = Uuid::new_v4().to_string();
     let work_id: String = req
@@ -2584,8 +2589,10 @@ pub async fn review_create_work(
 #[allow(non_snake_case)]
 pub async fn review_create_workcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): Json<serde_json::Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    crate::u2::require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let client = shared::db::acquire(&pool).await?;
     let id = Uuid::new_v4().to_string();
     let work_completed_id: String = req

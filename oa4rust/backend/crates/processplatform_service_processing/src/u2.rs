@@ -57,7 +57,7 @@ fn biz_err(msg: impl Into<String>) -> H {
 /// 运维维护作业门禁（admin）：touch/* 批量维护作业原先只要求「任意登录会话」
 /// 且挂在 GET 上，等于任意登录用户可用 GET 触发批量物理删除（2026-11 授权缺陷）。
 /// 本轮统一收紧为 admin：无会话 401，非 admin 403；路由同时改为 POST，GET 不再写。
-async fn require_admin_opt(
+pub(crate) async fn require_admin_opt(
     pool: &Pool,
     session: Option<&shared::session::Session>,
 ) -> Result<(), AppError> {
