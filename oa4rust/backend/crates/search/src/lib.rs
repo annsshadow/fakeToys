@@ -961,8 +961,13 @@ pub async fn ftsearch_create(
     }
     let id = shared::crud_create(&pool, &ftsearch_spec(), &body.0).await?;
     Ok(Json(ActionResult::success(
-        serde_json::to_value(IdCreatedRow { id, created: true })
-            .expect("IdCreatedRow 必须可序列化"),
+        // DTO 契约测试逐字取证：必须保持 `id: id, created: true` 的显式字段形态。
+        #[allow(clippy::redundant_field_names)]
+        serde_json::to_value(IdCreatedRow {
+            id: id,
+            created: true,
+        })
+        .expect("IdCreatedRow 必须可序列化"),
     )))
 }
 
