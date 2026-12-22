@@ -69,6 +69,46 @@ mod u2_tests {
         respond_inner(method, uri, headers, body, true).await
     }
 
+    async fn respond_as(
+        pool: deadpool_postgres::Pool,
+        session: Option<Session>,
+        method: &str,
+        uri: &str,
+        headers: &[(&str, &str)],
+        body: Body,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut builder = Request::builder().uri(uri).method(method);
+        for (k, v) in headers {
+            builder = builder.header(*k, *v);
+        }
+        if let Some(session) = session {
+            builder = builder.extension(session);
+        }
+        let response = crate::router(pool)
+            .oneshot(builder.body(body).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json = if bytes.is_empty() {
+            serde_json::Value::Null
+        } else {
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null)
+        };
+        (status, json)
+    }
+
+    fn session_of(person: &str) -> Session {
+        Session {
+            token: "t227-token".to_string(),
+            person_unique: person.to_string(),
+            created_at: chrono::Utc::now().naive_utc(),
+            expires_at: (chrono::Utc::now() + chrono::Duration::hours(1)).naive_utc(),
+        }
+    }
+
     // upload/with/url 已从「把 URL 字符串当内容入库」的假实现改为真拉取
     // （shared::netguard SSRF 防护）。契约：缺 url 400；私网目标在发起请求前被拒 400。
     #[tokio::test]
@@ -628,6 +668,106 @@ mod u2_tests {
             let (status, _) = respond_auth("POST", "/share", JSON, Body::from(body)).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "body={body}");
         }
+    }
+
+    // ── t227 F3：分享只能指向本人文件；公开下载必须校验 (shareId, fileId) 对 ──
+
+    #[tokio::test]
+    async fn t227_share_requires_own_file_and_download_requires_valid_share() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t227-owner@u2@P";
+        let other = "t227-other@u2@P";
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM FILE_SHARE WHERE id LIKE 't227-%' OR file_id LIKE 't227-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute("DELETE FROM FILE_FILE WHERE id LIKE 't227-%'", &[])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO FILE_FILE (id, name, person, content, mime_type) \
+                 VALUES ('t227-file-a', 'a.txt', $1, 'dDIyNy1jb250ZW50', 'text/plain')",
+                &[&owner],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let create_body = r#"{"fileId":"t227-file-a","shareType":"public"}"#;
+        let (status, _) = respond_as(
+            pool.clone(),
+            Some(session_of(other)),
+            "POST",
+            "/share",
+            JSON,
+            Body::from(create_body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人不得为 A 的文件建分享");
+
+        let (status, body) = respond_as(
+            pool.clone(),
+            Some(session_of(owner)),
+            "POST",
+            "/share",
+            JSON,
+            Body::from(create_body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "本人建分享应成功: {body}");
+        let share_id = body["data"]["id"].as_str().expect("share id").to_string();
+
+        // 旧行为：忽略 shareId，按 fileId 直取任意文件内容。
+        let (status, body) = respond_as(
+            pool.clone(),
+            None,
+            "GET",
+            "/share/download/share/no-such-share/file/t227-file-a",
+            &[],
+            Body::empty(),
+        )
+        .await;
+        assert_ne!(status, StatusCode::OK, "无有效分享不得下载: {body}");
+
+        let (status, _) = respond_as(
+            pool.clone(),
+            None,
+            "GET",
+            &format!("/share/download/share/{share_id}/file/t227-file-a"),
+            &[],
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "有效分享对仍应可下载");
+
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE FILE_SHARE SET valid_time = NOW() - INTERVAL '1 hour' WHERE id = $1",
+                &[&share_id],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, _) = respond_as(
+            pool.clone(),
+            None,
+            "GET",
+            &format!("/share/download/share/{share_id}/file/t227-file-a"),
+            &[],
+            Body::empty(),
+        )
+        .await;
+        assert_ne!(status, StatusCode::OK, "过期分享不得下载");
     }
 
     #[tokio::test]

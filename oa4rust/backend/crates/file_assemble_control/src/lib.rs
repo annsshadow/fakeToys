@@ -3577,8 +3577,20 @@ pub async fn share_download_share_shareId_file_fileId(
     pool: Extension<Pool>,
     axum::extract::Path((share_id, file_id)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
-    let _ = share_id;
     let client = shared::db::acquire(&pool).await?;
+    // t227 F3：公开下载必须先证明 (shareId, fileId) 是有效分享对，而不是
+    // 无视 shareId 按 fileId 直取任意文件。过期/被 shield 的分享（valid_time 已过）同样拒绝。
+    let share = client
+        .query_opt(
+            "SELECT id FROM FILE_SHARE WHERE id = $1 AND file_id = $2 \
+             AND (valid_time IS NULL OR valid_time > NOW())",
+            &[&share_id, &file_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if share.is_none() {
+        return Err(AppError::NotFound);
+    }
     let row = client
         .query_opt(
             "SELECT name, mime_type, content FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
@@ -4800,8 +4812,10 @@ pub async fn u2_share_create(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let meta = client
         .query_opt(
-            "SELECT extension, length FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
-            &[&file_id],
+            // t227 F3：分享只能指向自己名下的文件。此前只查存在性，任意登录用户
+            // 都能给他人文件建分享，再经公开下载链路取走内容。
+            "SELECT extension, length FROM FILE_FILE WHERE id = $1 AND person = $2 AND deleted_at IS NULL",
+            &[&file_id, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4810,7 +4824,8 @@ pub async fn u2_share_create(
             m.get("extension"),
             m.get::<_, Option<i64>>("length").unwrap_or(0),
         ),
-        None => (None, 0),
+        // 不存在与不属于本人同一响应，避免探测他人文件 id。
+        None => return Err(AppError::Forbidden),
     };
 
     let id = match existing {
