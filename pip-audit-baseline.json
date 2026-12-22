@@ -56,6 +56,13 @@
       "version": "3.13.0",
       "reason": "上游最新版即当前锁版（PyPI 实测 3.13.0 为最新），fix_versions 为空。orjson 仅由 chromadb 1.5.9 传递带入（requires_dist 实测；本仓零处 import orjson），chromadb 是默认关闭的可选向量后端（config.yaml vector.backend: faiss；augmentor/vector/chromadb.py:70 惰性 import）。前置条件（advisory 原文）：orjson.dumps 序列化嵌套数组时收尾括号写越界，受影响版本 3.10.6–3.13.0。本仓不调用 orjson.dumps，序列化走标准库 json。",
       "reviewed": "2026-12-18"
+    },
+    {
+      "id": "CVE-2026-137940",
+      "package": "pillow",
+      "version": "13.0.0",
+      "reason": "上游最新版即当前锁版（2026-12-22 PyPI JSON 实测 pillow 13.0.0 为最新发行、pip-audit 报告 fix_versions 为空；requirements.txt 写 Pillow>=13.0.0）。advisory（GHSA-rr9w-vmjp-9cg9）：ImageMath 的整数除法/取模算子未防 INT32_MIN÷-1 溢出；前置条件是攻击者可控的 TIFF（SampleFormat=2、BitsPerSample=32）读成 mode I 像素后，由应用显式调用 ImageMath 的 divide/modulo 且操作数为 -1。本仓对 Pillow 的唯一调用点是 augmentor/data/image.py:121-141 _parse_with_pillow：with Image.open(path) 后只读取 format/width/height/mode/info.keys() 即关闭，全仓零处 import/调用 ImageMath（grep 仅见 diagnostics 的 PIL 文案与测试桩），不触发该算子路径。",
+      "reviewed": "2026-12-22"
     }
   ]
 }
