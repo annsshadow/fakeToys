@@ -343,6 +343,11 @@ type ReplayStats struct {
 	// 毫无关系；重放既然已经算出了真实值，就必须带上它，
 	// 否则「hp_left 与漏怪伤害一致」这条判据永远无法执行。
 	HPLeft int64
+	// Reactions 是重放中触发的元素反应次数（引擎的 ReactionsCount）。
+	//
+	// 它决定战利品与任务进度（loot 公式与任务计数都用上报值），
+	// 不带上就等于把「已算出的真值」丢掉，上界内的造假会被放行。
+	Reactions int64
 }
 
 // ReplayOutcome 是一次重放的结果。
@@ -435,6 +440,7 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 			Waves:      e.WaveIndex + 1,
 			DurationMs: e.ElapsedMs,
 			HPLeft:     e.BaseHP,
+			Reactions:  e.ReactionsCount,
 		},
 	}
 }

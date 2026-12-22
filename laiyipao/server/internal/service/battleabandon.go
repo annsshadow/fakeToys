@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// AbandonBattle 放弃一场未结算的战斗，并把**开战时扣掉的资源退回去**。
+// AbandonBattle 放弃一场未结算（含**已过期**）的战斗，并把**开战时扣掉的资源退回去**。
 //
 // # 为什么需要它（2026-10-21，P4-5）
 //
@@ -27,14 +27,25 @@ import (
 // 也就是「什么都没发生，但资源没了」。这与「打输了」完全不同 ——
 // 打输了至少有战报、有星星、有掉落。
 //
+// # 过期的凭证（t174 ②）
+//
+// 旧实现拒绝放弃过期凭证，而库里又没有回收任务：
+// 玩家过期即**永久损失**开战时扣的体力与复活币。
+// 现在过期凭证可以（且应该）走同一条放弃路径把钱拿回来：
+//
+//   - 退款金额只认 `wallet_flows` 里开局那笔实扣（下面），
+//     与「当前关卡价格」无关；
+//   - 幂等由 `used_at` 的条件更新保证：退过一次再放弃直接报「这局已经结束了」；
+//   - 退款后凭证被置为已用，它既不能结算（结算侧同样要求
+//     `used_at IS NULL`）也不能再放弃，「退一次体力 + 再打一次」不成立。
+//
 // # 退什么
 //
 //   - **体力**：全额退，真值是 `wallet_flows` 里开局那笔实扣
-//     （`battle_start` / ref_id = token id）；没有流水的老数据才回退
-//     到 `gl.EnergyCost`（levels 表权威）。改表不会退多或退少。
-//   - **复活币**：如果这一局消耗了复活币，也退。
-//     理由与体力一样：玩家没有获得任何收益（复活币的作用是
-//     「本关多扛 N 次漏怪」，而这一局根本没打完）。
+//     （`battle_start` / ref_id = token id）。**没有流水 = 退 0**（t174 ③）：
+//     0 体力关卡不写流水（`grantWallet` 对 delta==0 直接跳过），老数据也可能没有流水；
+//     这两种情况若按当前价退，运营改过价就会凭空多退。
+//   - **复活币**：如果这一局消耗了复活币，也退（同样只认流水）。
 //
 // # 不退什么
 //
@@ -48,13 +59,12 @@ import (
 func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64) (int64, error) {
 	var refundedEnergy int64
 	err := s.DB.Tx(ctx, func(tx txType) error {
-		var levelID int
 		var usedAt *time.Time
 		var expiresAt time.Time
 		err := tx.QueryRow(ctx,
-			`SELECT level_id, used_at, expires_at FROM battle_tokens
+			`SELECT used_at, expires_at FROM battle_tokens
 			 WHERE id = $1 AND user_id = $2`, tokenID, userID).
-			Scan(&levelID, &usedAt, &expiresAt)
+			Scan(&usedAt, &expiresAt)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return fmt.Errorf("%w: 开局凭证 %d 不存在", ErrNotFound, tokenID)
@@ -65,15 +75,9 @@ func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64
 			// 已结算或已放弃 —— 不能再退一次。
 			return fmt.Errorf("%w: 这局已经结束了", ErrBadInput)
 		}
-		if time.Now().After(expiresAt) {
-			return fmt.Errorf("%w: 这局已经过期了", ErrBadInput)
-		}
-		// 与 StartBattle 同源（levels 表权威）：扣多少退多少。
-		// 读库故障时 PlayerLevel 降级到生成器；仅 ErrNotFound 上抛。
-		gl, glErr := s.PlayerLevel(ctx, levelID)
-		if glErr != nil {
-			return fmt.Errorf("load level %d: %w", levelID, glErr)
-		}
+		// ⚠️ 过期的凭证**不再拒绝**（t174 ②）：直接走退款路径。
+		// 读 expires_at 只为将来审计/提示保留；判定上不再区分过期与否。
+		_ = expiresAt
 
 		// 1) 标记凭证已用（条件更新：只有仍未使用的那枚才会被改到）
 		tag, err := tx.Exec(ctx,
@@ -89,10 +93,14 @@ func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64
 
 		// 2) 退体力
 		//
-		// ⚠️ 真值是 wallet_flows 里开局那笔实扣，而不是 levels 表的**当前**价格：
-		// 运营在玩家战斗期间改价时，按当前价退会多退或少退。
+		// ⚠️ 真值只认 wallet_flows 里开局那笔实扣，不回退到 levels 的**当前**价格：
+		//   - 0 体力关卡根本不写流水（grantWallet 对 delta==0 直接跳过）；
+		//   - 老数据也可能没有流水。
+		// 这两种情况若按当前价退，运营改过价就会凭空多退（t174 ③）。
+		// 没有流水 = 没有可证明的扣减 = 退 0。
+		//
 		// SUM 在无行时是 NULL（不是 0）—— 必须区分「没有流水」与
-		// 「流水恰好为 0」（0 体力关卡），前者回退到 gl.EnergyCost。
+		// 「流水恰好为 0」（有行但 delta=0 的边界数据）。
 		var paid *int64
 		if err := tx.QueryRow(ctx,
 			`SELECT SUM(-delta) FROM wallet_flows
@@ -100,7 +108,7 @@ func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64
 			   AND reason = 'battle_start' AND ref_id = $2`, userID, tokenID).Scan(&paid); err != nil {
 			return fmt.Errorf("read energy spend: %w", err)
 		}
-		refund := int64(gl.EnergyCost)
+		var refund int64
 		if paid != nil {
 			refund = *paid
 		}

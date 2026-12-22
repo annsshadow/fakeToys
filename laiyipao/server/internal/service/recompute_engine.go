@@ -148,12 +148,12 @@ func (s *Service) recomputeEngine(
 		if mism := replayStatsMismatches(in, outcome.Stats); len(mism) > 0 {
 			statsErr := fmt.Errorf(
 				"%w：上报战绩与重算不符（%s）\n"+
-					"上报 kills=%d leaked=%d hp=%d score=%d duration=%dms\n"+
-					"重算 kills=%d leaked=%d hp=%d score=%d duration=%dms",
+					"上报 kills=%d leaked=%d hp=%d reactions=%d score=%d duration=%dms\n"+
+					"重算 kills=%d leaked=%d hp=%d reactions=%d score=%d duration=%dms",
 				ErrReplaySkillsMismatch, strings.Join(mism, "、"),
-				in.Kills, in.Leaked, in.HPLeft, in.Score, in.DurationMs,
+				in.Kills, in.Leaked, in.HPLeft, in.Reactions, in.Score, in.DurationMs,
 				outcome.Stats.Kills, outcome.Stats.Leaked, outcome.Stats.HPLeft,
-				outcome.Stats.Score, outcome.Stats.DurationMs)
+				outcome.Stats.Reactions, outcome.Stats.Score, outcome.Stats.DurationMs)
 			return s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome, mism, statsErr)
 		}
 		atomic.AddInt64(&s.recomputeVerified, 1)
@@ -222,8 +222,9 @@ func (s *Service) recordWholeBattleMismatch(
 // 只在**哈希相符**时调用：哈希相符说明事件流一致，此时统计也必须一致。
 // 容差是刻意分字段的：
 //
-//   - kills / leaked / hp_left：引擎计数器，精确相等。哈希相符的同一局
-//     不可能算出不同的击杀、漏怪或剩余血量。
+//   - kills / leaked / hp_left / reactions：引擎计数器，精确相等。哈希相符的
+//     同一局不可能算出不同的击杀、漏怪、剩余血量或反应次数；reactions 同时
+//     进入 loot 与任务进度，多报就是凭空多拿奖励。
 //   - score：允许 5% + 100 的余量。分数规则两端同源
 //     （domain.DefaultScoreRules，/config 与重算都用它），
 //     但发布窗口内客户端可能还缓存着旧 config，留一点余量避免误拒。
@@ -240,6 +241,9 @@ func replayStatsMismatches(in domain.SettleInput, st domain.ReplayStats) []strin
 	}
 	if int64(in.HPLeft) != st.HPLeft {
 		out = append(out, "hp_left")
+	}
+	if int64(in.Reactions) != st.Reactions {
+		out = append(out, "reactions")
 	}
 	if in.Score > st.Score+scoreSlack(st.Score) {
 		out = append(out, "score")
