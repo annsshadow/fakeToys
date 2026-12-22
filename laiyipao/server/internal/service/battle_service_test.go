@@ -88,6 +88,56 @@ func TestStartBattleAndSettle(t *testing.T) {
 	}
 }
 
+// TestFailSettleDoesNotBumpMaxStage 钉住 M-2（t126）：
+// max_stage 指标只在**胜利**时推进。成就「通关第 100 关」用的就是它
+// （seeder/seed.go:352），失败局也推进的话，在第 100 关首战失败即可完成。
+func TestFailSettleDoesNotBumpMaxStage(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
+
+	maxStageProgress := func() int64 {
+		var p int64
+		if err := ts.pool.QueryRow(ctx, `
+			SELECT COALESCE(MAX(ut.progress), 0)
+			FROM user_tasks ut JOIN tasks t ON t.id = ut.task_id
+			WHERE ut.user_id = $1 AND t.metric = 'max_stage'`, uid).Scan(&p); err != nil {
+			t.Fatalf("读 max_stage 任务进度失败：%v", err)
+		}
+		return p
+	}
+
+	// 1) 失败局：不得推进 max_stage。
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
+		t.Fatalf("结算失败：%v", err)
+	}
+	if p := maxStageProgress(); p != 0 {
+		t.Errorf("失败局推进了 max_stage 指标：%d（成就「通关第 100 关」可被失败局完成）", p)
+	}
+
+	// 2) 正向对照：胜利局必须推进，否则上面的 0 只是指标没接上、测不出回归。
+	tp2, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	gl := domain.GenerateLevel(1)
+	in := loseSettleInput()
+	in.Result = "win"
+	in.Kills = domain.MaxKillsFor(gl)
+	in.Score = 2000
+	if _, err := ts.SettleBattle(ctx, uid, tp2.TokenID, in); err != nil {
+		t.Fatalf("胜利结算失败：%v", err)
+	}
+	if p := maxStageProgress(); p != 1 {
+		t.Errorf("胜利局应把 max_stage 推进到 1，实际 %d", p)
+	}
+}
+
 func TestSettleBattleWinPath(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
