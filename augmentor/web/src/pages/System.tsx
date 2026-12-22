@@ -717,7 +717,7 @@ export default function System() {
           <Col span={6}>
             <Statistic
               title="运行状态"
-              value={status?.status === 'ok' ? '正常' : '未知'}
+              value={status?.status === 'ok' ? '正常' : status?.status === 'degraded' ? '降级' : '未知'}
               styles={{ content: { color: status?.status === 'ok' ? '#3f8600' : '#cf1322' } }}
             />
           </Col>

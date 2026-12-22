@@ -10,7 +10,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException; from fastapi.responses import JSONResponse  # L333/A381 降级 503 仍回同形响应体
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
 
 from ..deps import get_pipeline, raise_internal_error, verify_api_key
 from augmentor import __version__
@@ -45,8 +45,12 @@ class StatusResponse(BaseModel):
 
     `response_cache` 是磁盘响应缓存的只读读数（t339）：命中/未命中、条数与容量。
     没有后端或没启用缓存时为 `None`（不编 0）；缓存目录这类部署路径刻意不回显。
+
+    `status` 收窄成两个字面量（t128）：`ok`，或管道不可用时的 `degraded`
+    （此时 HTTP 也是 503，见 `get_status`）。前端 `types/api.ts` 与
+    `full-schemas.ts` 的 `statusResponseSchema` 与之同值域。
     """
-    status: str
+    status: Literal["ok", "degraded"]
     version: str
     model_default: str
     model_available: bool

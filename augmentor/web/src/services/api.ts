@@ -265,7 +265,7 @@ export const BULK_REQUEST_TIMEOUT_MS = 30 * 60 * 1000
  * 让用户去对一台自己没填过的输入框是错的方向。
  */
 export const apiErrorDetail = (error: unknown, fallback: string): string => {
-  const response = (error as { response?: { status?: number; data?: { detail?: unknown } } })
+  const response = (error as { response?: { status?: number; data?: { detail?: unknown }; headers?: Record<string, unknown> } })
     ?.response
   const detail = response?.data?.detail
   let text = fallback
@@ -278,6 +278,15 @@ export const apiErrorDetail = (error: unknown, fallback: string): string => {
     if (msgs.length > 0) {
       text = msgs.join('；')
     }
+  }
+  // 429：限流中间件在 Retry-After 里给了等待秒数（t128）。只说「稍后再试」等于
+  // 让用户猜；头在就说清楚大概多久，头缺失（别的网关）就保持原句。
+  if (response?.status === 429) {
+    const seconds = Number(response.headers?.['retry-after'])
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return `${text}（约 ${Math.ceil(seconds)} 秒后可重试）`
+    }
+    return text
   }
   if (response?.status !== 401) {
     return text

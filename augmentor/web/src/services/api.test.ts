@@ -747,6 +747,35 @@ describe('apiErrorDetail', () => {
       '导出失败',
     )
   })
+
+  it('429 带 Retry-After 时把等待秒数拼进文案（t128）', () => {
+    const err = {
+      response: { status: 429, headers: { 'retry-after': '7' }, data: { detail: '请求过于频繁' } },
+    }
+
+    expect(api.apiErrorDetail(err, '失败')).toBe('请求过于频繁（约 7 秒后可重试）')
+  })
+
+  it('429 没有 Retry-After 或头不是数字：不编造等待时间', () => {
+    expect(api.apiErrorDetail({ response: { status: 429, data: {} } }, '操作失败')).toBe(
+      '操作失败',
+    )
+    expect(
+      api.apiErrorDetail(
+        { response: { status: 429, headers: { 'retry-after': 'soon' }, data: {} } },
+        '操作失败',
+      ),
+    ).toBe('操作失败')
+  })
+
+  it('非 429 不看 Retry-After（那只属于限流语义）', () => {
+    expect(
+      api.apiErrorDetail(
+        { response: { status: 503, headers: { 'retry-after': '5' }, data: { detail: '忙' } } },
+        '失败',
+      ),
+    ).toBe('忙')
+  })
 })
 
 /**

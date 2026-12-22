@@ -138,9 +138,11 @@ export const configResponseSchema = z.object({
   visualization: z.record(z.string(), z.unknown()),
   /** 只读节（L327 / A272）：不在 `POST /api/config` 的写入清单里，可见但不可改 */
   multilingual: z.record(z.string(), z.unknown()),
+  /** 只读节（t128）：上传上限用于前端预检；内层只固化这一只键 */
+  web: z.object({ max_upload_bytes: z.number() }),
 })
 
-/** `api/routes/config.py:88` → ConfigUpdateResponse */
+/** `api/routes/config.py:92` → ConfigUpdateResponse */
 export const configUpdateResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -284,7 +286,7 @@ export const healthGateResponseSchema = z.object({
   skipped_rules: z.array(z.string()),
 })
 
-/** `api/routes/status.py:63` → HealthResponse */
+/** `api/routes/status.py:67` → HealthResponse */
 export const healthResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -343,7 +345,7 @@ export const migrationResponseSchema = z.object({
   timestamp: z.string(),
 })
 
-/** `api/routes/config.py:59` → ModelsResponse */
+/** `api/routes/config.py:63` → ModelsResponse */
 export const modelsResponseSchema = z.object({
   models: z.array(z.string()),
   default: z.string(),
@@ -537,7 +539,8 @@ export const statisticsResponseSchema = z.object({
 
 /** `api/routes/status.py:37` → StatusResponse */
 export const statusResponseSchema = z.object({
-  status: z.string(),
+  // t128：后端收窄成 Literal["ok", "degraded"]（503 降级时是 degraded），这里同值域。
+  status: z.enum(['ok', 'degraded']),
   version: z.string(),
   model_default: z.string(),
   model_available: z.boolean(),
@@ -560,7 +563,7 @@ export const statusResponseSchema = z.object({
   model_state: z.string().nullable().optional(),
 })
 
-/** `api/routes/status.py:73` → ClearResponseCacheResponse */
+/** `api/routes/status.py:77` → ClearResponseCacheResponse */
 export const clearResponseCacheResponseSchema = z.object({
   success: z.boolean(),
   cleared: z.number(),

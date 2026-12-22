@@ -107,6 +107,7 @@ const CONFIG: AppConfig = {
     supported_langs: ['zh', 'en'],
     translate_batch_size: 10,
   },
+  web: { max_upload_bytes: 268435456 },
 }
 
 afterEach(() => {

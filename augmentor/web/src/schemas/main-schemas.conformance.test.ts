@@ -44,6 +44,7 @@ import { z } from 'zod'
 import * as fullSchemas from './full-schemas'
 import {
   analyzeResponseSchema,
+  augmentProgressDetailSchema,
   augmentProgressSchema,
   noCheckpointProgressSchema,
   augmentReportResponseSchema,
@@ -74,6 +75,14 @@ interface ModelField {
   name: string
   /** 有 `= 默认值`（含 `= None`）⇒ 键可能缺席；无默认值 ⇒ 响应里恒在 */
   hasDefault: boolean
+  /** 注解本身（`Optional[str]` / `Literal["ok", "degraded"]` / `int` …） */
+  annotation: string
+  /**
+   * 值可能为 null：`Optional[...]`、`X | None`、或默认值是 `None`。
+   * t128：键恒在且可为 null 的字段（无默认值）要求 zod 也必须接受 null；
+   * 有默认值的字段由 `hasDefault` 一条管（exclude_none 下只会缺席、不会出现 null）。
+   */
+  nullable: boolean
 }
 
 /** 一个类的解析结果（含继承合并后的字段） */
@@ -133,7 +142,15 @@ function parseOwnFields(source: string, className: string): ParsedModel | null {
       if (!match) continue
       const [, name, annotation] = match
       // 注解里不会出现 `=`；出现即字段默认值（`Optional[str] = None` 也算）
-      fields.push({ name, hasDefault: annotation.includes('=') })
+      fields.push({
+        name,
+        hasDefault: annotation.includes('='),
+        annotation,
+        nullable:
+          /^Optional\[/.test(annotation) ||
+          /\|\s*None\b/.test(annotation) ||
+          /=\s*None\b/.test(annotation),
+      })
     }
   }
 
@@ -240,6 +257,23 @@ function acceptsMissing(schema: z.ZodType, key: string): boolean {
     throw new Error('acceptsMissing 只接受 object schema；union 的必填性由调用方另行判定')
   }
   return schema.shape[key].safeParse(undefined).success
+}
+
+/** schema 的该键是否接受 null（t128 的 nullable 维） */
+function acceptsNull(schema: z.ZodType, key: string): boolean {
+  if (!(schema instanceof z.ZodObject)) {
+    throw new Error('acceptsNull 只接受 object schema')
+  }
+  return schema.shape[key].safeParse(null).success
+}
+
+/** zod 字段若是枚举，返回它的值域；否则 null（t128 的值域维） */
+function enumValues(schema: z.ZodType, key: string): string[] | null {
+  if (!(schema instanceof z.ZodObject)) {
+    throw new Error('enumValues 只接受 object schema')
+  }
+  const field = schema.shape[key]
+  return field instanceof z.ZodEnum ? field.options.map(String) : null
 }
 
 interface ModelCase {
@@ -429,7 +463,8 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
     // 删边回执 DependencyEdgeDeleteResponse 三字段进名册 ⇒ 434 → 437
     // t108：VersionInfo/VersionDetailResponse.parent_version ×2 + StatusResponse.model_state
     // + VersionDataResponse.effective_page_size ⇒ 437 → 441
-    expect(pythonFields).toBe(441)
+    // t128：ConfigResponse.web（上传上限回显，供前端预检）⇒ 441 → 442
+    expect(pythonFields).toBe(442)
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {
@@ -477,11 +512,31 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
       // 必填方向（§5 判据）：后端无默认值的键，zod 必须不允许缺席
       if (model.schema instanceof z.ZodObject) {
         for (const field of pythonFields!) {
-          if (field.hasDefault) continue
-          expect(
-            acceptsMissing(model.schema, field.name),
-            `${model.className}.${field.name} 后端恒在，zod 却允许缺席`,
-          ).toBe(false)
+          if (!field.hasDefault) {
+            expect(
+              acceptsMissing(model.schema, field.name),
+              `${model.className}.${field.name} 后端恒在，zod 却允许缺席`,
+            ).toBe(false)
+          }
+          // t128：nullable 维。键恒在（无默认值）且后端注解可空 ⇒ zod 必须接受 null。
+          // 有默认值的可空字段走 exclude_none：只会缺席、不会出现 null，不在此判。
+          if (field.nullable && !field.hasDefault) {
+            expect(
+              acceptsNull(model.schema, field.name),
+              `${model.className}.${field.name} 后端可为 null，zod 却拒绝 null`,
+            ).toBe(true)
+          }
+          // t128：值域维。后端显式收了 Literal ⇒ zod 必须是同值域的枚举（不许退成 string）。
+          const literal = /^Literal\[(.*)\]$/.exec(field.annotation)
+          if (literal) {
+            const values = literal[1]
+              .split(',')
+              .map((value) => value.trim().replace(/^['"]|['"]$/g, ''))
+            expect(
+              enumValues(model.schema, field.name),
+              `${model.className}.${field.name} 后端是 Literal[${values.join(', ')}]，zod 却不是同值域枚举`,
+            ).toEqual(values)
+          }
         }
       } else {
         // union 表达不出「某键恒在」（它只要求落在任一分支），所以只有后端全字段
@@ -576,5 +631,68 @@ describe('augmentProgressSchema：两形态互斥的运行时守卫', () => {
   it('任务态缺关键字段时不能被空态分支兜底判绿', () => {
     const partial = { task_id: 'task-1', total_items: 10 }
     expect(augmentProgressSchema.safeParse(partial).success).toBe(false)
+  })
+})
+
+// ============ 手写 TS 类型 ↔ zod schema 同形（t128）============
+
+/**
+ * 前一段的 conformance 只比「Python 模型 ↔ zod」，手写的那份 `types/api.ts`
+ * 才是页面真正用的类型：它写宽了只是失去保护，写窄了（把可空/可缺席写成必填）
+ * 则会让 `tsc` 放行一段运行时拿到 undefined 的代码。这里把三处已复现的低危
+ * 不一致做成守卫：zod 一侧是运行时真值，TS 一侧从源码里静态解析。
+ */
+function tsInterfaceField(
+  iface: string,
+  field: string,
+): { optional: boolean; type: string } | null {
+  const lines = readSource('web/src/types/api.ts').split(/\r?\n/)
+  const start = lines.findIndex((line) => new RegExp(`^export interface ${iface}\\b`).test(line))
+  if (start === -1) return null
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i]
+    if (/^\}/.test(line)) break
+    // 本文件只写两空格缩进的顶层字段；嵌套对象的内层字段缩进更深，不会误命中
+    const match = /^ {2}([A-Za-z_]\w*)(\?)?:\s*(.+)$/.exec(line)
+    if (match && match[1] === field) {
+      return { optional: match[2] === '?', type: match[3].trim() }
+    }
+  }
+  return null
+}
+
+describe('手写 TS 类型 ↔ zod schema 同形（t128 三处低危契约）', () => {
+  it('VersionInfo.label：TS 允许 null ⇔ zod 允许 null', () => {
+    const tsField = tsInterfaceField('VersionInfo', 'label')
+    expect(tsField, 'types/api.ts 里找不到 VersionInfo.label').not.toBeNull()
+    const zodNullable = acceptsNull(versionInfoSchema, 'label')
+    expect(tsField!.type.includes('null'), 'TS 与 zod 对 label 可空性的声明不一致').toBe(
+      zodNullable,
+    )
+    // 反向自证：同一接口的 description 不是可空字段，解析器不能把一切都判成可空
+    expect(tsInterfaceField('VersionInfo', 'description')!.type.includes('null')).toBe(false)
+  })
+
+  it('AugmentProgressDetail.avg_quality_score：TS 可缺席 ⇔ zod 允许缺席', () => {
+    const tsField = tsInterfaceField('AugmentProgressDetail', 'avg_quality_score')
+    expect(tsField, 'types/api.ts 里找不到 AugmentProgressDetail.avg_quality_score').not.toBeNull()
+    const zodOptional = augmentProgressDetailSchema.shape.avg_quality_score.safeParse(
+      undefined,
+    ).success
+    expect(tsField!.optional, 'TS 与 zod 对 avg_quality_score 可缺席性的声明不一致').toBe(
+      zodOptional,
+    )
+    // 反向自证：task_id 必填，不能一律判成可选
+    expect(tsInterfaceField('AugmentProgressDetail', 'task_id')!.optional).toBe(false)
+  })
+
+  it('StatusResponse.status：TS 字面量联合 ⇔ zod 枚举值域一致', () => {
+    const tsField = tsInterfaceField('StatusResponse', 'status')
+    expect(tsField, 'types/api.ts 里找不到 StatusResponse.status').not.toBeNull()
+    const literals = [...tsField!.type.matchAll(/'([^']+)'/g)].map((match) => match[1])
+    expect(literals.length, 'TS 侧 status 必须是字面量联合').toBeGreaterThan(0)
+    const values = enumValues(FULL_SCHEMA_MODULE.statusResponseSchema, 'status')
+    expect(values, 'zod 侧 status 必须是枚举').not.toBeNull()
+    expect(values).toEqual(literals)
   })
 })

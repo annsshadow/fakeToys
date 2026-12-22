@@ -33,7 +33,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'api/main.py:120-121', ']'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43', 'vector,'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43-46', 'vector,'),
-    ('OPTIMIZATION_LOOP.md', 'api/routes/status.py:60-67', '（读后端时抛错，503）/ `timeout`（读后端超时，503）；健康时为 `None`。"""'),
+    ('OPTIMIZATION_LOOP.md', 'api/routes/status.py:64-71', '（读后端时抛错，503）/ `timeout`（读后端超时，503）；健康时为 `None`。"""'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:643-644', '"beneficial": evaluator.is_beneficial('),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:855', 'return await run_in_thread(run)'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/quality.py:146', 'from augmentor.quality import QualityScorer'),

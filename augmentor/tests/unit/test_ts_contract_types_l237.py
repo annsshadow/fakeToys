@@ -632,14 +632,15 @@ class TestTheFreeDictionaryFaceNeedsTheLiveResponse:
     def test_the_live_face_actually_descends_into_the_sections(self):
         """反证：这一层真的比到了节内键，而不是在节名那一层就停了
 
-        数一遍比过的键——十节 + 节内键，总数必须到得了两位数；否则「空集相等」
+        数一遍比过的键——十一节 + 节内键，总数必须到得了两位数；否则「空集相等」
         只是因为递归没下去。
         """
         live = live_config()
         assert set(live) == {
             "default_model", "augmentation", "quality", "dedup", "export",
             "vector", "rag", "multimodal", "versioning", "visualization",
-            "multilingual"}
+            # t128：上传上限 web.max_upload_bytes 随配置读响应回显，多一节
+            "multilingual", "web"}
         nested = sum(len(v) for k, v in live.items() if isinstance(v, dict))
         assert nested >= 17, nested
         # 契约面确实看不见这些键：九节全是自由字典，没有 `properties`
@@ -811,14 +812,14 @@ class TestTheRenderingFaceOwnsWhatTheTypesNowCarry:
         assert "Object.keys(config)" in src
 
     def test_the_readonly_card_faces_exactly_the_sections_the_backend_returns(self):
-        """把页面的推导规则套在活响应上，得到的六节要与本轮补齐的那六节逐格相等"""
+        """把页面的推导规则套在活响应上，得到的七节要与本轮补齐的那几节逐格相等"""
         live = live_config()
         form_sections = {"augmentation", "quality", "dedup"}
         echoed = {k for k in live if k != "default_model" and k not in form_sections}
         assert echoed == {
             "export", "vector", "rag", "multimodal", "versioning", "visualization",
-            "multilingual"}
-        # 这六节里的键此刻都在类型面上（不然回显卡渲染出来是 `undefined`）
+            "multilingual", "web"}
+        # 这几节里的键此刻都在类型面上（不然回显卡渲染出来是 `undefined`）
         ts = TsFace(TYPES_TS.read_text(encoding="utf-8"))
         for section in echoed:
             declared = set(parse_inline(ts.fields["AppConfig"][section]))

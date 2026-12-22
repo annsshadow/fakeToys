@@ -48,15 +48,15 @@
 - 去重：`tests/unit/test_augment_dedup_t98.py`（卡死 leader 不无限阻塞；拷贝失败回退且无半份）。
 - parent_version：`test_api_version_middleware.py::test_list_and_detail_expose_parent_version`。
 - 行号漂移重钉（守卫）：`tests/unit/test_comment_refs_a184.py` 引用的 `OPTIMIZATION_LOOP_2.md` 三处行号（A362/A407/A408）、`test_line_ref_content_audit_l342.py` 名册 94 → 97、`test_doc_line_refs_l79.py` 漂移档 130 → 133、`test_ts_contract_types_l237.py` 的改前形状复现锚点。
-- 连带：`tests/unit/test_artifact_boundaries_l304.py`（GET → POST 四处）、`test_api_key_channel_l233.py`（门禁 31 → 32）、`tests/integration/test_api_openapi_contract.py:563`（详情键集加 `parent_version`）。
+- 连带：`tests/unit/test_artifact_boundaries_l304.py`（GET → POST 四处）、`test_api_key_channel_l233.py`（门禁 31 → 32）、`tests/integration/test_api_openapi_contract.py:565`（详情键集加 `parent_version`）。
 
 ### 前端
 
-- `web/src/services/api.ts:603`：visualizeData 改 `api.post`。
+- `web/src/services/api.ts:610`：visualizeData 改 `api.post`。
 - `web/src/types/api.ts`：`VersionInfo.parent_version`、`VersionDataResponse.effective_page_size`、`StatusResponse.model_state`。
 - `web/src/schemas/main-schemas.ts`、`full-schemas.ts`：同步三字段 + 六处 `文件:行号` 锚点重钉。
 - `web/src/pages/Settings.tsx:578`：门禁影响面 31 → 32。
-- 测试：`api.test.ts`（visualize 走 post、响应按 verb 各自排队）、`main-schemas.conformance.test.ts`（字段名册 + 总数 437 → 441）、`Settings.test.tsx:425`。
+- 测试：`api.test.ts`（visualize 走 post、响应按 verb 各自排队）、`main-schemas.conformance.test.ts`（字段名册 + 总数 437 → 441）、`Settings.test.tsx:426`。
 
 ### 文档
 

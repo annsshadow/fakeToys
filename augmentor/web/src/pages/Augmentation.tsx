@@ -309,8 +309,9 @@ export default function Augmentation() {
                 <div>失败: {progress.failed_items}</div>
                 <div>已用时间: {progress.elapsed_time}</div>
                 <div>预计剩余: {progress.remaining_time}</div>
-                {progress.avg_quality_score > 0 && (
-                  <div>平均质量评分: {progress.avg_quality_score.toFixed(3)}</div>
+                {/* exclude_none 下 avg_quality_score 可能整个缺席（t128），先兜底再判 */}
+                {(progress.avg_quality_score ?? 0) > 0 && (
+                  <div>平均质量评分: {(progress.avg_quality_score ?? 0).toFixed(3)}</div>
                 )}
               </Space>
             </div>

@@ -161,6 +161,22 @@ afterEach(() => {
 })
 
 describe('System 依赖齐备态', () => {
+  it('运行状态三种字面量各说各话：ok 正常、degraded 降级、缺席未知（t128 ③）', async () => {
+    // 缺陷形状：status 曾是自由字符串，渲染面把非 ok 一律说成「未知」——
+    // 后端的 503 降级回执会被读成「读不到」，用户据此误判该不该重试。
+    spies.getServiceStatus.mockResolvedValue({ ...HEALTHY, status: 'degraded' })
+
+    const { unmount } = render(<System />)
+
+    await waitFor(() => expect(screen.getByText('降级')).toBeInTheDocument())
+    expect(screen.queryByText('未知')).not.toBeInTheDocument()
+    unmount()
+
+    spies.getServiceStatus.mockResolvedValue({ ...HEALTHY, status: undefined })
+    render(<System />)
+    await waitFor(() => expect(screen.getByText('未知')).toBeInTheDocument())
+  })
+
   it('Alert 为 success 并报可用项数，明细表把已安装依赖标绿', async () => {
     spies.getServiceStatus.mockResolvedValue(HEALTHY)
 

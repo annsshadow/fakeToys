@@ -335,6 +335,23 @@ export default function DataManagement() {
    *   `beforeUpload`，直传会把这个数组当成格式声明发出去。
    */
   const handleUpload = async (file: File, format = uploadFormat) => {
+    // t128：上传前用 file.size 预检 —— 超限就地给可读提示，不先把整包发出去再收 413。
+    // 上限来自 GET /api/config 的只读 web 节；还没取到（null）就跳过，交给后端权威判据。
+    if (maxUploadBytes !== null && file.size > maxUploadBytes) {
+      // 与真实上传失败走同一只判决包装器：本地判词也按服务端的 detail 信封交出去，
+      // 页面里不留一处裸 message.error（A162 的同构扫描）。
+      const err = {
+        response: {
+          data: {
+            detail:
+              `文件 ${(file.size / 1024 / 1024).toFixed(1)} MiB 超过服务端上限 ` +
+              `${(maxUploadBytes / 1024 / 1024).toFixed(1)} MiB（web.max_upload_bytes），已在上传前拦下`,
+          },
+        },
+      }
+      message.error(bulkErrorDetail(err, '上传失败'))
+      return false
+    }
     setUploading(true)
     try {
       await uploadData(file, format)
@@ -566,10 +583,15 @@ export default function DataManagement() {
   // 多语言是否启用：GET /api/config 的 multilingual 节（L327 起整节只读回显）。
   // `null` = 还没读到 / 读失败 ⇒ **不拦**（让后端去判），只有明确读到 false 才禁用。
   const [multilingualEnabled, setMultilingualEnabled] = useState<boolean | null>(null)
+  /** 服务端上传上限（t128）：取不到就跳过预检，绝不拿猜的值误杀合法上传 */
+  const [maxUploadBytes, setMaxUploadBytes] = useState<number | null>(null)
 
   useEffect(() => {
     getConfig()
-      .then((cfg) => setMultilingualEnabled(cfg.multilingual?.enabled ?? true))
+      .then((cfg) => {
+        setMultilingualEnabled(cfg.multilingual?.enabled ?? true)
+        setMaxUploadBytes(cfg.web?.max_upload_bytes ?? null)
+      })
       .catch(() => setMultilingualEnabled(true))
   }, [])
 
