@@ -71,6 +71,17 @@ describe("R31 战斗 HUD 独立信息条：不遮挡真实战场", () => {
     expect(overlay).not.toMatch(/position\s*:\s*absolute/)
   })
 
+  it("信息条内部滚动时，主读数与控制行 sticky 常驻，不被详情挤出视口", () => {
+    const stickyMain = ruleOf(style, ".overlay-top > .hud-row:first-child")
+    const stickyControls = ruleOf(style, ".overlay-top > .hud-row-controls")
+    expect(stickyMain).toMatch(/position\s*:\s*sticky/)
+    expect(stickyMain).toMatch(/top\s*:\s*0/)
+    expect(stickyControls).toMatch(/position\s*:\s*sticky/)
+    expect(stickyControls).toMatch(/bottom\s*:\s*0/)
+    expect(style).toMatch(/\.overlay-top\s*>\s*\.hud-row:first-child\s*\{\s*order:\s*1;\s*\}/)
+    expect(style).toMatch(/\.overlay-top\s*>\s*\.hud-row-controls\s*\{\s*order:\s*2;\s*\}/)
+  })
+
   it("画布尺寸跟随舞台实测值，并同步渲染器 viewport（含 ResizeObserver 与卸载清理）", () => {
     expect(battleSrc).toContain("getBoundingClientRect()")
     expect(battleSrc).toContain("const w = Math.min(box.w, 560)")
@@ -118,6 +129,7 @@ describe("R31 紧凑视口与可访问性契约", () => {
     expect(snippet).toContain('role="button"')
     expect(snippet).toContain('tabindex="0"')
     expect(snippet).toContain(":aria-label=\"hudDetailsOpen ? '收起战况解读' : '展开战况解读'\"")
+    expect(snippet).toContain(':aria-expanded="String(hudDetailsOpen)"')
     expect(snippet).toContain('@click.stop="toggleHudDetails"')
     expect(snippet).toContain('@keydown.enter="toggleHudDetails"')
     expect(snippet).toContain('@keydown.space.prevent="toggleHudDetails"')

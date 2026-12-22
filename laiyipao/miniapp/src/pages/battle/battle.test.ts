@@ -218,20 +218,41 @@ const startBattleResp = {
 /** fields 回调收到的 node（页面会就地设置 width/height，供 dpr 断言） */
 let lastNode: any = null
 
-/** createSelectorQuery 链式 mock：fields 回调给 node（或 null） */
+/**
+ * createSelectorQuery 链式 mock，按真实平台形状搭：
+ * SelectorQuery 只有 in()/select()/exec()，fields()/boundingClientRect() 在 select() 返回的 NodesRef 上。
+ * （旧 mock 把 fields 直接挂在 query 上，掩盖了「在 SelectorQuery 上校验 fields」的真机回归。）
+ */
+function mockQueryChain(opts: {
+  node?: any
+  size?: { width?: number; height?: number }
+  onFields?: (cb: (res: any) => void) => void
+  boundingRect?: Record<string, any>
+}) {
+  um.mock.createSelectorQuery.mockImplementation(() => {
+    const query: any = {
+      in: () => query,
+      select: (selector: string) => ({
+        fields: (_o: unknown, cb: (res: any) => void) => {
+          if (opts.onFields) opts.onFields(cb)
+          else cb(opts.node ? { node: opts.node, ...(opts.size || {}) } : null)
+          return query
+        },
+        boundingClientRect: (cb: (res: any) => void) => {
+          cb(opts.boundingRect?.[selector] ?? null)
+          return query
+        },
+      }),
+      exec: () => {},
+    }
+    return query
+  })
+}
+
+/** createSelectorQuery 链式 mock：fields 回调给 node（或 null），尺寸由页面 syncCanvasSize 决定 */
 function mockQueryNode(node: any) {
   lastNode = node
-  um.mock.createSelectorQuery.mockImplementation(() => {
-    const q: any = {}
-    q.in = () => q
-    q.select = () => q
-    q.fields = (_opts: unknown, cb: (res: any) => void) => {
-      cb(node ? { node, width: 375, height: 667 } : null)
-      return q
-    }
-    q.exec = () => {}
-    return q
-  })
+  mockQueryChain({ node })
 }
 
 /** 每个用例动态导入页面：battle.vue 的 settled 是模块级状态，必须隔离 */
@@ -308,10 +329,11 @@ describe('battle.vue 战斗页', () => {
 
     const renderer = FakeRenderer.instances[0]!
     expect(renderer.started).toBe(true)
-    expect(renderer.viewport).toEqual([375, 667]) // 视口用 CSS 像素
+    // jsdom 量不到舞台，走 fallbackStageBox：667 - min(240, 36vh) - 8 = 419
+    expect(renderer.viewport).toEqual([375, 419]) // 视口用 CSS 像素
     // canvas 按 dpr 放大（pixelRatio 2 × 375）
     expect(lastNode.width).toBe(750)
-    expect(lastNode.height).toBe(1334)
+    expect(lastNode.height).toBe(838)
     expect(wrapper.text()).toContain('波次 1 / 3')
     expect(wrapper.text()).toContain('800 / 1000')
   })
@@ -325,23 +347,29 @@ describe('battle.vue 战斗页', () => {
     expect(FakeRenderer.instances.length).toBe(1)
   })
 
+  it('SelectorQuery 只有 select()（真实 H5 形状）：不得因缺少 fields 而退回无渲染模式', async () => {
+    const node: any = { getContext: () => ({}) }
+    mockQueryChain({ node })
+    const query = um.mock.createSelectorQuery()
+    // 真实 uni-h5：SelectorQuery 没有 fields/boundingClientRect，它们属于 select() 返回的 NodesRef。
+    expect(typeof (query as any).select).toBe('function')
+    expect((query as any).fields).toBeUndefined()
+    expect((query as any).boundingClientRect).toBeUndefined()
+
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(FakeRenderer.instances.length).toBe(1)
+    expect(wrapper.text()).not.toContain('画布暂不可用')
+  })
+
   it('第 137 轮：onUnload 之后 getCanvas 才 resolve，渲染器不在已卸载页面启动（防泄漏）', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
 
     // 可控的 canvas 查询：fields 回调先挂起，直到测试手动 resolve。
     let resolveNode: (res: any) => void = () => {}
-    um.mock.createSelectorQuery.mockImplementation(() => {
-      const q: any = {}
-      q.in = () => q
-      q.select = () => q
-      q.fields = (_o: unknown, cb: (res: any) => void) => {
-        resolveNode = cb
-        return q
-      }
-      q.exec = () => {}
-      return q
-    })
+    mockQueryChain({ onFields: (cb) => { resolveNode = cb } })
 
     // 触发 onLoad → setup() 跑过 login/startBattle，停在 await getCanvas()
     triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
@@ -1294,24 +1322,32 @@ describe('battle.vue 战斗页', () => {
       windowHeight: 667,
     })) as any)
     const node: any = { getContext: () => ({}) }
-    um.mock.createSelectorQuery.mockImplementation(() => {
-      const q: any = {}
-      q.in = () => q
-      q.select = () => q
-      // fields 回调不带 width/height → 页面回退 canvasW/canvasH
-      q.fields = (_opts: unknown, cb: (res: any) => void) => {
-        cb({ node })
-        return q
-      }
-      q.exec = () => {}
-      return q
-    })
+    // fields 回调不带 width/height → 页面回退 fallbackStageBox 后设置 canvasW/canvasH
+    mockQueryChain({ node })
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
     expect(node.width).toBe(375) // 375 * dpr 1
-    expect(node.height).toBe(667)
-    expect(FakeRenderer.instances[0]!.viewport).toEqual([375, 667])
+    expect(node.height).toBe(419)
+    expect(FakeRenderer.instances[0]!.viewport).toEqual([375, 419])
+  })
+
+  it('矮视口量不到舞台时：画布按 44vh/200px 信息条上限回退，不被顶栏吃光', async () => {
+    um.mock.getSystemInfoSync.mockImplementation((() => ({
+      platform: 'devtools',
+      pixelRatio: 2,
+      windowWidth: 844,
+      windowHeight: 390,
+    })) as any)
+    const node: any = { getContext: () => ({}) }
+    mockQueryChain({ node })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    // 390 - min(200, 0.44*390=171.6) - 8 = 210.4 → 210；宽限到内容列 560
+    expect(FakeRenderer.instances[0]!.viewport).toEqual([560, 210])
+    expect(node.width).toBe(1120)
+    expect(node.height).toBe(420)
   })
 
   it('登录失败信息为空 → startError 回退固定文案（|| 右侧分支）', async () => {

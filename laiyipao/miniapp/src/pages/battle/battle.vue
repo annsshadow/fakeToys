@@ -51,9 +51,11 @@
           class="r27-ai-summary"
           role="button"
           tabindex="0"
+          :aria-expanded="String(r27AiOpen)"
           :aria-label="r27AiOpen ? '收起 AI 波次推进解读' : '展开 AI 波次推进解读'"
           @click.stop="r27AiOpen = !r27AiOpen"
           @keydown.enter="r27AiOpen = !r27AiOpen"
+          @keydown.space.prevent="r27AiOpen = !r27AiOpen"
         >
           <text class="r27-ai-title">AI</text>
           <text class="r27-ai-one-line">{{ r27Progress.ai }}</text>
@@ -64,7 +66,7 @@
           <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
           <text class="r27-ai-cta">继续清理场上敌人 →</text>
           <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
-          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false">关闭 ×</text>
+          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false" @keydown.space.prevent="r27AiOpen = false">关闭 ×</text>
         </view>
       </view>
       <!-- R9：最近反应记录。与星级/钳分胶囊同属顶部浮层，不拦截点击。 -->
@@ -108,6 +110,7 @@
           class="r24-detail-toggle"
           role="button"
           tabindex="0"
+          :aria-expanded="String(hudDetailsOpen)"
           :aria-label="hudDetailsOpen ? '收起战况解读' : '展开战况解读'"
           @click.stop="toggleHudDetails"
           @keydown.enter="toggleHudDetails"
@@ -167,8 +170,18 @@
           >{{ s }}×</view>
         </view>
         <view class="hud-spacer" />
-        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。 -->
-        <view v-if="renderMode === 'fallback'" class="mode-note">兼容模式</view>
+        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。
+             t6 P1-3：给出原因与「重试渲染」入口，战斗逻辑继续，不重启战斗。 -->
+        <view v-if="renderMode === 'fallback'" class="mode-note">
+          <text>画布暂不可用，战斗逻辑继续</text>
+          <text
+            v-if="engine && !settled"
+            class="mode-retry"
+            role="button"
+            :aria-disabled="String(retryingRender)"
+            @click="retryRender()"
+          >{{ retryingRender ? '重试中…' : '重试渲染' }}</text>
+        </view>
         <!--
           2026-10-21（P4-5）：放弃入口。
           此前体力在开战时就扣了，而页面**没有**任何放弃路径 ——
@@ -546,8 +559,8 @@
 import { currencyName, REPLAY_HASH_NAME } from '@/utils/labels'
 import Icon from '@/components/Icon.vue'
 import { useStatusBarPad } from '@/utils/statusBar'
-import { ref, computed, getCurrentInstance, triggerRef, nextTick } from 'vue'
-import { onLoad, onUnload, onHide, onShow, onShareAppMessage } from '@dcloudio/uni-app'
+import { ref, computed, getCurrentInstance, triggerRef, nextTick, watch } from 'vue'
+import { onLoad, onUnload, onHide, onShow, onShareAppMessage, onResize } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/r10GrowthCompare'
@@ -601,12 +614,52 @@ let canvasEl: any = null
 let stageResizeObserver: ResizeObserver | null = null
 let stageResizeQueued = false
 
+interface StageBox { w: number; h: number }
+
+/** selectorQuery 在小程序里要绑组件 scope；H5/测试桩可能没有 $scope 或直接抛错。 */
+function scopedSelectorQuery(): any {
+  try {
+    const q: any = uni.createSelectorQuery()
+    if (!q || typeof q.select !== 'function') return null
+    try {
+      // 小程序：$scope 是页面组件实例；H5：没有 $scope 时沿用 proxy（uni-h5 的 in() 接受 proxy）。
+      const scope = ((inst as any)?.proxy as any)?.$scope ?? (inst as any)?.proxy
+      return (scope ? q.in(scope) : q) || q
+    } catch (_) {
+      return q
+    }
+  } catch (_) {
+    return null
+  }
+}
+
+/**
+ * 量不到 `.canvas-stage` 时用系统窗口高度减去顶部信息条预留高度。
+ * 先尽量量实际 overlay 高度；量不到就按同一套 CSS 上限估算，矮视口用更紧的 44vh/200px。
+ * 画布高度至少 120px，避免信息条把战场压成 0。
+ */
+function fallbackStageBox(info: any, hudHeight?: number | null): StageBox {
+  const windowW = Number(info?.windowWidth) || 375
+  const windowH = Number(info?.windowHeight) || 667
+  const compact = windowH <= 480
+  const ratio = compact ? 0.44 : 0.36
+  const cap = compact ? 200 : 240
+  const measured = Number(hudHeight)
+  const reserved = measured > 0
+    ? Math.min(measured, windowH * ratio, cap)
+    : Math.min(cap, windowH * ratio)
+  return {
+    w: Math.min(windowW, 560),
+    h: Math.max(120, Math.round(windowH - reserved - 8)),
+  }
+}
+
 /**
  * 读取 `.canvas-stage` 的实际尺寸，让画布精确填满信息条之外的区域。
  * H5 直接量 DOM（最准）；小程序走 uni selectorQuery；单测桩两者都拿不到时
- * 保持 canvasW/canvasH 的窗口默认值，不破坏既有渲染契约。
+ * 用窗口高度减信息条预留量兜底，避免原生端 selectorQuery 失败时画布又铺满窗口、遮挡回归。
  */
-function measureStageBox(): Promise<{ w: number; h: number } | null> {
+function measureStageBox(): Promise<StageBox | null> {
   if (typeof document !== 'undefined') {
     const el = document.querySelector('.battle-page .canvas-stage') as HTMLElement | null
     if (el) {
@@ -618,8 +671,9 @@ function measureStageBox(): Promise<{ w: number; h: number } | null> {
   }
   return new Promise((resolve) => {
     try {
-      const q: any = uni.createSelectorQuery().in((inst as any)?.proxy)
-      if (typeof q?.select !== 'function' || typeof q?.boundingClientRect !== 'function') {
+      const q: any = scopedSelectorQuery()
+      // 同上：只校验 SelectorQuery 的 select()，NodesRef 才提供 boundingClientRect()。
+      if (!q || typeof q.select !== 'function') {
         resolve(null)
         return
       }
@@ -634,8 +688,32 @@ function measureStageBox(): Promise<{ w: number; h: number } | null> {
   })
 }
 
+/** 量 `.overlay-top` 实际高度，供尺寸回退使用；失败返回 null 走 CSS 上限估算。 */
+function measureOverlayHeight(): Promise<number | null> {
+  return new Promise((resolve) => {
+    try {
+      const q: any = scopedSelectorQuery()
+      // 同上：只校验 SelectorQuery 的 select()，NodesRef 才提供 boundingClientRect()。
+      if (!q || typeof q.select !== 'function') {
+        resolve(null)
+        return
+      }
+      q.select('.overlay-top').boundingClientRect((res: any) => {
+        const h = Number(res?.height)
+        resolve(h > 0 ? h : null)
+      }).exec()
+    } catch (_) {
+      resolve(null)
+    }
+  })
+}
+
 async function syncCanvasSize(): Promise<void> {
-  const box = await measureStageBox()
+  let box = await measureStageBox()
+  if (!box && !pageUnloaded) {
+    const hudHeight = await measureOverlayHeight()
+    box = fallbackStageBox(uni.getSystemInfoSync(), hudHeight)
+  }
   if (pageUnloaded || !box) return
   // 桌面 H5 内容列限宽 560，与 setup() 的初始口径一致
   const w = Math.min(box.w, 560)
@@ -663,18 +741,26 @@ function onStageResize(): void {
 
 function attachStageResizeObserver(): void {
   if (typeof window !== 'undefined') window.addEventListener('resize', onStageResize)
+  // 小程序原生没有 ResizeObserver / window.resize，uni 的页面尺寸变化回调是兜底。
+  onResize(onStageResize)
   if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return
   const el = document.querySelector('.battle-page .canvas-stage')
   if (!el) return
-  stageResizeObserver = new ResizeObserver(onStageResize)
-  stageResizeObserver.observe(el)
+  try {
+    stageResizeObserver = new ResizeObserver(onStageResize)
+    stageResizeObserver.observe(el)
+  } catch (_) {
+    // 老 WebView / 原生容器可能构造失败；window.resize 与 onResize 仍在。
+    stageResizeObserver = null
+  }
 }
 
 function toggleHudDetails(): void {
   hudDetailsOpen.value = !hudDetailsOpen.value
   nextTick(() => {
-    // 收起后回到信息条顶部，让波次/进度读数重新可见；画布随高度变化重算
-    if (!hudDetailsOpen.value && typeof document !== 'undefined') {
+    // 展开/收起都回到信息条顶部：展开时详情从第一行开始读，收起时波次/进度重新可见。
+    // 画布随高度变化重算；sticky 读数列与底部控制行始终留在可视区。
+    if (typeof document !== 'undefined') {
       const overlay = document.querySelector('.battle-page .overlay-top') as HTMLElement | null
       if (overlay) overlay.scrollTop = 0
     }
@@ -698,6 +784,14 @@ function refreshWaveProgress(eng: BattleEngine): void {
 const r27Progress = computed(() => r27ProgressRaw.value ? buildWaveProgress(r27ProgressRaw.value) : null)
 // t494：AI 解读默认折叠，只留一行摘要；点开关展开完整依据/红线。
 const r27AiOpen = ref(false)
+watch(r27AiOpen, (open) => {
+  if (!open) return
+  nextTick(() => {
+    if (typeof document === 'undefined') return
+    const overlay = document.querySelector('.battle-page .overlay-top') as HTMLElement | null
+    if (overlay) overlay.scrollTop = 0
+  })
+})
 
 const r24ElementRows = computed(() => r24ElementHud.value.map(row => {
   const elements = (Object.keys(row.stacks) as Element[]).filter(el => (row.stacks[el] ?? 0) > 0)
@@ -1039,9 +1133,10 @@ const tokenId = ref(0)
  *
  * ⚠️ 此前这个 ref 只写不读：拿不到 canvas 时页面**静默**降级，
  * 玩家只看到一片黑屏，还以为是游戏卡了。
- * 现在 fallback 会明确提示（「兼容模式」）。
+ * 现在 fallback 会明确提示原因，并提供「重试渲染」（t6 P1-3）。
  */
 const renderMode = ref<'pending' | 'raf' | 'fallback'>('pending')
+const retryingRender = ref(false)
 const levelId = ref(1)
 
 /** 可选档位（与渲染层逻辑时钟共用一份定义，避免两处各写一套数字）。 */
@@ -1472,11 +1567,15 @@ function currencyIcon(k: string): string {
  * 因此统一只用 createSelectorQuery，mp-weixin 与 H5 行为一致。
  */
 function getCanvas(): Promise<any | null> {
-  const proxy = (inst as any)?.proxy
   return new Promise((resolve) => {
-    uni
-      .createSelectorQuery()
-      .in(proxy)
+    const q: any = scopedSelectorQuery()
+    // SelectorQuery 只有 select()；fields()/boundingClientRect() 在 select() 返回的 NodesRef 上。
+    if (!q || typeof q.select !== 'function') {
+      console.warn('[来一炮] 未取得可绘制 canvas，回退到无渲染模式')
+      resolve(null)
+      return
+    }
+    q
       .select('#battle-canvas')
       .fields({ node: true, size: true }, (res: any) => {
         // 不同平台 / uni 版本下 node 可能是真实 canvas，也可能是包裹它的
@@ -1606,6 +1705,89 @@ function startFallbackLoop(): void {
   timerId = setInterval(fallbackTick, logicIntervalMs(speed.value))
 }
 
+/**
+ * 把启动失败的技术异常翻成玩家能看懂的中文；业务文案（如「体力不足」「登录失败」）
+ * 原样保留，避免把 HTTP 状态、堆栈或 undefined 直接抛给玩家。
+ */
+function friendlyError(e: unknown): string {
+  const raw = (e as { message?: string })?.message ?? ''
+  const status = Number((e as { status?: number })?.status)
+  if (status === 401 || status === 403) return '登录状态已失效，请返回重新进入'
+  if (status === 404) return '当前关卡或资源不存在，请返回选关'
+  if (status === 429) return '操作太频繁，请稍后再试'
+  if (status >= 500 || status === 0) return '服务暂时不可用，请稍后重试'
+  if (!raw || raw.length > 60 || /\b(Error|timeout|failed|undefined|null|http)\b/i.test(raw)) {
+    return '暂时无法开始战斗，请稍后重试'
+  }
+  return raw
+}
+
+/** 创建并启动 rAF 渲染器；返回 false 表示拿不到可绘制 canvas（调用方负责降级）。 */
+async function startRenderer(eng: BattleEngine): Promise<boolean> {
+  const canvas = await getCanvas()
+  await syncCanvasSize()
+  // 第 137 轮：getCanvas 的 await 是关键窗口 —— 若期间已退出页面，
+  // 不再创建/启动渲染器（否则会留下无人 stop 的 rAF + 引擎步进）。
+  if (pageUnloaded || !canvas) return false
+  const r = new BattleRenderer(canvas, eng)
+  // 视口用 CSS 像素（逻辑缩放基准），而 canvas 内部是 dpr 放大后的像素。
+  // 两者混用会把画面缩小 dpr 倍 —— 表现为"画布空白/元素挤在角落"。
+  r.setViewport(canvasW.value, canvasH.value)
+  // 持久化的档位要在建时钟**之前**交进去：start() 会按当前档位建逻辑时钟
+  r.setSpeed(speed.value)
+  renderer.value = r
+  renderMode.value = 'raf'
+  // 若在 `await getCanvas()` 期间已经 onHide 过，渲染器此刻才刚建好 ——
+  // 把「暂停意图」补交给它，否则 UI 显示暂停而时钟在跑。
+  if (paused.value) r.pause()
+  r.start(() => {
+    // 暂停守卫：正常路径下 renderer.pause() 已停时钟，这里是第二道防线。
+    if (paused.value) return
+    const events = eng.step()
+    playBattleEvents(events)
+    noteReactions(events, eng)
+    refreshElementHud(eng)
+    refreshWaveProgress(eng)
+    // 引擎在 step() 内部以原始对象身份改写 phase/baseHp 等字段，需手动触发 ref。
+    triggerRef(engine)
+    r.handleEvents(events)
+    r.applyPresentationCues?.(presentationPlanner().ingest(events))
+    if (eng.phase === 'card_select') {
+      hand.value = [...eng.deck.hand]
+    }
+    if (eng.phase === 'won' || eng.phase === 'lost') {
+      void settle(eng)
+    }
+  })
+  loopStarted = true
+  return true
+}
+
+/**
+ * t6 P1-3：渲染失败后的「重试渲染」。
+ * 只重取 canvas / 重建渲染器，不重启引擎、不重新申请凭证、不重复扣体力；
+ * 先停掉降级定时器，失败再补回一条，杜绝双时钟叠加。
+ */
+async function retryRender(): Promise<void> {
+  const eng = engine.value as BattleEngine | null
+  if (!eng || renderMode.value !== 'fallback' || settled.value || pageUnloaded || retryingRender.value) {
+    return
+  }
+  retryingRender.value = true
+  if (timerId) {
+    clearInterval(timerId)
+    timerId = null
+  }
+  try {
+    const ok = await startRenderer(eng)
+    if (!ok && !settled.value && !pageUnloaded && !paused.value) {
+      startFallbackLoop()
+    }
+  } finally {
+    retryingRender.value = false
+  }
+}
+
 async function setup() {
   const info = uni.getSystemInfoSync()
   // 桌面 H5 内容列限宽 560：画布跟随容器宽，否则画布会横向溢出内容列
@@ -1731,60 +1913,13 @@ async function setup() {
     eng.start()
 
     // 渲染
-    const canvas = await getCanvas()
-    await syncCanvasSize()
-    // 第 137 轮：getCanvas 的 await 是关键窗口 —— 若期间已退出页面，
-    // 不再创建/启动渲染器（否则会留下无人 stop 的 rAF/定时器 + 引擎步进）。
-    if (pageUnloaded) return
-    if (canvas) {
-      const r = new BattleRenderer(canvas, eng)
-      // 视口用 CSS 像素（逻辑缩放基准），而 canvas 内部是 dpr 放大后的像素。
-      // 两者混用会把画面缩小 dpr 倍 —— 表现为"画布空白/元素挤在角落"。
-      r.setViewport(canvasW.value, canvasH.value)
-      // 持久化的档位要在建时钟**之前**交进去：start() 会按当前档位建
-      // 逻辑时钟，之后再 setSpeed 也能生效，但会白建一次再拆掉。
-      r.setSpeed(speed.value)
-      renderer.value = r
-      renderMode.value = 'raf'
-      // 若在 `await getCanvas()` 期间已经 onHide 过，渲染器此刻才刚建好 ——
-      // 把「暂停意图」补交给它，否则 UI 显示暂停而时钟在跑。
-      if (paused.value) r.pause()
-      r.start(() => {
-        // 暂停守卫（2026-10-23）。
-        //
-        // 正常路径下 `renderer.pause()` 已经停掉了逻辑时钟，这里不会进。
-        // 但**多一道守卫是有意的**：暂停的意义是「战斗时间不流逝」，
-        // 而它依赖「没有别的路径在调 loop」。真机上定时器可能因平台行为
-        // 在暂停后仍被触发一次（例如 JS 线程恢复时补发），
-        // 那时若没有这行，玩家会看到「已暂停」却仍在掉血。
-        if (paused.value) return
-        const events = eng.step()
-        // 音效与视觉同源：都从同一批事件来，不另算一份状态
-        playBattleEvents(events)
-        noteReactions(events, eng)
-        refreshElementHud(eng)
-        refreshWaveProgress(eng)
-        // ⚠️ 引擎在 step() 内部以原始对象身份改写 phase/baseHp 等字段，
-        // 这些写入不经过 engine ref 的响应式代理，模板里的 computed
-        // （HP/波次/选牌界面）感知不到 —— 必须手动触发一次 ref。
-        triggerRef(engine)
-        r.handleEvents(events)
-        r.applyPresentationCues?.(presentationPlanner().ingest(events))
-        if (eng.phase === 'card_select') {
-          hand.value = [...eng.deck.hand]
-        }
-        if (eng.phase === 'won' || eng.phase === 'lost') {
-          void settle(eng)
-        }
-      })
-      loopStarted = true
-    } else {
+    if (!(await startRenderer(eng))) {
       renderMode.value = 'fallback'
       // 拿不到 canvas 时用定时器推进，保证逻辑仍可运行（便于自动化测试与无 canvas 环境）
       startFallbackLoop()
     }
   } catch (e) {
-    startError.value = (e as Error).message
+    startError.value = friendlyError(e)
   }
 }
 
@@ -2667,11 +2802,24 @@ onShareAppMessage(() =>
 
 .mode-note {
   pointer-events: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
   background: rgba(255, 209, 61, 0.2);
   color: #ffd33d;
   font-size: 22rpx;
+}
+
+.mode-retry {
+  padding: 2rpx 8rpx;
+  border: 1rpx solid rgba(255, 209, 61, 0.7);
+  border-radius: 6rpx;
+  color: #ffd33d;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /**
@@ -2715,9 +2863,12 @@ onShareAppMessage(() =>
   position: relative;
   flex: 0 0 auto;
   z-index: 2;
+  /* 老 WebView / 小程序不接受 min() 时回退到固定上限，保留 min() 作为增强 */
+  max-height: 240px;
   max-height: min(36vh, 240px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 12rpx 16rpx 8rpx;
   display: flex;
   flex-direction: column;
@@ -2725,6 +2876,21 @@ onShareAppMessage(() =>
   background: var(--bg);
   border-bottom: 1rpx solid var(--border-soft);
   pointer-events: auto;
+}
+
+/* 顶部信息条内部滚动时，主读数与控制行始终可见（R1：进度/暂停不能被详情挤出视口）。
+   两行都留在文档流里，只做 sticky，不覆盖画布。 */
+.overlay-top > .hud-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+}
+.overlay-top > .hud-row-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--bg);
 }
 
 /* HUD 行：胶囊各自排布；窄屏换行但胶囊本身绝不挤压成竖排 */
@@ -2913,6 +3079,7 @@ onShareAppMessage(() =>
    战场仍完整落在独立画布舞台内；详情按 HUD 内滚动查看，不溢出覆盖画布。 */
 @media (max-height: 480px) {
   .overlay-top {
+    max-height: 200px;
     max-height: min(44vh, 200px);
     padding: 4px 8px;
     gap: 3px;
@@ -3460,7 +3627,7 @@ onShareAppMessage(() =>
       .r27-ai-summary { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6rpx; max-width: 100%; padding: 2rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; pointer-events: auto; }
       .r27-ai-one-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
       .r27-ai-toggle { flex-shrink: 0; color: var(--accent); font-weight: 700; font-size: 18rpx; white-space: nowrap; }
-      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 40vh; overflow-y: auto; pointer-events: auto; }
+      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 200px; max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; pointer-events: auto; }
       .r27-ai-close { color: var(--text-2); font-size: 17rpx; text-decoration: underline; pointer-events: auto; }
 .r27-ai-title { color: var(--accent); font-weight: 700; font-size: 19rpx; }
 .r27-ai-conclusion { color: var(--text); font-size: 18rpx; }
@@ -3485,6 +3652,7 @@ onShareAppMessage(() =>
 }
 .r29-timeline-box {
   width: 90%;
+  max-height: 420px;
   max-height: 84vh;
   padding: 24rpx 24rpx 18rpx;
   border-radius: 20rpx;
@@ -3502,7 +3670,7 @@ onShareAppMessage(() =>
 .r29-timeline-conclusion { color: var(--text); font-size: 20rpx; }
 .r29-timeline-empty { color: var(--text-2); font-size: 20rpx; padding: 20rpx 0; }
 .r29-timeline-truncated { color: var(--warn); font-size: 18rpx; }
-.r29-timeline-scroll { max-height: 70vh; overflow-y: auto; width: 100%; }
+.r29-timeline-scroll { max-height: 350px; max-height: 70vh; overflow-y: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 .r29-timeline-row { display: block; padding: 8rpx 0; border-bottom: 1rpx solid var(--border-soft); color: var(--text); font-size: 19rpx; line-height: 1.35; }
 .r29-timeline-basis, .r29-timeline-honesty { color: var(--text-2); font-size: 17rpx; line-height: 1.35; }
 /* t227 结算结果页时间线入口：可见可点，沿用现有 token，不新增 --r29- */
