@@ -27,6 +27,7 @@ import {
   getBackupSourceCandidates,
   getDependencyGraph,
   addDependencyEdge,
+  deleteDependencyEdge,
   deleteDependencyDataset,
   getServiceStatus,
   getVectorStatus,
@@ -46,7 +47,9 @@ import type {
   BackupVerifyEntry,
   DatasetRegistryEntry,
   DependencyDiagnostics,
+  DependencyEdgeDeleteResponse,
   DependencyGraphResponse,
+  DependencyGraphEdge,
   MigrationResponse,
   QualitySnapshotResponse,
   StreamReportResponse,
@@ -191,8 +194,10 @@ export default function System() {
   const syncBusy = () => setBusyActions(new Set(busyRef.current))
   const [datasets, setDatasets] = useState<DatasetRegistryEntry[] | null>(null)
   const [datasetsLoading, setDatasetsLoading] = useState(false)
+  const [datasetsError, setDatasetsError] = useState<string | null>(null)
   const [graph, setGraph] = useState<DependencyGraphResponse | null>(null)
   const [graphLoading, setGraphLoading] = useState(false)
+  const [graphError, setGraphError] = useState<string | null>(null)
   const [dsFile, setDsFile] = useState('')
   const [dsName, setDsName] = useState('')
   const [dsDesc, setDsDesc] = useState('')
@@ -207,6 +212,7 @@ export default function System() {
   const [opsBusyActions, setOpsBusyActions] = useState<ReadonlySet<string>>(new Set())
   const syncOpsBusy = () => setOpsBusyActions(new Set(opsBusyRef.current))
   const [edgeLoading, setEdgeLoading] = useState(false)
+  const [deletingEdge, setDeletingEdge] = useState<string | null>(null)
   // t72：注销是逐行的写动作，在途时同一行 loading、其它行 disabled。
   // ref 是并发下的权威（同步读改写），state 只为触发渲染。
   const deletingDatasetRef = useRef<string | null>(null)
@@ -228,6 +234,8 @@ export default function System() {
   // 依赖诊断自取一面（L236）：与综合状态里那份逐字节相同，但它走的是不碰管道的端点
   const [deps, setDeps] = useState<DependencyDiagnostics | null>(null)
   const [depsLoading, setDepsLoading] = useState(false)
+  const [depsError, setDepsError] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
   // 清空响应缓存那颗按钮的请求中状态（与统计刷新分开：刷新走 refresh 的 loading）
   const [cacheClearing, setCacheClearing] = useState(false)
 
@@ -235,7 +243,10 @@ export default function System() {
     setLoading(true)
     try {
       setStatus(await getServiceStatus())
+      setStatusError(null)
     } catch (err) {
+      const detail = apiErrorDetail(err, '获取服务状态失败，请确认后端已启动')
+      setStatusError(detail)
       message.error(apiErrorDetail(err, '获取服务状态失败，请确认后端已启动'))
     } finally {
       setLoading(false)
@@ -248,10 +259,13 @@ export default function System() {
 
   const refreshDeps = async () => {
     setDepsLoading(true)
+    setDepsError(null)
     try {
       setDeps(await systemDependencies())
     } catch (err) {
-      // 不清 deps：留着上一次那份读数，失败由这句 toast 承担（首载失败时渲染面退回综合状态里那一份）
+      const detail = apiErrorDetail(err, '获取依赖诊断失败')
+      setDepsError(detail)
+      // 首载失败 deps 本为 null；只有刷新失败才保留上次读数
       message.error(apiErrorDetail(err, '获取依赖诊断失败'))
     } finally {
       setDepsLoading(false)
@@ -415,15 +429,18 @@ export default function System() {
     }
   }
 
-  // 血缘那一面自取、自报错：注册表目录不存在时这两支只读端点会把它**建出来**（实测），
-  // 所以取不到只说明白名单或路径判据挡住了，不该连带把上面几张卡一起判死
+  // 血缘两面独立取数、独立报错，任一失败不连带判死其它卡
   const refreshLineage = async () => {
     setDatasetsLoading(true)
     setGraphLoading(true)
+    setDatasetsError(null)
+    setGraphError(null)
     try {
       setDatasets((await listDependencyDatasets()).datasets)
     } catch (err) {
       setDatasets(null)
+      const detail = apiErrorDetail(err, '获取已登记数据集失败')
+      setDatasetsError(detail)
       message.error(apiErrorDetail(err, '获取已登记数据集失败'))
     } finally {
       setDatasetsLoading(false)
@@ -432,6 +449,8 @@ export default function System() {
       setGraph(await getDependencyGraph())
     } catch (err) {
       setGraph(null)
+      const detail = apiErrorDetail(err, '获取数据集依赖图失败')
+      setGraphError(detail)
       message.error(apiErrorDetail(err, '获取数据集依赖图失败'))
     } finally {
       setGraphLoading(false)
@@ -532,6 +551,24 @@ export default function System() {
     } finally {
       deletingDatasetRef.current = null
       setDeletingDatasetId(null)
+    }
+  }
+
+  const handleDeleteEdge = async (edge: DependencyGraphEdge) => {
+    const key = `${edge.source}->${edge.target}`
+    if (deletingEdge) return
+    setDeletingEdge(key)
+    try {
+      const receipt: DependencyEdgeDeleteResponse = await deleteDependencyEdge({
+        sourceDataset: edge.source,
+        targetDataset: edge.target,
+      })
+      message.success(receipt.deleted ? '依赖边已删除' : '这条依赖边已不存在')
+      await refreshLineage()
+    } catch (err) {
+      message.error(apiErrorDetail(err, '删除依赖边失败'))
+    } finally {
+      setDeletingEdge(null)
     }
   }
 
@@ -667,6 +704,15 @@ export default function System() {
           </Button>
         }
       >
+        {statusError && status && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="服务状态刷新失败，显示的是上次读数"
+            description={statusError}
+          />
+        )}
         <Row gutter={16}>
           <Col span={6}>
             <Statistic
@@ -783,92 +829,113 @@ export default function System() {
           </Popconfirm>
         </div>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「无后端」是 <code>null</code>，不是 0：管道拉不动或没有模型后端时这几键回{' '}
-          <code>null</code>， 与「后端在、重试过 0 次」是两句话，所以这里不把 <code>null</code> 折成
-          0。它们只住在
-          <code>/api/status</code>——<code>/api/health</code>{' '}
-          刻意不含（容器探针依赖那一条，明令不加可能失败的字段）。 累计生成耗时只算真实 API
-          调用的墙上时间，不含缓存命中与退避等待。
+          「无后端」是 <code>null</code>，不是 0；<code>/api/health</code> 不含这些字段。
         </div>
       </Card>
 
-      {diag && (
-        <Card
-          title="依赖诊断"
-          style={{ marginBottom: 16 }}
-          extra={
-            <Button onClick={refreshDeps} loading={depsLoading} aria-label="刷新依赖诊断">
-              刷新
-            </Button>
-          }
-        >
-          {!status && (
+      <Card
+        title="依赖诊断"
+        style={{ marginBottom: 16 }}
+        extra={
+          <Button onClick={refreshDeps} loading={depsLoading} aria-label="刷新依赖诊断">
+            刷新
+          </Button>
+        }
+      >
+        {depsLoading && !diag ? (
+          <Alert type="info" showIcon title="正在加载依赖诊断…" />
+        ) : !diag ? (
+          <Alert
+            type="error"
+            showIcon
+            title="依赖诊断未取到"
+            description={depsError || statusError || '请确认后端已启动后重试'}
+          />
+        ) : (
+          <>
+            {statusError && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title="综合状态没取到，这份依赖诊断来自不碰管道的那条端点"
+                description={statusError}
+              />
+            )}
+            {depsError && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title={
+                  deps === null
+                    ? '依赖诊断未取到'
+                    : '依赖诊断刷新失败，显示的是上次读数'
+                }
+                description={depsError}
+              />
+            )}
             <Alert
-              type="info"
+              type={diag.all_required_present ? 'success' : 'warning'}
               showIcon
               style={{ marginBottom: 16 }}
-              title="综合状态没取到，这份依赖诊断来自不碰管道的那条端点"
-              description="服务状态要真构造管道，所以它比依赖诊断更容易失败（模型没配、依赖缺失都能让它拉不动）。下面这些读数不依赖它。"
+              title={
+                diag.all_required_present
+                  ? `必需依赖齐备（共 ${diag.available_count} 项可用）`
+                  : '缺少必需依赖，部分功能将不可用'
+              }
+              description={
+                diag.all_required_present ? undefined : (
+                  <span>缺失：{diag.missing.join('、') || '未知'}</span>
+                )
+              }
             />
-          )}
-          <Alert
-            type={diag.all_required_present ? 'success' : 'warning'}
-            showIcon
-            style={{ marginBottom: 16 }}
-            title={
-              diag.all_required_present
-                ? `必需依赖齐备（共 ${diag.available_count} 项可用）`
-                : '缺少必需依赖，部分功能将不可用'
-            }
-            description={
-              diag.all_required_present ? undefined : (
-                <span>缺失：{diag.missing.join('、') || '未知'}</span>
-              )
-            }
-          />
 
-          <Row gutter={16}>
-            <Col span={12}>
-              <Card title="依赖明细">
-                <Table
-                  size="small"
-                  rowKey="name"
-                  pagination={false}
-                  columns={[
-                    { title: '依赖', dataIndex: 'name' },
-                    {
-                      title: '状态',
-                      dataIndex: 'available',
-                      width: 100,
-                      render: (available: boolean) => (
-                        <Tag color={available ? 'green' : 'red'}>
-                          {available ? '已安装' : '未安装'}
+            {diag && (
+            <Row gutter={16}>
+              <Col span={12}>
+                <Card title="依赖明细">
+                  <Table
+                    size="small"
+                    rowKey="name"
+                    pagination={false}
+                    columns={[
+                      { title: '依赖', dataIndex: 'name' },
+                      {
+                        title: '状态',
+                        dataIndex: 'available',
+                        width: 100,
+                        render: (available: boolean) => (
+                          <Tag color={available ? 'green' : 'red'}>
+                            {available ? '已安装' : '未安装'}
+                          </Tag>
+                        ),
+                      },
+                    ]}
+                    dataSource={installedRows}
+                  />
+                </Card>
+              </Col>
+              <Col span={12}>
+                <Card title="降级功能">
+                  {(diag.degraded_features || []).length > 0 ? (
+                    <Space wrap>
+                      {diag.degraded_features.map((feature) => (
+                        <Tag key={feature} color="orange">
+                          {feature}
                         </Tag>
-                      ),
-                    },
-                  ]}
-                  dataSource={installedRows}
-                />
-              </Card>
-            </Col>
-            <Col span={12}>
-              <Card title="降级功能">
-                {(diag.degraded_features || []).length > 0 ? (
-                  <Space wrap>
-                    {diag.degraded_features.map((feature) => (
-                      <Tag key={feature} color="orange">
-                        {feature}
-                      </Tag>
-                    ))}
-                  </Space>
-                ) : (
-                  <Alert type="success" showIcon title="没有功能因依赖缺失而降级" />
-                )}
-              </Card>
-            </Col>
-          </Row>
-        </Card>
-      )}
+                      ))}
+                    </Space>
+                  ) : (
+                    <Alert type="success" showIcon title="没有功能因依赖缺失而降级" />
+                  )}
+                </Card>
+              </Col>
+            </Row>
+            )}
+          </>
+        )}
+      </Card>
 
       <Card
         title="向量库状态"
@@ -914,7 +981,6 @@ export default function System() {
             type="warning"
             showIcon
             title="向量库状态未取到"
-            description="上面那张服务状态不受影响：两面各自独立取。"
           />
         )}
       </Card>
@@ -963,7 +1029,7 @@ export default function System() {
             onChange={(e) => setRestoreTarget(e.target.value)}
           />
           <span style={{ fontSize: 12, opacity: 0.75 }}>
-            填好目标文件名后点某一行的「恢复」；目标已存在会被整份覆盖
+            填目标文件名后点「恢复」，会覆盖同名目标
           </span>
         </Space>
 
@@ -985,7 +1051,7 @@ export default function System() {
           />
           <Popconfirm
             title={`只保留最新 ${keepCount} 份备份？`}
-            description="按索引里的时间戳从新到旧排，多出来的那些会连文件一起删掉"
+            description="按时间从新到旧排序，多出的连文件一起删掉"
             onConfirm={handleCleanup}
           >
             <Button danger aria-label="清理旧备份" loading={busyActions.has('cleanup')}>
@@ -1050,7 +1116,7 @@ export default function System() {
                     </Popconfirm>
                     <Popconfirm
                       title={`删除备份 ${row.backup_id}？`}
-                      description="同 id 的索引记录会一起消失，且那份文件从磁盘删掉"
+                      description="同 id 索引与文件一起删除"
                       onConfirm={() => handleDelete(row)}
                     >
                       <Button size="small" danger aria-label={`删除备份 ${row.backup_id}`}>
@@ -1068,7 +1134,6 @@ export default function System() {
             showIcon
             style={{ marginTop: 12 }}
             title="备份列表未取到"
-            description="上面两张卡不受影响：三面各自独立取。"
           />
         )}
 
@@ -1106,46 +1171,16 @@ export default function System() {
         ) : null}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          源文件与恢复目标都受**同一份白名单**管：白名单外的绝对路径是 403「路径超出允许的数据
-          目录范围」，带 .. 的是 400「路径包含非法组件」，恢复目标为空串是 400「文件路径 不能为
-          空」（三档实测）。本页六处候选下拉共用一只 fetcher，取自 /api/data/list 的 all_files=true
-          那一档，口径与白名单同宽（A304 已于 L251 收口）；同一只端点的默认档 仍只列
-          train_data*.json，其余页面的清单没有变宽，这一格也仍是可输入下拉。
+          源文件与恢复目标共用白名单：越界绝对路径 403「路径超出允许的数据目录范围」，含 .. 400「路径包含非法组件」，空目标 400「文件路径 不能为 空」。候选下拉取自 /api/data/list?all_files=true（默认档只列 train_data*.json）；白名单外路径可手填。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          备份 id 就是创建时填的名称，留空才由服务端取 backup_&lt;时间戳&gt;。同一个名称创建两次
-          会**覆盖同一份文件**，索引里那一行也跟着更新成新内容（列表条数与磁盘份数一致，A298 已于
-          L250 收口）；删除按 id 过滤 ⇒ 同 id 的行——含旧索引里遗留的多行——一次全清。
+          备份 id 即创建时填的名称（留空由服务端生成）。同名备份会覆盖同一份文件，索引同步更新；删除按 id 一次全清（含旧索引遗留同名行）。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          checksum 是备份文件的 sha256。它现在**会拦**：恢复前对不上就回 409，且一个字节都不写
-          ——库是在覆盖输出文件**之前**抛的，所以坏备份不会再把自己灌进你的目标路径（A299 已收）。
-          上面那只「校验完整性」就是把这一格逐份读一遍算哈希，不必等恢复才发现。
+           恢复前校验 checksum（sha256）：不匹配它现在**会拦** 409，一个字节都不写；回执落点键为 output_path。「校验完整性」对索引登记的每一行逐份哈希，点一次查一次，零字节文件按丢失计。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「校验完整性」按目录里**索引登记的每一行**逐只哈希，这是本路由最慢的读操作，所以做成
-          点一次查一次、不随列表自动刷；结果留在下面那张小表里。「文件在不在」那一格判的是
-          「存在**且非空**」，零字节文件也算丢。结果以备份 id 为键 ⇒ 旧索引里若还躺着同名多行，
-          这里只出一行；自 L250 起同名备份本身也只留一行，两面因此对得上（A298 的另一面已收）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          恢复的回执里落点键叫 output_path，而同族其余五只写盘端点叫 output_file（split 叫
-          output_dir）；这一格是 SDK 的返回键原样上线，不是笔误。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          backup_dir 这一格页面不送，落点由服务端决定：白名单首个根目录下的 .backups（出厂
-          data/.backups）。CLI 的 --backup-dir 默认值已改成 data/.backups，
-          **与备份这一族端点同一份**（A301 已收）⇒ CLI 建的备份这张卡上看得到；SDK 的库级默认 仍是
-          .backups（相对工作目录，那一层没有白名单概念 ⇒ 与这里不是同一处）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          服务端设了 AUGMENTOR_API_KEY 时，这一族的写操作会回 401「缺少或无效的
-          X-API-Key」——到「配置管理 → 写操作鉴权」存一份 key，页面就会随每个请求把它送出去 （A302
-          已收）。「清理旧备份」与「校验完整性」现已有 HTTP 入口（A300 已收）：前者是
-          写操作，跟着这一族一起挂鉴权；后者只读，不鉴权。「保留份数」下面那只数字框送的是
-          **保留几条**而不是删除几条，0 与负数在服务端是 400，所以页面把下限钉在 1；这一格数的是
-          **索引里的行数**（自 L250 起这个数与磁盘份数一致）。CLI 自 L244 起也是六档 （补上 verify
-          与 cleanup，后者带 --max-backups，前者查到损坏时退出码 1；A329 已收）。
+          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key（配置管理 → 写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。backup_dir 落在白名单首个根目录下的 .backups，与备份这一族端点同一份；CLI 自 L244 起也是六档，verify 判负退出码 1。
         </div>
       </Card>
 
@@ -1288,33 +1323,87 @@ export default function System() {
           />
         ) : (
           <Alert
-            type="warning"
+            type="error"
             showIcon
             style={{ marginTop: 12 }}
             title="已登记数据集未取到"
-            description="上面几张卡不受影响：每一面各自独立取。"
+            description={datasetsError || '请稍后重试'}
           />
         )}
 
-        <Row gutter={16} style={{ marginTop: 12 }}>
-          <Col span={6}>
-            <Statistic title="图中节点" value={graph ? graph.nodes.length : '-'} />
-          </Col>
-          <Col span={6}>
-            <Statistic title="图中边" value={graph ? graph.edges.length : '-'} />
-          </Col>
-          <Col span={12}>
-            <Statistic
-              title="校验问题"
-              value={graph ? graph.issues.length : '-'}
-              styles={{
-                content: {
-                  color: graph && graph.issues.length > 0 ? '#cf1322' : undefined,
-                },
-              }}
-            />
-          </Col>
-        </Row>
+        {graphLoading && !graph ? (
+          <Alert type="info" showIcon style={{ marginTop: 12 }} title="正在加载数据集依赖图…" />
+        ) : !graph ? (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginTop: 12 }}
+            title="数据集依赖图未取到"
+            description={graphError || '请稍后重试'}
+          />
+        ) : (
+          <>
+            <Row gutter={16} style={{ marginTop: 12 }}>
+              <Col span={6}>
+                <Statistic title="图中节点" value={graph.nodes.length} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="图中边" value={graph.edges.length} />
+              </Col>
+              <Col span={12}>
+                <Statistic
+                  title="校验问题"
+                  value={graph.issues.length}
+                  styles={{
+                    content: {
+                      color: graph.issues.length > 0 ? '#cf1322' : undefined,
+                    },
+                  }}
+                />
+              </Col>
+            </Row>
+
+            {graph.edges.length > 0 && (
+              <Table
+                size="small"
+                style={{ marginTop: 12 }}
+                rowKey={(edge) => `${edge.source}->${edge.target}:${edge.type}`}
+                pagination={false}
+                dataSource={graph.edges}
+                columns={[
+                  { title: '源数据集', dataIndex: 'source', ellipsis: true },
+                  { title: '目标数据集', dataIndex: 'target', ellipsis: true },
+                  { title: '类型', dataIndex: 'type', width: 120 },
+                  {
+                    title: '操作',
+                    key: 'actions',
+                    width: 90,
+                    render: (_: unknown, edge: DependencyGraphEdge) => (
+                      <Popconfirm
+                        title="删除这条依赖边？"
+                        description="同向的依赖边会一并删除。"
+                        okText="确认删除"
+                        cancelText="取消"
+                        okButtonProps={{ danger: true }}
+                        onConfirm={() => handleDeleteEdge(edge)}
+                      >
+                        <Button
+                          size="small"
+                          danger
+                          aria-label={`删除依赖边 ${edge.source} -> ${edge.target}`}
+                          loading={deletingEdge === `${edge.source}->${edge.target}`}
+                          disabled={deletingEdge !== null}
+                        >
+                          删除
+                        </Button>
+                      </Popconfirm>
+                    ),
+                  },
+                ]}
+              />
+            )}
+          </>
+        )}
 
         {graph && graph.issues.length > 0 && (
           <Alert
@@ -1341,40 +1430,13 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「图中边」这一格自 L338/A309 起不再是恒 0：HTTP 补了 POST .../edges 建边入口， SDK 的
-          add_dependency 现在从产品面也调得到（下面两只按钮就是入口）。登记过的数据集 同样可以注销
-          —— DELETE 注销端点会顺手清掉与它相连的边（remove_dataset）， 不必再手改注册表里的
-          datasets.json。
+          登记 id = md5(名称) 前 8 位；同名再登记回 409，原有 created_at、描述与标签不变。
+          描述与标签随登记持久化；源文件须在白名单内，不存在 404、白名单外 403、含 .. 或顶层非 JSON
+          数组 400。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「校验问题」报三类：悬空端点（missing_source / missing_target）与**依赖成环**
-          （cycle，A310 / L311 加的）——改前成环时这一格是 0，于是 0 不能读成「依赖关系
-          没问题」；现在环也报出来了，0 才真的读得成「没问题」。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          登记 id 是 md5(名称) 的前 8 位 ⇒ **同名再登记回 409「已登记」**（A306 / L332 收口）： 原有
-          created_at、描述与标签一字不动，索引与磁盘仍只 1 条。 源文件受白名单管：不存在是
-          404「文件不存在」，白名单外是 403，带 .. 是 400， 顶层不是 JSON 数组是
-          400「数据文件的顶层必须是 JSON 数组」（四档实测）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          描述与标签这两格在 L232 之前是**回显即丢**：POST 的响应里有，随后 GET 与磁盘上都是
-          空（端点在落盘之后才改内存对象）。本轮已改成随登记一起写下去（A305）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          registry_path 这一格页面不送，落点由服务端决定：白名单首个根目录下的
-          .dependency_registry（出厂 data/.dependency_registry）。CLI 的 --registry-path 默认值
-          已改成 data/.dependency_registry，**与登记这一族端点同一份**（A308 已收）⇒ CLI 登记的
-          数据集这张卡上看得到；SDK 的库级默认仍是 .dependency_registry（相对工作目录，那一层
-          没有白名单概念 ⇒ 与这里不是同一处）。这两支只读端点曾经会把不存在的注册表目录建出来
-          （A307），L249 起构造不再碰磁盘，刷页面不留东西了。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          登记这一支挂鉴权门禁（两条 GET 不挂）：服务端设了 AUGMENTOR_API_KEY 时它会回 401
-          「缺少或无效的 X-API-Key」，那份 key 在「配置管理 → 写操作鉴权」那张卡里存，存了就会
-          随每个请求送出去（A302 / A312 已收）。缺必填格时它回 422，其余坏参数是 400/403/404 ——
-          状态码各归各位，错误体统一是一句中文（A311 / L325：422 那一轨 也翻成了中文，不再是 FastAPI
-          的英文结构体）。
+          校验问题报悬空端点（missing_source / missing_target）与依赖成环（cycle）；为 0 才表示无问题。
+          写操作需 X-API-Key（配置管理 → 写操作鉴权），错误体统一是一句中文。
         </div>
       </Card>
 
@@ -1503,26 +1565,16 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「触发告警」为 0 只说明这一份没触三个阈值（实测 completeness 0.7 / diversity 0.4 /
-          consistency 0.7），**不是「质量合格」**：这一支只比这三个数，字段缺失、重复、长度
-          一概不查——那些要看下面「运行自动化测试」的五条。告警正文是**服务端英文原文** （形如
-          completeness below threshold: 0.50 &lt; 0.70），没有中文那一份。
+          「触发告警」为 0 只说明未触三个阈值（completeness 0.7 / diversity 0.4 / consistency 0.7），不是「质量合格」；字段缺失、重复、长度见下方自动化测试。告警正文是服务端英文原文。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          三个指标格不是恒在：数据集是空数组时服务端回 metrics 为**空对象**（实测），这三格
-          显示「-」而不是 0——0 与「没算」是两件事，页面不把它们混成一个读数。
+          空数组数据集回 metrics 空对象，指标显示「-」：0 与「没算」是两件事。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          自动化测试恒为五条（格式检查 / 字段检查 / 质量检查 / 多样性检查 / 重复检查）， 通过率是
-          0–1 的小数、这里乘了 100 显示。suite 这一格页面**不送**：服务端只认
-          default，拼错与空串都是 400「未知的测试套件」，省略才走默认，所以给一个只有一项的
-          下拉只是噪音。说明那一列的明细是服务端**截断过的**（实测最多列 5 条，形如 「发现 12
-          个缺失字段: [...]」），列出来的条数不等于总数。
+          自动化测试恒为五条（格式 / 字段 / 质量 / 多样性 / 重复检查），通过率 0–1 乘 100 显示；suite 这一格页面**不送**（只认 default）。说明列明细是服务端截断过的，列出的条数不等于总数。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          这两支都不写盘、也**不挂鉴权门禁**（第六张卡那两支挂），但都是 POST 而不是 GET——
-          这一族没有只读 GET。源文件受白名单管：不存在 404「文件不存在」、白名单外 403、 带 .. 是
-          400「路径包含非法组件」、缺必填是 422（中文一句，A311 / L325，四档实测）。
+          两支都不写盘、不挂鉴权，但都是 POST，这一族没有只读 GET；源文件受白名单管（不存在 404、越界 403、含 .. 400、缺必填 422）。
         </div>
       </Card>
 
@@ -1683,29 +1735,16 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          这两支都**写盘**、都挂鉴权门禁：服务端设了 AUGMENTOR_API_KEY 时会回 401「缺少或无效的
-          X-API-Key」，那份 key 在「配置管理 → 写操作鉴权」那张卡里存（A302 / A312 已收）。
-          产物已存在时**整份覆盖**，没有 409、也没有「已存在」提示（实测同名再写一次字节相同）。
+          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，key 存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「被丢掉」是本页自己算的（读入 − 写出）：回执里的 processed **各档实测都等于读入条数**
-          （四档全是 5），它数的是「逐条看过」而不是「改动过」⇒ 不能拿它当取舍读数。同一份 5
-          条夹具上四档的实测取舍是 none 5 / quality 2 / dedup 3 / clean 5 —— clean
-          那档**一条不丢，改写内容**：它只动 instruction（全角标点换半角、剥首尾空白），output 里的
-          HTML 标签与空白原样留着。
+          「被丢掉」= 读入 − 写出：processed 各档实测都等于读入条数（计「看过」而非「改动」）；四档取舍为 none 5 / quality 2 / dedup 3 / clean 5，clean 一条不丢，改写内容（仅 instruction 全角转半角、剥首尾空白）。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          产物格式与文件扩展名**不一致时以格式为准、扩展名不改**（实测 format=json 写进 .jsonl
-          文件名里，内容是一整个 JSON 数组）。chunk_size 最小 1：0 与 -1 都是 400 「chunk_size
-          必须是不小于 1 的整数」。这一支**不调模型**（与「数据增强」那支的区别），
-          所以同步返回报告而不是丢进后台任务。
+          产物格式与扩展名不一致时以格式为准、扩展名不改；chunk_size 最小 1，0 与 -1 都是 400「chunk_size 必须是不小于 1 的整数」。流式不调模型，同步返回报告。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          迁移是**破坏性结构变化**：字段被改名，且规则清单**留空等于三条全用**（实测 rules 为
-          空数组与省略等价），不是「不迁移」——所以那一格没有「不迁移」这一档。 flatten_conversations
-          对没有 conversations 字段的数据**静默无操作**，回执里迁移条数 仍等于读入条数、errors
-          为空，看不出这条规则其实没干成事。回执里的源与产物路径都是 服务端 resolve
-          后的**绝对路径**。
+          迁移会改字段名，且规则清单留空等于三条全用（不是「不迁移」）；flatten_conversations 对无 conversations 字段的数据静默无操作。回执路径为服务端解析后的绝对路径。
         </div>
       </Card>
     </div>

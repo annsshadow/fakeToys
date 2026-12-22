@@ -1703,3 +1703,10 @@ export interface DependencyDeleteResponse {
 export interface DependencyEdgeResponse {
   edge: Record<string, unknown>
 }
+
+/** `DELETE /api/system/dependency/edges` 的回执：`deleted=false` 表示这对之间本来就没有边 */
+export interface DependencyEdgeDeleteResponse {
+  deleted: boolean
+  source_dataset: string
+  target_dataset: string
+}

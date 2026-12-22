@@ -152,6 +152,11 @@ vi.mock('../services/api', async (importOriginal) => {
     edge: { source_dataset: '8c7f0201', target_dataset: '0d2cace8', dependency_type: 'derived' },
   })
   s.deleteDependencyDataset = vi.fn().mockResolvedValue({ deleted: true, dataset_id: '8c7f0201' })
+  s.deleteDependencyEdge = vi.fn().mockResolvedValue({
+    deleted: true,
+    source_dataset: '8c7f0201',
+    target_dataset: 'ghost12345',
+  })
   return {
     ...actual,
     getServiceStatus: s.getServiceStatus,
@@ -164,6 +169,7 @@ vi.mock('../services/api', async (importOriginal) => {
     registerDependencyDataset: s.registerDependencyDataset,
     addDependencyEdge: s.addDependencyEdge,
     deleteDependencyDataset: s.deleteDependencyDataset,
+    deleteDependencyEdge: s.deleteDependencyEdge,
   }
 })
 
@@ -184,6 +190,13 @@ afterEach(() => {
   spies.deleteDependencyDataset
     .mockClear()
     .mockResolvedValue({ deleted: true, dataset_id: '8c7f0201' })
+  spies.deleteDependencyEdge
+    .mockClear()
+    .mockResolvedValue({
+      deleted: true,
+      source_dataset: '8c7f0201',
+      target_dataset: 'ghost12345',
+    })
 })
 
 /** 等已登记数据集落地（挂载即取，所以只需等第一条的名字渲染出来） */
@@ -701,39 +714,48 @@ describe('System 建边与注销（t12：从已登记数据集里选，不再手
 })
 
 describe('System 血缘卡的诚实口径', () => {
-  it('六条实测脾气都留在卡上，一条都不许被美化掉', async () => {
+  it('关键业务约束保留在卡上，审计过程话术不堆在界面上', async () => {
     render(<System />)
     await waitDatasets()
-    // L338/A309：建边与注销两条写入口已补，旧的三句「做不到」不许留着
-    expect(screen.getByText(/L338\/A309 起不再是恒 0/s)).toBeInTheDocument()
-    expect(screen.getByText(/POST ...\/edges 建边入口/s)).toBeInTheDocument()
-    expect(screen.getByText(/DELETE .../s)).toBeInTheDocument()
-    expect(screen.getByText(/remove_dataset/s)).toBeInTheDocument()
-    // A310 / L311：现在成环也报出来了（改前 issues 为空不能读成「没问题」）
-    expect(screen.getByText(/依赖成环/s)).toBeInTheDocument()
-    expect(screen.getByText(/cycle，A310 \/ L311 加的/s)).toBeInTheDocument()
-    expect(screen.getByText(/0 才真的读得成「没问题」/s)).toBeInTheDocument()
-    // A306 / L332：同名再登记改判 409，原有 created_at 保住
-    expect(screen.getByText(/md5\(名称\) 的前 8 位/s)).toBeInTheDocument()
+    expect(screen.getByText(/md5\(名称\) 前 8 位/s)).toBeInTheDocument()
     expect(screen.getByText(/同名再登记回 409/s)).toBeInTheDocument()
-    expect(screen.getByText(/（A306 \/ L332 收口）/s)).toBeInTheDocument()
-    // A305：描述与标签曾回显即丢，本轮已修
-    expect(screen.getByText(/回显即丢/s)).toBeInTheDocument()
-    expect(screen.getByText(/随登记一起写下去（A305）/s)).toBeInTheDocument()
-    // A308（L328 收口）：CLI 与端点的默认注册表已同源；A307：只读端点建目录那一格 L249 已收口
-    expect(screen.getByText(/与登记这一族端点同一份/s)).toBeInTheDocument()
-    expect(screen.getByText(/（A308 已收）/s)).toBeInTheDocument()
-    expect(screen.getByText(/构造不再碰磁盘/s)).toBeInTheDocument()
-    expect(screen.getByText(/（A307）/s)).toBeInTheDocument()
-    // A312 / A302：写那一支挂鉴权门禁；**L233 起前端有了送头的通道**（key 存在「配置管理」
-    // 页那张卡上，由 `api.ts` 的请求拦截器挂到 X-API-Key）——这两条原先钉的是「没有通道」，
-    // 前提被本轮改掉，按新世界重钉（通道的形状由 test_api_key_channel_l233.py 与 api.test.ts 钉）。
-    expect(screen.getByText(/登记这一支挂鉴权门禁（两条 GET 不挂）/s)).toBeInTheDocument()
-    // 备份卡、血缘卡、迁移与流式卡各指一次（L234 起是 3 处，与 test_api_key_channel_l233.py 的
-    // `page.count(CARD) == 3` 同一份读数）
-    expect(screen.getAllByText(/配置管理 → 写操作鉴权/s)).toHaveLength(3)
-    // 这一格 L234 起页面上有两处（血缘卡与新的迁移/流式卡都写着同一批号），所以按数目钉
-    expect(screen.getAllByText(/（A302 \/ A312 已收）/s)).toHaveLength(2)
+    expect(screen.getByText(/描述与标签随登记持久化/s)).toBeInTheDocument()
+    expect(screen.getAllByText(/白名单外 403/s).length).toBeGreaterThan(0)
+    expect(screen.getByText(/数据文件的顶层必须是 JSON 数组|顶层非 JSON 数组 400/s)).toBeInTheDocument()
+    expect(screen.getByText(/依赖成环（cycle）/s)).toBeInTheDocument()
+    expect(screen.getByText(/为 0 才表示无问题/s)).toBeInTheDocument()
+    expect(screen.getAllByText(/X-API-Key（配置管理 → 写操作鉴权）/s).length).toBeGreaterThan(0)
     expect(screen.getByText(/错误体统一是一句中文/s)).toBeInTheDocument()
+    // 历史审计编号不再堆在界面上
+    const lineageCard = screen.getByText('数据集血缘').closest('.ant-card')
+    expect(lineageCard?.textContent).not.toMatch(/L338\/A309|A305|A307|A308|A311/)
+  })
+})
+
+describe('System 血缘边的删除闭环与图失败态', () => {
+  it('边列表的删除经二次确认调用 DELETE 端点并刷新图', async () => {
+    spies.getDependencyGraph.mockResolvedValue(GRAPH_DANGLING)
+    render(<System />)
+    await waitDatasets()
+    expect(await screen.findByText('ghost12345')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '删除依赖边 8c7f0201 -> ghost12345' }))
+    fireEvent.click(await screen.findByRole('button', { name: '确认删除' }))
+
+    await waitFor(() =>
+      expect(spies.deleteDependencyEdge).toHaveBeenCalledWith({
+        sourceDataset: '8c7f0201',
+        targetDataset: 'ghost12345',
+      }),
+    )
+    await waitFor(() => expect(spies.getDependencyGraph).toHaveBeenCalledTimes(2))
+  })
+
+  it('依赖图取数失败时在卡内报错，不静默显示「-」', async () => {
+    spies.getDependencyGraph.mockRejectedValue(new Error('graph down'))
+    render(<System />)
+    await waitDatasets()
+    expect(await screen.findByText('数据集依赖图未取到')).toBeInTheDocument()
+    expect(screen.getAllByText('获取数据集依赖图失败').length).toBeGreaterThan(0)
   })
 })

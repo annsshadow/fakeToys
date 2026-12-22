@@ -98,6 +98,7 @@ export const ROUTES: readonly FixtureRoute[] = [
   ['POST', '/system/backups', full.backupInfoResponseSchema],
   ['GET', '/system/dependency/datasets', full.dependencyDatasetListResponseSchema],
   ['POST', '/system/dependency/datasets', full.datasetInfoResponseSchema],
+  ['DELETE', '/system/dependency/edges', full.dependencyEdgeDeleteResponseSchema],
   ['POST', '/system/monitor', full.qualitySnapshotResponseSchema],
   ['POST', '/system/auto-test', full.testSuiteResponseSchema],
   ['POST', '/system/migrate', full.migrationResponseSchema],

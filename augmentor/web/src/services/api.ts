@@ -27,6 +27,7 @@ import {
   dependencyDatasetListResponseSchema,
   dependencyGraphResponseSchema,
   dependencyDeleteResponseSchema,
+  dependencyEdgeDeleteResponseSchema,
   dependencyEdgeResponseSchema,
   evaluateResponseSchema,
   exportFormatsResponseSchema,
@@ -101,6 +102,7 @@ import type {
   BackupCleanupResponse,
   DependencyDeleteResponse,
   DependencyEdgeResponse, // L338/A309
+  DependencyEdgeDeleteResponse, // L338 删边回执
   BatchExportResponse,
   BenchmarkResponse,
   CheckpointListResponse,
@@ -1859,6 +1861,26 @@ export const addDependencyEdge = async (opts: {
   return checkedData<DependencyEdgeResponse>(
     'addDependencyEdge',
     dependencyEdgeResponseSchema,
+    response.data,
+  )
+}
+
+/**
+ * `DELETE /api/system/dependency/edges`
+ *
+ * 删除一对数据集之间的依赖边（后端会移除该数据集对的全部边，不限类型）；`deleted=false` 幂等。
+ * 与建边同档挂鉴权门禁；只读列表不受影响。
+ */
+export const deleteDependencyEdge = async (opts: {
+  sourceDataset: string
+  targetDataset: string
+}): Promise<DependencyEdgeDeleteResponse> => {
+  const response = await api.delete('/system/dependency/edges', {
+    params: { source_dataset: opts.sourceDataset, target_dataset: opts.targetDataset },
+  })
+  return checkedData<DependencyEdgeDeleteResponse>(
+    'deleteDependencyEdge',
+    dependencyEdgeDeleteResponseSchema,
     response.data,
   )
 }

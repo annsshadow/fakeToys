@@ -576,13 +576,14 @@ class TestRulerSeesTheRealSurface:
 
     def test_backend_face_scale(self):
         ops = operations()
-        # T344：新增 POST /api/cache/response/clear（及其前端消费者）⇒ 81 → 82
-        assert len(ops) == 82, f"契约操作数现量 82，实得 {len(ops)}"  # **L338**
+        # 本轮：新增 DELETE /api/system/dependency/edges ⇒ 82 → 83
+        assert len(ops) == 83, f"契约操作数现量 83，实得 {len(ops)}"  # **L338**
         assert len({p for _, p in ops}) == 78, "路径数现量 78"  # **L338**；T344 新增一条路径
 
     def test_frontend_face_scale(self):
-        """形状数现量 **82**：L251 起它第一次比操作数多一格，L338 之后是 82 对 81；
-        T344 接进清空响应缓存端点后操作数也到 82 ⇒ 现在是 82 对 82
+        """形状数现量 **83**：L251 起它第一次比操作数多一格，L338 之后是 82 对 81；
+        T344 接进清空响应缓存端点后操作数也到 82 ⇒ 82 对 82；
+        L338 新增 DELETE /api/system/dependency/edges 后操作与形状各再 +1 ⇒ 83 对 83
 
         多出来的那一格是 `GET /api/data/list` 的两档调用（默认档裸路径 + 宽档把
         `all_files=true` 写在路径串里）。两侧的对账判据走的是「每条形状能不能绑到一条操作」
@@ -600,7 +601,8 @@ class TestRulerSeesTheRealSurface:
         # 两种调用形状合并成一种（同一路径不再有两种参数形态）。
         # 82 → 81：/data/list 只剩 all_files 一档后，原来的 () 与 ("all_files",)
         # T344 又回到 82：清空响应缓存端点在服务层有一处调用形状。
-        assert len(shapes) == 82, f"服务层调用形状现量 82，实得 {len(shapes)}"  # **L338**：两条写入口
+        # L338 新增删边端点 ⇒ 83 对 83。
+        assert len(shapes) == 83, f"服务层调用形状现量 83，实得 {len(shapes)}"  # **L338**：两条写入口 + 删边
         # 旧写法是 `<= {"GET","POST","PUT","DELETE","PATCH"}`，而 CALL 那条正则本身只可能
         # 匹到这五个动词 ⇒ 构造式恒真。换成与契约面（另一侧权威）对账，才有牙齿。
         assert {m for m, _, _ in shapes} <= {m for m, _ in operations()}, \
@@ -697,7 +699,7 @@ class TestNoGhostCalls:
         assert not bad, f"这些调用带了契约里没声明的 query 键：{bad}"
 
     def test_at_least_one_call_carries_a_query_key(self):
-        """query 那一支判据不能空转：两处来源合起来现量 **16** 条
+        """query 那一支判据不能空转：两处来源合起来现量 **17** 条
 
         **1 条写在路径串里**（L251 的 `/data/list?all_files=true`；L277 把原先另一条
         `/versions/create?filename=…` 改走了 `params`，含 `&` / `=` / `#` 的文件名拼串会拆坏
@@ -705,14 +707,14 @@ class TestNoGhostCalls:
         各 `index`、
         `versions/history` 各 `limit`，L231 添备份那一族四条各 `backup_dir`，L232 再添数据集血缘
         那一族三条各 `registry_path`，**L243 添备份完整性的两员**：`cleanup` 一只 `backup_dir`、
-        `verify` 一只 `{backup_id, backup_dir}`）；去重后 **10** 个键名（L251 添 `all_files`）。
+        `verify` 一只 `{backup_id, backup_dir}`）；去重后 **13** 个键名（L251 添 `all_files`，
+        L338 删边端点添 `source_dataset` / `target_dataset`）。
         """
         with_query = [s for s in call_shapes() if s[2]]
-        # L308：进度读法可点名任务 ⇒ 前端多一员带 query 的调用（`task_id`），
-        # 键名多一只、params 对象多一条（现量 15 → 16 / 10 → 11 / 14 → 15）。
-        assert len(with_query) == 16, f"带 query 的调用现量 16 条，实得 {len(with_query)} 条"
-        assert len({k for _, _, keys in with_query for k in keys}) == 11
-        assert len(params_bindings()) == 15, "params 对象那一支现量 15 条"
+        # 删边端点带 `source_dataset` / `target_dataset` 两个 query ⇒ 16 → 17 / 11 → 13 / 15 → 16
+        assert len(with_query) == 17, f"带 query 的调用现量 17 条，实得 {len(with_query)} 条"
+        assert len({k for _, _, keys in with_query for k in keys}) == 13
+        assert len(params_bindings()) == 16, "params 对象那一支现量 16 条"
         assert sum(1 for _, _, keys, _ in params_bindings() if keys == {"backup_dir"}) == 5
         # L232 那三条：两条 GET 的间隔是 8，POST 那条因为请求体先提成 `const body` 是 14
         assert sum(1 for _, _, keys, _ in params_bindings() if keys == {"registry_path"}) == 3
@@ -761,13 +763,13 @@ class TestTheParamsWindowIsScoped:
         写在路径串里的那一档从 2 条收到 1 条。本轮只按实测回填数字，判据一格没松。
         """
         gaps = [gap for _, _, _, gap in params_bindings()]
-        assert len(gaps) == 15 and max(gaps) <= 41, f"归属间隔现量 ≤41，实得 {gaps}"
+        assert len(gaps) == 16 and max(gaps) <= 41, f"归属间隔现量 ≤41，实得 {gaps}"
         original = PARAMS_MAX_GAP
         try:
             globals()["PARAMS_MAX_GAP"] = 3
-            assert params_bindings() == [], "收到 3 应把 15 条真归属全判没"
+            assert params_bindings() == [], "收到 3 应把 16 条真归属全判没"
             globals()["PARAMS_MAX_GAP"] = 10 ** 6
-            assert len(params_bindings()) == 15, "放宽上限今天不多收：语料里每块前面都有调用"
+            assert len(params_bindings()) == 16, "放宽上限今天不多收：语料里每块前面都有调用"
         finally:
             globals()["PARAMS_MAX_GAP"] = original
 
@@ -835,14 +837,14 @@ class TestConsumptionRoster:
             f"已接好或已消失 {sorted(set(UNCONSUMED) - measured)}")
 
     def test_roster_scale_is_pinned(self):
-        """缺口 0 / 已消费 79 / 总操作 79：接线一轮就要回填这三个数（缺口只降不升）
+        """缺口 0 / 已消费 83 / 总操作 83：接线一轮就要回填这三个数（缺口只降不升）
 
         L236 收到 ∅ 之后这一格的意义变了：从前它钉的是「还剩几条没接」，现在它钉的是
         **「不许再退回」**——契约面新增一条端点而服务层没接，`consumed_operations()` 就
-        少于 82、`unconsumed_operations()` 就非空，两个数一起红。
+        少于 83、`unconsumed_operations()` 就非空，两个数一起红。
         """
         assert len(UNCONSUMED) == 0, len(UNCONSUMED)
-        assert len(consumed_operations()) == 82, len(consumed_operations())  # **L338**
+        assert len(consumed_operations()) == 83, len(consumed_operations())  # **L338**
         assert len(consumed_operations()) == len(operations()), "契约面全数被消费才算收口"
 
     def test_roster_entries_are_real_operations(self):
@@ -940,14 +942,14 @@ class TestCliEntryClaimsAreReal:
 
         判据不是「名单为空」，而是「**实测**为空且尺子仍能看见东西」：
         ① parser 那 37 个子命令仍被逐名解析出来（尺子没瞎）；
-    ② 契约面 82 条操作**每一条**都在服务层有对应调用形状（缺口是量出来的 0）；
+     ② 契约面 83 条操作**每一条**都在服务层有对应调用形状（缺口是量出来的 0）；
         ③ 反证：把任一员的调用形状摘掉，`unconsumed_operations()` 立刻非空 ——
            空集相等这条判据仍会响，不是恒真。摘法走 monkeypatch 换掉 `call_shapes`
            的返回值，不改磁盘上一个字节。
         """
         assert len(cli_subcommands()) == 37, "parser 一个子命令都读不到 ⇒ 判据坏了"
         assert unconsumed_operations() == set()
-    assert len(consumed_operations()) == len(operations()) == 82  # **L338**
+    assert len(consumed_operations()) == len(operations()) == 83  # **L338**
 
     def test_unwiring_one_operation_turns_the_empty_roster_red(self, monkeypatch):
         """③ 的反证臂：摘掉 `translate` 的调用形状，缺口必须立刻点名它"""

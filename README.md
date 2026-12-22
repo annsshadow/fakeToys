@@ -46,7 +46,7 @@
 | --- | --- | --- | --- |
 | 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 75 crate（74 member + 根包） |
 | 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 710 `.go` · 61 表 · 42 迁移 |
-| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 82 端点 · 11073 单测 |
+| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 83 端点 · 11073 单测 |
 | ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 2 站点 · 8 文件覆盖棘轮 |
 | 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 12 讲义 · 172 用例 |
 
@@ -240,7 +240,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
 - 健壮性：**11073 个单测**（`pytest --collect-only -q` 实测，2026-12-22；`coverage.xml` 行覆盖 **99.51%** 为 2026-11-15 历史值），错误分类、自动重试、配置写入闭环
-- API：**82 个 REST 端点**全部声明 `response_model`
+- API：**83 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
 ```bash

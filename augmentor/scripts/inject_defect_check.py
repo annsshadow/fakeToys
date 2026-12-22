@@ -68,7 +68,7 @@ CASES = [
         # 只回传行列号：足够定位，又不泄漏实现细节。
         return HTTPException(
             status_code=400,
-            detail=f"数据文件不是合法 JSON（第 {exc.lineno} 行第 {exc.colno} 列）",
+            detail=_json_decode_detail(exc),
         )
 ''',
         "",
@@ -163,21 +163,17 @@ CASES = [
     (
         "H. 删掉 split 的 except HTTPException: raise（HTTPException 被降级成 500）",
         "api/routes/dataset_tools.py",
-        """                    ratios=(request.train_ratio, request.val_ratio, request.test_ratio),
-                    seed=request.seed,
-                ),
-            )
-
+        """        if input_path in split_outputs:
+            # t427：输入就是某个分片产物 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(input_path, run)
         return await run_in_thread(run)
     except HTTPException:
         raise
     except Exception as e:
         raise to_http_error(e) from e""",
-        """                    ratios=(request.train_ratio, request.val_ratio, request.test_ratio),
-                    seed=request.seed,
-                ),
-            )
-
+        """        if input_path in split_outputs:
+            # t427：输入就是某个分片产物 ⇒ 读与写落在同一文件，整段持锁（理由见 convert）。
+            return await run_in_thread_locked(input_path, run)
         return await run_in_thread(run)
     except Exception as e:
         raise to_http_error(e) from e""",
@@ -187,13 +183,17 @@ CASES = [
     (
         "I. 让 stats 的意外异常直接冒泡（不再转成 500）",
         "api/routes/dataset_tools.py",
-        """        stats = calculate_statistics(items, Path(path).stem, request.fields)
+        """        stats = await run_in_thread(
+            calculate_statistics, items, Path(path).stem, request.fields
+        )
         return stats.to_dict()
     except HTTPException:
         raise
     except Exception as e:
         raise to_http_error(e) from e""",
-        """        stats = calculate_statistics(items, Path(path).stem, request.fields)
+        """        stats = await run_in_thread(
+            calculate_statistics, items, Path(path).stem, request.fields
+        )
         return stats.to_dict()
     except HTTPException:
         raise""",
@@ -218,10 +218,8 @@ CASES = [
     (
         "K. 未闭合数组改成报错（不再按已读元素结束）",
         "augmentor/streaming.py",
-        """        if not skip_ws():
-            return  # 数组未闭合（文件被截断）：按已读到的元素结束""",
-        """        if not skip_ws():
-            raise DataFormatError("数组未闭合")""",
+        """            return  # 数组未闭合（文件被截断）：按已读到的元素结束""",
+        """            raise DataFormatError("数组未闭合")""",
         [f"{STREAM_TEST}::TestJsonArrayTruncation"
          "::test_unclosed_array_after_complete_elements"],
     ),
@@ -241,7 +239,7 @@ CASES = [
         """    def close(self):
         \"\"\"关闭写入器\"\"\"
         if self._file:
-            if self.format == 'json' and self.mode == 'w':
+            if self.format == 'json' and self.mode == 'w' and not self._failed:
                 self._file.write(']')""",
         """    def close(self):
         \"\"\"关闭写入器\"\"\"

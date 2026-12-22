@@ -104,11 +104,12 @@ FETCHERS = {
     ("GET", "/api/system/dependency/graph"): "getDependencyGraph",
 }
 
-#: **L338/A309** 补上的两条写入口。前端服务层尚无对应 fetcher，故不并入 `FETCHERS`
-#: （那本名册同时被「三条 fetcher 逐条对路径」与「页面 import/调用」两支尺子读）。
+#: **L338/A309** 补上的两条写入口，加本轮补的删边入口。前两对前端已有 fetcher，
+#: 但不并入 `FETCHERS`（那本名册同时被「三条 fetcher 逐条对路径」与「页面 import/调用」两支尺子读）。
 WRITE_ENTRIES = {
     ("DELETE", "/api/system/dependency/datasets/{dataset_id}"),
     ("POST", "/api/system/dependency/edges"),
+    ("DELETE", "/api/system/dependency/edges"),
 }
 
 
@@ -163,7 +164,7 @@ class TestTheThreeFetchersMatchTheContract:
     def test_nothing_else_in_the_service_layer_touches_the_dependency_family(self):
         hits = re.findall(r"api\.(?:get|post|put|delete|patch)\([^)]*?/system/dependency",
                           _api_ts().replace("\n", " "))
-        assert len(hits) == 5, f"血缘一族的调用现量 5 处（三条读/登记 + L338 两条写入口），实得 {len(hits)}：{hits}"
+        assert len(hits) == 6, f"血缘一族的调用现量 6 处（三条读/登记 + L338 两条写入口 + 删边），实得 {len(hits)}：{hits}"
 
     def test_registry_path_is_a_query_param_and_never_a_body_key(self):
         for name in FETCHERS.values():
@@ -245,21 +246,14 @@ class TestThePageCarriesTheThreeOperations:
     def test_the_measured_caveats_stay_on_the_card(self):
         page = _page()
         for phrase in (
-            "L338/A309",                 # A309：两条写入口已补
-            "POST .../edges",            # A309：建边入口
-            "DELETE",                    # A309：注销入口
-            "remove_dataset",            # A309：SDK 注销已接进 HTTP
-            "依赖成环",                   # A310 / L311：成环现在也报出来了
-            "cycle",                     # A310 / L311：那一档的 type 名
-            "0 才真的读得成「没问题」",    # A310 / L311：0 才读得成校验通过
-            "md5(名称) 的前 8 位",        # A306：id 只由名字算
-            "同名再登记回 409",          # A306 / L332：改判 409，原有 created_at 保住
-            "回显即丢",                  # A305：本轮收掉的那条
-            "与登记这一族端点同一份",    # A308 / L328：CLI 默认已与端点那一份同源
-            "构造不再碰磁盘",              # A307：只读端点建目录，L249 收口
-            "错误体统一是一句中文",       # A311 / L325：422 与其余 4xx 同一形状了
-            "白名单外是 403",             # 白名单档位
-            "数据文件的顶层必须是 JSON 数组",  # 这一族独有的那档判决原文
+            "md5(名称) 前 8 位",            # id 只由名字算
+            "同名再登记回 409",             # 冲突不覆盖，原有 created_at / 描述 / 标签保留
+            "描述与标签随登记持久化",       # 不再回显即丢
+            "白名单外 403",                 # 白名单档位
+            "依赖成环（cycle）",            # 成环也报出来，type 名保留
+            "为 0 才表示无问题",            # 0 才读得成校验通过
+            "X-API-Key（配置管理 → 写操作鉴权）",  # 写操作门禁与去处
+            "错误体统一是一句中文",         # 422 与其余 4xx 同一形状
         ):
             assert phrase in page, f"页面上少了这句口径：{phrase}"
 
@@ -494,10 +488,10 @@ class TestMeasuredEndpointBehavior:
         assert http.get("/api/system/dependency/graph").status_code == 200
 
 
-class TestTheFamilyHasNoProductLevelWriteEntries:
-    """A309：三条端点里没有删除、没有注销、没有建边；SDK 那几个方法一个都没上线"""
+class TestTheFamilyWriteEntriesAreAllOnHttp:
+    """L338 收口：注销 / 建边 / 删边三条写入口已全上线，SDK 四方法仍不直接暴露 HTTP"""
 
-    def test_the_contract_carries_five_dependency_operations(self):  # L338/A309
+    def test_the_contract_carries_seven_dependency_operations(self):  # L338/A309
         from api.main import app
 
         ops = {(m.upper(), p) for p, ms in app.openapi()["paths"].items()
@@ -524,12 +518,65 @@ class TestTheFamilyHasNoProductLevelWriteEntries:
         for name in ("add_dependency", "remove_dependency", "get_dependencies"):
             assert name not in ids, f"{name} 竟然有了 HTTP 入口 ⇒ 这条缺口要重新量"
 
-    def test_the_router_carries_exactly_five_dependency_routes(self):  # L338/A309
+    def test_the_router_carries_exactly_seven_dependency_routes(self):  # L338/A309
         from api.routes.system_ops import router
 
         paths = {getattr(r, "path", "") for r in router.routes}
         assert {p for p in paths if p.startswith(FAMILY)} == (
             {p for _, p in FETCHERS} | {p for _, p in WRITE_ENTRIES})
+
+
+class TestDependencyEdgeDeleteClosesTheLoop:
+    """L338 删边端点三面闭环：真删落盘、写操作鉴权、无边幂等"""
+
+    def test_delete_removes_all_types_between_the_pair_and_persists(self, http_with_registry):
+        http, root, *_ = http_with_registry
+        ids = {}
+        for name in ("dsA", "dsB"):
+            r = http.post("/api/system/dependency/datasets",
+                          json={"name": name, "input_file": "ds_a.json"})
+            ids[name] = r.json()["dataset_id"]
+        from augmentor.dependency import DependencyManager
+
+        manager = DependencyManager(str(root / ".dependency_registry"))
+        manager.add_dependency(ids["dsA"], ids["dsB"], "derived")
+        manager.add_dependency(ids["dsA"], ids["dsB"], "merged")
+
+        r = http.delete("/api/system/dependency/edges",
+                        params={"source_dataset": ids["dsA"], "target_dataset": ids["dsB"]})
+        assert r.status_code == 200, r.text
+        assert r.json() == {"deleted": True, "source_dataset": ids["dsA"],
+                            "target_dataset": ids["dsB"]}
+        assert http.get("/api/system/dependency/graph").json()["edges"] == []
+        disk = json.loads((root / ".dependency_registry" / "dependencies.json")
+                          .read_text(encoding="utf-8"))
+        assert disk == [], "删边未落盘"
+
+    def test_delete_edge_is_key_gated(self, http_with_registry, monkeypatch):
+        http, root, *_ = http_with_registry
+        monkeypatch.setenv("AUGMENTOR_API_KEY", "secret-key")
+        ids = {}
+        for name in ("dsA", "dsB"):
+            r = http.post("/api/system/dependency/datasets",
+                          json={"name": name, "input_file": "ds_a.json"},
+                          headers={"X-API-Key": "secret-key"})
+            assert r.status_code == 200, r.text
+            ids[name] = r.json()["dataset_id"]
+        params = {"source_dataset": ids["dsA"], "target_dataset": ids["dsB"]}
+
+        r = http.delete("/api/system/dependency/edges", params=params)
+        assert r.status_code == 401 and r.json()["detail"] == "缺少或无效的 X-API-Key"
+        r = http.delete("/api/system/dependency/edges", params=params,
+                        headers={"X-API-Key": "secret-key"})
+        assert r.status_code == 200 and r.json()["deleted"] is False
+
+    def test_delete_edge_is_idempotent_when_no_edge_exists(self, http_with_registry):
+        http, *_ = http_with_registry
+        r = http.delete("/api/system/dependency/edges",
+                        params={"source_dataset": "missingA", "target_dataset": "missingB"})
+        assert r.status_code == 200, r.text
+        assert r.json() == {"deleted": False, "source_dataset": "missingA",
+                            "target_dataset": "missingB"}
 
 
 def _shipped_first_data_root() -> str:

@@ -377,7 +377,7 @@ export default function Settings() {
           style={{ marginBottom: 12 }}
           title="这些键本页只能看、不能改"
           description={
-            'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件——点「保存配置」是把 GET 取回的原值回送，所以值不会变，要改得直接编辑 config.yaml 再重启。versioning / visualization 两节根本不在写入清单里，送进去只会落进 ignored_keys。这张卡的内容是从 GET 的响应键里扣掉上面三张表单卡之后剩下的，所以后端往响应里加一节会自动出现在这里，不会静默消失。'
+            'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件；保存只回送 GET 原值，改动请编辑 config.yaml 并重启。versioning / visualization 两节根本不在写入清单里，发送会落进 ignored_keys。后端往响应里加一节会自动出现在这里。'
           }
         />
         {readonlySections.length === 0 ? (
@@ -575,17 +575,13 @@ export default function Settings() {
           留空即可，填了也不会被拒——服务端那一格看见环境变量为空就直接放过。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          影响面（L233 实测、L236 / L243 / L322 复核；t344 清空响应缓存端点 ⇒ 82 / 30）：契约面 82
-          条操作里有 30 条挂着这道门禁，其中 30 条是页面上已
-          接线的动作——保存配置、上传、导出与批量导出、启动增强、版本创建与回滚、改删单条、
-          六只数据集变换、备份那四只（创建、恢复、删除、清理）、数据集登记、质量画像、迁移与流式、批量翻译、
-          删除断点与读增强报告。key 不对或没填，它们 一律回 401，错误提示会指回这张卡。
+          契约面 83 条操作里有 31 条挂着这道门禁，其中 31 条是页面上已
+          接线的动作（配置、上传导出、增强、版本、数据集与备份读写、血缘登记/建边/注销/删边、翻译与报告）。
+          key 不对或没填一律回 401，错误提示会指回这张卡。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          唯一一只挂着门禁的**读**操作是「读增强报告」（L322
-          拍的口径）：它回的是落盘路径与逐条失败预览， 任务 id 又能由输入文件名推出来 ⇒
-          不挂门禁等于把那些东西敞开给任何猜得到 id 的人。 开了鉴权以后页面读它也要带这份
-          key——上面那条通道对所有请求生效，所以配了之后照样读得到。
+          唯一一只挂着门禁的**读**操作是「读增强报告」：回落盘路径与失败预览，任务 id 可由文件名推出，
+          不挂门禁会泄漏；开了鉴权后读它也要带 key，通道对所有请求生效，配了照样读得到。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
@@ -624,7 +620,7 @@ export default function Settings() {
               showIcon
               title={saveResult.message}
               description={
-                '这一句是 POST /api/config 真回的 message，不是本页拼的。success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
+                'success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
               }
             />
             <div style={{ marginTop: 8 }}>
@@ -648,7 +644,7 @@ export default function Settings() {
             type="info"
             showIcon
             title="还没保存过"
-            description="点「保存配置」之后，这一格显示后端真回的那份回执（message 与 ignored_keys）。"
+            description="保存后显示 message 与 ignored_keys。"
           />
         )}
       </Card>

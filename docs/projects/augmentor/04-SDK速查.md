@@ -35,7 +35,7 @@ report = pipeline.analyze_dataset("data/train.json")
 print(report.summary())
 ```
 
-REST 侧暴露 82 个操作 / 78 个路径（含内联 `GET /api/health`），前端有 82 个调用形状；完整清单见 [03-API文档.md](03-API文档.md)。命令行共 37 个子命令分 9 组，见 [07-CLI.md](07-CLI.md)。
+REST 侧暴露 83 个操作 / 78 个路径（含内联 `GET /api/health`），前端有 83 个调用形状；完整清单见 [03-API文档.md](03-API文档.md)。命令行共 37 个子命令分 9 组，见 [07-CLI.md](07-CLI.md)。
 
 常用 Python 方法锚点：`augment_dataset` / `augment_async`（数据集增强与异步启动）、`score` / `batch_score`（单条与批量质量评分）、`take_snapshot`（内存快照）、`process`（管道处理）——签名以 `augmentor/augmentor/pipeline.py`、`augmentor/augmentor/quality.py`、`augmentor/augmentor/memory_monitor.py`、`augmentor/augmentor/streaming.py` 的现行定义为准。
 

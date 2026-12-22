@@ -302,7 +302,7 @@ def identity(rows):
 #: 且 `_reject_escaping_dir_value` 在 try 体里是**被调用**的，所以调用维也看得见它 ⇒
 #: 装载维独有的名册 `MEASURED_LOAD_ONLY_TRIES` 仍是那 13 只，调用盲文件仍是那 3 只。
 MEASURED_FILES = 28  # **t357+t362 重量**：27 → 28（api/routes/metrics.py 进 api/ 全包扫描面）。 **L345 重量** **L345 重量**：25 → 26（api/stage_gate.py 进 api/ 全包扫描面）。**C19 重量**：26 → 27（api/token_ledger.py 进面）
-MEASURED_RAISERS = 118  # **t98 重量**：113 → 118（upload 的 JSONL 流式写边新增 `_write_jsonl_upload_locked`、`_reject_table_input_lies`、`assert_dataset_item`，以及闭包靠调用维并进的 `_run_deduped` / `run_augment`）。  # **t409 重量**：112 → 113（export 的 _require_formats_within_cap 是闭包里新的一只出声函数）。  # **t357+t362 重量**：110 → 112（metrics 路由新增 2 只 raiser，闭包靠调用维并进来）。 **t26 重量** **t26 重量**：109 → 110（新增 `_require_data_file` 这只闸，五条数据路由共用；闭包靠调用维把它并进来）。 **L338 重量**：107 → 109（两条新路由各带一组 except 子句）。 **L337 重量**：106 → **107**（新增 _read_json_with_retry 这只真实闸，重试耗尽回 503）。 **L333 重量**：105 → **106**（read_items 严格 JSON 读侧新增的判据函数 _reject_nonfinite 是一只真实闸，被闭包当场数到）。 **L308 记账批重量**：102 → **105**（既有欠账：HEAD 态实测闭包已是 105 只，常量停在 102 ⇒ `test_the_raiser_closure_is_the_measured_one` 与 `test_the_closure_seeds_every_direct_producer` 两支从那以后一直红着。实测：**闭包一只没动**（HEAD 态跑同一把尺子也是 105）⇒ 这笔是补记不是本轮引入。**L307 记账批重量**：102 → **105**
+MEASURED_RAISERS = 119  # **t98 重量**：113 → 118（upload 的 JSONL 流式写边新增 `_write_jsonl_upload_locked`、`_reject_table_input_lies`、`assert_dataset_item`，以及闭包靠调用维并进的 `_run_deduped` / `run_augment`）。  # **t409 重量**：112 → 113（export 的 _require_formats_within_cap 是闭包里新的一只出声函数）。  # **t357+t362 重量**：110 → 112（metrics 路由新增 2 只 raiser，闭包靠调用维并进来）。 **t26 重量** **t26 重量**：109 → 110（新增 `_require_data_file` 这只闸，五条数据路由共用；闭包靠调用维把它并进来）。 **L338 重量**：107 → 109（两条新路由各带一组 except 子句）。 **L337 重量**：106 → **107**（新增 _read_json_with_retry 这只真实闸，重试耗尽回 503）。 **L333 重量**：105 → **106**（read_items 严格 JSON 读侧新增的判据函数 _reject_nonfinite 是一只真实闸，被闭包当场数到）。 **L308 记账批重量**：102 → **105**（既有欠账：HEAD 态实测闭包已是 105 只，常量停在 102 ⇒ `test_the_raiser_closure_is_the_measured_one` 与 `test_the_closure_seeds_every_direct_producer` 两支从那以后一直红着。实测：**闭包一只没动**（HEAD 态跑同一把尺子也是 105）⇒ 这笔是补记不是本轮引入。**L307 记账批重量**：102 → **105**
 #: 名册里必须出现的锚点：闸与上传面各挑几枚，防止闭包算成一堆同音名字却漏掉正主
 ANCHOR_RAISERS = ("resolve_within_roots", "resolve_data_path", "verify_api_key",
                   "assert_dataset_shape", "_read_upload_body", "_assert_within_roots",
@@ -313,16 +313,16 @@ ANCHOR_RAISERS = ("resolve_within_roots", "resolve_data_path", "verify_api_key",
 #: raiser。播种规则是「任何直接出声的函数名都是种子」，所以面内**没有**一只直接出声函数
 #: 落在闭包之外 —— 新增一只闸天然入面，不必等谁把它登记进名册（这一格的尺子见
 #: ``test_the_closure_seeds_every_direct_producer``，注入臂见闭包播种臂）。
-MEASURED_PRODUCERS = 76  # **t98 重量**：75 → 76（`assert_dataset_item` 是新的一只直接出声闸，`_reject_table_input_lies` 接过 `_upload_records` 里的 400 ⇒ 净 +1）。  # **t409 重量**：74 → 75（export 的 _require_formats_within_cap 直接 raise HTTPException(400)）。  # **t393 重量**：73 → 74（export/batch 的上限判据直接 raise HTTPException(400)）。**t357+t362 重量**：72 → 73（metrics 路由 1 只直接出声函数）。 **t26 重量** **t26 重量**：73 → 72（`analyze_data` / `visualize_data` 的「文件不存在」404 直抛收进 `_require_data_file` ⇒ 直接出声面 −2；该 helper 自身 +1，净 −1）。 **L338 重量**：71 → 73（同上；间接面 109 − 73 = 36 未动）。 **L337 重量**：70 → **71**（同上；间接面 107 − 71 = 36 未动）。 **L333 重量**：69 → **70**（同上；间接面 106 − 70 = 36 未动）。 **L314 记账批重量**：70 → **69**（本轮：`api/routes/multimodal.py` 那一支 `except ValueError` 泛档被摩掉 ⇒ `scan_directory` 体里的「直接出声」的 `raise HTTPException(...)` 一只不再在 ⇒ 直接出声的那一面 **-1**；它的判定改走**具名窄口** → 目录不存在与坏图片那两格仍是 400）。**L308 记账批重量**：68 → **70**（既有欠账，同上：HEAD 态实测「体里直接出声」已是 70 只。**L307 记账批重量**：68 → **70**
+MEASURED_PRODUCERS = 77  # **t98 重量**：75 → 76（`assert_dataset_item` 是新的一只直接出声闸，`_reject_table_input_lies` 接过 `_upload_records` 里的 400 ⇒ 净 +1）。  # **t409 重量**：74 → 75（export 的 _require_formats_within_cap 直接 raise HTTPException(400)）。  # **t393 重量**：73 → 74（export/batch 的上限判据直接 raise HTTPException(400)）。**t357+t362 重量**：72 → 73（metrics 路由 1 只直接出声函数）。 **t26 重量** **t26 重量**：73 → 72（`analyze_data` / `visualize_data` 的「文件不存在」404 直抛收进 `_require_data_file` ⇒ 直接出声面 −2；该 helper 自身 +1，净 −1）。 **L338 重量**：71 → 73（同上；间接面 109 − 73 = 36 未动）。 **L337 重量**：70 → **71**（同上；间接面 107 − 71 = 36 未动）。 **L333 重量**：69 → **70**（同上；间接面 106 − 70 = 36 未动）。 **L314 记账批重量**：70 → **69**（本轮：`api/routes/multimodal.py` 那一支 `except ValueError` 泛档被摩掉 ⇒ `scan_directory` 体里的「直接出声」的 `raise HTTPException(...)` 一只不再在 ⇒ 直接出声的那一面 **-1**；它的判定改走**具名窄口** → 目录不存在与坏图片那两格仍是 400）。**L308 记账批重量**：68 → **70**（既有欠账，同上：HEAD 态实测「体里直接出声」已是 70 只。**L307 记账批重量**：68 → **70**
 MEASURED_INDIRECT_RAISERS = 42  # **t98 重量**：38 → 42（闭包 118 − 直接出声 76 = 42）。  # **t393 重量**：39 → 38（闭包 112 − 直接出声 74 = 38）。**t357+t362 重量**：38 → 39（闭包 112 − 直接出声 73 = 39）。 **t26 重量** **t26 重量**：36 → 38（闭包 110 − 直接出声 72）。 **L314 记账批重量**：35 → **36**（本轮 `MEASURED_PRODUCERS` 70 → **69** ⇒ 闭包 105 − 直接出声 69 = 36，与那两格同批；`multimodal.py` 那一支泛档删掉 ⇒ `scan_directory` 不再是「直接出声」的那一只）（闭包 105 − 直接出声 70 = 35，与上两格同批；HEAD 态同样是 105 / 70 ⇒ 同样是既有欠账）
-MEASURED_CLAUSES = 64  # **t357+t362 重量**：63 → 64（metrics 路由 1 支保码支）。 **L338 重量** **L338 重量**：61 → 63（新增两只保码支）。 **L314 记账批重量**：60 → **61**（本轮：`api/routes/data.py` 的 `load_data` 加了一支 `except HTTPException: raise`（那一支的体里有可达 raiser，配对面按**名字**判，但 `load_data` 体里是 `read_json_file` 与 `require_item_text` 两个调用 ⇒ 不是本仓的 raiser 名字 ⇒ 那一支是「纯防御性」的）⇒ 支面 +1）。**L308 记账批重量**：59 → **60**（本轮：`get_augment_progress` 加了「点名任务没有断点 ⇒ 404」那一支 `except HTTPException: raise` ⇒ 支面 +1。**L307 记账批重量**：59 → **60**
+MEASURED_CLAUSES = 65  # **t357+t362 重量**：63 → 64（metrics 路由 1 支保码支）。 **L338 重量** **L338 重量**：61 → 63（新增两只保码支）。 **L314 记账批重量**：60 → **61**（本轮：`api/routes/data.py` 的 `load_data` 加了一支 `except HTTPException: raise`（那一支的体里有可达 raiser，配对面按**名字**判，但 `load_data` 体里是 `read_json_file` 与 `require_item_text` 两个调用 ⇒ 不是本仓的 raiser 名字 ⇒ 那一支是「纯防御性」的）⇒ 支面 +1）。**L308 记账批重量**：59 → **60**（本轮：`get_augment_progress` 加了「点名任务没有断点 ⇒ 404」那一支 `except HTTPException: raise` ⇒ 支面 +1。**L307 记账批重量**：59 → **60**
 #: 支数 59 而所在函数 58 —— 唯一一只「同一函数两只支」是 ``upload_data``（读侧与写侧各一支）
-MEASURED_CLAUSE_OWNERS = 63  # **t357+t362 重量**：62 → 63（保码支落在 1 只新函数上）。 **L338 重量** **L338 重量**：60 → 62（各自落在新的函数上）。 **L314 记账批重量**：59 → **60**（支面 +1 且落在「此前没有保码支」的那只函数上 ⇒ 所在函数数同步 +1）。**L308 记账批重量**：58 → **59**（支面 +1 且落在「此前没有保码支」的那只函数上 ⇒ 所在函数数同步 +1）
+MEASURED_CLAUSE_OWNERS = 64  # **t357+t362 重量**：62 → 63（保码支落在 1 只新函数上）。 **L338 重量** **L338 重量**：60 → 62（各自落在新的函数上）。 **L314 记账批重量**：59 → **60**（支面 +1 且落在「此前没有保码支」的那只函数上 ⇒ 所在函数数同步 +1）。**L308 记账批重量**：58 → **59**（支面 +1 且落在「此前没有保码支」的那只函数上 ⇒ 所在函数数同步 +1）
 MEASURED_MULTI_CLAUSE_OWNERS = {("api/routes/data.py", "upload_data"): 2}
-MEASURED_SHAPE_TALLY = {BARE: 63, CONDITIONAL: 1, SWALLOW: 0}  # **t357+t362**：bare 62 → 63  # **L338 重量**：60 → 62（两支都是 bare 保码支）。 **L314 记账批重量**：bare 59 → **60**（新增的那一支是 `except HTTPException: raise` ⇒ bare 形状 +1；conditional / swallow 两档一格未动）。**L308 记账批重量**：bare 58 → **59**（新增的那一支是 `except HTTPException: raise` ⇒ bare 形状 +1；conditional / swallow 两档一格未动）
+MEASURED_SHAPE_TALLY = {BARE: 64, CONDITIONAL: 1, SWALLOW: 0}  # **t357+t362**：bare 62 → 63  # **L338 重量**：60 → 62（两支都是 bare 保码支）。 **L314 记账批重量**：bare 59 → **60**（新增的那一支是 `except HTTPException: raise` ⇒ bare 形状 +1；conditional / swallow 两档一格未动）。**L308 记账批重量**：bare 58 → **59**（新增的那一支是 `except HTTPException: raise` ⇒ bare 形状 +1；conditional / swallow 两档一格未动）
 #: 配对面按 **try** 计数（一只 try 一处），53 处落在 53 个不同函数里
-MEASURED_PAIRED = 55  # **L338 重量**：53 → 55（两条新路由各一只 try）。
-MEASURED_PAIRED_OWNERS = 55  # **L338 重量**：53 → 55。
+MEASURED_PAIRED = 56  # **L338 重量**：53 → 55（两条新路由各一只 try）。
+MEASURED_PAIRED_OWNERS = 56  # **L338 重量**：53 → 55。
 MEASURED_PAIRED_BY_FILE = {
     "api/routes/audit.py": 1,
     "api/routes/augment.py": 1,
@@ -335,7 +335,7 @@ MEASURED_PAIRED_BY_FILE = {
     "api/routes/multimodal.py": 2,
     "api/routes/privacy.py": 1,
     "api/routes/quality.py": 9,
-    "api/routes/system_ops.py": 16,  # **L338**：14 → 16
+    "api/routes/system_ops.py": 17,  # **L338**：14 → 16
     "api/routes/vector.py": 1,
 }
 #: 只按「raisers 被调用」判的尺子看到 43 只 try，比装载维少 12 只——这 13 只的 raiser
@@ -344,7 +344,7 @@ MEASURED_PAIRED_BY_FILE = {
 #: 若按调用维定配对面，``audit.py`` / ``leakage.py`` / ``privacy.py`` 三只文件的配对面会
 #: 整块消失（L273 之前是四只：``data.py`` 的 update / delete 两只 try 体里只当值传闭包，
 #: 现在它们直接调用 `mutate_json_file` —— 一只间接 raiser —— 于是从调用维也看得见）。
-MEASURED_PAIRED_CALL_ONLY = 43  # **t98 重量**：42 → 43（`upload_data` 的 try 体现在直接调用 `_write_jsonl_upload_locked`，调用维也看得见它）。  # **L338 重量**：40 → 42（两条新路由的 try 体里直接调用 raiser，调用维也看得见）。
+MEASURED_PAIRED_CALL_ONLY = 44  # **t98 重量**：42 → 43（`upload_data` 的 try 体现在直接调用 `_write_jsonl_upload_locked`，调用维也看得见它）。  # **L338 重量**：40 → 42（两条新路由的 try 体里直接调用 raiser，调用维也看得见）。
 MEASURED_LOAD_ONLY_TRIES = {
     ("api/routes/audit.py", "audit_dataset_endpoint"),
     ("api/routes/export.py", "preview_export"),

@@ -462,7 +462,7 @@ export default function Quality() {
           type="info"
           showIcon
           title="这份数据能不能进下游训练：先打健康分，再用三条默认规则判定"
-          description="三条规则是 pass_rate ≥ 阈值（error）、duplicate_rate ≤ 阈值（error）、completeness ≥ 阈值（warning）。健康分本身不参与门禁判决——它只回答「这批数据整体好不好」，verdict 只由上面三条规则算出来，所以「等级 healthy」与「门禁 failed」可以同时为真。"
+          description="三条规则：pass_rate ≥ 阈值（error）、duplicate_rate ≤ 阈值（error）、completeness ≥ 阈值（warning）。健康分本身不参与门禁判决，「等级 healthy」与「门禁 failed」可同时为真。"
         />
         <Space wrap>
           <span>文本字段</span>
@@ -931,7 +931,7 @@ export default function Quality() {
                     showIcon
                     type={gateVerdictCopy.type}
                     title={`门禁判定：${gate.gate.verdict}（passed = ${String(gate.gate.passed)}）`}
-                    description={`${gateVerdictCopy.text}。gate.passed 与「verdict 不是 failed」同义：verdict 是 warned 时它仍然是 true，所以别把它当「干净」读。`}
+                    description={gateVerdictCopy.text}
                   />
                   <Row gutter={16} style={{ marginBottom: 16 }}>
                     <Col span={6}>

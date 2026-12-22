@@ -858,6 +858,14 @@ CALLS = {
         ),
         keys=_keys("edge"),
     ),
+    # 删边端点：不存在的边同样幂等回 deleted=False
+    ("DELETE", "/api/system/dependency/edges"): _Case(
+        request=lambda c: c.delete(
+            "/api/system/dependency/edges",
+            params={"source_dataset": "ghost-a", "target_dataset": "ghost-b"},
+        ),
+        keys=_keys("deleted", "source_dataset", "target_dataset"),
+    ),
     ("GET", "/api/system/backups"): _Case(
         request=lambda c: c.get("/api/system/backups"),
         keys=_keys("backups"),

@@ -481,9 +481,9 @@ class TestTheRulerStandsUpFirst:
         ⇒ 88 / 81 / **80**。
         """
         src = strip_comments(SERVICES_TS.read_text(encoding="utf-8"))
-        assert len(EXPORT_CONST.findall(src)) == 91  # **L338**：两条写入口；T344 再加一只清空响应缓存
-        assert len(API_CALL.findall(src)) == 84  # **L338**；T344 新增 clearResponseCache 一次调用
-        assert len(face["rows"]) + len(face["unannotated"]) + len(face["unresolved"]) == 83  # **L338**；T344 +1
+        assert len(EXPORT_CONST.findall(src)) == 92  # 删边 fetcher +1
+        assert len(API_CALL.findall(src)) == 85  # 删边调用 +1
+        assert len(face["rows"]) + len(face["unannotated"]) + len(face["unresolved"]) == 84
         # 「一块里发多次调用」这一族**不是空集**：A408 把 `getProgress` 改成两臂调用之后，
         # 它就是本尺子里唯一一员多调用。改前这里是空集（那时 `getProgress` 只有一条臂）。
         # 写成具名名单而不是空集：多一员照样红（往任一只 fetcher 里再加一次调用即红）。
@@ -529,7 +529,7 @@ class TestEveryFetcherMatchesItsOwnOperation:
         本轮 **L322** 接走报告那只 ⇒ **80**。契约面 79 条操作**全数有 fetcher**（见
         `test_the_two_fetchers_on_one_operation_are_not_a_scan_artifact`）。
         """
-        assert len(face["rows"]) == 83  # **L338**；T344 新增 clearResponseCache
+        assert len(face["rows"]) == 84  # 删边 fetcher +1
         assert len(face["mismatched"]) == 0
 
     def test_the_two_fetchers_on_one_operation_are_not_a_scan_artifact(self, face):
@@ -546,9 +546,8 @@ class TestEveryFetcherMatchesItsOwnOperation:
         assert a["ts"] == b["ts"]
         ops = [r["op"] for r in face["rows"]]
         assert len(ops) - len(set(ops)) == 1, "同操作多 fetcher 只许这一对"
-        # 契约面 82 条操作**一条都不缺**：83 行 - 1 对重复 = 82 条，正好是契约面的全部
-        # T344 新增 POST /api/cache/response/clear ⇒ 81 → 82。
-        assert len(set(ops)) == 82  # **L338**：契约面 79 → 81；T344 → 82
+        # 契约面 83 条操作**一条都不缺**：84 行 - 1 对重复 = 83 条
+        assert len(set(ops)) == 83  # 删边端点 +1
 
     def test_the_three_a281_targets_are_now_whole(self, face):
         """A281 那三只逐个点名：缺口补齐之后属性集与契约**逐格相等**"""

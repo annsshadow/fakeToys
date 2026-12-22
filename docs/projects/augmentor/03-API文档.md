@@ -1,6 +1,6 @@
 # 03 · API 文档
 
-> **现量复核**：依据 `augmentor/api/main.py`（16 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:105-119`）、`augmentor/api/routes/*.py`（81 个 `@router` 装饰器）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:461,462,480`（82 操作 / 78 路径 / 82 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
+> **现量复核**：依据 `augmentor/api/main.py`（16 个 router + 内联 `GET /api/health`；13 个 OpenAPI tag，见 `main.py:106-120`）、`augmentor/api/routes/*.py`（83 个 `@router` 装饰器，其中 `metrics` 的 1 个 `include_in_schema=False` 不进 OpenAPI）、`augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/tests/unit/test_api_endpoint_consumption_l224.py:580,581,605`（83 操作 / 78 路径 / 83 前端调用形状）。**本册是端点分组与逐条契约的唯一权威**；其他文档不再复制端点表。
 
 REST API 由 FastAPI 提供，监听地址与静态目录取自配置的 `web` 节（出厂默认回环 `127.0.0.1:8000`，生产地址由部署环境注入）。交互文档在 `/docs`。
 
@@ -29,19 +29,19 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 
 | 指标 | 数值 | 来源 |
 |------|------|------|
-| 操作数 | **82** | 81 个 router 端点 + 1 个内联 `GET /api/health` |
+| 操作数 | **83** | 82 个 router 端点 + 1 个内联 `GET /api/health` |
 | 真实路径 | **78** | 下方逐端点表共 78 个唯一路径 |
-| OpenAPI tag | **13** | `main.py:105-119` |
+| OpenAPI tag | **13** | `main.py:106-120` |
 | router 文件 | 16 | `api/routes/` 下 16 个模块；`routes/__init__.py` 只导出 14 个（缺 `language` 与 `metrics`，二者由 `main.py:36` 起的 from-import 导入） |
-| 前端调用形状 | 82 | 同路径不同封装形态，故大于路径数 |
+| 前端调用形状 | 83 | 同路径不同封装形态，故大于路径数 |
 
-## 端点总览（共 82 个端点，78 个路径）
+## 端点总览（共 83 个端点，78 个路径）
 
-> 现量（共 82 个）：下表逐条列出全部端点。
+> 现量（共 83 个）：下表逐条列出全部端点。
 
-> 共 **82** 个端点，逐个列在下表。字段取值为 JSON 字面量时写作 `null` / `true` / `false`（不是字段名）。
+> 共 **83** 个端点，逐个列在下表。字段取值为 JSON 字面量时写作 `null` / `true` / `false`（不是字段名）。
 
-> 同一路径多方法分别列出（如 `/api/config` 的 GET/POST、`/api/system/dependency/datasets` 的 GET/POST/DELETE），因此操作 82、唯一路径 78。表中竖线已转义。
+> 同一路径多方法分别列出（如 `/api/config` 的 GET/POST、`/api/system/dependency/edges` 的 POST/DELETE），因此操作 83、唯一路径 78。表中竖线已转义。
 
 | tag | 方法 | 路径 | 摘要 |
 |-----|------|------|------|
@@ -127,6 +127,7 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | system | POST | `/api/system/backups/cleanup` | 清理旧备份（字段：`backup_dir` / `deleted_count`） |
 | system | DELETE | `/api/system/dependency/datasets/{dataset_id}` | 注销数据集（字段：`dataset_id` / `deleted`） |
 | system | POST | `/api/system/dependency/edges` | 建立数据集依赖边（字段：`dependency_type` / `description`） |
+| system | DELETE | `/api/system/dependency/edges` | 删除数据集依赖边（字段：`deleted` / `source_dataset` / `target_dataset`；幂等，无边时 `deleted=false`） |
 
 
 ## 详述补充（dataset / system）
@@ -157,13 +158,13 @@ uvicorn api.main:app --host 127.0.0.1 --port 8000     # 命令行参数优先于
 | `privacy` | privacy | 2 |
 | `quality` | quality | 9 |
 | `status` | status | 2 |
-| `system_ops` | system | 17 |
+| `system_ops` | system | 18 |
 | `vector` | dataset | 2 |
 | `version` | version | 8 |
 | 内联 health | status | 1 |
-| **合计** | 13 tag | **82** |
+| **合计** | 13 tag | **83** |
 
-旧补记里 system 运维面与 dataset 数据集工具的计数均为过时值，已按本表的 17 与 14（`dataset_tools`）+ 2（`language`）+ 2（`vector`）纠正；不要再把旧表搬回来。
+旧补记里 system 运维面与 dataset 数据集工具的计数均为过时值，已按本表的 18 与 14（`dataset_tools`）+ 2（`language`）+ 2（`vector`）纠正；不要再把旧表搬回来。
 
 > 第 16 个模块 `metrics` 只有 `GET /metrics`（`include_in_schema=False`）：运维出口，不进 OpenAPI 计数，也不在上表内。
 
@@ -215,9 +216,9 @@ PII 脱敏 / 模式清单。
 
 服务状态与内联健康检查。
 
-### system（17）
+### system（18）
 
-运维面 17 个操作（含依赖、注册表、备份等）。
+运维面 18 个操作（含依赖、注册表、备份等）。
 
 ### version（8）
 
@@ -236,7 +237,7 @@ PII 脱敏 / 模式清单。
 | privacy | 2 |
 | quality | 9 |
 | status | 3 |
-| system | 17 |
+| system | 18 |
 | version | 8 |
 
 ## 分组契约要点
@@ -248,7 +249,7 @@ PII 脱敏 / 模式清单。
 - **export（4）**：导出 / 批量 / 预览 / 格式清单。格式共 13 种（`augmentor/augmentor/export_enhanced.py:29-60`），`GET /api/export/formats` 给的是能力全集，不等于 `config.export.formats` 策略清单。示例响应：`{"formats": ["json", "jsonl", "csv", "tsv", "alpaca", "sharegpt", "chatml", "llama_factory", "vicuna", "belle", "openai", "huggingface", "raw"]}`（以 `ExportFormat` 枚举为准）。
 - **version（8）**：列表 / 创建 / diff / 历史 / 详情 / 分页数据 / 回滚 / 删除。`page_size=0` 表示全量（兼容旧客户端）。
 - **config（3）**：配置读写与模型清单。模型 type 五类：`baidu / openai / ollama / claude / gemini`（`augmentor/config.py:92`）。
-- **system（17）**：依赖诊断、配置校验、监控、自测、迁移、流式处理、依赖注册表（登记 / 列表 / 图 / 注销 / 建边）、备份（列出 / 创建 / 恢复 / 删除 / 校验 / 清理）。**注销数据集与建立依赖边两条必须计入**，旧表遗漏导致只有 79 行。
+- **system（18）**：依赖诊断、配置校验、监控、自测、迁移、流式处理、依赖注册表（登记 / 列表 / 图 / 注销 / 建边 / 删边）、备份（列出 / 创建 / 恢复 / 删除 / 校验 / 清理）。注销数据集、建边与删边三条均已计入，与总表 83 行一致。
 - **multimodal（3）/ privacy（2）/ leakage（1）/ audit（1）/ status（3，含 health 与清空响应缓存）**：各自对应多模态处理与格式、PII 脱敏与模式、训练 / 测试泄漏检测、就绪审计、综合状态与内联健康检查及响应缓存清空。
 
 ### 错误语义（三档）

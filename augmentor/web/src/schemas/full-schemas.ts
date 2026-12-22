@@ -687,3 +687,10 @@ export const dependencyDeleteResponseSchema = z.object({
 export const dependencyEdgeResponseSchema = z.object({
   edge: z.record(z.string(), z.unknown()),
 })
+
+/** `api/routes/system_ops.py:973` → DependencyEdgeDeleteResponse */
+export const dependencyEdgeDeleteResponseSchema = z.object({
+  deleted: z.boolean(),
+  source_dataset: z.string(),
+  target_dataset: z.string(),
+})
