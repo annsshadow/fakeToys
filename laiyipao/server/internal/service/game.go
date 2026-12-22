@@ -123,6 +123,30 @@ func (s *Service) StartBattle(ctx context.Context, userID int64, levelID int) (B
 	var tokenID int64
 	usedRevive := false
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// F1（t167）：并发开局会双扣体力、发两枚凭证。
+		//
+		// 先锁住钱包行，把同一玩家的开局串行化：后到的事务在拿到锁之后，
+		// 它下面的 SELECT 才能看到先到者已提交的凭证（READ COMMITTED
+		// 每条语句取新快照），于是被判为「已有进行中的战斗」。
+		//
+		// 为什么不用部分唯一索引：`WHERE used_at IS NULL` 无法把过期时间
+		// 写进谓词（now() 不是 immutable），过期未使用的旧凭证会永久占位；
+		// 行锁 + 应用层检查能同时判断 expires_at，且不需要新迁移。
+		if _, err := tx.Exec(ctx,
+			`SELECT 1 FROM user_wallets WHERE user_id = $1 FOR UPDATE`, userID); err != nil {
+			return fmt.Errorf("lock wallet: %w", err)
+		}
+		var activeID int64
+		switch err := tx.QueryRow(ctx,
+			`SELECT id FROM battle_tokens
+			  WHERE user_id = $1 AND used_at IS NULL AND expires_at > now()
+			  ORDER BY id DESC LIMIT 1`, userID).Scan(&activeID); {
+		case err == nil:
+			return fmt.Errorf("%w: 已有一场进行中的战斗（凭证 %d），请先结算或放弃", ErrBadInput, activeID)
+		case !errors.Is(err, pgx.ErrNoRows):
+			return fmt.Errorf("check active battle token: %w", err)
+		}
+
 		var storedExpiresAt time.Time
 		if err := tx.QueryRow(ctx,
 			`INSERT INTO battle_tokens (user_id, level_id, seed, expires_at) VALUES ($1,$2,$3,$4)
