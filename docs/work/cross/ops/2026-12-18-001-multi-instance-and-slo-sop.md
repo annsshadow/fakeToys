@@ -83,9 +83,9 @@ node scripts/multi-instance-check.mjs --dsn "<YOUR_DSN>" --port-a 28090 --port-b
 ```text
 构建 api …
 Error: A 启动超时
-    at waitReady (file:///D:/WORKSPACE/fakeToys/scripts/multi-instance-check.mjs:73:44)
+    at waitReady (scripts/multi-instance-check.mjs:73:44)
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-    at async main (file:///D:/WORKSPACE/fakeToys/scripts/multi-instance-check.mjs:107:5)
+    at async main (scripts/multi-instance-check.mjs:107:5)
 EXIT=2 ELAPSED=62.6s
 ```
 
@@ -197,7 +197,7 @@ node:fs:484
                    ^
 Error: ENOENT: no such file or directory, open '...\slo-sop-probe\no-such.json'
     at readFileSync (node:fs:484:20)
-    at file:///D:/WORKSPACE/fakeToys/scripts/check-slo.mjs:45:28
+    at scripts/check-slo.mjs:45:28
 EXIT=1
 ```
 
