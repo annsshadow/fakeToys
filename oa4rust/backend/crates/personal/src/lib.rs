@@ -426,6 +426,8 @@ pub fn router(pool: Pool, session_manager: SessionManager) -> Router {
 #[cfg(test)]
 mod security_gate_tests_b76;
 #[cfg(test)]
+mod t178_registration_tests;
+#[cfg(test)]
 #[allow(clippy::module_inception)]
 mod tests;
 #[cfg(test)]
