@@ -578,6 +578,9 @@ func TestRecomputeAcceptsClientSideHash(t *testing.T) {
 				Kills: int(es.Kills), Leaked: int(es.Leaked),
 				Score: es.Score, DurationMs: int(es.DurationMs),
 				HPLeft: int(out.Stats.HPLeft),
+				// t174：reactions 也进比对。TS 夹具不带 reactions，
+				// 用同一局 Go 引擎的 ReactionsCount 补。
+				Reactions: int(out.Stats.Reactions),
 			}
 
 			// recomputeEngine 返回 nil == 放行（matched / cannotRun 都放行），

@@ -73,6 +73,7 @@ func revivedOutcome(t *testing.T, buildRaw []byte, seed string,
 	return e.ReplayHash(), domain.ReplayStats{
 		Kills: e.Kills, Leaked: e.Leaked, Score: e.Score,
 		Waves: e.WaveIndex + 1, DurationMs: e.ElapsedMs, HPLeft: e.BaseHP,
+		Reactions: e.ReactionsCount,
 	}
 }
 

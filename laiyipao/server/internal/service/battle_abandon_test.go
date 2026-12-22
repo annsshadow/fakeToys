@@ -223,10 +223,11 @@ func TestAbandonRefundsReviveToken(t *testing.T) {
 }
 
 // TestAbandonFallsBackToLevelPriceWithoutFlow 钉住无流水老数据：
-// 没有 battle_start 流水时按 levels 现价退（不是退 0）。
+// 没有 battle_start 流水时退 0（不是退 levels 的当前价）。
 //
-// 区分性：删掉流水后，若实现只认 SUM（把 NULL 当 0），会退 0；
-// 正确实现必须回退到 gl.EnergyCost。
+// 区分性（t174 ③）：旧实现把 NULL 回退到 gl.EnergyCost，0 体力关卡与
+// 无流水老数据都会凭空多退（运营改过价时尤其明显）；
+// 正确实现没有可证明的扣减就退 0。
 func TestAbandonFallsBackToLevelPriceWithoutFlow(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
@@ -237,15 +238,57 @@ func TestAbandonFallsBackToLevelPriceWithoutFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("开局失败：%v", err)
 	}
+	// 模拟老数据：开局没留下任何流水。
 	ts.exec(t, `DELETE FROM wallet_flows
 		WHERE user_id = $1 AND reason = 'battle_start' AND ref_id = $2`, uid, tp.TokenID)
 
-	gl := domain.GenerateLevel(1)
+	before := ts.wallet(t, ctx, uid)
 	refunded, err := ts.AbandonBattle(ctx, uid, tp.TokenID)
 	if err != nil {
 		t.Fatalf("放弃失败：%v", err)
 	}
+	if refunded != 0 {
+		t.Errorf("无流水时不应退体力（旧实现退 %d 现价），实际 %d", domain.GenerateLevel(1).EnergyCost, refunded)
+	}
+	if after := ts.wallet(t, ctx, uid); after.Energy != before.Energy {
+		t.Errorf("无流水放弃后钱包应保持 %d，实际 %d", before.Energy, after.Energy)
+	}
+}
+
+// TestAbandonExpiredTokenRefundsOnce 钉住 t174 ②：
+// 过期凭证可以放弃拿回开战实扣，且**只退一次**。
+func TestAbandonExpiredTokenRefundsOnce(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
+
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("开局失败：%v", err)
+	}
+	gl := domain.GenerateLevel(1)
+	// 把凭证打到过期。
+	ts.exec(t, `UPDATE battle_tokens SET expires_at = now() - interval '1 minute' WHERE id = $1`, tp.TokenID)
+
+	before := ts.wallet(t, ctx, uid)
+	// 旧实现在这里直接报「这局已经过期了」，钱就永久没了。
+	refunded, err := ts.AbandonBattle(ctx, uid, tp.TokenID)
+	if err != nil {
+		t.Fatalf("过期凭证应可放弃拿回实扣，实际 %v", err)
+	}
 	if refunded != int64(gl.EnergyCost) {
-		t.Errorf("无流水时应回退现价 %d，实际 %d", gl.EnergyCost, refunded)
+		t.Errorf("应按实扣退 %d 体力，实际 %d", gl.EnergyCost, refunded)
+	}
+	if after := ts.wallet(t, ctx, uid); after.Energy != before.Energy+refunded {
+		t.Errorf("钱包应 %d → %d，实际 %d", before.Energy, before.Energy+refunded, after.Energy)
+	}
+
+	// 第二次放弃必须被拒，且不再退钱。
+	if _, err := ts.AbandonBattle(ctx, uid, tp.TokenID); err == nil {
+		t.Error("同一枚凭证不应能放弃两次")
+	}
+	if final := ts.wallet(t, ctx, uid); final.Energy != before.Energy+refunded {
+		t.Errorf("重复放弃把体力又退了一遍：%d，应为 %d", final.Energy, before.Energy+refunded)
 	}
 }

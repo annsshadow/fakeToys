@@ -29,8 +29,9 @@ func fillHonestStats(in *domain.SettleInput, st domain.ReplayStats) {
 	in.Kills = int(st.Kills)
 	in.Leaked = int(st.Leaked)
 	in.HPLeft = int(st.HPLeft)
+	in.Reactions = int(st.Reactions)
 	in.Score = 0
 	in.DurationMs = 1000
-	in.Shots, in.Hits, in.Reactions, in.HeatMax = 1, 0, 0, 0
+	in.Shots, in.Hits, in.HeatMax = 1, 0, 0
 	in.Result = "lose"
 }

@@ -19,9 +19,10 @@ import (
 func TestReplayStatsMismatches(t *testing.T) {
 	stats := domain.ReplayStats{
 		Kills: 12, Leaked: 2, Score: 1000, Waves: 3, DurationMs: 60_000, HPLeft: 350,
+		Reactions: 4,
 	}
 	ok := domain.SettleInput{
-		Kills: 12, Leaked: 2, Score: 1000, DurationMs: 60_000, HPLeft: 350,
+		Kills: 12, Leaked: 2, Score: 1000, DurationMs: 60_000, HPLeft: 350, Reactions: 4,
 	}
 	if got := replayStatsMismatches(ok, stats); len(got) != 0 {
 		t.Fatalf("一致的上报不应有不符字段，got %v", got)
@@ -35,6 +36,10 @@ func TestReplayStatsMismatches(t *testing.T) {
 		{"kills", func(in *domain.SettleInput) { in.Kills++ }, []string{"kills"}},
 		{"leaked", func(in *domain.SettleInput) { in.Leaked++ }, []string{"leaked"}},
 		{"hp_left", func(in *domain.SettleInput) { in.HPLeft-- }, []string{"hp_left"}},
+		// reactions 是引擎计数器，精确相等：它同时进入 loot 与任务进度，
+		// 上界内的多报就是凭空多拿奖励（t174）。
+		{"reactions", func(in *domain.SettleInput) { in.Reactions++ }, []string{"reactions"}},
+		{"reactions 少报", func(in *domain.SettleInput) { in.Reactions-- }, []string{"reactions"}},
 		// score 余量 = max(5%, 100)：computed=1000 时余量 100。
 		{"score 余量内", func(in *domain.SettleInput) { in.Score += 100 }, nil},
 		{"score 超余量", func(in *domain.SettleInput) { in.Score += 101 }, []string{"score"}},
