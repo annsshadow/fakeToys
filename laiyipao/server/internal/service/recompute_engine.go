@@ -33,6 +33,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"sync/atomic"
 
 	"github.com/laiyipao/server/internal/domain"
@@ -82,13 +83,26 @@ func (s *Service) recomputeEngine(
 	buildRaw []byte,
 	in domain.SettleInput,
 ) error {
-	// ── 老客户端不上报 replay_hash：放行 ──
+	// ── 空 replay_hash：enforce 档 fail-closed（t126 / H-1）──
 	//
-	// 与 S 段的「空串放行」同一条规则，但要分开计数：
-	// 如果把「没上报」也算成 verified，那么把整段校验写死成永远返回
-	// true 的代码，也能让这个计数器一路上涨。
+	// 没有哈希就没有任何可验证的东西：结算里的 result / kills / score
+	// 全部来自客户端，空哈希等于跳过整条引擎重算。
+	// 所以 enforce 档必须拒绝，而不是当「老客户端」放行。
+	//
+	// shadow / off 档只计数并告警（这两档本来就不拒发）：
+	// 不写台账是刻意的 —— 空哈希不是「算出来的不符」，
+	// 写进 settle_recomputes 会污染不符率，攻击者还能刷它来稀释
+	// 或触发熔断。
 	if in.ReplayHash == "" {
 		atomic.AddInt64(&s.recomputeSkipped, 1)
+		mode, enforce := s.recomputeVerdict(ctx, ScopeEngine)
+		if enforce {
+			return fmt.Errorf(
+				"%w：缺少 replay_hash，enforce 档拒绝无法验真的结算", ErrReplaySkillsMismatch)
+		}
+		fmt.Fprintf(os.Stderr,
+			"[recompute] 缺少 replay_hash，mode=%s 放行（user=%d, level=%d）\n",
+			mode, userID, tok.LevelID)
 		return nil
 	}
 
@@ -126,16 +140,49 @@ func (s *Service) recomputeEngine(
 	}
 
 	if outcome.Matched {
+		// 哈希一致只证明「事件流一致」，不证明「上报的战绩数字来自这一局」。
+		//
+		// ⚠️ 这是 H-1：kills/leaked/hp/score/duration 全部来自客户端，
+		// 而它们决定掉落、星级、胜利、任务进度与 max_stage 解锁。
+		// 重算已经把真实值算出来了（outcome.Stats），不比对就等于白算。
+		if mism := replayStatsMismatches(in, outcome.Stats); len(mism) > 0 {
+			statsErr := fmt.Errorf(
+				"%w：上报战绩与重算不符（%s）\n"+
+					"上报 kills=%d leaked=%d hp=%d score=%d duration=%dms\n"+
+					"重算 kills=%d leaked=%d hp=%d score=%d duration=%dms",
+				ErrReplaySkillsMismatch, strings.Join(mism, "、"),
+				in.Kills, in.Leaked, in.HPLeft, in.Score, in.DurationMs,
+				outcome.Stats.Kills, outcome.Stats.Leaked, outcome.Stats.HPLeft,
+				outcome.Stats.Score, outcome.Stats.DurationMs)
+			return s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome, mism, statsErr)
+		}
 		atomic.AddInt64(&s.recomputeVerified, 1)
 		return nil
 	}
 
 	// ── 到这里才是「算出来了但不一致」──
-	atomic.AddInt64(&s.recomputeMismatch, 1)
-
 	mismatch := fmt.Errorf(
 		"%w：重放哈希与重算不符\n上报 %q\n重算 %q",
 		ErrReplaySkillsMismatch, in.ReplayHash, outcome.ComputedHash)
+	return s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome,
+		[]string{"replay_hash"}, mismatch)
+}
+
+// recordWholeBattleMismatch 把一次整局重算不符写进台账，并按闸门决定是否拒发。
+//
+// 两条不符路径（哈希不符 / 哈希相符但战绩不符）共用它：
+// 台账字段、熔断口径与日志必须完全一致，否则「哪个引擎判的」
+// 又会散落在两处实现里。
+func (s *Service) recordWholeBattleMismatch(
+	ctx context.Context,
+	userID int64,
+	tok domain.BattleToken,
+	in domain.SettleInput,
+	outcome domain.ReplayOutcome,
+	fields []string,
+	mismatch error,
+) error {
+	atomic.AddInt64(&s.recomputeMismatch, 1)
 
 	// 台账先行 —— 与 S 段同一条路径、同一张表、同一套熔断。
 	//
@@ -154,7 +201,7 @@ func (s *Service) recomputeEngine(
 		RecomputedKills:      int(outcome.Stats.Kills),
 		RecomputedDurationMs: int(outcome.Stats.DurationMs),
 		HasRecomputed:        true,
-		MismatchedFields:     []string{"replay_hash"},
+		MismatchedFields:     fields,
 		Mode:                 mode,
 		Rejected:             enforce,
 		EngineVersion:        RecomputeEngineVersionWholeBattle,
@@ -165,9 +212,54 @@ func (s *Service) recomputeEngine(
 	}
 	// 非 enforce 档（off / shadow / 熔断后）：只记录，继续正常发奖。
 	fmt.Fprintf(os.Stderr,
-		"[recompute] 整局重算不符但未拒发（mode=%s, user=%d, level=%d, reported=%s, recomputed=%s）\n",
-		mode, userID, tok.LevelID, in.ReplayHash, outcome.ComputedHash)
+		"[recompute] 整局重算不符但未拒发（mode=%s, user=%d, level=%d, fields=%s, reported=%s, recomputed=%s）\n",
+		mode, userID, tok.LevelID, strings.Join(fields, "、"), in.ReplayHash, outcome.ComputedHash)
 	return nil
+}
+
+// replayStatsMismatches 比对上报战绩与重算统计，返回不符字段名。
+//
+// 只在**哈希相符**时调用：哈希相符说明事件流一致，此时统计也必须一致。
+// 容差是刻意分字段的：
+//
+//   - kills / leaked / hp_left：引擎计数器，精确相等。哈希相符的同一局
+//     不可能算出不同的击杀、漏怪或剩余血量。
+//   - score：允许 5% + 100 的余量。分数规则两端同源
+//     （domain.DefaultScoreRules，/config 与重算都用它），
+//     但发布窗口内客户端可能还缓存着旧 config，留一点余量避免误拒。
+//   - duration_ms：客户端是墙钟，引擎是 50ms tick 的逻辑时钟。
+//     卡顿/切后台只会让墙钟更**大**，所以只查上限（2 倍 + 30s）：
+//     少报时长只会降低分数额度，没有作弊收益。
+func replayStatsMismatches(in domain.SettleInput, st domain.ReplayStats) []string {
+	var out []string
+	if int64(in.Kills) != st.Kills {
+		out = append(out, "kills")
+	}
+	if int64(in.Leaked) != st.Leaked {
+		out = append(out, "leaked")
+	}
+	if int64(in.HPLeft) != st.HPLeft {
+		out = append(out, "hp_left")
+	}
+	if in.Score > st.Score+scoreSlack(st.Score) {
+		out = append(out, "score")
+	}
+	if int64(in.DurationMs) > st.DurationMs*2+durationSlackMs {
+		out = append(out, "duration_ms")
+	}
+	return out
+}
+
+// durationSlackMs 是墙钟与逻辑时钟之间允许的固定余量。
+const durationSlackMs = 30_000
+
+// scoreSlack 返回分数比对允许的绝对余量（5% 与 100 取大）。
+func scoreSlack(computed int64) int64 {
+	slack := computed / 20
+	if slack < 100 {
+		slack = 100
+	}
+	return slack
 }
 
 // RecomputeEngineCounters 是重算各分支的累计计数。

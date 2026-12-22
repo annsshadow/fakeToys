@@ -337,6 +337,12 @@ type ReplayStats struct {
 	Score      int64
 	Waves      int
 	DurationMs int64
+	// HPLeft 是重放结束时防线的剩余血量（引擎的 BaseHP）。
+	//
+	// 上报的 hp_left 此前只校验了上界（0..关卡初始血量），与漏怪数
+	// 毫无关系；重放既然已经算出了真实值，就必须带上它，
+	// 否则「hp_left 与漏怪伤害一致」这条判据永远无法执行。
+	HPLeft int64
 }
 
 // ReplayOutcome 是一次重放的结果。
@@ -428,6 +434,7 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 			Score:      e.Score,
 			Waves:      e.WaveIndex + 1,
 			DurationMs: e.ElapsedMs,
+			HPLeft:     e.BaseHP,
 		},
 	}
 }

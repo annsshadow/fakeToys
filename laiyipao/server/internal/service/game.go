@@ -555,13 +555,21 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		tm.TxStars = settleSince(txSeg)
 
 		// 5) 任务进度
+		//
+		// ⚠️ max_stage 只在**胜利**时推进：它是「已解锁关卡」的口径
+		// （user_progress.max_stage 同样只在胜利时写，见 applyProgress），
+		// 而成就「通关第 100 关」用的就是这个指标（seeder/seed.go）。
+		// 失败局也推进的话，在第 100 关首战失败即可完成该成就。
 		txSeg = settleNow()
-		if err := s.bumpTasks(ctx, tx, userID, map[string]int64{
+		taskDeltas := map[string]int64{
 			"kills":     int64(in.Kills),
 			"clears":    int64(boolToInt(res.Win)),
 			"reactions": int64(in.Reactions),
-			"max_stage": int64(gl.ID),
-		}, nowFunc()); err != nil {
+		}
+		if res.Win {
+			taskDeltas["max_stage"] = int64(gl.ID)
+		}
+		if err := s.bumpTasks(ctx, tx, userID, taskDeltas, nowFunc()); err != nil {
 			return err
 		}
 		tm.TxTasks = settleSince(txSeg)

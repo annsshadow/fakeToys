@@ -29,8 +29,9 @@ import (
 //
 // # 退什么
 //
-//   - **体力**：全额退（`+gl.EnergyCost`），且 gl 与开战扣费同源
-//     （R660 起是 levels 表权威）—— 扣多少退多少，改表不会退多或退少。
+//   - **体力**：全额退，真值是 `wallet_flows` 里开局那笔实扣
+//     （`battle_start` / ref_id = token id）；没有流水的老数据才回退
+//     到 `gl.EnergyCost`（levels 表权威）。改表不会退多或退少。
 //   - **复活币**：如果这一局消耗了复活币，也退。
 //     理由与体力一样：玩家没有获得任何收益（复活币的作用是
 //     「本关多扛 N 次漏怪」，而这一局根本没打完）。
@@ -87,12 +88,28 @@ func (s *Service) AbandonBattle(ctx context.Context, userID int64, tokenID int64
 		}
 
 		// 2) 退体力
-		if gl.EnergyCost > 0 {
+		//
+		// ⚠️ 真值是 wallet_flows 里开局那笔实扣，而不是 levels 表的**当前**价格：
+		// 运营在玩家战斗期间改价时，按当前价退会多退或少退。
+		// SUM 在无行时是 NULL（不是 0）—— 必须区分「没有流水」与
+		// 「流水恰好为 0」（0 体力关卡），前者回退到 gl.EnergyCost。
+		var paid *int64
+		if err := tx.QueryRow(ctx,
+			`SELECT SUM(-delta) FROM wallet_flows
+			 WHERE user_id = $1 AND currency = 'energy'
+			   AND reason = 'battle_start' AND ref_id = $2`, userID, tokenID).Scan(&paid); err != nil {
+			return fmt.Errorf("read energy spend: %w", err)
+		}
+		refund := int64(gl.EnergyCost)
+		if paid != nil {
+			refund = *paid
+		}
+		if refund > 0 {
 			if err := s.grantWallet(ctx, tx, userID,
-				map[string]int64{"energy": int64(gl.EnergyCost)}, "battle_abandon", tokenID); err != nil {
+				map[string]int64{"energy": refund}, "battle_abandon", tokenID); err != nil {
 				return err
 			}
-			refundedEnergy = int64(gl.EnergyCost)
+			refundedEnergy = refund
 		}
 
 		// 3) 退复活币（如果这一局真的消耗了）
