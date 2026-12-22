@@ -99,10 +99,17 @@
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
         <AsyncState v-if="actionError" :error="actionError" :retryable="false" />
+        <!-- t122 H1：审批已提交、保存失败时单独成域，只给「重试保存表单」。 -->
+        <div v-if="saveError" class="state error-state" role="alert" data-testid="approval-save-error">
+          <span>{{ saveError }}</span>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="submitting" @click="retrySaveForm">
+            重试保存表单
+          </button>
+        </div>
         <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
-          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable" @click="submit('reject')">驳回</button>
-          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable" @click="submit('approve')">审批通过</button>
+          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable || approvalCommitted" @click="submit('reject')">驳回</button>
+          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable || approvalCommitted" @click="submit('approve')">审批通过</button>
         </div>
         <!-- t441（选项 C）：指派/转办。可见性按角色（当前办理人 / 发起人 / admin），
              目标人从人员目录选，二次确认后才发请求。 -->
@@ -110,7 +117,7 @@
           <p class="transfer-current" data-testid="transfer-current-person">
             当前处理人：{{ currentPersonName || currentPersonId || '—' }}
           </p>
-          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="transferOpen = !transferOpen">指派/转办</button>
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || approvalCommitted" @click="transferOpen = !transferOpen">指派/转办</button>
           <div v-if="transferOpen" class="transfer-panel" data-testid="task-transfer">
             <label class="opinion-label" for="transfer-person">指派/转办给（从人员目录选择）</label>
             <OrganizationSelector
@@ -118,13 +125,13 @@
               v-model="transferSelected"
               :types="['person']"
               :searcher="searchAssignPersons"
-              :disabled="submitting"
+              :disabled="submitting || approvalCommitted"
               placeholder="搜索姓名后选择目标人员"
             />
             <button
               type="button"
               class="o2-btn o2-btn--primary"
-              :disabled="submitting || !transferPerson.trim()"
+              :disabled="submitting || approvalCommitted || !transferPerson.trim()"
               @click="askTransfer"
             >
               提交指派
@@ -143,14 +150,14 @@
         />
         <!-- t474：退回（回到上一节点重新审批，原意见保留）。只在可办理态显示。 -->
         <div v-if="actionable" class="rollback-row" data-testid="task-rollback">
-          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting" @click="rollbackOpen = !rollbackOpen">退回</button>
+          <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || approvalCommitted" @click="rollbackOpen = !rollbackOpen">退回</button>
           <div v-if="rollbackOpen" class="rollback-panel">
             <label class="opinion-label" for="rollback-reason">退回原因（必填）</label>
             <textarea id="rollback-reason" v-model="rollbackReason" rows="2" aria-label="退回原因" />
             <button
               type="button"
               class="o2-btn o2-btn--danger"
-              :disabled="submitting || !rollbackReason.trim()"
+              :disabled="submitting || approvalCommitted || !rollbackReason.trim()"
               @click="askRollback"
             >
               提交退回
@@ -207,6 +214,14 @@ const backTarget = computed(() => {
 const opinion = ref('')
 const submitting = ref(false)
 const actionError = ref('')
+/**
+ * t122 H1：审批与保存是两个错误域。
+ * approving → saving → success / saveFailed；审批一旦成功（saving 起）就不可再次审批，
+ * 保存失败只允许「重试保存表单」，避免重复 POST complete。
+ */
+const approvalPhase = ref<'idle' | 'approving' | 'saving' | 'saveFailed' | 'success'>('idle')
+const approvalCommitted = computed(() => !['idle', 'approving'].includes(approvalPhase.value))
+const saveError = ref('')
 const qc = useQueryClient()
 
 const query = useQuery({
@@ -348,24 +363,60 @@ function flowContent(row: Record<string, unknown>): string {
 }
 
 async function submit(action: 'approve' | 'reject'): Promise<void> {
-  if (!taskId.value || submitting.value) return
+  if (!taskId.value || submitting.value || approvalCommitted.value) return
   if (!actionable.value) {
     actionError.value = blockReason.value
     return
   }
   submitting.value = true
   actionError.value = ''
+  saveError.value = ''
+  approvalPhase.value = 'approving'
   const payload = { opinion: opinion.value }
   try {
     if (action === 'approve') requireSuccess(await approvalTaskService.approveTask(taskId.value, payload))
     else requireSuccess(await approvalTaskService.rejectTask(taskId.value, payload))
-    await saveChangedFormValues()
+    approvalPhase.value = 'saving'
+    await finishApproval()
+  } catch (error: any) {
+    if (approvalPhase.value === 'saving') {
+      approvalPhase.value = 'saveFailed'
+      saveError.value = describeFailure('审批已完成，但表单数据保存失败', error)
+    } else {
+      approvalPhase.value = 'idle'
+      actionError.value = describeFailure('提交失败', error)
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+/** 审批已成功后的收尾：回写表单、刷新缓存、回到来源页。保存失败向上抛，由调用方落 saveFailed。 */
+async function finishApproval(): Promise<void> {
+  await saveChangedFormValues()
+  approvalPhase.value = 'success'
+  saveError.value = ''
+  try {
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     void router.push(backTarget.value)
+  } catch {
+    // 审批与表单已落库；刷新/跳转失败不改变已提交事实，用户可手动返回。
+  }
+}
+
+/** 只重试保存：绝不再次提交审批。 */
+async function retrySaveForm(): Promise<void> {
+  if (approvalPhase.value !== 'saveFailed' || submitting.value) return
+  submitting.value = true
+  saveError.value = ''
+  approvalPhase.value = 'saving'
+  try {
+    await finishApproval()
   } catch (error: any) {
-    actionError.value = describeFailure('提交失败', error)
+    approvalPhase.value = 'saveFailed'
+    saveError.value = describeFailure('审批已完成，但表单数据保存失败', error)
   } finally {
     submitting.value = false
   }
@@ -430,13 +481,13 @@ async function searchAssignPersons(
   })
 }
 function askTransfer(): void {
-  if (submitting.value || !transferPerson.value) return
+  if (submitting.value || approvalCommitted.value || !transferPerson.value) return
   transferConfirmOpen.value = true
 }
 async function submitTransfer(): Promise<void> {
   const person = transferPerson.value
   transferConfirmOpen.value = false
-  if (!taskId.value || submitting.value || !person) return
+  if (!taskId.value || submitting.value || approvalCommitted.value || !person) return
   submitting.value = true
   actionError.value = ''
   transferNotice.value = ''
@@ -470,13 +521,13 @@ const rollbackConfirmMessage = computed(
     `原因：${rollbackReason.value.trim()}。原审批意见会保留。`,
 )
 function askRollback(): void {
-  if (submitting.value || !rollbackReason.value.trim()) return
+  if (submitting.value || approvalCommitted.value || !rollbackReason.value.trim()) return
   rollbackConfirmOpen.value = true
 }
 async function submitRollback(): Promise<void> {
   const reason = rollbackReason.value.trim()
   rollbackConfirmOpen.value = false
-  if (!workId.value || submitting.value || !reason) return
+  if (!workId.value || submitting.value || approvalCommitted.value || !reason) return
   submitting.value = true
   actionError.value = ''
   rollbackNotice.value = ''
@@ -496,19 +547,12 @@ async function submitRollback(): Promise<void> {
   }
 }
 
-/**
- * 只回写脏字段：先把 formValues 临时收窄为脏键、复用既有回写调用，再恢复界面状态；
- * 无改动时完全跳过 saveFormData。
- */
+/** 只回写脏字段：直接构造 changed 载荷，不改动界面上的 formValues；保存成功后同步基线。 */
 async function saveChangedFormValues(): Promise<void> {
-  const snapshot = { ...formValues }
   const changed = dirtyFormValues()
-  for (const key of Object.keys(formValues)) if (!(key in changed)) delete formValues[key]
-  try {
-    if (Object.keys(formValues).length) requireSuccess(await approvalTaskService.saveFormData(workId.value, { ...formValues }))
-  } finally {
-    Object.assign(formValues, snapshot)
-  }
+  if (!Object.keys(changed).length) return
+  requireSuccess(await approvalTaskService.saveFormData(workId.value, changed))
+  Object.assign(formBaseline, changed)
 }
 
 function reload(): void {
