@@ -42,7 +42,7 @@
 ## 4. 验证结果（全部实跑）
 
 - 定向 3 文件：24/24 passed（R24 HUD、R31 布局契约、visual_structure 契约）。
-- 全量 `npm test`（workdir `laiyipao/miniapp`）：EXIT 0，316 files passed / 2782 tests passed；1 file / 2 tests skipped（仓库既有 skip，非本次引入）。
+- 全量 `npm test`（workdir `laiyipao/miniapp`）：EXIT 0，316 files passed / 2782 tests passed；1 file / 2 tests skipped（仓库既有 skip，非本次引入）。注（2026-12-23）：同日 R53 HUD 修复后现量为 317 files / 2788 tests（最后可信来源：`laiyipao/docs/ops/2026-12-22-t53-battle-hud-and-canvas-fix.md:45`），本行 316/2782 为当时实测快照。
 - `npm run build:h5`：EXIT 0，Build complete。
 - `npm run type-check`：EXIT 0；`npm run lint`：EXIT 0；`npm run a11y:check`：EXIT 0（`[a11y-gate] OK · 7 WCAG 2.2 AA rules · 3 fixed scenes`）。
 - Playwright 三视口（844×390 reduce、390×844 reduce、1264×771 no-preference）：进入关卡→战斗推进→查看进展→暂停/倍速→结算路径无 consoleErrors；遮挡检测全部 PASS。
