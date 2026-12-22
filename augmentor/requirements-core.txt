@@ -20,7 +20,7 @@ fastapi>=0.168.1,<1.0.0
 uvicorn>=0.55.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
-python-multipart>=0.0.34
+python-multipart>=0.0.37
 # 异步引擎的原生 httpx 后端（AU-P1 的运行时依赖，第 26 轮）：
 # `use_async=True` 时 5 个模型后端都走 `httpx.AsyncClient`；此前 httpx 只声明在
 # requirements-dev.txt（测试链），Docker 默认镜像（core）里缺它 → 每次异步调用

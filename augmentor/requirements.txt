@@ -22,7 +22,7 @@ fastapi>=0.168.1,<1.0.0
 uvicorn>=0.55.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
-python-multipart>=0.0.34
+python-multipart>=0.0.37
 
 # ============ 旧版脚本 enhanceTXT.py 专用 ============
 # nlpaug / nlpcda 只被 archive/enhanceTXT.py（旧版脚本，不在包内）引用 ——
