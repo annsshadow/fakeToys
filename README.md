@@ -28,7 +28,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org/)
-[![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/Node-22%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue?logo=gnu&logoColor=white)](LICENSE)
 
@@ -45,10 +45,10 @@
 | 子项目 | 一句话 | 技术栈 | 规模 |
 | --- | --- | --- | --- |
 | 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 75 crate（74 member + 根包） |
-| 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 650 `.go` · 61 表 |
-| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 81 端点 · 约 1.08 万单测 |
-| ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 3 站点 · 9 项棘轮 |
-| 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 11 讲义 · 95 用例 |
+| 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 710 `.go` · 61 表 · 42 迁移 |
+| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 82 端点 · 11073 单测 |
+| ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 2 站点 · 8 文件覆盖棘轮 |
+| 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 12 讲义 · 172 用例 |
 
 ---
 
@@ -67,8 +67,8 @@
 | Rust · oa4rust 行覆盖 | **95.01%**（历史值） | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（2026-10-30 容器内实测，C7 拆分前）。现行数字由 oa4rust-ci 的 shared-coverage job 产出（artifact `shared-coverage` + job summary）；2026-12-18 复核实测 91.86%（`-p shared --lib`，已废弃的单 crate 口径）/ 93.07%（shared 家族四 crate），旧值不可直接比较。棘轮地板 92.5（家族口径）已在 2026-12-19 复核后确认不重钉，见 `docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md` |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
 | Go · laiyipao 语句覆盖 | **86.75%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-18 全量 profile 实测 10581/12197，阈值 86%） |
-| augmentor 单测 | **约 1.08 万**（`pytest --collect-only` 实测 10870，2026-12-18） | `cd augmentor && python -m pytest tests --collect-only -q`；精确通过数随每次提交变化，故只记量级（历史全量复跑见 [`docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md`](docs/work/cross/plans/2026-11-12-001-remaining-ledger-inventory.md) §三） |
-| 编译告警门禁 | **13 通过 / 0 失败 / 0 跳过** | `node scripts/check-warnings.mjs`（本轮抽查 rust-lints / llm-lab / llm-lab-tests / augmentor-web / license 五项亦全绿） |
+| augmentor 单测 | **11073**（`pytest --collect-only -q` 实测，2026-12-22） | `cd augmentor && python -m pytest tests --collect-only -q`；精确通过数随每次提交变化，故只记量级（历史全量复跑记录已迁并，现行数字以 `pytest --collect-only -q` 为准） |
+| 编译告警门禁 | **20 项检查**（`node scripts/check-warnings.mjs --list` 实测） | `node scripts/check-warnings.mjs`；清单见下文「20 项检查」 |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |
 
 </div>
@@ -113,6 +113,8 @@ graph LR
 
 判据是**编译器自己的输出**，而不是"命令退出码为 0"——很多工具链的告警不改变退出码（Vite / Rollup / lightningcss / Python 的 `SyntaxWarning` 都是这样），所以每项检查除了要求 exit 0，还要对输出做正则匹配，命中即失败。
 
+> 依赖升级统一由 Dependabot PR [#418](https://github.com/annsshadow/fakeToys/pull/418) 吸收；供应链审计、SBOM 与来源校验见 `.github/workflows/oa4rust-supply-chain.yml`、`.github/workflows/supplychain-security.yml` 及 `scripts/verify-provenance.sh`、`sbom.cdx.json`。
+
 ```bash
 node scripts/check-warnings.mjs          # 全跑
 node scripts/check-warnings.mjs --list   # 列出检查项
@@ -132,7 +134,7 @@ node scripts/check-warnings.mjs --only rust,admin
 | auto-checkin（TS） | `tsc --noEmit` |
 
 <details>
-<summary><b>🔍 19 项检查清单（点击展开）</b></summary>
+<summary><b>🔍 20 项检查清单（点击展开）</b></summary>
 
 > 下表按 `scripts/check-warnings.mjs` 的 `CHECKS` 顺序逐项列出，编号与脚本一致。
 
@@ -157,6 +159,7 @@ node scripts/check-warnings.mjs --only rust,admin
 | 17 | `openapi-paths` | oa4rust OpenAPI 生成物与路由源码不脱节（regen diff 为空） |
 | 18 | `generated-tests` | oa4rust `tests_generated.rs` 与生成器逐字一致（O14 门禁） |
 | 19 | `generated-artifacts` | oa4rust 其余 Python 生成器产物与源码一致（MCP 路由表） |
+| 20 | `docs-integrity` | docs/shared/solutions 的 module 路径与互链真实存在 |
 
 </details>
 
@@ -236,7 +239,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
-- 健壮性：**约 1.08 万单测全绿 / 2 skipped**（`coverage.xml` 行覆盖 **99.51%**、门禁汇总 **99.37%**），错误分类、自动重试、配置写入闭环
+- 健壮性：**11073 个单测**（`pytest --collect-only -q` 实测，2026-12-22；`coverage.xml` 行覆盖 **99.51%** 为 2026-11-15 历史值），错误分类、自动重试、配置写入闭环
 - API：**82 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
@@ -256,14 +259,13 @@ uvicorn api.main:app --port 8000
 用真实浏览器绕过反爬，带本地统计面板。
 
 **已接入站点**
-- VyceAI：自定义 API + PoW 工作量证明
-- AgentRouter：阿里云 WAF，GitHub OAuth
-- JustWoker：Cloudflare Turnstile，GitHub OAuth
+- AgentRouter（agentrouter.org）：GitHub 授权登录，阿里云 WAF，余额从 localStorage 读
+- 星驰API（xingchi）：Linux.do / 邮箱密码登录（Cloudflare Turnstile），复用网页会话 JWT
 
 **特性**
-- 自动化测试：三站点测试 + 截图诊断 + 领奖验证
+- 自动化测试：两站点测试 + 截图诊断 + 领奖验证
 - 隐私优先：账号密码只存本地 `.env`，面板默认仅监听 `127.0.0.1`
-- 覆盖率棘轮：9 个模块各钉一条行覆盖地板（justwoker 100% / vyceai 99.51%），任何回退直接红
+- 覆盖率棘轮：8 个核心文件各钉一条行覆盖地板（如 xingchi 99.01%、agentrouter 92.99%），任何回退直接红
 
 ```bash
 cd auto-checkin
@@ -285,15 +287,15 @@ npm start  # 启动定时签到 + Web 面板
 - **torchgpt**：PyTorch 复刻 nanoGPT，演示 AMP/梯度累积/LoRA/DPO
 
 **学习资源**
-- 11 篇中文讲义：分词、注意力、Transformer、训练、微调、对齐、评估
-- 95 个验证用例：数值梯度校验、KV cache 等价性、端到端冒烟测试
+- 12 篇中文讲义（00–11）：分词、注意力、Transformer、训练、微调、对齐、评估、推理优化
+- 172 个验证用例（`pytest --collect-only` 实测）：数值梯度校验、KV cache 等价性、端到端冒烟测试
 - 可视化：注意力热力图、尺度实验（参数量 vs loss）
 
 ```bash
 cd llm-lab
 pip install -r requirements.txt
 python -m minigrad.train  # loss ~4.1 → ~0.3
-pytest tests/ -q          # 95 passed
+pytest tests/ -q          # 172 collected
 ```
 
 > 详见 [llm-lab/README.md](llm-lab/README.md) · 讲义从 [`docs/projects/llm-lab/00-学习路线.md`](docs/projects/llm-lab/00-学习路线.md) 开始
@@ -328,11 +330,11 @@ fakeToys/
 
 | 子项目 | 环境要求 |
 |--------|---------|
-| **oa4rust** | Rust 1.85+（CI 用 1.100.1）、PostgreSQL 14+、Node + pnpm |
+| **oa4rust** | Rust 1.85+（CI 用 1.100.1）、PostgreSQL 14+、Node 22 + pnpm 11 |
 | **laiyipao** | Go 1.26+、PostgreSQL 15+、Node + pnpm |
 | **augmentor** | Python 3.10+ |
-| **auto-checkin** | Node 20+ + Playwright |
-| **llm-lab** | Python 3.10+（torch 可选） |
+| **auto-checkin** | Node 22+ + Playwright |
+| **llm-lab** | Python 3.12+（torch 可选） |
 
 ## 📖 文档站
 
@@ -340,7 +342,7 @@ fakeToys/
 
 **在线地址**：<https://annsshadow.github.io/fakeToys/>
 
-站点构建输入在 `docs/site/`，布局约定见 [`docs/STRUCTURE.md`](docs/STRUCTURE.md)；`docs/shared/` 与 `docs/work/` 下的方案/审计/计划等不入站。
+文档总索引见 [`docs/README.md`](docs/README.md)；站点构建输入在 `docs/site/`，布局约定见 [`docs/STRUCTURE.md`](docs/STRUCTURE.md)；`docs/shared/` 与 `docs/work/` 下的方案/审计/计划等不入站。
 
 ```bash
 # 本地预览（需 Hugo Extended >= 0.172 与 Go >= 1.27）
