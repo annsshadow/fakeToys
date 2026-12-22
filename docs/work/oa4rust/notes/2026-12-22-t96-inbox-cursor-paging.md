@@ -21,7 +21,7 @@
    - 新增 `message.cursor.test.ts`（4 用例，含顶部插入新消息续页不跳条、失败重试复用游标、尾页清空游标），并给 `message.pagination.test.ts` harness 补 `cursor` ref（既有断言未改）。
 
 ## 验证
-- 后端（Linux 容器 `oa4rust-t115-rust`，rustc/cargo 1.100.1，`CARGO_TARGET_DIR=target-linux`，`DATABASE_URL=postgres://postgres:postgres@172.17.0.7:5432/oa4rust_t96`，无自定义 RUSTFLAGS/linker）：
+- 后端（Linux 容器 `oa4rust-t115-rust`，rustc/cargo 1.100.1，`CARGO_TARGET_DIR=target-linux`，`DATABASE_URL=postgres://postgres:postgres@192.0.2.1:5432/oa4rust_t96`，无自定义 RUSTFLAGS/linker）：
   `cargo test -p message_assemble_communicate --lib` → 95 passed; 0 failed；`cargo fmt --all -- --check` 绿。
 - 移动端：`node D:/WORKSPACE/fakeToys/oa4rust/node_modules/vitest/vitest.mjs run` → 144 files / 1014 tests passed；`node .../typescript/bin/tsc --noEmit` 绿。
 - 未覆盖：H5/真机端与后端联调（需运行服务与真实会话），此项为未验证。
