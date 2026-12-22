@@ -68,24 +68,26 @@
 
 ### 核心 auth API（`crates/auth/src/lib.rs`，节选）
 
+> 下表为后端根路径（直连 `:3000`）；桌面端 `ApiClient` 在 `main.ts` 里 `setBase('/oa4rust-api')`，由 Vite/nginx 去掉该前缀后转发；移动端 `mapi` 直接请求根路径。
+
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/authentication` 或 `/api/authentication/login` | 登录（限流精确命中这两个路径） |
-| DELETE | `/api/authentication`；POST `/api/authentication/logout` | 登出 / 安全登出 |
-| GET | `/api/authentication` 或 `/api/authentication/who` | 当前用户（whoami） |
-| POST | `/api/authentication/refresh` | 会话刷新（前端 401 自动重试依赖它） |
-| POST | `/api/authentication/code` | 验证码 |
-| POST | `/api/authentication/sso`；`/sso/encrypt` | SSO 登录 / 加密票据 |
-| GET | `/api/authentication/oauth/list` | OAuth 提供方列表 |
-| GET | `/api/authentication/unit/list` / `role/list` / `group/list` | 单位/角色/群组列表 |
+| POST | `/authentication` 或 `/authentication/login` | 登录（限流精确命中这两个路径） |
+| DELETE | `/authentication`；POST `/authentication/logout` | 登出 / 安全登出 |
+| GET | `/authentication` 或 `/authentication/who` | 当前用户（whoami） |
+| POST | `/authentication/refresh` | 会话刷新（前端 401 自动重试依赖它） |
+| POST | `/authentication/code` | 验证码 |
+| POST | `/authentication/sso`；`/sso/encrypt` | SSO 登录 / 加密票据 |
+| GET | `/authentication/oauth/list` | OAuth 提供方列表 |
+| GET | `/authentication/unit/list` / `role/list` / `group/list` | 单位/角色/群组列表 |
 
-另有 oauth / oidc / ldap / mpweixin / qiyeweixin / welink / zhengwudingding / sms / two_factor / switch_user / bind 等族路由（同文件 980 行起）。
+另有 oauth / oidc / ldap / mpweixin / qiyeweixin / welink / zhengwudingding / sms / two_factor / switch_user / bind 等族路由（`crates/auth/src/` 各同族模块）。
 
 ### 中间件豁免与限流目标（`shared_http/src/middleware/constants.rs`）
 
 - `AUTH_EXEMPT_PATHS` / `AUTH_EXEMPT_PREFIXES`：无需会话即可访问的路径（登录、验证码、`/health` 等）。
-- `AUTH_RATE_LIMIT_EXACT = ["/api/authentication", "/api/authentication/login"]` + `AUTH_RATE_LIMIT_PREFIXES`：认证类端点单独限流；`RATE_LIMIT_WINDOW_MINUTES = 1`。
-- `SECRET_INIT_PATHS = ["/api/secret/check", "/api/secret/set"]`。
+- `AUTH_RATE_LIMIT_EXACT = ["/authentication", "/authentication/login"]` + `AUTH_RATE_LIMIT_PREFIXES`：认证类端点单独限流；`RATE_LIMIT_WINDOW_MINUTES = 1`。
+- `SECRET_INIT_PATHS = ["/secret/check", "/secret/set", "/secret/set/cancel"]`。
 - `ADMIN_WRITE_PREFIXES` / `ADMIN_WRITE_DEPRECATED_PREFIXES`：管理写族门禁（越权收口模式，见审计文档）。
 
 ## 4. 路由与端点总览
