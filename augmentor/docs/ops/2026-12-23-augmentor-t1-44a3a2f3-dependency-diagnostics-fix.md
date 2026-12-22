@@ -35,10 +35,10 @@ G4（定向+全量，EXIT 均为 0，证据 `.workbuddy/augmentor-evidence/t1/`�
 
 | # | 项 | 结果 |
 |---|---|---|
-| 01 | 定向 vitest 9 文件 | 154 passed |
+| 01 | 定向 vitest 9 文件 | 155 passed（t187 重钉：来源提交 `44a3a2f3`，t2 独立验收实测，2026-12-23；原记 154） |
 | 02 | typecheck | EXIT 0（修 api.ts 类型 import 前为红） |
 | 03 | lint | EXIT 0 |
-| 04 | 全量 web vitest | 605 passed |
+| 04 | 全量 web vitest | 606 passed（t187 重钉：来源提交 `44a3a2f3`，t2 独立验收实测，2026-12-23；原记 605） |
 | 05 | build:check | EXIT 0，11 页 chunk 齐全 |
 | 06 | 定向 pytest | 451 passed |
 | 07 | 全量 pytest | 11076 passed / 2 skipped（既有条件跳过：l82 配置门测试的导出开关用例、l87 上传上限测试的无真实数据集护栏用例）/ branch 覆盖 99.59%（≥99%） |
@@ -99,3 +99,4 @@ G7：见本文件所在提交（逐文件 `git add`，禁 `git add -A`）。
 4. `system_ops.py` 工作树曾被外部写成 CRLF：已归一为 LF，归一后 sha256 与 t39 基线 `e94a3cb15ebbbcc09711257ac898ec3d0a8d8b502b00992895f69eddffe031b3` 逐字一致，提交不含行尾 churn。
 5. t35 完整字段清单未随消息下发到本会话，本台账按 t30/t37/t39 已下发口径回填。
 6. 备份 busy key 交叉互删（t90/t94 报告）、visualize POST 鉴权、版本族 404、备份 verify 限额等属 t108 范围，另行修复。
+7. t108 提交后需复跑 test_api_openapi_contract.py（t108 会再次重钉行号引用与契约键集，本台账的读数与引用以复跑结果为准）。
