@@ -6988,6 +6988,12 @@
       "version": "v1.1.0"
     },
     {
+      "bom-ref": "go:github.com/pgsty/oink@v1.9.1",
+      "type": "library",
+      "name": "github.com/pgsty/oink",
+      "version": "v1.9.1"
+    },
+    {
       "bom-ref": "go:github.com/philhofer/fwd@v1.2.1",
       "type": "library",
       "name": "github.com/philhofer/fwd",
@@ -9620,12 +9626,6 @@
       "type": "library",
       "name": "@parcel/watcher",
       "version": "2.6.0"
-    },
-    {
-      "bom-ref": "npm:@playwright/test@1.66.0",
-      "type": "library",
-      "name": "@playwright/test",
-      "version": "1.66.0"
     },
     {
       "bom-ref": "npm:@playwright/test@1.66.1",
@@ -13978,22 +13978,10 @@
       "version": "2.3.3"
     },
     {
-      "bom-ref": "npm:playwright-core@1.66.0",
-      "type": "library",
-      "name": "playwright-core",
-      "version": "1.66.0"
-    },
-    {
       "bom-ref": "npm:playwright-core@1.66.1",
       "type": "library",
       "name": "playwright-core",
       "version": "1.66.1"
-    },
-    {
-      "bom-ref": "npm:playwright@1.66.0",
-      "type": "library",
-      "name": "playwright",
-      "version": "1.66.0"
     },
     {
       "bom-ref": "npm:playwright@1.66.1",
