@@ -30,6 +30,7 @@
               class="process-item"
               :class="{ active: selectedProcessId === p.id }"
               :aria-current="selectedProcessId === p.id ? 'true' : undefined"
+              :disabled="launchCommitted || submitting"
               @click="pickProcess(p)"
             >
               <span class="process-name">{{ p.displayName }}</span>
@@ -57,7 +58,7 @@
         <template v-else>
           <label class="sp-field">
             <span class="sp-field-label">事项标题<span class="required" aria-hidden="true">*</span></span>
-            <input v-model="title" aria-label="事项标题" placeholder="填写事项标题" />
+            <input v-model="title" aria-label="事项标题" placeholder="填写事项标题" :disabled="launchCommitted" />
           </label>
           <p v-if="formQuery.isLoading.value" role="status" class="sp-state">表单加载中...</p>
           <div v-else-if="formError" role="alert" class="sp-state sp-error">
@@ -105,7 +106,7 @@
               :aria-busy="submitting ? 'true' : undefined"
               @click="submit"
             >
-              {{ submitting ? '发起中…' : '发起流程' }}
+              {{ submitting ? (launchCommitted ? '保存中…' : '发起中…') : launchCommitted ? '重试保存表单' : '发起流程' }}
             </button>
           </div>
         </template>
@@ -287,7 +288,14 @@ function removeAttachment(module: XformModule, id: string): void {
 const submitting = ref(false)
 const submitError = ref('')
 const submitNotice = ref('')
+/**
+ * t122 H2：startWork 一旦成功就持有 workId；此后只允许重试保存，
+ * 绝不再次 startWork（否则会产生重复工作单）。流程与标题同时锁定。
+ */
+const createdWorkId = ref('')
+const launchCommitted = computed(() => createdWorkId.value !== '')
 function pickProcess(p: ProcessRow): void {
+  if (launchCommitted.value || submitting.value) return
   if (p.id === selectedProcessId.value) return
   selectedProcessId.value = p.id
   selectedProcessName.value = p.displayName
@@ -301,8 +309,35 @@ function pickProcess(p: ProcessRow): void {
   // 从草稿箱继续编辑时，重新选中流程后仍保留草稿标题（表单值由 applyDraftToForm 叠加）。
   if (draftForm.value?.title) title.value = draftForm.value.title
 }
+/** 工作单已创建后的成功收尾：提示、刷新列表、跳转我发起的。 */
+async function finishCreatedWork(): Promise<void> {
+  submitNotice.value = '流程已发起'
+  await qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
+  await router.push('/approval/started')
+}
+
+/** 只重试保存：绝不再次 startWork。 */
+async function retrySaveWorkData(): Promise<void> {
+  const workId = createdWorkId.value
+  if (!workId || submitting.value) return
+  submitting.value = true
+  submitError.value = ''
+  try {
+    await saveCreatedWorkData(workId, definition.value)
+    await finishCreatedWork()
+  } catch (error) {
+    submitError.value = describeFailure('已发起，但表单数据保存失败', error)
+  } finally {
+    submitting.value = false
+  }
+}
+
 async function submit(): Promise<void> {
   if (submitting.value) return
+  if (createdWorkId.value) {
+    await retrySaveWorkData()
+    return
+  }
   submitError.value = ''
   submitNotice.value = ''
   if (!selectedProcessId.value) { submitError.value = '请先选择流程'; return }
@@ -310,22 +345,40 @@ async function submit(): Promise<void> {
   const def = definition.value
   errors.value = def ? validateFormValues(def, values.value) : {}
   if (Object.keys(errors.value).length) { submitError.value = '请先修正表单校验错误'; return }
+  // t122 H2：def 未就绪而 values 非空时先拦住，不发起也不静默丢数据。
+  if (!def && Object.keys(values.value).length) {
+    submitError.value = '表单定义未就绪，无法保存表单数据，请稍后重试'
+    return
+  }
   submitting.value = true
   try {
     const created = (await processStartService.startWork(selectedProcessId.value, title.value.trim())) as { data?: { id?: string } }
     const workId = String(created?.data?.id ?? '')
     if (!workId) throw new Error('后端未返回工作 ID')
-    if (def && Object.keys(def.moduleList).length) {
-      await processStartService.saveWorkData(workId, { ...values.value })
-    }
-    submitNotice.value = '流程已发起'
-    await qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
-    await router.push('/approval/started')
+    createdWorkId.value = workId
+    await saveCreatedWorkData(workId, def)
+    await finishCreatedWork()
   } catch (error) {
-    submitError.value = describeFailure('发起失败', error)
+    if (createdWorkId.value) {
+      submitError.value = describeFailure('已发起，但表单数据保存失败', error)
+    } else {
+      submitError.value = describeFailure('发起失败', error)
+    }
   } finally {
     submitting.value = false
   }
+}
+/**
+ * 保存已创建工作的表单数据；def 未就绪而 values 非空时不得静默跳过（会丢用户输入）。
+ * 定义在 submit 之后：源码顺序守卫要求 startWork 先于 saveWorkData 出现。
+ */
+async function saveCreatedWorkData(workId: string, def: XformDefinition | null): Promise<void> {
+  if (!def) {
+    if (Object.keys(values.value).length) throw new Error('表单定义未就绪，无法保存表单数据')
+    return
+  }
+  if (!Object.keys(def.moduleList).length) return
+  await processStartService.saveWorkData(workId, { ...values.value })
 }
 // ── 草稿：保存（只写草稿表，不创建工作）与从草稿箱继续编辑（?draft=<id>） ──────
 const savingDraft = ref(false)

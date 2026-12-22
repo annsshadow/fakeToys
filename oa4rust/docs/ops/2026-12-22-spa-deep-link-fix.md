@@ -84,4 +84,14 @@ RED→GREEN 反证（同一 attempt 内已实跑）：RED 为还原旧 fallback 
 - RED→GREEN（同一 attempt 实跑）：四个定向测试文件先 RED（催办同 tick 连点发 2 次请求；重试后 uploads 仍为 1 且出现「请选择文件」；在途 input 未禁用；撤回/审核早退后 busy 卡死），修复后 4 文件 / 11 测试全绿；桌面全量 vitest 402 文件 EXIT=0；全仓 `pnpm typecheck` EXIT=0。
 - 未验证：浏览器真实交互未实跑（本轮没有后端与浏览器环境），按钮 disabled、重试与并发拦截只在 jsdom 组件级验证。
 
+## 8. t122：审批/发起已提交后的保存失败与数据丢失（H1/H2）
+
+- **H1 审批成功后保存失败可再次审批**（`ApprovalTaskDetail.vue`）：旧实现 `submit()` 在 `approveTask` 成功后调用 `saveFormData`，保存抛错时只写 `actionError='提交失败'`，按钮重新可用且表单仍在，用户再点「审批通过」会对同一任务再发一次 `/complete`。
+  修复：新增 `approvalPhase`（`idle|approving|saving|saveFailed|success`）与 `approvalCommitted`，审批一旦成功即锁定全部动作按钮（审批/驳回/转办/退回/指派提交），保存失败单独归属 `saveError`（「审批已完成，但表单数据保存失败」）并只允许「重试保存表单」；重试只保存、不再次审批；保存成功后进入 `success` 再做列表刷新与跳转，后置失败不再改判已提交事实；保存载荷直接由当前值与基线差异构造，成功后同步基线。
+- **H2 发起成功后保存失败可重复发起 + def 未就绪静默丢值**（`StartProcessView.vue`）：旧实现 `startWork` 成功后若 `saveWorkData` 失败，错误归为「发起失败」，流程与按钮恢复可用 → 再点会创建第二张工作单；且 `if (def && Object.keys(def.moduleList).length)` 在 def 未就绪时静默跳过保存，用户已填值丢失。
+  修复：`createdWorkId` 提交闩锁，成功后只允许重试保存（`retrySaveWorkData` 不再调用 `startWork`），按钮文案区分「保存中…/重试保存表单」，流程项与标题在提交后禁用；发起前若 def 未就绪且已有表单值则明确拦截；保存失败文案改为「已发起，但表单数据保存失败」。
+- RED→GREEN（同一 attempt 实跑）：新增两条行为用例先 RED（H1 显示「提交失败：保存被拒绝…」、H2 显示「发起失败：保存被拒绝…」且可重复发起；2 failed | 10 passed），修复后两文件 12/12 绿；相关 10 文件（ApprovalTaskDetail*、R487.startProcess*、R516、R573、StartProcessView）51/51 绿。源码顺序守卫（`R487.startProcess.contract.test.ts:177`、`R516.draftBox.contract.test.ts:199`）要求 `.startWork(` 文本先于 `.saveWorkData(`，因此保存助手定义在 `submit` 之后。
+- `pnpm --filter @oa4rust/desktop typecheck` EXIT=0；`pnpm --filter @oa4rust/desktop build` 成功。
+- 未验证：真实浏览器审批流程未实跑（没有可登录后端会话），锁定/重试/防重复只在 jsdom 组件级以真实组件 + mock HTTP 验证。
+- 遗留：后端仍是「审批完成」与「表单保存」两个独立请求，无事务；前端只能保证不重复审批并明确提示保存失败，最终一致性仍需后端合并接口（超出本次范围）。
 

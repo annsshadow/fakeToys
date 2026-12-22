@@ -17,6 +17,8 @@ const H = vi.hoisted(() => ({
   startWorkCalls: [] as Array<{ id: string; title: string }>,
   startWorkDelayMs: 0,
   startWorkReject: false,
+  saveWorkDataCalls: 0,
+  saveWorkDataReject: false,
   refetches: 0,
   // it3（t687）：真实表单定义、上传、提交顺序与 v-model 的观测点
   processDefinition: { id: 'p-1', name: '流程一' } as Record<string, unknown>,
@@ -76,7 +78,9 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
     }),
     saveWorkData: vi.fn(async (_id: string, payload: Record<string, unknown>) => {
       H.order.push('saveWorkData')
+      H.saveWorkDataCalls += 1
       H.savedPayload = payload
+      if (H.saveWorkDataReject) throw new Error('保存被拒绝：服务端原文')
       return { type: 'success', data: {} }
     }),
   },
@@ -159,6 +163,8 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     H.startWorkCalls = []
     H.startWorkDelayMs = 0
     H.startWorkReject = false
+    H.saveWorkDataCalls = 0
+    H.saveWorkDataReject = false
     H.refetches = 0
     H.processDefinition = { id: 'p-1', name: '流程一' }
     H.formDefinition = {}
@@ -301,6 +307,56 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     expect(host.querySelector('[data-testid="start-submit-error"]')?.textContent ?? '').toContain(
       '发起被拒绝',
     )
+    unmount()
+  })
+
+  // t122 H2：startWork 已成功后保存失败，重试只能保存，不能再次发起。
+  it('H2：startWork 成功后保存失败不得再次发起；重试只保存', async () => {
+    H.processes = [{ id: 'p-1', name: '流程一' }]
+    H.processDefinition = { begin: { form: 'f-1' } }
+    H.formDefinition = {
+      moduleList: {
+        'm-reason': { id: 'm-reason', type: 'Textfield', name: 'reason', label: '事由' },
+      },
+      layouts: { desktop: { root: ['m-reason'] }, mobile: { root: ['m-reason'] } },
+    }
+    H.saveWorkDataReject = true
+    const { host, unmount } = await mount()
+    ;(host.querySelector('.process-item') as HTMLButtonElement).click()
+    await flush(60)
+    const runtimeInput = host.querySelector('.xform-runtime input') as HTMLInputElement
+    runtimeInput.value = '我的事由'
+    runtimeInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
+    titleInput.value = '标题四'
+    titleInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    const submit = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('发起流程'),
+    ) as HTMLButtonElement
+    submit.click()
+    await flush(60)
+
+    expect(H.startWorkCalls).toHaveLength(1)
+    expect(
+      host.querySelector('[data-testid="start-submit-error"]')?.textContent ?? '',
+    ).toContain('已发起，但表单数据保存失败')
+    expect(
+      (host.querySelector('.process-item') as HTMLButtonElement).disabled,
+      '已发起后不得再切换流程',
+    ).toBe(true)
+    expect(titleInput.disabled, '已发起后标题必须锁定').toBe(true)
+
+    H.saveWorkDataReject = false
+    const retry = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('重试保存表单'),
+    ) as HTMLButtonElement
+    expect(retry, '保存失败后必须提供只保存的重试入口').not.toBeUndefined()
+    retry.click()
+    await flush(60)
+    expect(H.startWorkCalls, '重试不得再次 startWork').toHaveLength(1)
+    expect(H.saveWorkDataCalls).toBe(2)
     unmount()
   })
 })
