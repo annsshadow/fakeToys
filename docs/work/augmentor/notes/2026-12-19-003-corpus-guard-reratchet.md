@@ -31,7 +31,7 @@
 - `test_api_doc_endpoint_coverage_l210.py` + `docs/projects/augmentor/03-API文档.md`：补
   `/api/cache/response/clear` 表格行；操作数 81 → 82、路径 77 → 78；status tag 计数 2 → 3
   （含 health 与清空响应缓存）。所有数字与权威守卫 `test_api_endpoint_consumption_l224.py:461-485`
-  的现量（82 操作 / 78 路径 / 82 调用形状）对齐。
+  的现量（2026-12-19 当时快照：82 操作 / 78 路径 / 82 调用形状；现量 83/78/83，守卫断言今在 :580/:581/:605）对齐。
 
 ### 内容/结构类
 

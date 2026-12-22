@@ -103,7 +103,7 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 >    `models.default` 仍为必填。
 > 7. 新增两个路由分组：`dataset`（14 个端点，CLI 数据集工具的 API 化）与
 >    `system`（13 个端点，依赖诊断 / 备份 / 监控 / 迁移等运维能力）。
->    写操作走 `verify_api_key` 鉴权。
+>    写操作走 `verify_api_key` 鉴权。（14 / 13 为 3.0 发布时口径；现量 dataset 18 / system 18，以 [03-API文档.md](../docs/projects/augmentor/03-API文档.md) 为准。）
 
 ## 项目结构
 
