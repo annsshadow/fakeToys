@@ -46,3 +46,19 @@ func TestValidateSettleRejectsWinWithZeroHP(t *testing.T) {
 	in.HPLeft = 0
 	settleErr(t, gl, in, ErrInvalidField)
 }
+
+// 胜利不可能「全部漏怪」：守恒下 leaked=maxKills 等价于零击杀。
+//
+// 利用方式：kills=0 + leaked=maxKills + hp_left 拉高，enemiesResolved
+// 无条件成立，一枪未开也能拿胜利奖励。
+func TestValidateSettleRejectsWinWithAllEnemiesLeaked(t *testing.T) {
+	gl := testLevel()
+	in := winInput(gl)
+	in.Kills = 0
+	in.Leaked = MaxKillsFor(gl)
+	in.Shots = 0
+	in.Hits = 0
+	in.Reactions = 0
+	in.HPLeft = int(gl.BaseHP)
+	settleErr(t, gl, in, ErrTooManyLeaked)
+}
