@@ -74,3 +74,14 @@ RED→GREEN 反证（同一 attempt 内已实跑）：RED 为还原旧 fallback 
 - **P1**：已在 t9 的 `29c430327` 完成（见 §1–§4），本项不重做。
 - **P4 种子库 x_org_* 403**：按 captain 指派转入 t109 验收卡；本台账不记录其结论。边界仍按 t70：只调夹具，不动代码不变量，不编辑 022 或任何已应用迁移（schema 漂移见 §5 第 9 条，由 t89 统一方案落地）。
 
+## 7. t118：四个 busy 泄漏与无效重试按钮（t105 M3/M4/M10/M11）
+
+- 源码提交 `18f4f0870`（父 `d35e85759`），测试提交 `4ca8202b7`（父 `18f4f0870`）。
+- **M10 撤回**（`StartedWorkView.vue`）：旧序在 id 校验之前置 `retractBusy=true`，且早退分支在 try/finally 之外 → 缺标识一次后整页撤回永久锁死；改为先校验再置 busy。
+- **M4 审核**（`ContentReviewView.vue`）：旧序 busy 在 id/意见校验之前 → 校验失败一次按钮永久 busy；改为校验通过后再置 busy。
+- **M3 上传**（`ContentFilesView.vue`）：「重试」把 MouseEvent 直接传给 `onUpload` → 永远提示「请选择文件」；在途时可再次选择并发上传。改为 `lastUploadFile` 重试、`uploadBusy` 防并发、输入框与重试按钮在途禁用、完成后清空 input 以支持重选同名文件。
+- **M11 催办**（`StartedWorkView.vue`）：无 busy/disabled；新增 `urgeBusy` 驱动确认框 busy 与列表按钮 disabled，并在 finally 复位。
+- RED→GREEN（同一 attempt 实跑）：四个定向测试文件先 RED（催办同 tick 连点发 2 次请求；重试后 uploads 仍为 1 且出现「请选择文件」；在途 input 未禁用；撤回/审核早退后 busy 卡死），修复后 4 文件 / 11 测试全绿；桌面全量 vitest 402 文件 EXIT=0；全仓 `pnpm typecheck` EXIT=0。
+- 未验证：浏览器真实交互未实跑（本轮没有后端与浏览器环境），按钮 disabled、重试与并发拦截只在 jsdom 组件级验证。
+
+
