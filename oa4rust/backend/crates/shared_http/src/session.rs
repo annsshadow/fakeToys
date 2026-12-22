@@ -328,8 +328,12 @@ impl SessionManager {
 
     /// O9：人员是否被禁用（locked 或已删除）。带 30s TTL 缓存：
     /// 禁用生效延迟 ≤30s，而正常请求每 30s 才多一次单行查询。
-    /// 无池/查询失败时按「未禁用」放行（与 fail-closed 的会话校验不同：
-    /// 这里失败只是禁用清单读不到，会话本身已有效）。
+    ///
+    /// 失败语义（t153）：
+    /// - 未配置连接池（纯内存/单测）→ 放行：这是「未配置」，不是数据库错误；
+    /// - 已配置池但取连接/查询失败，或查无此人 → 拒绝（fail-closed），
+    ///   且**不写缓存**：下一次请求重试，而不是把错误或「无行」缓存成放行 30 秒；
+    /// - 查到 locked / deleted_at → 拒绝并缓存；正常 → 放行并缓存。
     ///
     /// 【有意的取舍】30s 是「禁用传播延迟」与「每请求一次单行查库」的折中：
     /// 管理员禁用某人后，其在途会话最坏还能用 30 秒——这是接受的代价；
@@ -347,27 +351,29 @@ impl SessionManager {
         let Some(pool) = &self.pool else {
             return false;
         };
-        let disabled = match pool.get().await {
-            Ok(client) => client
-                // 无行（会话指向的人根本不存在）按「未禁用」放行：兼容存量测试
-                // 夹具（cov-* 幽灵人）；显式禁用信号 locked / deleted_at 才关闭。
+        let row = match pool.get().await {
+            Ok(client) => match client
                 .query_opt(
                     "SELECT locked, deleted_at FROM auth_person WHERE unique_id = $1",
                     &[&person_unique],
                 )
                 .await
-                .map(|row| {
-                    row.map(|r| {
-                        // locked 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；
-                        // NULL 无显式禁用信号，按未禁用（与列 DEFAULT false 同义）。
-                        r.get::<_, Option<bool>>("locked").unwrap_or(false)
-                            || r.get::<_, Option<NaiveDateTime>>("deleted_at").is_some()
-                    })
-                    .unwrap_or(false)
-                })
-                .unwrap_or(false),
-            Err(_) => false,
+            {
+                Ok(row) => row,
+                // 查询失败：无法确认此人是否被禁用 → 拒绝，且不缓存。
+                Err(_) => return true,
+            },
+            // 取连接失败：同上，fail-closed。
+            Err(_) => return true,
         };
+        let Some(r) = row else {
+            // 无行（会话指向的人不存在/已删）：拒绝且不缓存。
+            return true;
+        };
+        // locked 可空 BOOLEAN：非 Option 解码遇 NULL 会 panic；
+        // NULL 无显式禁用信号，按未禁用（与列 DEFAULT false 同义）。
+        let disabled = r.get::<_, Option<bool>>("locked").unwrap_or(false)
+            || r.get::<_, Option<NaiveDateTime>>("deleted_at").is_some();
         self.person_status_cache.write().await.insert(
             person_unique.to_string(),
             (disabled, std::time::Instant::now()),
@@ -651,6 +657,15 @@ mod tests {
         let pool = t210_fresh_scratch(db).await;
         {
             let c = pool.get().await.expect("scratch 连接");
+            // t153：禁用闸要求 auth_person 行存在，否则会话被拒，
+            // 这个用例就测不到 created_at 的 NULL 解码。
+            c.execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ('t210-person-id', 't210-person', 'p', 'x')",
+                &[],
+            )
+            .await
+            .expect("seed person");
             c.execute(
                 "INSERT INTO auth_session (token, person_id, created_at, expires_at) \
                  VALUES ('t210-token', 't210-person', NULL, NOW() + interval '1 hour')",
@@ -753,14 +768,25 @@ mod tests {
         }
         let pool = crate::testing::test_pool();
         let client = pool.get().await.unwrap();
-        // 夹具：一个 locked、一个正常
-        for (pid, locked) in [("o9-sess-lock", true), ("o9-sess-free", false)] {
+        // 夹具：一个 locked、一个正常。t153：主键与登录名**不同**，
+        // 否则 id==unique_id 会掩盖「闸只按 unique_id 查」的缺陷。
+        for (uid, pid, locked) in [
+            ("o9-sess-lock", "o9-sess-lock-id", true),
+            ("o9-sess-free", "o9-sess-free-id", false),
+        ] {
+            client
+                .execute(
+                    "DELETE FROM auth_person WHERE unique_id = $1 AND id <> $2",
+                    &[&uid, &pid],
+                )
+                .await
+                .unwrap();
             client
                 .execute(
                     "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) \
                      VALUES ($1, $2, $2, 'noop', $3) \
-                     ON CONFLICT (id) DO UPDATE SET locked = EXCLUDED.locked",
-                    &[&pid, &pid, &locked],
+                     ON CONFLICT (id) DO UPDATE SET locked = EXCLUDED.locked, unique_id = EXCLUDED.unique_id",
+                    &[&pid, &uid, &locked],
                 )
                 .await
                 .unwrap();
@@ -813,15 +839,219 @@ mod tests {
         let _ = locked_sess;
 
         // 清理
-        for pid in ["o9-sess-lock", "o9-sess-free"] {
+        for uid in ["o9-sess-lock", "o9-sess-free"] {
             client
-                .execute("DELETE FROM auth_person WHERE id = $1", &[&pid])
+                .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&uid])
                 .await
                 .unwrap();
         }
         client
             .execute(
                 "DELETE FROM auth_session WHERE person_id LIKE 'o9-sess-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    /// 带池管理器（不 spawn sweeper），供 t153 禁用闸用例复用。
+    fn manager_with_pool(pool: Option<Pool>) -> SessionManager {
+        SessionManager {
+            sessions: Arc::new(RwLock::new(std::collections::HashMap::new())),
+            pool,
+            hmac_secret: None,
+            auth_config: AuthConfig {
+                public_origin: "http://localhost:3000".to_string(),
+                cookie_secure: false,
+                session_ttl_seconds: 7200,
+            },
+            negative_cache: Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            person_status_cache: Arc::new(tokio::sync::RwLock::new(
+                std::collections::HashMap::new(),
+            )),
+        }
+    }
+
+    /// t153：无池是「未配置」而非错误，纯内存会话必须放行（GREEN 对照）。
+    #[tokio::test]
+    async fn disabled_gate_without_pool_stays_open() {
+        let manager = manager_with_ttl(7200);
+        manager
+            .create_session("o9-open".to_string(), "o9-tok-open".to_string())
+            .await
+            .unwrap();
+        assert!(
+            manager.validate_session("o9-tok-open").await.is_some(),
+            "未配置连接池时必须放行"
+        );
+    }
+
+    /// t153：有池但查无此人 → 拒绝（改前放行），且「无行」不写入 30s 缓存。
+    #[tokio::test]
+    async fn disabled_gate_unknown_person_is_rejected() {
+        if !crate::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_person WHERE unique_id = 'o9-gate-ghost'",
+                &[],
+            )
+            .await
+            .unwrap();
+        let manager = manager_with_pool(Some(pool.clone()));
+        manager
+            .create_session("o9-gate-ghost".to_string(), "o9-tok-ghost".to_string())
+            .await
+            .unwrap();
+        assert!(
+            manager.validate_session("o9-tok-ghost").await.is_none(),
+            "会话指向不存在的登录名时必须拒绝"
+        );
+        assert!(
+            manager.sessions.read().await.get("o9-tok-ghost").is_none(),
+            "被拒绝的会话必须被逐出"
+        );
+        assert!(
+            !manager
+                .person_status_cache
+                .read()
+                .await
+                .contains_key("o9-gate-ghost"),
+            "无行结果不得写入缓存"
+        );
+        client
+            .execute(
+                "DELETE FROM auth_session WHERE person_id = 'o9-gate-ghost'",
+                &[],
+            )
+            .await
+            .unwrap();
+    }
+
+    /// t153：数据库查询错误 → 拒绝（fail-closed），且错误结果不写入 30s 缓存。
+    /// 用独立 scratch 库重命名 auth_person，避免干扰并行测试。
+    #[tokio::test]
+    async fn disabled_gate_db_error_fails_closed_and_not_cached() {
+        if !crate::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let scratch = "t153_gate_err";
+        let pool = t210_fresh_scratch(scratch).await;
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ('t153-err-id', 't153-err', 'err', 'noop')",
+                &[],
+            )
+            .await
+            .unwrap();
+        let manager = manager_with_pool(Some(pool.clone()));
+        manager
+            .create_session("t153-err".to_string(), "t153-tok-err".to_string())
+            .await
+            .unwrap();
+        // 确保下面从库里读，而不是复用更早写入的缓存。
+        manager.person_status_cache.write().await.clear();
+        client
+            .execute(
+                "ALTER TABLE auth_person RENAME TO auth_person_t153_bak",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(
+            manager.validate_session("t153-tok-err").await.is_none(),
+            "查询错误必须 fail-closed"
+        );
+        assert!(
+            !manager
+                .person_status_cache
+                .read()
+                .await
+                .contains_key("t153-err"),
+            "错误结果不得缓存"
+        );
+        client
+            .execute(
+                "ALTER TABLE auth_person_t153_bak RENAME TO auth_person",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "UPDATE auth_person SET locked = true WHERE unique_id = 't153-err'",
+                &[],
+            )
+            .await
+            .unwrap();
+        assert!(
+            manager.validate_session("t153-tok-err").await.is_none(),
+            "若错误被缓存为放行，这里会错误放行"
+        );
+        drop(client);
+        t210_drop_scratch(scratch).await;
+    }
+
+    /// t153：deleted_at 非空的人员会话必须拒绝，且拒绝结果写入缓存。
+    #[tokio::test]
+    async fn disabled_gate_rejects_soft_deleted_person() {
+        if !crate::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_person WHERE unique_id = 'o9-gate-del'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash, deleted_at) \
+                 VALUES ('o9-gate-del-id', 'o9-gate-del', 'del', 'noop', NOW())",
+                &[],
+            )
+            .await
+            .unwrap();
+        let manager = manager_with_pool(Some(pool.clone()));
+        manager
+            .create_session("o9-gate-del".to_string(), "o9-tok-del".to_string())
+            .await
+            .unwrap();
+        assert!(
+            manager.validate_session("o9-tok-del").await.is_none(),
+            "软删人员的会话必须拒绝"
+        );
+        assert!(
+            manager
+                .person_status_cache
+                .read()
+                .await
+                .get("o9-gate-del")
+                .map(|(disabled, _)| *disabled)
+                .unwrap_or(false),
+            "禁用结果应写入缓存"
+        );
+        client
+            .execute(
+                "DELETE FROM auth_person WHERE unique_id = 'o9-gate-del'",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM auth_session WHERE person_id = 'o9-gate-del'",
                 &[],
             )
             .await
@@ -1274,6 +1504,22 @@ mod tests {
             return;
         }
         cleanup("cov-v1").await;
+        // t153：禁用闸按 unique_id 查 auth_person，无行的会话会被拒绝；
+        // 这里补上会话主人的行（id ≠ unique_id，顺带覆盖两个唯一索引不同的情形）。
+        let client = db().await;
+        client
+            .execute("DELETE FROM auth_person WHERE unique_id = 'cov-v1'", &[])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                 VALUES ('cov-v1-id', 'cov-v1', 'cov-v1', 'noop')",
+                &[],
+            )
+            .await
+            .unwrap();
+        drop(client);
         let manager_a = db_manager(600, Some("cov-hmac-secret"));
         manager_a
             .create_session("cov-v1".to_string(), "cov-tok-2".to_string())
@@ -1292,6 +1538,10 @@ mod tests {
         let manager_c = db_manager(600, Some("other-secret"));
         assert!(manager_c.validate_session("cov-tok-2").await.is_none());
         cleanup("cov-v1").await;
+        db().await
+            .execute("DELETE FROM auth_person WHERE unique_id = 'cov-v1'", &[])
+            .await
+            .unwrap();
     }
 
     #[tokio::test]
@@ -1499,7 +1749,14 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(created.person_unique, "cov-fp");
-        assert!(manager.validate_session("cov-fp-tok").await.is_some());
+        // t153：禁用闸对取连接错误改为 fail-closed（见
+        // disabled_gate_db_error_fails_closed_and_not_cached），因此 validate 不再成功；
+        // 这里改钉原意「会话已进内存」并显式钉住新的失败语义（收紧而非放宽）。
+        assert_eq!(count(&manager).await, 1, "单实例降级：会话仍进内存");
+        assert!(
+            manager.validate_session("cov-fp-tok").await.is_none(),
+            "t153：数据库错误时禁用闸必须 fail-closed"
+        );
     }
 
     #[tokio::test]
