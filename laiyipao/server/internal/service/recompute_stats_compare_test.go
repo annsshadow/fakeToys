@@ -1,0 +1,62 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package service
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/laiyipao/server/internal/domain"
+)
+
+// TestReplayStatsMismatches 钉住「哈希相符时战绩比对」的口径：
+// 计数器精确、score 有 5%+100 余量、duration 只查上限。
+//
+// 为什么口径要分字段：哈希相符说明事件流一致，kills/leaked/hp 是
+// 引擎计数器，不可能不同；score 与 duration 来自客户端不同来源
+// （公式同源但可能缓存旧 config；墙钟 vs 50ms 逻辑时钟），
+// 一刀切精确相等会把诚实的卡顿玩家误拒。
+func TestReplayStatsMismatches(t *testing.T) {
+	stats := domain.ReplayStats{
+		Kills: 12, Leaked: 2, Score: 1000, Waves: 3, DurationMs: 60_000, HPLeft: 350,
+	}
+	ok := domain.SettleInput{
+		Kills: 12, Leaked: 2, Score: 1000, DurationMs: 60_000, HPLeft: 350,
+	}
+	if got := replayStatsMismatches(ok, stats); len(got) != 0 {
+		t.Fatalf("一致的上报不应有不符字段，got %v", got)
+	}
+
+	cases := []struct {
+		name string
+		mut  func(*domain.SettleInput)
+		want []string
+	}{
+		{"kills", func(in *domain.SettleInput) { in.Kills++ }, []string{"kills"}},
+		{"leaked", func(in *domain.SettleInput) { in.Leaked++ }, []string{"leaked"}},
+		{"hp_left", func(in *domain.SettleInput) { in.HPLeft-- }, []string{"hp_left"}},
+		// score 余量 = max(5%, 100)：computed=1000 时余量 100。
+		{"score 余量内", func(in *domain.SettleInput) { in.Score += 100 }, nil},
+		{"score 超余量", func(in *domain.SettleInput) { in.Score += 101 }, []string{"score"}},
+		// 少报分数只会少拿奖励，没有作弊收益，不查下限。
+		{"score 少报", func(in *domain.SettleInput) { in.Score -= 500 }, nil},
+		// duration 只查上限：2x + 30s = 150s。
+		{"duration 上限内", func(in *domain.SettleInput) { in.DurationMs = 150_000 }, nil},
+		{"duration 超上限", func(in *domain.SettleInput) { in.DurationMs = 150_001 }, []string{"duration_ms"}},
+		{"duration 少报", func(in *domain.SettleInput) { in.DurationMs = 1 }, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			in := ok
+			c.mut(&in)
+			if got := replayStatsMismatches(in, stats); !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+
+	// 5% 分支：分数上万时余量按比例增长（10000/20 = 500 > 下限 100）。
+	if got := scoreSlack(10_000); got != 500 {
+		t.Fatalf("scoreSlack(10000)=%d, want 500", got)
+	}
+}

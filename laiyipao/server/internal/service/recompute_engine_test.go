@@ -67,7 +67,9 @@ func (ts *testService) realHashSettle(
 		return domain.SettleInput{}, tp, fmt.Errorf("开局失败：%w", err)
 	}
 	in := loseSettleInput()
-	in.ReplayHash = ts.computedHashFor(t, ctx, userID, levelID, in.CardPicks, tp)
+	out := ts.replayOutcomeFor(t, ctx, userID, levelID, in.CardPicks, tp)
+	in.ReplayHash = out.ComputedHash
+	fillHonestStats(&in, out.Stats)
 	return in, tp, nil
 }
 
@@ -80,6 +82,18 @@ func (ts *testService) computedHashFor(
 	t *testing.T, ctx context.Context, userID int64, levelID int,
 	cardPicks []int, tp BattleTokenResp,
 ) string {
+	t.Helper()
+	return ts.replayOutcomeFor(t, ctx, userID, levelID, cardPicks, tp).ComputedHash
+}
+
+// replayOutcomeFor 跑一遍服务端引擎，返回完整结果（哈希 + 统计）。
+//
+// t126 起 realHashSettle 需要 Stats 才能构造一份「战绩也诚实」的上报，
+// 所以这里返回整个 outcome 而不是只返回哈希。
+func (ts *testService) replayOutcomeFor(
+	t *testing.T, ctx context.Context, userID int64, levelID int,
+	cardPicks []int, tp BattleTokenResp,
+) domain.ReplayOutcome {
 	t.Helper()
 
 	build, err := ts.LoadBuildSnapshot(ctx, userID)
@@ -97,13 +111,13 @@ func (ts *testService) computedHashFor(
 
 	out := domain.Replay(
 		domain.GenerateLevel(levelID), bs, tp.Seed, cardPicks,
-		"", // 期望值传空 —— 这里只要 ComputedHash
+		"", // 期望值传空 —— 这里只要 ComputedHash 与 Stats
 		domain.EnemiesByID(), domain.SkillsByID(), domain.DefaultScoreRules(),
 	)
 	if out.Err != nil {
 		t.Fatalf("重算跑不起来：%v", out.Err)
 	}
-	return out.ComputedHash
+	return out
 }
 
 // countRecomputesOf 数**某个用户自己**在台账里留下的行数。
@@ -203,7 +217,7 @@ func TestSettleRecomputeDoubleSettleWritesLedgerOnce(t *testing.T) {
 func TestSettleRecomputeMismatchIsRecordedOnce(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 
@@ -317,7 +331,7 @@ func TestSettleRecomputeSnapshotUnusableIsNotCheating(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ts := openTestService(t)
 			ctx := context.Background()
-			ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+			useRecomputeMode(t, ts, RecomputeEnforce)
 			uid := ts.newUser(t, ctx)
 			ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 
@@ -377,7 +391,7 @@ func TestSettleRecomputeSnapshotUnusableIsNotCheating(t *testing.T) {
 func TestSettleRecomputeBadSnapshotJSONIsNotCheating(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 
@@ -415,18 +429,18 @@ func TestSettleRecomputeBadSnapshotJSONIsNotCheating(t *testing.T) {
 func TestSettleRecomputeCountersDistinguishAllBranches(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	ts.resetEngineCounters()
 
-	// ① 空哈希 -> skipped
+	// ① 空哈希 -> skipped 且 enforce 拒发（t126：fail-closed）
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 	tp, err := ts.StartBattle(ctx, uid, 1)
 	if err != nil {
 		t.Fatalf("开局失败：%v", err)
 	}
-	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); err != nil {
-		t.Fatalf("空哈希结算应成功：%v", err)
+	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, loseSettleInput()); !errors.Is(err, ErrReplaySkillsMismatch) {
+		t.Fatalf("enforce 档空哈希应被拒，实际 %v", err)
 	}
 	if c := ts.EngineCounters(); c.Skipped != 1 || c.Verified != 0 || c.CannotRun != 0 {
 		t.Errorf("空哈希应只计 skipped，实际 %+v", c)
@@ -483,7 +497,7 @@ func TestSettleRecomputeCountersDistinguishAllBranches(t *testing.T) {
 func TestRecomputeAcceptsClientSideHash(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	ts.resetEngineCounters()
 
 	const fixture = "../../testdata/replay_vectors.json"
@@ -533,13 +547,44 @@ func TestRecomputeAcceptsClientSideHash(t *testing.T) {
 				ID: int64(len(seen)), UserID: 1, LevelID: c.LevelID,
 				Seed: mustSeed(t, c.Seed),
 			}
-			in := domain.SettleInput{ReplayHash: c.ExpectedHash, CardPicks: c.CardPicks}
+			// 战绩也必须与引擎一致：哈希相符时服务端会逐项比对（t126）。
+			// expected_stats 来自 TS 引擎；hp_left 夹具没带，
+			// 用 Go 引擎同一局的结果补（本用例验的是哈希跨端一致）。
+			var es struct {
+				Kills      int64 `json:"kills"`
+				Leaked     int64 `json:"leaked"`
+				Score      int64 `json:"score"`
+				DurationMs int64 `json:"durationMs"`
+			}
+			statsRaw, err := json.Marshal(c.ExpectedStats)
+			if err != nil {
+				t.Fatalf("重编码 expected_stats 失败：%v", err)
+			}
+			if err := json.Unmarshal(statsRaw, &es); err != nil {
+				t.Fatalf("解析 expected_stats 失败：%v", err)
+			}
+			var bs domain.BuildSnapshot
+			if err := json.Unmarshal(c.Build, &bs); err != nil {
+				t.Fatalf("解析 build 失败：%v", err)
+			}
+			gl := domain.GenerateLevel(c.LevelID)
+			out := domain.Replay(gl, bs, c.Seed, c.CardPicks, "",
+				domain.EnemiesByID(), domain.SkillsByID(), domain.DefaultScoreRules())
+			if out.Err != nil {
+				t.Fatalf("Go 引擎跑不起来：%v", out.Err)
+			}
+			in := domain.SettleInput{
+				ReplayHash: c.ExpectedHash, CardPicks: c.CardPicks,
+				Kills: int(es.Kills), Leaked: int(es.Leaked),
+				Score: es.Score, DurationMs: int(es.DurationMs),
+				HPLeft: int(out.Stats.HPLeft),
+			}
 
 			// recomputeEngine 返回 nil == 放行（matched / cannotRun 都放行），
 			// 所以必须同时看计数器才能区分「验过了」与「没跑起来」。
 			before := ts.EngineCounters()
 			if err := ts.recomputeEngine(ctx, 1, tok,
-				domain.GenerateLevel(c.LevelID), buildRaw, in); err != nil {
+				gl, buildRaw, in); err != nil {
 				t.Fatalf("TS 引擎产出的合法哈希被拒：%v", err)
 			}
 			after := ts.EngineCounters()

@@ -71,8 +71,7 @@ func countRecomputeRows(t *testing.T, ts *testService, uid int64) int {
 //	不是取消拒发。若 enforce 下不再拒发，R1 就失去了全部意义。
 func TestReplaySkillsMismatchIsRejectedUnderEnforce(t *testing.T) {
 	ts := openTestService(t)
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
-	ts.Service.initRecomputeGate()
+	useRecomputeMode(t, ts, RecomputeEnforce)
 
 	uid := recomputeProbeUser(t, ts, "enf")
 	_, err := settleWithReplaySkills(t, ts, uid, "0:1:999999:1:20") // 故意错
@@ -87,8 +86,7 @@ func TestReplaySkillsMismatchIsRejectedUnderEnforce(t *testing.T) {
 // 在这一档上可以放心跑，观察台账，确认重算准不准，再切 enforce。
 func TestReplaySkillsMismatchIsNotRejectedUnderShadow(t *testing.T) {
 	ts := openTestService(t)
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeShadow
-	ts.Service.initRecomputeGate()
+	useRecomputeMode(t, ts, RecomputeShadow)
 
 	uid := recomputeProbeUser(t, ts, "shd")
 	if _, err := settleWithReplaySkills(t, ts, uid, "0:1:999999:1:20"); err != nil {
@@ -102,8 +100,7 @@ func TestReplaySkillsMismatchIsNotRejectedUnderShadow(t *testing.T) {
 // 校验仍然在跑，仍然写台账，只是不再据此拒发。
 func TestReplaySkillsMismatchIsNotRejectedUnderOff(t *testing.T) {
 	ts := openTestService(t)
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeOff
-	ts.Service.initRecomputeGate()
+	useRecomputeMode(t, ts, RecomputeOff)
 
 	uid := recomputeProbeUser(t, ts, "off")
 	if _, err := settleWithReplaySkills(t, ts, uid, "0:1:999999:1:20"); err != nil {
@@ -124,8 +121,7 @@ func TestReplaySkillsMismatchAlwaysLeavesEvidence(t *testing.T) {
 	for _, mode := range []string{RecomputeOff, RecomputeShadow, RecomputeEnforce} {
 		t.Run(mode, func(t *testing.T) {
 			ts := openTestService(t)
-			ts.Service.Cfg().SettleRecomputeMode = mode
-			ts.Service.initRecomputeGate()
+			useRecomputeMode(t, ts, mode)
 
 			uid := recomputeProbeUser(t, ts, "ev_"+mode)
 			settleWithReplaySkills(t, ts, uid, "0:1:999999:1:20") // 错误必被拒或被记
@@ -172,8 +168,7 @@ func TestReplaySkillsMismatchAlwaysLeavesEvidence(t *testing.T) {
 //	所以「相符不写」是熔断能工作的**前提**，不是省事。
 func TestReplaySkillsMatchLeavesNoLedgerRow(t *testing.T) {
 	ts := openTestService(t)
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
-	ts.Service.initRecomputeGate()
+	useRecomputeMode(t, ts, RecomputeEnforce)
 
 	uid := recomputeProbeUser(t, ts, "ok")
 	if _, err := settleWithReplaySkills(t, ts, uid, correctReplaySkills(t, ts, uid)); err != nil {
@@ -191,11 +186,12 @@ func TestReplaySkillsMatchLeavesNoLedgerRow(t *testing.T) {
 // 老客户端不上报 `replay_skills`，若被闸门逻辑顺手改成「空 = 不符」，
 // 全部老客户端会被立刻拒发 —— 而症状是「上线后所有旧玩家领不到奖励」。
 func TestEmptyReplaySkillsStillPasses(t *testing.T) {
-	for _, mode := range []string{RecomputeOff, RecomputeShadow, RecomputeEnforce} {
+	// enforce 单独测：空 replay_hash 在 enforce 档是 fail-closed 的
+	// （t126/H-1），与 replay_skills 的兼容规则是两件事。
+	for _, mode := range []string{RecomputeOff, RecomputeShadow} {
 		t.Run(mode, func(t *testing.T) {
 			ts := openTestService(t)
-			ts.Service.Cfg().SettleRecomputeMode = mode
-			ts.Service.initRecomputeGate()
+			useRecomputeMode(t, ts, mode)
 
 			uid := recomputeProbeUser(t, ts, "empty_"+mode)
 			if _, err := settleWithReplaySkills(t, ts, uid, ""); err != nil {
@@ -206,4 +202,17 @@ func TestEmptyReplaySkillsStillPasses(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run(RecomputeEnforce, func(t *testing.T) {
+		ts := openTestService(t)
+		useRecomputeMode(t, ts, RecomputeEnforce)
+
+		uid := recomputeProbeUser(t, ts, "empty_enforce")
+		if _, err := settleWithReplaySkills(t, ts, uid, ""); !errors.Is(err, ErrReplaySkillsMismatch) {
+			t.Fatalf("enforce 档：空 replay_hash 必须 fail-closed，实际 %v", err)
+		}
+		if n := countRecomputeRows(t, ts, uid); n != 0 {
+			t.Errorf("空哈希不是「算出来的不符」，不该写台账，实际 %d 行", n)
+		}
+	})
 }

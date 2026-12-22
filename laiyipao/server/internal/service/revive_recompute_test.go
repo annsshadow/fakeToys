@@ -29,6 +29,17 @@ import (
 func revivedClientHash(t *testing.T, buildRaw []byte, seed string,
 	cardPicks []int, extra int64) string {
 	t.Helper()
+	hash, _ := revivedOutcome(t, buildRaw, seed, cardPicks, extra)
+	return hash
+}
+
+// revivedOutcome 同 revivedClientHash，但同时返回这一局的统计。
+//
+// t126：哈希相符后服务端会比对战绩，所以测试的上报值
+// 也必须来自「同一局、同样的复活血量」的重算结果。
+func revivedOutcome(t *testing.T, buildRaw []byte, seed string,
+	cardPicks []int, extra int64) (string, domain.ReplayStats) {
+	t.Helper()
 
 	var bs domain.BuildSnapshot
 	if err := json.Unmarshal(buildRaw, &bs); err != nil {
@@ -59,7 +70,10 @@ func revivedClientHash(t *testing.T, buildRaw []byte, seed string,
 	}
 	e.Start()
 	domain.RunToEnd(e, domain.MaxTicksPerReplay)
-	return e.ReplayHash()
+	return e.ReplayHash(), domain.ReplayStats{
+		Kills: e.Kills, Leaked: e.Leaked, Score: e.Score,
+		Waves: e.WaveIndex + 1, DurationMs: e.ElapsedMs, HPLeft: e.BaseHP,
+	}
 }
 
 // TestRevivedSettleRecomputeMatchesClientHash 钉死复活局的验真闭环。
@@ -69,7 +83,7 @@ func revivedClientHash(t *testing.T, buildRaw []byte, seed string,
 func TestRevivedSettleRecomputeMatchesClientHash(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 
@@ -93,8 +107,10 @@ func TestRevivedSettleRecomputeMatchesClientHash(t *testing.T) {
 		t.Fatalf("第 1 关复活加成 = %d，期望 > 0 —— 夹具失效", extra)
 	}
 
-	// 客户端上报的是「带额外血量」的哈希。
-	in.ReplayHash = revivedClientHash(t, buildRaw, tp.Seed, in.CardPicks, extra)
+	// 客户端上报的是「带额外血量」的哈希与战绩。
+	hash, st := revivedOutcome(t, buildRaw, tp.Seed, in.CardPicks, extra)
+	in.ReplayHash = hash
+	fillHonestStats(&in, st)
 
 	tok := domain.BattleToken{
 		ID: tp.TokenID, UserID: uid, LevelID: 1,
@@ -125,7 +141,7 @@ func TestRevivedSettleRecomputeMatchesClientHash(t *testing.T) {
 func TestRevivedSettleBattleEndToEnd(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
-	ts.Service.Cfg().SettleRecomputeMode = RecomputeEnforce
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 200})
 	ts.grant(t, ctx, uid, map[string]int64{"revive_token": 1})
@@ -152,7 +168,9 @@ func TestRevivedSettleBattleEndToEnd(t *testing.T) {
 	}
 
 	in := loseSettleInput()
-	in.ReplayHash = revivedClientHash(t, buildRaw, tp.Seed, in.CardPicks, extra)
+	hash, st := revivedOutcome(t, buildRaw, tp.Seed, in.CardPicks, extra)
+	in.ReplayHash = hash
+	fillHonestStats(&in, st)
 
 	ts.resetEngineCounters()
 	before := ts.countRecomputesOf(t, ctx, uid)

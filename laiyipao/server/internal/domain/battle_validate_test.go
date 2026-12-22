@@ -553,7 +553,12 @@ func TestKillsPlusLeakedConserved(t *testing.T) {
 		in.Leaked = tc.leaked
 		in.WaveReached = gl.WaveCount
 		in.Hits = 0
-		in.Shots = 0
+		// t126：有击杀就必须有发射（守恒），否则上报不可能来自真实战斗。
+		if tc.kills > 0 {
+			in.Shots = legalShots(gl, in.DurationMs)
+		} else {
+			in.Shots = 0
+		}
 		in.Reactions = 0
 		settleOK(t, gl, in)
 	}
@@ -725,16 +730,28 @@ func TestSettleLimitsAreConservative(t *testing.T) {
 // 上界校验最常见的错误是写成 > 而不是 >=，把合法上报也拒了。
 func TestBoundaryExactValuesAccepted(t *testing.T) {
 	gl := testLevel()
-	in := baseInput(gl)
-	in.DurationMs = 30_000
-	in.Shots = legalShots(gl, in.DurationMs)
-	in.Hits = in.Shots
-	in.Reactions = legalReactions(gl, in.Shots) // 恰好等于两个上界的较小者
-	in.HeatMax = MaxReportedHeat                // 恰好等于上界
-	in.Leaked = MaxKillsFor(gl)                 // 恰好等于上界
-	in.Kills = MaxKillsFor(gl)
-	res := settleOK(t, gl, in)
-	_ = res
+	// kills 与 leaked 各自取上界，但**不能同时**取：守恒要求
+	// kills+leaked <= maxKills（见 battle.go 的守恒校验）。
+	// 两个方向都测，避免只覆盖其中一侧。
+	for _, c := range []struct {
+		name          string
+		kills, leaked int
+	}{
+		{name: "kills 上界", kills: MaxKillsFor(gl), leaked: 0},
+		{name: "leaked 上界", kills: 0, leaked: MaxKillsFor(gl)},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in := baseInput(gl)
+			in.DurationMs = 30_000
+			in.Shots = legalShots(gl, in.DurationMs)
+			in.Hits = in.Shots
+			in.Reactions = legalReactions(gl, in.Shots) // 恰好等于两个上界的较小者
+			in.HeatMax = MaxReportedHeat                // 恰好等于上界
+			in.Kills = c.kills
+			in.Leaked = c.leaked
+			settleOK(t, gl, in)
+		})
+	}
 }
 
 // TestRandomFuzzNeverPanics 用固定序列的伪随机输入跑一遍，
