@@ -634,9 +634,9 @@ O15 第 3 项把 102 条 `/api/bbs/assemble/...` 判为「已删残留」是**�
 **首次运行结果（2026-11-05，46 条入基线）**：种子 **383 表成功 / 0 失败**；全量路由扫描得 **46 条 handler500**：**35 条带 `error retrieving column ... / error deserializing column N`**（23×`create_time`、3×`xversion`、2×`file_version`、2×`asDefault`、1×`start_time`、1×`total`、1×`max_forum_count`、1×`order_number`、1×`deleted_at`），**11 条 handler 未输出任何 ERROR 日志**（O21 待定性，其中「出错却无记录」本身是观测缺陷）。**这直接证明「28 不是真数」**：静态扫描器没报的 `asDefault` / `max_forum_count` / `total` / `file_version` / `order_number` / `deleted_at` 都被抓到了。
 
 **CI job 已接入并完成三步验收（`seeded-route-scan`，与 `integration-scenarios` 并列）**：不等清零，改棘轮基线，今天就有保护。**PR #162 三步记录（2026-11-05）**：
-1. 绿：run `41878588203`（commit `be2ab0560`），`seeded-route-scan` 与 `integration-scenarios` 均 success，扫描 **10/10**；
-2. 人为塞一条新 500（`x_meeting.start_time` 去掉 `::text`，commit `d63b575a9`）：run `41881217384` 的 `seeded-route-scan` **failure**，原文 `新增 / 未登记 handler500：1 条` / `column:start_time`；`GET /api/meeting/{id}` → 500，`errs=... panic=error retrieving column start_time: error deserializing column 4`；
-3. 还原（commit `879913be8`）：run `41883003626` 全绿，扫描 **10/10**。
+1. 绿：run `41878588203`（commit `be2ab0560`，旧分支 hash），`seeded-route-scan` 与 `integration-scenarios` 均 success，扫描 **10/10**；
+2. 人为塞一条新 500（`x_meeting.start_time` 去掉 `::text`，commit `d63b575a9`，旧分支 hash）：run `41881217384` 的 `seeded-route-scan` **failure**，原文 `新增 / 未登记 handler500：1 条` / `column:start_time`；`GET /api/meeting/{id}` → 500，`errs=... panic=error retrieving column start_time: error deserializing column 4`；
+3. 还原（commit `879913be8`，旧分支 hash）：run `41883003626` 全绿，扫描 **10/10**。
 三次记录齐，状态改为**已接入 / 门禁验收通过**。
 
 **规矩（每批引用）**：**同一条 SQL 字符串在不同 handler 里可能有不同读法，批量替换前必须逐 handler 核对读取类型，并以该 handler 的行为级回归验证。** 依据批次 3 实测：`get_process_instance` 与 `process_id_complex` 的 `x_task` SELECT 文本完全相同，但前者按 `NaiveDateTime` 读、后者按 `String` 读；批量把整段 SQL 改成 `::text` 后，前者在 `lib.rs:91` 直接红（`error deserializing column 5`）。
@@ -2155,7 +2155,7 @@ thread 'null_is_public_row_does_not_panic_read_handlers' panicked at crates\cale
 error retrieving column is_public: error deserializing column 8
 ```
 
-### 改法（提交 `c390f6d05`，PR #170）
+### 改法（提交 `c390f6d05`，PR #170；旧分支 hash）
 
 四处解码统一为 `row.get::<_, Option<bool>>("is_public").unwrap_or(false)`：
 
@@ -2204,7 +2204,7 @@ O26 #10「decode panic 族」残部（扫描器 `FAIL=18` 中的时间戳子族�
 代码却用 `row.get::<_, Option<String>>("create_time")` + `row.get::<_, i64>("size")`
 解码——前者 FromSql 不接受 timestamptz，后者遇 NULL 直接 panic。
 
-### 缺口（改前证据，提交 `f4c1e95b5` / PR #171）
+### 缺口（改前证据，提交 `f4c1e95b5` / PR #171；旧分支 hash）
 
 scratch 库 `oa_par_general_ts` 种一行（`create_time=NOW()`、`size=NULL`）直调 handler：
 
@@ -2258,7 +2258,7 @@ O26 #10「decode panic 族」残部。实库 `oa4rust_test` 确认
 `component_list_all` / `component_get` 用 `row.get::<_, Option<i32>>` 解码；
 tokio-postgres 的 `FromSql for i32` 不接受 text，命中一行带值记录即 panic。
 
-### 缺口（改前证据，提交 `fe11977ee` / PR #172）
+### 缺口（改前证据，提交 `fe11977ee` / PR #172；旧分支 hash）
 
 scratch 库 `oa_par_component_ord` 种一行 `order_number='10'` 直调 handler：
 
