@@ -219,6 +219,8 @@ serde.workspace = true
 mysql_async = "0.37.0"
 mysql_common = "0.37"
 tower.workspace = true
+# r656d（t249）：以 AST 断言 MCP 派发形状，抗注释/重绑定/decoy 绕过。
+syn = { version = "2", features = ["full", "visit"] }
 bcrypt.workspace = true
 parity = { path = "crates/parity" }
 mcp_server = { path = "crates/mcp_server" }
