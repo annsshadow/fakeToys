@@ -892,14 +892,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:cfb@0.16.0",
+      "bom-ref": "cargo:cfb@0.17.0",
       "type": "library",
       "name": "cfb",
-      "version": "0.16.0",
+      "version": "0.17.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
+          "content": "e248fafff4fe4ec504973c4f6789f29f1b5d5131f2999949abba8e661275d197"
         }
       ]
     },
@@ -940,14 +940,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:chrono@0.4.45",
+      "bom-ref": "cargo:chrono@0.4.46",
       "type": "library",
       "name": "chrono",
-      "version": "0.4.45",
+      "version": "0.4.46",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+          "content": "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
         }
       ]
     },
@@ -1126,14 +1126,14 @@
       "version": "0.1.0"
     },
     {
-      "bom-ref": "cargo:cookie@0.18.3",
+      "bom-ref": "cargo:cookie@0.18.4",
       "type": "library",
       "name": "cookie",
-      "version": "0.18.3",
+      "version": "0.18.4",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
+          "content": "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
         }
       ]
     },
@@ -4582,14 +4582,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:rustls@0.23.48",
+      "bom-ref": "cargo:rustls@0.23.49",
       "type": "library",
       "name": "rustls",
-      "version": "0.23.48",
+      "version": "0.23.49",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
+          "content": "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
         }
       ]
     },
@@ -5626,14 +5626,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:tokio@1.54.1",
+      "bom-ref": "cargo:tokio@1.54.2",
       "type": "library",
       "name": "tokio",
-      "version": "1.54.1",
+      "version": "1.54.2",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+          "content": "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
         }
       ]
     },
@@ -6904,22 +6904,22 @@
       "version": "v2.10.0"
     },
     {
-      "bom-ref": "go:github.com/gofiber/fiber/v3@v3.7.0",
+      "bom-ref": "go:github.com/gofiber/fiber/v3@v3.8.0",
       "type": "library",
       "name": "github.com/gofiber/fiber/v3",
-      "version": "v3.7.0"
+      "version": "v3.8.0"
     },
     {
-      "bom-ref": "go:github.com/gofiber/schema@v1.10.2",
+      "bom-ref": "go:github.com/gofiber/schema@v1.11.2",
       "type": "library",
       "name": "github.com/gofiber/schema",
-      "version": "v1.10.2"
+      "version": "v1.11.2"
     },
     {
-      "bom-ref": "go:github.com/gofiber/utils/v2@v2.6.5",
+      "bom-ref": "go:github.com/gofiber/utils/v2@v2.6.6",
       "type": "library",
       "name": "github.com/gofiber/utils/v2",
-      "version": "v2.6.5"
+      "version": "v2.6.6"
     },
     {
       "bom-ref": "go:github.com/google/uuid@v1.6.0",
@@ -6976,22 +6976,16 @@
       "version": "v0.2.0"
     },
     {
-      "bom-ref": "go:github.com/molecule-man/go-brrr@v1.3.1",
+      "bom-ref": "go:github.com/molecule-man/go-brrr@v1.3.2-0.20261101111244-7f3bd1ff320b",
       "type": "library",
       "name": "github.com/molecule-man/go-brrr",
-      "version": "v1.3.1"
+      "version": "v1.3.2-0.20261101111244-7f3bd1ff320b"
     },
     {
       "bom-ref": "go:github.com/ncruces/go-strftime@v1.1.0",
       "type": "library",
       "name": "github.com/ncruces/go-strftime",
       "version": "v1.1.0"
-    },
-    {
-      "bom-ref": "go:github.com/pgsty/oink@v1.9.0",
-      "type": "library",
-      "name": "github.com/pgsty/oink",
-      "version": "v1.9.0"
     },
     {
       "bom-ref": "go:github.com/philhofer/fwd@v1.2.1",
@@ -7018,10 +7012,10 @@
       "version": "v0.0.0-20230129092748-24d4a6f8daec"
     },
     {
-      "bom-ref": "go:github.com/shamaton/msgpack/v3@v3.2.7",
+      "bom-ref": "go:github.com/shamaton/msgpack/v3@v3.3.0",
       "type": "library",
       "name": "github.com/shamaton/msgpack/v3",
-      "version": "v3.2.7"
+      "version": "v3.3.0"
     },
     {
       "bom-ref": "go:github.com/stretchr/objx@v0.1.0",
@@ -7060,10 +7054,10 @@
       "version": "v1.0.0"
     },
     {
-      "bom-ref": "go:github.com/valyala/fasthttp@v1.80.0",
+      "bom-ref": "go:github.com/valyala/fasthttp@v1.83.0",
       "type": "library",
       "name": "github.com/valyala/fasthttp",
-      "version": "v1.80.0"
+      "version": "v1.83.0"
     },
     {
       "bom-ref": "go:github.com/x448/float16@v0.8.4",
@@ -7084,22 +7078,16 @@
       "version": "v3.0.6"
     },
     {
-      "bom-ref": "go:golang.org/x/crypto@v0.60.0",
+      "bom-ref": "go:golang.org/x/crypto@v0.61.0",
       "type": "library",
       "name": "golang.org/x/crypto",
-      "version": "v0.60.0"
+      "version": "v0.61.0"
     },
     {
-      "bom-ref": "go:golang.org/x/net@v0.63.0",
+      "bom-ref": "go:golang.org/x/net@v0.65.0",
       "type": "library",
       "name": "golang.org/x/net",
-      "version": "v0.63.0"
-    },
-    {
-      "bom-ref": "go:golang.org/x/net@v0.64.0",
-      "type": "library",
-      "name": "golang.org/x/net",
-      "version": "v0.64.0"
+      "version": "v0.65.0"
     },
     {
       "bom-ref": "go:golang.org/x/sync@v0.25.0",
@@ -7108,22 +7096,22 @@
       "version": "v0.25.0"
     },
     {
-      "bom-ref": "go:golang.org/x/sys@v0.50.0",
+      "bom-ref": "go:golang.org/x/sys@v0.51.0",
       "type": "library",
       "name": "golang.org/x/sys",
-      "version": "v0.50.0"
+      "version": "v0.51.0"
     },
     {
-      "bom-ref": "go:golang.org/x/text@v0.44.0",
+      "bom-ref": "go:golang.org/x/text@v0.45.0",
       "type": "library",
       "name": "golang.org/x/text",
-      "version": "v0.44.0"
+      "version": "v0.45.0"
     },
     {
-      "bom-ref": "go:golang.org/x/tools@v0.52.0",
+      "bom-ref": "go:golang.org/x/tools@v0.53.0",
       "type": "library",
       "name": "golang.org/x/tools",
-      "version": "v0.52.0"
+      "version": "v0.53.0"
     },
     {
       "bom-ref": "go:gopkg.in/check.v1@v0.0.0-20161208181325-20d25e280405",
@@ -8860,12 +8848,6 @@
       "version": "0.7.3"
     },
     {
-      "bom-ref": "npm:@exodus/bytes@1.15.1",
-      "type": "library",
-      "name": "@exodus/bytes",
-      "version": "1.15.1"
-    },
-    {
       "bom-ref": "npm:@exodus/bytes@1.16.0",
       "type": "library",
       "name": "@exodus/bytes",
@@ -9640,10 +9622,16 @@
       "version": "2.6.0"
     },
     {
-      "bom-ref": "npm:@playwright/test@1.65.2",
+      "bom-ref": "npm:@playwright/test@1.66.0",
       "type": "library",
       "name": "@playwright/test",
-      "version": "1.65.2"
+      "version": "1.66.0"
+    },
+    {
+      "bom-ref": "npm:@playwright/test@1.66.1",
+      "type": "library",
+      "name": "@playwright/test",
+      "version": "1.66.1"
     },
     {
       "bom-ref": "npm:@quansync/fs@1.0.0",
@@ -10394,6 +10382,12 @@
       "type": "library",
       "name": "@types/node",
       "version": "26.6.11"
+    },
+    {
+      "bom-ref": "npm:@types/node@26.6.12",
+      "type": "library",
+      "name": "@types/node",
+      "version": "26.6.12"
     },
     {
       "bom-ref": "npm:@types/prettier@2.7.3",
@@ -11224,12 +11218,6 @@
       "version": "10.4.20"
     },
     {
-      "bom-ref": "npm:axe-core@4.11.0",
-      "type": "library",
-      "name": "axe-core",
-      "version": "4.11.0"
-    },
-    {
       "bom-ref": "npm:axe-core@4.14.1",
       "type": "library",
       "name": "axe-core",
@@ -11314,16 +11302,16 @@
       "version": "2.11.26"
     },
     {
-      "bom-ref": "npm:bcp-47-match@2.0.3",
+      "bom-ref": "npm:bcp-47-match@3.0.0",
       "type": "library",
       "name": "bcp-47-match",
-      "version": "2.0.3"
+      "version": "3.0.0"
     },
     {
-      "bom-ref": "npm:bcp-47@2.1.2",
+      "bom-ref": "npm:bcp-47@3.0.1",
       "type": "library",
       "name": "bcp-47",
-      "version": "2.1.2"
+      "version": "3.0.1"
     },
     {
       "bom-ref": "npm:binary-extensions@2.3.0",
@@ -11504,6 +11492,12 @@
       "type": "library",
       "name": "char-regex",
       "version": "1.0.2"
+    },
+    {
+      "bom-ref": "npm:character-entities@2.0.2",
+      "type": "library",
+      "name": "character-entities",
+      "version": "2.0.2"
     },
     {
       "bom-ref": "npm:chokidar@3.6.0",
@@ -13090,10 +13084,10 @@
       "version": "16.7.0"
     },
     {
-      "bom-ref": "npm:jsdom@31.0.1",
+      "bom-ref": "npm:jsdom@31.3.0",
       "type": "library",
       "name": "jsdom",
-      "version": "31.0.1"
+      "version": "31.3.0"
     },
     {
       "bom-ref": "npm:jsesc@2.5.2",
@@ -13346,6 +13340,12 @@
       "type": "library",
       "name": "lru-cache",
       "version": "11.5.3"
+    },
+    {
+      "bom-ref": "npm:lru-cache@11.6.4",
+      "type": "library",
+      "name": "lru-cache",
+      "version": "11.6.4"
     },
     {
       "bom-ref": "npm:lru-cache@5.1.1",
@@ -13978,16 +13978,28 @@
       "version": "2.3.3"
     },
     {
-      "bom-ref": "npm:playwright-core@1.65.2",
+      "bom-ref": "npm:playwright-core@1.66.0",
       "type": "library",
       "name": "playwright-core",
-      "version": "1.65.2"
+      "version": "1.66.0"
     },
     {
-      "bom-ref": "npm:playwright@1.65.2",
+      "bom-ref": "npm:playwright-core@1.66.1",
+      "type": "library",
+      "name": "playwright-core",
+      "version": "1.66.1"
+    },
+    {
+      "bom-ref": "npm:playwright@1.66.0",
       "type": "library",
       "name": "playwright",
-      "version": "1.65.2"
+      "version": "1.66.0"
+    },
+    {
+      "bom-ref": "npm:playwright@1.66.1",
+      "type": "library",
+      "name": "playwright",
+      "version": "1.66.1"
     },
     {
       "bom-ref": "npm:pngjs@3.4.0",
@@ -14800,16 +14812,10 @@
       "version": "4.1.4"
     },
     {
-      "bom-ref": "npm:tough-cookie@6.0.2",
+      "bom-ref": "npm:tough-cookie@6.1.1",
       "type": "library",
       "name": "tough-cookie",
-      "version": "6.0.2"
-    },
-    {
-      "bom-ref": "npm:tough-cookie@6.1.0",
-      "type": "library",
-      "name": "tough-cookie",
-      "version": "6.1.0"
+      "version": "6.1.1"
     },
     {
       "bom-ref": "npm:tr46@2.1.0",
@@ -14920,22 +14926,10 @@
       "version": "8.9.0"
     },
     {
-      "bom-ref": "npm:undici@8.12.3",
+      "bom-ref": "npm:undici@8.14.1",
       "type": "library",
       "name": "undici",
-      "version": "8.12.3"
-    },
-    {
-      "bom-ref": "npm:undici@8.12.4",
-      "type": "library",
-      "name": "undici",
-      "version": "8.12.4"
-    },
-    {
-      "bom-ref": "npm:undici@8.14.0",
-      "type": "library",
-      "name": "undici",
-      "version": "8.14.0"
+      "version": "8.14.1"
     },
     {
       "bom-ref": "npm:unicode-canonical-property-names-ecmascript@2.0.1",
@@ -15326,6 +15320,12 @@
       "type": "library",
       "name": "whatwg-url",
       "version": "17.3.0"
+    },
+    {
+      "bom-ref": "npm:whatwg-url@17.3.2",
+      "type": "library",
+      "name": "whatwg-url",
+      "version": "17.3.2"
     },
     {
       "bom-ref": "npm:whatwg-url@8.7.0",
