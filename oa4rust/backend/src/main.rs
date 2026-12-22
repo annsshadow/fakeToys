@@ -884,6 +884,29 @@ mod mcp_guard_tests {
             &state,
         );
 
+        // t249 ⑤：无会话请求在 auth 层就被拒绝，不得到达派发 handler。
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::post("/mcp")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"person_create","arguments":{"name":"x"}}}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::UNAUTHORIZED,
+            "无会话请求不得经 /mcp 派发"
+        );
+        assert!(
+            !dispatched.load(Ordering::SeqCst),
+            "无会话请求不得到达派发 handler"
+        );
+
         let resp = app
             .oneshot(
                 Request::post("/mcp")
