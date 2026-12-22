@@ -11,7 +11,7 @@
 - 当前核实：`cd oa4rust/backend && python scripts/field_inventory_snapshot.py --check`
   → **EXIT=0**：`field-inventory: OK (handlers=685, selects=536, serialized_keys=81, unbacked_keys=97, unused_columns=65, unparsed=173)`。
 - 生成器一致性（生成到临时文件后 diff，不改仓库）：
-  `--write --snapshot %TEMP%\t459_regen.json` → 摘要完全相同；与入库件唯一差异是 `exemptions` 块
+  `--write --snapshot <TEMP>\t459_regen.json` → 摘要完全相同；与入库件唯一差异是 `exemptions` 块
   （入库件有 4 条人工豁免，临时路径没有旧快照可继承）。这是 `--write` 的既有语义，不是漂移。
 - **注入反证**：手工把快照里一个 handler 的 `unused_columns` 加 `__injected_column__` →
   ```

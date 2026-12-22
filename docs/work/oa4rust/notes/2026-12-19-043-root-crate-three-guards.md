@@ -11,7 +11,7 @@
 
 ```
 docker run --rm -v D:\WORKSPACE\fakeToys:/work \
-  -v C:\Users\user\.cargo\registry:/usr/local/cargo/registry \
+  -v <HOME>\.cargo\registry:/usr/local/cargo/registry \
   -w /work/oa4rust/backend \
   -e RUSTUP_TOOLCHAIN=1.100.1-x86_64-unknown-linux-gnu \
   -e CARGO_TARGET_DIR=/work/oa4rust/backend/target-linux \

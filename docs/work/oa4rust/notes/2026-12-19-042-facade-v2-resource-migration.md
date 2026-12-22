@@ -83,7 +83,7 @@ v2 分页族不动。本批只做根 crate 的 facade。
   报错 `facade 缺少 canonical 只读资源: /api/v2/audit/logs`；其余 5 条仍绿。
   逐字节还原后 SHA256 前后一致：
   `7692F536877B1EA664636A5ED000276CA447119BA940277EBECF870D6D024A89`
-  （注入前 = 还原后；备份 `%TEMP%\facade.rs.t473.bak`）。
+  （注入前 = 还原后；备份 `<TEMP>\facade.rs.t473.bak`）。
 - `cargo check --all-targets`（宿主）：EXIT=0，仅既有 manifest 警告
   `unused dependency oa4rust_signature`。
 - `cargo fmt -- --check`：EXIT=0。
