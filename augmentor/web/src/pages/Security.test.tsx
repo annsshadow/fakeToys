@@ -351,3 +351,79 @@ describe('Security PII 模式清单三态（t326）', () => {
     expect(screen.getByText(/默认 0 项/)).toBeInTheDocument()
   })
 })
+
+/**
+ * t369：动作的前置校验与失败错误面。
+ *
+ * 改前：未选数据集时按钮照常可点，失败只弹 toast（页面无痕、不可重试）；
+ * 动作失败后上一份成功结果原样留在屏幕上，用户分不清是新结果还是旧结果。
+ */
+describe('Security 动作前置校验与失败错误面（t369）', () => {
+  it('未选数据集时脱敏/审计禁用并有可见指引，选中后可用', async () => {
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+
+    expect(screen.getByRole('button', { name: /隐私脱敏/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /就绪审计/ })).toBeDisabled()
+    expect(screen.getByText('先在顶部选择数据集，脱敏 / 审计按钮才可用。')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('pick-file'))
+    await waitFor(() => expect(screen.getByRole('button', { name: /隐私脱敏/ })).toBeEnabled())
+    expect(screen.getByRole('button', { name: /就绪审计/ })).toBeEnabled()
+    expect(
+      screen.queryByText('先在顶部选择数据集，脱敏 / 审计按钮才可用。'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('泄漏检测未选训练集/测试集时禁用并有指引', async () => {
+    render(<Security />)
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('tab', { name: /泄漏检测/ }))
+
+    expect(screen.getByRole('button', { name: /检测泄漏/ })).toBeDisabled()
+    expect(screen.getByText('先选择训练集与测试集两个数据集，检测按钮才可用。')).toBeInTheDocument()
+  })
+
+  it('动作失败后旧结果标上次读数、错误持久可重试，成功后恢复', async () => {
+    spies.sanitizeData.mockResolvedValue({
+      items: [],
+      report: { total_items: 100, touched_items: 30, matches: { email: 12 }, total_matches: 12 },
+    })
+
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /隐私脱敏/ }))
+    await waitFor(() => expect(spies.sanitizeData).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByText('命中样本')).toBeInTheDocument())
+
+    spies.sanitizeData.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'sanitize down' } },
+    })
+    const btn2 = screen.getByRole('button', { name: /隐私脱敏/ })
+    await waitFor(() => expect(btn2.className).not.toMatch(/ant-btn-loading/))
+    fireEvent.click(btn2)
+    await waitFor(() => expect(spies.sanitizeData).toHaveBeenCalledTimes(2))
+
+    expect(await screen.findByText('PII 脱敏失败')).toBeInTheDocument()
+    expect(screen.getByText('sanitize down')).toBeInTheDocument()
+    // 旧结果不冒充本次成功：带「上次读数」标记，且旧统计仍在
+    expect(screen.getByText(/显示的是上次读数/)).toBeInTheDocument()
+    expect(screen.getByText('命中样本')).toBeInTheDocument()
+
+    // 重试成功 ⇒ 错误面消失、新结果替换旧结果
+    spies.sanitizeData.mockResolvedValueOnce({
+      items: [],
+      report: { total_items: 200, touched_items: 40, matches: { email: 20 }, total_matches: 20 },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+
+    await waitFor(() => expect(screen.queryByText('PII 脱敏失败')).not.toBeInTheDocument())
+    const values = Array.from(document.querySelectorAll('.ant-statistic-content-value')).map(
+      (el) => el.textContent,
+    )
+    expect(values).toContain('200')
+    expect(values).toContain('20')
+    expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument()
+  })
+})

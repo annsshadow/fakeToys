@@ -15,7 +15,6 @@ import {
   Table,
   Tabs,
   Tag,
-  message,
 } from 'antd'
 import DataList from '../components/DataList'
 import {
@@ -33,6 +32,7 @@ import type {
 } from '../types/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 /**
  * 数据安全中心
@@ -73,6 +73,10 @@ export default function Security() {
   const busyRef = useRef<Set<string>>(new Set())
   const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
   const syncBusy = () => setBusyActions(new Set(busyRef.current))
+  // t369：动作失败不再只弹 toast：错误持久可见（带重试），旧结果保留但标「上次读数」，
+  // 免得用户把上一次的成功结果当成本次失败动作的新结果。
+  const [actionErrors, setActionErrors] = useState<Record<string, string>>({})
+  const [actionDoneAt, setActionDoneAt] = useState<Record<string, number>>({})
 
   /**
    * 换数据集时清掉上一份的结论
@@ -116,16 +120,32 @@ export default function Security() {
     if (busyRef.current.has(token)) return
     busyRef.current.add(token)
     syncBusy()
+    // 重跑同一动作时先撤掉上一轮的错误面；失败面只在本次失败后重新出现。
+    setActionErrors((prev) => {
+      if (!(token in prev)) return prev
+      const next = { ...prev }
+      delete next[token]
+      return next
+    })
     try {
       onDone(await task())
+      setActionDoneAt((prev) => ({ ...prev, [token]: Date.now() }))
     } catch (err) {
-      message.error(apiErrorDetail(err, failText))
+      setActionErrors((prev) => ({ ...prev, [token]: apiErrorDetail(err, failText) }))
     } finally {
       // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
       busyRef.current.delete(token)
       syncBusy()
     }
   }
+
+  // t369：按钮与错误面重试共用同一份动作定义，两处不会漂移。
+  const runSanitize = () =>
+    run(() => sanitizeData(file, undefined, includeExtra), setSanitized, 'PII 脱敏失败', 'sanitize')
+  const runAudit = () =>
+    run(() => auditDataset(file, referenceFile || undefined), setAudit, '就绪审计失败', 'audit')
+  const runLeakage = () =>
+    run(() => checkLeakage(trainFile, testFile, fuzzyThreshold), setLeakage, '泄漏检测失败', 'leakage')
 
   const fileOptions = files.map((name) => ({ label: name, value: name }))
 
@@ -178,31 +198,22 @@ export default function Security() {
             <Button
               type="primary"
               loading={busyActions.has('sanitize')}
-              onClick={() =>
-                run(
-                  () => sanitizeData(file, undefined, includeExtra),
-                  setSanitized,
-                  'PII 脱敏失败',
-                  'sanitize',
-                )
-              }
+              disabled={!file}
+              onClick={() => void runSanitize()}
             >
               隐私脱敏
             </Button>
             <Button
               loading={busyActions.has('audit')}
-              onClick={() =>
-                run(
-                  () => auditDataset(file, referenceFile || undefined),
-                  setAudit,
-                  '就绪审计失败',
-                  'audit',
-                )
-              }
+              disabled={!file}
+              onClick={() => void runAudit()}
             >
               就绪审计
             </Button>
           </Space>
+          {!file && (
+            <div style={{ marginTop: 8 }}>先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>
+          )}
         </div>
       </Card>
 
@@ -286,6 +297,15 @@ export default function Security() {
                   </div>
                 </Card>
 
+                {actionErrors.sanitize && (
+                  <ResultError
+                    title="PII 脱敏失败"
+                    detail={actionErrors.sanitize}
+                    onRetry={runSanitize}
+                    staleAt={sanitized ? actionDoneAt.sanitize : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {sanitized ? (
                   <>
                     <Row gutter={16} style={{ marginBottom: 16 }}>
@@ -371,20 +391,26 @@ export default function Security() {
                     <Button
                       type="primary"
                       loading={busyActions.has('leakage')}
-                      onClick={() =>
-                        run(
-                          () => checkLeakage(trainFile, testFile, fuzzyThreshold),
-                          setLeakage,
-                          '泄漏检测失败，请确认已选择两个数据集',
-                          'leakage',
-                        )
-                      }
+                      disabled={!trainFile || !testFile}
+                      onClick={() => void runLeakage()}
                     >
                       检测泄漏
                     </Button>
                   </Space>
+                  {(!trainFile || !testFile) && (
+                    <div style={{ marginTop: 8 }}>先选择训练集与测试集两个数据集，检测按钮才可用。</div>
+                  )}
                 </Card>
 
+                {actionErrors.leakage && (
+                  <ResultError
+                    title="泄漏检测失败"
+                    detail={actionErrors.leakage}
+                    onRetry={runLeakage}
+                    staleAt={leakage ? actionDoneAt.leakage : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {leakage ? (
                   <>
                     <Alert
@@ -471,6 +497,15 @@ export default function Security() {
                   </Space>
                 </Card>
 
+                {actionErrors.audit && (
+                  <ResultError
+                    title="就绪审计失败"
+                    detail={actionErrors.audit}
+                    onRetry={runAudit}
+                    staleAt={audit ? actionDoneAt.audit : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {audit ? (
                   <>
                     <Alert
