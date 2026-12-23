@@ -11,14 +11,37 @@
 3. `web.cors_origins: ["*"]` 被接受 ⇒ 任意站点可跨源读写本 API。
 """
 
+import json
 import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from augmentor.config import WebConfig, load_config
 
 AUGMENTOR_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _assert_compose_binding(path):
+    """t316①：没有可断言的服务就显式 skip（不算通过）；有服务就断言端口与密钥口径"""
+    text = path.read_text(encoding="utf-8")
+    compose = yaml.safe_load(text) or {}
+    api = (compose.get("services") or {}).get("api")
+    if not isinstance(api, dict):
+        pytest.skip(f"{path.name} 里没有 api 服务（只有注释/变量时守卫无从断言）⇒ 显式跳过，不算通过")
+    ports = [str(p) for p in api.get("ports") or []]
+    assert any(p.endswith(":8000") for p in ports), (
+        f"api 服务必须把容器 8000 端口发布出去（uvicorn 的监听处），实际 ports={ports}")
+    key_lines = [line.strip() for line in text.splitlines()
+                 if not line.strip().startswith("#") and "AUGMENTOR_API_KEY" in line]
+    for line in key_lines:
+        assert re.search(r"AUGMENTOR_API_KEY:\s*\$\{AUGMENTOR_API_KEY:-\}", line) is None, (
+            "空串默认值现在是启动错误：compose 不得默认注入空密钥")
+    if not key_lines:
+        # 出厂状态：密钥整行注释掉（空白密钥会拒启），但必须保留可取消注释的注入示例
+        assert re.search(r"^\s*#\s*AUGMENTOR_API_KEY:", text, re.MULTILINE), (
+            "compose 没传密钥时，必须保留一行可取消注释的 AUGMENTOR_API_KEY 注入示例")
 
 
 class TestBindDefaults:
@@ -108,19 +131,25 @@ class TestContainerBinding:
 
     def test_dockerfile_cmd_binds_all_interfaces_but_demands_the_key(self):
         text = (AUGMENTOR_ROOT / "docker" / "Dockerfile").read_text(encoding="utf-8")
-        cmd = [line for line in text.splitlines() if line.startswith("CMD")]
-        assert cmd, "docker/Dockerfile 缺少 CMD"
-        assert "--host" in cmd[0] and "127.0.0.1" not in cmd[0], (
-            "容器内必须绑 0.0.0.0 才能被端口映射到；若改成回环，发布端口就成了死端口")
+        cmd = [line for line in text.splitlines() if line.startswith("CMD [")]
+        assert cmd, "docker/Dockerfile 缺少 exec 形式的 CMD"
+        argv = json.loads(cmd[0][len("CMD "):])
+        assert "--host" in argv, f"CMD 必须显式给 --host，实际 {argv}"
+        host = argv[argv.index("--host") + 1]
+        # t316②：只钉字面值。IPv6 通配 `::` 也满足「有 --host 且不是 127.0.0.1」，
+        # 但 docker 默认只发布 IPv4 端口映射，`--host ::` 会让发布端口不可达；
+        # 若将来确实要双栈，必须同时改这里的基准、端口发布方式与上方 Dockerfile 注释。
+        assert host == "0.0.0.0", (
+            f"容器内必须绑 IPv4 通配 0.0.0.0 才能被端口映射到，实际 --host {host}")
         assert "AUGMENTOR_API_KEY" in text, (
             "CMD 绑 0.0.0.0 时，Dockerfile 必须显式要求容器部署注入 AUGMENTOR_API_KEY")
 
-    def test_compose_does_not_default_to_an_empty_key(self):
-        text = (AUGMENTOR_ROOT / "docker" / "docker-compose.yml").read_text(
-            encoding="utf-8")
-        for line in text.splitlines():
-            stripped = line.strip()
-            if stripped.startswith("#") or "AUGMENTOR_API_KEY" not in stripped:
-                continue
-            assert re.search(r"AUGMENTOR_API_KEY:\s*\$\{AUGMENTOR_API_KEY:-\}", stripped) is None, (
-                "空串默认值现在是启动错误：compose 不得默认注入空密钥")
+    def test_compose_api_service_exists_and_never_defaults_to_an_empty_key(self):
+        _assert_compose_binding(AUGMENTOR_ROOT / "docker" / "docker-compose.yml")
+
+    def test_compose_guard_skips_explicitly_without_a_service(self, tmp_path):
+        only_comments = tmp_path / "docker-compose.yml"
+        only_comments.write_text(
+            "# 只有注释行的 compose\nname: ai-data-platform\n", encoding="utf-8")
+        with pytest.raises(pytest.skip.Exception):
+            _assert_compose_binding(only_comments)
