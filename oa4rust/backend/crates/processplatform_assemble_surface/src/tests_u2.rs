@@ -5525,10 +5525,110 @@ mod u2c_tests {
                 Some(shared::testing::test_session(&stranger)),
             )
             .await;
-            assert_eq!(status, StatusCode::FORBIDDEN, "非属主必须 403：{path} -> {body}");
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "非属主必须 403：{path} -> {body}"
+            );
             let (status, _) = call_json(pool.clone(), "GET", path, None).await;
             assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名必须 401：{path}");
         }
+
+        let client = pool.get().await.unwrap();
+        for sql in cleanup {
+            client.execute(sql, &[&prefix]).await.unwrap();
+        }
+    }
+
+    // ── t301：IDOR-17 /read/{id} 归属门（匿名 401 / 非属主 403 / 属主 200；PUT 405）──
+
+    #[tokio::test]
+    async fn read_id_requires_owner_and_put_is_405_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = format!("t301-{}", uuid::Uuid::new_v4().simple());
+        let owner = format!("{tag}-owner@u2@P");
+        let stranger = format!("{tag}-stranger@u2@P");
+        let work = format!("{tag}-work");
+        let read = format!("{tag}-read");
+        let read_work_only = format!("{tag}-read-workonly");
+        let read_no_owner = format!("{tag}-read-noowner");
+        let prefix = format!("{tag}%");
+        let cleanup = [
+            "DELETE FROM PP_C_READ WHERE xid LIKE $1",
+            "DELETE FROM x_work WHERE id LIKE $1",
+        ];
+        let client = pool.get().await.unwrap();
+        for sql in cleanup {
+            client.execute(sql, &[&prefix]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, creator) VALUES ($1,$1,'proc-1',$2)",
+                &[&work, &owner],
+            )
+            .await
+            .unwrap();
+        // r1：xperson=A；r2：xperson=B 但 work.creator=A；r3：无任何属主源（xperson 与 xwork 均空）。
+        for (rid, person, wid) in [
+            (&read, owner.as_str(), work.as_str()),
+            (&read_work_only, stranger.as_str(), work.as_str()),
+            (&read_no_owner, "", ""),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO PP_C_READ (xid, id, xjob, xwork, xperson, xidentity, xunit, xtitle, xapplication, xserial) \
+                     VALUES ($1,$1,'job-1',$2,$3,'identity-A','unit-A','title-A','app-1','serial-1')",
+                    &[rid, &wid, &person],
+                )
+                .await
+                .unwrap();
+        }
+        drop(client);
+
+        let path = |rid: &str| format!("/processplatform/assemble/surface/read/{rid}");
+        let owner_sess = || Some(shared::testing::test_session(&owner));
+        let stranger_sess = || Some(shared::testing::test_session(&stranger));
+
+        // 匿名：401（会话门在任何 db 调用之前）。
+        let (status, _) = call_json(pool.clone(), "GET", &path(&read), None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名必须 401");
+
+        // 无关用户 B：403，且响应体不得含 A 的字段。
+        let (status, body) = call_json(pool.clone(), "GET", &path(&read), stranger_sess()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非属主必须 403：{body}");
+        let body_text = body.to_string();
+        for leaked in ["identity-A", "unit-A", "title-A", owner.as_str()] {
+            assert!(
+                !body_text.contains(leaked),
+                "403 响应不得泄露 {leaked}：{body_text}"
+            );
+        }
+
+        // PUT：该路径无更新语义 → 属主/非属主都 405（不得 200）。
+        for sess in [owner_sess(), stranger_sess()] {
+            let (status, _) = call_json(pool.clone(), "PUT", &path(&read), sess).await;
+            assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED, "PUT 必须 405");
+        }
+
+        // 属主 A：200 且返回自己的行。
+        let (status, body) = call_json(pool.clone(), "GET", &path(&read), owner_sess()).await;
+        assert_eq!(status, StatusCode::OK, "属主必须 200：{body}");
+        assert_eq!(
+            body["data"]["title"], "title-A",
+            "属主应看到自己的 xtitle：{body}"
+        );
+
+        // work 维度属主源：xperson 是 B，但 work.creator=A → A 可读。
+        let (status, body) =
+            call_json(pool.clone(), "GET", &path(&read_work_only), owner_sess()).await;
+        assert_eq!(status, StatusCode::OK, "work.creator 应放行：{body}");
+
+        // 无任何属主源：非 admin 一律 403（不虚构「人人可读」）。
+        let (status, _) = call_json(pool.clone(), "GET", &path(&read_no_owner), owner_sess()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "无属主源时只允许 admin");
 
         let client = pool.get().await.unwrap();
         for sql in cleanup {

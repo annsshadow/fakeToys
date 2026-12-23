@@ -111,11 +111,11 @@ use crate::{
     process_list_application_applicationFlag_filter, process_list_available_identity_process_flag,
     process_list_controllable_application_applicationFlag, publish_surface, read_count_credential,
     read_filter_attribute, read_id, read_id_manage, read_id_manage_mockdeletetoget,
-    read_id_mockputtopost, read_id_opinion_manage, read_id_opinion_manage_mockputtopost,
-    read_id_processing, read_id_processing_manage, read_id_processing_manage_mockputtopost,
-    read_id_reference, read_id_reset_manage, read_id_reset_manage_mockputtopost,
-    read_list_count_application_applicationFlag_process, read_list_date_date_manage,
-    read_list_filter_page_size_size_manage, read_list_id_next_count,
+    read_id_method_not_allowed, read_id_mockputtopost, read_id_opinion_manage,
+    read_id_opinion_manage_mockputtopost, read_id_processing, read_id_processing_manage,
+    read_id_processing_manage_mockputtopost, read_id_reference, read_id_reset_manage,
+    read_id_reset_manage_mockputtopost, read_list_count_application_applicationFlag_process,
+    read_list_date_date_manage, read_list_filter_page_size_size_manage, read_list_id_next_count,
     read_list_id_next_count_application_applicationFlag, read_list_id_next_count_filter,
     read_list_id_next_count_process_processFlag, read_list_id_prev_count,
     read_list_id_prev_count_application_applicationFlag, read_list_id_prev_count_filter,
@@ -914,7 +914,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/read/{id}/processing", post(read_id_processing))
         .route("/processplatform/assemble/surface/read/work/{workId}", post(read_work_workId))
         .route("/processplatform/assemble/surface/read/workcompleted/{workCompletedId}", post(read_workcompleted_workCompletedId))
-        .route("/processplatform/assemble/surface/read/{id}", put(read_id))
+        .route("/processplatform/assemble/surface/read/{id}", put(read_id_method_not_allowed))
         .route("/processplatform/assemble/surface/read/{id}/mockputtopost", post(read_id_mockputtopost))
         .route("/processplatform/assemble/surface/read/list/{id}/next/{count}/filter", post(read_list_id_next_count_filter))
         .route("/processplatform/assemble/surface/read/list/{id}/prev/{count}/filter", post(read_list_id_prev_count_filter))

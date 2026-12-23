@@ -864,8 +864,11 @@ pub async fn read_workcompleted_workCompletedId(
 #[allow(non_snake_case)]
 pub async fn read_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<ReadListRow>>, AppError> {
+    // t301（IDOR-17）：无会话在任何 db 调用之前 401；非归属 403（不做存在性泄露）。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -878,10 +881,37 @@ pub async fn read_id(
     match row {
         Some(row) => {
             let data = ReadListRow::from_row(&row);
+            // 归属 = xperson 本人 ∪ work 维度（work.creator / task.person）；admin 旁路。
+            if require_actor_opt(&pool.0, &session, Some(data.person.as_str()))
+                .await
+                .is_err()
+            {
+                let work = data.work.trim();
+                let work_ok = !work.is_empty()
+                    && u4_work_read_access(&pool.0, &client, &session, work)
+                        .await
+                        .is_ok();
+                if !work_ok {
+                    return Err(AppError::Forbidden);
+                }
+            }
             Ok(Json(ActionResult::success(data)))
         }
-        None => Ok(Json(ActionResult::error("read not found"))),
+        // 行不存在：admin 保留原 not found 信封；非 admin 统一 403（不泄露存在性）。
+        None => {
+            require_actor_opt(&pool.0, &session, None).await?;
+            Ok(Json(ActionResult::error("read not found")))
+        }
     }
+}
+
+/// t301：`/read/{id}` 只有 GET 读语义；PUT 此前与 GET 共用只读 handler（假写别名）。
+/// 显式 405，响应体指向对应 GET，不再返回 200 假成功。
+pub async fn read_id_method_not_allowed() -> axum::response::Response {
+    shared::response::error_response(
+        axum::http::StatusCode::METHOD_NOT_ALLOWED,
+        "read/{id} 只支持 GET（t301：该路径无更新语义）",
+    )
 }
 
 #[allow(non_snake_case)]
