@@ -6040,7 +6040,10 @@ pub async fn review_v2_search(
 #[allow(non_snake_case)]
 pub async fn script_list_app_appId_name_name(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6048,7 +6051,10 @@ pub async fn script_list_app_appId_name_name(
 #[allow(non_snake_case)]
 pub async fn script_list_app_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6056,7 +6062,10 @@ pub async fn script_list_app_flag(
 #[allow(non_snake_case)]
 pub async fn script_list_manager(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6064,7 +6073,10 @@ pub async fn script_list_manager(
 #[allow(non_snake_case)]
 pub async fn script_list_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6072,7 +6084,10 @@ pub async fn script_list_paging_page_size_size(
 #[allow(non_snake_case)]
 pub async fn script_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6080,7 +6095,10 @@ pub async fn script_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn script_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6088,7 +6106,10 @@ pub async fn script_list_id_prev_count(
 #[allow(non_snake_case)]
 pub async fn script_flag_appInfo_appInfoFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 

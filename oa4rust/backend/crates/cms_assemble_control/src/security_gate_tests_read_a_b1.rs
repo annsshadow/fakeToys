@@ -1341,4 +1341,62 @@ mod tests {
 
         exec(&pool, "DELETE FROM x_cms_file WHERE id = $1", vec![file_id]).await;
     }
+
+    /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
+    #[tokio::test]
+    async fn b1_cms_script_list_requires_admin_and_hides_script_content() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let script_id = format!("r6a1-t523-script-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t523-source-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_script (id, app_id, name, script_content, creator) VALUES ($1, 'r6a1-t523-app', 'r6a1-t523-name', $2, $3)",
+            vec![script_id.clone(), CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        let routes = [
+            ("GET", "/script/list/app/r6a1-t523-app/name/r6a1-t523-name"),
+            ("GET", "/script/list/app/flag"),
+            ("POST", "/script/list/paging/1/size/10"),
+            ("GET", "/script/list/any/next/10"),
+            ("GET", "/script/list/any/prev/10"),
+        ];
+        for (method, uri) in routes {
+            let (anon, anon_body) = call(&pool, method, uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {method} {uri} 必须 401: {anon_body}"
+            );
+            for (who, label) in [(A, "普通用户 A"), (B, "普通用户 B")] {
+                let (status, body) = call(&pool, method, uri, Some(who)).await;
+                assert!(
+                    status == axum::http::StatusCode::FORBIDDEN
+                        || status == axum::http::StatusCode::OK,
+                    "{label} {method} {uri} 只允许 403/200，实际 {status}: {body}"
+                );
+                assert!(
+                    !body.contains(CANARY) && !body.contains(&script_id),
+                    "{label} {method} {uri} 不得读到脚本源码或行: {body}"
+                );
+            }
+            let (admin_status, admin_body) = call(&pool, method, uri, Some(ADMIN)).await;
+            assert_eq!(
+                admin_status,
+                axum::http::StatusCode::OK,
+                "管理员 {method} {uri} 应放行: {admin_body}"
+            );
+        }
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_script WHERE id = $1",
+            vec![script_id],
+        )
+        .await;
+    }
 }
