@@ -1062,11 +1062,11 @@ mod u2b_tests {
     #[tokio::test]
     async fn u2b_download_routes_reachable() {
         let b = "/processplatform/assemble/surface/attachment";
+        // t275：下载/文本/元数据读族现在先过会话门（无会话 401，早于取库）。
+        // 旧断言「死池下 503/500 均证明路由可达」恰好是无会话也能到达 blob 读取的反证。
         for path in [
             format!("{b}/download/att-1"),
             format!("{b}/download/att-1/stream"),
-            format!("{b}/download/att-1/manage"),
-            format!("{b}/download/att-1/manage/stream"),
             format!("{b}/download/att-1/work/w-1"),
             format!("{b}/download/att-1/work/w-1/stream"),
             format!("{b}/download/att-1/workcompleted/wc-1"),
@@ -1074,13 +1074,23 @@ mod u2b_tests {
             format!("{b}/download/work/w-1/att/att-1"),
             format!("{b}/download/transfer/flag/either-1"),
         ] {
-            // O2：死池下 503（取连失败）与 500（缺会话扩展）均证明路由可达
+            assert_eq!(
+                status_of("GET", &path).await,
+                StatusCode::UNAUTHORIZED,
+                "下载/读族无会话必须 401（先于取库）：{path}"
+            );
+        }
+        // manage 族仍是 admin 档（必选会话扩展）：死池下 503/500 证明路由可达
+        for path in [
+            format!("{b}/download/att-1/manage"),
+            format!("{b}/download/att-1/manage/stream"),
+        ] {
             assert!(
                 matches!(
                     status_of("GET", &path).await,
                     StatusCode::INTERNAL_SERVER_ERROR | StatusCode::SERVICE_UNAVAILABLE
                 ),
-                "download route failed: {path}"
+                "manage route failed: {path}"
             );
         }
     }

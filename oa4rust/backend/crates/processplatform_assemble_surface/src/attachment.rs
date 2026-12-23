@@ -29,6 +29,51 @@ async fn u4_require_work_of<C: deadpool_postgres::GenericClient>(
     }
 }
 
+/// t275：附件读族（下载/文本/元数据）统一归属门。
+///
+/// 附件行只带 work / workCompleted 归属列，解析到所属 work 后复用
+/// `u4_work_read_access`（admin ∪ x_work.creator ∪ x_task.person）。
+/// 行不存在或两列皆空时把 flag 本身当 work 判定（transfer 族 flag 可为 work id），
+/// 仍无归属 → 仅 admin。无会话 401 由调用方先取（`u4_require_session`，先于任何 SQL）。
+async fn u4_require_attachment_reader(
+    pool: &Pool,
+    session: &shared::session::Session,
+    flag: &str,
+) -> Result<(), AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let row = client
+        .query_opt(
+            "SELECT NULLIF(TRIM(\"xwork\"), ''), NULLIF(TRIM(\"xworkCompleted\"), '') \
+             FROM \"pp_c_attachment\" WHERE id = $1",
+            &[&flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let (work, work_completed): (Option<String>, Option<String>) = match row {
+        Some(r) => (r.get(0), r.get(1)),
+        None => (None, None),
+    };
+    let work_id = match (work, work_completed) {
+        (Some(work), _) => Some(work),
+        (None, Some(wc)) => client
+            .query_opt("SELECT work_id FROM x_workcompleted WHERE id = $1", &[&wc])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .and_then(|r| r.get::<_, Option<String>>(0)),
+        (None, None) => Some(flag.to_string()),
+    };
+    match work_id.filter(|w| !w.trim().is_empty()) {
+        Some(work) => u4_work_read_access(pool, &client, session, &work).await,
+        None => {
+            if shared::middleware::is_admin(pool, &session.person_unique).await {
+                Ok(())
+            } else {
+                Err(AppError::Forbidden)
+            }
+        }
+    }
+}
+
 #[allow(non_snake_case)]
 pub async fn attachment_u2_list_job_job(
     pool: Extension<Pool>,
@@ -189,9 +234,12 @@ pub async fn attachment_u2_delete_by_work(
 #[allow(non_snake_case)]
 pub async fn attachment_u2_text_by_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work).await?;
     let row = client
         .query_opt(
             "SELECT \"xtext\" FROM \"pp_c_attachment\" WHERE id = $1 AND \"xwork\" = $2",
@@ -210,8 +258,11 @@ pub async fn attachment_u2_text_by_work(
 #[allow(non_snake_case)]
 pub async fn attachment_u2_get_by_workcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, work_completed)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_get_with_check(&pool, &id, r#""xworkCompleted""#, &work_completed).await?;
     match row {
         Some(row) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&row)))),
@@ -222,8 +273,11 @@ pub async fn attachment_u2_get_by_workcompleted(
 #[allow(non_snake_case)]
 pub async fn attachment_id_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, flag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     // 归属门禁：附件必须属于给定 work 或 workcompleted
     let row = u2_att_get_with_check(&pool, &id, "xwork", &flag).await?;
     let row = match row {
@@ -293,8 +347,11 @@ pub async fn attachment_id(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_load_blob_row(&pool, "id = $1", &id, None).await?;
     u2_att_download_response(&pool, row, &id).await
 }
@@ -302,9 +359,10 @@ pub async fn attachment_u2b_download_id(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    attachment_u2b_download_id(pool, axum::extract::Path(id)).await
+    attachment_u2b_download_id(pool, session, axum::extract::Path(id)).await
 }
 
 #[allow(non_snake_case)]
@@ -330,8 +388,11 @@ pub async fn attachment_u2b_download_manage_stream(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_by_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_load_blob_row(&pool, "id = $1 AND \"xwork\" = $2", &id, Some(&work)).await?;
     u2_att_download_response(&pool, row, &id).await
 }
@@ -339,16 +400,20 @@ pub async fn attachment_u2b_download_by_work(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_by_work_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     path: axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
-    attachment_u2b_download_by_work(pool, path).await
+    attachment_u2b_download_by_work(pool, session, path).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_by_workcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, wc)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row =
         u2_att_load_blob_row(&pool, "id = $1 AND \"xworkCompleted\" = $2", &id, Some(&wc)).await?;
     u2_att_download_response(&pool, row, &id).await
@@ -357,16 +422,20 @@ pub async fn attachment_u2b_download_by_workcompleted(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_by_workcompleted_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     path: axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
-    attachment_u2b_download_by_workcompleted(pool, path).await
+    attachment_u2b_download_by_workcompleted(pool, session, path).await
 }
 
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_work_att(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work, att)): axum::extract::Path<(String, String)>,
 ) -> Result<axum::response::Response, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &att).await?;
     let row = u2_att_load_blob_row(&pool, "id = $2 AND \"xwork\" = $1", &work, Some(&att)).await?;
     u2_att_download_response(&pool, row, &att).await
 }
@@ -374,8 +443,11 @@ pub async fn attachment_u2b_download_work_att(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_download_transfer(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &flag).await?;
     // 既定语义：按 flag 定位已转储的附件字节流。flag 即附件标识（work 或 id 均可命中）。
     let row = match u2_att_load_blob_row(&pool, "id = $1", &flag, None).await? {
         Some(r) => Some(r),
