@@ -1,10 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Card, Form, Select, Input, Button, Space, message, Alert } from 'antd'
 import { apiErrorDetail, startAugmentation, getProgress } from '../services/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from './FileOptionsStatus'
+import ResultError from './ResultError'
 import type { AugmentProgress } from '../types/api'
 
 interface AugmentFormProps {
@@ -52,32 +53,43 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
   const runningRef = useRef(false)
   // 同一段轮询故障只提示一次：每 5 秒刷一条会把页面淹掉；成功一拍后重新允许提示。
   const pollErrorShownRef = useRef(false)
+  // t426/t467：除了去重 toast，再记持久错误态与最后一次成功读数时刻，
+  // 让「当前进度 X%」旁明示这是旧读数，并提供即时重试；下一拍成功即清掉。
+  const [pollError, setPollError] = useState<string | null>(null)
+  const [progressAt, setProgressAt] = useState<number | null>(null)
+
+  const pollProgress = useCallback(async () => {
+    try {
+      const result = await getProgress()
+      pollErrorShownRef.current = false
+      setPollError(null)
+      setProgressAt(Date.now())
+      setProgress(result)
+      if ('task_id' in result) {
+        if (result.progress >= 1) {
+          runningRef.current = false
+          setPolling(false)
+        }
+      } else if (!runningRef.current) {
+        setPolling(false)
+      }
+    } catch (err) {
+      const detail = apiErrorDetail(err, '获取增强进度失败')
+      setPollError(detail)
+      // 失败不能永久静默：进度面板会停在上一次读数，用户会以为任务还在跑。
+      if (pollErrorShownRef.current) return
+      pollErrorShownRef.current = true
+      message.error(detail)
+    }
+  }, [])
 
   useEffect(() => {
     if (!polling) return
     const timer = setInterval(() => {
-      getProgress()
-        .then((result) => {
-          pollErrorShownRef.current = false
-          setProgress(result)
-          if ('task_id' in result) {
-            if (result.progress >= 1) {
-              runningRef.current = false
-              setPolling(false)
-            }
-          } else if (!runningRef.current) {
-            setPolling(false)
-          }
-        })
-        .catch((err) => {
-          // 失败不能永久静默：进度面板会停在上一次读数，用户会以为任务还在跑。
-          if (pollErrorShownRef.current) return
-          pollErrorShownRef.current = true
-          message.error(apiErrorDetail(err, '获取增强进度失败'))
-        })
+      void pollProgress()
     }, 5000)
     return () => clearInterval(timer)
-  }, [polling])
+  }, [polling, pollProgress])
 
   const handleSubmit = async (values: AugmentFormValues) => {
     setSubmitting(true)
@@ -170,6 +182,17 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
       </Form>
 
       {/* 无进行中任务时后端只返回 `{ status: 'no_checkpoint' }`，靠 `task_id` 判别 */}
+      {pollError && (
+        <ResultError
+          title="进度轮询失败"
+          detail={pollError}
+          onRetry={() => {
+            void pollProgress()
+          }}
+          staleAt={progressAt}
+          style={{ marginTop: 16 }}
+        />
+      )}
       {progress &&
         'task_id' in progress &&
         // 终态不再写「当前进度」：那句话在任务结束后会一直挂着，让人以为还在跑。
