@@ -1171,6 +1171,11 @@ interface BattleTokenSnapshot {
   level: unknown
   build: any
   extra_base_hp?: number
+  /**
+   * t311（H1）：true = 已扣体力、但战斗尚未真正开始（引擎/渲染未就位）。
+   * 卸载或初始化失败时按它幂等退款；缺省/false = 战斗中（卸载保留快照恢复）。
+   */
+  pending?: boolean
 }
 
 /** 读取未过期且版本匹配的 token 快照；任何异常一律当作没有（不阻断开局）。 */
@@ -1198,8 +1203,12 @@ function loadTokenSnapshot(): BattleTokenSnapshot | null {
   }
 }
 
-/** 写入开局快照（try/catch 范式照抄 SPEED_KEY，存储不可用不影响本局）。 */
-function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: number): void {
+/**
+ * 写入开局快照（try/catch 范式照抄 SPEED_KEY，存储不可用不影响本局）。
+ *
+ * pending=true 表示「已扣体力但战斗还没真正开始」，是 t311 的幂等退款标记。
+ */
+function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: number, pending = false): void {
   try {
     const snap: BattleTokenSnapshot = {
       schema_version: TOKEN_SNAPSHOT_VERSION,
@@ -1210,6 +1219,7 @@ function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: 
       level: bt.level,
       build: bt.build,
       extra_base_hp: bt.extra_base_hp,
+      pending,
     }
     uni.setStorageSync(TOKEN_SNAPSHOT_KEY, JSON.stringify(snap))
   } catch {
@@ -1223,6 +1233,54 @@ function clearTokenSnapshot(): void {
     uni.removeStorageSync(TOKEN_SNAPSHOT_KEY)
   } catch {
     // 清失败无副作用：下次进页面的版本/过期校验仍会忽略陈旧快照
+  }
+}
+
+/**
+ * t311（H1）：退还「已扣费但战斗尚未真正开始」的那枚 token。
+ *
+ * StartBattle 在服务端事务里扣体力并签发 token；扣费之后、战斗真正开始之前
+ * （卸载 / 未装备技能 / 初始化抛错）此前既不落快照也不退款，玩家会被反复扣。
+ *
+ * 口径：「扣费前落快照」字面不可实现（token_id 只在响应里）。实际做法是
+ * startBattle resolve 后立即写 pending 快照，任何失败路径都据此退一次。
+ *
+ * 幂等：refundedTokenIds 去重（并发卸载只发一次请求）；失败时移出集合并
+ * **保留快照**，下次卸载/进页面还能再退（服务端二次 abandon 会 409，
+ * battle_abandon_test.go 已覆盖，不依赖它兜底）。
+ */
+const refundedTokenIds = new Set<number>()
+
+/**
+ * 读取快照原文，但**不做清理**。
+ *
+ * 退款路径不能用 loadTokenSnapshot()：它对「字段不全/已过期」的快照是
+ * 清掉并返回 null（进页面时的正确语义）。在卸载退款里那样做等于
+ * 「快照已清且未退款」—— 恰好是 t311 要消灭的两头空。
+ */
+function peekTokenSnapshot(): BattleTokenSnapshot | null {
+  try {
+    const raw = uni.getStorageSync(TOKEN_SNAPSHOT_KEY)
+    return raw ? (JSON.parse(raw) as BattleTokenSnapshot) : null
+  } catch {
+    return null
+  }
+}
+
+async function refundUnstartedToken(reason: string): Promise<void> {
+  const snap = peekTokenSnapshot()
+  const tokenId = snap?.pending ? snap.token_id : 0
+  if (!tokenId || refundedTokenIds.has(tokenId)) return
+  refundedTokenIds.add(tokenId)
+  try {
+    await api.abandonBattle(tokenId)
+    clearTokenSnapshot()
+    // 退款后钱包必须按服务端新值刷新，不能停在扣费后的旧读数
+    await store.refreshWallet()
+    track('battle_abandon', { reason })
+  } catch {
+    // 退款失败：保留快照与可重试状态，绝不清快照（否则体力白扣、token 也丢了）
+    refundedTokenIds.delete(tokenId)
   }
 }
 
@@ -1812,7 +1870,8 @@ async function setup() {
   if (pageUnloaded) return
 
   // C14：先尝试恢复上次中断、未结算的 token 快照。命中则直接用它建引擎，
-  // 跳过 startBattle（那会再扣一次体力）。恢复成功即清快照，避免二次恢复。
+  // 跳过 startBattle（那会再扣一次体力）。快照在战斗真正开始后才清（t311：
+  // 中途失败时保留，免得 token 丢失；成功分支见下方 clearTokenSnapshot）。
   // 注意：恢复路径与下面的新开局路径共用同一段「建引擎 + 渲染」代码，
   // 差别只在 bt 的来源与是否已落快照。
   const restored = loadTokenSnapshot()
@@ -1829,13 +1888,18 @@ async function setup() {
         extra_base_hp: usable.extra_base_hp,
       } as import('@/api/client').BattleTokenResp)
     : null
-  if (bt) clearTokenSnapshot()
 
   // 启动战斗：向服务端申请一次性凭证（扣体力 + 服务端种子）
   try {
     const token = bt ?? (await api.startBattle(levelId.value))
+    // t311（H1）：startBattle 已扣体力。先落「待开局」快照再判卸载/初始化，
+    // 之后任何失败路径都拿得到 token_id 幂等退款。
+    if (!bt) saveTokenSnapshot(token, levelId.value, true)
     // startBattle 的 await 期间可能已退出页面
-    if (pageUnloaded) return
+    if (pageUnloaded) {
+      await refundUnstartedToken('unload')
+      return
+    }
     tokenId.value = token.token_id
     // 战斗埋点：新开局上报一次 battle_start；恢复快照的路径不重复上报
     // （那一局此前已上报过）。props 只用服务端白名单且不含禁用词 token 的键。
@@ -1863,6 +1927,8 @@ async function setup() {
     const equipped: EquippedSkill[] = equippedFromSnapshot(token.build, skills)
     if (equipped.length === 0) {
       startError.value = '未装备任何技能，请先到「背包」页配置出战技能'
+      // t311：已扣体力但这一局开不起来 → 退款（失败时保留快照可重试）
+      await refundUnstartedToken('no_skills')
       return
     }
     store.setEquippedSkills(equipped.map((e) => e.skillId))
@@ -1901,8 +1967,6 @@ async function setup() {
         ? scoreRulesFromServer(store.config.score_rules)
         : undefined,
     })
-    // 新开局（非恢复）才需要落快照：恢复路径已经把它清掉了，别再写回。
-    if (!bt) saveTokenSnapshot(token, levelId.value)
     recentReactions.value = []
     r28Ai.value = buildLiveFeedAi({ rows: [], matchedCount: 0, unavailableCount: 0 })
     reactionTimelineVisible.value = false
@@ -1920,8 +1984,17 @@ async function setup() {
       // 拿不到 canvas 时用定时器推进，保证逻辑仍可运行（便于自动化测试与无 canvas 环境）
       startFallbackLoop()
     }
+    // 战斗真正开始（引擎已运行、渲染就位）→ 快照转「战斗中」：此后卸载保留
+    // 快照以便恢复（C14），不再退款。已卸载则不写回：onUnload 可能刚按 pending
+    // 快照退过款，写回会复活一枚已退款的 token。
+    if (!pageUnloaded) {
+      if (bt) clearTokenSnapshot()
+      else saveTokenSnapshot(token, levelId.value)
+    }
   } catch (e) {
     startError.value = friendlyError(e)
+    // t311：初始化异常同样发生在扣费之后 → 退款
+    await refundUnstartedToken('init_error')
   }
 }
 
@@ -2292,6 +2365,9 @@ onUnload(() => {
   // 第 137 轮：先置标志，让仍在飞行中的 setup()（各 await 之后）能感知到
   // 「页面已卸载」并停止创建渲染器/定时器。
   pageUnloaded = true
+  // t311（H1）：扣费后、战斗真正开始前卸载 → 按 pending 快照退体力（只退一次）。
+  // 战斗已开始（快照无 pending 标记）时不动它，留给下次进页面恢复（C14）。
+  void refundUnstartedToken('unload')
   stageResizeObserver?.disconnect()
   stageResizeObserver = null
   if (typeof window !== 'undefined') window.removeEventListener('resize', onStageResize)
