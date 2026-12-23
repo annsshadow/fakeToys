@@ -921,6 +921,48 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(mockApi.fetchMe).toHaveBeenCalled()
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
   })
+
+  it('t445：应用预设中途失败 → 尽力回滚已卸宝石并重拉，不停在旧佩戴态', async () => {
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '进攻套', is_current: true, created_at: 'x',
+        slots: { skills: [1, 3, 5], equipment: [1, 10], gems: [7, 8] },
+      }],
+    })
+    // 当前已佩戴一颗宝石（id 5）→ 应用时先卸下
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{ id: 5, gem_id: 1, code: 'g', name: '石', descr: '', quality: 'rare',
+        affixes: [], equipped_slot: '1' }],
+    })
+    mockApi.saveLoadout.mockResolvedValue({ skill_ids: [1, 3, 5] })
+    mockApi.saveEquippedEquipment.mockResolvedValue({ items: [] })
+    const gem = (id: number, gemId: number, slot = '') => ({
+      id, gem_id: gemId, code: 'g', name: '石', descr: '', quality: 'rare' as const,
+      affixes: [], equipped_slot: slot,
+    })
+    mockApi.unequipGem.mockResolvedValue({ gem: gem(5, 1) })
+    // 第一颗新宝石戴上，第二颗失败
+    mockApi.equipGem.mockResolvedValue({ gem: gem(7, 2, '1') })
+    mockApi.equipGem.mockResolvedValueOnce({ gem: gem(7, 2, '1') })
+    mockApi.equipGem.mockRejectedValueOnce(new Error('宝石佩戴失败'))
+
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const fetchesBefore = mockApi.fetchGems.mock.calls.length
+    await wrapper.find('.preset-apply')!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    expect(mockApi.equipGem).toHaveBeenCalledWith(8) // 确实尝试到第二颗
+    // 失败后：半途戴上的 7 被卸下、原先的 5 被戴回（尽力回滚）
+    expect(mockApi.unequipGem).toHaveBeenCalledWith(7)
+    expect(mockApi.equipGem).toHaveBeenCalledWith(5)
+    // 无条件重拉宝石（应用本身一次 + finally 一次）
+    expect(mockApi.fetchGems.mock.calls.length).toBeGreaterThanOrEqual(fetchesBefore + 2)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '宝石佩戴失败', icon: 'none' })
+    expect(um.mock.showToast).not.toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
+  })
 })
 
 
