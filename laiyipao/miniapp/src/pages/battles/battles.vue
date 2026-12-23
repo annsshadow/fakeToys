@@ -356,8 +356,13 @@
       </view>
 
       <!-- 加载更早战报（2026-11-01 新一轮第 55 轮） -->
-      <view v-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
+      <view v-if="hasMore && !loadMoreError" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
         {{ loadingMore ? '加载中…' : '加载更多' }}
+      </view>
+      <!-- t226 L3：失败不能只靠会消失的 toast，列表尾部留持久失败行可重试 -->
+      <view v-else-if="loadMoreError" class="load-more load-more-failed" role="alert">
+        <text>加载更多失败</text>
+        <view class="load-more-retry" role="button" tabindex="0" aria-label="重试加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试 →</view>
       </view>
     <!-- R14 §C.3：复用 R7 两步确认浮层；首次点击只预览，确认才写入 -->
     <view v-if="r14CompareOpen" class="r7-compare-mask" role="dialog" aria-modal="true" aria-label="当前 vs 推荐·确认替换" ref="r14CompareRef" @keydown.esc="closeR14Compare" @keydown.tab="trapR14CompareTab" @click="closeR14Compare">
@@ -403,6 +408,8 @@ const store = useGameStore()
 const items = ref<BattleHistoryItem[]>([])
 const loading = ref(false)
 const loadingMore = ref(false)
+// t226 L3：加载更多失败的持久状态（列表尾部失败行），成功或重新加载后复位。
+const loadMoreError = ref(false)
 /**
  * 列表加载失败原因；空串 = 最近一次加载成功。
  *
@@ -480,6 +487,7 @@ async function reload(): Promise<void> {
   // 这里必须复位 loadingMore —— 否则旧 loadMore 被 seq 守卫丢弃时，它的 finally
   // 因 seq 已过期不会复位忙标志，按钮会永久停在「加载中…」且后续无法再翻页。
   loadingMore.value = false
+  loadMoreError.value = false
   loading.value = true
   loadError.value = ''
   try {
@@ -1030,9 +1038,10 @@ async function loadMore() {
     // 同上：末页恰好满 20 条时 next_cursor=0，不应继续显示加载更多。
     hasMore.value = (res.next_cursor ?? 0) > 0
     nextCursor.value = res.next_cursor ?? 0
+    loadMoreError.value = false
   } catch {
-    // 加载更多失败：按钮保留可重试，同时给一次即时反馈（不再静默）。
-    uni.showToast({ title: '加载更多失败，请重试', icon: 'none' })
+    // t226 L3：失败给列表尾部持久行（含重试），不再只靠会消失的 toast。
+    loadMoreError.value = true
   } finally {
     if (seq === listReqSeq) loadingMore.value = false
   }
@@ -1425,6 +1434,19 @@ onMounted(async () => {
   background: var(--panel);
   border: 1rpx solid var(--border);
   border-radius: 12rpx;
+}
+
+/* t226 L3：加载更多失败的持久行（与普通按钮区分，重试可聚焦） */
+.load-more-failed {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12rpx;
+  color: var(--bad);
+}
+.load-more-retry {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* 结果筛选（2026-11-01 新一轮第 74 轮） */

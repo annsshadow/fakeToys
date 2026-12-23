@@ -590,3 +590,56 @@ describe('battles.vue 战报详情 AI 反应时间线（R15）', () => {
     expect(wrapper.find('.r15-truncated-note').exists()).toBe(false)
   })
 })
+
+// t226 L3：加载更多失败只弹 toast，列表尾部没有任何持久提示，玩家不知道列表不完整。
+describe('t226 L3：加载更多失败在列表尾部留下失败行并可重试', () => {
+  const row = (id: number) => ({
+    id, result: 'win' as const, stars: 3, level_id: 4, score: 100 + id,
+    kills: 10, leaked: 0, created_at: '2026-11-17T10:00:00Z',
+  })
+  const firstPage = Array.from({ length: 20 }, (_, i) => row(100 - i))
+
+  /** 第一页永远成功；翻页按 failCount 依次失败，之后成功返回最后一页。 */
+  function pagedHistory(failCount: number) {
+    let fails = failCount
+    mockApi.myBattleHistory.mockImplementation((_limit?: number, _offset?: number, _result?: string, cursor?: number) => {
+      if ((cursor ?? 0) === 0) return Promise.resolve({ items: firstPage, next_cursor: 81 } as any)
+      if (fails > 0) {
+        fails -= 1
+        return Promise.reject(new Error('network'))
+      }
+      return Promise.resolve({ items: [row(70)], next_cursor: 0 } as any)
+    })
+  }
+
+  it('第二页失败 → 显示失败行与重试；重试成功后继续追加', async () => {
+    pagedHistory(1)
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    expect(wrapper.find('.load-more').exists()).toBe(true)
+
+    await wrapper.find('.load-more').trigger('click')
+    await flushPromises()
+
+    // 失败必须有持久行（toast 会消失），且不再伪装成普通「加载更多」按钮
+    const retry = wrapper.find('.load-more-retry')
+    expect(retry.exists()).toBe(true)
+    expect(wrapper.text()).toContain('加载更多失败')
+
+    await retry.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('加载更多失败')
+    expect(wrapper.findAll('.battle-row').length).toBe(21)
+  })
+
+  it('重试再次失败 → 失败行保留可继续重试', async () => {
+    pagedHistory(2)
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    await wrapper.find('.load-more').trigger('click')
+    await flushPromises()
+    await wrapper.find('.load-more-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.load-more-retry').exists()).toBe(true)
+  })
+})
