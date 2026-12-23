@@ -663,6 +663,16 @@ describe('bag.vue 背包页', () => {
     expect(mockApi.saveLoadout).toHaveBeenCalledTimes(calls)
   })
 
+  // R579 键盘可达（t354）：Enter 与点击走同一个 clearSlot。
+  it('R579 槽位「移除」按 Enter 与点击同路径（键盘可达）', async () => {
+    const { wrapper, store } = mountPage(Bag)
+    await flushPromises()
+    await wrapper.findAll('.slot')[0]!.find('.dim').trigger('keydown.enter')
+    await flushPromises()
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([0, 2, 0, 0])
+    expect(store.loadout).toEqual([0, 2, 0, 0])
+  })
+
   it('边界：skillOf 对空槽返回 undefined；onMounted 对短 loadout 补 0 到 4 槽', async () => {
     // loadLoadout 失败时保留 store 里那份异常短的 loadout（服务端旧数据/异常态），
     // 页面必须自己补齐到 4 槽

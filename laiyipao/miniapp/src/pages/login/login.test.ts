@@ -186,4 +186,20 @@ describe('login.vue 登录页', () => {
     expect(wrapper.find('.spinner').exists()).toBe(true)
     expect(wrapper.text()).toContain('登录中…')
   })
+
+  // ── R579 键盘可达（t354）────────────────────────────────────────────
+  it('R579 口令显隐与登录按钮可按 Enter 触发（与点击同一路径）', async () => {
+    const { wrapper } = mountPage(Login)
+    await flushPromises()
+    const toggle = wrapper.find('.pw-toggle')
+    await toggle.trigger('keydown.enter')
+    expect(toggle.classes()).toContain('on')
+    expect(wrapper.findAll('input')[1]!.attributes('password')).toBe('false')
+
+    // 空表单按 Enter：与点击一样只提示补全、不发请求。
+    await wrapper.find('.btn-primary').trigger('keydown.enter')
+    await flushPromises()
+    expect(wrapper.text()).toContain('请填写用户名与口令')
+    expect(mockApi.login).not.toHaveBeenCalled()
+  })
 })
