@@ -94,8 +94,8 @@
                 :disabled="nicknameSubmitting"
                 @confirm="submitNickname"
               />
-              <view class="btn btn-mini btn-primary" :class="{ 'btn-disabled': nicknameSubmitting }" @click="submitNickname">{{ nicknameSubmitting ? '提交中…' : '保存' }}</view>
-              <view class="btn btn-mini" @click="cancelEditNickname">取消</view>
+              <view class="btn btn-mini btn-primary" role="button" tabindex="0" :aria-label="nicknameSubmitting ? '昵称提交中' : '保存昵称'" :aria-disabled="nicknameSubmitting" :class="{ 'btn-disabled': nicknameSubmitting }" @click="submitNickname" @keydown.enter="submitNickname" @keydown.space.prevent="submitNickname">{{ nicknameSubmitting ? '提交中…' : '保存' }}</view>
+              <view class="btn btn-mini" role="button" tabindex="0" aria-label="取消修改昵称" @click="cancelEditNickname" @keydown.enter="cancelEditNickname" @keydown.space.prevent="cancelEditNickname">取消</view>
             </view>
             <text
               v-if="nicknameMsg"
@@ -259,10 +259,10 @@
           </view>
         </view>
         <text v-else-if="!defensesLoadError" class="dim">尚未设置防线</text>
-        <view class="btn btn-primary" style="margin-top: 16rpx" @click="saveDefense">
+        <view class="btn btn-primary" role="button" tabindex="0" aria-label="保存当前构筑为防线" style="margin-top: 16rpx" @click="saveDefense" @keydown.enter="saveDefense" @keydown.space.prevent="saveDefense">
           保存当前构筑为防线
         </view>
-        <view v-if="myDefense" class="btn" style="margin-top: 12rpx" @click="toggleShield">
+        <view v-if="myDefense" class="btn" role="button" tabindex="0" :aria-label="shielded ? '关闭 24h 护盾' : '开启 24h 护盾'" :aria-pressed="shielded" style="margin-top: 12rpx" @click="toggleShield" @keydown.enter="toggleShield" @keydown.space.prevent="toggleShield">
           {{ shielded ? '关闭 24h 护盾' : '开启 24h 护盾' }}
         </view>
         <!-- 护盾剩余时间（2026-10-31 新一轮第 33 轮） -->
@@ -274,8 +274,13 @@
         <view
           v-if="myDefense"
           class="btn"
+          role="button"
+          tabindex="0"
+          aria-label="删除防线"
           style="margin-top: 12rpx; color: var(--bad)"
           @click="onDeleteMyDefense"
+          @keydown.enter="onDeleteMyDefense"
+          @keydown.space.prevent="onDeleteMyDefense"
         >
           删除防线
         </view>
@@ -310,9 +315,15 @@
           </view>
           <view
             class="btn"
+            role="button"
+            tabindex="0"
+            :aria-label="(simulating === c.id ? '模拟中' : '挑战') + (c.owner_name ? ' ' + c.owner_name : '')"
+            :aria-disabled="!c.can_challenge || !snapshotOk(c) || !!simulating"
             style="width: 140rpx; height: 64rpx; font-size: 24rpx"
             :class="{ 'btn-disabled': !c.can_challenge || !snapshotOk(c) }"
             @click="challenge(c)"
+            @keydown.enter="challenge(c)"
+            @keydown.space.prevent="challenge(c)"
           >
             {{ simulating === c.id ? '模拟中' : '挑战' }}
           </view>
@@ -608,12 +619,18 @@
           />
           <view
             class="btn btn-primary"
+            role="button"
+            tabindex="0"
+            :aria-label="passwordSubmitting ? '密码提交中' : '确认修改密码'"
+            :aria-disabled="passwordSubmitting || !oldPassword || !newPassword"
             :class="{ 'btn-disabled': passwordSubmitting || !oldPassword || !newPassword }"
             @click="submitPassword"
+            @keydown.enter="submitPassword"
+            @keydown.space.prevent="submitPassword"
           >
             {{ passwordSubmitting ? '提交中…' : '确认修改' }}
           </view>
-          <view class="btn" style="margin-top: 12rpx" @click="cancelPassword">取消</view>
+          <view class="btn" role="button" tabindex="0" aria-label="取消修改密码" style="margin-top: 12rpx" @click="cancelPassword" @keydown.enter="cancelPassword" @keydown.space.prevent="cancelPassword">取消</view>
           <text
             v-if="passwordMsg"
             class="muted"
@@ -660,12 +677,18 @@
           />
           <view
             class="btn btn-primary"
+            role="button"
+            tabindex="0"
+            :aria-label="upgradeSubmitting ? '升级提交中' : '确认升级账号'"
+            :aria-disabled="upgradeSubmitting || !upgradeUsername || !upgradePassword"
             :class="{ 'btn-disabled': upgradeSubmitting || !upgradeUsername || !upgradePassword }"
             @click="submitUpgrade"
+            @keydown.enter="submitUpgrade"
+            @keydown.space.prevent="submitUpgrade"
           >
             {{ upgradeSubmitting ? '提交中…' : '确认升级' }}
           </view>
-          <view class="btn" style="margin-top: 12rpx" @click="cancelUpgrade">取消</view>
+          <view class="btn" role="button" tabindex="0" aria-label="取消升级账号" style="margin-top: 12rpx" @click="cancelUpgrade" @keydown.enter="cancelUpgrade" @keydown.space.prevent="cancelUpgrade">取消</view>
           <text
             v-if="upgradeMsg"
             class="muted"
