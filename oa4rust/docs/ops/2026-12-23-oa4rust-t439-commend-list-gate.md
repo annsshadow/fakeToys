@@ -22,7 +22,7 @@
 ## ③ 改动
 
 - `cms_assemble_control/src/lib.rs`：
-  - 新增 `CMS_COMMEND_LIST_VISIBLE_SQL`（`lib.rs:8366`），与 `CMS_COMMENT_LIST_VISIBLE_SQL` 同口径（本人推荐 / 可读文档 / 管理员），参数 `$1` 会话人、`$2` 是否管理员。
+  - 新增 `CMS_COMMEND_LIST_VISIBLE_SQL`（`lib.rs:8369`），与 `CMS_COMMENT_LIST_VISIBLE_SQL` 同口径（本人推荐 / 可读文档 / 管理员），参数 `$1` 会话人、`$2` 是否管理员。
   - `commend_list_paging_page_size_size`：接 `Option<Extension<Session>>`，`require_session` + `is_admin` 后以 `CMS_COMMEND_LIST_VISIBLE_SQL` 过滤。
   - `commend_list_paging`：接 `Option<Extension<Session>>`，`require_session` 后经 `cms_gate_document_read`（NotFound→404、Forbidden→403）再分页查询。
 - `cms_assemble_control/src/security_gate_tests_read_a_b1.rs`：新增 `b1_cms_commend_lists_are_scoped` 及 `commend_paging` / `commend_by_doc` helper。夹具：A 私有草稿 + 推荐、B 私有草稿 + 推荐、A 已发布文档 + B 推荐；断言匿名两口 401、B paging 不见 A 草稿推荐且按 A 草稿查询 403、B 看得到自己推荐与已发布文档推荐、A 看得到自己草稿推荐；末尾清理。
