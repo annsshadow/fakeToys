@@ -313,6 +313,16 @@ async function setupDone(wrapper: any) {
   await flushPromises()
 }
 
+/** t361：焦点归属测试需把挂载根节点放进 document.body，否则 jsdom 的 focus() 不生效。 */
+function attachForFocus(wrapper: any): () => void {
+  const root = wrapper.element as HTMLElement
+  document.body.appendChild(root)
+  return () => {
+    wrapper.unmount()
+    root.remove()
+  }
+}
+
 describe('battle.vue 战斗页', () => {
   it('开局成功：先登录再申请凭证，引擎参数全部来自服务端，渲染器走帧循环', async () => {
     const Battle = await loadPage()
@@ -1548,6 +1558,70 @@ describe('battle.vue 暂停（2026-10-23）', () => {
     await flushPromises()
     expect(renderer.paused).toBe(false)
     expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('t361 暂停遮罩焦点闭环与状态播报：暂停移入继续战斗，恢复归还暂停按钮', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      const pauseBtn = wrapper.find('.pause-btn').element as HTMLElement
+      pauseBtn.focus()
+      expect(document.activeElement).toBe(pauseBtn)
+
+      await wrapper.find('.pause-btn').trigger('click')
+      await flushPromises()
+      const overlay = wrapper.find('.pause-overlay')
+      expect(overlay.attributes('role'), '暂停状态须可被读屏播报').toBe('status')
+      expect(overlay.attributes('aria-live')).toBe('polite')
+      expect(document.activeElement, '暂停后焦点须移入继续战斗，不能掉到 body')
+        .toBe(wrapper.find('.pause-go').element)
+
+      await wrapper.find('.pause-go').trigger('click')
+      await flushPromises()
+      expect(document.activeElement, '恢复后焦点须归还暂停按钮')
+        .toBe(wrapper.find('.pause-btn').element)
+    } finally {
+      detach()
+    }
+  })
+
+  it('t361 暂停遮罩支持 ESC 恢复战斗', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const renderer = FakeRenderer.instances[0]!
+
+    await wrapper.find('.pause-btn').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    expect(renderer.paused).toBe(true)
+
+    await wrapper.find('.pause-overlay').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+    expect(renderer.paused).toBe(false)
+  })
+
+  it('t361 图例代暂停不抢焦点，关闭图例仍归还 help-chip', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      ;(wrapper.find('.help-chip').element as HTMLElement).focus()
+      await wrapper.find('.help-chip').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+      expect(document.activeElement, '图例打开时暂停遮罩不得抢走焦点')
+        .toBe(wrapper.find('.legend-close').element)
+
+      await wrapper.find('.legend-close').trigger('click')
+      await flushPromises()
+      expect(document.activeElement, '图例关闭仍须归还 help-chip')
+        .toBe(wrapper.find('.help-chip').element)
+    } finally {
+      detach()
+    }
   })
 })
 

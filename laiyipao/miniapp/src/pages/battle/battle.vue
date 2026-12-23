@@ -220,6 +220,7 @@
         <!-- 暂停（2026-10-23）：切后台会自动暂停，回来由玩家自己点继续。 -->
         <view
           v-if="!settled && !paused"
+          ref="pauseBtnRef"
           class="pause-btn"
           role="button"
           tabindex="0"
@@ -255,13 +256,22 @@
       <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」。
            t312（H4）：遮罩只盖战场（canvas-stage），不压住顶部 HUD 信息条，
            暂停时波次/击杀/防线等关键读数仍可见。 -->
-      <view v-if="paused" class="pause-overlay">
+      <!-- t361：暂停遮罩是状态实时区（切后台自动暂停回前台需播报），ESC 可恢复 -->
+      <view
+        v-if="paused"
+        class="pause-overlay"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        @keydown.esc="onPauseEsc"
+      >
         <view class="pause-box">
           <text class="pause-title">已暂停</text>
           <text class="muted pause-hint">
             {{ pausedByHide ? '切到后台时自动暂停了。' : '' }}战斗时间不会流逝，回放哈希不受影响。
           </text>
           <view
+            ref="pauseGoRef"
             class="btn btn-primary pause-go"
             role="button"
             tabindex="0"
@@ -2614,6 +2624,20 @@ function playSfxTap(): void {
  * 提示永远停在「战斗时间不会流逝」而少了「切到后台时自动暂停了」。
  */
 const pausedByHide = ref(false)
+/** t361：暂停遮罩焦点闭环；只有玩家主动暂停才移入/归还焦点，图例与抽屉各自管理自己的焦点。 */
+const pauseBtnRef = ref<any>(null)
+const pauseGoRef = ref<any>(null)
+let pauseFocusReturn = false
+
+function focusViewRef(el: any): void {
+  const node = (el && el.$el) || el
+  if (node && typeof node.focus === 'function') node.focus()
+}
+
+function onPauseEsc(): void {
+  if (helpVisible.value || reactionTimelineVisible.value) return
+  doResume()
+}
 
 /**
  * 暂停。
@@ -2624,20 +2648,26 @@ function doPause(reason: 'user' | 'hide' = 'user'): void {
   if (paused.value || settled.value) return
   paused.value = true
   pausedByHide.value = reason === 'hide'
+  const userPause = reason === 'user' && !helpVisible.value && !reactionTimelineVisible.value
+  pauseFocusReturn = userPause
   if (renderer.value) renderer.value.pause()
   if (timerId) {
     // 降级路径（无 canvas）：本页自己的定时器也要停
     clearInterval(timerId)
     timerId = null
   }
+  if (userPause) nextTick(() => focusViewRef(pauseGoRef.value))
 }
 
 function doResume(): void {
   if (!paused.value) return
   paused.value = false
   pausedByHide.value = false
+  const restoreFocus = pauseFocusReturn
+  pauseFocusReturn = false
   if (renderer.value) renderer.value.resume()
   else if (loopStarted || engine.value) startFallbackLoop()
+  if (restoreFocus) nextTick(() => focusViewRef(pauseBtnRef.value))
 }
 
 onHide(() => {
