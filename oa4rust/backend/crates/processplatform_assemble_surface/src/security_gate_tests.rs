@@ -3160,4 +3160,57 @@ mod work_action_shim_db_tests {
             );
         }
     }
+
+    fn t459_app() -> axum::Router {
+        crate::router(shared::testing::test_pool())
+    }
+
+    async fn t459_call(method: Method, uri: &str) -> StatusCode {
+        t459_app()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+            .status()
+    }
+
+    /// t459：surface `/data/work/{id}` 只保留 GET。PUT/POST 过去绑只读
+    /// `data_work_id`，会 200 假成功；现在未注册的方法必须由 axum 直接 405。
+    #[tokio::test]
+    async fn t459_data_work_write_methods_are_not_fake_success() {
+        for method in [Method::PUT, Method::POST] {
+            let status =
+                t459_call(method.clone(), "/processplatform/assemble/surface/data/work/t459-work")
+                    .await;
+            assert_eq!(
+                status,
+                StatusCode::METHOD_NOT_ALLOWED,
+                "{method} /data/work/{{id}} 不应再绑定只读 data_work_id"
+            );
+        }
+    }
+
+    /// t459：surface `/data/job/{job}` 是单段，而 `data_job_job` 曾按两段提取，
+    /// 请求在路径反序列化阶段就 400，永远到不了会话门。修后无会话应先过
+    /// 路径提取，再由 auth 中间件返回 503（测试池无 DB 时不可用为 fail-closed）。
+    #[tokio::test]
+    async fn t459_data_job_single_segment_reaches_session_gate() {
+        for method in [Method::GET, Method::PUT] {
+            let status = t459_call(
+                method.clone(),
+                "/processplatform/assemble/surface/data/job/t459-job",
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::SERVICE_UNAVAILABLE,
+                "{method} /data/job/{{job}} 单段应通过路径提取到达 auth 中间件（503 无库 fail-closed），而不是路径提取 400"
+            );
+        }
+    }
 }

@@ -2152,7 +2152,7 @@ mod security_gate_tests {
         let a = crate::data_work_id_delete(
             Extension(pool.clone()),
             None,
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path(work_id.clone()),
         )
         .await
         .map(|_| ());
@@ -2196,7 +2196,7 @@ mod security_gate_tests {
         let r = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path(work_id.clone()),
         )
         .await
         .map(|_| ());
@@ -2240,7 +2240,7 @@ mod security_gate_tests {
         let ok = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(sess(&creator))),
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path(work_id.clone()),
         )
         .await
         .map(|_| ());
@@ -2264,7 +2264,7 @@ mod security_gate_tests {
         let r = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(("w-ignored".to_string(), orphan.clone())),
+            axum::extract::Path(orphan.clone()),
         )
         .await
         .map(|_| ());
@@ -4421,7 +4421,7 @@ mod t441_read_gate_tests {
                 crate::data_job_job(
                     Extension(pool.clone()),
                     None,
-                    Path(("j1".to_string(), "x".to_string())),
+                    Path(vec!["j1".to_string(), "x".to_string()]),
                 )
                 .await
                 .map(|_| ()),

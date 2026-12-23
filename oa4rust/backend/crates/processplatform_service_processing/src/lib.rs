@@ -2745,8 +2745,9 @@ pub async fn review_id(
 pub async fn data_job_job(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path((job_id, _s1)): axum::extract::Path<(String, String)>,
+    axum::extract::Path(params): axum::extract::Path<Vec<String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let job_id = params.into_iter().next().unwrap_or_default();
     let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
@@ -2822,7 +2823,7 @@ pub async fn data_work_id(
 pub async fn data_work_id_delete(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path((_s0, id)): axum::extract::Path<(String, String)>,
+    axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u4_require_work_owner(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;

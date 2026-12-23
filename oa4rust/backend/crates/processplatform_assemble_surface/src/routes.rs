@@ -7,6 +7,7 @@ use axum::{
     routing::{delete, get, post, put},
 };
 use deadpool_postgres::Pool;
+use processplatform_service_processing::data_work_id_delete;
 
 use crate::{
     anonymous_read_count_credential, anonymous_task_count_credential, application_flag,
@@ -857,11 +858,9 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost", post(data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost))
         .route("/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}", put(data_job_job_path0_path1_path2_path3_path4_path5_path6_path7))
         .route("/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost", post(data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost))
-        .route("/processplatform/assemble/surface/data/work/{id}", put(data_work_id))
         .route("/processplatform/assemble/surface/data/work/{id}/mockputtopost", post(data_work_id_mockputtopost))
         .route("/processplatform/assemble/surface/data/workcompleted/{id}/mockputtopost", post(data_workcompleted_id_mockputtopost))
-        .route("/processplatform/assemble/surface/data/work/{id}", post(data_work_id))
-        .route("/processplatform/assemble/surface/data/work/{id}", delete(data_work_id))
+        .route("/processplatform/assemble/surface/data/work/{id}", delete(data_work_id_delete))
         .route("/processplatform/assemble/surface/data/work/{id}/mockdeletetoget", get(data_work_id_mockdeletetoget))
         .route("/processplatform/assemble/surface/data/fetch/job/{job}", post(data_fetch_job_job))
         .route("/processplatform/assemble/surface/datarecord/list/job/{job}", get(datarecord_list_job_job))
