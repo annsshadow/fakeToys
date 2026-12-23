@@ -875,6 +875,41 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(wrapper.text()).toContain('套B')
   })
 
+  it('t469：删除预设需二次确认；取消不删除，弹窗待决期间不重复弹，确认后才删（含 Enter 路径）', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [preset({ id: 1, name: '套A' })] })
+    mockApi.deletePreset.mockResolvedValue({ ok: true })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const del = wrapper.find('.preset-item .preset-delete')
+
+    // 点击 / Enter 取消：都不得删除
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await del.trigger('click')
+    await flushPromises()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await del.trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.deletePreset).not.toHaveBeenCalled()
+
+    // 弹窗待决期间连点只弹一次（守卫在弹窗前）
+    let resolvePending: (() => void) | null = null
+    um.mock.showModal.mockImplementation((o: any) => {
+      resolvePending = () => o.success?.({ confirm: true, cancel: false })
+    })
+    del.trigger('click')
+    del.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(3)
+    expect(mockApi.deletePreset).not.toHaveBeenCalled()
+
+    // 挂起的弹窗确认后真正删，且 finally 复位守卫
+    resolvePending!()
+    await flushPromises()
+    expect(mockApi.deletePreset).toHaveBeenCalledTimes(1)
+    expect(mockApi.deletePreset).toHaveBeenCalledWith(1)
+  })
+
   it('空预设名：本地拦截不发请求', async () => {
     mockApi.fetchPresets.mockResolvedValue({ presets: [] })
     const { wrapper } = mountPage(Bag)
