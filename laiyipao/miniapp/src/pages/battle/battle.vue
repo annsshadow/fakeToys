@@ -2236,6 +2236,11 @@ async function settle(eng: BattleEngine) {
         // 重取用新 token 重报；若新 token 仍 404 则不再重取，落兜底。
         const bt = await api.startBattle(levelId.value)
         tokenId.value = bt.token_id
+        // t317：重取同样是一次真实扣费（服务端重新扣体力并签发新 token）。
+        // 新 token 到手先落 pending 快照：重报成功会在下方 clearTokenSnapshot；
+        // 若重报失败、或页面在这之间卸载，onUnload 的 refundUnstartedToken
+        // 会幂等退回这枚 token，避免又漏一次扣费。
+        saveTokenSnapshot(bt, levelId.value, true)
         payload = { ...payload, token_id: bt.token_id }
         res = await api.settleBattle(payload)
       } else {
