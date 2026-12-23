@@ -1,6 +1,17 @@
 <template>
   <view class="page-root share-landing">
     <text class="muted">{{ tip }}</text>
+    <!-- t226 L5：可重试的失败（网络/服务端）给出重试入口，不让玩家退出重进 -->
+    <view
+      v-if="canRetry"
+      class="share-retry"
+      role="button"
+      tabindex="0"
+      aria-label="重新解析分享码"
+      @click="retryResolve"
+      @keydown.enter="retryResolve"
+      @keydown.space.prevent="retryResolve"
+    >重新解析 →</view>
   </view>
 </template>
 
@@ -23,23 +34,22 @@ import { parseShareLanding } from './shareLanding'
 
 const store = useGameStore()
 const tip = ref('分享解析中…')
+// t226 L5：只有可恢复的失败（网络/服务端）才给重试；无效码/过期码是确定性失败。
+const canRetry = ref(false)
 // onLoad 在同一页面实例上可能重复触发（返回再进 / 重定向回退）：
 // 分享码只消费一次，避免重复解析与重复 redirectTo。
 let handled = false
+// 重试按钮复用同一个分享码；onLoad 消费后不再变化。
+let pendingCode = ''
 
 function toast(title: string): void {
   uni.showToast({ title, icon: 'none' })
 }
 
-onLoad(async (query?: Record<string, string>) => {
-  if (handled) return
-  handled = true
-  const parsed = parseShareLanding(query)
-  if (!parsed.ok) {
-    tip.value = parsed.message
-    toast(parsed.message)
-    return
-  }
+/** 解析分享码：onLoad 首次进入与用户点「重新解析」共用同一条路径。 */
+async function resolveCode(code: string): Promise<void> {
+  canRetry.value = false
+  tip.value = '分享解析中…'
 
   // POST /share/resolve 挂 requireUser：解析者身份必须来自令牌。
   // 落地页可能是一次全新打开，先确保登录态（已有令牌则复用，不新建游客号）。
@@ -48,12 +58,13 @@ onLoad(async (query?: Record<string, string>) => {
     if (!ok) {
       tip.value = '请先登录后再打开分享'
       toast(tip.value)
+      canRetry.value = true
       return
     }
   }
 
   try {
-    const card = await api.resolveShareCard(parsed.code)
+    const card = await api.resolveShareCard(code)
     // t515：只信服务端返回的 level_id，绝不从前端 payload 猜关卡 —— 防止跳错关。
     // 但「信」不等于「无条件跳」：接口 200 却返回畸形 level_id（缺失/0/负数/
     // 小数/字符串）时若直接 redirectTo 会跳到坏关卡（?level=undefined）。这是
@@ -80,12 +91,37 @@ onLoad(async (query?: Record<string, string>) => {
     } else {
       // 网络失败 / 服务端其它错误：可读提示，不静默、不跳错关。
       tip.value = '网络异常，请稍后重试'
+      canRetry.value = true
     }
     toast(tip.value)
   }
+}
+
+function retryResolve(): void {
+  if (!pendingCode || !canRetry.value) return
+  void resolveCode(pendingCode)
+}
+
+onLoad(async (query?: Record<string, string>) => {
+  if (handled) return
+  handled = true
+  const parsed = parseShareLanding(query)
+  if (!parsed.ok) {
+    tip.value = parsed.message
+    toast(parsed.message)
+    return
+  }
+  pendingCode = parsed.code
+  await resolveCode(pendingCode)
 })
 </script>
 
 <style scoped>
 .share-landing { padding: 24rpx; }
+.share-retry {
+  display: inline-block;
+  margin-top: 16rpx;
+  color: var(--accent);
+  font-weight: 600;
+}
 </style>

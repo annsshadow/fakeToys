@@ -115,6 +115,35 @@ describe('pages/share/share.vue 分享码落地闭环', () => {
     expect(um.mock.redirectTo).not.toHaveBeenCalled()
   })
 
+  // t226 L5：网络失败后页面只有一行提示、没有任何重试入口，玩家只能退出重进。
+  // 可重试的失败必须在页面上给出「重新解析」按钮，点击后重新请求。
+  it('网络失败 → 页面提供「重新解析」；点击后重新请求并成功跳转', async () => {
+    mockApi.resolveShareCard
+      .mockRejectedValueOnce(new api.ApiError(0, 'network_error', '无法连接服务器'))
+      .mockResolvedValueOnce({ code: WELL_SHAPED, level_id: 7, title: '第 7 关', difficulty: 2, cover: '' } as any)
+    const { wrapper } = mountShare()
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+    await flushPromises()
+    expect(um.mock.redirectTo).not.toHaveBeenCalled()
+    const retry = wrapper.find('.share-retry')
+    expect(retry.exists()).toBe(true)
+    await retry.trigger('click')
+    await flushPromises()
+    expect(mockApi.resolveShareCard).toHaveBeenCalledTimes(2)
+    expect(um.mock.redirectTo).toHaveBeenCalledWith({ url: '/pages/stage/stage?level=7' })
+  })
+
+  // t226 L5：无效 / 过期码是确定性失败，重试没有意义，不应给重试按钮。
+  it('过期码 → 不提供「重新解析」（确定性失败，重试无意义）', async () => {
+    mockApi.resolveShareCard.mockRejectedValue(new api.ApiError(410, 'share_expired', '分享链接已过期'))
+    const { wrapper } = mountShare()
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', { share_code: WELL_SHAPED })
+    await flushPromises()
+    expect(wrapper.find('.share-retry').exists()).toBe(false)
+  })
+
   // t517：过期码（410 share_expired）→ 专属「链接已过期」提示，不跳转。
   // 旧实现把它归到「网络异常」分支，断言「过期」文案必须红。
   it('过期码（410 share_expired）→ 「分享链接已过期」提示，不跳转', async () => {
