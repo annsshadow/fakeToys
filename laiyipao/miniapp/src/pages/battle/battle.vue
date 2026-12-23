@@ -2519,7 +2519,15 @@ function stopLoop(): void {
 
 onLoad(async (query) => {
   levelId.value = Number(query?.level ?? 1)
-  await setup()
+  try {
+    await setup()
+  } catch (e) {
+    // t341：与 retryStart 同一口径 —— setup 在自身 try 之前抛错
+    //（如同步取系统信息失败）时，onLoad 的 await 不能留下无人处理的
+    // rejection：错误上屏，玩家可用「重试」再进。
+    startError.value = friendlyError(e)
+    starting.value = false
+  }
 })
 
 onUnload(() => {
