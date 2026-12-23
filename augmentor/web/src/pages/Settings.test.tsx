@@ -17,7 +17,7 @@
  * L234 起多了「配置文件校验」卡（A279 第九批接线），对应下面 `Settings 配置文件校验（L234）`。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -688,5 +688,39 @@ describe('Settings 配置文件校验（L234）', () => {
     expect(text).toContain('只读配置、不写配置')
     // 这一支的判决通道与本页其余动作不同，卡上必须写着，否则用户会把 200 当成「配置没问题」
     expect(text).toContain('校验不通过也回 200')
+  })
+})
+
+/**
+ * t414：模型列表加载失败要有持久错误面与重试（t411 盘点候选 5）。
+ *
+ * 改前 `loadModels` 的 catch 只弹一条转瞬 toast：默认模型下拉空着，与「后端
+ * 确实没有模型」不可区分，也没有重试入口。这里钉住：失败给持久错误 + 重试，
+ * 重试成功后选项真的回到下拉里、错误面消失。
+ */
+describe('Settings 模型列表失败面（t414）', () => {
+  it('getModels 失败：持久错误可见；重试成功后选项出现、错误消失', async () => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'models boom' } },
+    })
+    render(<Settings />)
+
+    expect(await screen.findByText('加载模型列表失败')).toBeInTheDocument()
+    expect(screen.getByText('models boom')).toBeInTheDocument()
+
+    spies.getModels.mockResolvedValueOnce({ models: ['ernie'], default: 'ernie' })
+    // 锚定整名：配置错误条的「重试加载」也含「重试」二字，但 antd 只给两字按钮插空格
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+    await waitFor(() => expect(screen.queryByText('加载模型列表失败')).not.toBeInTheDocument())
+
+    fireEvent.mouseDown(within(screen.getByText('模型配置').closest('.ant-card') as HTMLElement).getByRole('combobox'))
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('.ant-select-item-option-content')).some(
+          (el) => el.textContent === 'ernie',
+        ),
+      ).toBe(true),
+    )
   })
 })

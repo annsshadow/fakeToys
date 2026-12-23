@@ -36,6 +36,7 @@ import type {
 } from '../types/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 /**
  * 本页**做了输入控件**的三节
@@ -96,6 +97,8 @@ export default function Settings() {
    * 所以失败要留一个持久错误面（带重试），并把控件与保存一起停用。
    */
   const [configError, setConfigError] = useState<string | null>(null)
+  // t414：模型列表取数的持久错误面（null = 没有错误）
+  const [modelsError, setModelsError] = useState<string | null>(null)
   const [configLoading, setConfigLoading] = useState(false)
 
   /**
@@ -136,8 +139,11 @@ export default function Settings() {
       const result = await getModels()
       setModels(result.models)
       setDefaultModel(result.default)
+      setModelsError(null)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载模型列表失败'))
+      // t414：持久错误面代替转瞬 toast —— 下拉空着不再与「后端没有模型」不可区分，
+      // 错误行上的「重试」就地重放这一支。
+      setModelsError(apiErrorDetail(err, '加载模型列表失败'))
     }
   }
 
@@ -308,6 +314,13 @@ export default function Settings() {
               ))}
             </Select>
           </Form.Item>
+          {modelsError && (
+            <ResultError
+              title="加载模型列表失败"
+              detail={modelsError}
+              onRetry={loadModels}
+            />
+          )}
         </Form>
       </Card>
 
