@@ -122,11 +122,12 @@ mod dto_contract_tests {
 
         let keylock = include_str!("../keylock.rs");
         for handler in ["keylock_lock", "keylock_lock_mockputtopost"] {
-            let aliases = select_aliases(
-                function_body(keylock, handler),
-                "SELECT ",
-                " FROM PP_C_KEYLOCK WHERE xid = $1",
-            );
+            // 归属门自身也含 `SELECT ... FROM PP_C_KEYLOCK WHERE xid = $1`，与投影的终点
+            // 锚点相同；从函数体内最后一个 SELECT 起截取，锚到的才是真正的投影。
+            let body = function_body(keylock, handler);
+            let projection = &body[body.rfind("SELECT ").expect("keylock 投影 SELECT")..];
+            let aliases =
+                select_aliases(projection, "SELECT ", " FROM PP_C_KEYLOCK WHERE xid = $1");
             assert_fields_match_aliases(&serialized_keys(&IdTimeRow::default()), &aliases, &[]);
         }
 
@@ -239,7 +240,8 @@ mod dto_contract_tests {
             (include_str!("../application.rs"), 9),
             (include_str!("../applicationdict.rs"), 27),
             (include_str!("../correlation.rs"), 4),
-            (include_str!("../data.rs"), 66),
+            // t508：data.rs 的 9 个 mockdeletetoget 收敛为 1 个共享 core，窄投影 66 → 58。
+            (include_str!("../data.rs"), 58),
             (include_str!("../datarecord.rs"), 2),
             (include_str!("../documentversion.rs"), 6),
             (include_str!("../draft.rs"), 6),

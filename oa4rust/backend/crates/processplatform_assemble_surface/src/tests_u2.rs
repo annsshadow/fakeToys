@@ -2850,10 +2850,11 @@ mod u2c_tests {
     /// t99：`/data/work/{id}` 与 path0..path7 九个只读 handler 的会话门 + 归属门（真库）。
     ///
     /// 事实来源：真机 `GET /processplatform/assemble/surface/data/work/{id}` 曾让非归属者读到
-    /// x_data bundle，PUT/DELETE 也照读照回同一份数据。本用例覆盖五格：① 归属人读到非空 bundle
+    /// x_data bundle。本用例覆盖五格：① 归属人读到非空 bundle
     /// 且 pathN 读到该 work 行；② 他人 403；③ 匿名 401；④ 不存在的 id 得 `work not found` 信封
-    /// （admin 过门后，200 + type=error，不是空对象/500）；⑤ admin 仍可读。附：PUT/DELETE 走同一把
-    /// 只读壳，**不改数据**（写后重读 bundle 与 work 行都不变）。
+    /// （admin 过门后，200 + type=error，不是空对象/500）；⑤ admin 仍可读。附（t509）：
+    /// PUT 无路由 → 405；DELETE 已绑真软删 service handler，x_work 无该 id 时普通会话 403；
+    /// 两者都**不改数据**（写后重读 bundle 与 PP_C_WORK 行都不变）。
     #[tokio::test]
     async fn u2r_data_work_read_family_enforces_work_owner_real_db() {
         if !shared::testing::is_db_available().await {
@@ -3008,7 +3009,8 @@ mod u2c_tests {
             "{body}"
         );
 
-        // ⑥ 写动词映射到同一把只读壳 → 不改数据（PUT/DELETE 后重读 bundle 与行不变）。
+        // ⑥ 写动词与真实路由绑定一致（routes.rs:429 只有 GET，:862 是 DELETE 真软删）。
+        //    PUT 无路由 → 405；本例 work 只在 PP_C_WORK、x_work 无该 id，普通会话 DELETE 必须 403。
         let (status, _) = call_json(
             pool.clone(),
             "PUT",
@@ -3016,7 +3018,11 @@ mod u2c_tests {
             Some(shared::testing::test_session(owner)),
         )
         .await;
-        assert_eq!(status, StatusCode::OK, "PUT 走只读壳");
+        assert_eq!(
+            status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "PUT /data/work/{{id}} 无路由"
+        );
         let (status, _) = call_json(
             pool.clone(),
             "DELETE",
@@ -3024,7 +3030,11 @@ mod u2c_tests {
             Some(shared::testing::test_session(owner)),
         )
         .await;
-        assert_eq!(status, StatusCode::OK, "DELETE 走只读壳");
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "x_work 无该行时普通会话不得删"
+        );
         let (status, body) = call_json(
             pool.clone(),
             "GET",
@@ -5787,5 +5797,84 @@ mod u2c_tests {
             .await
             .unwrap();
         assert!(left.is_none(), "删除后不得残留行");
+    }
+
+    // ── t509：DELETE /data/work/{id} 的真软删语义 ──────────────────────────
+
+    /// t509（t505-1）：`routes.rs:862` 的 DELETE 已绑 service `data_work_id_delete`
+    /// （真软删 `x_work.deleted_at`），不再是只读壳：无会话 401、非属主 403 且
+    /// `deleted_at` 仍空、属主 200 且 `deleted_at` 非空。
+    #[tokio::test]
+    async fn t509_data_work_id_delete_real_write_semantics_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t509-wk-owner";
+        let other = "t509-wk-other";
+        let xid = "t509-wk-del";
+        let uri = format!("/processplatform/assemble/surface/data/work/{xid}");
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM x_work WHERE id = $1", &[&xid])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, creator, create_time) \
+                 VALUES ($1, 't509', 't509', $2, NOW())",
+                &[&xid, &owner],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let (status, _) = call_json(pool.clone(), "DELETE", &uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 DELETE");
+
+        let (status, _) = call_json(
+            pool.clone(),
+            "DELETE",
+            &uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人 DELETE");
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT deleted_at IS NOT NULL AS deleted FROM x_work WHERE id = $1",
+                &[&xid],
+            )
+            .await
+            .unwrap();
+        assert!(!row.get::<_, bool>("deleted"), "403 不得改动 deleted_at");
+        drop(client);
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "DELETE",
+            &uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["type"].as_str(), Some("success"), "{body}");
+        let client = pool.get().await.unwrap();
+        let row = client
+            .query_one(
+                "SELECT deleted_at IS NOT NULL AS deleted FROM x_work WHERE id = $1",
+                &[&xid],
+            )
+            .await
+            .unwrap();
+        assert!(
+            row.get::<_, bool>("deleted"),
+            "属主删除后 deleted_at 必须非空"
+        );
+        client
+            .execute("DELETE FROM x_work WHERE id = $1", &[&xid])
+            .await
+            .unwrap();
     }
 }
