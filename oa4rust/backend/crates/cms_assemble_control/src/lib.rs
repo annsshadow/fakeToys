@@ -2350,16 +2350,44 @@ pub async fn correlation_doc_docId_delete(
 #[allow(non_snake_case)]
 pub async fn correlation_list_doc_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_correlation", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_correlation",
+        "deleted_at IS NULL AND doc_id = $1",
+        &[&doc_id],
+    )
+    .await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn correlation_list_doc_docId_site_site(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((doc_id, _site)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_correlation", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_correlation",
+        "deleted_at IS NULL AND doc_id = $1",
+        &[&doc_id],
+    )
+    .await
 }
 
 #[axum::debug_handler]

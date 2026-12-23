@@ -1399,4 +1399,116 @@ mod tests {
         )
         .await;
     }
+
+    /// t524 / t517-3: correlation_list_* 必须先有会话、按 docId 读门并按 doc_id 过滤。
+    #[tokio::test]
+    async fn b1_cms_correlation_list_requires_session_doc_gate_and_doc_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let draft_doc = format!("r6a1-t524-draft-doc-{}", uuid::Uuid::new_v4());
+        let pub_doc = format!("r6a1-t524-pub-doc-{}", uuid::Uuid::new_v4());
+        let draft_corr = format!("r6a1-t524-draft-corr-{}", uuid::Uuid::new_v4());
+        let pub_corr = format!("r6a1-t524-pub-corr-{}", uuid::Uuid::new_v4());
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) VALUES ($1, 'r6a1-t524-title', 'r6a1-t524-body', $2, $2, 'draft')",
+            vec![draft_doc.clone(), A.to_string()],
+        )
+        .await;
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) VALUES ($1, 'r6a1-t524-title', 'r6a1-t524-body', $2, $2, 'published')",
+            vec![pub_doc.clone(), A.to_string()],
+        )
+        .await;
+        for (corr, doc) in [(&draft_corr, &draft_doc), (&pub_corr, &pub_doc)] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_correlation (id, doc_id, related_doc_id) VALUES ($1, $2, 'r6a1-t524-related')",
+                vec![corr.to_string(), doc.to_string()],
+            )
+            .await;
+        }
+
+        for uri in [
+            format!("/correlation/list/doc/{draft_doc}"),
+            format!("/correlation/list/doc/{draft_doc}/site/any"),
+        ] {
+            let (anon, anon_body) = call(&pool, "GET", &uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 GET {uri} 必须 401: {anon_body}"
+            );
+            let (b_status, b_body) = call(&pool, "GET", &uri, Some(B)).await;
+            assert!(
+                b_status == axum::http::StatusCode::FORBIDDEN
+                    || b_status == axum::http::StatusCode::NOT_FOUND,
+                "B 对 A 草稿 GET {uri} 应被拒绝，实际 {b_status}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(&draft_corr),
+                "B 不得读到 A 草稿关联行: {b_body}"
+            );
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, "GET", &uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} GET {uri} 应放行: {body}"
+                );
+                assert!(
+                    body.contains(&draft_corr),
+                    "{label} 应看到本人草稿关联行: {body}"
+                );
+                assert!(
+                    !body.contains(&pub_corr),
+                    "{label} 不得跨 docId 看到其它关联行: {body}"
+                );
+            }
+        }
+
+        let uri = format!("/correlation/list/doc/{pub_doc}");
+        let (b_status, b_body) = call(&pool, "GET", &uri, Some(B)).await;
+        assert_eq!(
+            b_status,
+            axum::http::StatusCode::OK,
+            "B 可读已发布文档关联行: {b_body}"
+        );
+        assert!(
+            b_body.contains(&pub_corr),
+            "B 应看到已发布文档关联行: {b_body}"
+        );
+        assert!(
+            !b_body.contains(&draft_corr),
+            "B 不得跨 docId 看到草稿关联行: {b_body}"
+        );
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_correlation WHERE id = $1",
+            vec![draft_corr],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_correlation WHERE id = $1",
+            vec![pub_corr],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_data_document WHERE id = $1",
+            vec![draft_doc],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_data_document WHERE id = $1",
+            vec![pub_doc],
+        )
+        .await;
+    }
 }
