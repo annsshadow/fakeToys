@@ -190,3 +190,77 @@ describe('Multimodal 目录扫描', () => {
     expect(screen.getByText('子目录 nested/ 未扫描（只扫顶层文件）')).toBeInTheDocument()
   })
 })
+
+describe('Multimodal B 模式：失败清空旧结果 + 错误面 + 重试（t241 M1）', () => {
+  const RECORD = {
+    text: '一张图',
+    image: { width: 640, height: 480, format: 'PNG', size_bytes: 1024 },
+    audio: null,
+    modalities: ['text', 'image'],
+    valid: true,
+    errors: [],
+  }
+  const SCAN = {
+    total_records: 3,
+    valid_records: 2,
+    invalid_records: 1,
+    modality_counts: {},
+    error_count: 1,
+    errors: ['坏文件'],
+    warning_count: 0,
+    warnings: [],
+    errors_truncated: false,
+    records_truncated: false,
+    records: [
+      { text: 'a', image: null, audio: null, modalities: ['text'], valid: true, errors: [] },
+    ],
+  }
+  const busyButton = (name: RegExp) => screen.getByRole('button', { name })
+
+  it('单条处理二次失败清空旧结果，错误面可重试，重试成功后结果回来', async () => {
+    spies.processMultimodal.mockReset()
+    spies.processMultimodal.mockResolvedValueOnce(RECORD)
+    render(<Multimodal />)
+    await waitFor(() => expect(spies.getMultimodalFormats).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('例如 data/images/sample.png'), {
+      target: { value: 'data/images/sample.png' },
+    })
+    fireEvent.click(busyButton(/处.*理/))
+    await waitFor(() => expect(screen.getByText('640 × 480')).toBeInTheDocument())
+
+    await waitFor(() => expect(busyButton(/处.*理/).className).not.toContain('ant-btn-loading'))
+    spies.processMultimodal.mockRejectedValueOnce({ response: { data: { detail: '视觉服务 503' } } })
+    fireEvent.click(busyButton(/处.*理/))
+    await waitFor(() => expect(document.body.textContent).toContain('多模态处理失败'))
+    expect(document.body.textContent).toContain('视觉服务 503')
+    expect(screen.queryByText('640 × 480')).not.toBeInTheDocument()
+
+    spies.processMultimodal.mockResolvedValueOnce(RECORD)
+    fireEvent.click(busyButton(/重\s*试/))
+    await waitFor(() => expect(screen.getByText('640 × 480')).toBeInTheDocument())
+    expect(document.querySelector('.ant-alert-error')).toBeNull()
+    expect(spies.processMultimodal).toHaveBeenCalledTimes(3)
+  })
+
+  it('目录扫描二次失败清空旧统计，错误面可重试', async () => {
+    spies.scanMultimodal.mockReset()
+    spies.scanMultimodal.mockResolvedValueOnce(SCAN)
+    const { container } = render(<Multimodal />)
+    await waitFor(() => expect(spies.getMultimodalFormats).toHaveBeenCalled())
+    const dirInput = container.querySelector('input[id="directory"]') as HTMLInputElement
+    fireEvent.change(dirInput, { target: { value: 'data/mm' } })
+    fireEvent.click(busyButton(/扫描目录/))
+    await waitFor(() => expect(screen.getByText('记录数')).toBeInTheDocument())
+
+    await waitFor(() => expect(busyButton(/扫描目录/).className).not.toContain('ant-btn-loading'))
+    spies.scanMultimodal.mockRejectedValueOnce({ response: { data: { detail: '目录不存在' } } })
+    fireEvent.click(busyButton(/扫描目录/))
+    await waitFor(() => expect(document.body.textContent).toContain('目录扫描失败'))
+    expect(screen.queryByText('记录数')).not.toBeInTheDocument()
+
+    spies.scanMultimodal.mockResolvedValueOnce(SCAN)
+    fireEvent.click(busyButton(/重\s*试/))
+    await waitFor(() => expect(screen.getByText('记录数')).toBeInTheDocument())
+    expect(document.querySelector('.ant-alert-error')).toBeNull()
+  })
+})
