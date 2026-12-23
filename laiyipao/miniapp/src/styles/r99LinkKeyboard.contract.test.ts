@@ -89,14 +89,21 @@ describe('R99 可点 link 键盘可达性契约', () => {
     for (const f of Object.keys(SRC)) expect(SRC[f], f).not.toMatch(/--r99-/)
   })
 
-  it('禁用态排除项：mastery 暂保持无 role；shop 已解除本轮排除并补键盘可达（t378）', () => {
+  it('禁用态排除项：mastery 与 shop 均已解除本轮排除并补键盘可达（t379 / t378）', () => {
     const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const shop = read('subPackages/extra/pages/shop/shop.vue')
     const mb = linkBlock(mastery, '@click="resetMastery"')
     expect(mb, '须能定位 mastery 重铸 link').not.toBeNull()
-    expect(mb!, 'mastery.vue 重铸仍属 t379 范围，本轮须保持无 role').not.toContain('role="button"')
     // R99 当时的「禁用态不在本轮范围」只是批次范围声明，不是永久禁止键盘可达；
-    // t378 将 shop 购买链接纳入键盘可达，同时以 aria-disabled 保持售罄禁用语义，视觉与原 @click handler 不变。
+    // t379 将 mastery 重铸 link 纳入键盘可达（role/tabindex/动态 aria-label/aria-disabled + Enter/Space 复用 resetMastery），
+    // t378 将 shop 购买链接纳入键盘可达，两者都以 aria-disabled 保持禁用语义，视觉三态与原 @click handler 不变。
+    expect(mb!, 'mastery 重铸 link 须 role="button"').toContain('role="button"')
+    expect(mb!, 'mastery 重铸 link 须 tabindex="0"').toContain('tabindex="0"')
+    expect(mb!, 'mastery 重铸 link 须动态 aria-label').toContain(':aria-label="`重铸专精')
+    expect(mb!, 'mastery 重铸 link 须动态 aria-disabled 保持禁用语义').toContain(':aria-disabled="resetting || selected.length === 0 || resetTokens <= 0')
+    expect(mb!, 'mastery 重铸 link 须 @keydown.enter 复用 resetMastery').toContain('@keydown.enter="resetMastery"')
+    expect(mb!, 'mastery 重铸 link 须 @keydown.space.prevent 复用 resetMastery').toContain('@keydown.space.prevent="resetMastery"')
+    expect(mb!, 'mastery 重铸 link 原 @click 须保留').toContain('@click="resetMastery"')
     const click = '@click="doBuy(it)"'
     const ci = shop.indexOf(click)
     expect(ci, '须能定位 shop 购买 link').toBeGreaterThan(-1)

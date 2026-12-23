@@ -238,6 +238,62 @@ describe('mastery.vue 专精页', () => {
     // curName ?? curFamily：找不到家族时显示默认家族键（模板不渲染树所以通过页面状态验证）
     expect(wrapper.text()).not.toContain('烈焰')
   })
+
+  it('键盘可达：专精节点补 role=button/tabindex=0/动态 aria-label 与 aria-disabled（三态）', async () => {
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    const node = (name: string) => wrapper.findAll('.node').find((n) => n.text().includes(name))!
+    const on = node('燃料压缩')
+    const selectable = node('焰心稳定')
+    const locked = node('烈焰风暴')
+    for (const n of [on, selectable, locked]) {
+      expect(n.attributes('role')).toBe('button')
+      expect(n.attributes('tabindex')).toBe('0')
+      expect(n.attributes('aria-label')).toContain(n.find('.node-name').text())
+    }
+    expect(on.attributes('aria-label')).toContain('已点亮')
+    expect(on.attributes('aria-disabled')).toBe('true')
+    expect(selectable.attributes('aria-label')).toContain('可选')
+    expect(selectable.attributes('aria-disabled')).toBe('false')
+    expect(locked.attributes('aria-label')).toContain('未解锁')
+    expect(locked.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('Enter / Space 点亮可用节点：复用 toggle 并刷新点数与已选', async () => {
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    await wrapper.findAll('.node').find((n) => n.text().includes('燃料压缩'))!.trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.allocateMastery).toHaveBeenCalledTimes(1)
+    expect(mockApi.allocateMastery).toHaveBeenCalledWith(11)
+    expect(wrapper.text()).toContain('已选 1/2')
+
+    mockApi.allocateMastery.mockResolvedValue({ points: 1, nodes: [11, 12] })
+    await wrapper.findAll('.node').find((n) => n.text().includes('焰心稳定'))!.trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.allocateMastery).toHaveBeenLastCalledWith(12)
+    expect(wrapper.text()).toContain('已选 2/2')
+  })
+
+  it('锁定/已点亮节点按 Enter / Space 不发请求（保持原守卫提示）', async () => {
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    const node = (name: string) => wrapper.findAll('.node').find((n) => n.text().includes(name))!
+    const on = node('燃料压缩')
+    const locked = node('烈焰风暴')
+    await on.trigger('keydown.enter')
+    await on.trigger('keydown.space')
+    await locked.trigger('keydown.enter')
+    await locked.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.allocateMastery).not.toHaveBeenCalled()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已点亮的节点需通过重置取消', icon: 'none' })
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '请先点亮上一层', icon: 'none' })
+  })
 })
 
 // 第 150 轮：重铸（POST /mastery/reset）的客户端接入。
@@ -339,5 +395,54 @@ describe('mastery.vue 重铸（POST /mastery/reset）', () => {
     release({ reset_cleared: 1, points: 3, nodes: [], layer_limit: 2, base_slots: 4, total_slots: 4 })
     await flushPromises()
     expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+  })
+
+  it('键盘可达：重铸入口补 role=button/tabindex=0/动态 aria-label 与 aria-disabled', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    const link = wrapper.find('.reset-row .link')
+    expect(link.attributes('role')).toBe('button')
+    expect(link.attributes('tabindex')).toBe('0')
+    expect(link.attributes('aria-label')).toContain('重铸')
+    expect(link.attributes('aria-label')).toContain('道具 1')
+    expect(link.attributes('aria-disabled')).toBe('false')
+
+    const { wrapper: noToken } = await readyWithTokens(0, [11])
+    const off = noToken.find('.reset-row .link')
+    expect(off.attributes('aria-label')).toContain('道具 0')
+    expect(off.attributes('aria-disabled')).toBe('true')
+    await off.trigger('keydown.enter')
+    await off.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+  })
+
+  it('Enter / Space 触发重铸成功：复用 resetMastery 并提示清掉几个', async () => {
+    mockApi.resetMastery.mockResolvedValue({
+      reset_cleared: 2,
+      points: 3,
+      nodes: [],
+      layer_limit: 2,
+      base_slots: 4,
+      total_slots: 4,
+    })
+    const { wrapper } = await readyWithTokens(1, [11, 13])
+    await wrapper.find('.reset-row .link').trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.node.on').length).toBe(0)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已重铸，清掉 2 个节点', icon: 'none' })
+  })
+
+  it('Space 触发重铸失败：展示服务端错误且已点亮节点不变', async () => {
+    mockApi.resetMastery.mockRejectedValue({ error: { message: '重铸道具不足' } })
+    const { wrapper } = await readyWithTokens(1, [11])
+    await wrapper.find('.reset-row .link').trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith(
+      { title: '重铸道具不足', icon: 'none', duration: 2500 },
+    )
+    expect(wrapper.findAll('.node.on').length).toBe(1)
   })
 })
