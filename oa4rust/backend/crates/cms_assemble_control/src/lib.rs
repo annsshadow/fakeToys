@@ -733,8 +733,11 @@ pub async fn anonymous_document_id_view(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_list_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(document_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, Some(&document_id)).await
 }
 
 // ─── appinfo_* stubs ────────────────────────────────────────────────────────

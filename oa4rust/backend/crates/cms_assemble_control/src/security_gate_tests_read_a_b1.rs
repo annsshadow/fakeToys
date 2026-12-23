@@ -781,4 +781,97 @@ mod tests {
             .await;
         }
     }
+
+    async fn fileinfo_list(
+        pool: &Pool,
+        actor: Option<&str>,
+        doc: &str,
+    ) -> Result<String, AppError> {
+        crate::anonymous_fileinfo_list_document_documentId(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            axum::extract::Path(doc.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    #[tokio::test]
+    async fn b1_cms_anonymous_fileinfo_list_requires_session_and_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let doc_a = format!("r6a1-fi-list-doc-a-{}", uuid::Uuid::new_v4());
+        let doc_b = format!("r6a1-fi-list-doc-b-{}", uuid::Uuid::new_v4());
+        let fi_a = format!("r6a1-fi-list-a-{}", uuid::Uuid::new_v4());
+        let fi_b = format!("r6a1-fi-list-b-{}", uuid::Uuid::new_v4());
+        const A_NAME: &str = "r6a1-fi-list-name-of-a";
+        const B_NAME: &str = "r6a1-fi-list-name-of-b";
+
+        for (doc, owner) in [(&doc_a, A), (&doc_b, B)] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_data_document (id, title, content, author_id, creator) VALUES ($1, 'r6a1-title', 'r6a1-canary', $2, $2)",
+                vec![doc.to_string(), owner.to_string()],
+            )
+            .await;
+        }
+        for (fi, doc, name, owner) in [(&fi_a, &doc_a, A_NAME, A), (&fi_b, &doc_b, B_NAME, B)] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_fileinfo (id, doc_id, original_name, upload_person) VALUES ($1, $2, $3, $4)",
+                vec![
+                    fi.to_string(),
+                    doc.to_string(),
+                    name.to_string(),
+                    owner.to_string(),
+                ],
+            )
+            .await;
+        }
+
+        // 匿名：必须 401，不得返回任何条目。
+        let anon = fileinfo_list(&pool, None, &doc_a).await;
+        assert!(
+            matches!(anon, Err(AppError::Unauthorized)),
+            "匿名列表必须 401，实际: {anon:?}"
+        );
+
+        // B 按 A 的文档 id 列表：不得看到 A 的条目。
+        let b_on_a = fileinfo_list(&pool, Some(B), &doc_a)
+            .await
+            .expect("B 列表不应报错");
+        assert!(
+            !b_on_a.contains(A_NAME),
+            "B 不得看到 A 文档下的附件: {b_on_a}"
+        );
+
+        // 正控制：B 看自己的文档、A 看自己的文档都能看到各自条目。
+        let b_own = fileinfo_list(&pool, Some(B), &doc_b)
+            .await
+            .expect("B 看自己文档不应报错");
+        assert!(b_own.contains(B_NAME), "B 必须看到自己的附件: {b_own}");
+        let a_own = fileinfo_list(&pool, Some(A), &doc_a)
+            .await
+            .expect("A 看自己文档不应报错");
+        assert!(a_own.contains(A_NAME), "A 必须看到自己的附件: {a_own}");
+
+        for id in [&fi_a, &fi_b] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_fileinfo WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+        for id in [&doc_a, &doc_b] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+    }
 }
