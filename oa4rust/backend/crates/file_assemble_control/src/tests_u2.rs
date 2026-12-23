@@ -460,7 +460,9 @@ mod u2_tests {
             return;
         }
         let pool = shared::testing::test_pool();
+        // t352：/folder2/{id}/download 收 Session+属主门；缺失目录在认证后仍须 404。
         let response = crate::router(pool)
+            .layer(axum::extract::Extension(test_session()))
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/folder2/f-1/download")
@@ -493,7 +495,7 @@ mod u2_tests {
         let folder_id = format!("u2zipfolder-{}", uuid::Uuid::new_v4());
         let file_id = format!("u2zipfile-{}", uuid::Uuid::new_v4());
         let folder_name = "打包夹";
-        let person = "tester";
+        let person = "tester@u2@P"; // t352：与 test_session().person_unique 一致
         let file_name = "hello.txt";
         use base64::Engine as _;
         let b64 = base64::engine::general_purpose::STANDARD.encode(b"hello zip");
@@ -513,6 +515,7 @@ mod u2_tests {
             .unwrap();
 
         let response = crate::router(pool.clone())
+            .layer(axum::extract::Extension(test_session()))
             .oneshot(
                 axum::http::Request::builder()
                     .uri(format!("/folder2/{folder_id}/download"))

@@ -813,9 +813,24 @@ pub async fn delete_file_entity(
 #[allow(non_snake_case)]
 pub async fn anonymous_file_id_download(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    // t352 IDOR-05：匿名分享另有 (shareId,fileId) token 通道；直连 id 下载必须 Session+属主门。
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool.0).await?;
+    let owner_row = client
+        .query_opt(
+            "SELECT person FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let owner: String = match owner_row {
+        Some(row) => row.get::<_, Option<String>>("person").unwrap_or_default(),
+        None => return Err(AppError::NotFound),
+    };
+    shared::middleware::require_owner(&pool.0, &sess, &owner).await?;
     let row = client
         .query_opt(
             "SELECT name, mime_type, content FROM FILE_FILE WHERE id = $1 AND deleted_at IS NULL",
@@ -854,9 +869,10 @@ pub async fn anonymous_file_id_download(
 #[allow(non_snake_case)]
 pub async fn anonymous_file_id_download_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
-    anonymous_file_id_download(pool, axum::extract::Path(id)).await
+    anonymous_file_id_download(pool, session, axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
@@ -3125,19 +3141,26 @@ pub async fn folder2_id(
 #[allow(non_snake_case)]
 pub async fn folder2_id_download(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<axum::response::Response, AppError> {
+    // t352 IDOR-06：文件夹打包下载必须 Session+目录属主门，不能仅凭目录 id 放行。
+    let sess = require_session(session)?;
     // 既定语义：文件夹打包下载 —— 把该文件夹内全部文件打包为 zip。
     let client = shared::db::acquire(&pool).await?;
     let folder = client
         .query_opt(
-            "SELECT name FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT name, person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let folder_name: String = match folder {
-        Some(row) => row.get("name"),
+        Some(row) => {
+            let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+            shared::middleware::require_owner(&pool, &sess, &owner).await?;
+            row.get("name")
+        }
         None => return Err(AppError::NotFound),
     };
     let rows = client
@@ -5005,6 +5028,20 @@ pub async fn u2_share_save_to_folder(
     if share_valid.is_none() {
         return Ok(Json(ActionResult::error("share not found or expired")));
     }
+    // t352：shareId+fileId+valid_time 是 t227 既定的公开 token 通道，接收人无需是 share 属主；
+    // 但写入目标目录必须归属当前会话本人（或 admin），防止向他人目录注入文件。
+    let folder_row = client
+        .query_opt(
+            "SELECT person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
+            &[&folder_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let folder_owner: String = match folder_row {
+        Some(row) => row.get::<_, Option<String>>("person").unwrap_or_default(),
+        None => return Err(AppError::NotFound),
+    };
+    shared::middleware::require_owner(&pool, &sess, &folder_owner).await?;
     let new_id = uuid::Uuid::new_v4().to_string();
     let result = client
         .execute(
