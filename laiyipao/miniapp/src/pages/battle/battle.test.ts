@@ -517,7 +517,8 @@ describe('battle.vue 战斗页', () => {
     await flushPromises()
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
 
-    // 返回关卡按钮
+    // 返回关卡按钮（t553：栈里确有上一页时仍走 navigateBack）
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}, {}]))
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))!.trigger('click')
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
   })
@@ -1106,10 +1107,46 @@ describe('battle.vue 战斗页', () => {
 
     // 等导航单飞窗口过后，再测另一个按钮（避免被上一次的 navBusy 连坐）
     await vi.advanceTimersByTimeAsync(650)
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}, {}]))
     const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
     await backBtn!.trigger('click')
     await backBtn!.trigger('click')
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
+  })
+
+  // ===== t553：无上一页（H5 刷新/深链）时「返回关卡」不得是死按钮 =====
+  it('t553 栈长 1 时「返回关卡」改为 reLaunch 到关卡页', async () => {
+    // H5 的 navigateBack 就是 router.go(-1)：栈长 1 时没有目标，点击毫无反应。
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}]))
+    mockApi.settleBattle.mockResolvedValue({
+      win: true, stars: 3, score: 555, battle_id: 99, loot: {}, clamped: false,
+    } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
+    expect(backBtn, '成功结算应有返回关卡入口').toBeTruthy()
+    await backBtn!.trigger('click')
+    expect(um.mock.navigateBack, '无上一页时不得调用无目标的 navigateBack').not.toHaveBeenCalled()
+    expect(um.mock.reLaunch).toHaveBeenCalledWith({ url: '/pages/stage/stage' })
+  })
+
+  it('t553 栈长 1 时放弃成功后的跳转同样回关卡页', async () => {
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}]))
+    mockApi.settleBattle.mockRejectedValue(new Error('服务器忙'))
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: true }))
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const abandonBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('放弃并退回体力'))
+    await abandonBtn!.trigger('click')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(850)
+    expect(um.mock.navigateBack, '无上一页时放弃成功也不得 navigateBack').not.toHaveBeenCalled()
+    expect(um.mock.reLaunch).toHaveBeenCalledWith({ url: '/pages/stage/stage' })
   })
 
   // ===== t504 结算 429：Retry-After 倒计时禁用重试（note 047）=====
