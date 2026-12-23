@@ -67,17 +67,17 @@ async function listAllIssues() {
 }
 
 function fingerprint(path, title) {
-  const normalized = title.toLocaleLowerCase().replace(/[\\s\\p{P}\\p{S}]+/gu, " ").trim();
-  return createHash("sha256").update(`${path.toLowerCase()}\\n${normalized}`).digest("hex");
+  const normalized = title.toLocaleLowerCase().replace(/[\s\p{P}\p{S}]+/gu, " ").trim();
+  return createHash("sha256").update(`${path.toLowerCase()}\n${normalized}`).digest("hex");
 }
 
 function parseFindings(markdown) {
-  const start = markdown.search(/^## Findings\\s*$/m);
+  const start = markdown.search(/^## Findings\s*$/m);
   if (start < 0) throw new Error("Report is missing the Findings section.");
-  const after = markdown.slice(start).replace(/^## Findings\\s*\\n/, "");
-  const nextSection = after.search(/^## (?!Findings\\b)/m);
+  const after = markdown.slice(start).replace(/^## Findings\s*\n/, "");
+  const nextSection = after.search(/^## (?!Findings\b)/m);
   const section = nextSection >= 0 ? after.slice(0, nextSection) : after;
-  const headingPattern = /^### \\[(Critical|High|Medium|Low)\\] (.+)$/gm;
+  const headingPattern = /^### \[(Critical|High|Medium|Low)\] (.+)$/gm;
   const headings = [...section.matchAll(headingPattern)];
   const findings = [];
 
@@ -88,12 +88,12 @@ function parseFindings(markdown) {
     const block = section.slice(blockStart, blockEnd).trim();
     const severity = heading[1];
     const title = heading[2].trim();
-    const locationMatch = block.match(/\\*\\*代码位置：\\*\\*\\s*`([^\`]+)`/);
+    const locationMatch = block.match(/\*\*代码位置：\*\*\s*`([^\`]+)`/);
     if (!locationMatch) {
       throw new Error(`Finding "${title}" has no parseable code location; refusing to create a low-context issue.`);
     }
     const location = locationMatch[1].trim();
-    const filePath = location.replace(/:\\d+(?:-\\d+)?$/, "");
+    const filePath = location.replace(/:\d+(?:-\d+)?$/, "");
     const id = fingerprint(filePath, title);
     findings.push({ severity, title, location, filePath, id, block });
   }
@@ -146,7 +146,7 @@ for (const finding of findings) {
     "- **处理要求：** Agent 应先按当前代码复核问题及触发条件；确认后再提交最小修复和针对性测试。此 Issue 不代表已授权部署或扩大改动范围。",
     "",
     marker,
-  ].join("\\n");
+  ].join("\n");
 
   const previous = byFingerprint.get(finding.id);
   if (!previous) {
@@ -171,7 +171,7 @@ for (const finding of findings) {
     }
     await api("PATCH", `/issues/${previous.number}`, { state: "open", state_reason: "reopened" });
     await api("POST", `/issues/${previous.number}/comments`, {
-      body: `本次审计再次发现该问题，已自动重新打开。\\n\\n审计运行：[Weekly deep repository audit #${runId}](${reportUrl})。`,
+      body: `本次审计再次发现该问题，已自动重新打开。\n\n审计运行：[Weekly deep repository audit #${runId}](${reportUrl})。`,
     });
     reopened += 1;
     console.log(`Reopened #${previous.number}: ${issueTitle}`);
@@ -192,5 +192,5 @@ const summary = [
   `- Skipped (closed as not planned/duplicate): **${skippedNotPlanned}**`,
   "",
   "Only evidence-backed findings are synchronized. Security-sensitive items remain outside the public issue flow.",
-].join("\\n");
-await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, `\\n\\n${summary}\\n`));
+].join("\n");
+await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_STEP_SUMMARY, `\n\n${summary}\n`));
