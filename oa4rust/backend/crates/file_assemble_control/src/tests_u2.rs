@@ -749,6 +749,40 @@ mod u2_tests {
         .await;
         assert_eq!(status, StatusCode::OK, "有效分享对仍应可下载");
 
+        // t286 ⑥：旧/异常分享行的 person 与文件归属不一致时不得下载。
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE FILE_SHARE SET person = $2 WHERE id = $1",
+                &[&share_id, &other],
+            )
+            .await
+            .unwrap();
+        drop(client);
+        let (status, body) = respond_as(
+            pool.clone(),
+            None,
+            "GET",
+            &format!("/share/download/share/{share_id}/file/t227-file-a"),
+            &[],
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "分享人不是文件属主时不得下载: {body}"
+        );
+        let client = pool.get().await.unwrap();
+        client
+            .execute(
+                "UPDATE FILE_SHARE SET person = $2 WHERE id = $1",
+                &[&share_id, &owner],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
         let client = pool.get().await.unwrap();
         client
             .execute(

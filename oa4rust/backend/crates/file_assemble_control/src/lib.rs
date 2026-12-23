@@ -3580,10 +3580,14 @@ pub async fn share_download_share_shareId_file_fileId(
     let client = shared::db::acquire(&pool).await?;
     // t227 F3：公开下载必须先证明 (shareId, fileId) 是有效分享对，而不是
     // 无视 shareId 按 fileId 直取任意文件。过期/被 shield 的分享（valid_time 已过）同样拒绝。
+    // t286 ⑥：分享人必须仍是文件属主；旧行（person 与 file_id 不匹配）不得下载。
     let share = client
         .query_opt(
-            "SELECT id FROM FILE_SHARE WHERE id = $1 AND file_id = $2 \
-             AND (valid_time IS NULL OR valid_time > NOW())",
+            "SELECT s.id FROM FILE_SHARE s \
+             JOIN FILE_FILE f ON f.id = s.file_id AND f.deleted_at IS NULL \
+             WHERE s.id = $1 AND s.file_id = $2 \
+             AND (s.valid_time IS NULL OR s.valid_time > NOW()) \
+             AND s.person IS NOT NULL AND s.person = f.person",
             &[&share_id, &file_id],
         )
         .await
