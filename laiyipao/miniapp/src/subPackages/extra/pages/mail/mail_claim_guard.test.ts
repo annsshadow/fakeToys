@@ -24,6 +24,7 @@ vi.mock('@/api/client', () => ({
   onAuthFailure: vi.fn(() => () => {}),
   fetchMails: vi.fn(),
   claimMail: vi.fn(),
+  fetchWallet: vi.fn(),
 }))
 
 const mockApi = vi.mocked(api, true)
@@ -66,6 +67,7 @@ async function mountMail(items: ReturnType<typeof mail>[]) {
 
 beforeEach(() => {
   installUniMock()
+  mockApi.fetchWallet.mockResolvedValue({ coin: 0, gem: 0, energy: 30, keys: 0, tokens: {} } as any)
 })
 
 afterEach(() => {
@@ -166,5 +168,37 @@ describe('邮件领取的在途互斥', () => {
     d.resolve({ reward: { coin: 100 } })
     await flushPromises()
     expect(btns[1]!.text()).toBe('已领取')
+  })
+})
+
+describe('邮件领取后的钱包同步', () => {
+  it('claimMail resolve 后刷新钱包恰一次，客户端余额同步服务端入账', async () => {
+    mockApi.fetchMails.mockResolvedValue({ items: [mail(5, { reward_json: '{"energy":30}' })] } as any)
+    mockApi.claimMail.mockResolvedValue({ reward: { energy: 30 } } as any)
+    const { wrapper, store } = mountPage(Mail)
+    await flushPromises()
+    expect(store.wallet.energy).toBe(0)
+
+    await wrapper.find('.mail-card button').trigger('click')
+    await flushPromises()
+
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(1)
+    expect(store.wallet.energy).toBe(30)
+    expect(wrapper.find('.mail-card button').text()).toBe('已领取')
+  })
+
+  it('claimMail reject 时不刷新钱包，也不残留已领取状态', async () => {
+    mockApi.fetchMails.mockResolvedValue({ items: [mail(6)] } as any)
+    mockApi.claimMail.mockRejectedValue(new Error('邮件不存在或已领取'))
+    const { wrapper, store } = mountPage(Mail)
+    await flushPromises()
+
+    await wrapper.find('.mail-card button').trigger('click')
+    await flushPromises()
+
+    expect(mockApi.fetchWallet).not.toHaveBeenCalled()
+    expect(store.wallet.energy).toBe(0)
+    expect(wrapper.find('.mail-card button').text()).toBe('领取')
+    expect(wrapper.find('.mail-error').text()).toContain('邮件不存在或已领取')
   })
 })
