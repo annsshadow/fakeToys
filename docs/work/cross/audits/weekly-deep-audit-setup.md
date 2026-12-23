@@ -33,7 +33,7 @@
    - `TS_OAUTH_CLIENT_ID`
    - `TS_OAUTH_SECRET`
 
-GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。
+GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流使用 Tailscale Action 的 `ping` 参数等待目标设备可达，并通过 `/api/hello` 做一次无凭据探测；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
 
 参考：[Tailscale GitHub Action 官方文档](https://tailscale.com/docs/integrations/github/github-action)。
 
