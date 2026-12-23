@@ -467,10 +467,13 @@ const fetching = ref(false)
 
 /** t492（t483-3）：提交/取复现信息的请求序号；切局后旧 verifyReplay 响应不得再写回页面。 */
 let submitSeq = 0
+/** t511（t504-1）：取复现信息自身的请求序号；切局后旧 getReplay 响应不得写进新局页面。 */
+let fetchSeq = 0
 
 async function fetchReplay() {
   // 切局或重新取复现信息即作废在途的验真提交（其响应只属于上一局）。
   submitSeq++
+  const seq = ++fetchSeq
   if (fetching.value) return
   errMsg.value = ''
   replayInfo.value = null
@@ -484,8 +487,12 @@ async function fetchReplay() {
   }
   fetching.value = true
   try {
-    replayInfo.value = await api.getReplay(id)
+    const info = await api.getReplay(id)
+    // t511：请求在途时切局/重取，旧响应只属于上一局，直接丢弃。
+    if (seq !== fetchSeq || Number(battleId.value) !== id) return
+    replayInfo.value = info
   } catch (e) {
+    if (seq !== fetchSeq || Number(battleId.value) !== id) return
     errMsg.value = (e as Error).message
     // ⚠️ 2026-10-21（二轮审计 P2-11）：失败时**清掉上一次的结论** ——
     // 否则页面同时显示「一致 —— 分数可复现」和一行错误，
@@ -539,6 +546,8 @@ function doReplay() {
   // 先让 loading 态渲染出来，再做同步重放（约 1 万 tick，毫秒级）
   schedulePending(async () => {
     try {
+      // t511（t504-2）：30ms 延迟窗口内切局/换了复现信息：旧局不得再写结论，也不得以旧 hash 向新局提交。
+      if (replayInfo.value !== ri || Number(battleId.value) !== Number(ri.battle_id)) return
       const r = runReplay(ri, {
         level: ri.level,
         enemies: store.enemyMap,
