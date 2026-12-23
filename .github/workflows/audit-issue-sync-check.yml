@@ -5,6 +5,9 @@ on:
     paths:
       - ".github/workflows/weekly-deep-audit.yml"
       - ".github/workflows/audit-issue-sync-check.yml"
+      - ".github/workflows/pr-audit-intake.yml"
+      - ".github/workflows/pr-incremental-audit.yml"
+      - ".github/codex/prompts/pr-incremental-audit.md"
       - ".github/scripts/sync-audit-issues.mjs"
       - "docs/work/cross/audits/weekly-deep-audit-setup.md"
 
@@ -23,3 +26,15 @@ jobs:
 
       - name: Check Node.js syntax
         run: node --check .github/scripts/sync-audit-issues.mjs
+
+      - name: Check PR audit workflow security boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The untrusted pull_request intake must not receive secrets or write permissions.
+          ! grep -Eq "secrets\\.|id-token: write|pull-requests: write|issues: write" .github/workflows/pr-audit-intake.yml
+          # The privileged workflow must use workflow_run and must not check out PR head code.
+          grep -q "workflow_run:" .github/workflows/pr-incremental-audit.yml
+          ! grep -Eq "ref:.*pull_request\\.head|ref:.*workflow_run\\.head_branch" .github/workflows/pr-incremental-audit.yml
+          grep -Fq 'permission-profile: ":read-only"' .github/workflows/pr-incremental-audit.yml
+          grep -q "PR diff" .github/codex/prompts/pr-incremental-audit.md

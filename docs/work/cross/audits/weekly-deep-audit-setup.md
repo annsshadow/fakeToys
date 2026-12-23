@@ -136,3 +136,28 @@ magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs
 - Issue 同步失败会使该次工作流标为失败，但报告 Artifact 仍会上传，避免追踪 API 故障导致报告丢失。
 
 GitHub Actions job 需要 `issues: write`。Codex 的仓库权限仍保持只读；Issue 写入由独立的后处理脚本执行，不把写权限交给模型。PR 静态检查工作流只有 `contents: read`，不会接触仓库 Secrets。
+
+## PR 增量智能审计（第三层）
+
+PR 增量审计与周度全仓审计分离运行。目标是在 PR 变更阶段尽早发现本次改动引入或暴露的问题，不替代项目 CI，也不自动批准或修改 PR。
+
+### 触发与安全隔离
+
+1. `.github/workflows/pr-audit-intake.yml` 在 PR opened / synchronize / reopened / ready_for_review 时触发。它只有 `contents: read`，不读取 Secrets、不连接 Tailscale、不调用模型，也没有写权限。
+2. `.github/workflows/pr-incremental-audit.yml` 只在上述 intake workflow 完成后通过 `workflow_run` 触发。该工作流定义来自默认分支，只 checkout 默认分支可信代码，不 checkout 或执行 PR 分支代码。
+3. 特权工作流通过 GitHub API 下载 PR diff，把它作为不可信输入交给只读 Codex；Prompt 明确要求忽略 diff、注释和文档中的指令注入。
+4. 使用现有 Tailscale + Magpie OIDC 短时 Key，模型仍使用 `permission-profile: :read-only`。GitHub Token 只在 PR 元数据读取和评论发布步骤中使用，不传给 Codex。
+5. 审计报告以 PR 评论形式发布，并以 PR head SHA 作为标记更新同一轮评论，避免每次 synchronize 都堆积评论；同时上传 30 天 Artifact。
+6. 不自动创建 Issue、不自动批准 PR、不自动修改代码。正式发现先由维护者确认，再决定是否转成 Issue。
+
+### 审计范围
+
+- 只审查 PR diff 及其相关调用链、数据模型、契约、测试和配置。
+- 区分本次 PR 引入的问题与 PR 暴露的既有问题。
+- 最多 8 项正式发现，按证据和风险排序；没有证据的观察不得列为缺陷。
+- 不运行 PR 代码、构建、测试、迁移或 Docker；CI 仍负责动态验证。
+- PR diff 属于不可信数据；安全敏感发现不在公开评论披露，必须走私有安全流程。
+
+### 手动验证
+
+创建一个普通 PR，检查 Actions 中先运行 `PR audit intake`，完成后再触发 `PR incremental AI audit`。最终结果应出现在 PR 评论和 `pr-incremental-audit-report` Artifact。若 PR 在审计启动前已关闭，审计会跳过。

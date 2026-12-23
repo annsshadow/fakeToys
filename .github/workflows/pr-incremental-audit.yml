@@ -1,0 +1,196 @@
+name: PR incremental AI audit
+
+on:
+  workflow_run:
+    workflows: ["PR audit intake"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-incremental-audit-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.event.workflow_run.conclusion == 'success'
+    name: Read-only incremental PR audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      # This privileged workflow checks out only the trusted default branch.
+      # It never checks out or executes code from the pull request.
+      - name: Checkout trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Resolve associated pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PR_NUMBER="$(jq -r '.[0].number // empty' <<< "$EVENT_PRS")"
+          if [[ -z "$PR_NUMBER" ]]; then
+            PR_NUMBER="$(gh api "repos/$REPOSITORY/commits/$HEAD_SHA/pulls" --jq '.[0].number // empty')"
+          fi
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not resolve a pull request for intake head $HEAD_SHA."
+            exit 1
+          fi
+          PR_JSON="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          PR_STATE="$(jq -r '.state' <<< "$PR_JSON")"
+          if [[ "$PR_STATE" != "open" ]]; then
+            echo "PR #$PR_NUMBER is no longer open; skipping audit."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PR_HEAD="$(jq -r '.head.sha' <<< "$PR_JSON")"
+          PR_BASE="$(jq -r '.base.sha' <<< "$PR_JSON")"
+          {
+            echo "number=$PR_NUMBER"
+            echo "head=$PR_HEAD"
+            echo "base=$PR_BASE"
+          } >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Download PR diff without checking out PR code
+        if: steps.pr.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_HEAD: ${{ steps.pr.outputs.head }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .audit-input
+          gh api -H "Accept: application/vnd.github.v3.diff" \
+            "repos/$REPOSITORY/pulls/$PR_NUMBER" > .audit-input/pr.diff
+          test -s .audit-input/pr.diff
+          printf '%s\n' "$PR_HEAD" > .audit-input/pr-head.txt
+          wc -l .audit-input/pr.diff
+
+      - name: Connect to Tailscale
+        if: steps.pr.outputs.skip != 'true'
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: 100.113.114.71
+
+      - name: Request short-lived Magpie gateway key
+        if: steps.pr.outputs.skip != 'true'
+        id: magpie-key
+        shell: bash
+        env:
+          MAGPIE_BASE_URL: ${{ vars.MAGPIE_BASE_URL }}
+          MAGPIE_OIDC_AUDIENCE: ${{ vars.MAGPIE_OIDC_AUDIENCE }}
+          MAGPIE_MODEL: ${{ vars.MAGPIE_MODEL }}
+        run: |
+          set -euo pipefail
+          for name in MAGPIE_BASE_URL MAGPIE_OIDC_AUDIENCE MAGPIE_MODEL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing repository Actions variable $name."
+              exit 1
+            fi
+          done
+          MAGPIE_BASE_URL="${MAGPIE_BASE_URL%/}"
+          OIDC_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${MAGPIE_OIDC_AUDIENCE}")"
+          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
+          echo "::add-mask::$OIDC_TOKEN"
+          KEY_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            -X POST "${MAGPIE_BASE_URL}/v1/magpie/keys/oidc" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" --data '{"ttl":"1h"}')"
+          MAGPIE_KEY="$(jq -er '.key' <<< "$KEY_JSON")"
+          echo "::add-mask::$MAGPIE_KEY"
+          MODELS_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            "${MAGPIE_BASE_URL}/v1/models" -H "Authorization: Bearer $MAGPIE_KEY")"
+          jq -e --arg model "$MAGPIE_MODEL" '(.data // []) | any(.id == $model)' \
+            <<< "$MODELS_JSON" >/dev/null
+          printf 'api_key=%s\n' "$MAGPIE_KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Run read-only Codex incremental audit
+        if: steps.pr.outputs.skip != 'true'
+        id: codex
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ steps.magpie-key.outputs.api_key }}
+          responses-api-endpoint: ${{ vars.MAGPIE_BASE_URL }}/v1/responses
+          prompt-file: .github/codex/prompts/pr-incremental-audit.md
+          output-file: pr-incremental-audit-report.md
+          model: ${{ vars.MAGPIE_MODEL }}
+          effort: high
+          codex-version: "0.172.0"
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+
+      - name: Publish audit report to PR
+        if: success() && steps.pr.outputs.skip != 'true' && steps.codex.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_HEAD: ${{ steps.pr.outputs.head }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s pr-incremental-audit-report.md
+          grep -q '^# PR Incremental Audit Report$' pr-incremental-audit-report.md
+          MARKER="<!-- fakeToys-pr-audit -->"
+          BODY="$(cat pr-incremental-audit-report.md)"
+          COMMENT_BODY="$MARKER"$'\n\n'"Audited head: $PR_HEAD"$'\n\n'"$BODY"
+          EXISTING_IDS="$(gh api --paginate "repos/$REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[] | select(.body | contains("<!-- fakeToys-pr-audit -->")) | .id')"
+          EXISTING=""
+          if [[ -n "$EXISTING_IDS" ]]; then
+            IFS= read -r EXISTING <<< "$EXISTING_IDS"
+          fi
+          if [[ -n "$EXISTING" ]]; then
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" --input -
+          else
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X POST "repos/$REPOSITORY/issues/$PR_NUMBER/comments" --input -
+          fi
+
+      - name: Upload PR audit report
+        if: always() && steps.codex.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: pr-incremental-audit-report
+          path: pr-incremental-audit-report.md
+          if-no-files-found: error
+          retention-days: 30
+\n'*}"
+          if [[ -n "$EXISTING" ]]; then
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" --input -
+          else
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X POST "repos/$REPOSITORY/issues/$PR_NUMBER/comments" --input -
+          fi
+
+      - name: Upload PR audit report
+        if: always() && steps.codex.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: pr-incremental-audit-report
+          path: pr-incremental-audit-report.md
+          if-no-files-found: error
+          retention-days: 30
