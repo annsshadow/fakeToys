@@ -2369,6 +2369,89 @@ describe('battle.vue 扣费后未开局退款（t311）', () => {
   })
 })
 
+// t317：结算 404 重取凭证是一次新的真实扣费，必须落 pending 快照，
+// 让 onUnload 的幂等退款兜住「重取后、重报落定前」的离开。
+describe('battle.vue 结算 404 重取凭证的退款兜底（t317）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+  const snapshot = (): any => {
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    return raw ? JSON.parse(raw) : null
+  }
+  const defer = <T,>() => {
+    let resolve!: (v: T) => void
+    let reject!: (e: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+  const notFound = () =>
+    Object.assign(new Error('not found'), { status: 404, code: 'not_found' })
+  const arrangeReacquire = () => {
+    mockApi.startBattle
+      .mockResolvedValueOnce(startBattleResp as any)
+      .mockResolvedValueOnce({ ...startBattleResp, token_id: 88 } as any)
+  }
+
+  it('S1 404 重取成功后立即卸载：新 token 恰好退一次且快照清除', async () => {
+    const settle = defer<any>()
+    mockApi.settleBattle.mockRejectedValueOnce(notFound()).mockReturnValueOnce(settle.promise as any)
+    arrangeReacquire()
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    // 重取到手、重报在途：快照必须是新 token 的 pending
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    expect(snapshot()?.token_id).toBe(88)
+    expect(snapshot()?.pending).toBe(true)
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(88)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(um.storage.has(SNAPSHOT_KEY), '退款成功后不得留下快照').toBe(false)
+    settle.resolve({ win: true, stars: 3, score: 100, loot: {}, clamped: false })
+    await flushPromises()
+  })
+
+  it('S2 重报失败后卸载：仍按 pending 快照退一次', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(notFound())
+      .mockRejectedValueOnce(Object.assign(new Error('校验失败'), { status: 422 }))
+    arrangeReacquire()
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    expect(snapshot()?.token_id).toBe(88)
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(88)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('S3 重报成功：快照清除且不退款（R151 既有行为不回归）', async () => {
+    mockApi.settleBattle
+      .mockRejectedValueOnce(notFound())
+      .mockResolvedValueOnce({ win: true, stars: 3, score: 777, loot: {}, clamped: false } as any)
+    arrangeReacquire()
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+  })
+})
+
 // t312：H2 键盘可达 / H3 加载反馈 / H4 暂停层叠 / H5 重试渲染。
 describe('battle.vue t312 键盘可达与加载反馈', () => {
   const pressEnter = (el: any) => el.trigger('keydown', { key: 'Enter' })
