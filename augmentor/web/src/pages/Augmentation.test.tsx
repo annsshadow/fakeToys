@@ -433,6 +433,29 @@ describe('Augmentation 断点列表（L211 接线）', () => {
     expect(await screen.findByText('暂无断点')).toBeInTheDocument()
   })
 
+  it('首载失败显示错误面而不是「暂无断点」，重试成功后显示标签', async () => {
+    // 用调用计数而不是 mockRejectedValueOnce：vitest 配置 retry:1，
+    // 重跑同一支用例时 *Once 已被消耗，第二次会假绿成「无错误」。
+    let calls = 0
+    spies.getCheckpoints.mockImplementation(() => {
+      calls += 1
+      return calls === 1
+        ? Promise.reject({ response: { data: { detail: 'checkpoint endpoint down' } } })
+        : Promise.resolve({ checkpoints: ['ck-a'] })
+    })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText('加载断点列表失败')).toBeInTheDocument()
+    expect(screen.getByText(/checkpoint endpoint down/)).toBeInTheDocument()
+    expect(screen.queryByText('暂无断点')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+
+    expect(await screen.findByText('ck-a')).toBeInTheDocument()
+    expect(screen.queryByText('加载断点列表失败')).not.toBeInTheDocument()
+  })
+
   it('第 56 轮（R503）：点断点 Tag 关闭按钮 → 先弹二次确认，取消不删，确定才调删除接口并刷新列表', async () => {
     spies.getCheckpoints.mockResolvedValue({ checkpoints: ['ck-a', 'ck-b'] })
     spies.deleteCheckpoint.mockResolvedValue({ success: true, message: '断点已删除' })

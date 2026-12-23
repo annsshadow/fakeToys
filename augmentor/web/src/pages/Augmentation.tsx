@@ -15,6 +15,7 @@ import type { AugmentProgressDetail, AugmentReport } from '../types/api'
 import { qualityModeText } from '../lib/qualityMode'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 export default function Augmentation() {
   // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新），
@@ -49,6 +50,7 @@ export default function Augmentation() {
   const taskIdRef = useRef<string | undefined>(undefined)
   const [checkpoints, setCheckpoints] = useState<string[]>([])
   const [checkpointsLoading, setCheckpointsLoading] = useState(false)
+  const [checkpointsError, setCheckpointsError] = useState<string | null>(null)
   // L277：轮询开关是一个**状态**，定时器由 effect 拥有——终态（`progress >= 1`）把开关关掉，
   // 表随之被 cleanup 清掉；再点一次「开始增强」把开关打开，表重新起。
   // 改前这里没有开关：`setInterval` 住在挂载 effect 的局部变量里，`checkProgress` 够不着它，
@@ -81,11 +83,12 @@ export default function Augmentation() {
 
   const loadCheckpoints = async () => {
     setCheckpointsLoading(true)
+    setCheckpointsError(null)
     try {
       const result = await getCheckpoints()
       setCheckpoints(result.checkpoints)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载断点列表失败'))
+      setCheckpointsError(apiErrorDetail(err, '加载断点列表失败'))
     } finally {
       setCheckpointsLoading(false)
     }
@@ -340,7 +343,13 @@ export default function Augmentation() {
           </Button>
         }
       >
-        {checkpoints.length > 0 ? (
+        {checkpointsError ? (
+          <ResultError
+            title="加载断点列表失败"
+            detail={checkpointsError}
+            onRetry={loadCheckpoints}
+          />
+        ) : checkpoints.length > 0 ? (
           <Space wrap data-testid="checkpoint-list">
             {checkpoints.map((id) => (
               <Tag
