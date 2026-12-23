@@ -31,7 +31,19 @@
   用 `git add -N` 让它进入 `git ls-files` ⇒ 1 failed / 2 passed
   （PEM 私钥、root@IP 两条规则命中，信息只含文件:行与规则名）；
   删除探针（并 `git reset` 掉暂存意图）后 3 passed。探针**从未提交**。
-- 相邻回归（a184 + 本守卫 + t279 守卫）：31 passed / 1 skipped。
+- 回归（t292 提交时的 69 passed，命令与集合）：在 `augmentor/` 下执行
+  `python -m pytest -q --no-cov tests/unit/test_repo_secrets_guard.py tests/unit/test_comment_refs_a184.py tests/unit/test_doc_line_refs_l79.py tests/unit/test_line_ref_content_audit_l342.py`
+  = 本守卫 3 + a184 27 + l79 36 + l342 的 `test_line_ref_content_audit_l342.py` 3
+  ⇒ 69 项，t292 提交时 69 passed（见 t292 acceptanceResults / commandsRun）。
+- 相邻回归（a184 + 本守卫 + t279 守卫）：命令
+  `python -m pytest -q --no-cov tests/unit/test_comment_refs_a184.py tests/unit/test_repo_secrets_guard.py tests/test_secrets_leak.py`
+  = 27 + 3 + 2 ⇒ 31 passed / 1 skipped（1 skipped 为 t279 守卫真值规则，因本机无
+  `.local.keys`）。与上一条 69 的差额来自**集合不同**：69 集合不含 t279 守卫、
+  但含 l79(36) 与 l342(3)；31+1 集合含 t279 守卫(2)，不含 l79/l342。
+- 现量提示：本轮（t334）在最新主树复跑上述 69 项命令得 68 passed / 1 failed，
+  唯一失败为 `test_comment_refs_a184.py` 的 `scratch + scratch_missing` 现量
+  1476（2 + 1474）与常数 1474 不符，系 t396 之后语料继续增长导致的已知棘轮漂移
+  （非本守卫回归）；三文件相邻回归同因得 30 passed / 1 skipped / 1 failed。
 - 棘轮重钉的逐格归因：临时移走 t279 台账后两档之和回 1462，放回即 1463
   ⇒ 本守卫与 t279 守卫本身都不是来源，产品面零改动。
 
