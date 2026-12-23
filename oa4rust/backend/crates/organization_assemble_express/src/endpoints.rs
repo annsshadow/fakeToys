@@ -354,7 +354,8 @@ pub async fn person_nick_name_flag(
 }
 
 /// GET /person/mobile/{flag}: explicit single PII lookup (ActionGetMobile).
-/// t238：手机号属 PII，仅本人或管理员可读，其他会话一律 403。
+/// t238：手机号属 PII，仅本人或管理员可读。
+/// t286：不存在与不可读统一 404，避免用 403/200 差异枚举人员。
 pub async fn person_mobile_flag(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
@@ -370,7 +371,7 @@ pub async fn person_mobile_flag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match rows.first() {
-        None => ok_json(Value::Object(serde_json::Map::new())),
+        None => Err(AppError::NotFound),
         Some(row) => {
             let person_id: String = row.get("id");
             // 会话里是 unique_id，行上是 id：必须按身份表解析，不能直接比较。
@@ -383,7 +384,7 @@ pub async fn person_mobile_flag(
                 .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
                 .is_some();
             if !is_self && !shared::middleware::rbac::is_admin(&pool, &sess.person_unique).await {
-                return Err(AppError::Forbidden);
+                return Err(AppError::NotFound);
             }
             ok_json(row_to_map(row))
         }

@@ -953,8 +953,14 @@ mod u2_tests {
         );
         assert_eq!(
             request("/person/mobile/t238-mobile-a", "t238-mobile-b-u").await,
-            StatusCode::FORBIDDEN,
-            "非本人非管理员不得读他人手机号"
+            StatusCode::NOT_FOUND,
+            "非本人非管理员不得读他人手机号，且不得以 403 确认其存在"
+        );
+        // t286：不存在与不可读必须同响应，否则 403/200 差异可枚举人员。
+        assert_eq!(
+            request("/person/mobile/t238-no-such-person", "t238-mobile-b-u").await,
+            StatusCode::NOT_FOUND,
+            "不存在的标识也必须 404，不得与不可读可区分"
         );
 
         for id in ["t238-mobile-a", "t238-mobile-b"] {
