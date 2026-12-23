@@ -31,8 +31,8 @@
 | IDOR-04 | organization_assemble_express | GET `/person/mobile/{flag}` | `oa4rust/backend/crates/organization_assemble_express/src/endpoints.rs:357` | Authenticated | 无 Session；按 id/姓名读手机号 | 内容 | P1 | 已修 t238（require_session + 本人/admin）；遗留存在性推断（t275 ③） | t237 |
 | IDOR-05 | file_assemble_control | GET `/anonymous/file/{id}/download`；GET `/file/anonymous/file/{id}/download` | `oa4rust/backend/crates/file_assemble_control/src/lib.rs:814-833`（routes.rs:197/130） | Authenticated | 无 Session、无属主；返回 name/mime/content | 内容 | P1 | 待办 | t254/t257 |
 | IDOR-06 | file_assemble_control | GET `/folder2/{id}/download`；GET `/file/folder2/{id}/download` | `file_assemble_control/src/lib.rs:3126-3155`（routes.rs:247/168） | Authenticated | 无 Session、无属主；列目录并返回 content | 内容 | P1 | 待办 | t254/t257 |
-| IDOR-07 | processplatform_service_processing | GET `/processplatform/service/processing/attachment/{id}/{work}/{workId}` | `oa4rust/backend/crates/processplatform_service_processing/src/lib.rs:3629-3636`（routes.rs:84） | Authenticated | 无 Session；返回 `x_attachment.content` | 内容 | P1 | 待确认（t275 只改 assemble_surface 的 attachment.rs） | t257 |
-| IDOR-08 | processplatform_service_processing | GET `.../attachment/workcompleted/{id}/{workCompletedId}` | `processplatform_service_processing/src/lib.rs:3651-3658`（routes.rs:85） | Authenticated | 无 Session；按 workcompleted 返回内容 | 内容 | P1 | 待确认（同上） | t257 |
+| IDOR-07 | processplatform_service_processing | GET `/processplatform/service/processing/attachment/{id}/{work}/{workId}` | `oa4rust/backend/crates/processplatform_service_processing/src/lib.rs:3629-3648`（routes.rs:84） | Authenticated | 无 Session、无归属；按 workId 返回最多 100 条 `x_attachment.content`。t285：t275 只改 assemble_surface，本处未覆盖 | 内容 | P1 | 待办（t285 确认） | t257/t285 |
+| IDOR-08 | processplatform_service_processing | GET `.../attachment/workcompleted/{id}/{workCompletedId}` | `processplatform_service_processing/src/lib.rs:3651-3669`（routes.rs:85） | Authenticated | 无 Session、无归属；按 workCompletedId 返回最多 100 条 `x_attachment.content` | 内容 | P1 | 待办（t285 确认） | t257/t285 |
 | IDOR-09 | processplatform_service_processing | GET `.../draft/{work}/{id}` | `processplatform_service_processing/src/lib.rs:1382-1395`（routes.rs:128） | Authenticated | 无 Session；返回 `x_draft.content` | 内容 | P1 | 待办 | t257 |
 | IDOR-10 | cms_assemble_control | POST `/document/list/document/data` | `cms_assemble_control/src/lib.rs:11971-12030`（routes.rs:672） | Authenticated | 无 Session；docIds 为空时全表 LIMIT 50，否则 ANY(docIds) | 内容 | P1 | 待办 | t254/t257 |
 | IDOR-11 | cms_assemble_control | POST `/script/{uniqueName}/appInfo/{appFlag}` | `cms_assemble_control/src/lib.rs:12375` | Authenticated | 无 Session；SQL 条件异常，返回脚本信息 | 内容 | P1 | 待办 | t254/t257 |
@@ -51,7 +51,7 @@
 | IDOR-P2-03 | processplatform_assemble_surface | GET `/work/count/.../process/manage` | `processplatform_assemble_surface/src/work.rs:207`（routes.rs:1119） | Authenticated | Session + 门；GET 执行 UPDATE | CSRF | P2 | 待办 | t268 |
 | IDOR-P2-04 | processplatform_assemble_surface | GET `/touch/...`（三处） | `processplatform_assemble_surface/src/touch.rs:10/29/48`（routes.rs:1100-1102） | Authenticated | `u2_require_touch_auth` 只查 Session；随后全局 UPDATE 时间戳 | CSRF | P2 | 待办 | t268 |
 | IDOR-P2-05 | processplatform_assemble_surface | GET `/attachment/change/order`、`/attachment/change/site` | `processplatform_assemble_surface/src/attachment.rs:1176/1205`（routes.rs:1317-1318） | Authenticated | `u2_gate_att_or_business_error` 属主门；GET 执行写 | CSRF | P2 | 待办（改 POST） | t268 |
-| IDOR-P2-06 | cms_assemble_control | GET `/appconfig/{appId}` | `cms_assemble_control/src/lib.rs:10575` | Authenticated | 无 Session | 配置/元数据 | P2 | 待复核行号（即批次所称「P2-6」） | t237/t254 |
+| IDOR-P2-06 | cms_assemble_control | GET `/appconfig/{appId}` | `cms_assemble_control/src/lib.rs:10611-10634`（`appconfig_u2_get`；routes.rs:611） | Authenticated | 无 Session；按 appId 返回 `x_cms_appinfo.config`。注：`:10575` 是 POST 更新 handler `appconfig_u2_update` 内的 `u2_check_owner` 门，不是本 GET；与 `/appinfo/alias`(:744) 不共享 handler | 配置 | P2 | 待办（t285 行号已更正） | t237/t254/t285 |
 | IDOR-P2-07 | cms_assemble_control | GET `/anonymous/surface/appdict/{appDictFlag}/appInfo/{appInfoFlag}` | `cms_assemble_control/src/lib.rs:6631-6638` | Authenticated | 无 Session；返回 data_value | 元数据 | P2 | 待办 | t237 |
 | IDOR-P2-08 | cms_assemble_control | GET `/queryview/flag/{view_flag}/definition/{query_flag}` | `cms_assemble_control/src/lib.rs:8108` | Authenticated | 无 Session；返回 view 定义 | 元数据/定义 | P2 | 待办 | t237/t254 |
 | IDOR-P2-09 | cms_assemble_control | GET `/form/list/app/{appId}` | `cms_assemble_control/src/lib.rs:5163` | Authenticated | 无 Session；返回表单 definition | 元数据/定义 | P2 | 待办 | t237 |
@@ -65,9 +65,9 @@
 | IDOR-P2-17 | cms_assemble_control | GET `/appinfo/alias`、`/categoryinfo/alias` | `cms_assemble_control/src/lib.rs:744/1546` | Authenticated | 无 Session | 元数据 | P2 | 待办 | t237/t254 |
 | IDOR-P2-18 | cms_assemble_control | GET `/document/batch/{id}/status`、`/document/batch/{id}/mockdeletetoget` | `cms_assemble_control/src/lib.rs:11411/11465` | Authenticated | 无 Session；COUNT 元数据 | 元数据 | P2 | 待办 | t237/t254 |
 | IDOR-P2-19 | cms_assemble_control | GET `/document/filter/count`、`/document/document/fields` | `cms_assemble_control/src/lib.rs:9266/9239` | Authenticated | 无 Session | 元数据 | P2 | 待办 | t254 |
-| IDOR-P2-20 | organization_assemble_express | person auth info / nick / name 族 | 待补（t237 批次 1 只给族级结论） | Authenticated | 无 Session | 元数据 | P2 | 待补行号 | t237 |
-| IDOR-P2-21 | organization_assemble_express | unit check（Public） | 待补 | Public | 仅返回姓名/单位名 | 元数据 | P2 | 待补行号 | t237 |
-| IDOR-P2-22 | 多模块 | share 列表、hotpic、appdict/workcompleted 元数据等 t257 P2 族 | 待补（t257 批次只给族级计数约 10 条） | Authenticated | 无 Session 或无归属 | 元数据 | P2 | 待补行号 | t257 |
+| IDOR-P2-20 | organization_assemble_express | GET `/person/auth/info/{flag}`、`/person/nick/name/{flag}` | `organization_assemble_express/src/endpoints.rs:257-323`、`:326-354` | Authenticated（auth/info）；Public（nick/name，`rbac.rs:420`） | 无 Session、无归属；返回 person name/unit_id + identity/group/role 列表；nick 支持按 id 或姓名反查 | 元数据 | P2 | 待办（t285 已定位） | t237/t285 |
+| IDOR-P2-21 | organization_assemble_express | GET `/unit/check/{id}` | `organization_assemble_express/src/endpoints_unit2.rs:565-592`（routes.rs:340） | Public（`rbac.rs:316`） | 无 Session；按 id 或单位名返回 id/name/exists | 元数据 | P2 | 待办（t285 已定位） | t237/t285 |
+| IDOR-P2-22 | 多模块 | t257 P2 族复核 | form/list/all：`cms_assemble_control/src/lib.rs:5154-5174`（routes.rs:478，无 Session，返回 definition）；share 列表：`file_assemble_control/src/lib.rs:3630-3641`（有 Session+person 过滤，false-positive）；hotpic：`hotpic/src/lib.rs:22-48/51-86`（无 Session，单行元数据，P3）；appdict 见 P2-07；workcompleted 见 P3-08 | Authenticated | 部分无 Session | 元数据 | P2/P3 | 部分确认、1 条撤回 | t257/t285 |
 
 ## 3. P3 元数据与假写别名
 
@@ -86,7 +86,7 @@
 | IDOR-P3-11 | processplatform_assemble_surface | sign id | `sign.rs:31-50` | 无 Session，仅 id/time（rbac Public 前缀） | P3 | 待办 | t266 |
 | IDOR-P3-12 | processplatform_assemble_surface | work/list 14 个 next/prev/manage 变体 | `work.rs:469/491/513/536/559/581/603/625/647/669/692/715/737/759`（routes.rs:679/1114 等） | 无 Session、无归属，返回 `Vec<IdTimeRow>`/`IdTimeRow` | P3 | 待办 | t268 |
 | IDOR-P3-13 | processplatform_assemble_surface | work/list count manage / 全表分页 | `work.rs:248/288/436`（routes.rs:1132/1141/1157） | 无 Session、无门 | P3 | 待办 | t268 |
-| IDOR-P3-14 | processplatform_assemble_surface | 145 个非 GET 只读绑定（约 90 个多方法族，174 个 handler 族） | 明细见 t268/t272 task output；示例：`read.rs:865/888/991/1075/1136/1159/482/570/775/797/819/842`、`task.rs:1072/1095/1198/1259/1305/1389/1412/1461/453/475/587/609/837/859/980/1003`、`taskcompleted.rs:884/953/1017/1043/502/590/817/839`、`work.rs:9/781/804/975/1036/1222/908/930/1337/1383/1472/1579/1645`、`workcompleted.rs:54/328/350/418/463/509`、`sign.rs:133/67`、`record.rs:161`、`review.rs:489/376/398` 等 | 多方法映射同一只读 SELECT | P3 | 已开 t282；405 前需逐 handler 复读 | t268/t272 |
+| IDOR-P3-14 | processplatform_assemble_surface | 145 个非 GET 只读绑定（约 90 个多方法族，174 个 handler 族） | 明细见 t268/t272 task output；示例：`read.rs:865/888/991/1075/1136/1159/482/570/775/797/819/842`、`task.rs:1072/1095/1198/1259/1305/1389/1412/1461/453/475/587/609/837/859/980/1003`、`taskcompleted.rs:884/953/1017/1043/502/590/817/839`、`work.rs:9/781/804/975/1036/1222/908/930/1337/1383/1472/1579/1645`、`workcompleted.rs:54/328/350/418/463/509`、`sign.rs:133/67`、`record.rs:161`、`review.rs:489/376/398` 等 | 多方法映射同一只读 SELECT | P3 | 已开 t282；405 前需逐 handler 复读（t285 复核见第 9 节） | t268/t272/t285 |
 
 ## 4. t254 误报纠正记录
 
@@ -101,9 +101,9 @@
 | 维度 | 数量 | 说明 |
 |---|---|---|
 | P0 | 0 证实 | 所有已读路径至少需登录；Public 前缀端点或只返回元数据，或 handler 另有门 |
-| P1（去重后族级） | 16 条编号 | 已修 6（t238×4、t275×1、t227 share×1）；撤回 3-4；待办/待确认约 6 |
+| P1（去重后族级） | 16 条编号 | 已修 6（t238×4、t275×1、t227 share×1）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 7（IDOR-05/06/07/08/09/10/11） |
 | P2 | 约 22 条编号 | 0 条完整收口；t275 只部分处理附件元数据 |
-| P3 | 约 14 族 + 145 绑定 | 主要为元数据读与假写别名；t282 治理中 |
+| P3 | 约 14 族 + 145 绑定 | 主要为元数据读与假写别名；t282 治理中。t285 复核：t268 的 145 无法精确复现，重新推导为 212 个非 GET 只读组 / 102 多方法族（见第 9 节） |
 | 模块分布 | cms 约、file 约、processplatform 约、organization 少量 | 详见各表 |
 
 批次原始计数（未去重）：
@@ -120,11 +120,11 @@
 
 ## 6. 仍缺行号或需逐条确认
 
-1. **P2-6**：`/appconfig/{appId}` 在批次里只给了 `cms_assemble_control/src/lib.rs:10575` 一次引用，需复读确认是否与 `/appinfo/alias` 等同族共享 handler。
-2. **145 个非 GET 绑定**：t268 只输出程序化初筛；t272 已做调用方分类，但逐个 handler 的「是否纯 SELECT」只抽验了 6 个例外，405 前必须逐条复读。
-3. **t257 的约 10 条 P2**：目前只有族级结论（form/list/all、document 元数据、share 列表、hotpic、appdict/workcompleted 元数据），缺逐条 file:line。
+1. ~~**P2-6**~~（t285 已回填）：`GET /appconfig/{appId}` 在 `cms_assemble_control/src/lib.rs:10611-10634`（`appconfig_u2_get`，routes.rs:611），无 Session；原引 `:10575` 是 POST 更新 handler 内的 `u2_check_owner` 门，不是本 GET；与 `/appinfo/alias`(:744) 不共享 handler。
+2. ~~**145 个非 GET 绑定**~~（t285 已复核）：t268 的 145 无法精确复现；按 routes.rs 重新推导为 212 个非 GET 只读 handler 组（多方法族 102）。抽读 10 条均只读；未抽样的 89 个多方法族见第 9 节，405 前仍须逐条复读。
+3. ~~**t257 的约 10 条 P2**~~（t285 部分复核）：form/list/all 已确认（`cms_assemble_control/src/lib.rs:5154-5174`，无 Session，返回 definition）；share 列表（`file_assemble_control/src/lib.rs:3630-3641`）有 Session+person 过滤，属 false-positive；hotpic get/exists 无 Session 但只返回单行元数据（P3）；appdict/workcompleted 族并入 IDOR-P2-07 / IDOR-P3-08。其余族仍缺 t257 原始逐条清单。
 4. **t254 的 42 条**：完整清单只在消息与 task output 中，本表只收录了有明确行号或与后续批次去重的部分。
-5. **IDOR-07/IDOR-08**：t275 只修改 `processplatform_assemble_surface/src/attachment.rs`；`processplatform_service_processing/src/lib.rs:3629/3651` 是否同族修复需复核。
+5. ~~**IDOR-07/IDOR-08**~~（t285 已复核）：未被 t275 覆盖。`8d27e079e` 只改 `processplatform_assemble_surface/src/attachment.rs`（+ tests + doc）；`processplatform_service_processing/src/lib.rs:3629-3648/3651-3669` 仍无 session extractor，返回最多 100 条附件内容。同文件 `:3614-3626` 已有 `u4_session` + `u4_attachment_read_row` 范式。两条仍为 P1 待办。
 6. **t259**：状态 failed，未实施（职责越界），其 7 条 P1 修复仍需新任务承接。
 7. **覆盖面**：t237/t254 的 file/cms 与 processplatform 候选只是按族抽样（如 file/cms 8/91、pp 6/338），后续批次也未穷尽全部路由。
 
@@ -146,6 +146,7 @@
 - `attachment` ext download / preview / batch zip / manage：`u2_support.rs:1297-1334/672-700`、`attachment.rs:311-319/712`。
 - 已修端点：IDOR-01..04（t238）、IDOR-12（t275 读族）、IDOR-13（t227 share）、share 创建、keylock、attachment 上传（t227 的 6d22de15d/047faffe0/41a3e6497）。
 - `sign/save/task/{taskId}`：`sign.rs:53-64` 会话门后返回 501 NotImplemented；405 与否是产品决定，不是越权。
+- 计数核对（t285）：已修 6 = IDOR-01..04 + IDOR-12 + IDOR-13；撤回 3 = IDOR-14..16（anonymous view 与 16 同 handler，按端点计 4）；待办 7 = IDOR-05..11。与第 1、5 节一致。
 
 ## 8. 来源索引
 
@@ -159,3 +160,48 @@
 - t238：4 条 P1 修复（be9b2450b/b43d50863/4c0f21640）
 - t275：attachment 读族修复（8d27e079e）
 - t282：假写别名治理（进行中）
+
+## 9. 附：非 GET 只读绑定复核（t285）
+
+- 口径：t268 报「145 个非 GET 只读绑定」，t272 报「219 条 / 174 族」，两者与本次重新推导均不一致，无法精确复现。本节以 `routes.rs`（895 条路由）重新推导为准：非 GET 只读 handler 组 212 个；其中同一 handler 被 ≥2 种方法映射的多方法族 102 个。
+- 方法：解析路由 → 按 handler 合并函数体 → 同 crate 辅助函数递归 2 层 → 写 SQL 正则（INSERT / UPDATE…SET / DELETE FROM / TRUNCATE / ALTER）剔除 → 跨业务 crate 委托单列 → 人工抽读。
+- 抽样：按文件分层，每个出现多方法族的文件至少 1 条，共抽 10 条（下表 ★）：applicationdict:82、data:31、draft:181、read:865、serialnumber:93、sign:67、task:1072、work:1327、workcompleted:463、worklog:9。逐条复核函数体中的 SQL/门/返回行：10/10 均为只读 SELECT；其中 draft:181、worklog:9 有 Session/归属门，其余 8 条无 Session 无门。
+- 已剔除假阳性（真实写或非别名）：`work.rs:1086/1135/1189`（委托 service_processing 的真实处理写，含 retract）；`review_create_workcompleted`（跨 crate 创建）；`read/{id}/reset/manage`、`task/{id}/reset/manage`、`workcompleted/{id}/delete/manage`、`data/work|job` 的 mockputtopost（有门写）；`sign/save/task`（501 未实现）。
+- 剩余 99 个多方法族：91 无 Session 无门、1 仅 Session（draft.rs:277）、7 有门（data.rs:624、draft.rs:181、taskcompleted.rs:884/953/1017/1043、worklog.rs:9）。
+- 未抽样清单（★=已抽样；G=有门；S=仅 Session；行号可能随并发修改漂移，405 前必须重新定位）：
+- /application.rs [DELETE/GET]: 223
+- /applicationdict.rs [DELETE/GET/POST/PUT]: 82★, 209, 324, 439, 554, 693, 862, 1037
+- /data.rs [DELETE/GET/POST/PUT]: 624G
+- /data.rs [GET/PUT]: 31★, 112, 171, 230, 299, 370, 443, 506, 565, 1681
+- /draft.rs [GET/POST]: 181G★, 277S
+- /mode.rs [GET/POST]: 8
+- /process.rs [DELETE/GET]: 252
+- /process.rs [GET/POST]: 75
+- /read.rs [DELETE/GET]: 888
+- /read.rs [GET/POST]: 482, 570, 775, 797, 819, 842, 1136
+- /read.rs [GET/PUT]: 865★
+- /read.rs [POST/PUT]: 991, 1075
+- /readcompleted.rs [DELETE/GET]: 808
+- /readcompleted.rs [GET/POST]: 443, 531, 741, 763, 897
+- /record.rs [DELETE/GET/PUT]: 161
+- /review.rs [DELETE/GET]: 489
+- /review.rs [GET/POST]: 376, 398
+- /script.rs [GET/POST]: 8
+- /serialnumber.rs [DELETE/GET/PUT]: 93★
+- /sign.rs [DELETE/GET]: 67★, 133
+- /task.rs [DELETE/GET]: 1095
+- /task.rs [GET/POST]: 453, 475, 587, 609, 837, 859, 980, 1003, 1259, 1389, 1461
+- /task.rs [GET/PUT]: 1072★
+- /task.rs [POST/PUT]: 1198, 1305
+- /taskcompleted.rs [DELETE/GET]: 884G
+- /taskcompleted.rs [GET/POST]: 502, 590, 817, 839, 1017G, 1043G
+- /taskcompleted.rs [POST/PUT]: 953G
+- /work.rs [DELETE/GET]: 1327★, 1569, 1635
+- /work.rs [GET/POST]: 9, 481, 503, 571, 637, 659, 727, 771, 794, 898, 920, 1212, 1373
+- /work.rs [GET/PUT]: 1026
+- /work.rs [POST/PUT]: 965, 1462
+- /workcompleted.rs [GET/POST]: 54, 328, 350, 418, 463★
+- /workcompleted.rs [GET/PUT]: 509
+- /worklog.rs [GET/POST]: 9G★
+
+单方法非 GET 只读别名另有约 109 个（212-102-1），未列入本节；t282 治理时同样需复读。
