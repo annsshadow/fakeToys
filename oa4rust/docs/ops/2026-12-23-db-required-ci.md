@@ -127,3 +127,11 @@ t291 验收备注指出 t276 的测试问题：
 2. 有库分支（RED③ 的 true 路径）本地无库未覆盖，只在 CI 真库环境覆盖。
 3. 子进程方案每轮多花约 1–2s。
 4. `ENV_LOCK` 只覆盖显式取锁的用例；将来新增 `is_db_available` 调用方仍需取锁。
+
+---
+
+## t358 补记：testing.rs rustfmt 门禁修复
+
+- 追加提交 `6e690a644`（不改写 16aaf2de6）：按 `rustfmt --edition 2024` 修复 testing.rs 三处格式（dbname 折叠单行、`{header, Request}` → `{Request, header}` ×2），功能逻辑零改。
+- 验证：`rustfmt --check` exit 0；`cargo clippy -p shared_testkit --all-targets --no-deps -- -D warnings` exit 0；`cargo test -p shared_testkit --lib` 20 passed / 0 failed / 0 ignored。
+- 五段式台账见 oa4rust/docs/ops/2026-12-23-oa4rust-t358-rustfmt-fix.md。
