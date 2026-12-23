@@ -41,6 +41,7 @@
 | IDOR-14 | cms_assemble_control | GET `/document/{id}/publish/html` | `cms_assemble_control/src/lib.rs:11930-1194x` | Authenticated | t254 报无门；t257 复核有门 | 内容 | 已撤回 | 误报（t257 纠正） | t254/t257 |
 | IDOR-15 | cms_assemble_control | GET `/data/document/{id}/array/data` | `cms_assemble_control/src/lib.rs:3047` | Authenticated | t254 报「有 Session 无归属」；t257 复核有门 | 内容 | 已撤回 | 误报（t257 纠正） | t254/t257 |
 | IDOR-16 | cms_assemble_control | GET `/document/{id}/view`；GET `/anonymous/document/{id}/view` | `cms_assemble_control/src/lib.rs:680` | Authenticated | t254 报无门；t257 复核 `cms_gate_document_read` | 内容 | 已撤回 | 误报；captain 纠正口径列 document view/publish/html/array data 三条，anonymous view 同 handler 一并复核 | t254/t257 |
+| IDOR-17 | processplatform_assemble_surface | GET+PUT `/read/{id}` | `oa4rust/backend/crates/processplatform_assemble_surface/src/read.rs:865-885`（routes.rs:477 GET / :939 PUT） | Authenticated | 无 Session、无归属门；按 id 返回 `ReadListRow`（xjob/xwork/xworkCompleted/xread/xtitle/xapplication/xapplicationName/xapplicationAlias/xprocess/xprocessName/xserial/xperson/xidentity/xunit）；PUT 绑同一只读 handler | 内容（个人信息/流转标题） | P1 | 待办 | t289 |
 
 ## 2. P2 元数据/配置/CSRF 维度
 
@@ -101,7 +102,7 @@
 | 维度 | 数量 | 说明 |
 |---|---|---|
 | P0 | 0 证实 | 所有已读路径至少需登录；Public 前缀端点或只返回元数据，或 handler 另有门 |
-| P1（去重后族级） | 16 条编号 | 已修 6（t238×4、t275×1、t227 share×1）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 7（IDOR-05/06/07/08/09/10/11） |
+| P1（去重后族级） | 17 条编号 | 已修 6（t238×4、t275×1、t227 share×1）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 8（IDOR-05/06/07/08/09/10/11/17）。t289 新增 IDOR-17（read_id 返回个人信息） |
 | P2 | 约 22 条编号 | 0 条完整收口；t275 只部分处理附件元数据 |
 | P3 | 约 14 族 + 145 绑定 | 主要为元数据读与假写别名；t282 治理中。t285 复核：t268 的 145 无法精确复现，重新推导为 212 个非 GET 只读组 / 102 多方法族（见第 9 节） |
 | 模块分布 | cms 约、file 约、processplatform 约、organization 少量 | 详见各表 |
@@ -166,20 +167,20 @@
 - 口径：t268 报「145 个非 GET 只读绑定」，t272 报「219 条 / 174 族」，两者与本次重新推导均不一致，无法精确复现。本节以 `routes.rs`（895 条路由）重新推导为准：非 GET 只读 handler 组 212 个；其中同一 handler 被 ≥2 种方法映射的多方法族 102 个。
 - 方法：解析路由 → 按 handler 合并函数体 → 同 crate 辅助函数递归 2 层 → 写 SQL 正则（INSERT / UPDATE…SET / DELETE FROM / TRUNCATE / ALTER）剔除 → 跨业务 crate 委托单列 → 人工抽读。
 - 抽样：按文件分层，每个出现多方法族的文件至少 1 条，共抽 10 条（下表 ★）：applicationdict:82、data:31、draft:181、read:865、serialnumber:93、sign:67、task:1072、work:1327、workcompleted:463、worklog:9。逐条复核函数体中的 SQL/门/返回行：10/10 均为只读 SELECT；其中 draft:181、worklog:9 有 Session/归属门，其余 8 条无 Session 无门。
-- 已剔除假阳性（真实写或非别名）：`work.rs:1086/1135/1189`（委托 service_processing 的真实处理写，含 retract）；`review_create_workcompleted`（跨 crate 创建）；`read/{id}/reset/manage`、`task/{id}/reset/manage`、`workcompleted/{id}/delete/manage`、`data/work|job` 的 mockputtopost（有门写）；`sign/save/task`（501 未实现）。
-- 剩余 99 个多方法族：91 无 Session 无门、1 仅 Session（draft.rs:277）、7 有门（data.rs:624、draft.rs:181、taskcompleted.rs:884/953/1017/1043、worklog.rs:9）。
+- 已剔除假阳性（真实写或非别名）：`work.rs:1086/1135/1189`（委托 service_processing 的真实处理写，含 retract）；`review_create_workcompleted`（跨 crate 创建）；`read/{id}/reset/manage`、`task/{id}/reset/manage`、`workcompleted/{id}/delete/manage`、`data/work|job` 的 mockputtopost（有门写）；`sign/save/task`（501 未实现）；`draft.rs:277`（t289 复核：mockdeletetoget 实为真实删除，`draft.rs:239` `u4_require_ppc_person` + `:254` `DELETE FROM PP_C_DRAFT`；旧解析未索引 `pub(crate)` 辅助函数而误标 S）。
+- 剩余多方法族（t289 修正后 98 个）：90 无 Session 无门（其中 `read.rs:865` 为内容型，已升 IDOR-17）、7 有门（data.rs:624、draft.rs:181、taskcompleted.rs:884/953/1017/1043、worklog.rs:9）、1 条仅 Session 已更正为写型（draft.rs:277，移出本节）。
 - 未抽样清单（★=已抽样；G=有门；S=仅 Session；行号可能随并发修改漂移，405 前必须重新定位）：
 - /application.rs [DELETE/GET]: 223
 - /applicationdict.rs [DELETE/GET/POST/PUT]: 82★, 209, 324, 439, 554, 693, 862, 1037
 - /data.rs [DELETE/GET/POST/PUT]: 624G
 - /data.rs [GET/PUT]: 31★, 112, 171, 230, 299, 370, 443, 506, 565, 1681
-- /draft.rs [GET/POST]: 181G★, 277S
+- /draft.rs [GET/POST]: 181G★（277 已移出：真实删除，见上）
 - /mode.rs [GET/POST]: 8
 - /process.rs [DELETE/GET]: 252
 - /process.rs [GET/POST]: 75
 - /read.rs [DELETE/GET]: 888
 - /read.rs [GET/POST]: 482, 570, 775, 797, 819, 842, 1136
-- /read.rs [GET/PUT]: 865★
+- /read.rs [GET/PUT]: 865★ → IDOR-17（内容型 P1）
 - /read.rs [POST/PUT]: 991, 1075
 - /readcompleted.rs [DELETE/GET]: 808
 - /readcompleted.rs [GET/POST]: 443, 531, 741, 763, 897
@@ -205,3 +206,14 @@
 - /worklog.rs [GET/POST]: 9G★
 
 单方法非 GET 只读别名另有约 109 个（212-102-1），未列入本节；t282 治理时同样需复读。
+
+## 10. 内容型分诊（t289）
+
+- 口径：以第 9 节的多方法族为对象（99 减去已更正为真实删除的 `draft.rs:277` = 98），读 handler 的 SELECT 投影与返回包装，分内容型 / 元数据型 / 写型（非 GET 却真实写或有门）。
+- 方法：解析 `routes.rs` → 按 handler 合并函数体 → 同 crate 辅助函数递归 2 层（含 `pub(crate)`）→ 提取每条 SELECT 投影与返回类型（`IdTimeRow` / `ReadListRow` / legacy `Json`）→ 非 id/time 投影逐条手读。投影仅为 `xid/xcreateTime/xupdateTime` 或 id/time 别名的判元数据。
+- **内容型（升 P1）**：1 条，`read.rs:865-885`（GET+PUT `/read/{id}`），见 IDOR-17。RED：用户 B（无管理角色、与记录无关）GET A 的 read id → 200，`data` 含 A 的 `xperson/xidentity/xunit/xtitle`；PUT 同路径 → 200 且数据不变（假写）。修复：Session + 按 `PP_C_READ.xperson` 的归属门（可复用 `u4_require_ppc_person`；Session+访问校验范式见 `readrecord.rs:30-53`）；PUT 改 405 或真实语义。
+- **写型（移出假别名清单）**：1 条，`draft.rs:277`（真实删除，见第 9 节更正）。
+- **有门（维持现状，不按无门 P3 计）**：7 条，`data.rs:624`、`draft.rs:181`、`taskcompleted.rs:884/953/1017/1043`、`worklog.rs:9`。
+- **元数据型（P3）**：90 条，SELECT 投影仅 id/时间（`IdTimeRow`）或 id/time 别名；无正文、附件字节、源码、个人信息、配置全量。逐条见第 9 节清单（去掉 `read.rs:865`、`draft.rs:277` 与 7 条有门族）。
+- 未穷尽/残留风险：辅助函数超过 2 层、跨 crate 委托（第 9 节已单列 3 条）、非 SQL 返回（本批未见）；未抽样族清单以第 9 节为准。
+- 405/修复前必须重定位：IDOR-17 的 `read.rs:865-885` 与 `routes.rs:477/939`；第 9 节全部行号；7 条有门族。t282 正在改 draft/work 的 my/paging 路由（diff 只删重复多行路由并给 my/paging 加 GET），与本批无交集。任何 405 提交前用 `grep -n` 重新定位 handler 与路由，不得按本文行号直接改。
