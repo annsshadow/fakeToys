@@ -289,21 +289,21 @@ jobs:
         env:
           DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
           DATABASE_DIALECT: postgres
-       - name: Run parity tests (unit-only)
-         # t276：DB_REQUIRED=1 强制真库（本 job 有 postgres service 且已跑迁移）；库不可用即失败。
-         run: cargo test -p parity --lib
-         env:
-           DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
-           DB_REQUIRED: "1"
-       - name: Run route-conflict probe (u2_probe)
-         run: cargo test --test u2_probe
-       - name: Run integration tests
-         # t276：DB_REQUIRED=1 强制真库；integration_runner 依赖真库的用例不再静默跳过。
-         run: cargo test --test integration_runner
-         env:
-           DATABASE_DIALECT: postgres
-           DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
-           DB_REQUIRED: "1"
+      - name: Run parity tests (unit-only)
+        # t276：DB_REQUIRED=1 强制真库（本 job 有 postgres service 且已跑迁移）；库不可用即失败。
+        run: cargo test -p parity --lib
+        env:
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DB_REQUIRED: "1"
+      - name: Run route-conflict probe (u2_probe)
+        run: cargo test --test u2_probe
+      - name: Run integration tests
+        # t276：DB_REQUIRED=1 强制真库；integration_runner 依赖真库的用例不再静默跳过。
+        run: cargo test --test integration_runner
+        env:
+          DATABASE_DIALECT: postgres
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DB_REQUIRED: "1"
 
   # ── 集成场景（真跑 #[ignore] 用例）───────────────────────────────────────────
   # 2026-11-04：上面的 integration-tests job 跑 `cargo test --test integration_runner`
