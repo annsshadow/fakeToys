@@ -57,7 +57,7 @@
 | IDOR-P2-08 | cms_assemble_control | GET `/queryview/flag/{view_flag}/definition/{query_flag}` | `cms_assemble_control/src/lib.rs:8108` | Authenticated | 无 Session；返回 view 定义 | 元数据/定义 | P2 | 待办 | t237/t254 |
 | IDOR-P2-09 | cms_assemble_control | GET `/form/list/app/{appId}` | `cms_assemble_control/src/lib.rs:5163` | Authenticated | 无 Session；返回表单 definition | 元数据/定义 | P2 | 待办 | t237 |
 | IDOR-P2-10 | cms_assemble_control | GET `/form/{id}/appinfo/{appFlag}` | `cms_assemble_control/src/lib.rs:12261` | Authenticated | 无 Session | 元数据/定义 | P2 | 待办 | t254 |
-| IDOR-P2-11 | cms_assemble_control | GET `/fileinfo/download/document/{id}` 族 | `cms_assemble_control/src/lib.rs:4167`（batch :4102、stream :4195、transfer :4224、:4812） | Authenticated | 无 Session；返回文件名/size/upload_person | 元数据 | P2 | 待办 | t237/t254 |
+| IDOR-P2-11 | cms_assemble_control | GET `/fileinfo/download/document/{id}` 族 | `cms_assemble_control/src/lib.rs:4167`（batch :4102、stream :4195、transfer :4224、:4812） | Authenticated | 无 Session；返回文件名/size/upload_person | 元数据 | P2 | 已修 t418：五个下载族 handler 接 Session + `cms_gate_document_read`/`cms_gate_fileinfo_read`；anonymous 变体归 t419 | t237/t254 |
 | IDOR-P2-12 | cms_assemble_control | GET `/fileinfo/{id}/binary/base64/{size}` | `cms_assemble_control/src/lib.rs:12306-12350` | Authenticated | 已修 t395（`d618687be`/`4c3636b67`）：`require_session` + `cms_gate_fileinfo_read`，越权统一 404（不区分存在性） | 内容/元数据 | P2 | 已修 t395 | t254/t395/t402 |
 | IDOR-P2-13 | file_assemble_control | GET `/config/system/config`、`/config/system` | `file_assemble_control/src/lib.rs:2217` | Authenticated | 无 Session；返回全量 x_system_config name/value | 配置 | P2 | 待办 | t237/t254/t260 |
 | IDOR-P2-14 | cms_assemble_control | PUT/POST `/comment/list/{page}/size/{size}` 等（routes.rs:577-578/640-643） | `cms_assemble_control/src/lib.rs:9478-9519`（next/prev :2092/:2108） | Authenticated | 已修 t417：Session + 与 `CMS_COMMENT_READ_ALLOWED_SQL` 同口径行过滤（六个 legacy 变体共用 `comment_list_legacy`） | 内容（content/person_id） | P2 | 已修 t417 | t260/t412/t417 |
@@ -103,7 +103,7 @@
 |---|---|---|
 | P0 | 0 证实 | 所有已读路径至少需登录；Public 前缀端点或只返回元数据，或 handler 另有门 |
 | P1（去重后族级） | 17 条编号 | 已修 14 = IDOR-01..09（9 条：t238×4、t275×1、t352×5）+ IDOR-12（t275）+ IDOR-13（t227）+ IDOR-17（t301）+ IDOR-10/11（t395）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 0。另 t352 给 `u2_share_save_to_folder` 补目标文件夹属主门（与 IDOR-13 同族，不新增编号） |
-| P2 | 约 22 条编号 | 已完整收口 1 = P2-12（t395，fileinfo base64）；其余待办；t275 只部分处理附件元数据 |
+| P2 | 约 22 条编号 | 已完整收口 2 = P2-12（t395，fileinfo base64）、P2-11（t418，fileinfo 下载族）；其余待办；t275 只部分处理附件元数据 |
 | P3 | 约 14 族 + 145 绑定 | 主要为元数据读与假写别名；t282 治理中。t285 复核：t268 的 145 无法精确复现，重新推导为 212 个非 GET 只读组 / 102 多方法族（见第 9 节） |
 | 模块分布 | cms 约、file 约、processplatform 约、organization 少量 | 详见各表 |
 
