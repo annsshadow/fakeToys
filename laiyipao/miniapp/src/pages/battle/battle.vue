@@ -2113,19 +2113,22 @@ async function setup() {
     cardChoiceVersion.value++
     engine.value = eng
     eng.start()
+    // t319：引擎已建成并开始运行 = 战斗已开始。快照必须在这里就转「战斗中」
+    // （非 pending）：此前要等 getCanvas/渲染就位后才写，若画布查询期间卸载，
+    // onUnload 会按 pending 快照退款并清空，与「战斗已开始、卸载应保留快照
+    // 以便恢复」的语义相反。未开局路径（startBattle 失败、未装备技能、
+    // 引擎构造抛错）仍保持 pending，由 refundUnstartedToken 幂等退款。
+    // 已卸载则不写回：onUnload 可能刚按 pending 快照退过款，写回会复活已退 token。
+    if (!pageUnloaded) {
+      if (bt) clearTokenSnapshot()
+      else saveTokenSnapshot(token, levelId.value)
+    }
 
     // 渲染
     if (!(await startRenderer(eng))) {
       renderMode.value = 'fallback'
       // 拿不到 canvas 时用定时器推进，保证逻辑仍可运行（便于自动化测试与无 canvas 环境）
       startFallbackLoop()
-    }
-    // 战斗真正开始（引擎已运行、渲染就位）→ 快照转「战斗中」：此后卸载保留
-    // 快照以便恢复（C14），不再退款。已卸载则不写回：onUnload 可能刚按 pending
-    // 快照退过款，写回会复活一枚已退款的 token。
-    if (!pageUnloaded) {
-      if (bt) clearTokenSnapshot()
-      else saveTokenSnapshot(token, levelId.value)
     }
   } catch (e) {
     startError.value = friendlyError(e)
