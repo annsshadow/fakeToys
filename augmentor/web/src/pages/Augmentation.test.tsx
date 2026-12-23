@@ -715,4 +715,45 @@ describe('Augmentation 轮询收敛（第 33 轮）', () => {
     expect(document.body.textContent).toContain('增强进度10%')
     vi.useRealTimers()
   })
+
+  it('轮询失败时进度面板标记读数已过期，重试恢复后标记消失（t426）', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let calls = 0
+    const detail = (processed: number) => ({
+      task_id: 't-stale',
+      total_items: 4,
+      processed_items: processed,
+      failed_items: 0,
+      progress: 0.5,
+      progress_percent: '50%',
+      elapsed_time: '0:00:01',
+      remaining_time: '0:00:01',
+      start_time: 's',
+      last_update: 'u',
+    })
+    // 调用计数而不是 *Once：vitest retry:1 会重跑用例，*Once 已被消耗会假绿。
+    spies.getProgress.mockImplementation(async () => {
+      calls += 1
+      if (calls === 2) throw { response: { data: { detail: 'progress endpoint down' } } }
+      return detail(calls)
+    })
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+    // 断言落在卡片内的读数上：antd 的 message 会挂在 document.body 上跨用例存活，
+    // 用 body.textContent 会被上一条残留 toast 污染。
+    await waitFor(() => expect(screen.getByText('已处理: 1')).toBeInTheDocument())
+
+    // 第二拍失败：面板保留旧读数，但必须明示「这是旧读数」。
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await screen.findByText('进度轮询失败')).toBeInTheDocument()
+    expect(screen.getAllByText(/progress endpoint down/).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/显示的是上次读数/)).toBeInTheDocument()
+
+    // 失败后表已收，点错误面的「重试」一拍恢复 ⇒ 标记消失、读数更新。
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+    await waitFor(() => expect(screen.queryByText('进度轮询失败')).not.toBeInTheDocument())
+    expect(screen.getByText('已处理: 3')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
 })

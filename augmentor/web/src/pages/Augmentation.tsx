@@ -57,6 +57,11 @@ export default function Augmentation() {
   // 于是任务完成后定时器照跑——「增强任务完成！」每 2 秒重发一次，页面永远在打
   // `GET /api/augment/progress`。
   const [polling, setPolling] = useState(false)
+  // t426：轮询失败后进度面板停在上一次读数，用户以为任务还在跑。除了去重 toast，
+  // 再记一份持久错误态 + 最后一次成功读数的时间，卡片里用 ResultError 明示
+  // 「显示的是上次读数」，下一拍成功即清掉（恢复）。
+  const [pollError, setPollError] = useState<string | null>(null)
+  const [progressAt, setProgressAt] = useState<number | null>(null)
   // L322：增强报告（`GET /api/augment/report/{task_id}`）第一次进这个页面。
   // 任务 ID 由服务端按解析后的输入路径算出来 ⇒ 客户端自己算不出来，
   // 所以这一格是**手填**的（启动回执递回的那一枚会自动填进来）。
@@ -143,6 +148,9 @@ export default function Augmentation() {
       // 也不比这个判断更贴合后端实现。
       if ('task_id' in result) {
         setProgress(result)
+        // t426：恢复一拍 ⇒ 过期标记与时间戳都清掉。
+        setPollError(null)
+        setProgressAt(Date.now())
         if (result.progress >= 1) {
           setRunning(false)
           // 失败条数 > 0 时不能说「完成」：无模型后端时每笔都会失败、产物为空，
@@ -172,11 +180,14 @@ export default function Augmentation() {
         setPolling(false)
       }
     } catch (err) {
+      const detail = apiErrorDetail(err, '获取增强进度失败')
+      // t426：面板停在上一次读数时必须看得出「这是旧读数」。
+      setPollError(detail)
       // T589：失败不能永久静默 —— 进度面板停在上一次读数，用户以为任务还在跑。
       // 与同功能的 AugmentForm.tsx:70-75 同款：去重后透出后端 detail 文案。
       if (!pollErrorShownRef.current) {
         pollErrorShownRef.current = true
-        message.error(apiErrorDetail(err, '获取增强进度失败'))
+        message.error(detail)
       }
       // A408：点名读法在「那个任务还没建断点」时回 404 —— 运行中就继续等
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。
@@ -303,6 +314,15 @@ export default function Augmentation() {
       </Card>
 
       <Card title="增强进度">
+        {pollError && (
+          <ResultError
+            title="进度轮询失败"
+            detail={pollError}
+            onRetry={checkProgress}
+            staleAt={progressAt}
+            style={{ marginBottom: 16 }}
+          />
+        )}
         {progress ? (
           <div>
             <Progress
@@ -326,7 +346,7 @@ export default function Augmentation() {
               </Space>
             </div>
           </div>
-        ) : (
+        ) : pollError ? null : (
           <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>暂无进行中的任务</div>
         )}
       </Card>
