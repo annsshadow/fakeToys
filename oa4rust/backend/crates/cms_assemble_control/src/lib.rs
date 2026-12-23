@@ -901,8 +901,28 @@ pub async fn cms_control_dict_list(
 #[allow(non_snake_case)]
 pub async fn cms_control_form_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form", "deleted_at IS NULL", &[]).await
+    // 与同族 CRUD 写面（form_create 等 u2_require_admin）对齐：先会话，再按 creator/admin 过滤。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
