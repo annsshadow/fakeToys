@@ -52,7 +52,7 @@
 
 ### 前端
 
-- `web/src/services/api.ts:610`：visualizeData 改 `api.post`。
+- `web/src/services/api.ts:625`：visualizeData 改 `api.post`（t364 行号重钉，原 610）。
 - `web/src/types/api.ts`：`VersionInfo.parent_version`、`VersionDataResponse.effective_page_size`、`StatusResponse.model_state`。
 - `web/src/schemas/main-schemas.ts`、`full-schemas.ts`：同步三字段 + 六处 `文件:行号` 锚点重钉。
 - `web/src/pages/Settings.tsx:578`：门禁影响面 31 → 32。

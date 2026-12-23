@@ -23,7 +23,7 @@ t343 审计 Medium-1：`augmentor/deploy/README.md:39` 原先让用户在 `.env`
 - `augmentor/deploy/README.md:48-49`：在「容器部署必须填」的说明后补充「compose 默认不注入，填好 `.env` 后还要取消 `docker-compose.yml:38` 的注释；不要改成空串默认（t164 起空串会被当作配置错误、进程不起）」。
 - `augmentor/docker/.env.example:29-30`：注释改为「未设置时服务端仅放行回环写（设了就不能是空串）」并加一行「compose 默认不注入本变量，需取消其中该变量那行注释」；`:31` 的键值行保持为空模板，CRLF 行尾保留。
 - 删除仓库根 0 字节未跟踪文件 `OPTIMIZATION_LOOP.md`（`git ls-files --error-unmatch` 报未跟踪，`git status --porcelain` 原为 `??`；删除后不存在、无需入库）。
-- 同类表述排查：`augmentor/docker/` 下只有 `Dockerfile` 与 `docker-compose.yml`，没有 `docker/README.md`；`augmentor/README.md` 无 compose 部署步骤；其余提到该变量的 `docs/ops/augmentor-t164-*.md`、`augmentor-t316-*.md` 与优化账本均为历史记录/守卫说明，不构成新部署指引，未改。
+- 同类表述排查：`augmentor/docker/` 下只有 `Dockerfile` 与 `docker-compose.yml`（无独立 README）；`augmentor/README.md` 无 compose 部署步骤；其余提到该变量的 `augmentor/docs/ops/augmentor-t164-*.md`、`augmentor-t316-*.md` 与优化账本均为历史记录/守卫说明，不构成新部署指引，未改。
 
 ## §4 验证
 
@@ -40,7 +40,7 @@ t343 审计 Medium-1：`augmentor/deploy/README.md:39` 原先让用户在 `.env`
 **遗留风险 / 待办归属**（t343 Low，仅登记，本任务不改其他项目）：
 
 - `augmentor/docs/ops/augmentor-t316-container-binding-guard.md:39`「全量（待填）」：属 aug-owner（该文件尚未跟踪、他人进行中）。
-- `augmentor/README.md:242` 全量 11076 passed 与 `augmentor/docs/ops/augmentor-t251-auth-remainders.md` 的 11119 passed 不一致：属 augmentor 维护者，需一次当前全量复跑定值。
+- `README.md:242`（仓库根）全量 11076 passed 与 `augmentor/docs/ops/augmentor-t251-auth-remainders.md` 的 11119 passed 不一致：属 augmentor 维护者，需一次当前全量复跑定值（t364 已把该计数改为不随版本漂移的表述，复跑定值仍归维护者）。
 - 8 份 laiyipao 台账缺独立「结果」节及元数据不全（t308/t311/t312/t317/t319/t324/t337/t341）、其他元数据不全的 augmentor/oa4rust 台账：属对应项目台账作者补齐。
 - Docker 清理缺口（`scripts/pg-service/action.yml` 的 `ci-pg-<run>-<job>` 容器无 trap 清理；`ai-platform-ci.yml` 未 `--rm`、`ai-platform-cd.yml` 无 logout 且全局 prune）：属 CI/脚本维护者；当前 CI 均为托管 runner，仅自托管时累积。
 - 文档只能引导用户取消注释：compose 里启用后仍需部署者自行保证值非空且不入库；若将来改为 `:?` 显式必填或默认注入，需同步 `augmentor/tests/integration/test_security_config.py` 的守卫与文档，本任务按约束未做。
