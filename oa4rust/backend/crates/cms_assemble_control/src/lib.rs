@@ -6185,7 +6185,8 @@ pub async fn script_uniqueName_app_flag(
 pub async fn script_uniqueName_app_flag_imported(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path((app_flag, unique_name)): axum::extract::Path<(String, String)>,
+    // t286：路由声明是 {uniqueName}/app/{flag}，取参顺序必须与之一致。
+    axum::extract::Path((unique_name, app_flag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client

@@ -1708,9 +1708,8 @@ mod u2_tests {
                 "file content",
             ),
             (
-                // 路由声明是 {uniqueName}/app/{flag}，handler 取参顺序为 (app_flag, unique_name)，
-                // 传参沿用现有可命中的顺序（差异已记入台账，不在本任务改语义）。
-                "/script/t238-sapp/app/t238-unique/imported".to_string(),
+                // t286：按路由声明的 {uniqueName}/app/{flag} 顺序传参。
+                "/script/t238-unique/app/t238-sapp/imported".to_string(),
                 "script imported",
             ),
         ] {
