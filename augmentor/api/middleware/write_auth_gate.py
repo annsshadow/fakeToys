@@ -137,7 +137,7 @@ def is_local_hostname(name: str) -> bool:
 
     DNS rebinding 的攻击者只能控制一个**域名**：浏览器发出的 Host 永远是那个域名，
     重新解析只改它此刻指向的 IP。所以「只认 IP 字面量与 localhost」就足以把攻击页
-    挡在门外，而局域网用户直接访问 ``http://192.168.1.5:8000``（IP 字面量）照常。
+挡在门外，而局域网用户直接访问 ``http://192.0.2.10:8000``（文档示例地址，IP 字面量）照常。
 
     Args:
         name: `host_name` 归一化后的主机名
