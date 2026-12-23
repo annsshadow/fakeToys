@@ -3683,6 +3683,7 @@ pub async fn file_flag_appInfo_appInfoFlag(
 #[allow(non_snake_case)]
 pub async fn file_flag_appInfo_appInfoFlag_content(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((app_info_flag, _app_info_flag2)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -3695,6 +3696,20 @@ pub async fn file_flag_appInfo_appInfoFlag_content(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
+            let file_id: String = row.get("id");
+            match cms_gate_owned_read(
+                &pool,
+                "x_cms_file",
+                "creator",
+                &file_id,
+                opt_session(&session),
+            )
+            .await?
+            {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("file not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let result = Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 (
@@ -6169,18 +6184,33 @@ pub async fn script_uniqueName_app_flag(
 #[allow(non_snake_case)]
 pub async fn script_uniqueName_app_flag_imported(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((app_flag, unique_name)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, unique_name, script_content, imported FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
+            "SELECT id, app_id, name, unique_name, script_content, imported, creator FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
             &[&app_flag, &unique_name],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
+            let script_id: String = row.get("id");
+            match cms_gate_owned_read(
+                &pool,
+                "x_cms_script",
+                "creator",
+                &script_id,
+                opt_session(&session),
+            )
+            .await?
+            {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("script not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let result = Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 ("appId".to_string(), Value::String(row.get("app_id"))),
@@ -9194,8 +9224,14 @@ pub async fn document_u2_category_change(
 #[allow(non_snake_case)]
 pub async fn document_u2_document_data(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    match cms_gate_document_read(&pool, opt_session(&session), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
