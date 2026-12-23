@@ -13767,7 +13767,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/touch/expire")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -13792,7 +13792,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/touch/passexpired")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -13820,7 +13820,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/touch/touchdetained")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -14072,7 +14072,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/work/list/count/application/test-id/process")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -14100,7 +14100,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/work/list/application/process/test-id/test-id")
-                    .method("GET")
+                    .method("POST")
                     .body(Body::empty())
                     .unwrap(),
             )

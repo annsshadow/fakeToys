@@ -34916,41 +34916,6 @@ async fn processplatform_assemble_surface_f7b742_get() {}
 )]
 async fn processplatform_assemble_surface_62ab23_get() {}
 #[utoipa::path(get,
-    path = "/processplatform/assemble/surface/touch/expire",
-    tag = "process",
-    responses(
-        (status = 200, description = "Success", body = serde_json::Value),
-        (status = 400, description = "Bad Request"),
-        (status = 401, description = "Unauthorized"),
-        (status = 500, description = "Internal Server Error")
-    ),
-)]
-async fn processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_get()
- {
-}
-#[utoipa::path(get,
-    path = "/processplatform/assemble/surface/touch/passexpired",
-    tag = "process",
-    responses(
-        (status = 200, description = "Success", body = serde_json::Value),
-        (status = 400, description = "Bad Request"),
-        (status = 401, description = "Unauthorized"),
-        (status = 500, description = "Internal Server Error")
-    ),
-)]
-async fn processplatform_assemble_surface_0c2280_get() {}
-#[utoipa::path(get,
-    path = "/processplatform/assemble/surface/touch/touchdetained",
-    tag = "process",
-    responses(
-        (status = 200, description = "Success", body = serde_json::Value),
-        (status = 400, description = "Bad Request"),
-        (status = 401, description = "Unauthorized"),
-        (status = 500, description = "Internal Server Error")
-    ),
-)]
-async fn processplatform_assemble_surface_50907d_get() {}
-#[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/application/process/{applicationFlag}/{processFlag}",
     tag = "process",
     params(
@@ -35096,21 +35061,6 @@ async fn processplatform_assemble_surface_3d4cca_get() {}
 )]
 async fn processplatform_assemble_surface_3519ca_get() {}
 #[utoipa::path(get,
-    path = "/processplatform/assemble/surface/work/list/application/process/{count}/{applicationFlag}",
-    tag = "process",
-    params(
-        ("count" = String, Path, description = "count parameter"),
-        ("applicationFlag" = String, Path, description = "applicationFlag parameter")
-    ),
-    responses(
-        (status = 200, description = "Success", body = serde_json::Value),
-        (status = 400, description = "Bad Request"),
-        (status = 401, description = "Unauthorized"),
-        (status = 500, description = "Internal Server Error")
-    ),
-)]
-async fn processplatform_assemble_surface_1b416d_get() {}
-#[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/list/count/application",
     tag = "process",
     responses(
@@ -35121,20 +35071,6 @@ async fn processplatform_assemble_surface_1b416d_get() {}
     ),
 )]
 async fn processplatform_assemble_surface_bf962c_get() {}
-#[utoipa::path(get,
-    path = "/processplatform/assemble/surface/work/list/count/application/{applicationFlag}/process",
-    tag = "process",
-    params(
-        ("applicationFlag" = String, Path, description = "applicationFlag parameter")
-    ),
-    responses(
-        (status = 200, description = "Success", body = serde_json::Value),
-        (status = 400, description = "Bad Request"),
-        (status = 401, description = "Unauthorized"),
-        (status = 500, description = "Internal Server Error")
-    ),
-)]
-async fn processplatform_assemble_surface_ed4947_get() {}
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/list/count/application/{applicationFlag}/process/manage",
     tag = "process",
@@ -40393,6 +40329,41 @@ async fn processplatform_assemble_surface_ee321c_post() {}
 )]
 async fn processplatform_assemble_surface_81421c_post() {}
 #[utoipa::path(post,
+    path = "/processplatform/assemble/surface/touch/expire",
+    tag = "process",
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+)]
+async fn processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_post()
+ {
+}
+#[utoipa::path(post,
+    path = "/processplatform/assemble/surface/touch/passexpired",
+    tag = "process",
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+)]
+async fn processplatform_assemble_surface_9d1309_post() {}
+#[utoipa::path(post,
+    path = "/processplatform/assemble/surface/touch/touchdetained",
+    tag = "process",
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+)]
+async fn processplatform_assemble_surface_31fe91_post() {}
+#[utoipa::path(post,
     path = "/processplatform/assemble/surface/work/application/{applicationFlag}/process/{processFlag}",
     tag = "process",
     params(
@@ -40407,6 +40378,35 @@ async fn processplatform_assemble_surface_81421c_post() {}
     ),
 )]
 async fn processplatform_assemble_surface_fd0ba9_post() {}
+#[utoipa::path(post,
+    path = "/processplatform/assemble/surface/work/list/application/process/{count}/{applicationFlag}",
+    tag = "process",
+    params(
+        ("count" = String, Path, description = "count parameter"),
+        ("applicationFlag" = String, Path, description = "applicationFlag parameter")
+    ),
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+)]
+async fn processplatform_assemble_surface_13b5f8_post() {}
+#[utoipa::path(post,
+    path = "/processplatform/assemble/surface/work/list/count/application/{applicationFlag}/process",
+    tag = "process",
+    params(
+        ("applicationFlag" = String, Path, description = "applicationFlag parameter")
+    ),
+    responses(
+        (status = 200, description = "Success", body = serde_json::Value),
+        (status = 400, description = "Bad Request"),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal Server Error")
+    ),
+)]
+async fn processplatform_assemble_surface_5a10be_post() {}
 #[utoipa::path(post,
     path = "/processplatform/assemble/surface/work/list/filter/{page}/size/{size}/manage",
     tag = "process",
@@ -48383,9 +48383,6 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_1e68fa_get,
         processplatform_assemble_surface_f7b742_get,
         processplatform_assemble_surface_62ab23_get,
-        processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_get,
-        processplatform_assemble_surface_0c2280_get,
-        processplatform_assemble_surface_50907d_get,
         processplatform_assemble_surface_682a87_get,
         processplatform_assemble_surface_c0bf79_get,
         processplatform_assemble_surface_0843ba_get,
@@ -48396,9 +48393,7 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_cd6d18_get,
         processplatform_assemble_surface_3d4cca_get,
         processplatform_assemble_surface_3519ca_get,
-        processplatform_assemble_surface_1b416d_get,
         processplatform_assemble_surface_bf962c_get,
-        processplatform_assemble_surface_ed4947_get,
         processplatform_assemble_surface_a00238_get,
         processplatform_assemble_surface_3cf17c_get,
         processplatform_assemble_surface_5b4cca_get,
@@ -48754,7 +48749,12 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_0e8cc0_post,
         processplatform_assemble_surface_ee321c_post,
         processplatform_assemble_surface_81421c_post,
+        processplatform_assemble_surface_processplatform_assemble_surface_touch_expire_touch_expire_post,
+        processplatform_assemble_surface_9d1309_post,
+        processplatform_assemble_surface_31fe91_post,
         processplatform_assemble_surface_fd0ba9_post,
+        processplatform_assemble_surface_13b5f8_post,
+        processplatform_assemble_surface_5a10be_post,
         processplatform_assemble_surface_43a583_post,
         processplatform_assemble_surface_9bbb7d_post,
         processplatform_assemble_surface_ee830b_post,

@@ -2232,7 +2232,11 @@ pub async fn config_is_file_manager(
 #[allow(non_snake_case)]
 pub async fn config_system_config(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t397：系统参数是全量 name/value，按无属主系统级数据收口为 admin 读。
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     // 系统参数读：x_system_config（094 迁移建表）全量未删行。此前为 fail-loud 501 契约，
     // 桌面 Settings 页与 configApi.systemConfig(/config/system) 均指向本能力，实装为真实读；
     // /config/system/config（旧注册形状）与 /config/system（前端契约形状）双路由同 handler。

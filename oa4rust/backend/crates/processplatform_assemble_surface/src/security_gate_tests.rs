@@ -3136,4 +3136,28 @@ mod work_action_shim_db_tests {
             c.execute(sql, &[]).await.expect("cleanup");
         }
     }
+
+    /// t397 B：GET 写别名必须收口为 POST（csrf/requires_admin 只认写方法）。
+    /// 这些 handler 体内都有全表或按 id 的 UPDATE；继续挂在 GET 上会让两道
+    /// 中间件同时隐形。routes.rs 是唯一注册处，用源码文本钉死方法。
+    #[test]
+    fn get_write_aliases_are_registered_as_post() {
+        let src = include_str!("routes.rs");
+        for handler in [
+            "touch_expire",
+            "touch_passexpired",
+            "touch_touchdetained",
+            "work_list_count_application_applicationFlag_process",
+            "crate::work_list_count_application_applicationFlag_process_p2",
+        ] {
+            assert!(
+                !src.contains(&format!("get({handler})")),
+                "{handler} 仍在 GET 上注册（GET 写绕过 CSRF/admin 中间件）"
+            );
+            assert!(
+                src.contains(&format!("post({handler})")),
+                "{handler} 必须注册为 POST"
+            );
+        }
+    }
 }

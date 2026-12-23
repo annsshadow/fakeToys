@@ -10684,8 +10684,12 @@ pub async fn appconfig_u2_update(
 #[allow(non_snake_case)]
 pub async fn appconfig_u2_get(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t397：应用配置含安全相关开关，按无属主系统级数据收口为 admin 读。
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(

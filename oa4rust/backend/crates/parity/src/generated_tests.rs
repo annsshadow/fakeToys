@@ -50699,7 +50699,7 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/processplatform/assemble/surface/touch/expire")
-                    .method(axum::http::Method::GET)
+                    .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
             )
@@ -50711,7 +50711,7 @@ use tower::util::ServiceExt;
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/expire (GET)"
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/expire (POST)"
         );
     }
     #[tokio::test]
@@ -50721,7 +50721,7 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/processplatform/assemble/surface/touch/passexpired")
-                    .method(axum::http::Method::GET)
+                    .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
             )
@@ -50733,7 +50733,7 @@ use tower::util::ServiceExt;
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/passexpired (GET)"
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/passexpired (POST)"
         );
     }
     #[tokio::test]
@@ -50743,7 +50743,7 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/processplatform/assemble/surface/touch/touchdetained")
-                    .method(axum::http::Method::GET)
+                    .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
             )
@@ -50755,7 +50755,7 @@ use tower::util::ServiceExt;
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/touchdetained (GET)"
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/touch/touchdetained (POST)"
         );
     }
     #[tokio::test]
@@ -51007,7 +51007,7 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/processplatform/assemble/surface/work/list/application/process/test-id/test-id")
-                    .method(axum::http::Method::GET)
+                    .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
             )
@@ -51019,7 +51019,7 @@ use tower::util::ServiceExt;
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/work/list/application/process/{{count}}/{{applicationFlag}} (GET)"
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/work/list/application/process/{{count}}/{{applicationFlag}} (POST)"
         );
     }
     #[tokio::test]
@@ -51051,7 +51051,7 @@ use tower::util::ServiceExt;
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/processplatform/assemble/surface/work/list/count/application/test-id/process")
-                    .method(axum::http::Method::GET)
+                    .method(axum::http::Method::POST)
                     .body(axum::body::Body::empty())
                     .expect("build request"),
             )
@@ -51063,7 +51063,7 @@ use tower::util::ServiceExt;
             .expect("read parity body");
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/work/list/count/application/{{applicationFlag}}/process (GET)"
+            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/work/list/count/application/{{applicationFlag}}/process (POST)"
         );
     }
     #[tokio::test]

@@ -463,7 +463,7 @@ mod u2_tests {
             ("GET", "/form/v2/form-1"),
             ("GET", "/sign/sj-1"),
             ("GET", "/route/route-1/selectconfig"),
-            ("GET", "/touch/expire"),
+            ("POST", "/touch/expire"),
             ("GET", "/handover/hv-1"),
             ("GET", "/datarecord/get/job/j-1/path/p-1"),
             ("GET", "/documentversion/dv-1"),
