@@ -50,10 +50,10 @@ pub async fn snap_u2_get(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
-            // 065 迁移中 pp_c_snap."xwork"（别名 work）可空，SnapRow.work 也是 Option<String>。
-            // 旧代码按 String 取值会在 NULL 快照上 panic 成 500；未绑定 work 的快照
-            // 无归属可判，按同 crate「归属为空只允许 admin」口径 fail-closed 为 403。
-            let work_id: Option<String> = row.get("work");
+            // 065 迁移中 pp_c_snap."xwork" 可空（对外 JSON 键才是 work），SnapRow.work 也是
+            // Option<String>。旧代码按 String 取值会在 NULL 快照上 panic 成 500；未绑定 work
+            // 的快照无归属可判，按同 crate「归属为空只允许 admin」口径 fail-closed 为 403。
+            let work_id: Option<String> = row.get("xwork");
             snap_work_read_access(&pool.0, Some(&client), &session, work_id.as_deref()).await?;
             Ok(Json(ActionResult::success(SnapRow::from_row(&row))))
         }
