@@ -35,6 +35,14 @@
         <text class="r3-ai-basis">依据：{{ r3AiMastery.basis }}</text>
         <text class="r3-ai-cta" role="button" @click="r3FocusMastery(r3AiMastery.family)" tabindex="0" @keydown.enter="r3FocusMastery(r3AiMastery.family)">切到该系树 →</text>
       </view>
+      <!-- t447：主数据加载失败 ≠ 服务端没下发配置。失败时给可重试错误卡，
+           不要把网络错误/500 伪装成「配置尚未下发」。 -->
+      <LoadErrorCard
+        v-else-if="!loading && loadError"
+        title="专精数据加载失败"
+        :message="loadError"
+        @retry="load()"
+      />
       <view v-else-if="!loading && !families.length" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">AI</view>
         <text class="r3-empty-title">还没有专精系数据</text>
@@ -189,11 +197,14 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import type { MasteryNode } from '@/game/types'
 
 /** 加载中（2026-10-21 P6-1）：数据没到之前页面不能是空白 ——
  * 空白与「你什么都没有」长得一模一样，玩家不知道该等还是该重试。 */
 const loading = ref(false)
+/** t447：主数据加载失败的原因；与「配置为空」分开，模板据此显示可重试错误卡。 */
+const loadError = ref('')
 const store = useGameStore()
 const points = ref(0)
 const selected = ref<number[]>([])
@@ -359,11 +370,15 @@ async function toggle(n: MasteryNode) {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const res = await api.fetchMastery()
     points.value = res.points
     selected.value = res.nodes ?? []
   } catch (e) {
+    // t447：区分主数据加载失败与配置为空——失败要让玩家看到可重试的错误，
+    // 而不是被引导去相信「服务端配置尚未下发」。
+    loadError.value = (e as Error).message
     uni.showToast({ title: (e as Error).message, icon: 'none' })
   } finally {
     loading.value = false
