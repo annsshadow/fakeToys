@@ -112,8 +112,10 @@ describe('R99 可点 link 键盘可达性契约', () => {
     expect(sb, 'shop 购买 link 须 tabindex="0"').toContain('tabindex="0"')
     expect(sb, 'shop 购买 link 须动态 aria-label').toContain(':aria-label="soldOut(it)')
     expect(sb, 'shop 购买 link 须动态 aria-disabled 保持禁用语义').toContain(':aria-disabled="soldOut(it)')
-    expect(sb, 'shop 购买 link 须 @keydown.enter 复用 doBuy').toContain('@keydown.enter="doBuy(it)"')
-    expect(sb, 'shop 购买 link 须 @keydown.space.prevent 复用 doBuy').toContain('@keydown.space.prevent="doBuy(it)"')
+    // t393：键盘触发须把 $event 传给 doBuy，才能吞掉打开确认框那次按键的 keyup，
+    // 避免同一次按键既打开弹层又被弹层当成「确认」。
+    expect(sb, 'shop 购买 link 须 @keydown.enter 复用 doBuy 并传 $event').toContain('@keydown.enter="doBuy(it, $event)"')
+    expect(sb, 'shop 购买 link 须 @keydown.space.prevent 复用 doBuy 并传 $event').toContain('@keydown.space.prevent="doBuy(it, $event)"')
     expect(sb, 'shop 购买 link 原 @click 须保留').toContain(click)
   })
 
