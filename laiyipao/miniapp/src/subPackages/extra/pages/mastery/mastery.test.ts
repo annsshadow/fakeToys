@@ -221,6 +221,27 @@ describe('mastery.vue 专精页', () => {
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '专精加载失败', icon: 'none' })
   })
 
+  it('t447：加载失败显示可重试错误卡，不伪装成「服务端配置尚未下发」', async () => {
+    // 配置里没有专精系（空态文案的触发条件），同时主数据接口失败：
+    // 失败 ≠ 配置没下发，必须给出可辨识的错误与重试入口。
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified', config: makeConfig({ mastery_families: [] }), serverTimeMs: 0,
+    })
+    mockApi.fetchMastery.mockRejectedValue(new Error('专精加载失败'))
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '专精加载失败', icon: 'none' })
+    expect(wrapper.find('.load-error-card').exists()).toBe(true)
+    expect(wrapper.text()).toContain('专精数据加载失败')
+    expect(wrapper.text()).not.toContain('服务端配置尚未下发')
+    // 重试成功后错误卡消失
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [] })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchMastery).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
+  })
+
   it('家族 tab：点击切换家族（内联 handler），已投入的家族显示点数徽章（第六批 R61）', async () => {
     mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
     const { wrapper } = mountPage(Mastery)
