@@ -3,7 +3,6 @@
 name: Repository audit
 
 on:
-  push:
   pull_request:
   schedule:
     # Weekly deep inventory: Monday 03:17 UTC.
