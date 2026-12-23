@@ -87,6 +87,16 @@ export default function Settings() {
    * 落没落盘要读 `ignored_keys` 与后端那句 `message` 的主干，而这两格都是用户要能回头核对的。
    */
   const [saveResult, setSaveResult] = useState<UpdateConfigResponse | null>(null)
+  /**
+   * 配置首载那一格（t350）
+   *
+   * 失败时不能只弹一句 toast：`config` 留在 null，而表单控件是常驻的、`patch` 对
+   * null 直接丢弃改动，用户会在一张「看起来能编辑」的表单上白改，点保存还会把
+   * 一串 undefined 送上去，换来后端「本次请求未写入任何配置项」的第三档回执。
+   * 所以失败要留一个持久错误面（带重试），并把控件与保存一起停用。
+   */
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [configLoading, setConfigLoading] = useState(false)
 
   /**
    * 局部更新配置
@@ -107,11 +117,17 @@ export default function Settings() {
   }, [])
 
   const loadConfig = async () => {
+    setConfigLoading(true)
     try {
       const result = await getConfig()
       setConfig(result)
+      setConfigError(null)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载配置失败'))
+      const detail = apiErrorDetail(err, '加载配置失败')
+      setConfigError(detail)
+      message.error(detail)
+    } finally {
+      setConfigLoading(false)
     }
   }
 
@@ -189,18 +205,24 @@ export default function Settings() {
   }
 
   const handleSave = async () => {
+    // 首载失败时 config 为 null：按钮已停用，这一支兜住「停用被误删/改」的回归，
+    // 不再把空负载发给后端。
+    if (!config) {
+      message.warning('配置还没加载成功：先重试加载，再保存')
+      return
+    }
     setLoading(true)
     try {
       const result = await updateConfig({
         // 模型列表加载失败时 defaultModel 是空串：照发会把默认模型清空并落盘
         ...(defaultModel ? { default_model: defaultModel } : {}),
-        augmentation: config?.augmentation,
-        quality: config?.quality,
-        dedup: config?.dedup,
-        export: config?.export,
-        vector: config?.vector,
-        rag: config?.rag,
-        multimodal: config?.multimodal,
+        augmentation: config.augmentation,
+        quality: config.quality,
+        dedup: config.dedup,
+        export: config.export,
+        vector: config.vector,
+        rag: config.rag,
+        multimodal: config.multimodal,
       })
       setSaveResult(result)
       // A323：toast 直接读后端那句 `message` —— 页面原先自己拼了第三处措辞，
@@ -256,10 +278,29 @@ export default function Settings() {
 
   return (
     <div>
+      {configError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="配置加载失败：下面的表单暂时停用，避免改动落空"
+          description={configError}
+          action={
+            <Button size="small" onClick={loadConfig} loading={configLoading}>
+              重试加载
+            </Button>
+          }
+        />
+      )}
       <Card title="模型配置" style={{ marginBottom: 16 }}>
         <Form layout="vertical">
           <Form.Item label="默认模型">
-            <Select value={defaultModel} onChange={setDefaultModel} style={{ width: 300 }}>
+            <Select
+              value={defaultModel}
+              onChange={setDefaultModel}
+              style={{ width: 300 }}
+              disabled={!config}
+            >
               {models.map((model) => (
                 <Select.Option key={model} value={model}>
                   {model}
@@ -276,6 +317,7 @@ export default function Settings() {
             <Form.Item label="每条种子生成的变体数量">
               <InputNumber
                 value={config?.augmentation?.variants_per_seed}
+                disabled={!config}
                 min={1}
                 max={20}
                 onChange={(value) =>
@@ -292,6 +334,7 @@ export default function Settings() {
             <Form.Item label="并发线程数">
               <InputNumber
                 value={config?.augmentation?.num_threads}
+                disabled={!config}
                 min={1}
                 max={100}
                 onChange={(value) =>
@@ -315,6 +358,7 @@ export default function Settings() {
             <Form.Item label="启用质量检查">
               <Switch
                 checked={config?.quality?.enabled}
+                disabled={!config}
                 onChange={(checked) =>
                   patch((c) => ({ ...c, quality: { ...c.quality, enabled: checked } }))
                 }
@@ -323,6 +367,7 @@ export default function Settings() {
             <Form.Item label="质量阈值">
               <InputNumber
                 value={config?.quality?.threshold}
+                disabled={!config}
                 min={0}
                 max={1}
                 step={0.1}
@@ -344,6 +389,7 @@ export default function Settings() {
             <Form.Item label="启用去重">
               <Switch
                 checked={config?.dedup?.enabled}
+                disabled={!config}
                 onChange={(checked) =>
                   patch((c) => ({ ...c, dedup: { ...c.dedup, enabled: checked } }))
                 }
@@ -352,6 +398,7 @@ export default function Settings() {
             <Form.Item label="相似度阈值">
               <InputNumber
                 value={config?.dedup?.threshold}
+                disabled={!config}
                 min={0}
                 max={1}
                 step={0.1}
@@ -452,7 +499,9 @@ export default function Settings() {
                 ))}
               </ul>
             )}
-            <Button onClick={applyRecommendation}>填进上面的表单（不直接保存）</Button>
+            <Button onClick={applyRecommendation} disabled={!config}>
+              填进上面的表单（不直接保存）
+            </Button>
           </>
         ) : (
           <Alert
@@ -655,7 +704,13 @@ export default function Settings() {
       </Card>
 
       <div style={{ marginTop: 16, textAlign: 'right' }}>
-        <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={loading}>
+        <Button
+          type="primary"
+          icon={<SaveOutlined />}
+          onClick={handleSave}
+          loading={loading}
+          disabled={!config}
+        >
           保存配置
         </Button>
       </div>

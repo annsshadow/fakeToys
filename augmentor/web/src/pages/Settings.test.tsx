@@ -268,6 +268,65 @@ describe('Settings 失败路径的可见性', () => {
 })
 
 /**
+ * t350：首载失败不再只是 toast（承接 t345 M1）
+ *
+ * 旧行为：getConfig 失败后 config 仍是 null，表单却照常可编辑；`patch` 对 null
+ * 直接丢弃，打字/勾选毫无变化；保存按钮照点，updateConfig 收到一串 undefined，
+ * 后端回「本次请求未写入任何配置项」。现在要求：持久错误面 + 重试、控件与保存
+ * 全部停用、点保存不发请求、重试成功后恢复。
+ */
+describe('Settings 首载失败：停用表单、不提交空负载（t350）', () => {
+  it('失败 → 错误面可见、控件与保存停用、点保存不发请求', async () => {
+    spies.getConfig.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'config.yaml 读不了' } },
+    })
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+
+    render(<Settings />)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /重试加载/ })).toBeTruthy())
+    expect(document.body.textContent).toContain('config.yaml 读不了')
+
+    const spinbuttons = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+    expect(spinbuttons.length).toBe(4)
+    expect(spinbuttons.every((el) => el.disabled)).toBe(true)
+    const switches = screen.getAllByRole('switch') as HTMLButtonElement[]
+    expect(switches.length).toBe(2)
+    expect(switches.every((el) => el.disabled)).toBe(true)
+    // 两个 Select：DOM 顺序第一个是「默认模型」，第二个是推荐卡的数据集下拉
+    // （后者只查文件、不写配置，保持可用；「填进表单」按钮已停用）。
+    const selects = screen.getAllByRole('combobox') as HTMLInputElement[]
+    expect(selects.length).toBe(2)
+    expect(selects[0].disabled).toBe(true)
+
+    const save = screen.getByRole('button', { name: /保存配置/ }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fireEvent.click(save)
+    expect(spies.updateConfig).not.toHaveBeenCalled()
+  })
+
+  it('重试成功 → 错误面消失、控件恢复可编辑并显示真实值、保存可用', async () => {
+    spies.getConfig.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+
+    render(<Settings />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /重试加载/ }))
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /重试加载/ })).toBeNull())
+    await waitFor(() => {
+      const spin = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+      expect(spin.map((el) => el.value)).toEqual(['3', '4', '0.7', '0.85'])
+    })
+    const spinbuttons = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+    expect(spinbuttons[0].value).toBe('3')
+    expect(spinbuttons.every((el) => !el.disabled)).toBe(true)
+    const save = screen.getByRole('button', { name: /保存配置/ }) as HTMLButtonElement
+    expect(save.disabled).toBe(false)
+  })
+})
+
+/**
  * 按数据推荐配置（L226，A279 第二批接线）
  *
  * 钉三件本页别处没有的事：① 推荐值递的是下拉里选中的那份文件；② `source_stats` 的
