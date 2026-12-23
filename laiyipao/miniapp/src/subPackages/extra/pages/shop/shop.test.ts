@@ -267,3 +267,54 @@ describe('shop.vue 限购进度条（R17）', () => {
     expect(full.classes()).toContain('full')
   })
 })
+
+describe('shop.vue 购买链接键盘可达（t378）', () => {
+  it('购买链接具备 role=button / tabindex=0 / 动态 aria-label 与 aria-disabled', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    const links = wrapper.findAll('.shop-row .link')
+    expect(links.length).toBeGreaterThan(1)
+
+    const buy = links[0]!
+    expect(buy.attributes('role')).toBe('button')
+    expect(buy.attributes('tabindex')).toBe('0')
+    expect(buy.attributes('aria-disabled')).toBe('false')
+    expect(buy.attributes('aria-label')).toContain('购买')
+    expect(buy.attributes('aria-label')).toContain('随机宝石')
+
+    const soldOutLink = links[1]!
+    expect(soldOutLink.attributes('role')).toBe('button')
+    expect(soldOutLink.attributes('tabindex')).toBe('0')
+    expect(soldOutLink.attributes('aria-disabled')).toBe('true')
+    expect(soldOutLink.attributes('aria-label')).toContain('已售罄')
+  })
+
+  it('Enter 触发购买：与点击走同一条 doBuy 链路', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    await wrapper.findAll('.shop-row').at(0)!.find('.link')!.trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '购买成功', icon: 'none' })
+  })
+
+  it('Space 触发购买：与 Enter 同语义', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    await wrapper.findAll('.shop-row').at(0)!.find('.link')!.trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+  })
+
+  it('售罄链接按 Enter / Space 不发请求', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    const soldOutLink = wrapper.findAll('.shop-row').at(1)!.find('.link')!
+    await soldOutLink.trigger('keydown.enter')
+    await soldOutLink.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.buyItem).not.toHaveBeenCalled()
+  })
+})

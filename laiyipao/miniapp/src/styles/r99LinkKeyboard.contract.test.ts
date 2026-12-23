@@ -89,15 +89,25 @@ describe('R99 可点 link 键盘可达性契约', () => {
     for (const f of Object.keys(SRC)) expect(SRC[f], f).not.toMatch(/--r99-/)
   })
 
-  it('禁用态 2 处保持无 role（防误改，不变量）', () => {
+  it('禁用态排除项：mastery 暂保持无 role；shop 已解除本轮排除并补键盘可达（t378）', () => {
     const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const shop = read('subPackages/extra/pages/shop/shop.vue')
     const mb = linkBlock(mastery, '@click="resetMastery"')
-    const sb = linkBlock(shop, '@click="doBuy(it)"')
     expect(mb, '须能定位 mastery 重铸 link').not.toBeNull()
-    expect(sb, '须能定位 shop 购买 link').not.toBeNull()
-    expect(mb!, 'mastery.vue:66 禁用态不在本轮范围，须保持无 role').not.toContain('role="button"')
-    expect(sb!, 'shop.vue:129 禁用态不在本轮范围，须保持无 role').not.toContain('role="button"')
+    expect(mb!, 'mastery.vue 重铸仍属 t379 范围，本轮须保持无 role').not.toContain('role="button"')
+    // R99 当时的「禁用态不在本轮范围」只是批次范围声明，不是永久禁止键盘可达；
+    // t378 将 shop 购买链接纳入键盘可达，同时以 aria-disabled 保持售罄禁用语义，视觉与原 @click handler 不变。
+    const click = '@click="doBuy(it)"'
+    const ci = shop.indexOf(click)
+    expect(ci, '须能定位 shop 购买 link').toBeGreaterThan(-1)
+    const sb = shop.slice(shop.lastIndexOf('<text', ci), shop.indexOf('>', ci) + 1)
+    expect(sb, 'shop 购买 link 须 role="button"').toContain('role="button"')
+    expect(sb, 'shop 购买 link 须 tabindex="0"').toContain('tabindex="0"')
+    expect(sb, 'shop 购买 link 须动态 aria-label').toContain(':aria-label="soldOut(it)')
+    expect(sb, 'shop 购买 link 须动态 aria-disabled 保持禁用语义').toContain(':aria-disabled="soldOut(it)')
+    expect(sb, 'shop 购买 link 须 @keydown.enter 复用 doBuy').toContain('@keydown.enter="doBuy(it)"')
+    expect(sb, 'shop 购买 link 须 @keydown.space.prevent 复用 doBuy').toContain('@keydown.space.prevent="doBuy(it)"')
+    expect(sb, 'shop 购买 link 原 @click 须保留').toContain(click)
   })
 
   it('common.css .link 与全局键盘焦点样式保留（不变量）', () => {
