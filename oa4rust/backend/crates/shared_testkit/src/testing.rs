@@ -70,7 +70,11 @@ pub fn test_pool() -> Pool {
     let password = url.password().unwrap_or("password");
     let dbname = {
         let p = url.path().trim_start_matches('/');
-        if p.is_empty() { "oa4rust" } else { p }
+        if p.is_empty() {
+            "oa4rust"
+        } else {
+            p
+        }
     };
     let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
     cfg.host(host)
@@ -91,10 +95,16 @@ fn db_probe_timeout_secs() -> u64 {
         .unwrap_or(2)
 }
 
+/// 探活超时文案：回显本次实际使用的窗口（t297：不得硬编码默认值）。
+fn probe_timeout_message(secs: u64) -> String {
+    format!("连接超时（{secs}s 内未建连）")
+}
+
 /// t276 DB 静默跳过治理：库不可用时的全局行为。
 ///
 /// - `DB_REQUIRED=1` 且库不可用 → panic（报错说明 DATABASE_URL 与检查方式，不含口令）。
 /// - 默认库不可用 → 打印一次可见 SKIP 日志（原因 + 检查方式，不含凭据），保持跳过。
+///
 /// 库可用时行为不变。
 ///
 /// 可见性用进程级 OnceLock：每个测试二进制只打印一次，避免 408 处守卫刷屏。
@@ -127,16 +137,15 @@ pub async fn is_db_available() -> bool {
             return true;
         }
         Ok(Err(e)) => Some(e.to_string()),
-        Err(_) => Some("连接超时（2s 内未建连）".to_string()),
+        Err(_) => Some(probe_timeout_message(db_probe_timeout_secs())),
     };
     if std::env::var("DB_REQUIRED").is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true")) {
-        let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| {
-            "postgres://oa4rust:password@localhost:5432/oa4rust".to_string()
-        });
+        let url = std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://oa4rust:password@localhost:5432/oa4rust".to_string());
         // 脱敏：只回显 user@host:port/db，不回显口令。
         let redacted = url::Url::parse(&url)
             .ok()
-            .and_then(|u| {
+            .map(|u| {
                 let host = u.host_str().unwrap_or("<no-host>");
                 let port = u.port().unwrap_or(5432);
                 let user = if u.username().is_empty() {
@@ -146,7 +155,7 @@ pub async fn is_db_available() -> bool {
                 };
                 let db = u.path().trim_start_matches('/');
                 let db = if db.is_empty() { "oa4rust" } else { db };
-                Some(format!("{user}@{host}:{port}/{db}"))
+                format!("{user}@{host}:{port}/{db}")
             })
             .unwrap_or_else(|| "<无法解析 DATABASE_URL>".to_string());
         // 先打印 SKIP 行再 panic：日志里能看到「跳过 + 原因」，而不是只看到 panic 栈。
@@ -155,9 +164,7 @@ pub async fn is_db_available() -> bool {
             "[DB REQUIRED] 真库不可用（{redacted}）而 DB_REQUIRED=1：连接失败{err}。 \
              本地：export DATABASE_URL='postgres://<user>:<pass>@<host>:<port>/<db>'； \
              CI：确认 postgres service 已起且迁移已跑。",
-            err = probe_err
-                .map(|e| format!("，{e}"))
-                .unwrap_or_default()
+            err = probe_err.map(|e| format!("，{e}")).unwrap_or_default()
         );
     }
     db_unavailable_skip_notice(probe_err);
@@ -281,7 +288,7 @@ pub async fn send(
     xff: Option<&str>,
 ) -> axum::http::StatusCode {
     use axum::body::Body;
-    use axum::http::{Request, header};
+    use axum::http::{header, Request};
     use tower::ServiceExt;
 
     let mut req = Request::builder()
@@ -311,7 +318,7 @@ pub async fn send_request(
     xff: Option<&str>,
 ) -> (axum::http::StatusCode, serde_json::Value) {
     use axum::body::Body;
-    use axum::http::{Request, header};
+    use axum::http::{header, Request};
     use tower::ServiceExt;
 
     let mut req = Request::builder().method(method).uri(uri);
@@ -498,72 +505,155 @@ mod mock_infra_tests {
 
     /// t276 RED①：DB_REQUIRED=1 且库不可用 → is_db_available 必须 panic（fail loud，不静默跳过）。
     /// 用 127.0.0.1:1（不可达）+ 1s 探活，确定性失败。
-    /// ENV_LOCK 串行化：环境变量是进程全局状态，独占整个用例。
-    #[tokio::test]
-    #[should_panic(expected = "DB REQUIRED")]
-    async fn db_required_makes_unavailable_db_fail() {
+    ///
+    /// t297 修正：原版 `#[should_panic]` 在 panic 后不会执行清理，`DB_REQUIRED=1`
+    /// 与不可达 DATABASE_URL 会永久残留在进程环境里，让并发运行的不加锁用例
+    /// （如 is_unique_violation_…）随机跟着 panic。改为在探测线程里捕获 panic、
+    /// 先恢复环境再断言 panic 信息，语义不变且不再污染其它用例。
+    #[test]
+    fn db_required_makes_unavailable_db_fail() {
         let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let prior_url = std::env::var("DATABASE_URL").ok();
         unsafe {
             // 显式指向不可达地址，不依赖进程环境里恰好存在/不存在的真库。
-            std::env::set_var("DATABASE_URL", "postgres://oa4rust:password@127.0.0.1:1/oa4rust");
+            std::env::set_var(
+                "DATABASE_URL",
+                "postgres://oa4rust:password@127.0.0.1:1/oa4rust",
+            );
             std::env::set_var("DB_REQUIRED", "1");
             std::env::set_var("DB_PROBE_TIMEOUT_SECS", "1");
         }
-        let _ = is_db_available().await;
-        // 不应到达（is_db_available 已 panic）；保留以便未来改动后清理环境。
+        let joined = std::thread::spawn(|| {
+            tokio::runtime::Runtime::new()
+                .expect("tokio runtime")
+                .block_on(is_db_available())
+        })
+        .join();
         unsafe {
             std::env::remove_var("DB_REQUIRED");
             std::env::remove_var("DB_PROBE_TIMEOUT_SECS");
-            std::env::remove_var("DATABASE_URL");
+            match prior_url {
+                Some(url) => std::env::set_var("DATABASE_URL", url),
+                None => std::env::remove_var("DATABASE_URL"),
+            }
         }
+        let payload = joined.expect_err("DB_REQUIRED=1 且库不可用时必须 panic（fail loud）");
+        let msg = payload
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        assert!(
+            msg.contains("DB REQUIRED"),
+            "panic 信息必须含 [DB REQUIRED]：{msg}"
+        );
+        assert!(
+            !msg.contains("t297-sentinel-secret"),
+            "panic 信息不得回显口令：{msg}"
+        );
     }
 
     /// t276 RED②：默认（无 DB_REQUIRED）库不可用 → is_db_available 返回 false 不 panic，
     /// 且打印一次可见 SKIP（日志含 SKIP 与原因，不含口令）。
-    /// ENV_LOCK 串行化。
+    /// t297 修正：原版只断言返回值，把打印整段删掉仍通过（弱 RED）。同进程无法捕获
+    /// `eprintln!`，故改为拉起本测试二进制的子进程，断言其 stderr 恰好出现一次
+    /// `[DB SKIP]`（同时覆盖 OnceLock 只打印一次的语义）且不含口令。
+    #[test]
+    fn db_skip_is_visible_without_secret() {
+        let exe = std::env::current_exe().expect("测试二进制路径");
+        let out = std::process::Command::new(exe)
+            .args(["db_skip_notice_child", "--nocapture", "--test-threads=1"])
+            .env("OA4RUST_DB_SKIP_CHILD", "1")
+            .output()
+            .expect("拉起子进程测试二进制");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "子进程用例应通过；stderr:\n{stderr}");
+        assert_eq!(
+            stderr.matches("[DB SKIP]").count(),
+            1,
+            "两次探测只允许打印一次 [DB SKIP]（OnceLock），且必须真实出现在 stderr；stderr:\n{stderr}"
+        );
+        assert!(
+            !stderr.contains("t297-sentinel-secret"),
+            "SKIP 日志不得回显口令；stderr:\n{stderr}"
+        );
+    }
+
+    /// RED② 子进程臂：仅当父用例设置 OA4RUST_DB_SKIP_CHILD 时执行；在不可达库上
+    /// 连续探测两次 → 第一次打印 `[DB SKIP]`，第二次静默（进程级 OnceLock）。
     #[tokio::test]
-    async fn db_skip_is_visible_without_secret() {
-        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    async fn db_skip_notice_child() {
+        if std::env::var("OA4RUST_DB_SKIP_CHILD").is_err() {
+            return; // 父进程全量运行时是空操作
+        }
         unsafe {
-            std::env::set_var("DATABASE_URL", "postgres://oa4rust:password@127.0.0.1:1/oa4rust");
+            std::env::set_var(
+                "DATABASE_URL",
+                "postgres://oa4rust:t297-sentinel-secret@127.0.0.1:1/oa4rust",
+            );
             std::env::remove_var("DB_REQUIRED");
             std::env::set_var("DB_PROBE_TIMEOUT_SECS", "1");
         }
-        assert!(
-            !is_db_available().await,
-            "127.0.0.1:1 不可达，is_db_available 必须为 false"
-        );
-        // 第二次调用不重打印（进程级 OnceLock）：不 panic、不改变结果即可。
-        assert!(!is_db_available().await);
-        unsafe {
-            std::env::remove_var("DB_PROBE_TIMEOUT_SECS");
-            std::env::remove_var("DATABASE_URL");
-        }
+        assert!(!is_db_available().await, "127.0.0.1:1 必须不可达");
+        assert!(!is_db_available().await, "第二次探测结果不变");
     }
 
     /// t276 RED③：库可达（CI 真库）且无 DB_REQUIRED → is_db_available 返回 true。
-    /// 无库本地先走可见 SKIP 分支（不 fail），有库时断言 true。
+    /// t297 修正：原版无库时提前 return，任何实现下都通过（弱 RED）。改为：
+    /// 有库 → 无 DB_REQUIRED 时为 true，且 DB_REQUIRED=1 时不得误 panic；
+    /// 无库 → DB_REQUIRED=1 的强制模式必须 panic（fail loud），静默返回 false 视为失败。
     /// 用 ENV_LOCK 串行化：环境变量是进程全局状态，必须独占整个用例。
-    #[tokio::test]
-    async fn db_available_passes_without_required() {
+    #[test]
+    fn db_available_passes_without_required() {
         let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
         unsafe {
             std::env::remove_var("DB_REQUIRED");
             std::env::remove_var("DB_PROBE_TIMEOUT_SECS");
-            // 探测当前进程环境是否能连上库。
-            let _probe = is_db_available().await;
-            if !_probe {
-                // 本地无库：保持可见跳过不 fail（治理目标 = 可见而非静默）。
-                eprintln!("SKIP: no database available");
-                return;
+        }
+        if rt.block_on(is_db_available()) {
+            unsafe { std::env::set_var("DB_REQUIRED", "1") };
+            assert!(
+                rt.block_on(is_db_available()),
+                "有库且 DB_REQUIRED=1 时必须可用（不得误 panic）"
+            );
+        } else {
+            unsafe {
+                std::env::set_var("DB_REQUIRED", "1");
+                std::env::set_var("DB_PROBE_TIMEOUT_SECS", "1");
             }
-            // 有库：必须为 true。
-            assert!(_probe, "有库时应返回 true（CI 真库环境）");
+            let joined = std::thread::spawn(|| {
+                tokio::runtime::Runtime::new()
+                    .expect("tokio runtime")
+                    .block_on(is_db_available())
+            })
+            .join();
+            assert!(
+                joined.is_err(),
+                "无库且 DB_REQUIRED=1 时必须 panic（fail loud），不得静默返回 false"
+            );
+        }
+        unsafe {
+            std::env::remove_var("DB_REQUIRED");
+            std::env::remove_var("DB_PROBE_TIMEOUT_SECS");
         }
     }
 
+    /// t297 RED：超时文案必须回显本次实际配置的探活窗口，不得硬编码默认值。
+    #[test]
+    fn probe_timeout_message_uses_configured_value() {
+        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe { std::env::set_var("DB_PROBE_TIMEOUT_SECS", "7") };
+        let msg = probe_timeout_message(db_probe_timeout_secs());
+        unsafe { std::env::remove_var("DB_PROBE_TIMEOUT_SECS") };
+        assert!(msg.contains("7s"), "超时文案必须用实际配置值：{msg}");
+        assert!(!msg.contains("2s"), "不得硬编码默认值：{msg}");
+    }
+
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)] // ENV_LOCK 与 t297 的环境用例串行：DB_REQUIRED/DATABASE_URL 是进程级状态
     async fn upsert_fixture_person_is_idempotent_and_detects_violation() {
+        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // 真库臂：upsert_fixture_person 与 is_unique_violation 主要被其他 crate
         // 使用，shared 自身从不调用 → 补幂等 + 唯一冲突检测路径。
         if !is_db_available().await {
@@ -602,7 +692,9 @@ mod mock_infra_tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)] // 同上：与 t297 的环境用例串行
     async fn is_unique_violation_rejects_non_conflict_errors() {
+        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // 反向：非唯一冲突错误（如 42P01 undefined_table）必须返回 false，
         // 防止把「表不存在/连接失败」误判成可重试的冲突。
         if !is_db_available().await {
@@ -623,7 +715,9 @@ mod mock_infra_tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)] // 同上：与 t297 的环境用例串行
     async fn upsert_fixture_person_cleans_same_uid_collision() {
+        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // upsert_fixture_person 的「清同 unique_id 残留」分支：先插入同
         // unique_id 不同 id 的脏行，upsert 后残留必须被删掉（否则后续
         // 唯一索引冲突无法收敛）。
@@ -661,7 +755,9 @@ mod mock_infra_tests {
     }
 
     #[tokio::test]
+    #[allow(clippy::await_holding_lock)] // 同上：与 t297 的环境用例串行
     async fn control_client_object_and_rowget_real_pool_impls() {
+        let _env_guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // lib.rs 的 `ControlClient for deadpool_postgres::Object` 与
         // `RowGet for tokio_postgres::Row` 是真库实现，之前只被下游 crate 的
         // 真库测试覆盖、shared 自身从不直接调用 → 补全 8 个方法的覆盖。

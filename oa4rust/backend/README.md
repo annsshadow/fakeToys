@@ -50,8 +50,10 @@ bash /workspace/oa4rust/backend/run-ci-tests-locally.sh
 **静默全绿（假绿）**。t276 起改为可见治理：
 
 - **无库（默认）**：`is_db_available` 返回 `false` 前打印一次 `[DB SKIP]` 日志
-  （含原因 + 检查方式，不含凭据），用例仍走「跳过不失败」语义，但日志里
-  可见「哪些用例被跳过、为什么」。日志用进程级 `OnceLock` 去重，不刷屏。
+  （含原因 + 检查方式，不含凭据），用例仍走「跳过不失败」语义。日志只给
+  原因与检查方式，不逐条列「哪些用例被跳过」；默认被 libtest 捕获，需
+  `cargo test -- --nocapture` 才可见。日志用进程级 `OnceLock` 去重，
+  每个测试二进制只打印一次，不刷屏。
 - **`DB_REQUIRED=1`**：库不可用时 `is_db_available` **panic**（报错说明
   `DATABASE_URL` 与检查方式，不含口令）→ 用例失败。CI 的 PG job（unit-tests /
   integration-tests）已设 `DB_REQUIRED=1`，库真不可用时不再假绿。
