@@ -2405,6 +2405,42 @@ describe('battle.vue retryStart 早退复位（t324）', () => {
   })
 })
 
+// t341：onLoad 入口直接 await setup()；setup 在 try 之前抛错时同样不能
+// 留下未处理的 rejection，错误要上屏、重试按钮可用。
+describe('battle.vue onLoad 入口 pre-try 拒绝兜底（t341）', () => {
+  it('初始加载同步抛错：错误上屏、重试可用、无 unhandled rejection', async () => {
+    const origInfo = um.mock.getSystemInfoSync.getMockImplementation()
+    um.mock.getSystemInfoSync.mockImplementation(() => {
+      throw new Error('系统信息不可用')
+    })
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => {
+      unhandled.push(e)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const Battle = await loadPage()
+      const { wrapper } = mountPage(Battle)
+      triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+      await flushPromises()
+      await new Promise((r) => setImmediate(r))
+      expect(wrapper.text()).toContain('系统信息不可用')
+      const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+      expect(retry, '失败后应有重试按钮').toBeTruthy()
+      expect(retry!.attributes('aria-disabled')).toBe('false')
+      expect(unhandled, '不得留下未处理的 rejection').toHaveLength(0)
+
+      // 重试确实可用：系统信息恢复后再点一次 → 正常开局
+      um.mock.getSystemInfoSync.mockImplementation(origInfo!)
+      await retry!.trigger('click')
+      await flushPromises()
+      expect(FakeEngine.instances.length).toBe(1)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+})
+
 // t337：setup 在自身 try 之前抛错（如同步取系统信息直接抛）时，retryStart 不能
 // 留下未处理的 rejection，且错误必须上屏、starting 复位。
 describe('battle.vue retryStart 同步抛错兜底（t337）', () => {
