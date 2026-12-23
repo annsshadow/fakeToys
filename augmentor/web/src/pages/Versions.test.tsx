@@ -758,3 +758,80 @@ describe('Versions 列表刷新并发（乱序响应）', () => {
     expect(screen.queryByText('次版')).not.toBeInTheDocument()
   })
 })
+
+/**
+ * t462：列表加载失败的持久面与旧读数标记。
+ * 改前 catch 里只有一句转瞬的 toast：旧表留在屏幕上却没有任何标记，
+ * 首载失败则是空表 + toast，刷新入口也没有。
+ */
+describe('Versions 列表加载失败（t462）', () => {
+  afterEach(() => {
+    // clearAllMocks 不清实现：本族改过的实现要按格复原。
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        {
+          version_id: 'v-1',
+          label: '首版',
+          description: 'd',
+          created_at: 't',
+          item_count: 12,
+          parent_version: null,
+        },
+        {
+          version_id: 'v-2',
+          label: '次版',
+          description: 'e',
+          created_at: 't2',
+          item_count: 20,
+          parent_version: 'v-1',
+        },
+      ],
+    })
+    spies.deleteVersion.mockResolvedValue({ success: true })
+  })
+
+  it('首载失败显示持久错误面（带 detail 与重试），重试成功后消失', async () => {
+    spies.getVersions.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'versions down' } },
+    })
+
+    render(<Versions />)
+
+    expect(await screen.findByText('加载版本列表失败')).toBeInTheDocument()
+    expect(screen.getByText('versions down')).toBeInTheDocument()
+    // 首载失败没有旧读数：不得打「显示的是上次读数」。
+    expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('首版')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('刷新失败时旧表保留并带旧读数标记，重试成功清除', async () => {
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+
+    // 删除成功会触发一次列表刷新；让这次刷新失败。
+    spies.getVersions.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'refresh down' } },
+    })
+    const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+    const del = Array.from(row.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('删除'),
+    )!
+    fireEvent.click(del)
+    fireEvent.click(await screen.findByRole('button', { name: /OK|确定/ }))
+
+    expect(await screen.findByText('加载版本列表失败')).toBeInTheDocument()
+    // 旧表没被清掉，且明确标明是旧读数。
+    expect(screen.getByText('首版')).toBeInTheDocument()
+    expect(screen.getByText(/显示的是上次读数/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument())
+    expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument()
+  })
+})

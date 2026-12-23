@@ -37,6 +37,7 @@ import {
 } from '../services/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 import type {
   DataItem,
   VersionDetail,
@@ -127,6 +128,9 @@ export default function Versions() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
   // 加载/执行态：表格、行内动作与两个 Modal 各自独立，避免一个请求把所有按钮都转圈
   const [tableLoading, setTableLoading] = useState(false)
+  // t462：列表拉失败的持久错误面与旧读数标记，避免只 toast、旧表冒充新读数。
+  const [listError, setListError] = useState<string | null>(null)
+  const [listLastOkAt, setListLastOkAt] = useState<number | null>(null)
   // 行内四只动作（详情/数据/回滚/删除）按「版本 + 动作」分别记账：单字符串 busy 会被
   // 先完成的那只无条件清空，把另一只的 loading 一起摘掉（按钮提前可点 ⇒ 可重复提交）。
   // ref 是并发下的权威（同步读改写），state 只为触发渲染。
@@ -190,6 +194,8 @@ export default function Versions() {
       const result = await getVersions()
       if (seq !== listSeq.current) return
       setVersions(result.versions)
+      setListError(null)
+      setListLastOkAt(Date.now())
       // 后端为每个版本回 `current: bool` 时以它为准（唯一权威）；字段缺失的过渡期
       // 旧后端才回退到历史推导。用 `!== undefined` 判「字段在不在」，而不是找
       // current === true 的行：字段在但全为 false 表示确实没有当前版本，不该再猜。
@@ -211,7 +217,7 @@ export default function Versions() {
         }
       }
     } catch (err) {
-      if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载版本列表失败'))
+      if (seq === listSeq.current) setListError(apiErrorDetail(err, '加载版本列表失败'))
     } finally {
       if (seq === listSeq.current) setTableLoading(false)
     }
@@ -549,6 +555,15 @@ export default function Versions() {
       </div>
 
       <Table columns={columns} dataSource={versions} rowKey="version_id" loading={tableLoading} />
+
+      {listError && (
+        <ResultError
+          title="加载版本列表失败"
+          detail={listError}
+          onRetry={loadVersions}
+          staleAt={listLastOkAt}
+        />
+      )}
 
       <Modal
         title="创建版本"
