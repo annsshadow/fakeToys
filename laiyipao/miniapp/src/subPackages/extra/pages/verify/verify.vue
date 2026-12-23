@@ -487,9 +487,17 @@ async function fetchReplay() {
 }
 
 async function submit(hash: string) {
+  // T489：每次提交先从页面撤下上一次裁定；失败时不能与 errMsg 并存展示旧「验真通过」。
+  result.value = null
+  errMsg.value = ''
   const id = Number(battleId.value)
+  if (!Number.isInteger(id) || id < 1) {
+    errMsg.value = '请输入有效的 battle_id'
+    return
+  }
   try {
-    result.value = await api.verifyReplay(id, hash)
+    const verified = await api.verifyReplay(id, hash)
+    result.value = verified
     // G125 记录本次结论（与本地裁定一致即可，不入哈希）
     const matched = result.value?.matched ?? outcome.value?.matched ?? false
     verifyHistory.value = [
@@ -497,6 +505,7 @@ async function submit(hash: string) {
       ...verifyHistory.value.filter((h) => h.id !== id),
     ].slice(0, 8)
   } catch (e) {
+    result.value = null
     errMsg.value = (e as Error).message
   }
 }
