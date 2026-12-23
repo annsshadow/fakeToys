@@ -218,6 +218,8 @@ const justFailedId = ref(0)
 let boughtTimer: ReturnType<typeof setTimeout> | null = null
 let failedTimer: ReturnType<typeof setTimeout> | null = null
 const wallet = ref({ coin: 0, gem: 0, energy: 0, keys: 0 })
+/** t504-3：load 请求序号，只有最后一次发起的 load 能写页面状态。 */
+let loadSeq = 0
 /** 钱包余额拉取失败原因；非空时钱包条下方显示提示与重试（t975）。 */
 const walletError = ref('')
 /** 钱包单独重试的在途态，防连点。 */
@@ -374,6 +376,10 @@ function limitPct(it: ShopItem): number {
 }
 
 async function load() {
+  // t504-3：load 可并发（首次进入、购买成功后重拉、失败后重拉），
+  // 没有序号时先发的旧响应后到，会把新钱包/商品覆盖回旧值。
+  // 只让最后一次发起的 load 写状态。
+  const seq = ++loadSeq
   loading.value = true
   loadError.value = ''
   // 钱包与商品**真正并发**（2026-10-31 实质优化第 30 轮）：
@@ -393,20 +399,22 @@ async function load() {
       }),
     ),
     api.fetchWallet().then(
-      (w): { wallet: typeof wallet.value; ok: boolean } => {
-        walletError.value = ''
-        return { wallet: w, ok: true }
+      (w): { wallet: typeof wallet.value; ok: boolean; error: string } => {
+        return { wallet: w, ok: true, error: '' }
       },
-      (e: Error): { wallet: typeof wallet.value; ok: boolean } => {
+      (e: Error): { wallet: typeof wallet.value; ok: boolean; error: string } => {
         // t975：钱包失败不能静默 —— 余额条会显示 0，与真的没币不可分。
-        walletError.value = e?.message || '请稍后重试'
         return {
           wallet: { coin: 0, gem: 0, energy: 0, keys: 0 },
           ok: false,
+          error: e?.message || '请稍后重试',
         }
       },
     ),
   ])
+
+  // 已被更新的 load 取代：旧响应不得写商品、钱包、错误或 loading。
+  if (seq !== loadSeq) return
 
   items.value = shopResult.items
   loadError.value = shopResult.error
@@ -415,11 +423,14 @@ async function load() {
     uni.showToast({ title: shopResult.error, icon: 'none' })
   }
   if (walletResult.ok) {
+    walletError.value = ''
     wallet.value = walletResult.wallet
     // 全局钱包也必须以服务端为准：商城是洗练石/续战令/专精重置券的唯一发放途径，
     // 不同步的话从商城 navigateBack 回背包（无 onShow）后，doWash 读的
     // store.wallet.tokens.gem_wash_token 仍是旧值 —— 买了券却被提示「没有洗练券」。
     store.wallet = { ...store.wallet, ...wallet.value }
+  } else {
+    walletError.value = walletResult.error
   }
   groups.value = CATEGORY_ORDER.map((c) => ({
     key: c.key,
