@@ -114,7 +114,8 @@ jobs:
         # t278：仓库全集（git ls-files --cached --others --exclude-standard）扫描
         # 真值子串 / 私钥 PEM 字面量 / root@IP 登录 / JWT 字面量；白名单与理由见
         # oa4rust/backend/crates/secret_leak_guard/tests/secrets_leak.rs。
-        # --nocapture：让「真值文件缺失 → Skip」的原因在 CI 日志里可见，不静默。
+        # t294：真值子串测试为 #[ignore]，默认打印 ignored 与原因（SKIP ≠ 通过）；
+        # --nocapture 保留，使失败时守卫自身的诊断输出不被吞掉。
         run: cargo test -p secret_leak_guard -- --nocapture
       - name: Field inventory drift guard (no DB)
         # C3-T1 的度量尺：handler 的 SELECT 投影列、序列化键、DTO 字段与
