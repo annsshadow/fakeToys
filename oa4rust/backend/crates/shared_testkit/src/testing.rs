@@ -70,11 +70,7 @@ pub fn test_pool() -> Pool {
     let password = url.password().unwrap_or("password");
     let dbname = {
         let p = url.path().trim_start_matches('/');
-        if p.is_empty() {
-            "oa4rust"
-        } else {
-            p
-        }
+        if p.is_empty() { "oa4rust" } else { p }
     };
     let mut cfg = deadpool_postgres::tokio_postgres::Config::new();
     cfg.host(host)
@@ -288,7 +284,7 @@ pub async fn send(
     xff: Option<&str>,
 ) -> axum::http::StatusCode {
     use axum::body::Body;
-    use axum::http::{header, Request};
+    use axum::http::{Request, header};
     use tower::ServiceExt;
 
     let mut req = Request::builder()
@@ -318,7 +314,7 @@ pub async fn send_request(
     xff: Option<&str>,
 ) -> (axum::http::StatusCode, serde_json::Value) {
     use axum::body::Body;
-    use axum::http::{header, Request};
+    use axum::http::{Request, header};
     use tower::ServiceExt;
 
     let mut req = Request::builder().method(method).uri(uri);
