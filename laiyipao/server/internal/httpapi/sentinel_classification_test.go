@@ -93,8 +93,15 @@ func TestEverySentinelErrorIsClassified(t *testing.T) {
 	}
 
 	// 具名豁免。理由为空也会红 —— 那等于没表态。
-	// 目前为空：扫到的哨兵都能归类，不需要的豁免就不写。
-	exempt := map[string]string{}
+	exempt := map[string]string{
+		// t270：这两个哨兵只由 domain.NormalizeRedeemCode 产生，唯一的 HTTP 出口
+		// httpapi.normalizeRedeemCode 已把它们翻成 400 bad_input；admin 建码路径
+		// （adminapi.go AdminCreateRedeemCode）也包成 service.ErrBadInput。
+		// 它们不会以原始哨兵到达 failErr，加进 general 反而需要一份永远不会走到的
+		// httperr 分类，所以这里具名豁免。
+		"domain.ErrRedeemCodeEmpty":   "兑换入口/建码入口均已翻成 400 bad_input，不会落到 failErr",
+		"domain.ErrRedeemCodeTooLong": "同上（超长码由 normalizeRedeemCode 翻成 400）",
+	}
 
 	declared := scanSentinelErrors(t)
 
@@ -190,23 +197,27 @@ var byName = func() map[string]error {
 // 集中维护一份的代价是新增哨兵时要登记 —— 而新增时这道测试本来就要跑一遍，
 // 漏登记会直接红（见 TestSentinelRegistryMatchesSource）。
 var sentinelNames = map[error]string{
-	domain.ErrTokenNotFound:         "domain.ErrTokenNotFound",
-	domain.ErrTokenUsed:             "domain.ErrTokenUsed",
-	domain.ErrTokenExpired:          "domain.ErrTokenExpired",
-	domain.ErrLevelMismatch:         "domain.ErrLevelMismatch",
-	domain.ErrTooManyKills:          "domain.ErrTooManyKills",
-	domain.ErrTooShort:              "domain.ErrTooShort",
-	domain.ErrScoreRateExceeded:     "domain.ErrScoreRateExceeded",
-	domain.ErrInvalidHitRate:        "domain.ErrInvalidHitRate",
-	domain.ErrWaveExceeded:          "domain.ErrWaveExceeded",
-	domain.ErrTooManyReactions:      "domain.ErrTooManyReactions",
-	domain.ErrTooManyShots:          "domain.ErrTooManyShots",
-	domain.ErrTooManyLeaked:         "domain.ErrTooManyLeaked",
-	domain.ErrInvalidField:          "domain.ErrInvalidField",
-	domain.ErrHPLeftExceedsBase:     "domain.ErrHPLeftExceedsBase",
-	domain.ErrShareSignKeyMissing:   "domain.ErrShareSignKeyMissing",
-	domain.ErrInvalidShareCode:      "domain.ErrInvalidShareCode",
-	domain.ErrShareCodeExpired:      "domain.ErrShareCodeExpired",
+	domain.ErrTokenNotFound:       "domain.ErrTokenNotFound",
+	domain.ErrTokenUsed:           "domain.ErrTokenUsed",
+	domain.ErrTokenExpired:        "domain.ErrTokenExpired",
+	domain.ErrLevelMismatch:       "domain.ErrLevelMismatch",
+	domain.ErrTooManyKills:        "domain.ErrTooManyKills",
+	domain.ErrTooShort:            "domain.ErrTooShort",
+	domain.ErrScoreRateExceeded:   "domain.ErrScoreRateExceeded",
+	domain.ErrInvalidHitRate:      "domain.ErrInvalidHitRate",
+	domain.ErrWaveExceeded:        "domain.ErrWaveExceeded",
+	domain.ErrTooManyReactions:    "domain.ErrTooManyReactions",
+	domain.ErrTooManyShots:        "domain.ErrTooManyShots",
+	domain.ErrTooManyLeaked:       "domain.ErrTooManyLeaked",
+	domain.ErrInvalidField:        "domain.ErrInvalidField",
+	domain.ErrHPLeftExceedsBase:   "domain.ErrHPLeftExceedsBase",
+	domain.ErrShareSignKeyMissing: "domain.ErrShareSignKeyMissing",
+	domain.ErrInvalidShareCode:    "domain.ErrInvalidShareCode",
+	domain.ErrShareCodeExpired:    "domain.ErrShareCodeExpired",
+	// t270：t212 新增的兑换码规范化哨兵，漏登记导致本守卫门禁红（25 vs 27）。
+	// 它们在 exempt 里有具名理由（不会以原始哨兵到达 failErr）。
+	domain.ErrRedeemCodeEmpty:       "domain.ErrRedeemCodeEmpty",
+	domain.ErrRedeemCodeTooLong:     "domain.ErrRedeemCodeTooLong",
 	service.ErrSlotBudgetExceeded:   "service.ErrSlotBudgetExceeded",
 	service.ErrReplaySkillsMismatch: "service.ErrReplaySkillsMismatch",
 	service.ErrUnauthorized:         "service.ErrUnauthorized",
