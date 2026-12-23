@@ -34,9 +34,10 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_snap_get_reachable() {
+        // t441/t460: snap read requires session first; anonymous request gets 401 before DB.
         assert_eq!(
             status_of("GET", "/processplatform/assemble/surface/snap/snap-1").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -287,12 +288,14 @@ mod u2_tests {
     // 鏂█璇箟锛?04=璺敱鏈敞鍐岋紱400=璺緞鍙傛暟鎻愬彇澶辫触锛?00=璺敱鍙揪涓旀彁鍙栨垚鍔熴€丏B 杩炴帴澶辫触銆?
     // 鍥犳銆屾柇瑷€ 500銆嶅悓鏃惰瘉鏄庝簡锛氳矾鐢卞瓨鍦?+ 鍏冪粍鎻愬彇鍣ㄤ笌 璺緞褰㈢姸涓€鑷淬€?
 
+    // t441/t460: snap-1/mockdeletetoget is gated by require_session (401), while the
+    // remaining still-ungated list routes reach DB and assert 503 below.
     #[tokio::test]
     async fn u2r_phase_c_snap_routes_reachable() {
         let base = "/processplatform/assemble/surface/snap";
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/mockdeletetoget", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", &format!("{}/list/my/paging/0/size/20", base)).await,
