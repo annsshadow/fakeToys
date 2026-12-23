@@ -886,6 +886,20 @@ async function loadGems() {
  * 失败不静默：券是玩家花钱买的，扣了却没生效是最容易被当成 bug 报上来的状态，
  * 所以要么 toast 原因、要么明确成功。
  */
+/** 不可逆消耗的二次确认（t446）：取消/失败一律按 false 处理。 */
+function confirmConsume(title: string, content: string, confirmText: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    uni.showModal({
+      title,
+      content,
+      confirmText,
+      cancelText: '取消',
+      success: (res) => resolve(!!res.confirm),
+      fail: () => resolve(false),
+    })
+  })
+}
+
 async function doWash(g: OwnedGem) {
   // R287：洗练写 user_gems.affixes 并用局部旧快照回填，接入共享写守卫，
   // 与应用预设/穿戴/穿戴宝石等写同批宝石的入口双向互锁。
@@ -894,9 +908,17 @@ async function doWash(g: OwnedGem) {
     uni.showToast({ title: '没有洗练券', icon: 'none' })
     return
   }
+  // t446：洗练券不可逆，先确认。守卫必须在弹窗前置位（同 shop.vue doBuy）：
+  // 弹窗 await 期间若不置位，连点会弹出多个确认框、吞掉多张券。
   washingId.value = g.id
   presetWriteBusy.value = true
   try {
+    const ok = await confirmConsume(
+      '确认洗练',
+      `洗练「${g.name}」？将消耗 1 张洗练券，词条会重新随机。`,
+      '洗练',
+    )
+    if (!ok) return
     const r = await api.washGem(g.id)
     const i = ownedGems.value.findIndex((x) => x.id === g.id)
     if (i >= 0 && r.gem) ownedGems.value.splice(i, 1, r.gem)
@@ -1170,8 +1192,16 @@ async function doSynthesize(r: { a: number; b: number; output: number }): Promis
     uni.showToast({ title: '材料未集齐', icon: 'none' })
     return
   }
+  // t446：熔炼会吞掉两个已拥有的材料技能，先确认。守卫在弹窗前（同 shop.vue doBuy）：
+  // 弹窗待决期间 synthesizing 已置位，连点不会再弹第二个框、不会熔炼两次。
   synthesizing.value = r.output
   try {
+    const ok = await confirmConsume(
+      '确认熔炼',
+      `熔炼「${skillNameOf(r.a)}」+「${skillNameOf(r.b)}」→「${skillNameOf(r.output)}」？两个材料技能会被消耗。`,
+      '熔炼',
+    )
+    if (!ok) return
     const res = await api.synthesizeSkills(r.a, r.b)
     // 材料已删、产物已发放、槽位可能被清空 —— build 快照必须重拉。
     // 熔炼服务端会清掉指向材料的出战槽位（synthesis.go 第 6 步），

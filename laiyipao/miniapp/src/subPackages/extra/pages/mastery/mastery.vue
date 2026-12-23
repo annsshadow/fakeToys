@@ -390,8 +390,21 @@ async function resetMastery() {
     uni.showToast({ title: '当前没有已点亮的节点', icon: 'none' })
     return
   }
+  // t446：重铸会吞掉稀有道具并清空全部节点，先确认。守卫必须在弹窗前
+  // （同 shop.vue doBuy）：弹窗 await 期间 resetting 若还是 false，连点会弹多个框。
   resetting.value = true
   try {
+    const ok = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '确认重铸',
+        content: `重铸将清空全部 ${selected.value.length} 个已点亮节点并消耗 1 个重铸道具（点数不变），确认？`,
+        confirmText: '重铸',
+        cancelText: '取消',
+        success: (res) => resolve(!!res.confirm),
+        fail: () => resolve(false),
+      })
+    })
+    if (!ok) return
     const res = await api.resetMastery()
     points.value = res.points
     selected.value = res.nodes ?? []
