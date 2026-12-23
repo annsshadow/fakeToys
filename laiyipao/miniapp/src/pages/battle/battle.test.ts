@@ -2793,7 +2793,8 @@ describe('battle.vue t380 选牌模态焦点与播报', () => {
       expect(sheet.exists()).toBe(true)
       expect(sheet.attributes('role'), '选牌 sheet 是模态对话框').toBe('dialog')
       expect(sheet.attributes('aria-modal')).toBe('true')
-      expect(sheet.attributes('aria-label')).toContain('选牌')
+      expect(sheet.attributes('aria-label'), '选牌 sheet 标签须精确').toBe('选牌：这一波给你 3 张卡')
+      expect(sheet.text(), 't404 F1：选牌 sheet 不得多渲染可见 > 文本').not.toContain('>')
       expect(document.activeElement, '打开选牌后焦点须移入首张手牌，不能留在背景')
         .toBe(wrapper.findAll('.hand-card')[0]!.element)
     } finally {
@@ -2831,6 +2832,35 @@ describe('battle.vue t380 选牌模态焦点与播报', () => {
       expect(wrapper.find('.sheet').exists()).toBe(false)
       expect(document.activeElement, '选牌关闭后焦点须归还打开前的元素').toBe(pauseBtn)
     } finally {
+      detach()
+    }
+  })
+
+  it('t404 F2 打开前元素已脱离文档时，选牌关闭退回暂停按钮', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    const stale = document.createElement('div')
+    stale.tabIndex = 0
+    document.body.appendChild(stale)
+    try {
+      await setupDone(wrapper)
+      stale.focus()
+      expect(document.activeElement).toBe(stale)
+      const eng = await enterCardSelect()
+      expect(document.activeElement).toBe(wrapper.findAll('.hand-card')[0]!.element)
+      // 打开选牌期间原焦点元素被卸载（如 HUD 重渲染）
+      stale.remove()
+      expect(stale.isConnected).toBe(false)
+      eng.cardAtStep = Infinity
+      eng.phase = 'running'
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await flushPromises()
+      expect(wrapper.find('.sheet').exists()).toBe(false)
+      expect(document.activeElement, '失效焦点须退回暂停按钮，不能掉到 body')
+        .toBe(wrapper.find('.pause-btn').element)
+    } finally {
+      stale.remove()
       detach()
     }
   })
