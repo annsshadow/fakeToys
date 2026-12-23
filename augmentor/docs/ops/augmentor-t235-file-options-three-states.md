@@ -63,6 +63,8 @@ empty/全绿不渲染）。
 - `tests/unit/test_data_list_all_files_l251.py`：`getDataFiles(` 调用点 10 → 3
   （共享取数层 1 + `AugmentForm.tsx` + `DataList.tsx` + `Analysis.tsx` 自有 loading
   门暂不迁），docstring 已注明「新增页面走 useFileOptions，不要再加直调点」。
+  t325 批1 将 `AugmentForm.tsx` 与 `DataList.tsx` 也收进共享 hook，现量再收紧 3 → 1
+  （共享取数层 1 + `Analysis.tsx` 1），守卫只减不放宽。
 
 ## 5. 门禁读数
 
@@ -84,7 +86,7 @@ empty/全绿不渲染）。
 - 提交 2：本台账。
 - 遗留：`Analysis.tsx` 与 `AugmentForm.tsx`、`DataList.tsx` 仍是直调
   `getDataFiles()`（Analysis 保留自有 loading 门；两组件为数据面板/表单内部小选择器）。
-  如需收口，开独立任务，勿并入本卡。
+  其中两组件已由 t325 批1 收口；`Analysis.tsx` 仍保留自有 loading 门，如需收口请开独立任务。
 
 ## 7. t264 补记：并发用例的变异反证（t252 复核 medium）
 
@@ -99,4 +101,28 @@ empty/全绿不渲染）。
   RED `1 failed | 7 passed`（waitFor 超时，旧响应 `older.jsonl` 落地）；
   还原守卫后 GREEN `8 passed`。
 - 门禁读数：web 全量 `npx vitest run` **71 files / 685 passed**；
-  `npx tsc --noEmit` EXIT 0；`npx eslint src/hooks/useFileOptions.test.tsx` EXIT 0。
+   `npx tsc --noEmit` EXIT 0；`npx eslint src/hooks/useFileOptions.test.tsx` EXIT 0。
+
+## 8. t325 补记：AugmentForm / DataList 收口（批1）
+
+- 任务：t325（attempt `f993113d-5c4f-4ef4-a0fc-98f508b88680`）。
+- 问题依据：两组件仍用 `getDataFiles().then(setFiles).catch(message.error)`，首载失败
+  只有瞬时 toast、无持久错误与重试、无空态指引、无 loading 占位；失败与真空态不可区分。
+- 改动：两组件改用 `useFileOptions` + `FileOptionsStatus`，Select 挂 `loading`；
+  `DataList` 新增可选 `fileOptions` 属性，`Export.tsx`/`Security.tsx` 将各自已取的
+  hook 结果传下去，避免重复请求与重复提示条（Quality.tsx 无自有取数，仍由 DataList
+  自带状态条补上空态/错误态）。
+- 守卫：`tests/unit/test_data_list_all_files_l251.py` 直调计数 3 → 1（只允许减少；tsx 统计范围仅剩 `Analysis.tsx`）。
+- 用例：`AugmentForm.fileOptions.test.tsx` 与 `DataList.fileOptions.test.tsx` 共 9 支
+  （首载失败 + detail + 重试、刷新失败保留旧列表、空态指引 + 刷新、挂起与成功不闪空，
+  以及外部 `fileOptions` 复用不重复取数/提示）；HEAD 上 RED `7 failed | 2 passed`。
+- 验证（2026-12-23 实测）：两新文件 + 受影响页面（Security/Export/Quality）定向 `39 passed`；
+  全量 web `74` 文件 `700` 支：`699 passed`，唯一失败是
+  `main-schemas.conformance.test.ts` 的 `BatchExportResponse` 行号映射漂移
+  （导出路由被他人提交移动，与本批无关，已报 captain）；`tsc --noEmit` 与 `eslint` 均 0。
+- 浏览器验收（vite 5178 直服源码 + 本机后端 8000）：在 `/dashboard` 人为让
+  `/api/data/list` 返回 500 ⇒ 出现持久 `加载文件列表失败` 错误面、下拉里 10 个旧选项仍在；
+  恢复后点「刷新文件列表」错误面消失。`/quality` 上 `DataList` 自取数显示「刷新数据集列表」，
+  `/security`、`/export` 传入共享结果后没有重复提示条。
+- 遗留风险：`DataList` 的刷新按钮不区分 `fileOptions` 是否外部传入（两者都指向同一份 hook
+  结果，点击行为一致，无重复请求）；不在本批改动范围。
