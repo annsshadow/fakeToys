@@ -152,11 +152,29 @@ jobs:
           set -euo pipefail
           test -s pr-incremental-audit-report.md
           grep -q '^# PR Incremental Audit Report$' pr-incremental-audit-report.md
-          MARKER="<!-- fakeToys-pr-audit:$PR_HEAD -->"
+          MARKER="<!-- fakeToys-pr-audit -->"
           BODY="$(cat pr-incremental-audit-report.md)"
           COMMENT_BODY="$MARKER"$'\n\n'"Audited head: `$PR_HEAD`"$'\n\n'"$BODY"
           EXISTING="$(gh api --paginate "repos/$REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n 1 || true)"
+            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id")"
+          EXISTING="${EXISTING%%
+          if [[ -n "$EXISTING" ]]; then
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" --input -
+          else
+            jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
+              gh api -X POST "repos/$REPOSITORY/issues/$PR_NUMBER/comments" --input -
+          fi
+
+      - name: Upload PR audit report
+        if: always() && steps.codex.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: pr-incremental-audit-report
+          path: pr-incremental-audit-report.md
+          if-no-files-found: error
+          retention-days: 30
+\n'*}"
           if [[ -n "$EXISTING" ]]; then
             jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
               gh api -X PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" --input -
