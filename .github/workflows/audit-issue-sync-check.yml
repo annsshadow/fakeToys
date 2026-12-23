@@ -36,5 +36,5 @@ jobs:
           # The privileged workflow must use workflow_run and must not check out PR head code.
           grep -q "workflow_run:" .github/workflows/pr-incremental-audit.yml
           ! grep -Eq "ref:.*pull_request\\.head|ref:.*workflow_run\\.head_branch" .github/workflows/pr-incremental-audit.yml
-          grep -q "permission-profile: \\":read-only\\"" .github/workflows/pr-incremental-audit.yml
+          grep -Fq 'permission-profile: ":read-only"' .github/workflows/pr-incremental-audit.yml
           grep -q "PR diff" .github/codex/prompts/pr-incremental-audit.md
