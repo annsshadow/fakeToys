@@ -1724,4 +1724,80 @@ mod u2_tests {
             );
         }
     }
+
+    /// t286 ⑤：无 creator 的历史 file/script 行策略 = 仅 admin（fail-closed）。
+    /// 迁移后计数为 0（x_cms_file / x_cms_script 各 1 行 seed，均带 creator），
+    /// 故不引入 app 级回退；此测试钉住该策略，防止未来静默放宽或收窄。
+    #[tokio::test]
+    async fn t286_script_without_creator_is_admin_only_real_db() {
+        if !is_db_available().await {
+            eprintln!(
+                "skipping t286_script_without_creator_is_admin_only_real_db: db not reachable"
+            );
+            return;
+        }
+        const ADMIN: &str = "t286-admin";
+        const USER: &str = "t286-user";
+        const SCRIPT: &str = "t286-script-nocreator";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_script WHERE id = 't286-script-nocreator'",
+            "DELETE FROM auth_person_role WHERE person_id = 't286-admin'",
+            "DELETE FROM auth_person WHERE id = 't286-admin'",
+            "DELETE FROM auth_role WHERE id = 't286-admin-role'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO auth_role (id, name) VALUES ('t286-admin-role', 'admin')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                     VALUES ($1, $1, 'T286 Admin', 't286-fixture-noop')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                     VALUES ($1, 't286-admin-role', 't286-unit')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_script \
+                     (id, app_id, name, unique_name, script_content, imported, creator) \
+                     VALUES ($1, 't286-app', 'nocreator', 't286-unique', 'console.log(1)', false, NULL)",
+                    &[&SCRIPT],
+                )
+                .await
+                .unwrap();
+        }
+        let uri = format!("/script/{SCRIPT}");
+        let (status, _) = call("GET", &uri, None, Some(session(USER))).await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "无 creator 行对非 admin 必须 403"
+        );
+        let (status, _) = call("GET", &uri, None, None).await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "无 creator 行对匿名必须 403"
+        );
+        let (status, json) = call("GET", &uri, None, Some(session(ADMIN))).await;
+        assert_eq!(status, StatusCode::OK, "admin 可读无 creator 行: {json}");
+        assert_eq!(json["type"], "success", "admin envelope: {json}");
+        let client = test_pool().get().await.unwrap();
+        cleanup(&client, &cleanup_sqls).await;
+    }
 }
