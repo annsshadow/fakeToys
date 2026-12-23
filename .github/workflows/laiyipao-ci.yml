@@ -152,9 +152,40 @@ jobs:
         # 独立库只覆盖了另一批包。go test 默认包间并行 → 多个包同时对共享库做
         # 写初始化 → PostgreSQL 40P01 deadlock / closed pool（隔离运行均通过，
         # 见 note 053 §2.1）。-p 1 让包串行执行，根治抢锁；不是放宽断言。
-        run: go test ./... -p 1 -count=1 -timeout 1200s -coverprofile=coverage.out -covermode=atomic
+        # -json + tee 落盘（t306）：go test 默认不打印被 Skip 的用例，
+        # 而 t.Skip 是「没执行」不是「通过」；下一步把 skip 事件汇总进 job summary。
+        # set -o pipefail 保住 go test 的退出码（否则管道的判据变成 tee 的）。
+        run: |
+          set -o pipefail
+          go test -json ./... -p 1 -count=1 -timeout 1200s -coverprofile=coverage.out -covermode=atomic 2>&1 | tee go-test.jsonl
         env:
           TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable
+      # ── 显式呈现 Skip（t306）──────────────────────────────────────────────
+      # go test 默认只在 -v 时打印被 Skip 的用例，而 Skip 表示「没执行」：
+      # 例如 secrets 守卫在 CI（无 .local.keys）上就是 Skip，不能当成通过。
+      # if: always() 保证测试步骤失败/取消时也能看到汇总。
+      - name: Summarize skipped tests
+        if: always()
+        run: |
+          set -euo pipefail
+          out="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+          if [ ! -f go-test.jsonl ]; then
+            echo "没有 go-test.jsonl：测试步骤没有产出结果（不是「无 SKIP」）。" >> "$out"
+            exit 0
+          fi
+          python3 - go-test.jsonl >> "$out" <<'PY'
+          import json, sys
+          count = 0
+          for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+              try:
+                  ev = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if ev.get("Action") == "skip" and ev.get("Test"):
+                  count += 1
+                  print("- {} {}".format(ev.get("Package", "?"), ev["Test"]))
+          print("无 SKIP" if count == 0 else "共 {} 条 SKIP（没执行 ≠ 通过）".format(count))
+          PY
       - name: Coverage gate (total statements >= 85%)
         # 2026-11-04 口径修正：此前是裸 `go tool cover -func | tail -1`，
         # 而 `go test ./...` 会把**没有测试文件**的 cmd/* 工具也按 0% 计入分母
