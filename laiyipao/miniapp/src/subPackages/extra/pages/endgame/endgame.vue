@@ -5,12 +5,12 @@
     <view class="card endgame-card">
       <text class="endgame-title">每日 / 周常</text>
       <text class="muted">任务 scope 由服务端按 Asia/Shanghai 自然日与周自动重置，复用「签到」页的任务列表。</text>
-      <button class="btn-primary" @click="go('/subPackages/extra/pages/signin/signin')">前往签到/任务</button>
+      <button class="btn-primary" role="button" tabindex="0" aria-label="前往签到/任务" @click="go('/subPackages/extra/pages/signin/signin')" @keydown.enter="go('/subPackages/extra/pages/signin/signin')" @keydown.space.prevent="go('/subPackages/extra/pages/signin/signin')">前往签到/任务</button>
     </view>
     <view class="card endgame-card">
       <text class="endgame-title">邮件</text>
       <text class="muted">领取每日/周常奖励邮件。</text>
-      <button class="btn-primary" @click="go('/subPackages/extra/pages/mail/mail')">打开邮件</button>
+      <button class="btn-primary" role="button" tabindex="0" aria-label="打开邮件" @click="go('/subPackages/extra/pages/mail/mail')" @keydown.enter="go('/subPackages/extra/pages/mail/mail')" @keydown.space.prevent="go('/subPackages/extra/pages/mail/mail')">打开邮件</button>
     </view>
   </view>
 </template>

@@ -15,7 +15,7 @@
       <text class="mail-body">{{ m.body }}</text>
       <text class="mail-reward">{{ rewardLabel(m.reward_json) }}</text>
       <text v-if="claimErrors[m.id]" class="mail-error" role="alert">{{ claimErrors[m.id] }}</text>
-      <button class="btn-primary" :disabled="m.claimed || claimingIds.has(m.id)" @click="claim(m.id)">
+      <button class="btn-primary" role="button" tabindex="0" :aria-label="m.claimed ? '已领取' : claimingIds.has(m.id) ? '领取中' : '领取奖励'" :aria-disabled="m.claimed || claimingIds.has(m.id)" :disabled="m.claimed || claimingIds.has(m.id)" @click="claim(m.id)" @keydown.enter="claim(m.id)" @keydown.space.prevent="claim(m.id)">
         {{ m.claimed ? '已领取' : claimingIds.has(m.id) ? '领取中…' : '领取' }}
       </button>
     </view>

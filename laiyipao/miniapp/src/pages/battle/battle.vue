@@ -211,8 +211,8 @@
           tabindex="0"
           :aria-disabled="String(abandoning)"
           @click="abandon"
-          @keydown.enter="abandon"
-          @keydown.space.prevent="abandon"
+          @keydown.enter="abandon($event)"
+          @keydown.space.prevent="abandon($event)"
         >
           <Icon name="flag" :size="26" />
           <text>{{ abandoning ? '处理中…' : '放弃' }}</text>
@@ -574,8 +574,8 @@
         tabindex="0"
         :aria-disabled="String(abandoning)"
         @click="abandon"
-        @keydown.enter="abandon"
-        @keydown.space.prevent="abandon"
+        @keydown.enter="abandon($event)"
+        @keydown.space.prevent="abandon($event)"
       >{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
       <view v-if="!settleFailed" class="reward-row">
         <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
@@ -2501,12 +2501,45 @@ const abandoning = ref(false)
 /** 放弃成功后的跳转定时器（页面卸载时必须清掉 —— 否则会弹掉上一页）。 */
 let abandonNavTimer: ReturnType<typeof setTimeout> | null = null
 
-async function abandon() {
+/**
+ * t533：吞掉「打开放弃确认框的那次按键」的 keyup（与 shop.vue t393 同一模式）。
+ *
+ * 键盘在放弃按钮上按 Enter/Space：keydown 同步打开确认框，同一次按键的 keyup
+ * 会冒泡到弹层的全局确认上，等于「一按就放弃」。只吞紧随其后的同一个键的 keyup，
+ * 用户之后再按 Enter 仍能正常确认；弹层关闭时也清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** 浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function abandon(keyEvent?: Event) {
   // ⚠️ 守卫必须在 showModal **之前**：
   // 放在之后的话，双击会弹出两个确认框，两个都 resolve → 发两次请求，
   // 第二次必然被服务端拒（这局已经结束了）→ 弹一个莫名其妙的错误。
   if (abandoning.value || !tokenId.value) return
   abandoning.value = true
+  // t533：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
   const ok = await new Promise<boolean>((resolve) => {
     uni.showModal({
       title: '放弃这一局？',
@@ -2517,6 +2550,7 @@ async function abandon() {
       fail: () => resolve(false),
     })
   })
+  swallowKeyupCleanup?.()
   if (!ok) {
     abandoning.value = false
     return

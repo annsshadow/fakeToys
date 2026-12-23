@@ -591,7 +591,7 @@
           <text class="muted" style="display: block; margin-bottom: 16rpx">
             定期更换口令，可以防止旧口令泄露后账号被他人登录。
           </text>
-          <button class="btn" style="margin-bottom: 16rpx" @click="changingPassword = true">修改密码</button>
+          <button class="btn" style="margin-bottom: 16rpx" role="button" tabindex="0" aria-label="修改密码" @click="changingPassword = true" @keydown.enter="changingPassword = true" @keydown.space.prevent="changingPassword = true">修改密码</button>
         </view>
         <view v-else class="pwd-form">
           <input
@@ -650,7 +650,7 @@
             当前是游客账号，数据只保存在本机。设置用户名和密码后，
             可以在任何设备登录回同一个账号。
           </text>
-          <button class="btn" style="margin-bottom: 16rpx" @click="upgrading = true">设置账号密码</button>
+          <button class="btn" style="margin-bottom: 16rpx" role="button" tabindex="0" aria-label="设置账号密码" @click="upgrading = true" @keydown.enter="upgrading = true" @keydown.space.prevent="upgrading = true">设置账号密码</button>
         </view>
         <view v-else class="pwd-form">
           <input
@@ -703,7 +703,7 @@
       <text class="muted" style="display: block; margin: 16rpx 0">
         退出后本机的令牌立即失效，并会通知服务端吊销该账号的全部登录会话（其他设备也会被登出）。
       </text>
-      <button class="btn" @click="confirmLogout">退出登录</button>
+      <button class="btn" role="button" tabindex="0" aria-label="退出登录" @click="confirmLogout" @keydown.enter="confirmLogout" @keydown.space.prevent="confirmLogout">退出登录</button>
     </view>
   </view>
 </template>
