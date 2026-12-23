@@ -1351,9 +1351,42 @@ async function submitNickname() {
  * 而安全相关的提示一旦撒谎就再也不会被相信。
  */
 const loggingOut = ref(false)
-async function confirmLogout() {
+/**
+ * t551：吞掉「打开退出确认框的那次按键」的 keyup（与 battle.vue t533 / shop.vue t393 同一模式）。
+ *
+ * 键盘在退出按钮上按 Enter/Space：keydown 同步打开确认框，同一次按键的 keyup
+ * 会冒泡到弹层的全局确认上，等于「一按就退出」。只吞紧随其后的同一个键的 keyup，
+ * 用户之后再按 Enter 仍能正常确认；弹层关闭时也清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** 浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function confirmLogout(keyEvent?: Event) {
   if (loggingOut.value) return
   loggingOut.value = true
+  // t551：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
   const confirmed = await new Promise<boolean>((resolve) => {
     uni.showModal({
       title: '退出登录',
@@ -1364,6 +1397,7 @@ async function confirmLogout() {
       fail: () => resolve(false),
     })
   })
+  swallowKeyupCleanup?.()
   if (!confirmed) {
     loggingOut.value = false
     return
@@ -1774,6 +1808,8 @@ onShow(async () => {
  */
 onUnload(() => {
   pageUnloaded = true
+  // t551：页面卸载时清掉可能残留的 keyup 吞键监听（确认框未关闭就离开的场景）。
+  swallowKeyupCleanup?.()
   if (pendingTimer) {
     clearTimeout(pendingTimer)
     pendingTimer = null
