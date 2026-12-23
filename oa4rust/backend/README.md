@@ -43,6 +43,24 @@ bash /workspace/oa4rust/backend/run-ci-tests-locally.sh
 
 供应链扫描器由 CI 使用 Rust 1.88.0 运行；这与应用在 `[workspace.package]` 中声明的最低 Rust 版本是两个独立约束。
 
+## 数据库可见跳过与强制真库（t276）
+
+全仓约 408 处测试用例以 `if !is_db_available().await { return; }` 守卫真库依赖。
+此前无库时守卫直接 `return`，`cargo test` 摘要不区分「跑过」与「跳过」——
+**静默全绿（假绿）**。t276 起改为可见治理：
+
+- **无库（默认）**：`is_db_available` 返回 `false` 前打印一次 `[DB SKIP]` 日志
+  （含原因 + 检查方式，不含凭据），用例仍走「跳过不失败」语义，但日志里
+  可见「哪些用例被跳过、为什么」。日志用进程级 `OnceLock` 去重，不刷屏。
+- **`DB_REQUIRED=1`**：库不可用时 `is_db_available` **panic**（报错说明
+  `DATABASE_URL` 与检查方式，不含口令）→ 用例失败。CI 的 PG job（unit-tests /
+  integration-tests）已设 `DB_REQUIRED=1`，库真不可用时不再假绿。
+- **慢 CI 调探活窗口**：`DB_PROBE_TIMEOUT_SECS`（默认 2s）。CI service 冷启动
+  较慢时可设 `DB_PROBE_TIMEOUT_SECS=5` 之类。
+- **本地起库**：`export DATABASE_URL='postgres://<user>:<pass>@<host>:<port>/<db>'`
+  （如 Docker 起 `postgres:16` 映到 5432，或本地装 PG）。起库后
+  跑 `cargo run -- --migrate-only`（同 CI）再 `cargo test`。
+
 ## 项目结构
 
 ```
