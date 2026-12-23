@@ -31,4 +31,4 @@ oa4rust/
 架构、模块、数据与接口、业务流程、环境、安装运行、示例、FAQ 与维护约定共九册：
 
 - 在线浏览：<https://annsshadow.github.io/fakeToys/oa4rust/>
-- 源码位置：[`../docs/oa4rust/README.md`](../docs/oa4rust/README.md)
+- 源码位置：[`../docs/projects/oa4rust/README.md`](../docs/projects/oa4rust/README.md)

@@ -46,7 +46,7 @@
 | --- | --- | --- | --- |
 | 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 75 crate（74 member + 根包） |
 | 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 710 `.go` · 61 表 · 42 迁移 |
-| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 83 端点 · 11076 单测通过 / 2 跳过 |
+| 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 83 端点 · 单测 1.1 万+ |
 | ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 2 站点 · 8 文件覆盖棘轮 |
 | 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 12 讲义 · 172 用例 |
 
@@ -67,7 +67,7 @@
 | Rust · oa4rust 行覆盖 | **95.01%**（历史值） | `docs/work/cross/plans/2026-11-08-003-remaining-work-plan.md`（2026-10-30 容器内实测，C7 拆分前）。现行数字由 oa4rust-ci 的 shared-coverage job 产出（artifact `shared-coverage` + job summary）；2026-12-18 复核实测 91.86%（`-p shared --lib`，已废弃的单 crate 口径）/ 93.07%（shared 家族四 crate），旧值不可直接比较。棘轮地板 92.5（家族口径）已在 2026-12-19 复核后确认不重钉，见 `docs/work/oa4rust/notes/2026-12-18-001-rust-coverage-traceability.md` |
 | Python · augmentor 行覆盖 | **99.51%** | `augmentor/coverage.xml`（全量复跑，2026-11-15：TOTAL 16074/78/4480/52，门槛 99%） |
 | Go · laiyipao 语句覆盖 | **86.75%** | `docs/work/laiyipao/notes/2026-12-18-002-coverage-current-reading.md`（2026-12-18 全量 profile 实测 10581/12197，阈值 86%） |
-| augmentor 单测 | **11076 passed / 2 skipped**（t1 全量复跑，2026-12-22） | `cd augmentor && python -m pytest`；精确通过数随每次提交变化，本行为最近一次全量复跑记录（原 11073 为 `pytest --collect-only -q` 收集数口径，已弃用） |
+| augmentor 单测 | **以最新全量复跑为准（1.1 万+）** | `cd augmentor && python -m pytest`；精确通过数随每次提交变化，不在此写死（历次全量读数见 augmentor 台账） |
 | 编译告警门禁 | **20 项检查**（`node scripts/check-warnings.mjs --list` 实测） | `node scripts/check-warnings.mjs`；清单见下文「20 项检查」 |
 | 全仓提交 | **以 `git rev-list --count HEAD` 为准** | 浅克隆下读数会偏小，不写死数字 |
 
@@ -239,7 +239,7 @@ go run ./cmd/migrate && go run ./cmd/seed && go run ./cmd/api
 
 **v3.0 升级**
 - 性能：流式处理峰值 22.70MB→1.66MB、dedup 内存 9536MB→20MB
-- 健壮性：**11076 passed / 2 skipped 单测**（t1 全量复跑，2026-12-22；`coverage.xml` 行覆盖 **99.51%** 为 2026-11-15 历史值），错误分类、自动重试、配置写入闭环
+- 健壮性：**单测 1.1 万+**（以 `cd augmentor && python -m pytest` 最新全量复跑为准；`coverage.xml` 行覆盖 **99.51%** 为 2026-11-15 历史值），错误分类、自动重试、配置写入闭环
 - API：**83 个 REST 端点**全部声明 `response_model`
 - Web：React 11 个功能页 + Ant Design
 
