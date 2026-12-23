@@ -42,7 +42,7 @@ describe('useAsyncResource（t241 A 模式信封）', () => {
       resolveSlow = r
     })
     const loader = vi.fn().mockReturnValueOnce(slow).mockResolvedValueOnce({ n: 2 })
-    const { result } = renderHook(() => useAsyncResource(loader, { autoLoad: false }))
+    const { result } = renderHook(() => useAsyncResource<{ n: number }>(loader, { autoLoad: false }))
     let first: Promise<{ n: number } | null> = Promise.resolve(null)
     act(() => {
       first = result.current.run()
