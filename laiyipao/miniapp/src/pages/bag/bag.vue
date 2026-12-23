@@ -1433,7 +1433,9 @@ async function doApplyPreset(p: api.PresetView) {
   // t445：这是多步非原子写入（技能→装备→卸宝石→逐颗佩戴），中途失败会留下
   // 半截状态。记录应用前快照与已完成的步骤，失败时按它尽力回滚。
   const prevSkills = [...store.loadout]
-  const prevEquipment = myEquipments.value.map((e) => e.id)
+  // t457：只快照「已装备」件。myEquipments 含同部位多件已拥有装备，
+  // 整组 PUT 会给同部位传多个 id，服务端 400 拒绝，回滚被 catch{} 吞掉。
+  const prevEquipment = myEquipments.value.filter((e) => e.equipped).map((e) => e.id)
   const removedGems: number[] = []
   const appliedGems: number[] = []
   let skillsWritten = false
@@ -1487,11 +1489,11 @@ async function doApplyPreset(p: api.PresetView) {
         selected.value = [...store.loadout]
       }
       if (equipmentWritten) {
-        try {
-          const r = await api.saveEquippedEquipment(prevEquipment)
-          myEquipments.value = r.items ?? myEquipments.value
-        } catch { /* 尽力而为 */ }
+        try { await api.saveEquippedEquipment(prevEquipment) } catch { /* 尽力而为 */ }
       }
+      // t457：回滚本身也可能失败，按服务端真值重拉装备，
+      // 不能让装备行停在半截预设状态。
+      await loadEquipment()
     }
   } finally {
     presetBusyId.value = 0
