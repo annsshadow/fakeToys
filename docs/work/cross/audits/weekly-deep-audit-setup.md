@@ -12,8 +12,9 @@
 - 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
 - 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
 - 认证：GitHub Actions OIDC 向 Magpie 兑换 1 小时短时 Gateway Key；不在 GitHub 保存长期 Magpie Key 或 OpenAI API Key。
-- 权限：GitHub token 仅 `contents: read` 和本工作流必须的 `id-token: write`；Codex 使用只读权限配置和 `drop-sudo`。不自动创建 Issue、评论、PR 或提交。
+- 权限：GitHub token 使用 `contents: read`、`id-token: write` 和 `issues: write`；Codex 本身仍使用只读权限配置和 `drop-sudo`。仅报告同步步骤可创建/更新 Issue，不创建 PR 或提交。
 - 产物：Job Summary + `weekly-deep-audit-report` Artifact，保留 90 天。
+- 问题跟踪：每次成功审计后，把 `Findings` 中有证据和代码位置的正式发现同步成 GitHub Issue；不把 Verification Gaps、待确认观察或安全敏感事项公开成 Issue。
 - 审计对象：整个 fakeToys 仓库，包括 oa4rust、laiyipao、augmentor、llm-lab、auto-checkin 和跨项目脚本/契约。
 
 ## 启用前：配置 Tailscale
@@ -119,3 +120,19 @@ magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs
 仓库是公开仓库，所有报告都可能被公开访问。Agent 被明确限定为只读、不运行构建/测试/部署、不披露安全敏感内容。凭据泄露和可利用安全缺陷不在公开报告中披露，必须按 `SECURITY.md` 使用私有安全报告流程。报告不应包含密钥、token、口令、Cookie、Authorization、真实服务器地址或本机环境信息。
 
 当前版本每次运行生成独立报告，不自动创建问题单或维护跨期问题状态；历史报告可在 Actions 的 Artifact 中查看（每份保留 90 天）。后续如需问题跟踪，应单独设计第三层。
+
+
+## 自动创建与去重 GitHub Issues
+
+每次 `workflow_dispatch` 或定时审计成功生成报告后，工作流运行 `.github/scripts/sync-audit-issues.mjs`：
+
+- 只解析 `## Findings` 下 `[Critical]`、`[High]`、`[Medium]`、`[Low]` 正式发现；每条必须包含可解析的代码位置，否则同步失败，防止创建缺少证据的任务单。
+- 新 Issue 标题包含 `[Audit][Severity]`，正文保留发现证据、触发条件、影响、相关调用方/测试、建议、当前审计运行和 commit permalink。
+- 自动添加 `bug`、`audit-finding`、`severity:critical/high/medium/low` 标签；不存在的审计标签会由首次同步自动创建。
+- 以文件路径 + 规范化标题计算 SHA-256 指纹，并写入隐藏标记。后续周报命中相同指纹时不会重复创建 Issue。
+- 已存在且仍开放的 Issue 只补齐缺失标签，不改写 Agent/维护者已经编辑的正文。
+- 已关闭且原因为 `completed`/普通关闭的重复发现会重新打开并追加复现评论；以 `not_planned` 或 `duplicate` 关闭的 Issue 不会自动重开。
+- 不自动分配人员或 Agent。维护者可以按标签筛选后自行交给 Agent；Agent 应先复核问题，再提交最小修复和针对性测试。
+- Issue 同步失败会使该次工作流标为失败，但报告 Artifact 仍会上传，避免追踪 API 故障导致报告丢失。
+
+GitHub Actions job 需要 `issues: write`。Codex 的仓库权限仍保持只读；Issue 写入由独立的后处理脚本执行，不把写权限交给模型。
