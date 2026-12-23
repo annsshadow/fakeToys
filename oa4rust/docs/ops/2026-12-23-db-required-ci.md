@@ -57,3 +57,73 @@
 2. 无库开发者需要真库时必须自行设置 `DATABASE_URL`（文档已给步骤），否则相关用例仍跳过。
 3. 探活超时默认 2s：冷启动较慢的数据库可能被误判不可用（可用 `DB_PROBE_TIMEOUT_SECS` 调大）。
 4. 无库时本族用例仍是「跳过而不失败」：可见性不等于强制，未设 `DB_REQUIRED=1` 的环境仍可能漏跑。
+
+---
+
+## t297 修正：两条弱 RED、RED① 环境泄漏与超时文案
+
+- 任务：t297（按 t291 验收备注修正）
+- 日期：2026-12-23
+- 项目：oa4rust
+- 写域：oa4rust/backend/crates/shared_testkit/src/testing.rs、oa4rust/backend/README.md、本台账
+- 子提交：16aaf2de6（测试与文档）、本文件所在提交（台账）
+- 状态：已完成
+
+### 1. 依据
+
+t291 验收备注指出 t276 的测试问题：
+
+1. RED② 只断言返回值：把 `[DB SKIP]` 打印整段删掉仍通过（弱 RED），且未覆盖 OnceLock 只打印一次；
+2. RED③ 无库时提前 `return`，在任何实现下都通过（弱 RED）；
+3. `DB_PROBE_TIMEOUT_SECS` 的超时文案硬编码「2s」，与实际配置不符；
+4. backend/README 的 t276 节写「可见哪些用例被跳过」，与实现不一致
+   （默认 SKIP 只打印一次原因与检查方式，不逐条列用例）。
+
+### 2. 改动
+
+- RED②（`db_skip_is_visible_without_secret`）：同进程无法捕获 `eprintln!`，改为父用例拉起本测试
+  二进制的子进程（过滤器 `db_skip_notice_child`，`--nocapture`），断言子进程 stderr 中
+  `[DB SKIP]` **恰好一次**（覆盖 OnceLock）且不含口令 t297-sentinel-secret。新增子进程臂
+  `db_skip_notice_child`（仅当 `OA4RUST_DB_SKIP_CHILD` 设置时执行，两次探测不可达库）。
+- RED③（`db_available_passes_without_required`）：无库时不再提前 return，改为在探测线程中要求
+  `DB_REQUIRED=1` 必须 panic（`join()` 必须为 Err）；有库时断言无 required 为 true 且
+  required 模式下不误 panic。
+- RED①（保留用例与断言，修环境泄漏）：原 `#[should_panic]` 在 panic 后不执行清理，
+  `DB_REQUIRED=1` 与不可达 `DATABASE_URL` 永久残留，让并发的不加锁用例随机 panic
+  （实测 `is_unique_violation_…`/`upsert_…` 失败）。改为线程内捕获 panic、先恢复环境，
+  再断言 panic 信息含 `[DB REQUIRED]` 且不含口令。
+- 四个原本不加锁的真库用例（upsert×2、is_unique_violation、control_client）加 `ENV_LOCK`
+  串行化，消除与上述用例的环境竞态。
+- 超时文案：新增 `probe_timeout_message(secs)`，`is_db_available` 的超时分支使用本次实际
+  配置值（不再硬编码 2s）。
+- README：措辞改为「只给原因与检查方式，不逐条列用例；默认被 libtest 捕获，
+  `cargo test -- --nocapture` 可见」。
+- 顺带修 `testing.rs` 既有 lint：doc 列表空行、`and_then(|u| Some(..))` → `map`，并 rustfmt。
+
+### 3. 验证
+
+- 超时文案 RED：先 `cargo test -p shared_testkit --lib` 编译失败 `E0425: cannot find
+  function probe_timeout_message`；实现后该用例通过。
+- RED② 变异验证（临时破坏实现，验证后恢复）：
+  - 删除 SKIP 打印 → 断言失败 `left: 0, right: 1`；
+  - 去掉 OnceLock 去重（每次打印）→ 断言失败 `left: 2, right: 1`。
+- RED③ 变异验证：去掉无库分支的 `DB_REQUIRED=1` → 断言失败
+  「无库且 DB_REQUIRED=1 时必须 panic（fail loud）」，恢复后通过。
+- 全量（真实计数）：`cargo test -p shared_testkit --lib` 连续 3 次均为
+  **20 passed / 0 failed / 0 ignored**。
+- `cargo clippy -p shared_testkit --all-targets --no-deps -- -D warnings`：通过；
+  `rustfmt --check`（仅 testing.rs）：通过。
+
+### 4. 结果
+
+- RED② 在日志缺失或重复打印时都会变红；RED③ 在强制模式未 panic 时变红；
+  RED① 不再泄漏进程级环境变量；超时文案与配置一致；README 与实现一致。
+- 测试数 18 → 20（RED② 拆成父/子进程两臂，新增超时文案用例）。
+
+### 5. 遗留风险
+
+1. RED② 依赖「127.0.0.1:1 不可达」与 libtest 的过滤器名 `db_skip_notice_child`；
+   若该测试二进制改为 `harness = false` 需同步调整。
+2. 有库分支（RED③ 的 true 路径）本地无库未覆盖，只在 CI 真库环境覆盖。
+3. 子进程方案每轮多花约 1–2s。
+4. `ENV_LOCK` 只覆盖显式取锁的用例；将来新增 `is_db_available` 调用方仍需取锁。
