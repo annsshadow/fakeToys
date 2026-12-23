@@ -230,7 +230,8 @@ class DependencyManager:
         return list(self._datasets.values())
     
     def add_dependency(self, source_dataset: str, target_dataset: str,
-                      dependency_type: str, description: str = "") -> Dependency:
+                      dependency_type: str, description: str = "",
+                      *, validate_graph: bool = False) -> Dependency:
         """添加依赖关系
         
         Args:
@@ -238,6 +239,8 @@ class DependencyManager:
             target_dataset: 目标数据集
             dependency_type: 依赖类型（derived / merged / filtered / transformed）
             description: 描述
+            validate_graph: 是否在同一把目录锁内复检自环 / 端点存在 / 同向重复边
+                （HTTP 建边入口置 True；SDK 既有调用维持 False 的宽松语义）
         
         Returns:
             依赖关系
@@ -267,6 +270,22 @@ class DependencyManager:
         # L290（A396）：同一把目录锁里的「重读→追加→写回」，理由见 `register_dataset`。
         with path_lock(self._registry_path):
             self._dependencies = self._load_dependencies()
+            if validate_graph:
+                # t370 / F5：路由面的锁外预检只能看见旧快照；把自环、端点存在与同向重复
+                # 三类判决收进同一把目录锁，两支交错请求不会再各自追加出重复边。
+                if source_dataset == target_dataset:
+                    raise DataValidationError(f"数据集不能依赖自己: {source_dataset}")
+                datasets = self._load_datasets()
+                for endpoint in (source_dataset, target_dataset):
+                    if endpoint not in datasets:
+                        raise DataValidationError(f"数据集不存在: {endpoint}")
+                if any(
+                    d.source_dataset == source_dataset and d.target_dataset == target_dataset
+                    for d in self._dependencies
+                ):
+                    raise DataValidationError(
+                        f"依赖边已存在: {source_dataset} -> {target_dataset}"
+                    )
             self._dependencies.append(dep)
             self._save_dependencies()
         
