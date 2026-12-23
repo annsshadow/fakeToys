@@ -306,6 +306,10 @@ function r5GoBattles(): void {
 
 function refillBattleId(id: number) {
   battleId.value = String(id)
+  // t498（附带低项）：回填的是另一局的 id，上一局的裁定/错误必须撤下，否则同屏显示两局结论。
+  result.value = null
+  outcome.value = null
+  errMsg.value = ''
 }
 const errMsg = ref('')
 const replaying = ref(false)
@@ -473,7 +477,8 @@ async function fetchReplay() {
   outcome.value = null
   result.value = null
   const id = Number(battleId.value)
-  if (!id || id < 1) {
+  // t498（t496-3）：与 submit 同口径，1.5 / Infinity 这类值不得发请求。
+  if (!Number.isInteger(id) || id < 1) {
     errMsg.value = '请输入有效的 battle_id'
     return
   }
@@ -522,7 +527,8 @@ async function submit(hash: string) {
 function doReplay() {
   // R285：replaying 同时覆盖 30ms 延迟窗口与 submit() 的 await verifyReplay 在途期；
   // 原仅做按钮文案标记无 return 守卫，在途期再点会启动新 timer 并发第二次验真提交。
-  if (replaying.value) return
+  // t498（t496-1）：与伪造哈希提交互锁（doFalsify 已反向互锁），避免两个入口并发提交。
+  if (replaying.value || falsifying.value) return
   const ri = replayInfo.value
   if (!ri) {
     errMsg.value = '请先取复现信息'
