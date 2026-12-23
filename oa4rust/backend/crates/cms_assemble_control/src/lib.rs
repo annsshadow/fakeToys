@@ -4080,8 +4080,15 @@ pub async fn file_id_upload(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_download_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4108,8 +4115,15 @@ pub async fn anonymous_fileinfo_download_document_id(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_download_document_id_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4888,8 +4902,15 @@ pub async fn fileinfo_id_doc_docId_change_seqnumber_seqNumber(
 #[allow(non_snake_case)]
 pub async fn fileinfo_id_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((file_id, doc_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(

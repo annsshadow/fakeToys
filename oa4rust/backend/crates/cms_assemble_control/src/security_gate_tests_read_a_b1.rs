@@ -1172,4 +1172,122 @@ mod tests {
         )
         .await;
     }
+
+    /// t481/t461 M4：三条 anonymous fileinfo 读口必须与 t418 已修的同名镜像同口径
+    /// （require_session + cms_gate_document_read），不得成为匿名/越权旁路。
+    /// 经真实路由栈发请求，使旧实现也能被同一断言驱动出 RED。
+    #[tokio::test]
+    async fn b1_cms_anonymous_fileinfo_download_mirrors_require_session_and_doc_gate() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let draft = format!("r6a1-t481-doc-draft-{}", uuid::Uuid::new_v4());
+        let pubdoc = format!("r6a1-t481-doc-pub-{}", uuid::Uuid::new_v4());
+        let fi_draft = format!("r6a1-t481-fi-draft-{}", uuid::Uuid::new_v4());
+        let fi_pub = format!("r6a1-t481-fi-pub-{}", uuid::Uuid::new_v4());
+        let file_id_draft = format!("{fi_draft}-fid");
+        let file_id_pub = format!("{fi_pub}-fid");
+        const DRAFT_NAME: &str = "r6a1-t481-draft-canary";
+        const PUB_NAME: &str = "r6a1-t481-pub-canary";
+
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) VALUES ($1, 'r6a1-t481-title', 'r6a1-t481-body', $2, $2, 'draft')",
+            vec![draft.clone(), A.to_string()],
+        )
+        .await;
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) VALUES ($1, 'r6a1-t481-title', 'r6a1-t481-body', $2, $2, 'published')",
+            vec![pubdoc.clone(), A.to_string()],
+        )
+        .await;
+        for (fi, file_id, doc, name) in [
+            (&fi_draft, &file_id_draft, &draft, DRAFT_NAME),
+            (&fi_pub, &file_id_pub, &pubdoc, PUB_NAME),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_fileinfo (id, doc_id, file_id, original_name, upload_person) VALUES ($1, $2, $3, $4, $5)",
+                vec![
+                    fi.to_string(),
+                    doc.to_string(),
+                    file_id.to_string(),
+                    name.to_string(),
+                    A.to_string(),
+                ],
+            )
+            .await;
+        }
+
+        let mirrored = [
+            format!("/anonymous/fileinfo/download/document/{draft}"),
+            format!("/anonymous/fileinfo/download/document/{draft}/stream"),
+            format!("/anonymous/fileinfo/{file_id_draft}/document/{draft}"),
+            format!("/fileinfo/{file_id_draft}/document/{draft}"),
+        ];
+        for uri in &mirrored {
+            let (anon_status, anon_body) = call(&pool, "GET", uri, None).await;
+            assert_eq!(
+                anon_status,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {uri} 必须 401"
+            );
+            assert!(
+                !anon_body.contains(DRAFT_NAME),
+                "匿名 {uri} 不得泄露 {DRAFT_NAME}: {anon_body}"
+            );
+
+            let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+            assert!(
+                b_status == axum::http::StatusCode::FORBIDDEN
+                    || b_status == axum::http::StatusCode::NOT_FOUND,
+                "跨用户 B {uri} 必须 403/404，实际 {b_status}"
+            );
+            assert!(
+                !b_body.contains(DRAFT_NAME),
+                "跨用户 B {uri} 不得泄露 {DRAFT_NAME}: {b_body}"
+            );
+
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+                assert_eq!(status, axum::http::StatusCode::OK, "{label} {uri} 应放行");
+                assert!(
+                    body.contains(DRAFT_NAME),
+                    "{label} {uri} 必须返回 canary: {body}"
+                );
+            }
+        }
+
+        // 已发布文档：任意登录用户可读（补门不得破坏公开文档语义）。
+        let pub_uri = format!("/anonymous/fileinfo/download/document/{pubdoc}");
+        let (status, body) = call(&pool, "GET", &pub_uri, Some(B)).await;
+        assert_eq!(
+            status,
+            axum::http::StatusCode::OK,
+            "B 访问已发布文档附件必须放行"
+        );
+        assert!(
+            body.contains(PUB_NAME),
+            "B 必须看到已发布文档 canary: {body}"
+        );
+
+        for fi in [&fi_draft, &fi_pub] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_fileinfo WHERE id = $1",
+                vec![fi.to_string()],
+            )
+            .await;
+        }
+        for doc in [&draft, &pubdoc] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![doc.to_string()],
+            )
+            .await;
+        }
+    }
 }
