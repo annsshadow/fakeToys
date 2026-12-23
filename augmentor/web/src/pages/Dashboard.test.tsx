@@ -408,4 +408,35 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
     expect(container.textContent).not.toContain('显示的是上次读数')
     expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
   })
+
+  it('可用模型标签列表刷新失败：保留旧标签并标明「显示的是上次读数」，重试恢复', async () => {
+    mockAllOk()
+    const { container } = render(<Dashboard />)
+
+    // 只认模型名标签（蓝/绿），橙色的是 ResultError 的「上次读数」标记，不算
+    const modelCard = () =>
+      Array.from(container.querySelectorAll('.ant-card')).find(
+        (c) => c.querySelector('.ant-card-head-title')?.textContent === '可用模型',
+      ) as HTMLElement
+    const tagTexts = () =>
+      Array.from(modelCard().querySelectorAll('.ant-tag-blue, .ant-tag-green')).map(
+        (t) => t.textContent,
+      )
+
+    await waitFor(() => expect(tagTexts()).toEqual(['ernie', 'openai']))
+
+    spies.getModels.mockRejectedValue(new Error('down'))
+    fireEvent.click(screen.getByRole('button', { name: '刷新模型列表' }))
+
+    await waitFor(() => expect(modelCard().textContent).toContain('显示的是上次读数'))
+    // 旧标签不许被一次失败扔掉
+    expect(tagTexts()).toEqual(['ernie', 'openai'])
+    expect(modelCard().textContent).toContain('加载模型列表失败')
+
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    fireEvent.click(modelCard().querySelector('.ant-alert-error button') as HTMLButtonElement)
+
+    await waitFor(() => expect(tagTexts()).toEqual(['ernie']))
+    expect(modelCard().textContent).not.toContain('显示的是上次读数')
+  })
 })

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Card, Col, Row, Space, Statistic, Tag } from 'antd'
+import { Button, Card, Col, Row, Space, Statistic, Tag } from 'antd'
 import AugmentForm from '../components/AugmentForm'
 import ResultError from '../components/ResultError'
 import VersionTimeline from '../components/VersionTimeline'
@@ -165,19 +165,40 @@ export default function Dashboard() {
             title="可用模型"
             style={{ marginTop: 16 }}
             loading={models.loading && !models.data}
+            extra={
+              <Button
+                size="small"
+                aria-label="刷新模型列表"
+                onClick={() => void models.run()}
+              >
+                刷新
+              </Button>
+            }
           >
             {models.data ? (
-              modelNames.length ? (
-                <Space wrap>
-                  {modelNames.map((name: string) => (
-                    <Tag key={name} color={name === models.data?.default ? 'green' : 'blue'}>
-                      {name}
-                    </Tag>
-                  ))}
-                </Space>
-              ) : (
-                <span style={{ color: '#888' }}>暂无可用模型</span>
-              )
+              <>
+                {/* t315：与统计卡同一套 A 模式口径 —— 刷新失败保留旧标签、标明是上次读数、可重试 */}
+                {models.error ? (
+                  <ResultError
+                    title="加载模型列表失败"
+                    detail={models.error}
+                    staleAt={models.lastOkAt}
+                    onRetry={models.run}
+                    style={{ marginBottom: 12 }}
+                  />
+                ) : null}
+                {modelNames.length ? (
+                  <Space wrap>
+                    {modelNames.map((name: string) => (
+                      <Tag key={name} color={name === models.data?.default ? 'green' : 'blue'}>
+                        {name}
+                      </Tag>
+                    ))}
+                  </Space>
+                ) : (
+                  <span style={{ color: '#888' }}>暂无可用模型</span>
+                )}
+              </>
             ) : models.error ? (
               <ResultError title="加载模型列表失败" detail={models.error} onRetry={models.run} />
             ) : null}
