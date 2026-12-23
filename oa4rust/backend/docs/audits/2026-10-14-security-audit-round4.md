@@ -1345,7 +1345,7 @@ GET 写面队列里 `calendar_assemble_control` 与 `jpush_assemble_control` 各
 本机 host 是 `x86_64-pc-windows-gnu` 且 rustup 不自带 mingw；`oa4rust/vendor/mingw-{bin,gcc}` 是 gitignore 的仅本机产物（见 `oa4rust/vendor/README.md`），worktree 里没有。把主工作区的 vendor 工具链加进 PATH 后即可原生编译：
 
 ```
-export PATH="/c/Users/user/.cargo/bin:/d/WORKSPACE/fakeToys/oa4rust/vendor/mingw-gcc/mingw64/bin:/d/WORKSPACE/fakeToys/oa4rust/vendor/mingw-bin:/d/WORKSPACE/fakeToys/oa4rust/vendor/mingw-bin/mingw64/bin:$PATH"
+export PATH="$HOME/.cargo/bin:<WORKSPACE>/oa4rust/vendor/mingw-gcc/mingw64/bin:<WORKSPACE>/oa4rust/vendor/mingw-bin:<WORKSPACE>/oa4rust/vendor/mingw-bin/mingw64/bin:$PATH"
 export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
 cd oa4rust/backend && cargo test --lib -p <crate>
 ```
