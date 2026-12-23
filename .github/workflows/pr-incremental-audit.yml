@@ -155,9 +155,12 @@ jobs:
           MARKER="<!-- fakeToys-pr-audit -->"
           BODY="$(cat pr-incremental-audit-report.md)"
           COMMENT_BODY="$MARKER"$'\n\n'"Audited head: `$PR_HEAD`"$'\n\n'"$BODY"
-          EXISTING="$(gh api --paginate "repos/$REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id")"
-          EXISTING="${EXISTING%%
+          EXISTING_IDS="$(gh api --paginate "repos/$REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq ".[] | select(.body | contains(\\"$MARKER\\")) | .id")"
+          EXISTING=""
+          if [[ -n "$EXISTING_IDS" ]]; then
+            IFS= read -r EXISTING <<< "$EXISTING_IDS"
+          fi
           if [[ -n "$EXISTING" ]]; then
             jq -n --arg body "$COMMENT_BODY" '{body:$body}' | \
               gh api -X PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" --input -
