@@ -9,7 +9,7 @@
 import json
 import logging
 from typing import List, Dict, Optional, Any, Set
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from .atomic_write import atomic_write_json, path_lock
@@ -106,28 +106,60 @@ class DependencyManager:
             self._dependencies: List[Dependency] = self._load_dependencies()
     
     def _load_file(self, path: Path, default: Any) -> Any:
-        """加载文件
-        
+        """加载注册表文件
+
         Args:
             path: 文件路径
-            default: 默认值
-        
+            default: 文件不存在时的默认值
+
         Returns:
             文件内容
+
+        Raises:
+            DataValidationError: 文件存在但不是合法 JSON（t528：点名文件与行列，
+                改前这里裸抛 ``JSONDecodeError``，六条依赖端点因此一并 500）
         """
         if path.exists():
             with open(path, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                try:
+                    return json.load(f)
+                except json.JSONDecodeError as e:
+                    raise DataValidationError(
+                        f"依赖注册表文件 {path.name} 不是合法 JSON"
+                        f"（第 {e.lineno} 行第 {e.colno} 列）"
+                    ) from e
         return default
-    
+
     def _load_dependencies(self) -> List[Dependency]:
         """加载依赖关系
-        
+
         Returns:
             依赖列表
+
+        Raises:
+            DataValidationError: 顶层不是数组、某条不是对象或字段不合法
+                （t528：点名第几条；改前 ``Dependency(**dep)`` 的 TypeError 直落 500）
         """
         data = self._load_file(self._dependencies_file, [])
-        return [Dependency(**dep) for dep in data]
+        if not isinstance(data, list):
+            raise DataValidationError(
+                f"依赖注册表文件 {self._dependencies_file.name} 顶层必须是数组，"
+                f"实际是 {type(data).__name__}"
+            )
+        dependencies: List[Dependency] = []
+        for index, dep in enumerate(data, start=1):
+            if not isinstance(dep, dict):
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._dependencies_file.name} 第 {index} 条必须是对象，"
+                    f"实际是 {type(dep).__name__}"
+                )
+            try:
+                dependencies.append(Dependency(**dep))
+            except TypeError as e:
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._dependencies_file.name} 第 {index} 条字段不合法: {e}"
+                ) from e
+        return dependencies
     
     def _save_datasets(self):
         """保存数据集信息"""
@@ -201,12 +233,35 @@ class DependencyManager:
 
         Returns:
             `dataset_id -> DatasetInfo`；注册表还不存在时为空账
+
+        Raises:
+            DataValidationError: 顶层不是对象、条目不是对象或缺少必填字段
+                （t528：点名条目；未知字段忽略并记 warning，向前兼容新版 SDK 多写的格）
         """
         data = self._load_file(self._datasets_file, {})
-        return {
-            k: DatasetInfo(**v) if isinstance(v, dict) else v
-            for k, v in data.items()
-        }
+        if not isinstance(data, dict):
+            raise DataValidationError(
+                f"依赖注册表文件 {self._datasets_file.name} 顶层必须是对象"
+                f"（dataset_id → 条目），实际是 {type(data).__name__}"
+            )
+        known = {f.name for f in fields(DatasetInfo)}
+        datasets: Dict[str, DatasetInfo] = {}
+        for key, value in data.items():
+            if not isinstance(value, dict):
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._datasets_file.name} 条目 {key!r} 必须是对象，"
+                    f"实际是 {type(value).__name__}"
+                )
+            unknown = sorted(set(value) - known)
+            if unknown:
+                logger.warning(f"依赖注册表条目 {key!r} 含未知字段，已忽略: {unknown}")
+            try:
+                datasets[key] = DatasetInfo(**{k: v for k, v in value.items() if k in known})
+            except TypeError as e:
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._datasets_file.name} 条目 {key!r} 字段不合法: {e}"
+                ) from e
+        return datasets
     
     def get_dataset(self, dataset_id: str) -> Optional[DatasetInfo]:
         """获取数据集信息

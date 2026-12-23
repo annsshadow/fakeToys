@@ -4452,7 +4452,7 @@ L232 清单行里 790 → 791 的重钉没有被这次追加再平移。**账本
   **两刀的理由**：只摘 `mkdir` 的话本族现量「目录 + 一份 `index.json`」只少一半，loader 会自己写默认账。
   首份索引延后到 `_save_index`，那一只仍走 `atomic_write_json`（父目录由它自建）⇒ L162 的原子写判据不松动。
 - **⑤ 注册表那一族一刀**（`augmentor/dependency.py` 净 **0**）：`mkdir` 原地换成一行注释。净 0 是被迫的——
-  A305 那一格引用 `augmentor/dependency.py:142-144`（`register_dataset` 的跨度），第一版写成两行注释把它
+  A305 那一格引用 `augmentor/dependency.py:174-176`（`register_dataset` 的跨度），第一版写成两行注释把它
   平移了，按「压回净零」那一档收回一行（处方优先级来自循环纪律第 5 节）。
 - **⑥ 改后同一支探针复跑**：13 条只读通道**全部**零残留（跑前跑后目录树名单逐字相同）；写面照旧按需建目录
   （`wb/index.json` + `wb/w1.json`、`wr/datasets.json`），换新实例读得回那一行且 `checksum_match` 仍 `True`
