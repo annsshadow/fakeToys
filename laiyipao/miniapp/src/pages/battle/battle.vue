@@ -3514,12 +3514,15 @@ onShareAppMessage(() =>
 
 /* t372：结算 sheet 带 .polish-surface（common.css 给 overflow: hidden），
    在 1264×771 这类矮视口里内容高 856 > 视口，底部锚定会把「通关」标题顶出屏幕且不可滚动。
-   结算面板在任意视口都限高到父容器并纵向滚动；padding 计入限高，动作与数值语义不变。 */
+   结算面板在任意视口都限高到父容器并纵向滚动；padding 计入限高，动作与数值语义不变。
+   t409：限高/滚动不解决层级——顶部 HUD（.overlay-top）是 z-index:2，结算 sheet 必须显式压过它，
+   否则标题与数值被盖住、点不中也滚不出来（844×390 之所以正常，只是紧凑档的 .sheet{z-index:5} 恰好生效）。 */
 .sheet.polish-surface {
   box-sizing: border-box;
   max-height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  z-index: 5;
 }
 
 .card-header {
