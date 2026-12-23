@@ -144,8 +144,10 @@
         <text class="r3-ai-basis">依据：{{ r3AiSkill.basis }}</text>
         <text class="r3-ai-cta" role="button" @click="r3GoBag" tabindex="0" @keydown.enter="r3GoBag">去背包查看解锁 →</text>
       </view>
+      <!-- t470：/config 失败可见且可重试，不把失败伪装成空表 -->
+      <LoadErrorCard v-if="loadError" title="技能配置加载失败：" :message="loadError" @retry="loadPage()" />
       <!-- 加载中 / 空态（与敌人图鉴同款）-->
-      <view v-if="store.configLoading" class="card">
+      <view v-else-if="store.configLoading" class="card">
         <text class="muted">加载中…</text>
       </view>
       <view v-else-if="skills.length === 0" class="card">
@@ -228,7 +230,7 @@
           </view>
         </view>
         </view>
-        <text v-if="!skills.length" class="muted">技能表为空（配置未加载？）</text>
+        <text v-if="!loadError && !skills.length" class="muted">技能表为空（配置未加载？）</text>
         <!-- R25 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && skills.length && r3FilteredSkills.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的技能</text>
@@ -305,12 +307,14 @@ import { useGameStore } from '@/store/game'
 import { ELEMENT_NAME, ELEMENT_ORDER, ELEMENT_COLOR, REACTIONS, REACTION_ORDER, type Element, type ReactionKey } from '@/game/elements'
 import { REACTION_PAIRS } from '@/utils/reactionPairs'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchRecommendationImpact, type R7ImpactView } from '@/pages/_shared/r7ImpactApply'
 import { fetchLatestBattleCausal, normalizeBattleCausal, type BattleCausalView } from '@/pages/_shared/r7GameplayCausal'
 import { sourceName, windowName } from '@/utils/labels'
 
 const store = useGameStore()
+const loadError = ref('')
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
   const selfRoute = '/subPackages/extra/pages/skills/skills'
 const r12Priority = computed(() => computeGrowthPriority(store.buildRating, store.config?.rating_weights))
@@ -726,6 +730,7 @@ let pageLoaded = false
 let loadInflight: Promise<void> | null = null
 
 async function doLoadPage(): Promise<void> {
+  loadError.value = ''
   if (!store.config) {
     // 此前本页没有任何加载调用，把「尚未加载」谎报成「技能表为空（配置未加载？）」。
     if (!store.loggedIn) {
@@ -734,8 +739,8 @@ async function doLoadPage(): Promise<void> {
     }
     try {
       await store.loadConfig()
-    } catch {
-      // 此前静默 return：页面停在「配置未加载」的空表上，玩家无从知道是网络失败。
+    } catch (e) {
+      loadError.value = (e as Error)?.message || '配置加载失败，请稍后重试'
       uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })
       return
     }

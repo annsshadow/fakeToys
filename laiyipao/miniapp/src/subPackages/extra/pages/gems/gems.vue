@@ -58,7 +58,9 @@
         <!-- r10GemGainCacheKey(store.userId, gemId) 只用于同账号本地缓存定位，不渲染给玩家 -->
         <text class="r10-basis-note">依据：{{ gemGain.basis }} · 结果来自本机同账号佩戴前后的权威属性快照</text>
       </view>
-      <view v-if="r3AiGem && gems.length" class="r3-ai r3-enter">
+      <!-- t470：/config 失败可见且可重试，不把失败伪装成空表 -->
+      <LoadErrorCard v-if="loadError" title="宝石配置加载失败：" :message="loadError" @retry="loadPage()" />
+      <view v-else-if="r3AiGem && gems.length" class="r3-ai r3-enter">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 建议（本地规则引擎） · 收集缺口</text>
@@ -149,7 +151,7 @@
           <text class="rxn-descr">{{ g.descr || '（服务端未提供说明）' }}</text>
         </view>
         </view>
-        <text v-if="!gems.length" class="muted">宝石表为空（配置未加载？）</text>
+        <text v-if="!loadError && !gems.length" class="muted">宝石表为空（配置未加载？）</text>
         <!-- R27 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && gems.length && filteredGems.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的宝石</text>
@@ -169,9 +171,11 @@ import { fetchGems, type OwnedGem } from '@/api/client'
 import { normalizeGemGain, r10GemGainCacheKey, type GemGainView } from '@/pages/_shared/r10GemGain'
 import { gemAttrBadge, affixName, qualityName as labelQualityName } from '@/utils/labels'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { fetchLatestBattleCausal, normalizeBattleCausal, type BattleCausalView } from '@/pages/_shared/r7GameplayCausal'
 
 const store = useGameStore()
+const loadError = ref('')
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
   const selfRoute = '/subPackages/extra/pages/gems/gems'
 const r12Priority = computed(() => computeGrowthPriority(store.buildRating, store.config?.rating_weights))
@@ -344,6 +348,7 @@ let pageLoaded = false
 let loadInflight: Promise<void> | null = null
 
 async function doLoadPage(): Promise<void> {
+  loadError.value = ''
   if (!store.config) {
     // 深链接/刷新直入本页时没有任何调用方拉过 /config：
     // 不做这一步，页面会把「尚未加载」误报成「宝石表为空（配置未加载？）」。
@@ -353,8 +358,8 @@ async function doLoadPage(): Promise<void> {
     }
     try {
       await store.loadConfig()
-    } catch {
-      // 此前静默 return：页面停在「配置未加载」的空表上，玩家无从知道是网络失败。
+    } catch (e) {
+      loadError.value = (e as Error)?.message || '配置加载失败，请稍后重试'
       uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })
       return
     }
