@@ -2405,6 +2405,36 @@ describe('battle.vue retryStart 早退复位（t324）', () => {
   })
 })
 
+// t337：setup 在自身 try 之前抛错（如同步取系统信息直接抛）时，retryStart 不能
+// 留下未处理的 rejection，且错误必须上屏、starting 复位。
+describe('battle.vue retryStart 同步抛错兜底（t337）', () => {
+  it('setup 同步抛错：错误上屏、starting 复位、无 unhandled rejection', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => {
+      unhandled.push(e)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      // setup 第一行就同步取系统信息；这里让它抛，模拟平台异常
+      um.mock.getSystemInfoSync.mockImplementation(() => {
+        throw new Error('系统信息不可用')
+      })
+      ;(wrapper.vm as any).retryStart()
+      await flushPromises()
+      await new Promise((r) => setImmediate(r))
+      expect(wrapper.text()).toContain('系统信息不可用')
+      const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+      expect(retry!.attributes('aria-disabled')).toBe('false')
+      expect(unhandled, '不得留下未处理的 rejection').toHaveLength(0)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+})
+
 // t317：结算 404 重取凭证是一次新的真实扣费，必须落 pending 快照，
 // 让 onUnload 的幂等退款兜住「重取后、重报落定前」的离开。
 describe('battle.vue 结算 404 重取凭证的退款兜底（t317）', () => {
