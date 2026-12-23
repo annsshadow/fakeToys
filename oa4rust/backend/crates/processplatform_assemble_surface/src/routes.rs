@@ -840,7 +840,6 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/assemble/surface/data/workcompleted/{id}/from/item", get(data_workcompleted_id_from_item))
         .route("/processplatform/assemble/surface/data/workcompleted/{id}/from/data", get(data_workcompleted_id_from_data))
         .route("/processplatform/assemble/surface/data/job/{job}/array/data", post(data_job_job_array_data))
-        .route("/processplatform/assemble/surface/data/job/{job}", put(data_job_job))
         .route("/processplatform/assemble/surface/data/job/{job}/mockputtopost", post(data_job_job_mockputtopost))
         .route("/processplatform/assemble/surface/data/job/{job}/{path0}", put(data_job_job_path0))
         .route("/processplatform/assemble/surface/data/job/{job}/{path0}/mockputtopost", post(data_job_job_path0_mockputtopost))

@@ -3184,9 +3184,11 @@ mod work_action_shim_db_tests {
     #[tokio::test]
     async fn t459_data_work_write_methods_are_not_fake_success() {
         for method in [Method::PUT, Method::POST] {
-            let status =
-                t459_call(method.clone(), "/processplatform/assemble/surface/data/work/t459-work")
-                    .await;
+            let status = t459_call(
+                method.clone(),
+                "/processplatform/assemble/surface/data/work/t459-work",
+            )
+            .await;
             assert_eq!(
                 status,
                 StatusCode::METHOD_NOT_ALLOWED,
@@ -3197,20 +3199,93 @@ mod work_action_shim_db_tests {
 
     /// t459：surface `/data/job/{job}` 是单段，而 `data_job_job` 曾按两段提取，
     /// 请求在路径反序列化阶段就 400，永远到不了会话门。修后无会话应先过
-    /// 路径提取，再由 auth 中间件返回 503（测试池无 DB 时不可用为 fail-closed）。
+    /// 路径提取：无库时 auth 中间件 fail-closed 返回 503，有库时进入 handler 返回 200。
     #[tokio::test]
     async fn t459_data_job_single_segment_reaches_session_gate() {
-        for method in [Method::GET, Method::PUT] {
-            let status = t459_call(
-                method.clone(),
-                "/processplatform/assemble/surface/data/job/t459-job",
-            )
-            .await;
-            assert_eq!(
-                status,
-                StatusCode::SERVICE_UNAVAILABLE,
-                "{method} /data/job/{{job}} 单段应通过路径提取到达 auth 中间件（503 无库 fail-closed），而不是路径提取 400"
+        let status = t459_call(
+            Method::GET,
+            "/processplatform/assemble/surface/data/job/t459-job",
+        )
+        .await;
+        assert!(
+            status == StatusCode::SERVICE_UNAVAILABLE || status == StatusCode::OK,
+            "GET /data/job/{{job}} 单段应通过路径提取进入 auth/handler（无库 503、有库 200），而不是路径提取 400；实际 {status}"
+        );
+    }
+
+    /// t442 C4：surface 上 `PUT /data/job/{job}` 曾绑定只读 `data_job_job`，
+    /// 构成 200 假成功；只读 handler 只应保留 GET，PUT 必须由 axum 返回 405。
+    #[tokio::test]
+    async fn t442_data_job_put_is_not_fake_success() {
+        let status = t459_call(
+            Method::PUT,
+            "/processplatform/assemble/surface/data/job/t442-job",
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "PUT /data/job/{{job}} 不应再绑定只读 data_job_job"
+        );
+    }
+}
+
+#[cfg(test)]
+mod t442_sign_tests {
+    use axum::extract::{Extension, Path};
+
+    /// t442 C6：sign 的 mockdeletetoget 双删导致即使首次删除成功也返回 error。
+    /// 真库下先放行属主会话，断言成功信封、返回 id 且行已被删除；无库时显式跳过。
+    #[tokio::test]
+    async fn t442_sign_mockdeletetoget_deletes_once_and_returns_success() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t442_sign_mockdeletetoget_deletes_once_and_returns_success: DATABASE_URL not reachable"
             );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.unwrap();
+        for (handler, id) in [("task", "t442-sign-task"), ("id", "t442-sign-id")] {
+            c.execute(
+                "INSERT INTO pp_c_doc_sign (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") VALUES ($1, $1, 't442-owner', '2026-01-01 00:00:00', '2026-01-01 00:00:00') ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson",
+                &[&id.to_string()],
+            )
+            .await
+            .unwrap();
+            let session = Some(Extension(shared::testing::test_session("t442-owner")));
+            let resp = if handler == "task" {
+                crate::sign_task_taskId_mockdeletetoget(
+                    Extension(pool.clone()),
+                    Path(id.to_string()),
+                    session,
+                )
+                .await
+            } else {
+                crate::sign_id_mockdeletetoget(
+                    Extension(pool.clone()),
+                    Path(id.to_string()),
+                    session,
+                )
+                .await
+            }
+            .unwrap();
+            assert_eq!(
+                resp.r#type.as_deref(),
+                Some("success"),
+                "{handler} 属主删除成功必须返回 success 信封，实际 {:?}",
+                resp.message
+            );
+            let data = resp.data.as_ref().expect("成功信封必须带返回行");
+            assert_eq!(data.id, id, "{handler} 返回行 id 应与删除目标一致");
+            let left = c
+                .query_opt(
+                    "SELECT id FROM pp_c_doc_sign WHERE id = $1",
+                    &[&id.to_string()],
+                )
+                .await
+                .unwrap();
+            assert!(left.is_none(), "{handler} 删除后不应残留行");
         }
     }
 }
