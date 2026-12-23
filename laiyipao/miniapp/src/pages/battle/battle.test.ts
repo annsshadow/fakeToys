@@ -2770,3 +2770,68 @@ describe('battle.vue t312 键盘可达与加载反馈', () => {
     expect(FakeRenderer.instances.length).toBe(1)
   })
 })
+
+// t380：选牌 sheet 是预期模态（t312 H6 结论不变）——补 dialog 语义、焦点闭环与反馈播报。
+describe('battle.vue t380 选牌模态焦点与播报', () => {
+  /** 进入选牌界面：第 1 次 step 发牌（FakeEngine.cardAtStep=1，winAtStep 设为不终局）。 */
+  async function enterCardSelect() {
+    const eng = FakeEngine.instances[0]!
+    eng.winAtStep = Infinity
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    return eng
+  }
+
+  it('选牌 sheet 具 dialog 语义，打开时焦点移入首张手牌', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      await enterCardSelect()
+      const sheet = wrapper.find('.sheet')
+      expect(sheet.exists()).toBe(true)
+      expect(sheet.attributes('role'), '选牌 sheet 是模态对话框').toBe('dialog')
+      expect(sheet.attributes('aria-modal')).toBe('true')
+      expect(sheet.attributes('aria-label')).toContain('选牌')
+      expect(document.activeElement, '打开选牌后焦点须移入首张手牌，不能留在背景')
+        .toBe(wrapper.findAll('.hand-card')[0]!.element)
+    } finally {
+      detach()
+    }
+  })
+
+  it('选牌反馈是 polite 状态实时区', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await enterCardSelect()
+    const fb = wrapper.find('.card-choice-feedback')
+    expect(fb.exists()).toBe(true)
+    expect(fb.attributes('role'), '选牌反馈须可被读屏播报').toBe('status')
+    expect(fb.attributes('aria-live')).toBe('polite')
+  })
+
+  it('选牌关闭后焦点归还打开前的元素', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      const pauseBtn = wrapper.find('.pause-btn').element as HTMLElement
+      pauseBtn.focus()
+      expect(document.activeElement).toBe(pauseBtn)
+      const eng = await enterCardSelect()
+      expect(document.activeElement).toBe(wrapper.findAll('.hand-card')[0]!.element)
+      // 模拟取牌后引擎离开选牌相位（真实引擎在 takeCard 里推进波次）
+      eng.cardAtStep = Infinity
+      eng.phase = 'running'
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await flushPromises()
+      expect(wrapper.find('.sheet').exists()).toBe(false)
+      expect(document.activeElement, '选牌关闭后焦点须归还打开前的元素').toBe(pauseBtn)
+    } finally {
+      detach()
+    }
+  })
+})
