@@ -1290,4 +1290,55 @@ mod tests {
             .await;
         }
     }
+
+    /// t522 / t517-1: GET /file/flag 必须先有会话，且只回本人或管理员的文件元数据，
+    /// 不得整表导出 content_base64。
+    #[tokio::test]
+    async fn b1_cms_file_flag_requires_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let file_id = format!("r6a1-t522-file-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t522-content-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_file (id, name, content_base64, content_type, size, creator) VALUES ($1, 'r6a1-t522-name', $2, 'text/plain', 1, $3)",
+            vec![file_id.clone(), CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        let (anon, _) = call(&pool, "GET", "/file/flag", None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 /file/flag 必须 401"
+        );
+
+        let (b_status, b_body) = call(&pool, "GET", "/file/flag", Some(B)).await;
+        assert!(
+            b_status == axum::http::StatusCode::OK || b_status == axum::http::StatusCode::FORBIDDEN,
+            "B 只允许 200(空/过滤) 或 403，实际 {b_status}: {b_body}"
+        );
+        assert!(
+            !b_body.contains(CANARY),
+            "B 不得读到 A 的文件正文: {b_body}"
+        );
+        assert!(
+            !b_body.contains(&file_id),
+            "B 不得看到 A 的文件行: {b_body}"
+        );
+
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", "/file/flag", Some(who)).await;
+            assert_eq!(status, axum::http::StatusCode::OK, "{label} 应放行: {body}");
+            assert!(body.contains(&file_id), "{label} 应看到文件元数据: {body}");
+            assert!(
+                !body.contains(CANARY),
+                "{label} 列表不得返回 content_base64: {body}"
+            );
+        }
+
+        exec(&pool, "DELETE FROM x_cms_file WHERE id = $1", vec![file_id]).await;
+    }
 }

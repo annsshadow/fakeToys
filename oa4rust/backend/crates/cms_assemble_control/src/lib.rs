@@ -3687,8 +3687,30 @@ pub async fn file_list_id_prev_count(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn file_flag(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
+pub async fn file_flag(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面：先取有效会话（无会话 401）；列表只回本人文件或管理员的元数据，
+    // 且不返回 content_base64（正文走 file_id_content / file_id_download 的属主门）。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, size, content_type, creator, create_time::text FROM x_cms_file \
+             WHERE deleted_at IS NULL AND (creator = $1 OR $2) ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
