@@ -110,6 +110,12 @@ jobs:
         # 阶段 E6：禁止源码出现 "\"key\"" 形态字面量（键名里字面包含引号）。
         # 该缺陷曾造成 81 处 row.get panic(500) + 115 处响应键前端读不到。
         run: cargo test --test quoted_key_guard
+      - name: Secrets leak guard (no DB)
+        # t278：仓库全集（git ls-files --cached --others --exclude-standard）扫描
+        # 真值子串 / 私钥 PEM 字面量 / root@IP 登录 / JWT 字面量；白名单与理由见
+        # oa4rust/backend/crates/secret_leak_guard/tests/secrets_leak.rs。
+        # --nocapture：让「真值文件缺失 → Skip」的原因在 CI 日志里可见，不静默。
+        run: cargo test -p secret_leak_guard -- --nocapture
       - name: Field inventory drift guard (no DB)
         # C3-T1 的度量尺：handler 的 SELECT 投影列、序列化键、DTO 字段与
         # from_row 列来源任何漂移都当场红。快照是审阅后提交的产物：
