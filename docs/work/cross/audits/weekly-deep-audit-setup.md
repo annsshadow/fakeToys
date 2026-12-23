@@ -119,7 +119,7 @@ magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs
 
 仓库是公开仓库，所有报告都可能被公开访问。Agent 被明确限定为只读、不运行构建/测试/部署、不披露安全敏感内容。凭据泄露和可利用安全缺陷不在公开报告中披露，必须按 `SECURITY.md` 使用私有安全报告流程。报告不应包含密钥、token、口令、Cookie、Authorization、真实服务器地址或本机环境信息。
 
-当前版本每次运行生成独立报告，不自动创建问题单或维护跨期问题状态；历史报告可在 Actions 的 Artifact 中查看（每份保留 90 天）。后续如需问题跟踪，应单独设计第三层。
+每次运行生成独立报告，并将正式发现同步到 GitHub Issues；历史报告可在 Actions 的 Artifact 中查看（每份保留 90 天）。Issue 的完成状态由维护者或 Agent 管理，自动审计只负责发现、去重和复现提醒。
 
 
 ## 自动创建与去重 GitHub Issues
