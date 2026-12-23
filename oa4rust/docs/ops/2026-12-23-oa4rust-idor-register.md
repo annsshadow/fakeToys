@@ -34,8 +34,8 @@
 | IDOR-07 | processplatform_service_processing | GET `/processplatform/service/processing/attachment/{id}/{work}/{workId}` | `oa4rust/backend/crates/processplatform_service_processing/src/lib.rs:3629-3648`（routes.rs:84） | Authenticated | 已修 t352（批次1 `a3a7876f2`）：`u4_require_session` + `u4_work_read_access(work_id)` | 内容 | P1 | 已修 t352（批次1） | t257/t285/t352 |
 | IDOR-08 | processplatform_service_processing | GET `.../attachment/workcompleted/{id}/{workCompletedId}` | `processplatform_service_processing/src/lib.rs:3651-3669`（routes.rs:85） | Authenticated | 已修 t352（批次1 `a3a7876f2`）：`u4_require_session` + 新增 `u4_require_workcompleted_read`（经 `x_workcompleted.work_id` 落到 `x_work.creator`/admin） | 内容 | P1 | 已修 t352（批次1） | t257/t285/t352 |
 | IDOR-09 | processplatform_service_processing | GET `.../draft/{work}/{id}` | `processplatform_service_processing/src/lib.rs:1382-1395`（routes.rs:128） | Authenticated | 已修 t352（批次1 `a3a7876f2`）：`u4_require_session` + `u4_work_read_access(work)` | 内容 | P1 | 已修 t352（批次1） | t257/t352 |
-| IDOR-10 | cms_assemble_control | POST `/document/list/document/data` | `cms_assemble_control/src/lib.rs:11971-12030`（routes.rs:672） | Authenticated | 无 Session；docIds 为空时全表 LIMIT 50，否则 ANY(docIds) | 内容 | P1 | 待办 | t254/t257 |
-| IDOR-11 | cms_assemble_control | POST `/script/{uniqueName}/appInfo/{appFlag}` | `cms_assemble_control/src/lib.rs:12375` | Authenticated | 无 Session；SQL 条件异常，返回脚本信息 | 内容 | P1 | 待办 | t254/t257 |
+| IDOR-10 | cms_assemble_control | POST `/document/list/document/data` | `cms_assemble_control/src/lib.rs:12085-12169`（routes.rs:672） | Authenticated | 已修 t395（`d618687be`/`4c3636b67`）：`require_session`；空 `docIds` 只回 published/creator/author/admin（仍 LIMIT 50），指定 id 不可读 403 | 内容 | P1 | 已修 t395 | t254/t257/t395/t402 |
+| IDOR-11 | cms_assemble_control | POST `/script/{uniqueName}/appInfo/{appFlag}` | `cms_assemble_control/src/lib.rs:12515-12578` | Authenticated | 已修 t395（`d618687be`/`4c3636b67`）：`require_session` + 脚本 `creator`／`x_cms_appinfo.manager`／admin，非属主 403 | 内容 | P1 | 已修 t395 | t254/t257/t395/t402 |
 | IDOR-12 | processplatform_assemble_surface | GET attachment download/stream 族（`:294/:303/:331/:340/:348/:358/:366/:375`）+ 文本 `:190` | `oa4rust/backend/crates/processplatform_assemble_surface/src/attachment.rs`（routes.rs:1268-1277、796） | Authenticated | 无 Session、无属主；经 `u2_att_load_blob_row` + `u2_att_download_response` 返回 blob | 内容 | P1 | 已修 t275（8d27e079e，读族补 Session+work 归属）；P2 元数据未收口 | t260 |
 | IDOR-13 | file_assemble_control | GET `/file/share/download/share/{shareId}/file/{fileId}` | `file_assemble_control/src/lib.rs:3576` | Authenticated | 无 Session；只校验 share_id+file_id+valid_time，未校验 share 归属 | 内容 | P1 | 已修 t227（6d22de15d，去重不重复报） | t254 |
 | IDOR-14 | cms_assemble_control | GET `/document/{id}/publish/html` | `cms_assemble_control/src/lib.rs:11930-1194x` | Authenticated | t254 报无门；t257 复核有门 | 内容 | 已撤回 | 误报（t257 纠正） | t254/t257 |
@@ -58,7 +58,7 @@
 | IDOR-P2-09 | cms_assemble_control | GET `/form/list/app/{appId}` | `cms_assemble_control/src/lib.rs:5163` | Authenticated | 无 Session；返回表单 definition | 元数据/定义 | P2 | 待办 | t237 |
 | IDOR-P2-10 | cms_assemble_control | GET `/form/{id}/appinfo/{appFlag}` | `cms_assemble_control/src/lib.rs:12261` | Authenticated | 无 Session | 元数据/定义 | P2 | 待办 | t254 |
 | IDOR-P2-11 | cms_assemble_control | GET `/fileinfo/download/document/{id}` 族 | `cms_assemble_control/src/lib.rs:4167`（batch :4102、stream :4195、transfer :4224、:4812） | Authenticated | 无 Session；返回文件名/size/upload_person | 元数据 | P2 | 待办 | t237/t254 |
-| IDOR-P2-12 | cms_assemble_control | GET `/fileinfo/{id}/binary/base64/{size}` | `cms_assemble_control/src/lib.rs:12173` | Authenticated | 无 Session；LEFT JOIN 返回 content_base64 | 内容/元数据 | P2 | 待办 | t254 |
+| IDOR-P2-12 | cms_assemble_control | GET `/fileinfo/{id}/binary/base64/{size}` | `cms_assemble_control/src/lib.rs:12306-12350` | Authenticated | 已修 t395（`d618687be`/`4c3636b67`）：`require_session` + `cms_gate_fileinfo_read`，越权统一 404（不区分存在性） | 内容/元数据 | P2 | 已修 t395 | t254/t395/t402 |
 | IDOR-P2-13 | file_assemble_control | GET `/config/system/config`、`/config/system` | `file_assemble_control/src/lib.rs:2217` | Authenticated | 无 Session；返回全量 x_system_config name/value | 配置 | P2 | 待办 | t237/t254/t260 |
 | IDOR-P2-14 | cms_assemble_control | GET `/comment/list/{page}/size/{size}` 等 | `cms_assemble_control/src/lib.rs:9368`（next/prev :2092/:2108） | Authenticated | 无 Session；`SELECT * x_cms_comment` 全租户 | 元数据 | P2 | 待办 | t260 |
 | IDOR-P2-15 | processplatform_assemble_surface | GET `/attachment/{id}/available`、work/workcompleted 元数据、`mockdeletetoget`、`online/info` | `processplatform_assemble_surface/src/attachment.rs:120/141/211/223/1270/1283/1149` | Authenticated | 无 Session；`u2_att_get_with_check` 只校验附件与 work 对应 | 元数据 | P2 | 待办（t275 明确未收口） | t260 |
@@ -102,8 +102,8 @@
 | 维度 | 数量 | 说明 |
 |---|---|---|
 | P0 | 0 证实 | 所有已读路径至少需登录；Public 前缀端点或只返回元数据，或 handler 另有门 |
-| P1（去重后族级） | 17 条编号 | 已修 12 = IDOR-01..09（9 条：t238×4、t275×1、t352×5）+ IDOR-12（t275）+ IDOR-13（t227）+ IDOR-17（t301）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 2 = IDOR-10/11（cms 内容读，未在本任务范围）。另 t352 给 `u2_share_save_to_folder` 补目标文件夹属主门（与 IDOR-13 同族，不新增编号） |
-| P2 | 约 22 条编号 | 0 条完整收口；t275 只部分处理附件元数据 |
+| P1（去重后族级） | 17 条编号 | 已修 14 = IDOR-01..09（9 条：t238×4、t275×1、t352×5）+ IDOR-12（t275）+ IDOR-13（t227）+ IDOR-17（t301）+ IDOR-10/11（t395）；撤回 3（IDOR-14/15/16；anonymous view 与 16 同 handler，按端点计 4）；待办 0。另 t352 给 `u2_share_save_to_folder` 补目标文件夹属主门（与 IDOR-13 同族，不新增编号） |
+| P2 | 约 22 条编号 | 已完整收口 1 = P2-12（t395，fileinfo base64）；其余待办；t275 只部分处理附件元数据 |
 | P3 | 约 14 族 + 145 绑定 | 主要为元数据读与假写别名；t282 治理中。t285 复核：t268 的 145 无法精确复现，重新推导为 212 个非 GET 只读组 / 102 多方法族（见第 9 节） |
 | 模块分布 | cms 约、file 约、processplatform 约、organization 少量 | 详见各表 |
 
@@ -147,7 +147,7 @@
 - `attachment` ext download / preview / batch zip / manage：`u2_support.rs:1297-1334/672-700`、`attachment.rs:311-319/712`。
 - 已修端点：IDOR-01..04（t238）、IDOR-12（t275 读族）、IDOR-13（t227 share）、share 创建、keylock、attachment 上传（t227 的 6d22de15d/047faffe0/41a3e6497）。
 - `sign/save/task/{taskId}`：`sign.rs:53-64` 会话门后返回 501 NotImplemented；405 与否是产品决定，不是越权。
-- 计数核对（t285→t352）：原已修 6 = IDOR-01..04 + IDOR-12 + IDOR-13；撤回 3 = IDOR-14..16（anonymous view 与 16 同 handler，按端点计 4）；t301 已修 IDOR-17；t352 批次1 已修 IDOR-07/08/09，批次2 已修 IDOR-05/06（并给 `u2_share_save_to_folder` 补目标文件夹属主门，非新编号）。现待办 2 = IDOR-10/11（cms 两个内容读端点）；IDOR-17 与 P2-03 过期行已更正。与第 1、5 节一致。
+- 计数核对（t285→t352→t395）：原已修 6 = IDOR-01..04 + IDOR-12 + IDOR-13；撤回 3 = IDOR-14..16（anonymous view 与 16 同 handler，按端点计 4）；t301 已修 IDOR-17；t352 批次1 已修 IDOR-07/08/09，批次2 已修 IDOR-05/06（并给 `u2_share_save_to_folder` 补目标文件夹属主门，非新编号）；t395 已修 IDOR-10/11（cms 两个内容读端点）与 P2-12（fileinfo base64），t402 独立验收 PASS。现待办 0；IDOR-17 与 P2-03 过期行已更正。与第 1、5 节一致。
 
 ## 9. t352 匿名下载与 share 口径（产品语义留档）
 
@@ -167,6 +167,8 @@
 - t238：4 条 P1 修复（be9b2450b/b43d50863/4c0f21640）
 - t275：attachment 读族修复（8d27e079e）
 - t282：假写别名治理（进行中）
+- t395：cms 内容/条目读收口（`d618687be`/`4c3636b67`；IDOR-10/11 + P2-12，并同批收口 `fileinfo_list_all`/`fileinfo_list_document_documentId`）
+- t402：独立验收 t395（隔离快照 `2904ee872`；9 组跨用户臂 + 变异 M1–M4 均 RED，判 PASS）
 
 ## 9. 附：非 GET 只读绑定复核（t285）
 
