@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Card, Col, Row, Space, Statistic, Tag, message } from 'antd'
+import { Card, Col, Row, Space, Statistic, Tag } from 'antd'
 import AugmentForm from '../components/AugmentForm'
 import ResultError from '../components/ResultError'
 import VersionTimeline from '../components/VersionTimeline'
@@ -16,24 +16,20 @@ import type { VersionInfo } from '../types/api'
  *
  * 四个汇总源各自走结果信封（t241）：挂起时卡片是骨架、首载失败时卡内是错误面 + 重试，
  * 只有成功拿到数据才显示读数（数组真空才是 0 / 暂无）；刷新失败保留旧读数并明标
- * 「显示的是上次读数」。toast 保留为补充提示，不是唯一反馈面。
+ * 「显示的是上次读数」。错误面就是唯一反馈面（不再叠加 toast）。
  */
 export default function Dashboard() {
   const health = useAsyncResource(healthCheck, {
     failText: '服务健康检查失败',
-    onError: (detail) => message.error(detail),
   })
   const config = useAsyncResource(getConfig, {
     failText: '加载配置失败',
-    onError: (detail) => message.error(detail),
   })
   const models = useAsyncResource(getModels, {
     failText: '加载模型列表失败',
-    onError: (detail) => message.error(detail),
   })
   const versions = useAsyncResource(getVersions, {
     failText: '加载版本列表失败',
-    onError: (detail) => message.error(detail),
   })
 
   const versionList: VersionInfo[] | null = versions.data ? versions.data.versions || [] : null

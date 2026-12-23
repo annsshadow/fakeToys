@@ -13,7 +13,6 @@ import {
   Row,
   Col,
   Statistic,
-  message,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -80,7 +79,6 @@ export default function Multimodal() {
       setProcessError(null)
     } catch (err) {
       const detail = apiErrorDetail(err, '多模态处理失败')
-      message.error(detail)
       setSingleResult(null)
       setProcessError({ title: '多模态处理失败', detail })
     } finally {
@@ -95,7 +93,6 @@ export default function Multimodal() {
       setScanError(null)
     } catch (err) {
       const detail = apiErrorDetail(err, '目录扫描失败，请确认目录存在')
-      message.error(detail)
       setScanResult(null)
       setScanError({ title: '目录扫描失败', detail })
     } finally {

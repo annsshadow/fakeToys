@@ -305,7 +305,6 @@ export default function System() {
       setVectorLastOkAt(Date.now())
     } catch (err) {
       const detail = apiErrorDetail(err, '获取向量库状态失败')
-      message.error(detail)
       // 不丢旧读数：失败只记在错误面上，标记由渲染层按「有没有旧数据」决定
       setVectorError(detail)
     } finally {
@@ -328,7 +327,6 @@ export default function System() {
       setBackupsLastOkAt(Date.now())
     } catch (err) {
       const detail = apiErrorDetail(err, '获取备份列表失败')
-      message.error(detail)
       setBackupsError(detail)
     } finally {
       setBackupsLoading(false)

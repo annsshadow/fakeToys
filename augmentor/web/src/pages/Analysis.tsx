@@ -301,8 +301,7 @@ export default function Analysis() {
   }
   const failAction = (action: string, failText: string, err: unknown, retry: () => void) => {
     const detail = apiErrorDetail(err, failText)
-    // 页面内的 Alert 是主通道；toast 保留作即时提示
-    message.error(detail)
+    // 页面内的 Alert 是唯一反馈面：错误判决已带服务端 detail，不再叠加 toast
     retryRef.current[action] = retry
     setActionErrors((prev) => ({ ...prev, [action]: { title: failText, detail } }))
   }
