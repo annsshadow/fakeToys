@@ -48,6 +48,16 @@ describe('endgame 终局与日常', () => {
     expect(um.mock.navigateTo).toHaveBeenNthCalledWith(2, expect.objectContaining({ url: '/subPackages/extra/pages/mail/mail' }))
   })
 
+  it('t533 原生 <button> 键盘可达：Enter 与点击走同一跳转路径', async () => {
+    um.mock.navigateTo.mockImplementation((opts: any) => { opts?.complete?.({}) })
+    const { wrapper } = mountPage(Endgame)
+    const btn = entryButtons(wrapper)[0]
+    expect(btn.attributes('role')).toBe('button')
+    expect(btn.attributes('tabindex')).toBe('0')
+    await btn.trigger('keydown.enter')
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/subPackages/extra/pages/signin/signin' }))
+  })
+
   it('连点两次只跳一次（页面栈不叠加）', async () => {
     const { wrapper } = mountPage(Endgame)
     const btn = entryButtons(wrapper)[0]

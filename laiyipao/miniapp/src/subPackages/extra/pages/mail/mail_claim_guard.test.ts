@@ -74,6 +74,21 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+describe('原生 <button> 键盘可达（t533）', () => {
+  it('领取按钮按 Enter 与点击走同一条 claim', async () => {
+    // uni-app H5 的 <button> 渲染为不可聚焦的 <uni-button>：补 role/tabindex
+    // + keydown 复用 @click 表达式后，键盘用户才能领取。
+    mockApi.claimMail.mockResolvedValue({ reward: { coin: 100 } } as any)
+    const wrapper = await mountMail([mail(1)])
+    const btn = wrapper.find('.btn-primary')
+    expect(btn.attributes('role')).toBe('button')
+    expect(btn.attributes('tabindex')).toBe('0')
+    await btn.trigger('keydown.enter')
+    await flushPromises()
+    expect(mockApi.claimMail).toHaveBeenCalledWith(1)
+  })
+})
+
 describe('邮件领取的失败反馈', () => {
   it('领取失败时把原因显示为 alert，按钮恢复可重试；重试成功后提示消失并标为已领取', async () => {
     const d1 = deferred<any>()

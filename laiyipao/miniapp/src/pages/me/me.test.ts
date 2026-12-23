@@ -377,6 +377,21 @@ describe('me.vue 我的页', () => {
     expect(wrapper.find('.pwd-form').exists()).toBe(false)
   })
 
+  it('t533 原生 <button> 键盘可达：「修改密码」按 Enter 进入表单（与点击同一路径）', async () => {
+    // uni-app H5 把 <button> 渲染成不可聚焦的 <uni-button> 自定义元素：
+    // 只有补 role/tabindex + keydown 复用 @click 表达式，键盘用户才能操作。
+    const { wrapper } = mountPage(Me, (st) => {
+      st.loggedIn = true
+      st.isGuest = false
+    })
+    await flushPromises()
+    const openBtn = wrapper.findAll('.btn').find((b) => b.text().trim() === '修改密码')!
+    expect(openBtn.attributes('role')).toBe('button')
+    expect(openBtn.attributes('tabindex')).toBe('0')
+    await openBtn.trigger('keydown.enter')
+    expect(wrapper.find('.pwd-form').exists()).toBe(true)
+  })
+
   it('挑战成功：本地模拟后上报，展示战报与窃取资源、刷新钱包与防线', async () => {
     const { wrapper, store } = mountPage(Me)
     await flushPromises()

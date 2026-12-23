@@ -691,6 +691,44 @@ describe('battle.vue 战斗页', () => {
     await vi.advanceTimersByTimeAsync(850)
   })
 
+  it('t533 键盘放弃：打开确认框的那次 Enter 不得在 keyup 时直接确认', async () => {
+    // 平台弹层默认把 Enter 映射到确认按钮：keydown 打开确认框后，
+    // 同一次按键的 keyup 若不被吞掉，等于「一按就放弃」。
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    let pendingConfirm: ((ok: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      await wrapper.find('.abandon-btn').trigger('keydown.enter')
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+      // 同一次按键的 keyup 冒泡到弹层全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.abandonBattle, '同一次按键的 keyup 不得直接放弃').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter：这次才是真正的确认
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+      await vi.advanceTimersByTimeAsync(850)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
+  })
+
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
     // 2026-11-22 R5 真浏览器实测：第 1 关结算 stars=0 / score=11646，
     // 1★ 门槛 11941，页面却说「再稳一点，冲 3 星拿满钥匙」。
