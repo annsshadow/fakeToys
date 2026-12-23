@@ -1,11 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef, useState } from 'react'
-import { Card, Select, Table, Input, Space, Tag, Button, message } from 'antd'
+import { Card, Select, Table, Input, Space, Tag, Button } from 'antd'
 import { apiErrorDetail, loadData } from '../services/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import type { UseFileOptionsResult } from '../hooks/useFileOptions'
 import FileOptionsStatus from './FileOptionsStatus'
+import ResultError from './ResultError'
 import type { DataItem } from '../types/api'
 
 interface DataListProps {
@@ -46,6 +47,10 @@ export default function DataList({
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
+  // t413：预览失败的持久错误面（替代转瞬 toast）；重试只推进 reloadKey，
+  // 取数仍由下面那只 effect 拥有（与断点列表的刷新按钮同一思路）。
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   // 预览请求序号：快速切换文件时，先发后到的旧响应不能覆盖新预览
   const previewSeq = useRef(0)
 
@@ -53,10 +58,16 @@ export default function DataList({
     if (!value || !showPreview) {
       setItems([])
       setTotal(0)
+      setPreviewError(null)
       return
     }
 
     const seq = ++previewSeq.current
+    // t413：一开始就清旧行/旧条数并收起旧错误 —— 失败时绝不把上一个文件的预览
+    // 挂在新文件名下；加载过场里也不拿旧行充数（Table 自带的 loading 盖住空表）。
+    setItems([])
+    setTotal(0)
+    setPreviewError(null)
     setLoading(true)
     loadData(value, 1, previewSize, search)
       .then((result) => {
@@ -65,12 +76,14 @@ export default function DataList({
         setTotal(result.total || 0)
       })
       .catch((err) => {
-        if (seq === previewSeq.current) message.error(apiErrorDetail(err, '加载数据预览失败'))
+        if (seq !== previewSeq.current) return
+        // 持久错误行代替 toast：失败之后用户仍能看到原因，并就地重试。
+        setPreviewError(apiErrorDetail(err, '加载数据预览失败'))
       })
       .finally(() => {
         if (seq === previewSeq.current) setLoading(false)
       })
-  }, [value, search, previewSize, showPreview])
+  }, [value, search, previewSize, showPreview, reloadKey])
 
   const columns = [
     {
@@ -120,6 +133,15 @@ export default function DataList({
           />
         )}
       </Space>
+
+      {showPreview && previewError && (
+        <ResultError
+          title="加载数据预览失败"
+          detail={previewError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
 
       {showPreview && (
         <Table
