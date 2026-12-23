@@ -34,6 +34,31 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          ping: 100.113.114.71
+
+      - name: Verify Magpie is reachable over Tailscale
+        shell: bash
+        env:
+          MAGPIE_BASE_URL: ${{ vars.MAGPIE_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MAGPIE_BASE_URL:-}" ]]; then
+            echo "::error::Missing repository Actions variable MAGPIE_BASE_URL."
+            exit 1
+          fi
+          MAGPIE_BASE_URL="${MAGPIE_BASE_URL%/}"
+          HTTP_STATUS="$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /dev/null --write-out '%{http_code}' \
+            "${MAGPIE_BASE_URL}/api/hello")"
+          case "$HTTP_STATUS" in
+            200|401)
+              echo "Magpie is reachable over Tailscale (HTTP $HTTP_STATUS; unauthenticated probe expected to be rejected)."
+              ;;
+            *)
+              echo "::error::Magpie health probe returned HTTP $HTTP_STATUS; expected 200 or 401."
+              exit 1
+              ;;
+          esac
 
       - name: Request short-lived Magpie gateway key
         id: magpie-key
