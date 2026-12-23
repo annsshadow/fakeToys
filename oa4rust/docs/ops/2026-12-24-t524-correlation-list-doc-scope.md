@@ -40,6 +40,12 @@
   原因是隔离快照缺 `frontend/apps/desktop/src` 目录（环境限制，非本改动回归）。
 - 格式：`rustfmt --edition 2024 --check` 对 `lib.rs` 与守卫文件均为 0 差异。
 
+## 结果与验收
+
+- 验收：两个 correlation 列表读口匿名 401；非授权用户对草稿 403/404 且不含关联行；创建人与 ADMIN 读草稿 200 且只含该文档关联；已发布文档按读规则对他人放行。真库守卫 GREEN `1 passed`。
+- 全量单测 `451 passed; 1 failed; 4 ignored`，唯一失败为隔离快照缺前端源码导致的环境性失败（见「验证」），非本改动回归。
+- 结论：t517-3 范围内的问题已修复。
+
 ## 风险与遗留
 
 - 前端只在 `frontend/packages/apis/src/index.ts` 定义了 correlation 客户端，

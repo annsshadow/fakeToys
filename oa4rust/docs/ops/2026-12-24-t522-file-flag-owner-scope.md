@@ -32,6 +32,12 @@
   原因是隔离快照缺 `frontend/apps/desktop/src` 目录（环境限制，非本改动回归）。
 - 格式：`rustfmt --edition 2024 --check` 对 `lib.rs` 与守卫文件均为 0 差异。
 
+## 结果与验收
+
+- 验收：`/file/flag` 匿名 401；非创建人非管理员只能得到过滤后的 200（空集）或 403，且响应不含他人文件正文 / file id；创建人与 ADMIN 可见文件元数据（不含正文）。真库守卫 GREEN `1 passed`。
+- 全量单测 `449 passed; 1 failed; 4 ignored`，唯一失败为隔离快照缺前端源码导致的环境性失败（见「验证」），非本改动回归。
+- 结论：t517-1 范围内的问题已修复；t517-2 / t517-3 留给后续任务。
+
 ## 风险与遗留
 
 - `oa4rust/frontend` 与 `oa4rust/mobile` 目前均未调用 `/file/flag`（0 命中），改动不影响现有页面。

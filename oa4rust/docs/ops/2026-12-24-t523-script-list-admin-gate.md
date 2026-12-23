@@ -45,6 +45,12 @@
   原因是隔离快照缺 `frontend/apps/desktop/src` 目录（环境限制，非本改动回归）。
 - 格式：`rustfmt --edition 2024 --check` 对 `lib.rs` 与守卫文件均为 0 差异。
 
+## 结果与验收
+
+- 验收：七个 `script_list_*` / `script_flag_appInfo_appInfoFlag` handler 均先要求会话（匿名 401），再要求管理员（非管理员 403）；普通用户响应不含脚本内容或脚本 id，ADMIN 200。真库守卫 GREEN `1 passed`。
+- 全量单测 `450 passed; 1 failed; 4 ignored`，唯一失败为隔离快照缺前端源码导致的环境性失败（见「验证」），非本改动回归。
+- 结论：t517-2 范围内的问题已修复；t517-3（correlation_list）留给后续任务。
+
 ## 风险与遗留
 
 - 管理员仍可看到全部脚本源码（符合管理用途）；普通用户如需脚本能力，应走
