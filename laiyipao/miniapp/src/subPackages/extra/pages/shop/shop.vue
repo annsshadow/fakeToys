@@ -146,8 +146,8 @@
               :aria-disabled="soldOut(it) ? 'true' : 'false'"
               :aria-label="soldOut(it) ? `${it.name} 已售罄` : `购买 ${it.name}`"
               @click="doBuy(it)"
-              @keydown.enter="doBuy(it)"
-              @keydown.space.prevent="doBuy(it)"
+              @keydown.enter="doBuy(it, $event)"
+              @keydown.space.prevent="doBuy(it, $event)"
             >{{ soldOut(it) ? '已售罄' : '购买' }}</text>
           </view>
         </view>
@@ -432,7 +432,38 @@ async function load() {
   loading.value = false
 }
 
-async function doBuy(it: ShopItem) {
+/**
+ * t393：吞掉「打开确认框的那次按键」的 keyup。
+ *
+ * 键盘在购买链接上按 Enter/Space：keydown 同步打开确认框，随后链接被「购买中…」
+ * 加载态替换、焦点落到 body，同一次按键的 keyup 会冒泡到弹层的全局确认上，
+ * 等于「一按就买」。只吞紧随其后的同一个键的 keyup（下一次 keyup 必属同一次按键），
+ * 用户之后再按 Enter 仍能正常确认。弹层关闭时也要清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** t393：浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function doBuy(it: ShopItem, keyEvent?: Event) {
   if (buyingId.value !== 0) return
   if (soldOut(it)) return
   // ⚠️ 守卫必须在 showModal **之前**置位（同 battle.vue 放弃局的做法）：
@@ -442,13 +473,20 @@ async function doBuy(it: ShopItem) {
   buyingId.value = it.id
   // 购买二次确认（2026-11-01 新一轮第 91 轮）：消耗货币，防止误点误购。
   const confirmed = await new Promise<boolean>((resolve) => {
+    const done = (v: boolean) => {
+      swallowKeyupCleanup?.()
+      resolve(v)
+    }
+    // t393：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+    const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+    if (key === 'enter' || key === ' ') swallowNextKeyup(key)
     uni.showModal({
       title: '确认购买',
       content: `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
       confirmText: '购买',
       cancelText: '取消',
-      success: (r) => resolve(!!r.confirm),
-      fail: () => resolve(false),
+      success: (r) => done(!!r.confirm),
+      fail: () => done(false),
     })
   })
   if (!confirmed) buyingId.value = 0
