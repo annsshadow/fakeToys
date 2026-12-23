@@ -43,6 +43,11 @@
      **t506 返工更正**：该用例父子无库均 503、真库子版 500，无区分力，已删除；
      改由 `t459_data_work_delete_reaches_owner_gate` 钉死真实可达单段路由
      `DELETE /data/work/{id}` 的 500 RED → 401 GREEN（详见 t459 台账）。
+     **t535 再更正**：上述「500 RED → 401 GREEN」不成立——父版 `DELETE /data/work/{id}`
+     绑只读 `data_work_id`，它自身先过 `u4_session` 同样 401，所以父版也 1 passed，
+     该用例无区分力。已在 t535 改为真库内容锚点（非属主 403 不删、属主 200 且
+     `deleted_at` 非空；父版属主分支不写库即 RED），详见
+     `oa4rust/docs/ops/2026-12-24-oa4rust-t535-t459-m2-discriminating-test.md`。
 
 ## 三、验证
 

@@ -86,3 +86,6 @@ service 两段路由复用，固定二元组提取器无法同时匹配两种段
   DELETE 软删后 `deleted_at` 非空）。
 - `data_work_id_delete` 的 DELETE 绑定目前只有代码与 owner 门证据，缺少无库
   可区分的断言（本返工已补 `t459_data_work_delete_reaches_owner_gate`）。
+  **t535 更正**：该断言只证明无会话 401，而父版绑只读 `data_work_id` 时同样
+  401（来自 `u4_session`），无区分力；已改为真库内容锚点并证明父版 RED，
+  详见 `oa4rust/docs/ops/2026-12-24-oa4rust-t535-t459-m2-discriminating-test.md`。
