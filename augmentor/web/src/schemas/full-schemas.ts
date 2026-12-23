@@ -93,7 +93,7 @@ export const backupVerifyResponseSchema = z.object({
   results: z.array(backupVerifyEntryResponseSchema),
 })
 
-/** `api/routes/export.py:58` → BatchExportResponse */
+/** `api/routes/export.py:76` → BatchExportResponse */
 export const batchExportResponseSchema = z.object({
   success: z.boolean(),
   results: z.record(z.string(), z.record(z.string(), z.string())),
@@ -224,12 +224,12 @@ export const evaluateResponseSchema = z.object({
   details: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/export.py:73` → ExportFormatsResponse */
+/** `api/routes/export.py:91` → ExportFormatsResponse */
 export const exportFormatsResponseSchema = z.object({
   formats: z.array(z.string()),
 })
 
-/** `api/routes/export.py:52` → ExportResponse */
+/** `api/routes/export.py:70` → ExportResponse */
 export const exportResponseSchema = z.object({
   success: z.boolean(),
   files: z.record(z.string(), z.string()),
@@ -399,7 +399,7 @@ export const piiPatternsResponseSchema = z.object({
   extra: z.array(z.string()),
 })
 
-/** `api/routes/export.py:64` → PreviewResponse */
+/** `api/routes/export.py:82` → PreviewResponse */
 export const previewResponseSchema = z.object({
   format: z.string(),
   original_data: z.array(z.record(z.string(), z.unknown())),
@@ -695,7 +695,7 @@ export const dependencyEdgeResponseSchema = z.object({
   edge: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/system_ops.py:988` → DependencyEdgeDeleteResponse */
+/** `api/routes/system_ops.py:979` → DependencyEdgeDeleteResponse */
 export const dependencyEdgeDeleteResponseSchema = z.object({
   deleted: z.boolean(),
   source_dataset: z.string(),
