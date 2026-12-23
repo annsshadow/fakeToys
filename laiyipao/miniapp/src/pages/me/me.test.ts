@@ -339,6 +339,44 @@ describe('me.vue 我的页', () => {
     expect(wrapper.text()).toContain('关闭 24h 护盾')
   })
 
+  it('护盾开关键盘可达：Enter 与点击走同一条 toggleShield（t347）', async () => {
+    mockApi.fetchDefenses.mockResolvedValue({
+      mine: defenseView({ shielded_until: undefined }),
+      candidates: [],
+      attempt_limit: 3,
+      mine_attempts_today: 0,
+    } as any)
+    mockApi.saveDefense.mockResolvedValue({
+      defense: defenseView({ shielded_until: '2999-01-02T00:00:00Z' }),
+    } as any)
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    const shieldBtn = wrapper.findAll('.btn').find((b) => b.text().includes('开启 24h 护盾'))!
+    expect(shieldBtn.attributes('role')).toBe('button')
+    expect(shieldBtn.attributes('tabindex')).toBe('0')
+    expect(shieldBtn.attributes('aria-pressed')).toBe('false')
+    await shieldBtn.trigger('keydown.enter')
+    await flushPromises()
+    expect(mockApi.saveDefense).toHaveBeenCalledWith(
+      expect.objectContaining({ shield_hours: 24 }),
+    )
+    expect(wrapper.text()).toContain('关闭 24h 护盾')
+  })
+
+  it('修改密码取消键盘可达：Enter 关闭表单（t347）', async () => {
+    const { wrapper } = mountPage(Me, (st) => {
+      st.loggedIn = true
+      st.isGuest = false
+    })
+    await flushPromises()
+    const openBtn = wrapper.findAll('.btn').find((b) => b.text().trim() === '修改密码')!
+    await openBtn.trigger('click')
+    expect(wrapper.find('.pwd-form').exists()).toBe(true)
+    const cancel = wrapper.findAll('.pwd-form [role="button"]').find((b) => b.text().includes('取消'))!
+    await cancel.trigger('keydown.enter')
+    expect(wrapper.find('.pwd-form').exists()).toBe(false)
+  })
+
   it('挑战成功：本地模拟后上报，展示战报与窃取资源、刷新钱包与防线', async () => {
     const { wrapper, store } = mountPage(Me)
     await flushPromises()
