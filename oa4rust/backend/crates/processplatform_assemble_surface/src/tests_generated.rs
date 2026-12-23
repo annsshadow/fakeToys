@@ -495,7 +495,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -7106,7 +7106,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/read/test-id")
-                    .method("PUT")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -7120,6 +7120,34 @@ mod tests {
                 .await
                 .unwrap_or_default();
             assert!(!bytes.is_empty(), "read_id route should be registered");
+        }
+    }
+
+    #[tokio::test]
+    async fn test_read_id_method_not_allowed() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/processplatform/assemble/surface/read/test-id")
+                    .method("PUT")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "read_id_method_not_allowed route should be registered"
+            );
         }
     }
 
@@ -10046,7 +10074,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/sign/task/test-id")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -10102,7 +10130,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/sign/test-id")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -12057,7 +12085,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/task/test-id")
-                    .method("PUT")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -12081,8 +12109,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/processplatform/assemble/surface/task/test-id/manage")
-                    .method("DELETE")
+                    .uri("/processplatform/assemble/surface/task/manage/test-id")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -13568,8 +13596,8 @@ mod tests {
         let response = app
             .oneshot(
                 Request::builder()
-                    .uri("/processplatform/assemble/surface/taskcompleted/test-id/manage")
-                    .method("DELETE")
+                    .uri("/processplatform/assemble/surface/taskcompleted/manage/test-id")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )

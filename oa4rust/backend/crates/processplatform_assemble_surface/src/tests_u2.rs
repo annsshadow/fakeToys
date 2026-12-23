@@ -414,7 +414,7 @@ mod u2_tests {
                 "GET",
                 "/applicationdict/d1/application/a1/p0/p1/p2/p3/p4/p5/p6/p7/data",
             ),
-            ("PUT", "/applicationdict/d1/application/a1/p0/data"),
+            ("GET", "/applicationdict/d1/application/a1/p0/data"),
             (
                 "DELETE",
                 "/applicationdict/d1/application/a1/p0/p1/p2/p3/p4/p5/p6/p7/data",
@@ -436,11 +436,17 @@ mod u2_tests {
     async fn u2r_same_path_multi_method_merging() {
         // 鍚屼竴 璺緞鐨?GET/PUT/POST 澶嶇敤鍚屼竴 handler锛屾柟娉曡矾鐢卞簲鍚堝苟涓斾簰涓嶈鐩?
         let uri = "/processplatform/assemble/surface/applicationdict/d1/application/a1/p0/data";
-        for method in ["GET", "PUT", "POST"] {
+        // t309：path0 只保留 GET 读语义，PUT/POST/DELETE 假写别名已 405。
+        assert_eq!(
+            status_of("GET", uri).await,
+            StatusCode::SERVICE_UNAVAILABLE,
+            "method router merge broken: GET"
+        );
+        for method in ["PUT", "POST", "DELETE"] {
             assert_eq!(
                 status_of(method, uri).await,
-                StatusCode::SERVICE_UNAVAILABLE,
-                "method router merge broken: {}",
+                StatusCode::METHOD_NOT_ALLOWED,
+                "t309: applicationdict path0 假写别名必须 405: {}",
                 method
             );
         }
@@ -5365,8 +5371,8 @@ mod u2c_tests {
         const S: &str = "/processplatform/assemble/surface";
         let p = |suffix: &str| format!("{S}{suffix}");
         let mut paths = Vec::new();
-        // applicationdict path1..7（path0 仍有历史别名，另行治理）。
-        for n in 1..=7usize {
+        // applicationdict path0..7（t309：path0 的 PUT/POST/DELETE 假写别名已一并治理）。
+        for n in 0..=7usize {
             let segs: String = (0..=n).map(|i| format!("/p{i}")).collect();
             paths.push(p(&format!("/applicationdict/a/application/b{segs}/data")));
         }
@@ -5389,6 +5395,12 @@ mod u2c_tests {
             p("/data/workcompleted/wc1"),
             p("/serialnumber/s1"),
             p("/work/w1"),
+            // t309 ③：多方法族里 DELETE/PUT 仍绑纯 SELECT handler 的路径。
+            p("/sign/s1"),
+            p("/sign/task/t1"),
+            p("/task/t1"),
+            p("/task/manage/t1"),
+            p("/taskcompleted/manage/tc1"),
         ]);
         for path in paths {
             assert_ne!(
@@ -5421,6 +5433,19 @@ mod u2c_tests {
                 assert!(
                     allow.contains("GET"),
                     "{path} {method} 的 405 必须带 Allow: GET，实际 {allow:?}"
+                );
+            }
+        }
+        // t309 ③：`/task/{id}/manage` 与 `/taskcompleted/{id}/manage` 只有 DELETE 一条假写绑定，
+        // 没有任何写语义；删除绑定后非 GET 不得再落到旧只读 handler（404 或 405 皆可）。
+        // 注意：GET 仍会命中通用的 `/task/{count}/{credential}`、`/taskcompleted/{count}/{credential}`
+        // 计数路由（503 mock pool），那是另一条既有只读路由，不是被删的别名，故不在此断言 GET。
+        for path in [p("/task/t1/manage"), p("/taskcompleted/tc1/manage")] {
+            for method in ["PUT", "POST", "DELETE"] {
+                let st = status_of(method, &path).await;
+                assert!(
+                    st == StatusCode::METHOD_NOT_ALLOWED || st == StatusCode::NOT_FOUND,
+                    "{path} {method} 旧假写别名应已下线（405/404），实际 {st}"
                 );
             }
         }

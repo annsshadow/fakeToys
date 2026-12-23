@@ -16518,14 +16518,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_delete",
-        method: HttpMethod::Delete,
-        path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
-        description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
-        path_params: &["applicationDictFlag", "applicationFlag", "path0"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_path1_path2_path3_data_mockdeletetoget",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/data/mockdeletetoget",
@@ -16678,42 +16670,10 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid_delete",
-        method: HttpMethod::Delete,
-        path: "/processplatform/assemble/surface/sign/task/{taskId}",
-        description: "sign_task_taskId handler",
-        path_params: &["taskId"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id_delete",
-        method: HttpMethod::Delete,
-        path: "/processplatform/assemble/surface/sign/{id}",
-        description: "sign_id handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_snap_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/snap/{id}",
         description: "snap_u2_delete handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id_manage",
-        method: HttpMethod::Delete,
-        path: "/processplatform/assemble/surface/task/{id}/manage",
-        description: "task_id_manage handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_taskcompleted_id_manage",
-        method: HttpMethod::Delete,
-        path: "/processplatform/assemble/surface/taskcompleted/{id}/manage",
-        description: "taskcompleted_id_manage handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -16942,7 +16902,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
         description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
@@ -19262,7 +19222,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_task_taskid",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/sign/task/{taskId}",
         description: "sign_task_taskId handler",
@@ -19278,7 +19238,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_sign_id",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/sign/{id}",
         description: "sign_id handler",
@@ -19814,7 +19774,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/task/{id}",
         description: "task_id handler",
@@ -21083,14 +21043,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         path: "/processplatform/assemble/surface/application/list/range",
         description: "application_list_range handler",
         path_params: &[],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_post",
-        method: HttpMethod::Post,
-        path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
-        description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
-        path_params: &["applicationDictFlag", "applicationFlag", "path0"],
         body_params: &[],
     },
     RouteDef {
@@ -23486,14 +23438,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_applicationdict_applicationdictflag_application_applicationflag_path0_data_put",
-        method: HttpMethod::Put,
-        path: "/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/data",
-        description: "applicationdict_applicationDictFlag_application_applicationFlag_path0_data handler",
-        path_params: &["applicationDictFlag", "applicationFlag", "path0"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_attachment_edit_id_work_workid",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/attachment/edit/{id}/work/{workId}",
@@ -23769,7 +23713,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_read_id_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/read/{id}",
-        description: "read_id handler",
+        description: "read_id_method_not_allowed handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -23826,14 +23770,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/task/v2/{id}/reset",
         description: "task_v2_id_reset handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_task_id_put",
-        method: HttpMethod::Put,
-        path: "/processplatform/assemble/surface/task/{id}",
-        description: "task_id handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -26216,4 +26152,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3276;
+pub const GENERATED_TOOL_COUNT: usize = 3268;
