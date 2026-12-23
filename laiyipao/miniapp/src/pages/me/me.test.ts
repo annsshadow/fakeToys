@@ -57,6 +57,8 @@ vi.mock('@/api/client', () => ({
   fetchMyEquipment: vi.fn(),
   fetchMastery: vi.fn(),
   updateNickname: vi.fn(),
+  // t551：退出登录确认框（POST /me/logout 由页面在确认后调用）。
+  logout: vi.fn(),
 }))
 
 vi.mock('@/game/defense', async (importOriginal) => {
@@ -714,5 +716,44 @@ describe('me.vue 我的页', () => {
     await flushPromises()
     expect(mockApi.updateNickname).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('昵称最长 64 个字符')
+  })
+
+  // ── t551：退出登录确认框的 keyup 双触发（与 t533 放弃本局同源）──────────
+  it('t551 键盘退出：打开确认框的那次 Enter 不得在 keyup 时直接登出', async () => {
+    // 平台弹层默认把 Enter 映射到确认按钮：keydown 打开确认框后，
+    // 同一次按键的 keyup 若不被吞掉，等于「一按就退出登录」。
+    mockApi.logout.mockResolvedValue({ serverNotified: true } as any)
+    let pendingConfirm: ((ok: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      const { wrapper } = mountPage(Me)
+      await flushPromises()
+      const logoutBtn = wrapper.findAll('button').find((b) => b.text().includes('退出登录'))!
+      await logoutBtn.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.logout).not.toHaveBeenCalled()
+      // 同一次按键的 keyup 冒泡到弹层全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.logout, '同一次按键的 keyup 不得直接登出').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter：这次才是真正的确认
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.logout).toHaveBeenCalledTimes(1)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
   })
 })
