@@ -461,7 +461,12 @@ function duration(ms: number): string {
 /** 第六批 R38：取复现信息的在途标记。 */
 const fetching = ref(false)
 
+/** t492（t483-3）：提交/取复现信息的请求序号；切局后旧 verifyReplay 响应不得再写回页面。 */
+let submitSeq = 0
+
 async function fetchReplay() {
+  // 切局或重新取复现信息即作废在途的验真提交（其响应只属于上一局）。
+  submitSeq++
   if (fetching.value) return
   errMsg.value = ''
   replayInfo.value = null
@@ -495,8 +500,11 @@ async function submit(hash: string) {
     errMsg.value = '请输入有效的 battle_id'
     return
   }
+  // t492：每次提交取新序号；回写前必须仍是最后一次提交且 battle_id 未变。
+  const seq = ++submitSeq
   try {
     const verified = await api.verifyReplay(id, hash)
+    if (seq !== submitSeq || Number(battleId.value) !== id) return
     result.value = verified
     // G125 记录本次结论（与本地裁定一致即可，不入哈希）
     const matched = result.value?.matched ?? outcome.value?.matched ?? false
@@ -505,6 +513,7 @@ async function submit(hash: string) {
       ...verifyHistory.value.filter((h) => h.id !== id),
     ].slice(0, 8)
   } catch (e) {
+    if (seq !== submitSeq || Number(battleId.value) !== id) return
     result.value = null
     errMsg.value = (e as Error).message
   }
