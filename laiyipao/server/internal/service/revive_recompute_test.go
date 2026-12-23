@@ -120,7 +120,7 @@ func TestRevivedSettleRecomputeMatchesClientHash(t *testing.T) {
 
 	ts.resetEngineCounters()
 	before := ts.countRecomputesOf(t, ctx, uid)
-	err = ts.recomputeEngine(ctx, uid, tok, gl, buildRaw, in)
+	_, err = ts.recomputeEngine(ctx, uid, tok, gl, buildRaw, in)
 
 	if err != nil {
 		t.Errorf("合法复活局被拒发：%v —— 客户端 |X 段计入额外血量，服务端重算也必须计入", err)

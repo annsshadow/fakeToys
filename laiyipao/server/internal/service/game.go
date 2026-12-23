@@ -465,10 +465,6 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle: build_snapshot 序列化失败（回放哈希的锚点，不能写空）: %w", err)
 	}
-	lootRaw, err := marshalJSON(res.Loot)
-	if err != nil {
-		return SettleResp{}, fmt.Errorf("settle: loot 序列化失败: %w", err)
-	}
 
 	// ── 整局引擎重算（R1，第 87 轮）──
 	//
@@ -481,10 +477,25 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	// 那条路径保证了两端的字段名/类型/缺省值逐字一致，
 	// 而 map → struct 的手工转换会在每个字段上多一个出错点。
 	segStart = settleNow()
-	if err := s.recomputeEngine(ctx, userID, tok, gl, buildRaw, in); err != nil {
+	verified, err := s.recomputeEngine(ctx, userID, tok, gl, buildRaw, in)
+	if err != nil {
 		return SettleResp{}, err
 	}
 	tm.Recompute = settleSince(segStart)
+
+	// t269/F1：score 余量只容忍噪声，不得换来更高星档。
+	// 核验分低于上报分时按核验分重算星级与掉落（ValidateSettle 是纯函数，不额外读库）。
+	// 必须在 loot 序列化之前做：掉落随星级变化，先序列化就会把旧档写进战报。
+	if verified != nil {
+		res, err = clampSettleToVerifiedScore(tok, gl, in, limits, res, *verified, time.Now())
+		if err != nil {
+			return SettleResp{}, fmt.Errorf("settle rejected after score verification: %w", err)
+		}
+	}
+	lootRaw, err := marshalJSON(res.Loot)
+	if err != nil {
+		return SettleResp{}, fmt.Errorf("settle: loot 序列化失败: %w", err)
+	}
 
 	// 第 143 轮：本局通关时的战力，写进 level_stars.min_power_clear（效率榜 L-2）。
 	// 修前 upsert 恒写 0 且 ON CONFLICT 不更新 → 效率榜 `WHERE min_power_clear > 0`
@@ -762,6 +773,33 @@ func boolToInt(b bool) int {
 }
 
 // applyProgress 推进关卡进度与累计统计。
+// clampSettleToVerifiedScore 用整局重算核验出的分数上界重算结算结果。
+//
+// t269/F1：score 的 max(5%,100) 余量只用于容忍分数噪声（跨发版 config 漂移），
+// 不能换来更高星档与对应掉落。核验分低于上报分时，按核验分重新校验一次
+// （ValidateSettle 是纯函数），星级/掉落/胜利等全部从同一份输入重新导出，
+// 避免「星级用上报分、其它字段用校验分」的不一致。
+func clampSettleToVerifiedScore(
+	tok domain.BattleToken, gl domain.GeneratedLevel, in domain.SettleInput,
+	limits domain.SettleLimits, res domain.SettleResult, verified domain.ReplayStats, now time.Time,
+) (domain.SettleResult, error) {
+	if verified.Score >= res.Score {
+		return res, nil
+	}
+	in.Score = verified.Score
+	clamped, err := domain.ValidateSettle(tok, gl, in, limits, now)
+	if err != nil {
+		return res, err
+	}
+	reason := fmt.Sprintf("得分按整局重算值钳制：%d → %d（余量内抬分不得提星）", res.Score, verified.Score)
+	if res.Clamped && res.ClampReason != "" {
+		reason = res.ClampReason + "；" + reason
+	}
+	clamped.Clamped = true
+	clamped.ClampReason = reason
+	return clamped, nil
+}
+
 // applyProgress 结算一局后的进度写入。
 //
 // ⚠️ 第 103 轮移除了 `reactions` 参数 —— 它从未被使用：

@@ -359,7 +359,7 @@ func TestSettleRecomputeSnapshotUnusableIsNotCheating(t *testing.T) {
 			}
 
 			ts.resetEngineCounters()
-			err = ts.recomputeEngine(ctx, uid, tok, domain.GenerateLevel(1), buildRaw, in)
+			_, err = ts.recomputeEngine(ctx, uid, tok, domain.GenerateLevel(1), buildRaw, in)
 
 			// 核心断言：无论哪种坏法，都**不**返回拒绝错误。
 			if err != nil {
@@ -409,7 +409,7 @@ func TestSettleRecomputeBadSnapshotJSONIsNotCheating(t *testing.T) {
 
 	ts.resetEngineCounters()
 	// 截断的 JSON —— 模拟「战报里那段 jsonb 被外部写坏」
-	if err := ts.recomputeEngine(ctx, uid, tok, domain.GenerateLevel(1),
+	if _, err := ts.recomputeEngine(ctx, uid, tok, domain.GenerateLevel(1),
 		[]byte(`{"skills":{"1":`), in); err != nil {
 		t.Fatalf("坏 JSON 被当成了拒绝：%v", err)
 	}
@@ -583,10 +583,10 @@ func TestRecomputeAcceptsClientSideHash(t *testing.T) {
 				Reactions: int(out.Stats.Reactions),
 			}
 
-			// recomputeEngine 返回 nil == 放行（matched / cannotRun 都放行），
+			// recomputeEngine 返回的 stats 为 nil == 未核验（matched 之外都放行），
 			// 所以必须同时看计数器才能区分「验过了」与「没跑起来」。
 			before := ts.EngineCounters()
-			if err := ts.recomputeEngine(ctx, 1, tok,
+			if _, err := ts.recomputeEngine(ctx, 1, tok,
 				gl, buildRaw, in); err != nil {
 				t.Fatalf("TS 引擎产出的合法哈希被拒：%v", err)
 			}

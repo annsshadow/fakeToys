@@ -75,6 +75,10 @@ const RecomputeEngineVersionWholeBattle = "whole-battle/v3"
 // buildRaw 传的是写库用的那份 JSON（`marshalJSON(buildSnapshot)` 的结果），
 // 而不是 map 本身：那条路径保证了两端的字段名、类型、缺省值完全一致，
 // 而 map → struct 的手工转换会在每个字段上多一个出错点。
+//
+// 返回值：核验通过时是引擎算出的统计（结算据此钳制星级与掉落，t269/F1：
+// score 余量只容忍噪声，不得换来更高星档）；未核验（空哈希、算不出来、
+// 不一致）时为 nil。
 func (s *Service) recomputeEngine(
 	ctx context.Context,
 	userID int64,
@@ -82,7 +86,7 @@ func (s *Service) recomputeEngine(
 	gl domain.GeneratedLevel,
 	buildRaw []byte,
 	in domain.SettleInput,
-) error {
+) (*domain.ReplayStats, error) {
 	// ── 空 replay_hash：enforce 档 fail-closed（t126 / H-1）──
 	//
 	// 没有哈希就没有任何可验证的东西：结算里的 result / kills / score
@@ -97,13 +101,13 @@ func (s *Service) recomputeEngine(
 		atomic.AddInt64(&s.recomputeSkipped, 1)
 		mode, enforce := s.recomputeVerdict(ctx, ScopeEngine)
 		if enforce {
-			return fmt.Errorf(
+			return nil, fmt.Errorf(
 				"%w：缺少 replay_hash，enforce 档拒绝无法验真的结算", ErrReplaySkillsMismatch)
 		}
 		fmt.Fprintf(os.Stderr,
 			"[recompute] 缺少 replay_hash，mode=%s 放行（user=%d, level=%d）\n",
 			mode, userID, tok.LevelID)
-		return nil
+		return nil, nil
 	}
 
 	// 快照解不出来 → 放行。它是「我方数据不完整」，不是「上报不可信」。
@@ -113,7 +117,7 @@ func (s *Service) recomputeEngine(
 		fmt.Fprintf(os.Stderr,
 			"[recompute] build_snapshot 解码失败，放行本局（mode 不适用，user=%d, level=%d, err=%v）\n",
 			userID, tok.LevelID, err)
-		return nil
+		return nil, nil
 	}
 
 	// 复活局：客户端把 ReviveExtraBaseHP 计进 replay_hash 的 |X 段，
@@ -125,7 +129,7 @@ func (s *Service) recomputeEngine(
 	}
 	outcome := domain.ReplayWithExtraBaseHp(
 		gl, build, fmt.Sprintf("%d", tok.Seed), in.CardPicks, in.ReplayHash,
-		domain.EnemiesByID(), domain.SkillsByID(), domain.DefaultScoreRules(), extraBaseHp,
+		domain.EnemiesByID(), domain.SkillsByID(), s.gameConfig(ctx).ScoreRules, extraBaseHp,
 	)
 
 	// ⚠️ 这三行顺序不能换：Err 必须先判。
@@ -136,7 +140,7 @@ func (s *Service) recomputeEngine(
 		fmt.Fprintf(os.Stderr,
 			"[recompute] 整局重算跑不起来，放行本局（user=%d, level=%d, err=%v）\n",
 			userID, tok.LevelID, outcome.Err)
-		return nil
+		return nil, nil
 	}
 
 	if outcome.Matched {
@@ -154,18 +158,25 @@ func (s *Service) recomputeEngine(
 				in.Kills, in.Leaked, in.HPLeft, in.Reactions, in.Score, in.DurationMs,
 				outcome.Stats.Kills, outcome.Stats.Leaked, outcome.Stats.HPLeft,
 				outcome.Stats.Reactions, outcome.Stats.Score, outcome.Stats.DurationMs)
-			return s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome, mism, statsErr)
+			if err := s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome, mism, statsErr); err != nil {
+				return nil, err
+			}
+			return nil, nil
 		}
 		atomic.AddInt64(&s.recomputeVerified, 1)
-		return nil
+		stats := outcome.Stats
+		return &stats, nil
 	}
 
 	// ── 到这里才是「算出来了但不一致」──
 	mismatch := fmt.Errorf(
 		"%w：重放哈希与重算不符\n上报 %q\n重算 %q",
 		ErrReplaySkillsMismatch, in.ReplayHash, outcome.ComputedHash)
-	return s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome,
-		[]string{"replay_hash"}, mismatch)
+	if err := s.recordWholeBattleMismatch(ctx, userID, tok, in, outcome,
+		[]string{"replay_hash"}, mismatch); err != nil {
+		return nil, err
+	}
+	return nil, nil
 }
 
 // recordWholeBattleMismatch 把一次整局重算不符写进台账，并按闸门决定是否拒发。
@@ -226,11 +237,18 @@ func (s *Service) recordWholeBattleMismatch(
 //     同一局不可能算出不同的击杀、漏怪、剩余血量或反应次数；reactions 同时
 //     进入 loot 与任务进度，多报就是凭空多拿奖励。
 //   - score：允许 5% + 100 的余量。分数规则两端同源
-//     （domain.DefaultScoreRules，/config 与重算都用它），
+//     （s.gameConfig(ctx).ScoreRules，/config 与重算都用它），
 //     但发布窗口内客户端可能还缓存着旧 config，留一点余量避免误拒。
+//     余量只容忍噪声：核验分更低时由 clampSettleToVerifiedScore 按核验分
+//     重算星级与掉落，不允许多拿星（t269/F1）。
 //   - duration_ms：客户端是墙钟，引擎是 50ms tick 的逻辑时钟。
 //     卡顿/切后台只会让墙钟更**大**，所以只查上限（2 倍 + 30s）：
 //     少报时长只会降低分数额度，没有作弊收益。
+//   - waves：**刻意不比**。ReplayStats.Waves 只是「走到第几波」的展示值
+//     （落 battles.wave_reached，作战报详情与运营统计），不参与星级、掉落、
+//     胜利判定或任务进度；ValidateSettle 已把它限制在 [0, gl.WaveCount]。
+//     引擎侧是 e.WaveIndex+1，与客户端口径差一波就整局误拒，收益为零。
+//     测试 TestReplayStatsMismatchesIgnoresWaves 钉住这个省略。
 func replayStatsMismatches(in domain.SettleInput, st domain.ReplayStats) []string {
 	var out []string
 	if int64(in.Kills) != st.Kills {
