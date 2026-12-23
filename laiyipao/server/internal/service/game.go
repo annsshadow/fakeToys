@@ -301,7 +301,11 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	limits := domain.SettleLimits{
 		MinDurationMs: int64(s.Cfg().MinBattleDuration / time.Millisecond),
 	}
-	res, err := domain.ValidateSettle(tok, gl, in, limits, time.Now())
+	// t308：同一个 now 贯穿整次结算。有效期判断（首次校验与核验后的钳制
+	// 重校验）必须用同一时刻：两次 time.Now() 之间若跨过 expires_at，
+	// 会出现「先通过、后拒绝」或「先拒绝、后通过」的不一致结论。
+	now := time.Now()
+	res, err := domain.ValidateSettle(tok, gl, in, limits, now)
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle rejected: %w", err)
 	}
@@ -486,8 +490,13 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	// t269/F1：score 余量只容忍噪声，不得换来更高星档。
 	// 核验分低于上报分时按核验分重算星级与掉落（ValidateSettle 是纯函数，不额外读库）。
 	// 必须在 loot 序列化之前做：掉落随星级变化，先序列化就会把旧档写进战报。
+	//
+	// t308：shadow/off 档在「算出来但不一致」时 verified 为 nil → 不钳制。
+	// 这是有意的：这两档只观测/记账，不改玩家可见的结果；钳制只在哈希与引擎
+	// 一致（verified 非 nil）时生效，此时它是纠错（余量不得提星）而不是处罚。
+	// enforce 档的不符由 recomputeEngine 里的 recordWholeBattleMismatch 拒发。
 	if verified != nil {
-		res, err = clampSettleToVerifiedScore(tok, gl, in, limits, res, *verified, time.Now())
+		res, err = clampSettleToVerifiedScore(tok, gl, in, limits, res, *verified, now)
 		if err != nil {
 			return SettleResp{}, fmt.Errorf("settle rejected after score verification: %w", err)
 		}
