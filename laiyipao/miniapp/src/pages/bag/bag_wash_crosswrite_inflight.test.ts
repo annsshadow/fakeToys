@@ -99,7 +99,9 @@ let releaseLoadout: ((v: unknown) => void) | null = null
 let releaseWash: ((v: unknown) => void) | null = null
 
 beforeEach(() => {
-  installUniMock()
+  const uniMock = installUniMock()
+  // t446：洗练是不可逆消耗，已加二次确认；本用例测交叉写守卫，默认确认。
+  uniMock.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   releaseLoadout = null
   releaseWash = null
   mockApi.guestLogin.mockResolvedValue({

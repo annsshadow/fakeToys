@@ -33,6 +33,7 @@ vi.mock('@/api/client', () => ({
   upgradeSkill: vi.fn(),
   fetchGems: vi.fn(),
   washGem: vi.fn(),
+  synthesizeSkills: vi.fn(),
   equipGem: vi.fn(),
   unequipGem: vi.fn(),
   fetchPresets: vi.fn(),
@@ -151,6 +152,8 @@ function bagConfig(over: Partial<GameConfig> = {}): GameConfig {
 
 beforeEach(() => {
   um = installUniMock()
+  // t446：熔炼/洗练这类不可逆消耗默认走「确认」；取消/挂起的用例自行覆盖。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
@@ -962,6 +965,92 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(mockApi.fetchGems.mock.calls.length).toBeGreaterThanOrEqual(fetchesBefore + 2)
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '宝石佩戴失败', icon: 'none' })
     expect(um.mock.showToast).not.toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
+  })
+
+  it('t446：洗练先确认；取消（含 Enter 路径）不发请求，确认后才洗练', async () => {
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '暴击率提升',
+        quality: 'gold', affixes: [{ affix: 'crit', value: 100 }], equipped_slot: '',
+      }],
+    })
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4, tokens: { gem_wash_token: 1 },
+    })
+    mockApi.washGem.mockResolvedValue({
+      gem: {
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '', quality: 'gold',
+        affixes: [{ affix: 'crit', value: 155 }], equipped_slot: '',
+      },
+    })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    // 点击：取消 → 券不被吞
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.owned-gem .gem-wash').trigger('click')
+    await flushPromises()
+    expect(mockApi.washGem).not.toHaveBeenCalled()
+    // Enter 路径：同样先确认，取消不发请求
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.owned-gem .gem-wash').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.washGem).not.toHaveBeenCalled()
+    // 守卫已复位：确认后才发请求
+    await wrapper.find('.owned-gem .gem-wash').trigger('click')
+    await flushPromises()
+    expect(mockApi.washGem).toHaveBeenCalledTimes(1)
+    expect(mockApi.washGem).toHaveBeenCalledWith(7)
+  })
+
+  it('t446：洗练确认框待决期间连点只弹一次（守卫在弹窗前）', async () => {
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '',
+        quality: 'gold', affixes: [], equipped_slot: '',
+      }],
+    })
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4, tokens: { gem_wash_token: 1 },
+    })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    um.mock.showModal.mockImplementation(() => {}) // 永不 resolve
+    const wash = wrapper.find('.owned-gem .gem-wash')
+    wash.trigger('click')
+    wash.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
+
+  it('t446：熔炼先确认；取消不发请求，确认后才熔炼（含 Enter 路径）', async () => {
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: bagConfig({ recipes: [{ output: 101, a: 1, b: 2, out_tier: 2 }] }),
+      serverTimeMs: 0,
+    })
+    mockApi.fetchMe.mockResolvedValue({
+      user_id: 7,
+      build: { skills: owned(1, 2) },
+      build_rating: null,
+      power: 9,
+    } as any)
+    mockApi.synthesizeSkills.mockResolvedValue({ output: 101 } as any)
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.recipe-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.synthesizeSkills).not.toHaveBeenCalled()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.recipe-row .link').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.synthesizeSkills).not.toHaveBeenCalled()
+    await wrapper.find('.recipe-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.synthesizeSkills).toHaveBeenCalledTimes(1)
+    expect(mockApi.synthesizeSkills).toHaveBeenCalledWith(1, 2)
   })
 })
 

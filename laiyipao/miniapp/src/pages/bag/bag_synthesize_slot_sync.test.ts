@@ -72,7 +72,9 @@ let skillsOwned: Record<string, { id: number; level: number; slot: number }>
 let loadoutIds: number[]
 
 beforeEach(() => {
-  installUniMock()
+  const uniMock = installUniMock()
+  // t446：熔炼是不可逆消耗，已加二次确认；本用例只测槽位同步，默认确认。
+  uniMock.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   skillsOwned = owned(1, 2, 3, 5)
   loadoutIds = [1, 2]
   mockApi.guestLogin.mockResolvedValue({

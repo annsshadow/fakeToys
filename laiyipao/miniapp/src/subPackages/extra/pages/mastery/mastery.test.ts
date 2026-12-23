@@ -62,6 +62,8 @@ function threeLayerFamily(): MasteryFamily {
 
 beforeEach(() => {
   um = installUniMock()
+  // t446：重铸是不可逆消耗，默认走「确认」；取消/挂起的用例自行覆盖。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
@@ -316,6 +318,32 @@ describe('mastery.vue 重铸（POST /mastery/reset）', () => {
     await flushPromises()
     return mounted
   }
+
+  it('t446：重铸先确认；取消（含 Enter 路径）不发请求，确认后才重铸', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.reset-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.reset-row .link').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+    await wrapper.find('.reset-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+  })
+
+  it('t446：重铸确认框待决期间连点只弹一次（守卫在弹窗前）', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    um.mock.showModal.mockImplementation(() => {}) // 永不 resolve
+    const link = wrapper.find('.reset-row .link')
+    link.trigger('click')
+    link.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
 
   it('道具余额来自 /wallet 的 tokens，显示在重铸入口上', async () => {
     const { wrapper } = await readyWithTokens(2)

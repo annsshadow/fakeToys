@@ -55,7 +55,9 @@ function threeLayerFamily(): MasteryFamily {
 }
 
 beforeEach(() => {
-  installUniMock()
+  const uniMock = installUniMock()
+  // t446：重铸是不可逆消耗，已加二次确认；本用例测共享写守卫，默认确认。
+  uniMock.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
