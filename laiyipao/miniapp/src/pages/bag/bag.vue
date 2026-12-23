@@ -1400,10 +1400,20 @@ async function doApplyPreset(p: api.PresetView) {
   if (presetBusyId.value !== 0 || presetWriteBusy.value) return
   presetWriteBusy.value = true
   presetBusyId.value = p.id
+  // t445：这是多步非原子写入（技能→装备→卸宝石→逐颗佩戴），中途失败会留下
+  // 半截状态。记录应用前快照与已完成的步骤，失败时按它尽力回滚。
+  const prevSkills = [...store.loadout]
+  const prevEquipment = myEquipments.value.map((e) => e.id)
+  const removedGems: number[] = []
+  const appliedGems: number[] = []
+  let skillsWritten = false
+  let equipmentWritten = false
+  let allWritesDone = false
   try {
     // 1. 出战技能（槽位参与回放哈希，必须走服务端）
     const ok = await store.persistLoadout(p.slots.skills)
     if (!ok) throw new Error('出战技能保存失败')
+    skillsWritten = true
     // 第 94 轮：槽位 UI 用的是页内 selected，不是 store.loadout ——
     // 不同步的话应用成功后槽位/热量预算还显示挂载时的旧快照
     // （toggleEquip/clearSlot 成功后同样有这一步）。
@@ -1411,22 +1421,54 @@ async function doApplyPreset(p: api.PresetView) {
     // 2. 装备整组替换。响应带整组新 items，写回 myEquipments，
     // 否则装备行的已装备标记/穿戴贡献/换装建议全停在旧状态（equip/unequip 同款写法）。
     const eqres = await api.saveEquippedEquipment(p.slots.equipment)
+    equipmentWritten = true
     myEquipments.value = eqres.items ?? myEquipments.value
     // 3. 宝石：先卸当前全部已佩戴，再按预设逐个佩戴（上限 6 颗由服务端判）
     const gresp = await api.fetchGems()
     for (const g of gresp.gems ?? []) {
-      if (g.equipped_slot) await api.unequipGem(g.id)
+      if (g.equipped_slot) {
+        await api.unequipGem(g.id)
+        removedGems.push(g.id)
+      }
     }
-    for (const id of p.slots.gems) await api.equipGem(id)
+    for (const id of p.slots.gems) {
+      await api.equipGem(id)
+      appliedGems.push(id)
+    }
+    allWritesDone = true
     // 刷新全部状态
     await Promise.all([loadPresets(), loadGems()])
     await store.refreshProfile()
     uni.showToast({ title: '已应用预设', icon: 'none' })
   } catch (e) {
     uni.showToast({ title: (e as Error).message, icon: 'none' })
+    // t445：best-effort 回滚到应用前。先卸掉本次已戴上的，再按原顺序戴回原来的，
+    // 最后写回技能与装备；单步失败不中断，界面以 finally 的重拉为准。
+    // 只在写入未全部完成时回滚：全部写完后仅刷新失败，预设其实已生效，不应撤销。
+    if (!allWritesDone) {
+      for (const id of [...appliedGems].reverse()) {
+        try { await api.unequipGem(id) } catch { /* 尽力而为 */ }
+      }
+      for (const id of removedGems) {
+        try { await api.equipGem(id) } catch { /* 尽力而为 */ }
+      }
+      if (skillsWritten) {
+        try { await store.persistLoadout(prevSkills) } catch { /* 尽力而为 */ }
+        selected.value = [...store.loadout]
+      }
+      if (equipmentWritten) {
+        try {
+          const r = await api.saveEquippedEquipment(prevEquipment)
+          myEquipments.value = r.items ?? myEquipments.value
+        } catch { /* 尽力而为 */ }
+      }
+    }
   } finally {
     presetBusyId.value = 0
     presetWriteBusy.value = false
+    // t445：无论成败都重拉宝石列表（loadGems 内部把错误上屏，不抛出）：
+    // 回滚也是 best-effort，界面不能停在半截佩戴态。
+    await loadGems()
   }
 }
 
