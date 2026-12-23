@@ -66,7 +66,13 @@
           <text
             class="link"
             :class="{ 'link-off': resetting || selected.length === 0 || resetTokens <= 0 }"
+            role="button"
+            tabindex="0"
+            :aria-disabled="resetting || selected.length === 0 || resetTokens <= 0 ? 'true' : 'false'"
+            :aria-label="`重铸专精，重铸道具 ${resetTokens}，已点亮 ${selected.length} 个节点`"
             @click="resetMastery"
+            @keydown.enter="resetMastery"
+            @keydown.space.prevent="resetMastery"
           >
             <view v-if="resetting" class="spinner" style="display: inline-block" />
             {{ resetting ? '重铸中…' : '重铸' }}
@@ -155,7 +161,13 @@
                 locked: isLocked(n),
                 selectable: !selected.includes(n.id) && !isLocked(n),
               }"
+              role="button"
+              tabindex="0"
+              :aria-disabled="selected.includes(n.id) || isLocked(n) || allocBusy || resetting ? 'true' : 'false'"
+              :aria-label="`${n.name} ${selected.includes(n.id) ? '已点亮' : isLocked(n) ? '未解锁' : '可选'} +${n.value}`"
               @click="toggle(n)"
+              @keydown.enter="toggle(n)"
+              @keydown.space.prevent="toggle(n)"
             >
               <!-- 已点亮勾选标（100 轮打磨 R15）：三态此前只有底色差别，
                    已选与可选在深色背景下几乎不可分。加角标一眼可辨。 -->
