@@ -390,8 +390,8 @@
       </view>
     </view>
 
-    <!-- 选牌界面（I-2） -->
-    <view v-if="showCards" class="sheet">
+    <!-- 选牌界面（I-2）；t380：模态选牌补 dialog 语义与焦点闭环 -->
+    <view v-if="showCards" class="sheet" role="dialog" aria-modal="true" aria-label="选牌：这一波给你 3 张卡">>
       <view class="card-header">
         <text class="card-title">这一波给你 3 张卡，点一张就装备上</text>
         <text class="card-hint">
@@ -399,7 +399,8 @@
           <!-- 第六批 R69：牌堆剩余此前完全不展示，玩家不知道这波卡是从多少张里抽的 -->
           <text> 本波还能弃 {{ deck.discardsLeft }} 张，牌堆剩 {{ deck.size }} 张。</text>
         </text>
-        <text v-if="cardChoiceFeedback" class="card-choice-feedback">{{ cardChoiceFeedback }}</text>
+        <!-- t380：选牌建议随取牌/弃牌变化，作为 polite 实时区播报，不打断选牌 -->
+        <text v-if="cardChoiceFeedback" class="card-choice-feedback" role="status" aria-live="polite" aria-atomic="true">{{ cardChoiceFeedback }}</text>
       </view>
       <!-- R26 下一波敌情简报：只读派生展示，先看敌情再选卡；不碰引擎/结算/replay_hash -->
       <view v-if="r26Brief" class="r26-wave-brief" role="region">
@@ -425,6 +426,7 @@
         <view
           v-for="c in hand"
           :key="c.id"
+          ref="handCardRefs"
           class="hand-card"
           :class="[`rarity-${c.rarity}`, `kind-${c.kind}`]"
           role="button"
@@ -2372,6 +2374,29 @@ function skipCards() {
   hand.value = []
   cardChoiceVersion.value++
 }
+
+/**
+ * t380：选牌 sheet 的焦点闭环（与图例 R73 / 时间线 R103 同一语言）。
+ * 打开时记住原焦点并移入首张手牌；关闭时归还原焦点，原元素已不在文档则退回暂停按钮。
+ * 不做 Tab 陷阱：本页目前没有可复用的通用陷阱，选牌内的手牌/弃牌/跳过本身就是顺序可控的。
+ */
+const handCardRefs = ref<any[]>([])
+let cardSheetFocusReturn: any = null
+watch(showCards, open => {
+  if (open) {
+    cardSheetFocusReturn = typeof document !== 'undefined' ? document.activeElement : null
+    nextTick(() => focusViewRef(handCardRefs.value && handCardRefs.value[0]))
+  } else {
+    const prev = cardSheetFocusReturn
+    cardSheetFocusReturn = null
+    if (!prev) return
+    nextTick(() => {
+      const node = (prev && prev.$el) || prev
+      if (node && node.isConnected && node !== document.body && typeof node.focus === 'function') node.focus()
+      else focusViewRef(pauseBtnRef.value)
+    })
+  }
+})
 
 /**
  * t500 导航单飞：结算面板的战报/下一关/终局/再来一局/返回关卡都是跳转类按钮。
