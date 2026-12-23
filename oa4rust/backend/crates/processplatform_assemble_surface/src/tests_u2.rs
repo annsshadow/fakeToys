@@ -5373,10 +5373,30 @@ mod u2c_tests {
                 "{path} GET 应仍注册"
             );
             for method in ["PUT", "POST", "DELETE"] {
+                let resp = router(shared::testing::mock_pool())
+                    .oneshot(
+                        Request::builder()
+                            .uri(&path)
+                            .method(method)
+                            .body(Body::empty())
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
                 assert_eq!(
-                    status_of(method, &path).await,
+                    resp.status(),
                     StatusCode::METHOD_NOT_ALLOWED,
                     "{path} {method} 必须是 405，不得是假写成功"
+                );
+                // t282 P4：405 的 Allow 头必须指向对应 GET，客户端据此改用 GET。
+                let allow = resp
+                    .headers()
+                    .get(axum::http::header::ALLOW)
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("");
+                assert!(
+                    allow.contains("GET"),
+                    "{path} {method} 的 405 必须带 Allow: GET，实际 {allow:?}"
                 );
             }
         }
