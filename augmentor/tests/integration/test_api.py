@@ -384,6 +384,30 @@ class TestExportRoutes:
         for path in files.values():
             assert Path(path).exists()
 
+    def test_export_empty_formats_means_no_artifacts(self, client, data_file, tmp_path):
+        """显式空清单 = 一个格式都不导（A343 族），不能被 `or` 读成默认全格式"""
+        output_dir = tmp_path / "exports-empty"
+        response = client.post("/api/data/export", json={
+            "input_file": data_file,
+            "output_dir": str(output_dir),
+            "formats": [],
+        })
+
+        assert response.status_code == 200, response.text
+        assert response.json()["files"] == {}
+        assert list(output_dir.iterdir()) == []
+
+    def test_export_invalid_format_400(self, client, data_file, tmp_path):
+        """非法格式应返回可行动的 400 而不是 500（与预览面同口径）"""
+        response = client.post("/api/data/export", json={
+            "input_file": data_file,
+            "output_dir": str(tmp_path / "exports-bad"),
+            "formats": ["nope"],
+        })
+
+        assert response.status_code == 400, response.text
+        assert "不支持的导出格式" in response.json()["detail"], response.text
+
     def test_batch_export(self, client, tmp_path, sample_items):
         """批量导出需支持多数据集 × 多格式"""
         first = tmp_path / "ds_a.json"
@@ -402,6 +426,38 @@ class TestExportRoutes:
         results = response.json()["results"]
         assert set(results.keys()) == {"a", "b"}
         assert set(results["a"].keys()) == {"jsonl", "chatml"}
+
+    def test_batch_export_empty_formats_means_no_artifacts(self, client, tmp_path, sample_items):
+        """批导出同样把显式空清单当「零产物」"""
+        first = tmp_path / "ds_empty.json"
+        with open(first, 'w', encoding='utf-8') as f:
+            json.dump(sample_items, f, ensure_ascii=False)
+
+        output_dir = tmp_path / "batch-empty"
+        response = client.post("/api/export/batch", json={
+            "datasets": {"a": str(first)},
+            "output_dir": str(output_dir),
+            "formats": [],
+        })
+
+        assert response.status_code == 200, response.text
+        assert response.json()["results"] == {"a": {}}
+        assert list(output_dir.iterdir()) == []
+
+    def test_batch_export_invalid_format_400(self, client, tmp_path, sample_items):
+        """批导出非法格式同样 400，且在读取数据集之前拒绝"""
+        first = tmp_path / "ds_bad.json"
+        with open(first, 'w', encoding='utf-8') as f:
+            json.dump(sample_items, f, ensure_ascii=False)
+
+        response = client.post("/api/export/batch", json={
+            "datasets": {"a": str(first)},
+            "output_dir": str(tmp_path / "batch-bad"),
+            "formats": ["nope"],
+        })
+
+        assert response.status_code == 400, response.text
+        assert "不支持的导出格式" in response.json()["detail"], response.text
 
 
 class TestVersionRoutes:
