@@ -85,3 +85,18 @@ empty/全绿不渲染）。
 - 遗留：`Analysis.tsx` 与 `AugmentForm.tsx`、`DataList.tsx` 仍是直调
   `getDataFiles()`（Analysis 保留自有 loading 门；两组件为数据面板/表单内部小选择器）。
   如需收口，开独立任务，勿并入本卡。
+
+## 7. t264 补记：并发用例的变异反证（t252 复核 medium）
+
+- 问题：`useFileOptions.test.tsx` 的并发用例在 `resolveFirst(...)` 之后只 `await first`
+  就断言，状态更新还没在 `act` 里冲刷，**删掉序号守卫的变异体仍 8/8 绿**，守卫没有
+  用例真正保护。
+- 修复：放行旧请求改为 `await act(async () => { resolveFirst(...); await first })`，
+  断言改为 `await waitFor(() => expect(names).toEqual(['newer.jsonl']))`（只动用例，
+  产品代码零改动）。
+- 变异反证 RED → GREEN：临时删除 `useFileOptions.ts` 的序号守卫（`seq !== seqRef.current`
+  早返与两处 `seq === seqRef.current` 条件）后定向运行——
+  RED `1 failed | 7 passed`（waitFor 超时，旧响应 `older.jsonl` 落地）；
+  还原守卫后 GREEN `8 passed`。
+- 门禁读数：web 全量 `npx vitest run` **71 files / 685 passed**；
+  `npx tsc --noEmit` EXIT 0；`npx eslint src/hooks/useFileOptions.test.tsx` EXIT 0。

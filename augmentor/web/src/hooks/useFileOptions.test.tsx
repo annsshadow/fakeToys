@@ -11,7 +11,7 @@
  * 这里把四条约定逐条钉死，另外守住并发序号（先发后到的旧响应作废）。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 
 const spies = vi.hoisted(() => ({
   getDataFiles: null as unknown as ReturnType<typeof vi.fn>,
@@ -104,9 +104,13 @@ describe('useFileOptions 三态', () => {
     await result.current.reload()
     await waitFor(() => expect(result.current.names).toEqual(['newer.jsonl']))
 
-    resolveFirst({ files: [file('older.jsonl')] })
-    await first
-    expect(result.current.names).toEqual(['newer.jsonl'])
+    // 必须在 act 里放行旧请求并等它落地，再 waitFor 断言：
+    // 否则状态更新还没冲刷，删掉序号守卫的变异体也能 8/8 绿（t252 复核发现）。
+    await act(async () => {
+      resolveFirst({ files: [file('older.jsonl')] })
+      await first
+    })
+    await waitFor(() => expect(result.current.names).toEqual(['newer.jsonl']))
   })
 
   it('onLoaded 拿到整条记录（DataManagement 靠它维护默认选中）', async () => {
