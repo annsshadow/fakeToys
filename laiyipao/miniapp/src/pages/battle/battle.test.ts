@@ -26,6 +26,7 @@ import { triggerUniHook } from '../../test/uni-app-stub'
 import { mountPage } from '../../test/page'
 import { makeConfig, makeLevel } from '../../test/fixtures'
 import { __resetSfxForTest } from '@/audio/sfx'
+import { energyGateFeedback } from '@/pages/stage/energyGateFeed'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -2666,6 +2667,27 @@ describe('battle.vue t312 键盘可达与加载反馈', () => {
     expect(um.mock.redirectTo).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/pages/battle/battle?level=3' }),
     )
+  })
+
+  it('t471 结算「再来一局」体力不足时留在结算页并提示差额，不跳去重复扣体力', async () => {
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const again = wrapper.findAll('.btn').find((b) => b.text().includes('再来一局'))!
+    expect(again, '结算成功后应有「再来一局」').toBeTruthy()
+    // 结算后真实钱包只剩 2 体力，低于本关 energy_cost 6
+    store.wallet.energy = 2
+    um.mock.showToast.mockClear()
+    await pressEnter(again)
+    expect(um.mock.showToast).toHaveBeenCalledWith({
+      title: energyGateFeedback(6, 2).text,
+      icon: 'none',
+    })
+    expect(um.mock.redirectTo, '体力不足不得跳到新战斗页重复扣体力').not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('再来一局')
   })
 
   it('H3 开局请求在途显示加载态，完成后消失', async () => {
