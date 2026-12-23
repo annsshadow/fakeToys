@@ -44,7 +44,7 @@ mod tests {
             pool,
             "INSERT INTO auth_person (id, unique_id, name, password_hash) \
              VALUES ($1, $1, 'R6A1 Admin', 'r6a1-fixture-noop') \
-             ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id",
+             ON CONFLICT (unique_id) DO NOTHING",
             vec![ADMIN.to_string()],
         )
         .await;
@@ -998,5 +998,178 @@ mod tests {
             )
             .await;
         }
+    }
+
+    async fn comment_create(
+        pool: &Pool,
+        actor: Option<&str>,
+        doc: &str,
+        content: &str,
+    ) -> Result<String, AppError> {
+        let mut body = serde_json::Map::new();
+        body.insert(
+            "docId".to_string(),
+            serde_json::Value::String(doc.to_string()),
+        );
+        body.insert(
+            "content".to_string(),
+            serde_json::Value::String(content.to_string()),
+        );
+        crate::comment_u2_create(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            axum::extract::Json(serde_json::Value::Object(body)),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn comment_commend(
+        pool: &Pool,
+        actor: Option<&str>,
+        comment_id: &str,
+    ) -> Result<String, AppError> {
+        crate::comment_commend_u3(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path(comment_id.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn comment_uncommend(
+        pool: &Pool,
+        actor: &str,
+        comment_id: &str,
+    ) -> Result<String, AppError> {
+        crate::comment_uncommend_u3(
+            Extension(pool.clone()),
+            Extension(shared::testing::test_session(actor)),
+            Path(comment_id.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    #[tokio::test]
+    async fn b1_cms_comment_writes_enforce_document_read_gate() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let doc_a = format!("r6a1-cw-doc-a-{}", uuid::Uuid::new_v4());
+        let doc_pub = format!("r6a1-cw-doc-pub-{}", uuid::Uuid::new_v4());
+        let cm_a = format!("r6a1-cw-cm-a-{}", uuid::Uuid::new_v4());
+        for (doc, owner, status) in [(&doc_a, A, "draft"), (&doc_pub, A, "published")] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) \
+                 VALUES ($1, 'r6a1-title', 'r6a1-canary', $2, $2, $3)",
+                vec![doc.to_string(), owner.to_string(), status.to_string()],
+            )
+            .await;
+        }
+        exec(
+            &pool,
+            "INSERT INTO x_cms_comment (id, doc_id, person_id, content) VALUES ($1, $2, $3, 'r6a1-canary')",
+            vec![cm_a.clone(), doc_a.clone(), A.to_string()],
+        )
+        .await;
+
+        // 匿名：三写口都需会话（uncommend 无 Option，匿名无 Extension 由路由层拦截）。
+        assert!(matches!(
+            comment_create(&pool, None, &doc_a, "r6a1-anon").await,
+            Err(AppError::Unauthorized)
+        ));
+        assert!(matches!(
+            comment_commend(&pool, None, &cm_a).await,
+            Err(AppError::Unauthorized)
+        ));
+
+        // B 对 A 草稿：评论与推荐/取消推荐全部 403。
+        assert!(matches!(
+            comment_create(&pool, Some(B), &doc_a, "r6a1-b-intrusion").await,
+            Err(AppError::Forbidden)
+        ));
+        assert!(matches!(
+            comment_commend(&pool, Some(B), &cm_a).await,
+            Err(AppError::Forbidden)
+        ));
+        assert!(matches!(
+            comment_uncommend(&pool, B, &cm_a).await,
+            Err(AppError::Forbidden)
+        ));
+        assert!(matches!(
+            comment_create(
+                &pool,
+                Some(A),
+                &format!("r6a1-cw-missing-{}", uuid::Uuid::new_v4()),
+                "x"
+            )
+            .await,
+            Err(AppError::NotFound)
+        ));
+        let leaked_comments = pool
+            .get()
+            .await
+            .expect("r6a1 conn")
+            .query_one(
+                "SELECT COUNT(*) AS n FROM x_cms_comment WHERE doc_id = $1 AND content = 'r6a1-b-intrusion'",
+                &[&doc_a],
+            )
+            .await
+            .expect("r6a1 count");
+        let leaked: i64 = leaked_comments.get("n");
+        assert_eq!(leaked, 0, "越权评论不得落库");
+
+        // 正控制：A 可评论自己草稿；B 可评论已发布文档，A 可推荐/取消推荐自己草稿上的评论。
+        let own = comment_create(&pool, Some(A), &doc_a, "r6a1-a-own")
+            .await
+            .expect("A 可评论自己草稿");
+        assert!(own.contains("success"), "A 评论应成功: {own}");
+        let pub_comment = comment_create(&pool, Some(B), &doc_pub, "r6a1-b-pub")
+            .await
+            .expect("B 可评论已发布文档");
+        assert!(
+            pub_comment.contains("success"),
+            "B 评论已发布应成功: {pub_comment}"
+        );
+        let commended = comment_commend(&pool, Some(A), &cm_a)
+            .await
+            .expect("A 可推荐自己草稿上的评论");
+        assert!(commended.contains("success"), "A 推荐应成功: {commended}");
+        let uncommended = comment_uncommend(&pool, A, &cm_a)
+            .await
+            .expect("A 可取消推荐自己草稿上的评论");
+        assert!(
+            uncommended.contains("success"),
+            "A 取消推荐应成功: {uncommended}"
+        );
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_comment WHERE doc_id = $1",
+            vec![doc_a.clone()],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_comment WHERE doc_id = $1",
+            vec![doc_pub.clone()],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_data_document WHERE id = $1",
+            vec![doc_a.clone()],
+        )
+        .await;
+        exec(
+            &pool,
+            "DELETE FROM x_cms_data_document WHERE id = $1",
+            vec![doc_pub.clone()],
+        )
+        .await;
     }
 }

@@ -9504,17 +9504,13 @@ pub async fn comment_u2_create(
         Some(d) if !d.is_empty() => d,
         _ => return Err(AppError::BadRequest("docId required".to_string())),
     };
-    let client = shared::db::acquire(&pool).await?;
-    let doc = client
-        .query_opt(
-            "SELECT 1 FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
-            &[&doc_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if doc.is_none() {
-        return Ok(Json(ActionResult::error("document not found")));
+    // t479: 仅校验文档存在不足以防止越权评论草稿；复用 cms §3 文档读门。
+    match cms_gate_document_read(&pool, Some(&sess), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
     }
+    let client = shared::db::acquire(&pool).await?;
     let id = uuid::Uuid::new_v4().to_string();
     let content = u2_body_str(&body, "content").unwrap_or_default();
     let parent_id = u2_body_str(&body, "parentCommentId");
@@ -11132,6 +11128,12 @@ pub async fn comment_commend_u3(
         Some(r) => r.get::<_, Option<String>>("doc_id").unwrap_or_default(),
         None => return Ok(Json(ActionResult::error("comment not found"))),
     };
+    // t479: 推荐评论前先校验目标文档读权限（NotFound→404、Forbidden→403）。
+    match cms_gate_document_read(&pool, Some(&sess), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     client
         .execute(
             "INSERT INTO x_cms_commend (id, doc_id, person_id) VALUES (gen_random_uuid()::text, $1, $2)",
@@ -11163,6 +11165,12 @@ pub async fn comment_uncommend_u3(
         Some(r) => r.get::<_, Option<String>>("doc_id").unwrap_or_default(),
         None => return Ok(Json(ActionResult::error("comment not found"))),
     };
+    // t479: 取消推荐评论前先校验目标文档读权限（NotFound→404、Forbidden→403）。
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let affected = client
         .execute(
             "DELETE FROM x_cms_commend WHERE doc_id = $1 AND person_id = $2",
