@@ -56,6 +56,8 @@ const TICK = 50
 
 class FakeEngine {
   static instances: FakeEngine[] = []
+  /** t311：下一次构造抛错（模拟引擎初始化异常路径），用完自动复位 */
+  static throwOnConstruct = false
   options: any
   phase = 'running'
   stepCount = 0
@@ -103,6 +105,10 @@ class FakeEngine {
   reactionTimelineTruncated() { return this.truncatedFlag }
 
   constructor(options: any) {
+    if (FakeEngine.throwOnConstruct) {
+      FakeEngine.throwOnConstruct = false
+      throw new Error('引擎初始化失败')
+    }
     this.options = options
     FakeEngine.instances.push(this)
   }
@@ -268,6 +274,7 @@ beforeEach(() => {
   ;(um.mock as any).redirectTo = vi.fn()
   __resetSfxForTest() // 音效解锁态是模块级单例
   FakeEngine.instances.length = 0
+  FakeEngine.throwOnConstruct = false
   FakeRenderer.instances.length = 0
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
@@ -2196,5 +2203,168 @@ describe('battle.vue 战斗中断 token 自动兜底（C14）', () => {
     triggerUniHook(wrapper.vm, 'onUnload')
     await flushPromises()
     expect(um.storage.has(SNAPSHOT_KEY), '未结算卸载必须保留快照').toBe(true)
+  })
+})
+
+// t311（H1）：扣费之后、战斗真正开始之前的体力退款。
+// 口径来自 t313 验收卡：P1/P2/P3 主路径 + I1-I5 不变量 + 存储不可用。
+describe('battle.vue 扣费后未开局退款（t311）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+  const snapshot = (): any => {
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    return raw ? JSON.parse(raw) : null
+  }
+  const defer = <T,>() => {
+    let resolve!: (v: T) => void
+    let reject!: (e: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  it('P1 扣费后立即卸载：按 pending 快照退体力一次并刷新钱包', async () => {
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises() // 登录完成，setup 停在 startBattle
+    store.wallet.energy = 6 // 扣费后的旧读数
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle, 'token 还没到手，不应已经退款').not.toHaveBeenCalled()
+    start.resolve(startBattleResp)
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(store.wallet.energy, '退款后钱包必须是服务端新值，不是扣费后的旧值').toBe(30)
+    expect(um.storage.has(SNAPSHOT_KEY), '退款成功后不得留下快照').toBe(false)
+  })
+
+  it('P2 扣费后初始化抛错：退款一次、错误提示仍在', async () => {
+    FakeEngine.throwOnConstruct = true
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+    expect(wrapper.text()).toContain('引擎初始化失败')
+  })
+
+  it('P3 未装备技能：退款一次，提示仍上屏', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+    expect(wrapper.text()).toContain('未装备任何技能')
+  })
+
+  it('I1 重复卸载：并发退款只发一次请求', async () => {
+    const start = defer<any>()
+    const abandon = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    mockApi.abandonBattle.mockReturnValueOnce(abandon.promise as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onUnload')
+    start.resolve(startBattleResp)
+    await flushPromises() // 退款请求已发出但未完成
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    abandon.resolve({ refunded_energy: 6, abandoned: true })
+    await flushPromises()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('I2 退款后再进页面：不恢复已退款 token，新局重新申请', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    // 同一模块实例再挂载一次：快照已清 → 必须重新 startBattle，不能复用已退款 token
+    const { wrapper: again } = mountPage(Battle)
+    await setupDone(again)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+  })
+
+  it('I3 退款失败不丢 token：保留快照，下次卸载重试成功', async () => {
+    mockApi.abandonBattle.mockRejectedValueOnce(new Error('network'))
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(um.storage.has(SNAPSHOT_KEY), '退款失败必须保留快照').toBe(true)
+    expect(snapshot().pending).toBe(true)
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(2)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('I4 retryStart 净扣费不超过一次：先退款再重新扣费', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(retry, '失败后应有重试按钮').toBeTruthy()
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    const abandonOrder = mockApi.abandonBattle.mock.invocationCallOrder[0]
+    const secondStartOrder = mockApi.startBattle.mock.invocationCallOrder[1]
+    expect(abandonOrder).toBeLessThan(secondStartOrder)
+  })
+
+  it('I5 恢复路径不退不扣（既有行为不变）', async () => {
+    const seeded = {
+      schema_version: 1,
+      token_id: 55,
+      seed: '999',
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      level_id: 3,
+      level: makeLevel(),
+      build: { skills: [], active_slots: 5 },
+    }
+    um.storage.set(SNAPSHOT_KEY, JSON.stringify(seeded))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).not.toHaveBeenCalled()
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('存储不可用不阻断开局（快照写失败只是没有退款兜底）', async () => {
+    const orig = um.mock.setStorageSync.getMockImplementation()!
+    um.mock.setStorageSync.mockImplementation((key: string, value: string) => {
+      if (key === SNAPSHOT_KEY) throw new Error('quota exceeded')
+      orig(key, value)
+    })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(FakeEngine.instances.length).toBe(1)
+    expect(wrapper.text()).not.toContain('引擎初始化失败')
   })
 })
