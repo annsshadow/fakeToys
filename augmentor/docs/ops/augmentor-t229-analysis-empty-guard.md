@@ -38,7 +38,16 @@
 - 主树 GREEN：`Analysis.test.tsx` 42 passed；三套 Analysis（`.test` / `.loadRace` / `.staleResult`）合计 **44 passed**。
 - `tsc -p tsconfig.json --noEmit` EXIT 0；`eslint Analysis.test.tsx` EXIT 0。
 
-## §5 遗留风险
+## §5 结果
+
+守卫改写后三重对照全部符合预期，**生产逻辑零改动**（`web/src/pages/Analysis.tsx` 一行未改，唯一产品侧改动是 `Analysis.test.tsx`）：
+
+- 只撤初值（`useState(true)→false`）：**RED** —— 首帧空态在插入时刻被记录，`expected [ '还没有可分析的数据集', …(2) ] to deeply equal []`。
+- 再撤渲染条件（`!filesLoading &&`）：**RED** —— `expected document not to contain element`。
+- 还原两处生产代码：**GREEN** —— 反证 worktree `1 passed | 41 skipped`；主树 `Analysis.test.tsx` 42 passed，三套 Analysis（`.test` / `.loadRace` / `.staleResult`）合计 **44 passed**。
+- `tsc -p tsconfig.json --noEmit` 与 `eslint Analysis.test.tsx` 均 EXIT 0。
+
+## §6 遗留风险
 
 1. 守卫在 render 期间临时改写 `Node.prototype`，属测试白盒手法；已用 `finally` 保证还原，但若同文件将来并行渲染需注意。另一条路（React 测试钩子观察提交）需要引入额外依赖，权衡后不取。
 2. 该用例依赖空态标题字面量 `还没有可分析的数据集`；改文案时需同步本守卫。
