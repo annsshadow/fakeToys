@@ -2369,6 +2369,42 @@ describe('battle.vue 扣费后未开局退款（t311）', () => {
   })
 })
 
+// t324：retryStart 先同步置位 starting 保证单飞；setup 在登录失败分支
+// 早退（发生在 try/finally 之前）时必须复位，否则重试按钮永久卡死。
+describe('battle.vue retryStart 早退复位（t324）', () => {
+  it('登录失败早退后 starting 复位、按钮可再点，且不重复扣体力', async () => {
+    mockApi.guestLogin.mockRejectedValue(new Error('登录失败'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const findRetry = () => wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(findRetry(), '失败后应有重试按钮').toBeTruthy()
+
+    const loginCallsBefore = mockApi.guestLogin.mock.calls.length
+    // 连点两下：同步置位让第二下被单飞挡掉，只跑一轮 setup
+    ;(wrapper.vm as any).retryStart()
+    ;(wrapper.vm as any).retryStart()
+    await flushPromises()
+    expect(mockApi.guestLogin.mock.calls.length - loginCallsBefore).toBe(1)
+    expect(mockApi.startBattle).not.toHaveBeenCalled()
+    // RED：登录失败早退没有复位 starting → aria-disabled 卡在 true、再点也无反应
+    expect(findRetry()!.attributes('aria-disabled'), '登录失败早退后必须复位 starting').toBe('false')
+
+    // 复位后再点一次（这次登录成功）→ 正常开局，只申请一次凭证
+    mockApi.guestLogin.mockResolvedValue({
+      access_token: 'a',
+      refresh_token: 'r',
+      expires_at: '',
+      user: { id: 7, nickname: '我', avatar_url: '', is_guest: true, status: 1 },
+    } as any)
+    mockApi.startBattle.mockResolvedValue(startBattleResp as any)
+    ;(wrapper.vm as any).retryStart()
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(FakeEngine.instances.length).toBe(1)
+  })
+})
+
 // t317：结算 404 重取凭证是一次新的真实扣费，必须落 pending 快照，
 // 让 onUnload 的幂等退款兜住「重取后、重报落定前」的离开。
 describe('battle.vue 结算 404 重取凭证的退款兜底（t317）', () => {
