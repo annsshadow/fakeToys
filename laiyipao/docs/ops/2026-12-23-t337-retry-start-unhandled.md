@@ -1,5 +1,9 @@
 # t337：retryStart 同步抛错的 unhandled rejection
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t337 · attempt 1bbf8110-7f6f-4bf2-8421-090dc08ad176 · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：t338 独立验收 → PASS（lyp-verifier）；其余不可证字段不填。
+
 - 任务：t337（收口 t336 指出的非阻断残余）
 - 目录：laiyipao/miniapp
 

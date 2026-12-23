@@ -1,5 +1,9 @@
 # t341：onLoad 入口 pre-try 拒绝收口
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t341 · attempt 7d9a0c2b-e26d-4d27-9ad2-0bb3d80e9b78 · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：不可证（独立验收 t346 仍 pending），不得硬填；t346 完成后补录。
+
 - 任务：t341（接 t337 遗留）
 - 目录：laiyipao/miniapp
 

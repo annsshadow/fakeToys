@@ -1,5 +1,9 @@
 # t324：retryStart 早退后 starting 卡死
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t324 · attempt f3d43342-993f-4df0-b431-5dc510475243 · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：t336 独立验收 → PASS（lyp-verifier，按 t333 预写验收卡）；其余不可证字段不填。
+
 - 任务：t324（修 t320 审计的非阻断缺陷 F1）
 - 目录：laiyipao/miniapp
 

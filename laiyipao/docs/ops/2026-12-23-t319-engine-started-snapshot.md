@@ -1,5 +1,9 @@
 # t319：引擎建成即转非 pending 快照语义
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t319 · attempt d19946ba-0372-4dd3-bb3c-587aa4d557d0 · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：t331 独立验收 → PASS（lyp-verifier）；其余不可证字段不填。
+
 - 任务：t319（来自 t318 补充探针）
 - 目录：laiyipao/miniapp
 

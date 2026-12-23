@@ -1,5 +1,9 @@
 # t317：结算 404 重取凭证的 pending 快照
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t317 · attempt 4a9e7643-4edd-490b-a9f5-a19c8f62d162 · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：t329 独立验收 → PASS（lyp-verifier）；其余不可证字段不填。
+
 - 任务：t317（补 t311 遗留）
 - 目录：laiyipao/miniapp
 

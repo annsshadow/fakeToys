@@ -1,5 +1,9 @@
 # t311：扣费后未开局的体力退款兜底
 
+> 元数据补录（t396，来源：团队任务记录与提交历史）：
+> 任务 t311 · attempt 743adcff-9c47-4b19-90f8-a5b5fed6beff · 执行主体 lyp-owner · 日期 2026-12-23 · 状态 completed。
+> 独立结果：t318 独立验收 → PASS（lyp-verifier）；其余不可证字段不填。
+
 - 任务：t311（H1，P0）
 - 目录：laiyipao/miniapp
 - 依据：t310 审计 H1；t313 验收卡（P1-P3 / I1-I5 / S1-S2 / 存储不可用）
