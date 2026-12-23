@@ -4347,16 +4347,21 @@ pub async fn fileinfo_edit_id_doc_docId_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, None).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(document_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, Some(&document_id)).await
 }
 
 #[axum::debug_handler]
@@ -8333,6 +8338,72 @@ async fn cms_gate_document_read(
     .await
 }
 
+/// fileinfo 读门：可读文档（published / creator / author）、上传人本人、文件 creator
+/// 本人或管理员。参数同 `cms_read_gate`（$1 id, $2 会话人, $3 是否管理员）。
+const CMS_FILEINFO_READ_ALLOWED_SQL: &str = "SELECT 1 AS hit FROM x_cms_fileinfo f \
+     LEFT JOIN x_cms_file fl ON fl.id = f.file_id AND fl.deleted_at IS NULL \
+     LEFT JOIN x_cms_data_document d ON d.id = f.doc_id AND d.deleted_at IS NULL \
+     WHERE f.id = $1 AND f.deleted_at IS NULL \
+     AND ($3::boolean \
+     OR ($2::text IS NOT NULL AND f.upload_person = $2::text) \
+     OR ($2::text IS NOT NULL AND fl.creator = $2::text) \
+     OR (d.id IS NOT NULL AND (d.status = 'published' \
+     OR ($2::text IS NOT NULL AND (d.creator = $2::text OR d.author_id = $2::text)))))";
+const CMS_FILEINFO_READ_EXISTS_SQL: &str =
+    "SELECT 1 AS hit FROM x_cms_fileinfo WHERE id = $1 AND deleted_at IS NULL";
+
+async fn cms_gate_fileinfo_read(
+    pool: &Pool,
+    session: Option<&shared::session::Session>,
+    id: &str,
+) -> Result<U2Gate, AppError> {
+    cms_read_gate(
+        pool,
+        CMS_FILEINFO_READ_ALLOWED_SQL,
+        CMS_FILEINFO_READ_EXISTS_SQL,
+        id,
+        session,
+    )
+    .await
+}
+
+/// fileinfo 列表读过滤：与 `cms_gate_fileinfo_read` 同谓词，仅返回可读行；
+/// `doc_id` 为 `Some` 时按文档过滤（documentId 路径参数）。
+const CMS_FILEINFO_LIST_SQL: &str = "SELECT f.* FROM x_cms_fileinfo f \
+     LEFT JOIN x_cms_file fl ON fl.id = f.file_id AND fl.deleted_at IS NULL \
+     LEFT JOIN x_cms_data_document d ON d.id = f.doc_id AND d.deleted_at IS NULL \
+     WHERE f.deleted_at IS NULL \
+     AND ($1::text IS NULL OR f.doc_id = $1::text) \
+     AND ($3::boolean \
+     OR ($2::text IS NOT NULL AND f.upload_person = $2::text) \
+     OR ($2::text IS NOT NULL AND fl.creator = $2::text) \
+     OR (d.id IS NOT NULL AND (d.status = 'published' \
+     OR ($2::text IS NOT NULL AND (d.creator = $2::text OR d.author_id = $2::text))))) \
+     ORDER BY f.create_time DESC";
+
+async fn fileinfo_list_readable(
+    pool: &Pool,
+    session: &shared::session::Session,
+    doc_id: Option<&str>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let rows = client
+        .query(
+            CMS_FILEINFO_LIST_SQL,
+            &[&doc_id, &session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 /// 单主体列读门（file 等）：归属列直接写进 `WHERE`。
 async fn cms_gate_owned_read(
     pool: &Pool,
@@ -12007,26 +12078,45 @@ pub async fn document_publish_html_u3(
 #[allow(non_snake_case)]
 pub async fn document_list_document_data_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let ids = u2_body_strs(&body, "docIds");
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let person = &session.person_unique;
     let docs = if ids.is_empty() {
         client
             .query(
-                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL ORDER BY create_time DESC LIMIT 50",
-                &[],
+                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL \
+                 AND (status = 'published' OR creator = $1 OR author_id = $1 OR $2::boolean) \
+                 ORDER BY create_time DESC LIMIT 50",
+                &[person, &admin],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
     } else {
-        client
+        let readable = client
             .query(
-                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1)",
+                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1) \
+                 AND (status = 'published' OR creator = $2 OR author_id = $2 OR $3::boolean)",
+                &[&ids, person, &admin],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let existing = client
+            .query_one(
+                "SELECT COUNT(*) AS n FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1)",
                 &[&ids],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .get::<_, i64>("n");
+        if existing > readable.len() as i64 {
+            return Err(AppError::Forbidden);
+        }
+        readable
     };
     // 字段批量取回（原逐 doc N+1 → 1 次 ANY 查询），按 doc_id 分组后按文档序装配。
     let doc_ids: Vec<String> = docs.iter().map(|d| d.get::<_, String>("id")).collect();
@@ -12209,8 +12299,15 @@ pub async fn file_download_with_app_u3(
 #[allow(non_snake_case)]
 pub async fn fileinfo_binary_base64_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, size)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("fileinfo not found"))),
+        U2Gate::Forbidden => return Err(AppError::NotFound),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -12411,9 +12508,11 @@ pub async fn script_post_nested_u3(
 #[allow(non_snake_case)]
 pub async fn script_load_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((unique_name, app_flag)): axum::extract::Path<(String, String)>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let imported_only = body
         .get("imported")
         .and_then(|v| v.as_bool())
@@ -12434,6 +12533,21 @@ pub async fn script_load_u3(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let owners = client
+        .query(
+            &format!("SELECT creator FROM x_cms_script WHERE {}", where_clause),
+            &[&unique_name, &app_flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if !admin
+        && owners.iter().any(|r| {
+            r.get::<_, Option<String>>("creator").as_deref() != Some(session.person_unique.as_str())
+        })
+    {
+        return Err(AppError::Forbidden);
+    }
     let scripts: Vec<Value> = rows.iter().map(row_to_json).collect();
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
