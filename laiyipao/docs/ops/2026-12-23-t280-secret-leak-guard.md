@@ -19,7 +19,7 @@
 - 新增 `highEntropyTokenRe`：已知服务前缀 + 足够长的随机串（`gh[pousr]_`、`github_pat_`、`xox[baprs]-`、`AKIA`、`sk-`、`AIza`、`glpat-`、`npm_`），避免把普通长串算进来。
 - `infraHooks` 重构为表驱动 `infraRules`（name / re / example / testTailAllow）+ `infraHits`，每条规则带示例与说明。
 - 测试夹具豁免改为「区段」而不是「整文件」或「最后一个 `#[cfg(test)]` 之后」：`testRegions` 从每个 `#[cfg(test)]` 标记扫到其后第一个顶格 `}`；`allowedInTestRegion` 只放行落在区段内的命中。`signature/src/lib.rs` 有两个测试模块，只看最后一个标记会误伤两个模块之间的夹具。
-- JWT：`jwtFixtureFiles` 登记文件后，`jwtAllowed` 按行判断——只有 `const VALID_TOKEN` / `const EXPIRED_TOKEN` 所在行放行，同文件其它行仍红。
+- JWT：`jwtFixtureFiles` 登记文件后，`jwtAllowed`（HEAD :418）按行判断——只有 `const VALID_TOKEN` / `const EXPIRED_TOKEN` 所在行放行（行内容由 `lineAt`，HEAD :403），同文件其它行仍红；`jwtHits`（HEAD :434）只报 `文件:行 ← JWT 字面量`，从不回传 token 原文。
 - `localSecrets` 返回 `(真值 map, 执行的规则数)`；`TestNoRealSecretsInRepo` 在 0 条规则执行时 `t.Skipf` 打印「0/1 条规则未执行」，执行时 `t.Logf`「1/1 … N 个真值参与比对」。`go test -json | tee` 后可从 `Action=skip` 与 output 里汇总到 job summary。
 - `secretHits` 从测试体里抽成函数并排序输出，便于反证与真实扫描共用。
 - 删除 `skipDirs`（已无引用）。
@@ -29,7 +29,7 @@
 
 - 端到端 RED/GREEN：在仓库里临时放一个未跟踪的 `.md` 探针文件（假 PEM 头+正文、假 JWT），`TestNoInfraIdentifiersInRepo` 与 `TestNoJWTLiteralInRepo` 双双 FAIL（分别报 `PEM 私钥头` 与 JWT 行号）；删除探针后两者 PASS。探针文件已删除，未提交。
 - 注意：`.gitignore` 有 `*.txt`，用 `.txt` 探针会被 `git ls-files --others --exclude-standard` 忽略、守卫看不到，必须用未被忽略的扩展名。
-- 定向：7 个守卫/反证测试全 PASS；`go test ./internal/domain/ -count=1` 整包 ok（23.3s）；`go vet ./...` 无输出。
+- 定向：HEAD 上 8 个守卫/反证测试全 PASS（t280 当时是 7 个；t293 增加了 `TestLocalSecretsCountsExecution`）；`go test ./internal/domain/ -count=1` 整包 ok（23.3s）；`go vet ./...` 无输出。
 - skip 汇总证据：本机有 `.local.keys`，`Action=skip` 为空；日志为「[secrets-guard] 真值子串扫描 1/1 条规则执行：5 个真值参与比对」。CI 无该文件时应出现一条 skip 且消息写明「0/1 条规则未执行」。
 
 ## 遗留与风险
