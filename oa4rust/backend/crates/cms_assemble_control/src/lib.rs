@@ -3689,41 +3689,14 @@ pub async fn document_cipher_id_persist_view_record(
 
 // ─── file* / fileinfo_* stubs ───────────────────────────────────────────────
 
-#[axum::debug_handler]
-#[allow(non_snake_case)]
-pub async fn file_list_appInfo_appInfoFlag(
-    pool: Extension<Pool>,
+/// /file 读面共用的元数据列表：先有会话；只回本人文件或管理员，且投影不含
+/// content_base64（正文走 file_id_content / file_id_download 的属主门）。
+async fn file_metadata_list(
+    pool: &Pool,
+    session: &shared::session::Session,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
-}
-
-#[axum::debug_handler]
-#[allow(non_snake_case)]
-pub async fn file_list_id_next_count(
-    pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
-}
-
-#[axum::debug_handler]
-#[allow(non_snake_case)]
-pub async fn file_list_id_prev_count(
-    pool: Extension<Pool>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
-}
-
-#[axum::debug_handler]
-#[allow(non_snake_case)]
-pub async fn file_flag(
-    pool: Extension<Pool>,
-    session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    // 读面：先取有效会话（无会话 401）；列表只回本人文件或管理员的元数据，
-    // 且不返回 content_base64（正文走 file_id_content / file_id_download 的属主门）。
-    let session = require_session(session)?;
-    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
-    let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let client = shared::db::acquire(pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, size, content_type, creator, create_time::text FROM x_cms_file \
@@ -3739,6 +3712,48 @@ pub async fn file_flag(
         count,
         0,
     )))
+}
+
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn file_list_appInfo_appInfoFlag(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
+}
+
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn file_list_id_next_count(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
+}
+
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn file_list_id_prev_count(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
+}
+
+#[axum::debug_handler]
+#[allow(non_snake_case)]
+pub async fn file_flag(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面：先取有效会话（无会话 401）；列表只回本人文件或管理员的元数据，
+    // 且不返回 content_base64（正文走 file_id_content / file_id_download 的属主门）。
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
 }
 
 #[axum::debug_handler]

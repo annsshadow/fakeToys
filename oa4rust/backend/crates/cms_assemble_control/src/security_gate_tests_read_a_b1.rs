@@ -1342,6 +1342,72 @@ mod tests {
         exec(&pool, "DELETE FROM x_cms_file WHERE id = $1", vec![file_id]).await;
     }
 
+    /// t542: /file/list/appInfo/{flag} 与 /file/list/{id}/next|prev 曾无会话整表导出
+    /// x_cms_file（含 content_base64）；必须与 /file/flag 同口径：先会话，只回本人/管理员元数据。
+    #[tokio::test]
+    async fn b1_cms_file_list_variants_require_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let file_id = format!("r6a1-t542-file-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t542-content-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_file (id, name, content_base64, content_type, size, creator) VALUES ($1, 'r6a1-t542-name', $2, 'text/plain', 1, $3)",
+            vec![file_id.clone(), CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        let routes = [
+            "/file/list/appInfo/any".to_string(),
+            format!("/file/list/{file_id}/next/10"),
+            format!("/file/list/{file_id}/prev/10"),
+        ];
+        for uri in &routes {
+            let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {uri} 必须 401: {anon_body}"
+            );
+
+            let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+            assert!(
+                b_status == axum::http::StatusCode::OK
+                    || b_status == axum::http::StatusCode::FORBIDDEN,
+                "B 只允许 200(空/过滤) 或 403，实际 {b_status}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(CANARY),
+                "B 不得读到 A 的文件正文: {b_body}"
+            );
+            assert!(
+                !b_body.contains(&file_id),
+                "B 不得看到 A 的文件行: {b_body}"
+            );
+
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} {uri} 应放行: {body}"
+                );
+                assert!(
+                    body.contains(&file_id),
+                    "{label} {uri} 应看到文件元数据: {body}"
+                );
+                assert!(
+                    !body.contains(CANARY),
+                    "{label} {uri} 不得返回 content_base64: {body}"
+                );
+            }
+        }
+
+        exec(&pool, "DELETE FROM x_cms_file WHERE id = $1", vec![file_id]).await;
+    }
+
     /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
     #[tokio::test]
     async fn b1_cms_script_list_requires_admin_and_hides_script_content() {
