@@ -1,18 +1,24 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! 秘密与环境数据泄露守卫（t278；参照 laiyipao/server/internal/domain/secrets_leak_test.go）
+//! 秘密与环境数据泄露守卫（t278；SKIP 语义与行号输出按 t290 统一约定，t294）
 //!
-//! 扫描 `git ls-files --cached --others --exclude-standard` 的全集（已跟踪 + 未忽略的未跟踪
+//! 参照 laiyipao/server/internal/domain/secrets_leak_test.go。扫描
+//! `git ls-files --cached --others --exclude-standard` 的全集（已跟踪 + 未忽略的未跟踪
 //! 文件），只对文本文件做四类检查：
-//!   1. **真值子串**：从 `.local.keys` / `remote-config.env` 读取真实值，命中即失败；
-//!      一个真值文件都找不到时**显式 Skip 并打印原因**（不是「通过了」）。
+//!   1. **真值子串**：从 `.local.keys` / `remote-config.env` 读取真实值，命中即失败。
+//!      需要真值文件，所以是 `#[ignore]` 的独立测试 `real_value_substring_no_leaks`：
+//!      默认运行显示 `ignored`（显式 SKIP，不是通过），CI 日志同样可见；有真值文件时用
+//!      `cargo test -p secret_leak_guard -- --include-ignored --nocapture` 执行；
+//!      被显式执行却没有真值文件时直接失败（SKIP ≠ 通过）。
 //!   2. **私钥 PEM 字面量**：`-----BEGIN ... PRIVATE KEY-----` 之后必须有 base64 正文，
 //!      只有头常量不算。
 //!   3. **`root@<IP>` 登录**：按 IP 直接 root 登录的定位信息。
 //!   4. **JWT 字面量**：`header.payload.signature` 三段。
 //!
-//! 白名单（每条都注明理由，新增白名单必须同样给出理由）：
+//! 命中一律只输出 `相对路径:行: 规则名`，绝不打印值或片段。
+//!
+//! 白名单（文件级，每条都注明理由与行号，新增白名单必须同样给出理由）：
 //!   - `oa4rust/backend/crates/signature/src/lib.rs`（仅 PEM 规则）：该文件有 PEM 头常量
 //!     与 `TEST_PRIVATE_KEY`（:823）自签测试夹具，被签名单测使用（:875/:908/:1034）；
 //!     没有真实私钥。
@@ -25,34 +31,17 @@
 //! 真实域名 / IP 的定位信息由第 1 条（真值子串）与根级 gitleaks 兜底。
 
 use secret_leak_guard::{
-    JWT_ALLOWED, MAX_FILE_BYTES, PEM_ALLOWED, REAL_VALUE_FILES, is_text, jwt_hits,
-    pem_private_key_hits, real_values, repo_root, root_at_ip_hits, tracked_files,
+    JWT_ALLOWED, MAX_FILE_BYTES, PEM_ALLOWED, is_text, jwt_hit_lines, line_of,
+    pem_private_key_hit_lines, real_values, repo_root, root_at_ip_hit_lines, tracked_files,
+    truth_value_skip_reason,
 };
 use std::fs;
+use std::path::Path;
 
-#[test]
-fn no_secret_leaks() {
-    let Some(root) = repo_root() else {
-        println!("SKIP：从 CARGO_MANIFEST_DIR 向上找不到 .git 目录，守卫没有执行（不是通过了）");
-        return;
-    };
-    let files = tracked_files(&root);
-    println!(
-        "扫描 {} 个文件（仓库根 {root})",
-        files.len(),
-        root = root.display()
-    );
-    let values = real_values(&root);
-    if values.is_empty() {
-        println!(
-            "SKIP 真值子串检查：{} 都不存在，这条守卫没有执行（不是通过了）",
-            REAL_VALUE_FILES.join(" / ")
-        );
-    } else {
-        println!("真值子串检查：{} 个值参与比对", values.len());
-    }
-
-    let mut violations: Vec<String> = Vec::new();
+/// 扫描 git ls-files 全集里的文本文件，回调 (相对路径, 文本)。
+fn for_each_text_file(root: &Path, mut visit: impl FnMut(&str, &str)) {
+    let files = tracked_files(root);
+    println!("扫描 {} 个文件（仓库根 {}）", files.len(), root.display());
     for rel in &files {
         let path = root.join(rel);
         let Ok(meta) = fs::metadata(&path) else {
@@ -67,31 +56,69 @@ fn no_secret_leaks() {
         if !is_text(&bytes) {
             continue;
         }
-        let text = String::from_utf8_lossy(&bytes);
+        visit(rel, &String::from_utf8_lossy(&bytes));
+    }
+}
 
-        // 1. 真值子串（只报来源，不报值）。
-        for (source, value) in &values {
-            if text.contains(value.as_str()) {
-                violations.push(format!("{rel}: 含来自 {source} 的真值（已隐藏）"));
+/// 找不到仓库根时守卫无法执行：按设计判失败，绝不打印后变绿。
+fn require_repo_root() -> std::path::PathBuf {
+    repo_root().expect("从 CARGO_MANIFEST_DIR 向上找不到 .git：守卫没有执行，这不是通过")
+}
+
+/// 结构规则（不需要真值文件）：PEM 私钥字面量 / root@IP 登录 / JWT 字面量。
+/// 一处命中即失败；输出只有 `文件:行: 规则名`。
+#[test]
+fn no_secret_leaks() {
+    let root = require_repo_root();
+    let mut violations: Vec<String> = Vec::new();
+    for_each_text_file(&root, |rel, text| {
+        if !PEM_ALLOWED.contains(&rel) {
+            for line in pem_private_key_hit_lines(text) {
+                violations.push(format!("{rel}:{line}: pem-private-key"));
             }
         }
-        // 2. 私钥 PEM 字面量。
-        if !PEM_ALLOWED.contains(&rel.as_str()) && pem_private_key_hits(&text) > 0 {
-            violations.push(format!("{rel}: 私钥 PEM 字面量"));
+        for line in root_at_ip_hit_lines(text) {
+            violations.push(format!("{rel}:{line}: root-at-ip"));
         }
-        // 3. root@IP 登录。
-        if root_at_ip_hits(&text) > 0 {
-            violations.push(format!("{rel}: root@<IP> 登录"));
+        if !JWT_ALLOWED.contains(&rel) {
+            for line in jwt_hit_lines(text) {
+                violations.push(format!("{rel}:{line}: jwt-literal"));
+            }
         }
-        // 4. JWT 字面量。
-        if !JWT_ALLOWED.contains(&rel.as_str()) && jwt_hits(&text) > 0 {
-            violations.push(format!("{rel}: JWT 字面量"));
-        }
-    }
-
+    });
     assert!(
         violations.is_empty(),
-        "发现 {} 处秘密/环境数据泄露（占位符与白名单见测试文件头）：\n{}",
+        "发现 {} 处秘密/环境数据泄露（格式 文件:行: 规则名；白名单与理由见测试文件头）：\n{}",
+        violations.len(),
+        violations.join("\n")
+    );
+}
+
+/// 真值子串检查：需要本机真值文件（见 `REAL_VALUE_FILES`）。
+///
+/// 默认 `#[ignore]`：`cargo test` 输出里是 `ignored`（显式 SKIP，不是通过），
+/// CI 日志同样可见；有真值文件时用 `-- --include-ignored` 执行。被显式执行却没有
+/// 真值文件时直接失败并说明原因，绝不静默变绿。
+#[test]
+#[ignore = "需要真值文件（.local.keys / remote-config.env）：ignored 是 SKIP 不是通过；有真值时加 --include-ignored"]
+fn real_value_substring_no_leaks() {
+    let root = require_repo_root();
+    let values = real_values(&root);
+    if let Some(reason) = truth_value_skip_reason(&values) {
+        panic!("SKIP 真值子串检查：{reason}（这条守卫没有执行，不是通过了）");
+    }
+    println!("真值子串检查：{} 个值参与比对", values.len());
+    let mut violations: Vec<String> = Vec::new();
+    for_each_text_file(&root, |rel, text| {
+        for (_source, value) in &values {
+            if let Some(line) = line_of(text, value) {
+                violations.push(format!("{rel}:{line}: real-value-substring"));
+            }
+        }
+    });
+    assert!(
+        violations.is_empty(),
+        "发现 {} 处真值命中（格式 文件:行: 规则名；值来自真值文件且绝不打印）：\n{}",
         violations.len(),
         violations.join("\n")
     );
