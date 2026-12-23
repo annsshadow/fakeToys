@@ -50,16 +50,19 @@ describe('skills.vue 空态可操作', () => {
       store.loggedIn = true
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('技能表还没加载出来')
-    expect(wrapper.text()).toContain('重新加载配置')
+    expect(wrapper.find('.load-error-card').attributes('role')).toBe('alert')
+    expect(wrapper.text()).toContain('技能配置加载失败')
+    expect(wrapper.text()).not.toContain('技能表为空（配置未加载？）')
+    expect(wrapper.find('.load-error-retry').text()).toContain('重试')
 
     mockApi.fetchConfigIfVersion.mockResolvedValueOnce({
       status: 'modified',
       config: makeConfig(),
       serverTimeMs: 0,
     } as any)
-    await wrapper.find('.skills-reload').trigger('click')
+    await wrapper.find('.load-error-retry').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).not.toContain('技能表还没加载出来')
-    expect(wrapper.text()).toContain('燃烧弹')  })
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
+    expect(wrapper.text()).toContain('燃烧弹')
+  })
 })

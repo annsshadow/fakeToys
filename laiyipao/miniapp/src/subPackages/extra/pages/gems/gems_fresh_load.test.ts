@@ -71,4 +71,32 @@ describe('宝石图鉴冷启动加载（R3）', () => {
     expect(wrapper.text()).toContain('锐锋石')
     expect(wrapper.text()).not.toContain('宝石表为空（配置未加载？）')
   })
+
+  it('t470：/config 失败 → 显示 LoadErrorCard 可重试，不把失败伪装成空表', async () => {
+    const cfg = makeConfig({
+      gems: [{ id: 1, code: 'gem_crit', name: '锐锋石', attr: 'crit', descr: '暴击宝石' }],
+    })
+    fetchConfigIfVersion
+      .mockRejectedValueOnce(new Error('网络中断 503'))
+      .mockResolvedValueOnce({ status: 'modified', config: cfg, serverTimeMs: 0 })
+    fetchGems.mockResolvedValue({ gems: [] })
+
+    const { wrapper } = mountPage(Gems, (s) => {
+      s.loggedIn = true
+      s.config = null
+    })
+    await flushPromises()
+
+    const card = wrapper.find('.load-error-card')
+    expect(card.exists()).toBe(true)
+    expect(card.attributes('role')).toBe('alert')
+    expect(card.text()).toContain('宝石配置加载失败')
+    expect(wrapper.text()).not.toContain('宝石表为空（配置未加载？）')
+
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(fetchConfigIfVersion).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('.rxn.gem')).toHaveLength(1)
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
+  })
 })

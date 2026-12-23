@@ -50,18 +50,20 @@ describe('equipment.vue 空态语义', () => {
       store.loggedIn = true
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('装备表还没加载出来')
+    expect(wrapper.find('.load-error-card').attributes('role')).toBe('alert')
+    expect(wrapper.text()).toContain('装备配置加载失败')
     expect(wrapper.text()).not.toContain('服务端配置尚未下发')
-    expect(wrapper.text()).toContain('重新加载配置')
+    expect(wrapper.text()).not.toContain('装备表为空（配置未加载？）')
+    expect(wrapper.find('.load-error-retry').text()).toContain('重试')
 
     mockApi.fetchConfigIfVersion.mockResolvedValueOnce({
       status: 'modified',
       config: makeConfig(),
       serverTimeMs: 0,
     } as any)
-    await wrapper.find('.equip-reload').trigger('click')
+    await wrapper.find('.load-error-retry').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).not.toContain('装备表还没加载出来')
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
   })
 
   it('M6 配置确实是未下发（无错误）→ 保留原「尚未下发」文案', async () => {
