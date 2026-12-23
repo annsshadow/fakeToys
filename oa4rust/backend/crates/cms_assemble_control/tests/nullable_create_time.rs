@@ -63,6 +63,12 @@ async fn commend_list_decodes_null_create_time() {
 
     let c = pool.get().await.expect("scratch 连接");
     c.execute(
+        "INSERT INTO x_cms_data_document (id, title, content, creator) VALUES ('o36-doc', 't', 'c', 'p1')",
+        &[],
+    )
+    .await
+    .expect("seed x_cms_data_document");
+    c.execute(
         "INSERT INTO x_cms_commend (id, doc_id, person_id, create_time) VALUES \
          ('o36-cms-null', 'o36-doc', 'p1', NULL), \
          ('o36-cms-time', 'o36-doc', 'p1', '2025-01-01 08:00:00')",
@@ -74,9 +80,13 @@ async fn commend_list_decodes_null_create_time() {
 
     let mut params = HashMap::new();
     params.insert("doc_id".to_string(), "o36-doc".to_string());
-    let res = cms_assemble_control::commend_list_paging(Extension(pool.clone()), Query(params))
-        .await
-        .expect("commend_list_paging 不得 500");
+    let res = cms_assemble_control::commend_list_paging(
+        Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("p1"))),
+        Query(params),
+    )
+    .await
+    .expect("commend_list_paging 不得 500");
     let arr = res
         .0
         .data

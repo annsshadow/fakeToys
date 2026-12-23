@@ -2047,8 +2047,19 @@ pub async fn categoryinfo_id_permission(
 #[allow(non_snake_case)]
 pub async fn commend_list_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_commend",
+        CMS_COMMEND_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -7850,12 +7861,19 @@ impl ViewCountBuffer {
 #[allow(non_snake_case)]
 pub async fn commend_list_paging(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let doc_id = params
         .get("doc_id")
         .ok_or_else(|| AppError::BadRequest("doc_id is required".to_string()))?
         .clone();
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
 
     let page: i64 = params.get("page").and_then(|v| v.parse().ok()).unwrap_or(1);
     let size: i64 = params
@@ -8344,6 +8362,11 @@ const CMS_COMMENT_LIST_VISIBLE_SQL: &str = "x_cms_comment.deleted_at IS NULL \
      OR EXISTS (SELECT 1 FROM x_cms_data_document d \
      WHERE d.id = x_cms_comment.doc_id AND d.deleted_at IS NULL \
      AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
+
+/// 推荐列表行过滤：与 `CMS_COMMENT_LIST_VISIBLE_SQL` 同口径
+/// （本人推荐 / 可读文档 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_commend`。
+const CMS_COMMEND_LIST_VISIBLE_SQL: &str = "x_cms_commend.deleted_at IS NULL AND (x_cms_commend.person_id = $1::text OR $2::boolean OR EXISTS (SELECT 1 FROM x_cms_data_document d WHERE d.id = x_cms_commend.doc_id AND d.deleted_at IS NULL AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
 
 /// 读门公共骨架：先按含归属谓词的 `allowed_sql` 查；未命中时再用 `exists_sql` 只判存在，
 /// 区分「不存在」（调用方保留 not found 语义）与「存在但无权」（403）。

@@ -874,4 +874,129 @@ mod tests {
             .await;
         }
     }
+
+    async fn commend_paging(pool: &Pool, actor: Option<&str>) -> Result<String, AppError> {
+        crate::commend_list_paging_page_size_size(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn commend_by_doc(
+        pool: &Pool,
+        actor: Option<&str>,
+        doc: &str,
+    ) -> Result<String, AppError> {
+        let mut params = std::collections::HashMap::new();
+        params.insert("doc_id".to_string(), doc.to_string());
+        crate::commend_list_paging(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            axum::extract::Query(params),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    #[tokio::test]
+    async fn b1_cms_commend_lists_are_scoped() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let doc_a = format!("r6a1-cm-doc-a-{}", uuid::Uuid::new_v4());
+        let doc_b = format!("r6a1-cm-doc-b-{}", uuid::Uuid::new_v4());
+        let doc_pub = format!("r6a1-cm-doc-pub-{}", uuid::Uuid::new_v4());
+        let cm_a = format!("r6a1-cm-a-on-a-{}", uuid::Uuid::new_v4());
+        let cm_b = format!("r6a1-cm-b-on-b-{}", uuid::Uuid::new_v4());
+        let cm_pub = format!("r6a1-cm-b-on-pub-{}", uuid::Uuid::new_v4());
+
+        for (doc, owner, status) in [
+            (&doc_a, A, "draft"),
+            (&doc_b, B, "draft"),
+            (&doc_pub, A, "published"),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) VALUES ($1, 'r6a1-title', 'r6a1-canary', $2, $2, $3)",
+                vec![doc.to_string(), owner.to_string(), status.to_string()],
+            )
+            .await;
+        }
+        for (id, doc, person) in [
+            (&cm_a, &doc_a, A),
+            (&cm_b, &doc_b, B),
+            (&cm_pub, &doc_pub, B),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_commend (id, doc_id, person_id) VALUES ($1, $2, $3)",
+                vec![id.to_string(), doc.to_string(), person.to_string()],
+            )
+            .await;
+        }
+
+        // 匿名：两个读口都必须 401。
+        let anon_paging = commend_paging(&pool, None).await;
+        assert!(
+            matches!(anon_paging, Err(AppError::Unauthorized)),
+            "匿名 paging 必须 401，实际: {anon_paging:?}"
+        );
+        let anon_doc = commend_by_doc(&pool, None, &doc_a).await;
+        assert!(
+            matches!(anon_doc, Err(AppError::Unauthorized)),
+            "匿名 doc 列表必须 401，实际: {anon_doc:?}"
+        );
+
+        // B：分页列表不得出现 A 草稿上的推荐；按 A 草稿取列表必须 403。
+        let b_paging = commend_paging(&pool, Some(B))
+            .await
+            .expect("B paging 不应报错");
+        assert!(
+            !b_paging.contains(&cm_a),
+            "B 不得看到 A 草稿上的推荐: {b_paging}"
+        );
+        assert!(b_paging.contains(&cm_b), "B 必须看到自己的推荐: {b_paging}");
+        let b_on_a = commend_by_doc(&pool, Some(B), &doc_a).await;
+        assert!(
+            matches!(b_on_a, Err(AppError::Forbidden)),
+            "B 读 A 草稿的推荐列表必须 403，实际: {b_on_a:?}"
+        );
+        let b_on_pub = commend_by_doc(&pool, Some(B), &doc_pub)
+            .await
+            .expect("B 读已发布文档不应报错");
+        assert!(
+            b_on_pub.contains(&cm_pub),
+            "B 必须看到已发布文档的推荐: {b_on_pub}"
+        );
+
+        // A：草稿属主可见自己的推荐。
+        let a_paging = commend_paging(&pool, Some(A))
+            .await
+            .expect("A paging 不应报错");
+        assert!(a_paging.contains(&cm_a), "A 必须看到自己的推荐: {a_paging}");
+        let a_on_a = commend_by_doc(&pool, Some(A), &doc_a)
+            .await
+            .expect("A 读自己草稿不应报错");
+        assert!(a_on_a.contains(&cm_a), "A 必须看到自己草稿的推荐: {a_on_a}");
+
+        for id in [&cm_a, &cm_b, &cm_pub] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_commend WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+        for id in [&doc_a, &doc_b, &doc_pub] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+    }
 }
