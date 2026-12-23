@@ -7,6 +7,7 @@
 ## 触发与结果
 
 - 自动：每周一 05:00 UTC，即台湾时间 13:00（安排在每周仓库盘点之后）。
+- PR 验证：当本审计工作流、Prompt 或配置文档发生 PR 变更时，仅验证 GitHub-hosted Runner 能否加入 Tailnet 并访问 Magpie `/api/hello`；不兑换 Gateway Key、不调用模型、不产生模型调用费用。
 - 手动：GitHub → Actions → Weekly deep repository audit → Run workflow；首次手动运行必须选择 `main`。
 - 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
 - 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
