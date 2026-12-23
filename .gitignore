@@ -181,6 +181,24 @@ scripts/cleanup_*.js
 *.keystore
 *.local.keys
 remote-config.env
+# t281：常见凭据载体的补充（无扩展名 SSH 私钥、证书/密钥库、netrc、npm/pip 凭据、云服务账号 JSON）。
+# oa4rust/.npmrc 是已跟踪的非秘密 pnpm 配置，显式放行以免形成「被忽略却入库」的漂移态。
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.crt
+*.cer
+*.jks
+.netrc
+.npmrc
+!oa4rust/.npmrc
+.pypirc
+credentials.json
+service-account*.json
+# gitleaks 报告产物（CI 生成，不入库；复核过的基线 .gitleaks.baseline.json 仍入库，
+# 见 .github/workflows/supplychain-security.yml）。
+.gitleaks-report.json
 oa4rust/backend/scripts/.token
 scripts/.java-seed-ids.json
 
