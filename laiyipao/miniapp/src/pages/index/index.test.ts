@@ -135,6 +135,15 @@ describe('index.vue 首页', () => {
     expect(mockApi.guestLogin).toHaveBeenCalledTimes(2)
   })
 
+  // t226 L4：错误卡此前直接展示开发者命令（cd server && go run ./cmd/api），玩家无从照做。
+  it('登录失败卡片给玩家可执行指引（检查网络 / 稍后再试）', async () => {
+    mockApi.guestLogin.mockRejectedValue(new Error('无法连接服务器'))
+    mountPage()
+    await flushPromises()
+    expect(wrapper.text()).toContain('检查网络')
+    expect(wrapper.text()).toContain('稍后再试')
+  })
+
   it('configLoading 中 → 显示加载文案（v-else-if 分支）', async () => {
     // 先把 store 置为「已登录 + 配置加载中」再挂载，避免 onMounted 的
     // 登录流程在 flush 时把 configLoading 复位成 false
