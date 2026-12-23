@@ -873,8 +873,28 @@ pub async fn appinfo_list_all(
 #[allow(non_snake_case)]
 pub async fn cms_control_dict_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "deleted_at IS NULL", &[]).await
+    // 与同族 CRUD 写面（dict_create 等 u2_require_admin）对齐：先会话，再按 creator/admin 过滤。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_info_flag, app_dict_flag, path_levels, data_value, creator, create_time::text \
+             FROM x_cms_surface_appdict WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]

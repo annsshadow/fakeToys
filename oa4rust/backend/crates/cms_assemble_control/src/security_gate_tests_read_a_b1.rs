@@ -1480,6 +1480,57 @@ mod tests {
         exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
     }
 
+    /// t555 / t543 遗留: /cms/assemble/control/dict/list 曾无会话整表导出
+    /// x_cms_surface_appdict；必须与同族 CRUD 写面同口径：先会话，再按 creator/admin 过滤。
+    #[tokio::test]
+    async fn b1_cms_control_dict_list_requires_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let dict_id = format!("r6a1-t555-dict-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t555-dict-value-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_surface_appdict (id, app_info_flag, app_dict_flag, data_value, creator) VALUES ($1, 'r6a1-t555-app', 'r6a1-t555-flag', $2, $3)",
+            vec![dict_id.clone(), CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        let uri = "/cms/assemble/control/dict/list";
+        let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 {uri} 必须 401: {anon_body}"
+        );
+
+        let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+        assert_eq!(
+            b_status,
+            axum::http::StatusCode::OK,
+            "B 应 200 但被过滤: {b_body}"
+        );
+        assert!(!b_body.contains(CANARY), "B 不得读到 A 的字典值: {b_body}");
+        assert!(
+            !b_body.contains(&dict_id),
+            "B 不得看到 A 的字典行: {b_body}"
+        );
+
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+            assert_eq!(status, axum::http::StatusCode::OK, "{label} 应放行: {body}");
+            assert!(body.contains(&dict_id), "{label} 应看到字典行: {body}");
+        }
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_surface_appdict WHERE id = $1",
+            vec![dict_id],
+        )
+        .await;
+    }
+
     /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
     #[tokio::test]
     async fn b1_cms_script_list_requires_admin_and_hides_script_content() {
