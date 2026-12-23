@@ -56,6 +56,7 @@ import type {
   TestSuiteResponse,
 } from '../types/api'
 import type { StatusResponse, VectorStatusResponse } from '../types/api'
+import ResultError from '../components/ResultError'
 
 /**
  * 依赖边的四档类型：与 `augmentor/dependency.py` 的 `DEPENDENCY_TYPES` 逐项相同（t12）。
@@ -180,6 +181,12 @@ export default function System() {
   const [vectorLoading, setVectorLoading] = useState(false)
   const [backups, setBackups] = useState<BackupInfo[] | null>(null)
   const [backupsLoading, setBackupsLoading] = useState(false)
+  // t241 S1/S2（A 模式）：向量库与备份列表是只读汇总，刷新失败保留旧读数，
+  // 但必须标明「显示的是上次读数」并可重试；首次就失败则只给错误面。
+  const [vectorError, setVectorError] = useState('')
+  const [vectorLastOkAt, setVectorLastOkAt] = useState<number | null>(null)
+  const [backupsError, setBackupsError] = useState('')
+  const [backupsLastOkAt, setBackupsLastOkAt] = useState<number | null>(null)
   const [dataFiles, setDataFiles] = useState<string[]>([])
   const [sourceFile, setSourceFile] = useState('')
   const [backupName, setBackupName] = useState('')
@@ -294,8 +301,13 @@ export default function System() {
     setVectorLoading(true)
     try {
       setVector(await getVectorStatus())
+      setVectorError('')
+      setVectorLastOkAt(Date.now())
     } catch (err) {
-      message.error(apiErrorDetail(err, '获取向量库状态失败'))
+      const detail = apiErrorDetail(err, '获取向量库状态失败')
+      message.error(detail)
+      // 不丢旧读数：失败只记在错误面上，标记由渲染层按「有没有旧数据」决定
+      setVectorError(detail)
     } finally {
       setVectorLoading(false)
     }
@@ -312,8 +324,12 @@ export default function System() {
     setVerifyRows(null)
     try {
       setBackups((await listBackups()).backups)
+      setBackupsError('')
+      setBackupsLastOkAt(Date.now())
     } catch (err) {
-      message.error(apiErrorDetail(err, '获取备份列表失败'))
+      const detail = apiErrorDetail(err, '获取备份列表失败')
+      message.error(detail)
+      setBackupsError(detail)
     } finally {
       setBackupsLoading(false)
     }
@@ -944,11 +960,20 @@ export default function System() {
         title="向量库状态"
         style={{ marginTop: 16 }}
         extra={
-          <Button onClick={refreshVector} loading={vectorLoading}>
+          <Button aria-label="刷新向量库状态" onClick={refreshVector} loading={vectorLoading}>
             刷新
           </Button>
         }
       >
+        {vectorError && (
+          <ResultError
+            style={{ marginBottom: 12 }}
+            title={vector ? '向量库状态刷新失败' : '向量库状态未取到'}
+            detail={vectorError}
+            staleAt={vector ? vectorLastOkAt : null}
+            onRetry={refreshVector}
+          />
+        )}
         {vector ? (
           <>
             <Row gutter={16}>
@@ -979,7 +1004,7 @@ export default function System() {
               <Tag>storage_dir: {vector.storage_dir || '未配置'}</Tag>
             </Space>
           </>
-        ) : (
+        ) : vectorError ? null : (
           <Alert
             type="warning"
             showIcon
@@ -992,11 +1017,20 @@ export default function System() {
         title="数据备份"
         style={{ marginTop: 16 }}
         extra={
-          <Button onClick={refreshBackups} loading={backupsLoading}>
+          <Button aria-label="刷新备份列表" onClick={refreshBackups} loading={backupsLoading}>
             刷新
           </Button>
         }
       >
+        {backupsError && (
+          <ResultError
+            style={{ marginBottom: 12 }}
+            title={backups ? '备份列表刷新失败' : '备份列表未取到'}
+            detail={backupsError}
+            staleAt={backups ? backupsLastOkAt : null}
+            onRetry={refreshBackups}
+          />
+        )}
         <Space wrap>
           <AutoComplete
             aria-label="备份源文件"
@@ -1131,7 +1165,7 @@ export default function System() {
               },
             ]}
           />
-        ) : (
+        ) : backupsError ? null : (
           <Alert
             type="warning"
             showIcon

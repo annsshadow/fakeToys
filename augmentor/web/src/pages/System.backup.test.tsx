@@ -607,3 +607,37 @@ describe('System 备份面的失败只降级自己', () => {
     })
   })
 })
+
+describe('只读面刷新失败：保留旧读数并标明不是本次结果（t241 S1/S2，A 模式）', () => {
+  it('向量库刷新失败保留旧统计并标「上次读数」，重试成功后标记消失', async () => {
+    render(<System />)
+    await waitBackups()
+    expect(await screen.findByText('向量条数')).toBeInTheDocument()
+
+    spies.getVectorStatus.mockRejectedValueOnce({ response: { data: { detail: '向量服务 503' } } })
+    fireEvent.click(screen.getByRole('button', { name: '刷新向量库状态' }))
+    await waitFor(() => expect(document.body.textContent).toContain('向量库状态刷新失败'))
+    expect(document.body.textContent).toContain('向量服务 503')
+    expect(document.body.textContent).toContain('显示的是上次读数')
+    // 旧读数不许被一次失败扔掉
+    expect(screen.getByText('向量条数')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(document.body.textContent).not.toContain('显示的是上次读数'))
+    expect(screen.getByText('向量条数')).toBeInTheDocument()
+  })
+
+  it('备份列表刷新失败保留旧表格并标「上次读数」，重试成功后标记消失', async () => {
+    render(<System />)
+    await waitBackups()
+
+    spies.listBackups.mockRejectedValueOnce({ response: { data: { detail: '备份服务 500' } } })
+    fireEvent.click(screen.getByRole('button', { name: '刷新备份列表' }))
+    await waitFor(() => expect(document.body.textContent).toContain('备份列表刷新失败'))
+    expect(document.body.textContent).toContain('备份服务 500')
+    expect(screen.getByText('backup_20261011_175833')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(document.body.textContent).not.toContain('显示的是上次读数'))
+  })
+})
