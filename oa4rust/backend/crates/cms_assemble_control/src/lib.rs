@@ -2091,48 +2091,54 @@ pub async fn commend_id(
 #[allow(non_snake_case)]
 pub async fn comment_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_next_count_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_prev_count_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_page_size_size_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
@@ -8292,6 +8298,15 @@ const CMS_COMMENT_READ_ALLOWED_SQL: &str = "SELECT 1 AS hit FROM x_cms_comment c
 const CMS_COMMENT_READ_EXISTS_SQL: &str =
     "SELECT 1 AS hit FROM x_cms_comment WHERE id = $1 AND deleted_at IS NULL";
 
+/// 评论列表行过滤：与单条读门 `CMS_COMMENT_READ_ALLOWED_SQL` 同口径
+/// （评论作者 / 可读文档 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_comment`。
+const CMS_COMMENT_LIST_VISIBLE_SQL: &str = "x_cms_comment.deleted_at IS NULL \
+     AND (x_cms_comment.person_id = $1::text OR $2::boolean \
+     OR EXISTS (SELECT 1 FROM x_cms_data_document d \
+     WHERE d.id = x_cms_comment.doc_id AND d.deleted_at IS NULL \
+     AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
+
 /// 读门公共骨架：先按含归属谓词的 `allowed_sql` 查；未命中时再用 `exists_sql` 只判存在，
 /// 区分「不存在」（调用方保留 not found 语义）与「存在但无权」（403）。
 async fn cms_read_gate(
@@ -8454,6 +8469,19 @@ async fn cms_gate_comment_read(
         session,
     )
     .await
+}
+
+/// 评论列表（legacy 六变体共用）：会话必填，行过滤与单条读门同口径。
+async fn comment_list_legacy(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_filtered_legacy(pool, "x_cms_comment", CMS_COMMENT_LIST_VISIBLE_SQL, &params)
+        .await
 }
 
 fn u2_body_str(body: &Value, key: &str) -> Option<String> {
@@ -9477,24 +9505,30 @@ pub async fn comment_u2_delete(
 #[allow(non_snake_case)]
 pub async fn comment_u2_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let page = page.max(1);
     let (size, offset) = shared::response::page_window(page, size)?;
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
-            "SELECT COUNT(*) AS total FROM x_cms_comment WHERE deleted_at IS NULL",
-            &[],
+            &format!("SELECT COUNT(*) AS total FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL}"),
+            &[&caller, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let total: i64 = count_row.get("total");
     let rows = client
         .query(
-            "SELECT * FROM x_cms_comment WHERE deleted_at IS NULL \
-             ORDER BY create_time DESC LIMIT $1 OFFSET $2",
-            &[&size, &offset],
+            &format!(
+                "SELECT * FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL} \
+                 ORDER BY create_time DESC LIMIT $3 OFFSET $4"
+            ),
+            &[&caller, &admin, &size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;

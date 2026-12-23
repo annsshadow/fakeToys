@@ -149,9 +149,10 @@ mod u2_tests {
             status_of("DELETE", "/comment/c-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
+        // 列表已带会话门（t417）：无会话在 handler 内 401，不再落到死池。
         assert_eq!(
             status_of("PUT", "/comment/list/1/size/10").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_ne!(
             status_of("POST", "/comment/list/1/size/10/mockputtopost").await,
@@ -620,7 +621,7 @@ mod u2_tests {
         assert_eq!(json["type"], "success");
         let comment_id = json["data"]["id"].as_str().unwrap().to_string();
 
-        let (status, json) = call("PUT", "/comment/list/1/size/50", None, None).await;
+        let (status, json) = call("PUT", "/comment/list/1/size/50", None, Some(session(OWNER))).await;
         assert_eq!(status, StatusCode::OK, "paging: {json}");
         assert!(json["data"]["count"].as_i64().unwrap() >= 1);
         assert_eq!(json["data"]["page"], 1);

@@ -414,4 +414,162 @@ mod tests {
             .await;
         }
     }
+
+    /// 经真实路由栈发请求（会话注入 extensions，与生产中间件同位置），
+    /// 使旧实现也能被同一断言驱动出 RED。
+    async fn call(
+        pool: &Pool,
+        method: &str,
+        uri: &str,
+        actor: Option<&str>,
+    ) -> (axum::http::StatusCode, String) {
+        use tower::ServiceExt;
+        let app = crate::router(pool.clone());
+        let mut req = axum::http::Request::builder()
+            .uri(uri)
+            .method(method)
+            .body(axum::body::Body::empty())
+            .expect("r6a1 request");
+        if let Some(p) = actor {
+            req.extensions_mut()
+                .insert(shared::testing::test_session(p));
+        }
+        let resp = app.oneshot(req).await.expect("r6a1 dispatch");
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .expect("r6a1 body");
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    #[tokio::test]
+    async fn b1_cms_comment_lists_are_scoped() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let draft = format!("r6a1-list-doc-a-{}", uuid::Uuid::new_v4());
+        let draft_b = format!("r6a1-list-doc-b-{}", uuid::Uuid::new_v4());
+        let pubdoc = format!("r6a1-list-doc-pub-{}", uuid::Uuid::new_v4());
+        let c_a_draft = format!("r6a1-list-c-a-{}", uuid::Uuid::new_v4());
+        let c_b_draft = format!("r6a1-list-c-b-{}", uuid::Uuid::new_v4());
+        let c_b_guest = format!("r6a1-list-c-guest-{}", uuid::Uuid::new_v4());
+        let c_pub = format!("r6a1-list-c-pub-{}", uuid::Uuid::new_v4());
+        const A_CANARY: &str = "r6a1-list-body-of-a";
+        const B_CANARY: &str = "r6a1-list-body-of-b";
+        const GUEST_CANARY: &str = "r6a1-list-body-guest";
+        const PUB_CANARY: &str = "r6a1-list-body-pub";
+
+        for (doc, owner, status) in [
+            (&draft, A, None),
+            (&draft_b, B, None),
+            (&pubdoc, A, Some("published")),
+        ] {
+            match status {
+                Some(status) => {
+                    exec(
+                        &pool,
+                        "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) \
+                         VALUES ($1, 'r6a1-list-title', 'r6a1-canary', $2, $2, $3)",
+                        vec![doc.clone(), owner.to_string(), status.to_string()],
+                    )
+                    .await
+                }
+                None => {
+                    exec(
+                        &pool,
+                        "INSERT INTO x_cms_data_document (id, title, content, author_id, creator) \
+                         VALUES ($1, 'r6a1-list-title', 'r6a1-canary', $2, $2)",
+                        vec![doc.clone(), owner.to_string()],
+                    )
+                    .await
+                }
+            }
+        }
+        // A 在 A 的草稿上；B 在 B 自己的草稿上；B 在 A 的草稿上；A 在已发布文档上
+        for (id, doc, person, content) in [
+            (&c_a_draft, &draft, A, A_CANARY),
+            (&c_b_draft, &draft_b, B, B_CANARY),
+            (&c_b_guest, &draft, B, GUEST_CANARY),
+            (&c_pub, &pubdoc, A, PUB_CANARY),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_comment (id, doc_id, person_id, content) \
+                 VALUES ($1, $2, $3, $4)",
+                vec![
+                    id.to_string(),
+                    doc.to_string(),
+                    person.to_string(),
+                    content.to_string(),
+                ],
+            )
+            .await;
+        }
+
+        const PAGED: (&str, &str) = ("PUT", "/comment/list/1/size/50");
+        const LEGACY: (&str, &str) = ("PUT", "/comment/list/1/next/10");
+        const LEGACY_POST: (&str, &str) = ("POST", "/comment/list/1/size/50/mockputtopost");
+
+        // 匿名：列表与会话门一致，必须 401。
+        for (method, uri) in [PAGED, LEGACY, LEGACY_POST] {
+            let (status, body) = call(&pool, method, uri, None).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {method} {uri} 必须 401，实际 {status}: {body}"
+            );
+        }
+
+        // B：看得到自己的评论（无论文档归属）与已发布文档评论，看不到 A 草稿上的他人评论。
+        let (status, b_paged) = call(&pool, PAGED.0, PAGED.1, Some(B)).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "B 可分页列表: {b_paged}");
+        assert!(b_paged.contains(B_CANARY), "B 必须看到自己的评论: {b_paged}");
+        assert!(
+            b_paged.contains(GUEST_CANARY),
+            "B 必须看到自己在 A 草稿上的评论: {b_paged}"
+        );
+        assert!(b_paged.contains(PUB_CANARY), "B 必须看到已发布文档评论: {b_paged}");
+        assert!(!b_paged.contains(A_CANARY), "B 不得看到 A 草稿上的他人评论: {b_paged}");
+        let (status, b_next) = call(&pool, LEGACY.0, LEGACY.1, Some(B)).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "B 可 legacy 列表: {b_next}");
+        assert!(b_next.contains(B_CANARY), "B legacy 列表必须含自己的评论: {b_next}");
+        assert!(!b_next.contains(A_CANARY), "B legacy 列表不得含 A 的评论: {b_next}");
+
+        // A：草稿属主看得到其文档下所有评论，看不到 B 自己草稿上的评论。
+        let (status, a_paged) = call(&pool, PAGED.0, PAGED.1, Some(A)).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "A 可分页列表: {a_paged}");
+        assert!(a_paged.contains(A_CANARY), "A 必须看到自己的评论: {a_paged}");
+        assert!(
+            a_paged.contains(GUEST_CANARY),
+            "A 作为草稿属主必须看到其文档下 B 的评论: {a_paged}"
+        );
+        assert!(
+            !a_paged.contains(B_CANARY),
+            "A 不得看到 B 自己草稿上的评论: {a_paged}"
+        );
+
+        // 管理员：全量可见。
+        let (status, admin_paged) = call(&pool, PAGED.0, PAGED.1, Some(ADMIN)).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "管理员可分页列表: {admin_paged}");
+        assert!(admin_paged.contains(A_CANARY), "管理员必须看到 A 的评论: {admin_paged}");
+        assert!(admin_paged.contains(B_CANARY), "管理员必须看到 B 的评论: {admin_paged}");
+
+        for id in [&c_a_draft, &c_b_draft, &c_b_guest, &c_pub] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_comment WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+        for id in [&draft, &draft_b, &pubdoc] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+    }
 }
