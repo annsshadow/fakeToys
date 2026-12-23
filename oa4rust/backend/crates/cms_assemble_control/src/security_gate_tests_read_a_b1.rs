@@ -523,23 +523,53 @@ mod tests {
 
         // B：看得到自己的评论（无论文档归属）与已发布文档评论，看不到 A 草稿上的他人评论。
         let (status, b_paged) = call(&pool, PAGED.0, PAGED.1, Some(B)).await;
-        assert_eq!(status, axum::http::StatusCode::OK, "B 可分页列表: {b_paged}");
-        assert!(b_paged.contains(B_CANARY), "B 必须看到自己的评论: {b_paged}");
+        assert_eq!(
+            status,
+            axum::http::StatusCode::OK,
+            "B 可分页列表: {b_paged}"
+        );
+        assert!(
+            b_paged.contains(B_CANARY),
+            "B 必须看到自己的评论: {b_paged}"
+        );
         assert!(
             b_paged.contains(GUEST_CANARY),
             "B 必须看到自己在 A 草稿上的评论: {b_paged}"
         );
-        assert!(b_paged.contains(PUB_CANARY), "B 必须看到已发布文档评论: {b_paged}");
-        assert!(!b_paged.contains(A_CANARY), "B 不得看到 A 草稿上的他人评论: {b_paged}");
+        assert!(
+            b_paged.contains(PUB_CANARY),
+            "B 必须看到已发布文档评论: {b_paged}"
+        );
+        assert!(
+            !b_paged.contains(A_CANARY),
+            "B 不得看到 A 草稿上的他人评论: {b_paged}"
+        );
         let (status, b_next) = call(&pool, LEGACY.0, LEGACY.1, Some(B)).await;
-        assert_eq!(status, axum::http::StatusCode::OK, "B 可 legacy 列表: {b_next}");
-        assert!(b_next.contains(B_CANARY), "B legacy 列表必须含自己的评论: {b_next}");
-        assert!(!b_next.contains(A_CANARY), "B legacy 列表不得含 A 的评论: {b_next}");
+        assert_eq!(
+            status,
+            axum::http::StatusCode::OK,
+            "B 可 legacy 列表: {b_next}"
+        );
+        assert!(
+            b_next.contains(B_CANARY),
+            "B legacy 列表必须含自己的评论: {b_next}"
+        );
+        assert!(
+            !b_next.contains(A_CANARY),
+            "B legacy 列表不得含 A 的评论: {b_next}"
+        );
 
         // A：草稿属主看得到其文档下所有评论，看不到 B 自己草稿上的评论。
         let (status, a_paged) = call(&pool, PAGED.0, PAGED.1, Some(A)).await;
-        assert_eq!(status, axum::http::StatusCode::OK, "A 可分页列表: {a_paged}");
-        assert!(a_paged.contains(A_CANARY), "A 必须看到自己的评论: {a_paged}");
+        assert_eq!(
+            status,
+            axum::http::StatusCode::OK,
+            "A 可分页列表: {a_paged}"
+        );
+        assert!(
+            a_paged.contains(A_CANARY),
+            "A 必须看到自己的评论: {a_paged}"
+        );
         assert!(
             a_paged.contains(GUEST_CANARY),
             "A 作为草稿属主必须看到其文档下 B 的评论: {a_paged}"
@@ -551,9 +581,19 @@ mod tests {
 
         // 管理员：全量可见。
         let (status, admin_paged) = call(&pool, PAGED.0, PAGED.1, Some(ADMIN)).await;
-        assert_eq!(status, axum::http::StatusCode::OK, "管理员可分页列表: {admin_paged}");
-        assert!(admin_paged.contains(A_CANARY), "管理员必须看到 A 的评论: {admin_paged}");
-        assert!(admin_paged.contains(B_CANARY), "管理员必须看到 B 的评论: {admin_paged}");
+        assert_eq!(
+            status,
+            axum::http::StatusCode::OK,
+            "管理员可分页列表: {admin_paged}"
+        );
+        assert!(
+            admin_paged.contains(A_CANARY),
+            "管理员必须看到 A 的评论: {admin_paged}"
+        );
+        assert!(
+            admin_paged.contains(B_CANARY),
+            "管理员必须看到 B 的评论: {admin_paged}"
+        );
 
         for id in [&c_a_draft, &c_b_draft, &c_b_guest, &c_pub] {
             exec(
@@ -564,6 +604,175 @@ mod tests {
             .await;
         }
         for id in [&draft, &draft_b, &pubdoc] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+    }
+
+    async fn fileinfo_doc(pool: &Pool, actor: Option<&str>, doc: &str) -> Result<String, AppError> {
+        crate::fileinfo_download_document_id(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path(doc.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn fileinfo_doc_stream(
+        pool: &Pool,
+        actor: Option<&str>,
+        doc: &str,
+    ) -> Result<String, AppError> {
+        crate::fileinfo_download_document_id_stream(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path(doc.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn fileinfo_batch(
+        pool: &Pool,
+        actor: Option<&str>,
+        doc: &str,
+    ) -> Result<String, AppError> {
+        crate::fileinfo_batch_download_doc_docId_site_site(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path((doc.to_string(), "r6a1-site".to_string())),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn fileinfo_transfer(
+        pool: &Pool,
+        actor: Option<&str>,
+        id: &str,
+    ) -> Result<String, AppError> {
+        crate::fileinfo_download_transfer_flag_flag(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path(id.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    async fn fileinfo_base64(
+        pool: &Pool,
+        actor: Option<&str>,
+        id: &str,
+    ) -> Result<String, AppError> {
+        crate::fileinfo_id_binary_base64_size(
+            Extension(pool.clone()),
+            actor.map(|p| Extension(shared::testing::test_session(p))),
+            Path(id.to_string()),
+        )
+        .await
+        .map(|json| serde_json::to_string(&json.0).unwrap_or_default())
+    }
+
+    #[tokio::test]
+    async fn b1_cms_fileinfo_download_family_reads_document_acl() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let draft = format!("r6a1-fi-doc-draft-{}", uuid::Uuid::new_v4());
+        let pubdoc = format!("r6a1-fi-doc-pub-{}", uuid::Uuid::new_v4());
+        let fi_draft = format!("r6a1-fi-draft-{}", uuid::Uuid::new_v4());
+        let fi_pub = format!("r6a1-fi-pub-{}", uuid::Uuid::new_v4());
+        const DRAFT_NAME: &str = "r6a1-fi-original-name-of-a";
+        const PUB_NAME: &str = "r6a1-fi-original-name-pub";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator) \
+             VALUES ($1, 'r6a1-title', 'r6a1-canary', $2, $2)",
+            vec![draft.clone(), A.to_string()],
+        )
+        .await;
+        exec(
+            &pool,
+            "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) \
+             VALUES ($1, 'r6a1-title', 'r6a1-canary', $2, $2, 'published')",
+            vec![pubdoc.clone(), A.to_string()],
+        )
+        .await;
+        for (id, doc, name) in [
+            (&fi_draft, &draft, DRAFT_NAME),
+            (&fi_pub, &pubdoc, PUB_NAME),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_fileinfo (id, doc_id, original_name, upload_person) \
+                 VALUES ($1, $2, $3, $4)",
+                vec![id.clone(), doc.clone(), name.to_string(), A.to_string()],
+            )
+            .await;
+        }
+
+        // 他人草稿：五个下载/元数据端点都必须拒绝，不得泄露 original_name/upload_person。
+        for (who, label) in [(Some(B), "B"), (None, "匿名")] {
+            let results = [
+                ("download", fileinfo_doc(&pool, who, &draft).await),
+                ("stream", fileinfo_doc_stream(&pool, who, &draft).await),
+                ("batch", fileinfo_batch(&pool, who, &draft).await),
+                ("transfer", fileinfo_transfer(&pool, who, &fi_draft).await),
+                ("base64", fileinfo_base64(&pool, who, &fi_draft).await),
+            ];
+            for (endpoint, result) in results {
+                match (&who, &result) {
+                    (None, Err(AppError::Unauthorized)) => {}
+                    (Some(_), Err(AppError::Forbidden)) => {}
+                    _ => panic!("{label} 访问 {endpoint} 必须被拒，实际: {result:?}"),
+                }
+                if let Ok(body) = result {
+                    assert!(
+                        !body.contains(DRAFT_NAME),
+                        "{label} 不得看到 {endpoint} 的 original_name: {body}"
+                    );
+                }
+            }
+        }
+
+        // 正控制：属主、已发布文档的任意登录用户、管理员都必须真的拿到 canary。
+        for (who, label, doc, fi, name) in [
+            (A, "A", &draft, &fi_draft, DRAFT_NAME),
+            (B, "B", &pubdoc, &fi_pub, PUB_NAME),
+            (ADMIN, "管理员", &draft, &fi_draft, DRAFT_NAME),
+        ] {
+            let results = [
+                ("download", fileinfo_doc(&pool, Some(who), doc).await),
+                ("stream", fileinfo_doc_stream(&pool, Some(who), doc).await),
+                ("batch", fileinfo_batch(&pool, Some(who), doc).await),
+                ("transfer", fileinfo_transfer(&pool, Some(who), fi).await),
+                ("base64", fileinfo_base64(&pool, Some(who), fi).await),
+            ];
+            for (endpoint, result) in results {
+                let body = result.unwrap_or_else(|_| panic!("{label} {endpoint} 应放行"));
+                assert!(
+                    body.contains(name),
+                    "{label} {endpoint} 必须返回 canary，实际: {body}"
+                );
+            }
+        }
+
+        for id in [&fi_draft, &fi_pub] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_fileinfo WHERE id = $1",
+                vec![id.to_string()],
+            )
+            .await;
+        }
+        for id in [&draft, &pubdoc] {
             exec(
                 &pool,
                 "DELETE FROM x_cms_data_document WHERE id = $1",

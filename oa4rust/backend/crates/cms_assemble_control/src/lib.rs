@@ -4122,8 +4122,15 @@ pub async fn anonymous_fileinfo_download_document_id_stream(
 #[allow(non_snake_case)]
 pub async fn fileinfo_batch_download_doc_docId_site_site(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((doc_id, _site)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4187,8 +4194,15 @@ pub async fn fileinfo_copy_to_doc_docId(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4215,8 +4229,15 @@ pub async fn fileinfo_download_document_id(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_document_id_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4244,8 +4265,15 @@ pub async fn fileinfo_download_document_id_stream(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_transfer_flag_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &flag).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4759,8 +4787,15 @@ pub async fn fileinfo_id(
 #[allow(non_snake_case)]
 pub async fn fileinfo_id_binary_base64_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -9516,7 +9551,9 @@ pub async fn comment_u2_list_page_size_size(
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
-            &format!("SELECT COUNT(*) AS total FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL}"),
+            &format!(
+                "SELECT COUNT(*) AS total FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL}"
+            ),
             &[&caller, &admin],
         )
         .await
