@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef, useState } from 'react'
 import { Card, Form, Select, Input, Button, Space, message, Alert } from 'antd'
-import { apiErrorDetail, getDataFiles, startAugmentation, getProgress } from '../services/api'
+import { apiErrorDetail, startAugmentation, getProgress } from '../services/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from './FileOptionsStatus'
 import type { AugmentProgress } from '../types/api'
 
 interface AugmentFormProps {
@@ -33,15 +35,15 @@ const ENABLE_OPTIONS = [
  */
 export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
   const [form] = Form.useForm()
-  const [files, setFiles] = useState<string[]>([])
+  // t325：文件列表三态走共享 hook（失败保留旧列表 + 持久错误 + 重试，空态指引 + 刷新）
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [submitting, setSubmitting] = useState(false)
   const [progress, setProgress] = useState<AugmentProgress | null>(null)
-
-  useEffect(() => {
-    getDataFiles()
-      .then((result) => setFiles(result.files.map((f) => f.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据文件列表失败')))
-  }, [])
 
   // 轮询开关：终态或「没有任务在跑」时收表。改前是空依赖的 setInterval，
   // 任务结束之后照打不误（与 Augmentation 页 L277 修过的是同一类）。
@@ -103,6 +105,17 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
 
   return (
     <Card title="快速增强">
+      <FileOptionsStatus
+        loading={filesLoading}
+        error={filesError}
+        empty={files.length === 0}
+        onReload={reloadFiles}
+      />
+      <Space style={{ marginBottom: 8 }}>
+        <Button size="small" onClick={() => void reloadFiles()}>
+          刷新文件列表
+        </Button>
+      </Space>
       <Form
         form={form}
         layout="vertical"
@@ -121,6 +134,7 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
         >
           <Select
             placeholder="请选择种子数据文件"
+            loading={filesLoading}
             options={files.map((name) => ({ label: name, value: name }))}
           />
         </Form.Item>

@@ -268,16 +268,18 @@ class TestTheFrontendAsksForTheWideModeEverywhere:
         assert page.count("options={dataFiles.map") == 6
 
     def test_the_shared_fetcher_has_ten_page_consumers(self):
-        """宽档 fetcher 的页面消费点按现量钉住（实测 10 处，见 callers 列表）。
+        """宽档 fetcher 的页面消费点按现量钉住（实测 1 处，见 callers 列表）。
 
         这一格只是「还有哪些页面在用它」的现量台账，不是安全性判据：安全性由
         宽档本身的白名单扫描范围（A304）保证。数字变了就按实测续钉，并在提交
         信息里说明哪一页新增/减少了调用。
         """
         # t235（2026-12-23 按现量重钉 10 → 3）：六页各自抄的 getDataFiles 收进
-        # 共享 hooks/useFileOptions.ts，调用点 = 共享取数层（1，useFileOptions.ts:58）
-        # + 未迁走的两处直调（components/AugmentForm.tsx:41、components/DataList.tsx:39）
-        # + Analysis.tsx:296（保留自有 loading 门，A279 第五批，暂不迁走）。
+        # 共享 hooks/useFileOptions.ts。
+        # t325（2026-12-23 批1 再收紧 3 → 1）：AugmentForm.tsx 与 DataList.tsx
+        # 的直调也收进 useFileOptions + FileOptionsStatus；tsx 统计范围仅剩
+        # Analysis.tsx（保留自有 loading 门，A279 第五批，暂不迁走）。共享取数层
+        # hooks/useFileOptions.ts 是 .ts 文件，不在本表的 .tsx 统计范围内。
         # 新增页面请走 useFileOptions，不要再加直调点（台账随之续钉）。
         callers = []
         for path in sorted(SRC.rglob("*.tsx")):
@@ -286,4 +288,4 @@ class TestTheFrontendAsksForTheWideModeEverywhere:
             count = strip_comments(path.read_text(encoding="utf-8")).count("getDataFiles(")
             if count:
                 callers.append((path.name, count))
-        assert sum(c for _, c in callers) == 3, callers
+        assert sum(c for _, c in callers) == 1, callers

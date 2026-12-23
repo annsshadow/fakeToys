@@ -45,12 +45,14 @@ import FileOptionsStatus from '../components/FileOptionsStatus'
  */
 export default function Security() {
   // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）
+  // t325：整份结果也传给 DataList，避免同一列表请求两次、提示条出现两处。
+  const fileOptionsState = useFileOptions()
   const {
     names: files,
     loading: filesLoading,
     error: filesError,
     reload: reloadFiles,
-  } = useFileOptions()
+  } = fileOptionsState
   const [file, setFile] = useState('')
   const [trainFile, setTrainFile] = useState('')
   const [testFile, setTestFile] = useState('')
@@ -127,7 +129,12 @@ export default function Security() {
 
   return (
     <div>
-      <DataList value={file} onChange={handleFileChange} previewSize={3} />
+      <DataList
+        value={file}
+        onChange={handleFileChange}
+        previewSize={3}
+        fileOptions={fileOptionsState}
+      />
       {/* t235：文件列表的三态提示（三个 Select 共用这一份取数） */}
       <FileOptionsStatus
         loading={filesLoading}

@@ -54,12 +54,14 @@ export default function Export() {
   const previewSeq = useRef(0)
   // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设。
   // t235：三态统一走 useFileOptions（loading/error/空态指引 + 刷新）。
+  // t325：整份结果也传给 DataList，避免同一列表请求两次、提示条出现两处。
+  const fileOptions = useFileOptions()
   const {
     names: allFiles,
     loading: filesLoading,
     error: filesError,
     reload: reloadFiles,
-  } = useFileOptions()
+  } = fileOptions
   const [batchForm] = Form.useForm()
   const [batchResult, setBatchResult] = useState<Record<string, Record<string, string>> | null>(
     null,
@@ -154,7 +156,7 @@ export default function Export() {
 
   return (
     <div>
-      <DataList value={file} onChange={handleFileChange} previewSize={3} />
+      <DataList value={file} onChange={handleFileChange} previewSize={3} fileOptions={fileOptions} />
 
       <Card title="格式预览" style={{ marginBottom: 16 }}>
         <Space wrap style={{ marginBottom: 16 }}>

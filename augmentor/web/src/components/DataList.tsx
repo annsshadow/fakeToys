@@ -1,8 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef, useState } from 'react'
-import { Card, Select, Table, Input, Space, Tag, message } from 'antd'
-import { apiErrorDetail, getDataFiles, loadData } from '../services/api'
+import { Card, Select, Table, Input, Space, Tag, Button, message } from 'antd'
+import { apiErrorDetail, loadData } from '../services/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import type { UseFileOptionsResult } from '../hooks/useFileOptions'
+import FileOptionsStatus from './FileOptionsStatus'
 import type { DataItem } from '../types/api'
 
 interface DataListProps {
@@ -14,6 +17,13 @@ interface DataListProps {
   previewSize?: number
   /** 是否显示预览表格 */
   showPreview?: boolean
+  /**
+   * 外部已取好的文件列表（t325）。
+   *
+   * 页面自己已经用 `useFileOptions` 取过数时传进来：组件不再重复请求，
+   * 也不再画第二只三态提示条（页面在卡片外已经画了一份）。
+   */
+  fileOptions?: UseFileOptionsResult
 }
 
 /**
@@ -26,20 +36,18 @@ export default function DataList({
   onChange,
   previewSize = 5,
   showPreview = true,
+  fileOptions,
 }: DataListProps) {
-  const [files, setFiles] = useState<string[]>([])
+  // t325：文件列表三态走共享 hook；外部传入 fileOptions 时复用页面那一份取数
+  const ownOptions = useFileOptions({ autoLoad: !fileOptions })
+  const { names: files, loading: filesLoading, error: filesError, reload: reloadFiles } =
+    fileOptions ?? ownOptions
   const [items, setItems] = useState<DataItem[]>([])
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(false)
   // 预览请求序号：快速切换文件时，先发后到的旧响应不能覆盖新预览
   const previewSeq = useRef(0)
-
-  useEffect(() => {
-    getDataFiles()
-      .then((result) => setFiles(result.files.map((f) => f.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据文件列表失败')))
-  }, [])
 
   useEffect(() => {
     if (!value || !showPreview) {
@@ -81,6 +89,14 @@ export default function DataList({
 
   return (
     <Card title="数据集" extra={<Tag color="blue">共 {total} 条</Tag>} style={{ marginBottom: 16 }}>
+      {!fileOptions && (
+        <FileOptionsStatus
+          loading={filesLoading}
+          error={filesError}
+          empty={files.length === 0}
+          onReload={reloadFiles}
+        />
+      )}
       <Space style={{ marginBottom: 16 }} wrap>
         <Select
           aria-label="选择数据集"
@@ -88,8 +104,12 @@ export default function DataList({
           value={value || undefined}
           onChange={onChange}
           placeholder="请选择数据集"
+          loading={filesLoading}
           options={files.map((name) => ({ label: name, value: name }))}
         />
+        <Button size="small" aria-label="刷新数据集列表" onClick={reloadFiles}>
+          刷新
+        </Button>
         {showPreview && (
           <Input.Search
             aria-label="搜索问题或回答"
