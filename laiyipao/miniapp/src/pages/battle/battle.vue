@@ -2188,13 +2188,17 @@ const starting = ref(false)
 const settling = ref(false)
 
 /**
- * 结算返回 404 `not_found` 表示这一局的 token 行不存在。
+ * 结算返回 404 `not_found` 表示这一局的 token 行不存在（或暂时不可见）。
  *
  * 候选⑭曾计划在 token 签发语句上关掉 `synchronous_commit`。R151 复核后未启用：
  * 该 INSERT 与体力/复活币扣减在同一个事务，关掉会连带钱包一起失去崩溃持久性。
- * 这条路先按「万一令牌行丢了」的场景补齐：PG 自身是崩溃安全的，只有 OS 崩溃/
- * 断电才可能丢掉已下发的 token；这时不能把玩家这一局判掉 ——
- * 重取一次同关凭证，用新 token 重报。
+ *
+ * t384：这里**绝不重取凭证**。R151 曾用 `startBattle` 重取同关 token 重报，但
+ * `startBattle` 会再扣一次体力，且新 token 的对局基线与本地回放哈希不一致，
+ * 重报必然 422 → 双重扣费 + 不可逆「战绩未入账」（t342 真浏览器回归证实）。
+ * 现在改为原地用同一 token/同一 payload 重报一次：
+ *   - 瞬时 404（副本延迟、中间层故障、注入故障）→ 这次直接成功入账；
+ *   - token 行真丢了 → 再次 404，落兜底战报，不再扣费。
  */
 function isInvalidBattleToken(e: unknown): boolean {
   const err = e as { status?: number; code?: string }
@@ -2208,7 +2212,8 @@ function isInvalidBattleToken(e: unknown): boolean {
  * 重复结算会被 422 settle_rejected 挡住，不会重复发奖/重复扣体力。所以：
  *   - 可重试的是「这次请求没到/服务端暂时不可用」：网络错误(status 0)、
  *     5xx（internal_error / service_unavailable / db_unavailable / export_busy）。
- *   - 不可重试的是明确答复：400/401/403/404(走重取)/409/413/422/429。
+ *   - 不可重试的是明确答复：400/401/403/409/413/422/429。
+ *     404 not_found 单独处理：原地同 token 重报一次，绝不重取凭证（t384）。
  *     429 rate_limited 的退避窗口是 60s，超出「一次短退避」范围，如实提示。
  *
  * 为什么重报不伪造成功：若首次请求其实已在服务端落账、只是响应丢失，
@@ -2256,16 +2261,10 @@ async function settle(eng: BattleEngine) {
         await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
         res = await api.settleBattle(payload)
       } else if (isInvalidBattleToken(e)) {
-        // 只重取一次凭证：404 not_found 表示 token 行不存在（罕见崩溃丢行），
-        // 重取用新 token 重报；若新 token 仍 404 则不再重取，落兜底。
-        const bt = await api.startBattle(levelId.value)
-        tokenId.value = bt.token_id
-        // t317：重取同样是一次真实扣费（服务端重新扣体力并签发新 token）。
-        // 新 token 到手先落 pending 快照：重报成功会在下方 clearTokenSnapshot；
-        // 若重报失败、或页面在这之间卸载，onUnload 的 refundUnstartedToken
-        // 会幂等退回这枚 token，避免又漏一次扣费。
-        saveTokenSnapshot(bt, levelId.value, true)
-        payload = { ...payload, token_id: bt.token_id }
+        // t384：404 not_found 绝不重取凭证（startBattle 会再扣一次体力，且新 token
+        // 与本地回放哈希基准不一致，重报必 422 → 双扣 + 不可逆未入账）。
+        // 原地同 token 重报一次：瞬时 404 直接恢复；行真丢了就再 404 → 落兜底。
+        await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
         res = await api.settleBattle(payload)
       } else {
         throw e // 400/409/422/429 等明确答复：不重试，如实落兜底
