@@ -73,6 +73,28 @@ function DiffItemList({ items, count }: { items?: VersionDiffItem[]; count: numb
   )
 }
 
+/** t376：父版本血缘（null = 初始版本；undefined = 旧后端未提供，不谎称初始版本）。 */
+function ParentVersion({
+  parentVersion,
+  testId,
+}: {
+  parentVersion?: string | null
+  testId?: string
+}) {
+  if (parentVersion) {
+    return (
+      <Tag color="purple" data-testid={testId}>
+        {parentVersion}
+      </Tag>
+    )
+  }
+  return (
+    <Typography.Text type="secondary" data-testid={testId}>
+      {parentVersion === null ? '初始版本（无父版本）' : '父版本未知'}
+    </Typography.Text>
+  )
+}
+
 export default function Versions() {
   // t121：版本详情镜像到 URL（?version=<id>）：可分享、刷新保持、后退即关弹窗。
   // 路由外（单测）url.active=false，所有读写都是 no-op。
@@ -381,6 +403,13 @@ export default function Versions() {
       render: (text: string) => <Tag>{text}</Tag>,
     },
     {
+      title: '父版本',
+      key: 'parent_version',
+      render: (_, record) => (
+        <ParentVersion parentVersion={record.parent_version} testId="parent-version" />
+      ),
+    },
+    {
       title: '标签',
       dataIndex: 'label',
       key: 'label',
@@ -671,6 +700,10 @@ export default function Versions() {
             <div>标签：{detail.label}</div>
             <div>描述：{detail.description}</div>
             <div>创建时间：{detail.created_at}</div>
+            <div data-testid="detail-parent-version">
+              父版本：
+              <ParentVersion parentVersion={detail.parent_version} />
+            </div>
             <div>
               数据条数：<Tag>{detail.item_count}</Tag>
             </div>

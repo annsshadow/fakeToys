@@ -50,8 +50,22 @@ vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   spies.getVersions = vi.fn().mockResolvedValue({
     versions: [
-      { version_id: 'v-1', label: '首版', description: 'd', created_at: 't', item_count: 12 },
-      { version_id: 'v-2', label: '次版', description: 'e', created_at: 't2', item_count: 20 },
+      {
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        parent_version: null,
+      },
+      {
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        parent_version: 'v-1',
+      },
     ],
   })
   spies.getDataFiles = vi.fn().mockResolvedValue({ files: [{ name: 'seed.json' }] })
@@ -66,6 +80,7 @@ vi.mock('../services/api', async (importOriginal) => {
     created_at: 't',
     item_count: 12,
     metadata: { source: 'seed.json' },
+    parent_version: null,
   })
   spies.getVersionData = vi.fn().mockResolvedValue({
     items: [{ instruction: '租房押金多少', input: '', output: '押金一个月' }],
@@ -170,6 +185,78 @@ describe('Versions 列表渲染', () => {
     expect(screen.getByText('次版')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByText('20')).toBeInTheDocument()
+  })
+})
+
+/**
+ * t376：VersionInfo.parent_version 已在 API/TS/schema 契约就位，但页面此前
+ * 未渲染血缘。列表给出可读父版本 ID，null 明确写「初始版本（无父版本）」，
+ * 字段缺失的旧后端另给「父版本未知」，不得谎称初始版本。
+ */
+describe('Versions 父版本继承（t376）', () => {
+  it('列表展示父版本 ID 与初始版本文案，不改变既有列内容', async () => {
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    const rows = document.querySelectorAll('tbody tr.ant-table-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].querySelector('[data-testid="parent-version"]')).toHaveTextContent(
+      '初始版本（无父版本）',
+    )
+    expect(rows[1].querySelector('[data-testid="parent-version"]')).toHaveTextContent('v-1')
+    // 既有版本 ID / 标签 / 条数仍完好
+    expect(rows[0].textContent).toContain('v-1')
+    expect(rows[1].textContent).toContain('次版')
+    expect(rows[1].textContent).toContain('20')
+  })
+
+  it('详情弹窗展示父版本继承关系，null 显示初始版本文案', async () => {
+    spies.getVersion
+      .mockResolvedValueOnce({
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        metadata: {},
+        parent_version: 'v-1',
+      })
+      .mockResolvedValueOnce({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+        parent_version: null,
+      })
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+
+    fireEvent.click(screen.getAllByRole('button', { name: /详情/ })[1])
+    expect(await screen.findByTestId('detail-parent-version')).toHaveTextContent('父版本：v-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(screen.getAllByRole('button', { name: /详情/ })[0])
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-parent-version')).toHaveTextContent(
+        '父版本：初始版本（无父版本）',
+      ),
+    )
+  })
+
+  it('旧后端不返回 parent_version 时显示未知，不误报为初始版本', async () => {
+    spies.getVersions.mockResolvedValueOnce({
+      versions: [
+        { version_id: 'v-9', label: '旧后端版', description: '', created_at: 't', item_count: 1 },
+      ],
+    })
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('旧后端版')).toBeInTheDocument())
+    const row = document.querySelector('tbody tr.ant-table-row') as HTMLElement
+    expect(row.querySelector('[data-testid="parent-version"]')).toHaveTextContent('父版本未知')
   })
 })
 
