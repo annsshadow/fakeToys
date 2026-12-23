@@ -3488,6 +3488,16 @@ onShareAppMessage(() =>
   animation: fade-in-up 0.25s ease-out;
 }
 
+/* t372：结算 sheet 带 .polish-surface（common.css 给 overflow: hidden），
+   在 1264×771 这类矮视口里内容高 856 > 视口，底部锚定会把「通关」标题顶出屏幕且不可滚动。
+   结算面板在任意视口都限高到父容器并纵向滚动；padding 计入限高，动作与数值语义不变。 */
+.sheet.polish-surface {
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .card-header {
   margin-bottom: 20rpx;
 }
