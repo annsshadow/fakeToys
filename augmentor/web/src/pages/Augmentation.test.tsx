@@ -604,6 +604,51 @@ describe('Augmentation 增强报告（L322）', () => {
     )
     expect(screen.queryByTestId('augment-report')).not.toBeInTheDocument()
   })
+
+  it('报告失败显示持久错误面而不是「暂无报告」，重试成功后渲出回执', async () => {
+    // 调用计数而不是 *Once：vitest retry:1 会重跑用例，*Once 已被消耗会假绿。
+    let calls = 0
+    spies.getAugmentReport.mockImplementation(() => {
+      calls += 1
+      return calls === 1
+        ? Promise.reject({ response: { data: { detail: 'report endpoint down' } } })
+        : Promise.resolve({
+            task_id: 't-report',
+            input_file: 'seed.json',
+            output_file: 'augmented_output.json',
+            input_count: 10,
+            output_count: 9,
+            quality_check: true,
+            dedup: true,
+            parallel: false,
+            vector_index: null,
+            errors: [{ index: 3, error: 'ValueError' }],
+            progress: null,
+            memory_monitor: { rss_mb: 12 },
+            quality_filtered_count: 4,
+            quality_degraded: true,
+            quality_degraded_dimensions: ['relevance'],
+            quality_scoring_mode: 'partial_ngram',
+          })
+    })
+
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('增强任务的任务 ID'), {
+      target: { value: 't-retry' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /查看报告/ }))
+
+    expect(await screen.findByText('读取增强报告失败')).toBeInTheDocument()
+    expect(screen.getByText(/report endpoint down/)).toBeInTheDocument()
+    expect(screen.queryByText('暂无报告')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+
+    expect(await screen.findByTestId('augment-report')).toBeInTheDocument()
+    expect(screen.queryByText('读取增强报告失败')).not.toBeInTheDocument()
+  })
 })
 
 describe('Augmentation 轮询收敛（第 33 轮）', () => {

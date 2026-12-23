@@ -63,6 +63,7 @@ export default function Augmentation() {
   const [reportTaskId, setReportTaskId] = useState('')
   const [report, setReport] = useState<AugmentReport | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
+  const [reportError, setReportError] = useState<string | null>(null)
 
   // 第 56 轮：删除断点（从头重跑的前置能力）。删除后刷新列表。
   const doDeleteCheckpoint = async (taskId: string) => {
@@ -111,12 +112,13 @@ export default function Augmentation() {
       return
     }
     setReportLoading(true)
+    setReportError(null)
     try {
       const result = await getAugmentReport(id)
       setReport(result)
     } catch (err) {
       setReport(null)
-      message.error(apiErrorDetail(err, '读取增强报告失败'))
+      setReportError(apiErrorDetail(err, '读取增强报告失败'))
     } finally {
       setReportLoading(false)
     }
@@ -393,7 +395,13 @@ export default function Augmentation() {
               placeholder="增强任务的任务 ID"
             />
           </div>
-          {report ? (
+          {reportError ? (
+            <ResultError
+              title="读取增强报告失败"
+              detail={reportError}
+              onRetry={loadReport}
+            />
+          ) : report ? (
             <div data-testid="augment-report">
               <Space orientation="vertical">
                 <div>
