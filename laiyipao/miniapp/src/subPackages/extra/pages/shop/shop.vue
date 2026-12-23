@@ -141,7 +141,13 @@
               v-else
               class="link"
               :class="{ 'is-disabled': soldOut(it) }"
+              role="button"
+              tabindex="0"
+              :aria-disabled="soldOut(it) ? 'true' : 'false'"
+              :aria-label="soldOut(it) ? `${it.name} 已售罄` : `购买 ${it.name}`"
               @click="doBuy(it)"
+              @keydown.enter="doBuy(it)"
+              @keydown.space.prevent="doBuy(it)"
             >{{ soldOut(it) ? '已售罄' : '购买' }}</text>
           </view>
         </view>
