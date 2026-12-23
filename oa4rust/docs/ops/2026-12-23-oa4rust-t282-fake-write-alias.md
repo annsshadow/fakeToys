@@ -166,3 +166,163 @@ rust 1.100-bookworm，复用 `target/release-linux-t8` 缓存）：
 - 仍有 151 个 handler 多绑定，多为 mock 别名或有门写；彻底收敛需逐族（data/work、read、task 等）单独治理。
 - 405 只消除假写语义；这些 GET 路径仍普遍无 Session/归属门（P3 信息泄露维度，归 t301/t352 类队列）。
 - `dto_contract_id_time_row_other_modules_match_select` 既有失败仍红（非本任务，需另开任务修复）。
+
+## 附录：t309 程序化复读总表（仍多绑定的 151 个 handler）
+
+按 routes.rs 的 handler→方法绑定去重后，逐个在本 crate（不含 tests）内取函数体并检查标记：
+写 SQL（`DELETE FROM`/`UPDATE `/`INSERT INTO`）、门（`require_admin*`/`require_ppc*`/`require_work_owner`/`require_actor`/`u4_require*`/`Session` 参数）、`SELECT`。
+这是函数体级证据，不穿透委托：标记为 `OTHER` 的行必须再去 service 层确认。计数：OTHER 3、READ_GATED 9、READ_ONLY 75、WRITE_GATED 64。
+
+| handler | 方法 | 首个路径 | 分类 | 保留/治理理由 |
+|---|---|---|---|---|
+| `application_flag_onlyRemoveNotCompleted` | delete,get | `/processplatform/assemble/surface/application/{flag}/{onlyRemoveNotCompleted}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job` | get,put | `/processplatform/assemble/surface/data/job/{job}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2_path3` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_path3_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2_path3_path4` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_path3_path4_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2_path3_path4_path5` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_path3_path4_path5_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2_path3_path4_path5_path6` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_path3_path4_path5_path6_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_job_job_path0_path1_path2_path3_path4_path5_path6_path7` | get,put | `/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `data_job_job_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost` | get,post | `/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/path7/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id` | delete,get,post,put | `/processplatform/assemble/surface/data/work/{id}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `data_work_id_mockdeletetoget` | get,post | `/processplatform/assemble/surface/data/work/{id}/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_mockputtopost` | get,post | `/processplatform/assemble/surface/data/work/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockdeletetoget` | delete,get | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost` | post,put | `/processplatform/assemble/surface/data/work/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_mockputtopost` | get,post | `/processplatform/assemble/surface/data/workcompleted/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_path3_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_path3_path4_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_path3_path4_path5_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `data_workcompleted_id_path0_path1_path2_path3_path4_path5_path6_path7_mockputtopost` | post,put | `/processplatform/assemble/surface/data/workcompleted/{id}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/mockputtopost` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `draft_id_mockdeletetoget` | get,post | `/processplatform/assemble/surface/draft/{id}/mockdeletetoget` | OTHER | 函数体内无 SQL 标记（委托到 service 层）→ 本表不判定，需穿透复读 |
+| `draft_id_start` | get,post | `/processplatform/assemble/surface/draft/{id}/start` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `draft_process_processFlag` | get,post | `/processplatform/assemble/surface/draft/process/{processFlag}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `handover_id_cancel` | get,post | `/processplatform/assemble/surface/handover/cancel/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `handover_id_process` | get,post | `/processplatform/assemble/surface/handover/process/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `mode_clear_person_person_manager` | get,post | `/processplatform/assemble/surface/mode/clear/person/person/{p0}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `mode_id_delete` | get,post | `/processplatform/assemble/surface/mode/{id}/delete` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `process_flag_onlyRemoveNotCompleted` | delete,get | `/processplatform/assemble/surface/process/{flag}/{onlyRemoveNotCompleted}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `process_list_application_applicationFlag_filter` | get,post | `/processplatform/assemble/surface/process/list/application/filter/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_id_manage` | delete,get | `/processplatform/assemble/surface/read/{id}/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_id_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/read/{id}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `read_id_mockputtopost` | get,post | `/processplatform/assemble/surface/read/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `read_id_opinion_manage` | post,put | `/processplatform/assemble/surface/read/opinion/manage/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_id_processing_manage` | post,put | `/processplatform/assemble/surface/read/processing/manage/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_id_reference` | get,post | `/processplatform/assemble/surface/read/{id}/reference` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_id_reset_manage` | post,put | `/processplatform/assemble/surface/read/reset/manage/{id}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `read_list_id_next_count_filter` | get,post | `/processplatform/assemble/surface/read/list/next/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_list_id_prev_count_filter` | get,post | `/processplatform/assemble/surface/read/list/prev/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/read/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/read/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_work_workId` | get,post | `/processplatform/assemble/surface/read/work/{workId}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `read_workcompleted_workCompletedId` | get,post | `/processplatform/assemble/surface/read/workcompleted/{workCompletedId}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_id_manage` | delete,get | `/processplatform/assemble/surface/readcompleted/{id}/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_id_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/readcompleted/{id}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `readcompleted_id_reference` | get,post | `/processplatform/assemble/surface/readcompleted/{id}/reference` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_list_id_next_count_filter` | get,post | `/processplatform/assemble/surface/readcompleted/list/next/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_list_id_prev_count_filter` | get,post | `/processplatform/assemble/surface/readcompleted/list/prev/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/readcompleted/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `readcompleted_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/readcompleted/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `record_id_manage` | delete,get,put | `/processplatform/assemble/surface/record/{id}/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `record_id_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/record/{id}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `record_id_manage_mockputtopost` | get,post | `/processplatform/assemble/surface/record/manage/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `review_id_application_applicationFlag_manage` | delete,get | `/processplatform/assemble/surface/review/{id}/application/{applicationFlag}/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `review_id_application_applicationFlag_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/review/{id}/application/{applicationFlag}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `review_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/review/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `review_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/review/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `script_flag_application_applicationFlag` | get,post | `/processplatform/assemble/surface/script/application/{flag}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `serialnumber_id_mockdeletetoget` | get,post | `/processplatform/assemble/surface/serialnumber/{id}/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `serialnumber_id_mockputtopost` | get,post | `/processplatform/assemble/surface/serialnumber/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `service_work_id_touch` | post,put | `/processplatform/assemble/surface/service/work/touch/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `sign_id_mockdeletetoget` | get,post | `/processplatform/assemble/surface/sign/{id}/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `sign_task_taskId_mockdeletetoget` | get,post | `/processplatform/assemble/surface/sign/task/{taskId}/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `task_id_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/task/{id}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `task_id_mockputtopost` | get,post | `/processplatform/assemble/surface/task/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `task_id_opinion_manage` | post,put | `/processplatform/assemble/surface/task/opinion/manage/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_id_press_manage` | get,post | `/processplatform/assemble/surface/task/{id}/press/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_id_processing_manage` | post,put | `/processplatform/assemble/surface/task/processing/manage/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_id_reference` | get,post | `/processplatform/assemble/surface/task/{id}/reference` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_id_reset_manage` | post,put | `/processplatform/assemble/surface/task/reset/manage/{id}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `task_id_will` | get,post | `/processplatform/assemble/surface/task/{id}/will` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_list_id_next_count_filter` | get,post | `/processplatform/assemble/surface/task/list/next/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_list_id_next_count_filter_manage` | get,post | `/processplatform/assemble/surface/task/list/next/filter/manage/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_list_id_prev_count_filter` | get,post | `/processplatform/assemble/surface/task/list/prev/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_list_id_prev_count_filter_manage` | get,post | `/processplatform/assemble/surface/task/list/prev/filter/manage/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_v2_id_reset` | post,put | `/processplatform/assemble/surface/task/v2/reset/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `task_v2_id_resume` | get,post | `/processplatform/assemble/surface/task/v2/{id}/resume` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_v2_id_trigger_processing` | get,post | `/processplatform/assemble/surface/task/v2/{id}/trigger/processing` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/task/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `task_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/task/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `taskcompleted_id_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/taskcompleted/{id}/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `taskcompleted_id_opinion_manage` | post,put | `/processplatform/assemble/surface/taskcompleted/opinion/manage/{id}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `taskcompleted_id_reference` | get,post | `/processplatform/assemble/surface/taskcompleted/{id}/reference` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `taskcompleted_id_reference_control` | get,post | `/processplatform/assemble/surface/taskcompleted/{id}/reference/control` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `taskcompleted_list_id_next_count_filter` | get,post | `/processplatform/assemble/surface/taskcompleted/list/next/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `taskcompleted_list_id_prev_count_filter` | get,post | `/processplatform/assemble/surface/taskcompleted/list/prev/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `taskcompleted_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/taskcompleted/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `taskcompleted_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/taskcompleted/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_application_applicationFlag_process_processFlag` | get,post | `/processplatform/assemble/surface/work/application/process/{applicationFlag}/{processFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_id_close_check` | get,post | `/processplatform/assemble/surface/work/{id}/close/check` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_id_mockdeletetoget` | get,post | `/processplatform/assemble/surface/work/{id}/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_id_processing` | post,put | `/processplatform/assemble/surface/work/processing/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_id_relative_manage` | delete,get | `/processplatform/assemble/surface/work/{id}/relative/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_id_relative_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/work/{id}/relative/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_id_single_manage` | delete,get | `/processplatform/assemble/surface/work/{id}/single/manage` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_id_single_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/work/{id}/single/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_list_id_next_count_application_applicationFlag_filter` | get,post | `/processplatform/assemble/surface/work/list/next/application/filter/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_list_id_next_count_application_applicationFlag_filter_manage` | get,post | `/processplatform/assemble/surface/work/list/next/application/filter/manage/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_list_id_next_count_creator_current_filter` | get,post | `/processplatform/assemble/surface/work/list/next/creator/current/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_list_id_prev_count_application_applicationFlag_filter` | get,post | `/processplatform/assemble/surface/work/list/prev/application/filter/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_list_id_prev_count_application_applicationFlag_filter_manage` | get,post | `/processplatform/assemble/surface/work/list/prev/application/filter/manage/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_list_id_prev_count_creator_current_filter` | get,post | `/processplatform/assemble/surface/work/list/prev/creator/current/filter/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_process_processFlag` | get,post | `/processplatform/assemble/surface/work/process/{processFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_process_processFlag_force` | get,post | `/processplatform/assemble/surface/work/process/force/{processFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_v2_id_add_split` | post,put | `/processplatform/assemble/surface/work/v2/add/split/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_v2_id_reroute` | get,put | `/processplatform/assemble/surface/work/v2/reroute/{id}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_v2_id_reroute_mockputtopost` | get,post | `/processplatform/assemble/surface/work/v2/reroute/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_v2_id_retract` | get,put | `/processplatform/assemble/surface/work/v2/retract/{id}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `work_v2_id_retract_mockputtopost` | get,post | `/processplatform/assemble/surface/work/v2/retract/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_v2_id_rollback` | get,put | `/processplatform/assemble/surface/work/v2/rollback/{id}` | OTHER | 函数体内无 SQL 标记（委托到 service 层）→ 本表不判定，需穿透复读 |
+| `work_v2_id_rollback_mockputtopost` | get,post | `/processplatform/assemble/surface/work/v2/rollback/mockputtopost/{id}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `work_v2_id_terminate` | get,post | `/processplatform/assemble/surface/work/v2/terminate/{id}` | OTHER | 函数体内无 SQL 标记（委托到 service 层）→ 本表不判定，需穿透复读 |
+| `work_v2_id_trigger_processing` | get,post | `/processplatform/assemble/surface/work/v2/{id}/trigger/processing` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_v2_list_id_next_count` | get,post | `/processplatform/assemble/surface/work/v2/list/next/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `work_v2_list_id_prev_count` | get,post | `/processplatform/assemble/surface/work/v2/list/prev/{id}/{count}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_filter_list_id_prev_count_application_applicationFlag` | get,post | `/processplatform/assemble/surface/workcompleted/filter/list/prev/application/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_flag_rollback` | get,put | `/processplatform/assemble/surface/workcompleted/rollback/{flag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_flag_rollback_mockputtopost` | get,post | `/processplatform/assemble/surface/workcompleted/rollback/mockputtopost/{flag}` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `workcompleted_id_delete_manage` | delete,post | `/processplatform/assemble/surface/workcompleted/{id}/delete/manage` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
+| `workcompleted_id_delete_manage_mockdeletetoget` | get,post | `/processplatform/assemble/surface/workcompleted/{id}/delete/manage/mockdeletetoget` | WRITE_GATED | 函数体内有写 SQL（DELETE/UPDATE/INSERT）且有门/会话 → 保留 |
+| `workcompleted_list_id_next_count_application_applicationFlag_filter` | get,post | `/processplatform/assemble/surface/workcompleted/list/next/application/filter/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_list_id_next_count_application_applicationFlag_filter_manage` | get,post | `/processplatform/assemble/surface/workcompleted/list/next/application/filter/manage/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_list_id_prev_count_application_applicationFlag_filter` | get,post | `/processplatform/assemble/surface/workcompleted/list/prev/application/filter/{id}/{count}/{applicationFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `workcompleted_process_processFlag` | get,post | `/processplatform/assemble/surface/workcompleted/process/{processFlag}` | READ_ONLY | 函数体仅 SELECT、无门无会话（未穿透委托）→ 假写候选，下一批逐个复读+调用方核对后治理 |
+| `worklog_list_add_split_work_workId` | get,post | `/processplatform/assemble/surface/worklog/list/add/split/work/{workId}` | READ_GATED | 函数体仅 SELECT 但有门/会话（有门读别名，如 reset/manage 时间戳写、retract、delete manage）→ 保留，GET 侧语义 |
