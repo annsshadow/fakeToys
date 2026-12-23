@@ -3,6 +3,7 @@
 package service
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -71,5 +72,28 @@ func TestClampSettleToVerifiedScoreDoesNotRaiseStars(t *testing.T) {
 	}
 	if same.Stars != reported.Stars || same.Score != reported.Score || same.Loot["coin"] != reported.Loot["coin"] {
 		t.Fatalf("核验分更高时不应改动：上报 %+v，得到 %+v", reported, same)
+	}
+}
+
+// t308：结算的 now 已越过 token 有效期时，钳制路径必须与首次校验同结论：
+// fail-closed 返回 ErrTokenExpired，而不是「保留上报结果继续发奖」。
+//
+// 生产代码里两者现在共用同一个 now（game.go 的 SettleBattle 只取一次时间），
+// 所以不存在「首次校验通过、钳制时已过期」的窗口。
+func TestClampSettleToVerifiedScoreFailsClosedWhenExpired(t *testing.T) {
+	gl := domain.GenerateLevel(1)
+	now := time.Now()
+	expired := pureTestToken(gl, now.Add(-2*time.Hour)) // ExpiresAt = now-1h
+	limits := domain.SettleLimits{MinDurationMs: 5000}
+
+	in := settleInputAtStar(gl, 1)
+	if _, err := domain.ValidateSettle(expired, gl, in, limits, now); !errors.Is(err, domain.ErrTokenExpired) {
+		t.Fatalf("前提不成立：过期 token 的首次校验应返回 ErrTokenExpired，got %v", err)
+	}
+	reported := domain.SettleResult{Score: in.Score}
+	got, err := clampSettleToVerifiedScore(expired, gl, in, limits, reported,
+		domain.ReplayStats{Score: in.Score - 1}, now)
+	if !errors.Is(err, domain.ErrTokenExpired) {
+		t.Fatalf("过期时钳制必须 fail-closed（ErrTokenExpired），got %v（结果 %+v）", err, got)
 	}
 }
