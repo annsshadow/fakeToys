@@ -9,7 +9,7 @@
 ## §2 根因
 
 - `api/routes/data.py::analyze_data` 直接把文件路径交给 `pipeline.analyze_dataset`。
-- `augmentor/pipeline.py:1015-1022` 自己 `open` + `json.load`，绕过共享读侧 `api.deps.read_json_file` / `read_items` / `assert_dataset_shape`。
+- `augmentor/pipeline.py:1015-1027` 自己 `open` + `json.load`，绕过共享读侧 `api.deps.read_json_file` / `read_items` / `assert_dataset_shape`。
 - 顶层是对象时，dict 被当条目迭代出键字符串；`augmentor/sampler.py:174` → `augmentor/validation.py:1209` 抛 `TypeError: string indices must be integers, not 'str'`。
 - 路由 `except Exception` → `raise_boundary_error` 不认它 → 500 + 固定文案。
 - 反证：加载端点对同一份 obj.json 文件是 400「数据文件的顶层必须是 JSON 数组，当前是对象」。
@@ -24,7 +24,7 @@
 
 ## §4 验证
 
-- RED（改前）：`python -m pytest tests/integration/test_analyze_shape_l547.py -q --no-cov` → **1 failed**；traceback 落在 `augmentor/pipeline.py:1019` → `augmentor/sampler.py:173` → `augmentor/validation.py:1209`（`TypeError: string indices must be integers, not 'str'`），响应 500。
+- RED（改前）：`python -m pytest tests/integration/test_analyze_shape_l547.py -q --no-cov` → **1 failed**；traceback 落在 `augmentor/pipeline.py:1027` → `augmentor/sampler.py:173` → `augmentor/validation.py:1209`（`TypeError: string indices must be integers, not 'str'`），响应 500。
 - GREEN（改后）：同命令 + `test_api_data_500_branches.py` → **7 passed**。
 - 相邻回归：`test_api_data_extended / test_api_data_500_branches / test_data_load_cache_l53 / test_data_list_resolve_l27 / test_data_page_slice_l277 / test_lineage_wiring_l232 / test_boundary_narrowing_l314 / test_data_list_all_files_l251 / test_api_openapi_contract / test_api_security` → **380 passed**。
 - 文档守卫：`test_comment_refs_a184 / test_doc_line_refs_l79 / test_line_ref_content_audit_l342` → 62 passed / 4 failed；四支失败均与本轮无关且在改动前的 HEAD 已存在：t466 台账 `augmentor/web/src/pages/ExportDialog.tsx` dead_path、`runtime_ns` 431 vs 429、`scratch pair` 1486 vs 1474（语料增长）、注入臂 2 红 = t466 dead_path + 注入探针 dead_line。本轮引入的 `api/routes/data.py:686` dead_anchor 已随重钉消失。

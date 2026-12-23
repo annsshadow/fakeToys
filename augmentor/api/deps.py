@@ -1101,6 +1101,14 @@ def _read_json_with_retry(file_path, *, attempts: int = 3, delay: float = 0.01):
             if i + 1 < attempts:
                 time.sleep(delay)
             continue
+        except UnicodeDecodeError as exc:
+            # t548 / t538-F2：不是 UTF-8 是确定性的客户端文件问题 ⇒ 不重试，
+            # 400 点名文件与编码（与上传端点那句「不是合法的 UTF-8 文本」同口径）。
+            raise HTTPException(
+                status_code=400,
+                detail=(f"数据文件不是 UTF-8 编码：{Path(file_path).name}"
+                        f"（第 {exc.start} 字节起无法解码）"),
+            ) from exc
         try:
             return json.loads(text, parse_constant=_reject_nonfinite)
         except json.JSONDecodeError as exc:
