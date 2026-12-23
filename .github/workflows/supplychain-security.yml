@@ -66,6 +66,12 @@ jobs:
               - 'pip-audit-baseline.json'
               - '.github/workflows/supplychain-security.yml'
 
+  # 盲区说明（t281）：`detect --no-git` 只扫工作树，**历史提交**里的泄露发现不了。
+  # 需要时在本机或按需手动跑全历史扫描（报告不入库）：
+  #   gitleaks detect --log-opts="--all" --report-format json --report-path .gitleaks-report.json --redact
+  # 为什么不把历史扫描放进 PR 门禁：全历史扫描耗时，且会重新命中已复核的历史误报
+  # （见 .gitleaksignore 的指纹清单）。另：.gitleaks.baseline.json 现为空数组，基线里没有
+  # 已复核条目，任何 finding 都会让 job 失败，不存在「基线内永远绿」。
   secrets-baseline:
     needs: changes
     if: github.event_name != 'schedule' && needs.changes.outputs.gitleaks == 'false'
@@ -75,7 +81,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Run gitleaks with reviewed baseline (never red on baseline findings)
+      - name: Run gitleaks (empty baseline: every finding fails this job)
         run: |
           set -euo pipefail
           VERSION="8.30.1"
@@ -107,7 +113,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Run gitleaks with reviewed baseline (never red on baseline findings)
+      - name: Run gitleaks (empty baseline: every finding fails this job)
         run: |
           set -euo pipefail
           VERSION="8.30.1"
