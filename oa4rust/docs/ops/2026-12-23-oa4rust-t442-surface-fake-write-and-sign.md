@@ -7,7 +7,7 @@
 | 任务 ID | t442（attempt `f20cb252-6a5e-43b9-83eb-c5c44d6d3812`） |
 | 负责人 | oa-owner-2 |
 | 日期 | 2026-12-23 |
-| 提交 | `<T442_COMMIT>`（追加提交，不改写 t459 的 `9874eeab8`） |
+| 提交 | `0a6341c8c`（追加提交，不改写 t459 的 `9874eeab8`） |
 | 范围 | `oa4rust/backend/crates/processplatform_assemble_surface/`（仅 oa4rust/） |
 | 状态 | C4/C6 完成；C5 已由 t459（`9874eeab8`）完成；无库与有库均实测 |
 

@@ -10,14 +10,14 @@
 ## ① 依据/问题
 
 - t436 只读发现两个推荐列表读口对匿名返回全表 `x_cms_commend`（id、doc_id、person_id、create_time），与 IDOR-P2-14 同类：
-  - `POST /commend/list/paging/{page}/size/{size}`（`routes.rs:467` → `lib.rs:2048`）调用 `list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[])`，无 Session、无行过滤。
-  - `GET /commend/list/paging/{docId}`（`routes.rs:240` → `lib.rs:7851`）以查询参数 `doc_id` 查 `x_cms_commend`，无 Session、无文档读权限校验。
+  - `POST /commend/list/paging/{page}/size/{size}`（`routes.rs:240` → `lib.rs:2048`）调用 `list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[])`，无 Session、无行过滤。
+  - `GET /commend/list/paging/{docId}`（`routes.rs:467` → `lib.rs:7862`）以查询参数 `doc_id` 查 `x_cms_commend`，无 Session、无文档读权限校验。
 - 前端调用方核对：`oa4rust/frontend/packages/apis/src/index.ts:568-570` 中 `commendApi` 仅有 `detail` 与 `request` 基址；全前端无 `/commend/list/paging` 生产调用，仅 dist 中 `commendApi.list: () => api.get('/commend/list')`（非 paging 两口）。故补门不影响现有前端调用。
 
 ## ② 根因
 
 - 两个 handler 签名均未提取 `Option<Extension<Session>>`，也没有接入同文件已存在的可读文档/评论口径。
-- 推荐表 `x_cms_commend` 无 `status` 列，可见性须由所属文档 `x_cms_data_document`（published / creator / author_id）或本人推荐、管理员身份推导；这与 `CMS_COMMENT_LIST_VISIBLE_SQL`（`lib.rs:8342`）一致。
+- 推荐表 `x_cms_commend` 无 `status` 列，可见性须由所属文档 `x_cms_data_document`（published / creator / author_id）或本人推荐、管理员身份推导；这与 `CMS_COMMENT_LIST_VISIBLE_SQL`（`lib.rs:8360`）一致。
 
 ## ③ 改动
 
@@ -43,7 +43,7 @@
 
 - 结果：两个 `/commend/list/paging` 读口现在要求登录，并按「本人推荐 / 可读文档 / 管理员」口径过滤；匿名 401、跨用户私有草稿 403/不可见，响应形状不变。
 - 写侧评估（按任务要求仅评估、不扩大范围）：
-  - `comment_u2_create`（`lib.rs:9474`）有 `require_session` 且校验文档存在，但未校验会话人对目标文档的读权限，理论上可往他人私有草稿写入评论；
-  - `comment_commend_u3`（`lib.rs:11094`）有 `require_session` 且校验评论存在，但未校验会话人对该评论所属文档的读权限；另有同族 `comment_uncommend_u3`（`lib.rs:11126`）同样只看 `doc_id`/`person_id`。
+  - `comment_u2_create`（`lib.rs:9497`）有 `require_session` 且校验文档存在，但未校验会话人对目标文档的读权限，理论上可往他人私有草稿写入评论；
+  - `comment_commend_u3`（`lib.rs:11117`）有 `require_session` 且校验评论存在，但未校验会话人对该评论所属文档的读权限；另有同族 `comment_uncommend_u3`（`lib.rs:11149`）同样只看 `doc_id`/`person_id`。
   - 建议独立任务按 `cms_gate_document_read` 补齐上述写侧门并配 RED。
 - 其它：容器内全量测试的两条环境/既有失败需在完整仓库挂载下复跑才能全绿；工作树中其它成员的未提交改动（augmentor、tests_u2.rs、processplatform 等）未触碰、未提交。
