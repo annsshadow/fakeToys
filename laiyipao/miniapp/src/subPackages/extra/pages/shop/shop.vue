@@ -220,6 +220,8 @@ let failedTimer: ReturnType<typeof setTimeout> | null = null
 const wallet = ref({ coin: 0, gem: 0, energy: 0, keys: 0 })
 /** t504-3：load 请求序号，只有最后一次发起的 load 能写页面状态。 */
 let loadSeq = 0
+/** t520：钱包写入序号。load 与 retryWallet 都会拉钱包，只有最后发起的那个能写。 */
+let walletSeq = 0
 /** 钱包余额拉取失败原因；非空时钱包条下方显示提示与重试（t975）。 */
 const walletError = ref('')
 /** 钱包单独重试的在途态，防连点。 */
@@ -229,12 +231,16 @@ const walletRetrying = ref(false)
 async function retryWallet(): Promise<void> {
   if (walletRetrying.value) return
   walletRetrying.value = true
+  const seq = ++walletSeq
   try {
     const w = await api.fetchWallet()
+    // t520：期间若有更新的 load / 重试发起，这份旧响应直接丢弃。
+    if (seq !== walletSeq) return
     wallet.value = w
     store.wallet = { ...store.wallet, ...wallet.value }
     walletError.value = ''
   } catch (e) {
+    if (seq !== walletSeq) return
     walletError.value = (e as Error)?.message || '请稍后重试'
   } finally {
     walletRetrying.value = false
@@ -380,6 +386,7 @@ async function load() {
   // 没有序号时先发的旧响应后到，会把新钱包/商品覆盖回旧值。
   // 只让最后一次发起的 load 写状态。
   const seq = ++loadSeq
+  const wseq = ++walletSeq
   loading.value = true
   loadError.value = ''
   // 钱包与商品**真正并发**（2026-10-31 实质优化第 30 轮）：
@@ -422,15 +429,18 @@ async function load() {
     // 拉不到商城 ≠ 商城是空的；后者会误导玩家去别处找。
     uni.showToast({ title: shopResult.error, icon: 'none' })
   }
-  if (walletResult.ok) {
-    walletError.value = ''
-    wallet.value = walletResult.wallet
-    // 全局钱包也必须以服务端为准：商城是洗练石/续战令/专精重置券的唯一发放途径，
-    // 不同步的话从商城 navigateBack 回背包（无 onShow）后，doWash 读的
-    // store.wallet.tokens.gem_wash_token 仍是旧值 —— 买了券却被提示「没有洗练券」。
-    store.wallet = { ...store.wallet, ...wallet.value }
-  } else {
-    walletError.value = walletResult.error
+  // t520：钱包写入也受 walletSeq 约束（retryWallet 可能在本 load 之后发起）。
+  if (wseq === walletSeq) {
+    if (walletResult.ok) {
+      walletError.value = ''
+      wallet.value = walletResult.wallet
+      // 全局钱包也必须以服务端为准：商城是洗练石/续战令/专精重置券的唯一发放途径，
+      // 不同步的话从商城 navigateBack 回背包（无 onShow）后，doWash 读的
+      // store.wallet.tokens.gem_wash_token 仍是旧值 —— 买了券却被提示「没有洗练券」。
+      store.wallet = { ...store.wallet, ...wallet.value }
+    } else {
+      walletError.value = walletResult.error
+    }
   }
   groups.value = CATEGORY_ORDER.map((c) => ({
     key: c.key,
