@@ -46,5 +46,5 @@ t437 只读普查发现：`GET /processplatform/assemble/surface/snap/{id}`、
   可在 helper 中收窄。
 - `data_job_job` 在 surface 的单段路由与 `Path<(String, String)>` 不匹配
   （t437 C5），不在本次范围。
-- 相邻 `data_work_id_path`（lib.rs:2809）仍是按 id 读口无门，建议下一批。
+- 相邻 `data_work_id_path`（lib.rs:2849）仍是按 id 读口无门，建议下一批。
 - 空 creator 且非 task 参与人的行：非 admin 一律 403（与 surface 同口径）。

@@ -64,7 +64,7 @@
   跨用户与匿名访问被拒，接口响应形状不变。
 - 遗留：
   - `anonymous_fileinfo_download_document_id(_stream)`（routes.rs:372/:763）仍无会话，归 t419。
-  - `fileinfo_id`（:4720）：t254 原行号已漂移；该 handler 已有属主/管理员门，无需再改。
+  - `fileinfo_id`（:4762）：t254 原行号已漂移；该 handler 已有属主/管理员门，无需再改。
   - 容器内全量测试的环境性失败需在完整仓库挂载下复跑才能全绿；
     容器无 clippy 组件且离线，clippy 以宿主结果为准。
   - 工作树中其他未提交改动（tests_u2.rs 的 rustfmt hunk、augmentor 文件）不属本任务，未提交。
