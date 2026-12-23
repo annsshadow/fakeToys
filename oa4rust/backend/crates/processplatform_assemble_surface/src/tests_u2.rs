@@ -119,7 +119,8 @@ mod u2_tests {
     #[tokio::test]
     async fn u2_attachment_by_work_verbs_chained_on_same_path() {
         let uri = "/processplatform/assemble/surface/attachment/att-1/work/work-1";
-        assert_eq!(status_of("GET", uri).await, StatusCode::SERVICE_UNAVAILABLE);
+        // t286：同路径 GET 读族先过会话门（无会话 401，早于取库）；DELETE 仍要求会话扩展。
+        assert_eq!(status_of("GET", uri).await, StatusCode::UNAUTHORIZED);
         assert_eq!(
             status_of("DELETE", uri).await,
             StatusCode::INTERNAL_SERVER_ERROR
@@ -128,13 +129,14 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_attachment_text_and_available_reachable() {
+        // t275/t286：文本与 available 读族都先过会话门（无会话 401，早于取库）。
         assert_eq!(
             status_of(
                 "GET",
                 "/processplatform/assemble/surface/attachment/att-1/work/work-1/text"
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -142,7 +144,7 @@ mod u2_tests {
                 "/processplatform/assemble/surface/attachment/att-1/available"
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -333,9 +335,10 @@ mod u2_tests {
             status_of("DELETE", &format!("{}/att-1", base)).await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
+        // t275/t286：读族先过会话门（无会话 401，早于取库）。
         assert_eq!(
             status_of("GET", &format!("{}/att-1/mockdeletetoget", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -343,7 +346,7 @@ mod u2_tests {
                 &format!("{}/att-1/workorworkcompleted/either-1", base)
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         // t496：列表也先过会话门（无会话 401，早于取库）。
         assert_eq!(
@@ -1091,6 +1094,27 @@ mod u2b_tests {
                     StatusCode::INTERNAL_SERVER_ERROR | StatusCode::SERVICE_UNAVAILABLE
                 ),
                 "manage route failed: {path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn u2b_metadata_read_routes_require_session() {
+        // t286：同族 P2 元数据读（available / mockdeletetoget / online info / by work|wc）
+        // 必须与下载族同口径：无会话 401，且先于取库（死池不掩盖）。
+        let b = "/processplatform/assemble/surface/attachment";
+        for path in [
+            format!("{b}/att-1/available"),
+            format!("{b}/att-1/work/w-1"),
+            format!("{b}/att-1/mockdeletetoget"),
+            format!("{b}/att-1/online/info"),
+            format!("{b}/att-1/work/w-1/mockdeletetoget"),
+            format!("{b}/att-1/workcompleted/wc-1/mockdeletetoget"),
+        ] {
+            assert_eq!(
+                status_of("GET", &path).await,
+                StatusCode::UNAUTHORIZED,
+                "元数据读族无会话必须 401（先于取库）：{path}"
             );
         }
     }
@@ -5399,6 +5423,116 @@ mod u2c_tests {
                     "{path} {method} 的 405 必须带 Allow: GET，实际 {allow:?}"
                 );
             }
+        }
+    }
+
+    // ── t286：附件读族跨用户授权三角（匿名 401 / 非属主 403 / 属主放行）──
+
+    #[tokio::test]
+    async fn attachment_read_family_cross_user_gates_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = format!("t286-{}", uuid::Uuid::new_v4().simple());
+        let owner = format!("{tag}-owner@u2@P");
+        let stranger = format!("{tag}-stranger@u2@P");
+        let work = format!("{tag}-work");
+        let wc = format!("{tag}-wc");
+        let att = format!("{tag}-att");
+        let prefix = format!("{tag}%");
+
+        let cleanup = [
+            "DELETE FROM pp_c_attachment WHERE id LIKE $1",
+            "DELETE FROM x_workcompleted WHERE id LIKE $1",
+            "DELETE FROM x_work WHERE id LIKE $1",
+        ];
+        let client = pool.get().await.unwrap();
+        for sql in cleanup {
+            client.execute(sql, &[&prefix]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO x_work (id, title, process, creator) VALUES ($1,$1,'proc-1',$2)",
+                &[&work, &owner],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO x_workcompleted (id, work_id) VALUES ($1,$2)",
+                &[&wc, &work],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO pp_c_attachment (id, xwork, \"xworkCompleted\", xperson, xname, xstorage, xlength, xtext, \"xcreateTime\", \"xupdateTime\") VALUES ($1,$2,$3,$4,'a.txt','',5,'hello','2026-01-01 00:00:00','2026-01-01 00:00:00')",
+                &[&att, &work, &wc, &owner],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let b = "/processplatform/assemble/surface/attachment";
+        // (path, 属主是否应拿到 200)：元数据族有行即 200；下载族无 blob key 时为 501，
+        // 这里只要求「已过门」（非 401/403），不把存储后端行为混进授权断言。
+        let cases: Vec<(String, bool)> = vec![
+            (format!("{b}/{att}/available"), true),
+            (format!("{b}/{att}/work/{work}"), true),
+            (format!("{b}/{att}/work/{work}/text"), true),
+            (format!("{b}/{att}/workcompleted/{wc}"), true),
+            (format!("{b}/{att}/workorworkcompleted/{work}"), true),
+            (format!("{b}/{att}/mockdeletetoget"), true),
+            (format!("{b}/{att}/online/info"), true),
+            (format!("{b}/{att}/work/{work}/mockdeletetoget"), true),
+            (
+                format!("{b}/{att}/workcompleted/{wc}/mockdeletetoget"),
+                true,
+            ),
+            (format!("{b}/download/{att}"), false),
+            (format!("{b}/download/{att}/stream"), false),
+            (format!("{b}/download/{att}/work/{work}"), false),
+            (format!("{b}/download/{att}/work/{work}/stream"), false),
+            (format!("{b}/download/{att}/workcompleted/{wc}"), false),
+            (
+                format!("{b}/download/{att}/workcompleted/{wc}/stream"),
+                false,
+            ),
+            (format!("{b}/download/work/{work}/att/{att}"), false),
+            (format!("{b}/download/transfer/flag/{work}"), false),
+        ];
+        for (path, owner_ok) in &cases {
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                path,
+                Some(shared::testing::test_session(&owner)),
+            )
+            .await;
+            if *owner_ok {
+                assert_eq!(status, StatusCode::OK, "属主应 200：{path} -> {body}");
+            } else {
+                assert!(
+                    !matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN),
+                    "属主应已过门：{path} -> {status} {body}"
+                );
+            }
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                path,
+                Some(shared::testing::test_session(&stranger)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "非属主必须 403：{path} -> {body}");
+            let (status, _) = call_json(pool.clone(), "GET", path, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名必须 401：{path}");
+        }
+
+        let client = pool.get().await.unwrap();
+        for sql in cleanup {
+            client.execute(sql, &[&prefix]).await.unwrap();
         }
     }
 }

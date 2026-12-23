@@ -164,8 +164,11 @@ pub async fn attachment_u2_list_workorworkcompleted_flag(
 #[allow(non_snake_case)]
 pub async fn attachment_u2_id_available(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<AttachmentAvailableRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -185,8 +188,11 @@ pub async fn attachment_u2_id_available(
 #[allow(non_snake_case)]
 pub async fn attachment_u2_get_by_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_get_with_check(&pool, &id, "xwork", &work).await?;
     match row {
         Some(row) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&row)))),
@@ -293,8 +299,11 @@ pub async fn attachment_id_workorworkcompleted_workOrWorkCompleted(
 #[allow(non_snake_case)]
 pub async fn attachment_id_mockdeletetoget(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -1220,8 +1229,11 @@ pub async fn attachment_u2b_batch_update_manage(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_online_info(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -1341,9 +1353,12 @@ pub async fn attachment_u2b_delete_by_workcompleted(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_get_by_work_mockdeletetoget(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, work)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
     // GET 化的 DELETE 预览：返回将被删除的对象元数据（与 sibling mockdeletetoget 一致）
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_get_with_check(&pool, &id, "xwork", &work).await?;
     match row {
         Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
@@ -1354,8 +1369,11 @@ pub async fn attachment_u2b_get_by_work_mockdeletetoget(
 #[allow(non_snake_case)]
 pub async fn attachment_u2b_get_by_wc_mockdeletetoget(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, wc)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<AttachmentRow>>, AppError> {
+    let session = u4_require_session(session)?;
+    u4_require_attachment_reader(&pool.0, &session, &id).await?;
     let row = u2_att_get_with_check(&pool, &id, r#""xworkCompleted""#, &wc).await?;
     match row {
         Some(r) => Ok(Json(ActionResult::success(AttachmentRow::from_row(&r)))),
