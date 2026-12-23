@@ -99,7 +99,7 @@ export const approvalTaskService = {
   listDone: (page = 0, size = 20) =>
     guardEnvelope(api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`)),
   // 我发起的 work 列表在后端契约为 POST（与 task/taskcompleted 的 GET 不同）。
-  listStarted: () => guardEnvelope(api.post(`${SURFACE}/work/list/my/paging/1/size/20`)),
+  listStarted: () => guardEnvelope(api.get(`${SURFACE}/work/list/my/paging/1/size/20`)),
   // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
   getTaskDetail: (taskId: string) =>
     guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`)),
@@ -382,13 +382,13 @@ export const fileAdminService = {
 
 // t97：草稿门面（processplatform_assemble_surface/src/routes.rs:1334/902/438/900）。
 // save 为 PUT /draft，body {title, process, processName, data}（后端仅要求 title 或 process 非空，返回 {id}）；
-// listMine 为 POST .../draft/list/my/paging/{page}/size/{size}（legacy_success：data 行 + count 总数）；
+// listMine 为 GET .../draft/list/my/paging/{page}/size/{size}（legacy_success：data 行 + count 总数）；
 // get 返回 {id, createTime, updateTime, data}；remove 为 DELETE .../draft/{id}。
 export const draftService = {
   save: (title: string, process: string, processName: string, data: Record<string, unknown>) =>
     guardEnvelope(api.put(`${SURFACE}/draft`, { title, process, processName, data })),
   listMine: (page: number, size: number) =>
-    guardEnvelope(api.post(`${SURFACE}/draft/list/my/paging/${page}/size/${size}`)),
+    guardEnvelope(api.get(`${SURFACE}/draft/list/my/paging/${page}/size/${size}`)),
   get: (id: string) => guardEnvelope(api.get(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
   remove: (id: string) => guardEnvelope(api.delete(`${SURFACE}/draft/${encodeURIComponent(id)}`)),
 }

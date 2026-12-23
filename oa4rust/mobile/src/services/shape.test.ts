@@ -103,9 +103,9 @@ describe('processApi request shapes', () => {
       path: '/processplatform/assemble/surface/taskcompleted/list/my/paging/2/size/10',
     })
     await processApi.startedList(1, 10)
-    // 我发起的仅注册 POST
+    // 我发起的规范读形状为 GET（t282；POST 兼容保留）
     expect(last()).toMatchObject({
-      verb: 'post',
+      verb: 'get',
       path: '/processplatform/assemble/surface/work/list/my/paging/1/size/10',
     })
   })

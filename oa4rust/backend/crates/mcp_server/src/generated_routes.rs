@@ -17952,9 +17952,9 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
     RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_draft_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
-        path: "/processplatform/assemble/surface/draft/list/my/paging/{page}/{size}/{size}",
-        description: "crate::draft_list_my_paging_page_size_size_p3 handler",
-        path_params: &["page", "size", "size"],
+        path: "/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}",
+        description: "draft_list_my_paging_page_size_size handler",
+        path_params: &["page", "size"],
         body_params: &[],
     },
     RouteDef {
@@ -20376,9 +20376,9 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
     RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_work_list_my_paging_page_size_size_get",
         method: HttpMethod::Get,
-        path: "/processplatform/assemble/surface/work/list/my/paging/{page}/{size}/{size}",
-        description: "crate::work_list_my_paging_page_size_size_p3 handler",
-        path_params: &["page", "size", "size"],
+        path: "/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}",
+        description: "work_list_my_paging_page_size_size handler",
+        path_params: &["page", "size"],
         body_params: &[],
     },
     RouteDef {

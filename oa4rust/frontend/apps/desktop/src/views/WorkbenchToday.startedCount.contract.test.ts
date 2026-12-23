@@ -24,13 +24,13 @@ vi.mock('@oa4rust/sdk', () => ({
     get: vi.fn(async (path: string) => {
       H.calls.push({ method: 'get', path })
       if (path.endsWith('/work/count/currentperson')) return { data: { count: 0 } }
+      if (path.includes('/work/list/my/paging/')) {
+        return { data: { data: [] }, count: 7, type: 'success' }
+      }
       return { data: {} }
     }),
     post: vi.fn(async (path: string) => {
       H.calls.push({ method: 'post', path })
-      if (path.includes('/work/list/my/paging/')) {
-        return { data: { data: [] }, count: 7, type: 'success' }
-      }
       return { data: [], type: 'success' }
     }),
     put: vi.fn(async () => ({ data: {} })),
@@ -95,7 +95,7 @@ describe('t402「我发起的」计数来源', () => {
     expect(card?.textContent ?? '', '计数必须来自真实总数 7').toContain('7')
     const paths = H.calls.map((c) => `${c.method} ${c.path}`)
     expect(paths, '必须调用我发起的 work 分页端点').toContain(
-      'post /processplatform/assemble/surface/work/list/my/paging/1/size/20',
+      'get /processplatform/assemble/surface/work/list/my/paging/1/size/20',
     )
     expect(
       paths.some((p) => p.includes('/work/count/currentperson')),

@@ -60,7 +60,7 @@ describe('R2 工作台/审批门面端点契约', () => {
     expect(calls).toEqual([
       { verb: 'get', path: `${SURFACE}/task/list/my/paging/1/size/20` },
       { verb: 'get', path: `${SURFACE}/taskcompleted/list/my/paging/0/size/20` },
-      { verb: 'post', path: `${SURFACE}/work/list/my/paging/1/size/20` },
+      { verb: 'get', path: `${SURFACE}/work/list/my/paging/1/size/20` },
     ])
   })
 })
@@ -68,4 +68,3 @@ describe('R2 工作台/审批门面端点契约', () => {
 // t1017：原「高频领域页视图改调门面」的源码文本断言（readFileSync + toContain/not.toMatch）
 // 已迁到真挂载行为断言：apps/desktop/src/views/domainFacadesWiring.behavior.test.ts。
 // 跨包真挂载需要 desktop 的整套 heavy mock，放在本包会重复造轮子；本文件只保留调用级契约。
-

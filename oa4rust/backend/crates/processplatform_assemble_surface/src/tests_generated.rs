@@ -4601,34 +4601,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_draft_list_my_paging_page_size_size_p3() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/processplatform/assemble/surface/draft/list/my/paging/test-id/test-id/test-id")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "draft_list_my_paging_page_size_size_p3 route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
     async fn test_draft_list_id_next_count() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -14256,34 +14228,6 @@ mod tests {
             assert!(
                 !bytes.is_empty(),
                 "work_list_my_paging_page_size_size route should be registered"
-            );
-        }
-    }
-
-    #[tokio::test]
-    async fn test_work_list_my_paging_page_size_size_p3() {
-        let pool = shared::testing::test_pool();
-        let app = crate::router(pool);
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/processplatform/assemble/surface/work/list/my/paging/test-id/test-id/test-id")
-                    .method("GET")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "work_list_my_paging_page_size_size_p3 route should be registered"
             );
         }
     }

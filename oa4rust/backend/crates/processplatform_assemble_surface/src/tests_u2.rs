@@ -2399,8 +2399,8 @@ mod u2c_tests {
         }
         drop(client);
 
-        let draft_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
-        let draft_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let draft_get = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let draft_post = draft_get;
         let hand_get = "/processplatform/assemble/surface/handover/list/paging/0/20/20";
         let hand_post = "/processplatform/assemble/surface/handover/list/paging/0/size/20";
 
@@ -4463,7 +4463,7 @@ mod u2c_tests {
         let (s_anon_get, _) = call_json(
             pool.clone(),
             "GET",
-            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
             None,
         )
         .await;
@@ -4560,15 +4560,15 @@ mod u2c_tests {
             "createTime 必须仍由 to_char 出文本：{body}"
         );
 
-        // ⑤ p3 变体走同一个 core，也必须回带 workStatus（不改 p3 函数体）。
+        // ⑤ GET 与 POST 走同一个 core，GET 也必须回带 workStatus（t282：GET 形状统一）。
         let (status, body_p3) = call_json(
             pool.clone(),
             "GET",
-            "/processplatform/assemble/surface/work/list/my/paging/1/100/t161-x",
+            "/processplatform/assemble/surface/work/list/my/paging/1/size/100",
             Some(shared::testing::test_session(owner)),
         )
         .await;
-        assert_eq!(status, StatusCode::OK, "p3 变体必须 200：{body_p3}");
+        assert_eq!(status, StatusCode::OK, "GET 变体必须 200：{body_p3}");
         let done_p3 = body_p3["data"]
             .as_array()
             .and_then(|rows| {
@@ -4677,8 +4677,8 @@ mod u2c_tests {
         }
         drop(client);
 
-        let list_get = "/processplatform/assemble/surface/draft/list/my/paging/0/20/20";
         let list_post = "/processplatform/assemble/surface/draft/list/my/paging/0/size/20";
+        let list_get = list_post;
         let detail_full = format!("/processplatform/assemble/surface/draft/{full_id}");
         let detail_blank = format!("/processplatform/assemble/surface/draft/{blank_id}");
 
@@ -4697,7 +4697,7 @@ mod u2c_tests {
             );
         }
 
-        // ② 列表：有值行四新键带真实值，既有三键仍在（GET p3 与 POST 同 core，两条都验）。
+        // ② 列表：有值行四新键带真实值，既有三键仍在（GET 与 POST 同 core，两条都验）。
         for (method, uri) in [("POST", list_post), ("GET", list_get)] {
             let (status, body) = call_json(
                 pool.clone(),
@@ -5189,7 +5189,7 @@ mod u2c_tests {
         let (status, body) = call_json(
             pool.clone(),
             "GET",
-            &format!("{base}/list/my/paging/0/20/20"),
+            &format!("{base}/list/my/paging/0/size/20"),
             sess.clone(),
         )
         .await;
@@ -5306,5 +5306,30 @@ mod u2c_tests {
             .unwrap()
             .get(0);
         assert_eq!(n, 0, "t36 测试数据须清理干净");
+    }
+
+    #[tokio::test]
+    async fn u2_work_draft_my_paging_get_canonical_reachable() {
+        // t282：规范 GET 形状必须命中会话门（401）；旧 p3 形状下线（404）；POST 兼容保留。
+        for base in [
+            "/processplatform/assemble/surface/work/list/my/paging",
+            "/processplatform/assemble/surface/draft/list/my/paging",
+        ] {
+            assert_eq!(
+                status_of("GET", &format!("{base}/1/size/20")).await,
+                StatusCode::UNAUTHORIZED,
+                "{base} GET 规范形状应命中会话门"
+            );
+            assert_eq!(
+                status_of("GET", &format!("{base}/1/20/20")).await,
+                StatusCode::NOT_FOUND,
+                "{base} GET 旧 p3 形状应已下线"
+            );
+            assert_eq!(
+                status_of("POST", &format!("{base}/1/size/20")).await,
+                StatusCode::UNAUTHORIZED,
+                "{base} POST 兼容形状保留"
+            );
+        }
     }
 }

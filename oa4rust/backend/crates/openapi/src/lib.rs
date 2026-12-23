@@ -30975,11 +30975,10 @@ async fn processplatform_assemble_surface_10e9f3_get() {}
 )]
 async fn processplatform_assemble_surface_56adf1_get() {}
 #[utoipa::path(get,
-    path = "/processplatform/assemble/surface/draft/list/my/paging/{page}/{size}/{size}",
+    path = "/processplatform/assemble/surface/draft/list/my/paging/{page}/size/{size}",
     tag = "process",
     params(
         ("page" = String, Path, description = "page parameter"),
-        ("size" = String, Path, description = "size parameter"),
         ("size" = String, Path, description = "size parameter")
     ),
     responses(
@@ -30989,7 +30988,7 @@ async fn processplatform_assemble_surface_56adf1_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_a7334d_get() {}
+async fn processplatform_assemble_surface_118ac1_get() {}
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/draft/list/next/{id}/{count}",
     tag = "process",
@@ -35411,11 +35410,10 @@ async fn processplatform_assemble_surface_a00238_get() {}
 )]
 async fn processplatform_assemble_surface_3cf17c_get() {}
 #[utoipa::path(get,
-    path = "/processplatform/assemble/surface/work/list/my/paging/{page}/{size}/{size}",
+    path = "/processplatform/assemble/surface/work/list/my/paging/{page}/size/{size}",
     tag = "process",
     params(
         ("page" = String, Path, description = "page parameter"),
-        ("size" = String, Path, description = "size parameter"),
         ("size" = String, Path, description = "size parameter")
     ),
     responses(
@@ -35425,7 +35423,7 @@ async fn processplatform_assemble_surface_3cf17c_get() {}
         (status = 500, description = "Internal Server Error")
     ),
 )]
-async fn processplatform_assemble_surface_d1ca85_get() {}
+async fn processplatform_assemble_surface_5b4cca_get() {}
 #[utoipa::path(get,
     path = "/processplatform/assemble/surface/work/list/next/application/filter/manage/{id}/{count}/{applicationFlag}",
     tag = "process",
@@ -48712,7 +48710,7 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_e7fa37_get,
         processplatform_assemble_surface_10e9f3_get,
         processplatform_assemble_surface_56adf1_get,
-        processplatform_assemble_surface_a7334d_get,
+        processplatform_assemble_surface_118ac1_get,
         processplatform_assemble_surface_5f7265_get,
         processplatform_assemble_surface_30f8be_get,
         processplatform_assemble_surface_bf2b38_get,
@@ -49015,7 +49013,7 @@ async fn signature_pdf_verify_verify_pdf_handler_post() {}
         processplatform_assemble_surface_ed4947_get,
         processplatform_assemble_surface_a00238_get,
         processplatform_assemble_surface_3cf17c_get,
-        processplatform_assemble_surface_d1ca85_get,
+        processplatform_assemble_surface_5b4cca_get,
         processplatform_assemble_surface_79c5d7_get,
         processplatform_assemble_surface_ee9ad2_get,
         processplatform_assemble_surface_a8cba2_get,

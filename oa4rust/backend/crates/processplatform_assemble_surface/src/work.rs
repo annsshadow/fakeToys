@@ -398,16 +398,6 @@ pub async fn work_list_my_paging_page_size_size(
 }
 
 #[allow(non_snake_case)]
-pub async fn work_list_my_paging_page_size_size_p3(
-    pool: Extension<Pool>,
-    session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    let sess = u4_require_session(session)?;
-    work_list_my_paging_page_size_size_core(pool, page, size, sess.person_unique).await
-}
-
-#[allow(non_snake_case)]
 pub(crate) async fn work_list_paging_page_size_size_application_applicationFlag_filter_manage_core(
     pool: Extension<Pool>,
     page: i64,
