@@ -55,9 +55,10 @@ CRED_RULES = [
 def tracked_files() -> list[str]:
     """git 受跟踪文件的相对路径（POSIX 斜杠）。"""
     out = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=REPO_ROOT, capture_output=True, check=True
+        ["git", "ls-files", "-z"], cwd=REPO_ROOT, capture_output=True, check=True,
+        encoding="utf-8", errors="surrogateescape",
     ).stdout
-    return [p.decode("utf-8", "surrogateescape") for p in out.split(b"\0") if p]
+    return [p for p in out.split("\0") if p]
 
 
 def iter_tracked_text():

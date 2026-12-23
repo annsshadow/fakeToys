@@ -86,8 +86,9 @@ def tracked_augmentor_files() -> list[str]:
     out = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=REPO_ROOT, capture_output=True, check=True,
+        encoding="utf-8", errors="surrogateescape",
     ).stdout
-    rels = [p.decode("utf-8", "surrogateescape") for p in out.split(b"\0") if p]
+    rels = [p for p in out.split("\0") if p]
     return [r for r in rels if r.startswith("augmentor/")]
 
 

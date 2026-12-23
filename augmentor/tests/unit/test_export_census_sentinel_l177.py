@@ -259,8 +259,10 @@ def test_scanned_corpus_scale():
     # `test_cli_io_jsonl_domain_error_t114.py`；同期无删除 ⇒ 518 = 510 + 8。产品面 137 未动）。
     # **t164 鉴权加固**：518 → **519**（新增 `tests/integration/test_security_config.py`
     # ⇒ 测试面 +1；产品面 137 一格未动 —— 本轮只改既有产品文件的**内容**）。
-    assert (n_products, n_tests) == (137, 519), \
-        f"语料规模现量 (137, 519)，实得 {(n_products, n_tests)}（t164：518 → 519）"
+    # **t279/t292 秘密守卫**：519 → **521**（新增 `tests/test_secrets_leak.py` 与
+    # `tests/unit/test_repo_secrets_guard.py` ⇒ 测试面 +2；产品面仍 137，两轮只加测试）。
+    assert (n_products, n_tests) == (137, 521), \
+        f"语料规模现量 (137, 521)，实得 {(n_products, n_tests)}（t164：518 → 519；t279/t292：+2）"
 
 
 def test_every_all_symbol_has_a_consumer():
