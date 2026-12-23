@@ -314,8 +314,11 @@ func allowedInTestRegion(rel string, content []byte, off int, files map[string]b
 	return false
 }
 
-// infraHits 返回 content 命中的「规则名 + 命中片段」（每条规则每个文件只报第一处，
+// infraHits 返回命中的「文件:行 + 规则名」（每条规则每个文件只报第一处，
 // 避免一个文件里几十个命中刷屏）。
+//
+// 绝不回传命中片段：片段本身可能就是真凭据，测试日志会被 CI 保存、
+// 被贴进 issue。只给定位（文件:行）与规则名，人自己去看那一行。
 func infraHits(rel string, content []byte) []string {
 	var hits []string
 	for _, rule := range infraRules {
@@ -323,7 +326,8 @@ func infraHits(rel string, content []byte) []string {
 			if rule.testTailAllow != nil && allowedInTestRegion(rel, content, loc[0], rule.testTailAllow) {
 				continue
 			}
-			hits = append(hits, fmt.Sprintf("%s ← %s %s", rel, rule.name, string(content[loc[0]:loc[1]])))
+			line := bytes.Count(content[:loc[0]], []byte("\n")) + 1
+			hits = append(hits, fmt.Sprintf("%s:%d ← %s", rel, line, rule.name))
 			break
 		}
 	}
@@ -425,13 +429,15 @@ func jwtAllowed(rel string, content []byte, off int) bool {
 	return false
 }
 
-// jwtHits 返回不允许的 JWT 命中（同一文件只报一次，绝不回传 token 原文）。
+// jwtHits 返回不允许的 JWT 命中（同一文件只报第一处「文件:行」，
+// 绝不回传 token 原文）。
 func jwtHits(rel string, content []byte) []string {
 	for _, loc := range jwtLiteralRe.FindAllIndex(content, -1) {
 		if jwtAllowed(rel, content, loc[0]) {
 			continue
 		}
-		return []string{rel}
+		line := bytes.Count(content[:loc[0]], []byte("\n")) + 1
+		return []string{fmt.Sprintf("%s:%d ← JWT 字面量", rel, line)}
 	}
 	return nil
 }
@@ -473,6 +479,35 @@ func TestSecretHitsCatchesInjectedValue(t *testing.T) {
 	}
 	if got := secretHits("abc", map[string]string{"SHORT": "abc"}); len(got) != 0 {
 		t.Fatalf("短值不参与比对，got %v", got)
+	}
+}
+
+// TestLocalSecretsCountsExecution 钉住「没执行 ≠ 通过」：
+// 没有 .local.keys 时必须 executed=false（调用方据此 Skip 并写明规则数），
+// 有真值时解析出键值且 executed=true，DSN 里嵌的库口令也算真值。
+func TestLocalSecretsCountsExecution(t *testing.T) {
+	root := t.TempDir()
+	if secrets, executed := localSecrets(t, root); executed || len(secrets) != 0 {
+		t.Fatalf("没有 .local.keys 时必须报「未执行」，got executed=%v secrets=%v", executed, secrets)
+	}
+	dir := filepath.Join(root, "laiyipao", "deploy")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	content := "# 注释\n\nFAKE_TOKEN = " + strings.Repeat("f", 12) + "\n" +
+		"DB_DSN = postgres://u:" + strings.Repeat("p", 12) + "@localhost:5432/db\n"
+	if err := os.WriteFile(filepath.Join(dir, ".local.keys"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	secrets, executed := localSecrets(t, root)
+	if !executed {
+		t.Fatalf("有真值时 executed 必须为 true")
+	}
+	if _, ok := secrets["FAKE_TOKEN"]; !ok {
+		t.Fatalf("应解析出 FAKE_TOKEN，got %v", secrets)
+	}
+	if _, ok := secrets["DB_PASSWORD"]; !ok {
+		t.Fatalf("DSN 里嵌的库口令也要算真值，got %v", secrets)
 	}
 }
 
