@@ -5332,4 +5332,53 @@ mod u2c_tests {
             );
         }
     }
+
+    #[tokio::test]
+    async fn u2_fake_write_alias_non_get_returns_405() {
+        // t282 P2：只读端点只保留 GET；非 GET 必须 405（Allow: GET），GET 不得 404。
+        // 这些路径的 handler 都是纯 SELECT（无写 SQL、无 Session、无归属门），
+        // 此前的 PUT/POST/DELETE 绑定只是「假写别名」。
+        const S: &str = "/processplatform/assemble/surface";
+        let p = |suffix: &str| format!("{S}{suffix}");
+        let mut paths = Vec::new();
+        // applicationdict path1..7（path0 仍有历史别名，另行治理）。
+        for n in 1..=7usize {
+            let segs: String = (0..=n).map(|i| format!("/p{i}")).collect();
+            paths.push(p(&format!("/applicationdict/a/application/b{segs}/data")));
+        }
+        paths.extend([
+            p("/form/f1"),
+            p("/form/application/f1/a1"),
+            p("/form/application/mobile/f1/a1"),
+            p("/form/mobile/f1"),
+            p("/form/f1/mobile"),
+            p("/form/f1/application/a1"),
+            p("/form/f1/application/a1/mobile"),
+            p("/handover/h1"),
+            p("/documentversion/list/workorworkcompleted/w1"),
+            p("/workcompleted/wc1/manage"),
+            p("/work/v3/workorworkcompleted/w1/permission"),
+            p("/data/workcompleted/from/data/wc1"),
+            p("/data/workcompleted/from/item/wc1"),
+            p("/data/workcompleted/wc1/from/data"),
+            p("/data/workcompleted/wc1/from/item"),
+            p("/data/workcompleted/wc1"),
+            p("/serialnumber/s1"),
+            p("/work/w1"),
+        ]);
+        for path in paths {
+            assert_ne!(
+                status_of("GET", &path).await,
+                StatusCode::NOT_FOUND,
+                "{path} GET 应仍注册"
+            );
+            for method in ["PUT", "POST", "DELETE"] {
+                assert_eq!(
+                    status_of(method, &path).await,
+                    StatusCode::METHOD_NOT_ALLOWED,
+                    "{path} {method} 必须是 405，不得是假写成功"
+                );
+            }
+        }
+    }
 }

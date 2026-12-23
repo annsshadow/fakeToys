@@ -582,7 +582,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -669,7 +669,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -756,7 +756,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -843,7 +843,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -930,7 +930,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1017,7 +1017,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -1104,7 +1104,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/applicationdict/test-id/application/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/test-id/data")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -3708,7 +3708,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/data/workcompleted/test-id")
-                    .method("PUT")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -9820,7 +9820,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/serialnumber/test-id")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -15331,7 +15331,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/processplatform/assemble/surface/work/test-id")
-                    .method("DELETE")
+                    .method("GET")
                     .body(Body::empty())
                     .unwrap(),
             )
