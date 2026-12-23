@@ -17,7 +17,7 @@
  * RTL 容器之外，必须显式 `destroy()`。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 import type { AppConfig } from '../types/api'
 
@@ -69,12 +69,20 @@ vi.mock('../components/AugmentForm', () => ({
 }))
 
 vi.mock('../components/VersionTimeline', () => ({
-  default: (props: { versions: unknown[]; currentVersion: string | null }) => (
+  default: (props: {
+    versions: unknown[]
+    currentVersion: string | null
+    onRollback?: () => void
+  }) => (
     <div
       data-testid="timeline-stub"
       data-current={props.currentVersion ?? ''}
       data-count={String(props.versions.length)}
-    />
+    >
+      <button type="button" onClick={() => props.onRollback?.()}>
+        stub-rollback-done
+      </button>
+    </div>
   ),
 }))
 
@@ -234,4 +242,170 @@ describe('Dashboard 四条读取失败的可见性', () => {
       await waitFor(() => expect(document.body.textContent).toContain(text), { timeout: 10000 })
     })
   }
+})
+
+describe('Dashboard 三态与旧读数（t241 D1）', () => {
+  const statisticValue = (container: HTMLElement, title: string) =>
+    Array.from(container.querySelectorAll('.ant-statistic'))
+      .find((s) => s.querySelector('.ant-statistic-title')?.textContent === title)
+      ?.querySelector('.ant-statistic-content-value')?.textContent ?? null
+
+  const mockAllOk = () => {
+    spies.healthCheck.mockResolvedValue({ status: 'ok', version: '3.0.0' })
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie', 'openai'], default: 'ernie' })
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        { version_id: 'v-1', label: 'l', description: 'd', created_at: 't', item_count: 2 },
+      ],
+    })
+  }
+
+  it('取数中：四张卡是骨架，不显示 0、-、空态或时间线', async () => {
+    const pending = () => new Promise<never>(() => {})
+    spies.healthCheck.mockImplementation(pending)
+    spies.getConfig.mockImplementation(pending)
+    spies.getModels.mockImplementation(pending)
+    spies.getVersions.mockImplementation(pending)
+
+    const { container } = render(<Dashboard />)
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('.ant-skeleton').length).toBeGreaterThan(0),
+    )
+    expect(container.querySelectorAll('.ant-statistic')).toHaveLength(0)
+    expect(screen.queryByText('可用模型数')).not.toBeInTheDocument()
+    expect(screen.queryByText('版本快照数')).not.toBeInTheDocument()
+    expect(screen.queryByText('服务状态')).not.toBeInTheDocument()
+    expect(screen.queryByText('默认模型')).not.toBeInTheDocument()
+    expect(screen.queryByText('暂无可用模型')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('timeline-stub')).not.toBeInTheDocument()
+  })
+
+  it('模型列表失败：不显示 0，卡内错误可见且重试后显示真实读数', async () => {
+    mockAllOk()
+    spies.getModels.mockRejectedValue(new Error('boom'))
+
+    const { container } = render(<Dashboard />)
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('.ant-alert-error').length).toBeGreaterThanOrEqual(1),
+    )
+    expect(container.textContent).toContain('加载模型列表失败')
+    // 失败的模型卡不渲染统计读数 ⇒ 页面上不会出现「可用模型数 0」
+    expect(screen.queryByText('可用模型数')).not.toBeInTheDocument()
+    // 其他成功的源照常渲染真实值（mockAllOk 给 1 个版本 ⇒ 快照数 1，而不是 '-'）
+    await waitFor(() => expect(statisticValue(container, '版本快照数')).toBe('1'))
+    expect(statisticValue(container, '服务状态')).toBe('正常')
+    expect(statisticValue(container, '默认模型')).toBe('ernie')
+
+    spies.getModels.mockResolvedValue({ models: ['ernie', 'openai'], default: 'ernie' })
+    const retries = screen.getAllByRole('button', { name: /重\s*试/ })
+    expect(retries.length).toBeGreaterThanOrEqual(1)
+    fireEvent.click(retries[0])
+
+    await waitFor(() => expect(statisticValue(container, '可用模型数')).toBe('2'))
+    expect(spies.getModels).toHaveBeenCalledTimes(2)
+    expect(container.querySelectorAll('.ant-alert-error')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
+  })
+
+  const FAIL_CASES = [
+    { fn: 'healthCheck' as const, stat: '服务状态', text: '服务健康检查失败' },
+    { fn: 'getConfig' as const, stat: '默认模型', text: '加载配置失败' },
+    { fn: 'getModels' as const, stat: '可用模型数', text: '加载模型列表失败' },
+    { fn: 'getVersions' as const, stat: '版本快照数', text: '加载版本列表失败' },
+  ]
+  for (const c of FAIL_CASES) {
+    it(`${c.fn} 首载失败：该卡不渲染读数，给持久错误面与重试，其余三卡照常`, async () => {
+      mockAllOk()
+      spies[c.fn].mockRejectedValue(new Error('boom'))
+
+      const { container } = render(<Dashboard />)
+
+      await waitFor(() =>
+        expect(container.querySelectorAll('.ant-alert-error').length).toBeGreaterThanOrEqual(1),
+      )
+      expect(container.querySelector('.ant-alert-error')?.textContent).toContain(c.text)
+      expect(screen.queryByText(c.stat)).not.toBeInTheDocument()
+      // antd 在两个汉字的按钮文字间自动插空格（「重 试」），按正则匹配
+      expect(screen.getAllByRole('button', { name: /重\s*试/ }).length).toBeGreaterThanOrEqual(1)
+      await waitFor(() => expect(container.querySelectorAll('.ant-statistic')).toHaveLength(3))
+    })
+  }
+
+  it('取数成功且真空：模型数与版本数是真实 0，并给空态提示', async () => {
+    spies.healthCheck.mockResolvedValue({ status: 'ok', version: '3.0.0' })
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: [], default: '' })
+    spies.getVersions.mockResolvedValue({ versions: [] })
+
+    const { container } = render(<Dashboard />)
+
+    await waitFor(() => expect(screen.getByText('暂无可用模型')).toBeInTheDocument())
+    expect(statisticValue(container, '可用模型数')).toBe('0')
+    expect(statisticValue(container, '版本快照数')).toBe('0')
+    expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-count', '0')
+  })
+
+  it('回滚后刷新失败：保留上次版本读数并标明「显示的是上次读数」，重试恢复', async () => {
+    mockAllOk()
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        {
+          version_id: 'v-1',
+          label: '一',
+          description: '',
+          created_at: 't1',
+          item_count: 1,
+          current: false,
+        },
+        {
+          version_id: 'v-2',
+          label: '二',
+          description: '',
+          created_at: 't2',
+          item_count: 2,
+          current: true,
+        },
+      ],
+    })
+
+    const { container } = render(<Dashboard />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-count', '2'),
+    )
+    spies.getVersions.mockRejectedValue(new Error('down'))
+    fireEvent.click(screen.getByRole('button', { name: 'stub-rollback-done' }))
+
+    await waitFor(() => expect(container.textContent).toContain('显示的是上次读数'))
+    // 旧读数仍在，不能变成 0 / 空 / '-'，时间线也保留旧列表
+    expect(statisticValue(container, '版本快照数')).toBe('2')
+    expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-count', '2')
+    expect(container.textContent).toContain('加载版本列表失败')
+    expect(container.querySelectorAll('.ant-alert-error').length).toBeGreaterThanOrEqual(1)
+
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        {
+          version_id: 'v-3',
+          label: '三',
+          description: '',
+          created_at: 't3',
+          item_count: 3,
+          current: true,
+        },
+      ],
+    })
+    const retry = container.querySelector('.ant-alert-error button') as HTMLButtonElement
+    fireEvent.click(retry)
+
+    await waitFor(() =>
+      expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-count', '1'),
+    )
+    expect(statisticValue(container, '版本快照数')).toBe('1')
+    expect(container.textContent).not.toContain('显示的是上次读数')
+    expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
+  })
 })
