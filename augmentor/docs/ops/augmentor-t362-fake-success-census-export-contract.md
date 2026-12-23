@@ -16,7 +16,7 @@
 
 ## 2 参考依据
 
-- A343 族判据：`augmentor/pipeline.py:977-980`、`augmentor/export.py:435-437`
+- A343 族判据：`augmentor/pipeline.py:981`（t396 重钉，原 977-980 为注释跨度）、`augmentor/export.py:435-437`
   （`is not None`，空清单 = 零产物，不是「没表态」）。
 - L214 配置语义：`tests/integration/test_api_config_consumption_l214.py:106-114`
   钉死 `config.export.formats=[]` + 省略请求 → 全格式；因此只改请求侧判定。
