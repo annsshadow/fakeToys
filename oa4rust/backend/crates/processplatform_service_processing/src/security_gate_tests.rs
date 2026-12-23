@@ -4387,3 +4387,87 @@ mod b53_gate_tests {
             .unwrap();
     }
 }
+
+#[cfg(test)]
+mod t441_read_gate_tests {
+    use axum::extract::{Extension, Path, Query};
+    use deadpool_postgres::tokio_postgres::{Config, NoTls};
+    use deadpool_postgres::{Manager, Pool};
+    use shared::error::AppError;
+
+    fn dead_pool() -> Pool {
+        let mgr = Manager::new(Config::new(), NoTls);
+        Pool::builder(mgr).max_size(1).build().unwrap()
+    }
+
+    /// t441 C2：无会话必须在任何 DB 调用之前 401。
+    /// dead_pool 连不上库：若门插在 SQL 之后，实际会是 Internal 而不是 Unauthorized。
+    #[tokio::test]
+    async fn t441_work_reads_reject_without_session() {
+        let pool = dead_pool();
+        let cases: Vec<(&str, Result<(), AppError>)> = vec![
+            (
+                "get_process_instance",
+                crate::get_process_instance(
+                    Extension(pool.clone()),
+                    None,
+                    Path("w1".to_string()),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "data_job_job",
+                crate::data_job_job(
+                    Extension(pool.clone()),
+                    None,
+                    Path(("j1".to_string(), "x".to_string())),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "data_job_job_path",
+                crate::data_job_job_path(
+                    Extension(pool.clone()),
+                    None,
+                    Path(("j1".to_string(), "x".to_string())),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "data_work_id",
+                crate::data_work_id(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "work_list",
+                crate::work_list(
+                    Extension(pool.clone()),
+                    None,
+                    Query(std::collections::HashMap::new()),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "process_id_complex",
+                crate::process_id_complex(
+                    Extension(pool.clone()),
+                    None,
+                    Path("w1".to_string()),
+                )
+                .await
+                .map(|_| ()),
+            ),
+        ];
+        for (name, result) in cases {
+            match result {
+                Err(AppError::Unauthorized) => {}
+                other => panic!("{name} 无会话应为 401，实际 {other:?}"),
+            }
+        }
+    }
+}

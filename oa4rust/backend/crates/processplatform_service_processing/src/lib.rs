@@ -292,8 +292,11 @@ pub async fn execute_process(
 #[allow(non_snake_case)]
 pub async fn get_process_instance(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(execution_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &execution_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -491,6 +494,32 @@ async fn u4_require_work_owner(
                 Err(AppError::Forbidden)
             }
         }
+    }
+}
+
+/// t441：读型 work 端点归属门（与 surface `u4_work_read_access` 同口径）：
+/// admin 全量旁路；否则发起人或该 work 下 task 参与人；其余 403。
+async fn u4_require_work_read_access(
+    pool: &Pool,
+    session: &shared::session::Session,
+    work_id: &str,
+) -> Result<(), AppError> {
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(());
+    }
+    let client = shared::db::acquire(pool).await?;
+    let allowed = client
+        .query_one(
+            "SELECT (EXISTS(SELECT 1 FROM x_work w WHERE w.id = $1 AND w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($2))) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = $1 AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($2)))) AS allowed",
+            &[&work_id.to_string(), &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, bool>("allowed");
+    if allowed {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden)
     }
 }
 
@@ -2715,8 +2744,10 @@ pub async fn review_id(
 #[allow(non_snake_case)]
 pub async fn data_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _s1)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2726,14 +2757,18 @@ pub async fn data_job_job(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn data_job_job_path(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _path)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2744,6 +2779,7 @@ pub async fn data_job_job_path(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     let data_row = client
         .query_opt(
             "SELECT id, title, process, application, work_status FROM x_work WHERE id = $1",
@@ -2765,8 +2801,11 @@ pub async fn data_job_job_path(
 #[allow(non_snake_case)]
 pub async fn data_work_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2877,8 +2916,15 @@ pub async fn data_work_id_path(
 #[allow(non_snake_case)]
 pub async fn work_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    let scope_person = if shared::middleware::is_admin(&pool.0, &session.person_unique).await {
+        String::new()
+    } else {
+        session.person_unique.clone()
+    };
     let application = params.get("application").map(|s| s.as_str()).unwrap_or("");
     let page: u64 = params.get("page").and_then(|s| s.parse().ok()).unwrap_or(1);
     let size: u64 = params
@@ -2890,8 +2936,8 @@ pub async fn work_list(
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
-            "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1)",
-            &[&application],
+            "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) AND ($2 = '' OR LOWER(TRIM(creator)) = LOWER(TRIM($2)) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($2))))",
+            &[&application, &scope_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2899,8 +2945,8 @@ pub async fn work_list(
 
     let rows = client
         .query(
-            "SELECT id, title, process, COALESCE(application, '') as application, work_status, creator, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') as create_time FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) ORDER BY create_time DESC LIMIT $2 OFFSET $3",
-            &[&application, &size, &offset],
+            "SELECT id, title, process, COALESCE(application, '') as application, work_status, creator, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') as create_time FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) AND ($4 = '' OR LOWER(TRIM(creator)) = LOWER(TRIM($4)) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($4)))) ORDER BY create_time DESC LIMIT $2 OFFSET $3",
+            &[&application, &size, &offset, &scope_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2951,8 +2997,11 @@ pub async fn work_list(
 #[allow(non_snake_case)]
 pub async fn process_id_complex(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
 
     let work_row = client

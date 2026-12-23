@@ -4,12 +4,15 @@
 use super::*;
 use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::snap::SnapRow;
+use crate::guards::{u4_require_session, u4_work_read_access};
 
 #[allow(non_snake_case)]
 pub async fn snap_u2_get(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<SnapRow>>, AppError> {
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -19,7 +22,11 @@ pub async fn snap_u2_get(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(SnapRow::from_row(&row)))),
+        Some(row) => {
+            let work_id: String = row.get("work");
+            u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
+            Ok(Json(ActionResult::success(SnapRow::from_row(&row))))
+        }
         None => Ok(Json(ActionResult::error("snap not found"))),
     }
 }
@@ -257,9 +264,10 @@ pub async fn snap_u2_workcompleted_type_abandonedworkcompleted(
 #[allow(non_snake_case)]
 pub async fn snap_id_mockdeletetoget(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<SnapRow>>, AppError> {
-    snap_u2_get(pool, axum::extract::Path(id)).await
+    snap_u2_get(pool, session, axum::extract::Path(id)).await
 }
 
 #[allow(non_snake_case)]
@@ -508,4 +516,48 @@ pub struct U2SnapUploadWi {
     pub person: Option<String>,
     #[serde(default)]
     pub identity: Option<String>,
+}
+
+#[cfg(test)]
+mod t441_snap_gate_tests {
+    use axum::extract::{Extension, Path};
+    use deadpool_postgres::tokio_postgres::{Config, NoTls};
+    use deadpool_postgres::{Manager, Pool};
+    use shared::error::AppError;
+
+    fn dead_pool() -> Pool {
+        let mgr = Manager::new(Config::new(), NoTls);
+        Pool::builder(mgr).max_size(1).build().unwrap()
+    }
+
+    /// t441 C1：无会话必须在任何 DB 调用之前 401。
+    /// dead_pool 连不上库：若门插在 SQL 之后，实际会是 Internal 而不是 Unauthorized。
+    #[tokio::test]
+    async fn t441_snap_get_rejects_without_session() {
+        let pool = dead_pool();
+        let cases: Vec<(&str, Result<(), AppError>)> = vec![
+            (
+                "snap_u2_get",
+                crate::snap::snap_u2_get(Extension(pool.clone()), None, Path("s1".to_string()))
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "snap_id_mockdeletetoget",
+                crate::snap::snap_id_mockdeletetoget(
+                    Extension(pool.clone()),
+                    None,
+                    Path("s1".to_string()),
+                )
+                .await
+                .map(|_| ()),
+            ),
+        ];
+        for (name, result) in cases {
+            match result {
+                Err(AppError::Unauthorized) => {}
+                other => panic!("{name} 无会话应为 401，实际 {other:?}"),
+            }
+        }
+    }
 }
