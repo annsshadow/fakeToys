@@ -36,7 +36,8 @@ npm run build:check      # 产物体检（已兼容子路径资源引用）
 ```bash
 cd augmentor/docker
 cp .env.example .env          # 真值只填本地 .env，不入库
-# .env 中填 AUGMENTOR_API_KEY / 模型密钥；API_PORT=8000
+# .env 中填模型密钥与 API_PORT；写鉴权口令 AUGMENTOR_API_KEY 需在 .env 填好后
+# 再取消 docker-compose.yml:38 的注释（compose 默认不把它注入容器）
 docker compose up -d --build
 curl http://127.0.0.1:8000/api/health
 ```
@@ -44,7 +45,8 @@ curl http://127.0.0.1:8000/api/health
 > 容器内 CMD 固定绑 `0.0.0.0`（端口映射才能到达；出厂 `web.host` 的回环默认进不到容器里），
 > 所以容器部署**必须**填 `AUGMENTOR_API_KEY`：没有密钥时非本机对端的写请求一律 403
 > （`WriteTransportGate`，t164/t251）。uvicorn 直启路径看不到 CMD 里的绑定地址，
-> 不会替你拒启，密钥要自己确认。
+> 不会替你拒启，密钥要自己确认。注意 compose 默认**不注入**它：填好 `.env` 后还要取消
+> `docker-compose.yml:38` 的注释；不要改成空串默认（t164 起空串会被当作配置错误、进程不起）。
 
 ## 步骤 C：挂到测试域名子路径
 
