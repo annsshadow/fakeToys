@@ -912,7 +912,7 @@ describe('battle.vue 战斗页', () => {
     ).toBe(true)
   })
 
-  it('R151 令牌行丢失：结算 404 → 重取一次凭证并重报，奖励只发一次', async () => {
+  it('t384 结算首次 404：同 token 原地重报成功，不重取凭证、不重复扣体力', async () => {
     mockApi.settleBattle
       .mockRejectedValueOnce(
         Object.assign(new Error('not found'), { status: 404, code: 'not_found' }),
@@ -924,9 +924,6 @@ describe('battle.vue 战斗页', () => {
         loot: { coin: 12 },
         clamped: false,
       } as any)
-    mockApi.startBattle
-      .mockResolvedValueOnce(startBattleResp as any)
-      .mockResolvedValueOnce({ ...startBattleResp, token_id: 88 } as any)
 
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
@@ -934,20 +931,22 @@ describe('battle.vue 战斗页', () => {
     const eng = FakeEngine.instances[0]!
     eng.winAtStep = 1
     FakeRenderer.instances[0]!.loop!(TICK)
+    await vi.advanceTimersByTimeAsync(60) // 等 404 后的同 token 重报
     await flushPromises()
 
-    // 开局 + 重取 = 2 次；结算 404 + 重报 = 2 次
-    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    // t384：404 绝不重取凭证 → startBattle 只有开局那 1 次（体力只扣一次）
+    expect(mockApi.startBattle, '404 不得重取凭证（startBattle 会二次扣体力）').toHaveBeenCalledTimes(1)
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
-    // 重报必须带新 token，而不是沿用丢失的那个
-    expect(mockApi.settleBattle.mock.calls[1]![0]).toMatchObject({ token_id: 88 })
-    // 结果卡正常展示（这一局没有被判掉），奖励按服务端返回展示一次
+    // 重报沿用同一 token / 同一 payload
+    expect(mockApi.settleBattle.mock.calls[1]![0]).toEqual(mockApi.settleBattle.mock.calls[0]![0])
+    // 结果卡正常展示（这一局入账），奖励只发一次，不落「战绩未入账」
     expect(wrapper.text()).toContain('通关')
     expect(wrapper.text()).toContain('金币 +12')
-    expect(wrapper.text()).not.toContain('not found')
+    expect(wrapper.text()).not.toContain('战绩未入账')
+    expect(um.storage.has('lyp_battle_token_snapshot'), '结算成功后清快照').toBe(false)
   })
 
-  it('R151 重试仍 404 → 不再重取（最多一次），落兜底战报', async () => {
+  it('t384 重报仍 404 → 不重取凭证、无新扣费可退，落兜底战报', async () => {
     mockApi.settleBattle.mockRejectedValue(
       Object.assign(new Error('not found'), { status: 404, code: 'not_found' }),
     )
@@ -956,10 +955,16 @@ describe('battle.vue 战斗页', () => {
     await setupDone(wrapper)
     FakeEngine.instances[0]!.winAtStep = 1
     FakeRenderer.instances[0]!.loop!(TICK)
+    await vi.advanceTimersByTimeAsync(60)
     await flushPromises()
 
-    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    // 只有开局 1 次；404 后原地重报 1 次，合计 2 次，绝不重取凭证
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    // 快照仍是原 token 的「战斗中」：没有被改成新 token 的 pending（无二次扣费）
+    const snap = JSON.parse(um.storage.get('lyp_battle_token_snapshot')!)
+    expect(snap.token_id).toBe(77)
+    expect(snap.pending).toBe(false)
     expect(wrapper.text()).toContain('not found')
   })
 
@@ -2545,88 +2550,9 @@ describe('battle.vue retryStart 同步抛错兜底（t337）', () => {
   })
 })
 
-// t317：结算 404 重取凭证是一次新的真实扣费，必须落 pending 快照，
-// 让 onUnload 的幂等退款兜住「重取后、重报落定前」的离开。
-describe('battle.vue 结算 404 重取凭证的退款兜底（t317）', () => {
-  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
-  const snapshot = (): any => {
-    const raw = um.storage.get(SNAPSHOT_KEY)
-    return raw ? JSON.parse(raw) : null
-  }
-  const defer = <T,>() => {
-    let resolve!: (v: T) => void
-    let reject!: (e: unknown) => void
-    const promise = new Promise<T>((res, rej) => {
-      resolve = res
-      reject = rej
-    })
-    return { promise, resolve, reject }
-  }
-  const notFound = () =>
-    Object.assign(new Error('not found'), { status: 404, code: 'not_found' })
-  const arrangeReacquire = () => {
-    mockApi.startBattle
-      .mockResolvedValueOnce(startBattleResp as any)
-      .mockResolvedValueOnce({ ...startBattleResp, token_id: 88 } as any)
-  }
-
-  it('S1 404 重取成功后立即卸载：新 token 恰好退一次且快照清除', async () => {
-    const settle = defer<any>()
-    mockApi.settleBattle.mockRejectedValueOnce(notFound()).mockReturnValueOnce(settle.promise as any)
-    arrangeReacquire()
-    const Battle = await loadPage()
-    const { wrapper } = mountPage(Battle)
-    await setupDone(wrapper)
-    FakeEngine.instances[0]!.winAtStep = 1
-    FakeRenderer.instances[0]!.loop!(TICK)
-    await flushPromises()
-    // 重取到手、重报在途：快照必须是新 token 的 pending
-    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
-    expect(snapshot()?.token_id).toBe(88)
-    expect(snapshot()?.pending).toBe(true)
-    triggerUniHook(wrapper.vm, 'onUnload')
-    await flushPromises()
-    expect(mockApi.abandonBattle).toHaveBeenCalledWith(88)
-    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
-    expect(um.storage.has(SNAPSHOT_KEY), '退款成功后不得留下快照').toBe(false)
-    settle.resolve({ win: true, stars: 3, score: 100, loot: {}, clamped: false })
-    await flushPromises()
-  })
-
-  it('S2 重报失败后卸载：仍按 pending 快照退一次', async () => {
-    mockApi.settleBattle
-      .mockRejectedValueOnce(notFound())
-      .mockRejectedValueOnce(Object.assign(new Error('校验失败'), { status: 422 }))
-    arrangeReacquire()
-    const Battle = await loadPage()
-    const { wrapper } = mountPage(Battle)
-    await setupDone(wrapper)
-    FakeEngine.instances[0]!.winAtStep = 1
-    FakeRenderer.instances[0]!.loop!(TICK)
-    await flushPromises()
-    expect(snapshot()?.token_id).toBe(88)
-    triggerUniHook(wrapper.vm, 'onUnload')
-    await flushPromises()
-    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
-    expect(mockApi.abandonBattle).toHaveBeenCalledWith(88)
-    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
-  })
-
-  it('S3 重报成功：快照清除且不退款（R151 既有行为不回归）', async () => {
-    mockApi.settleBattle
-      .mockRejectedValueOnce(notFound())
-      .mockResolvedValueOnce({ win: true, stars: 3, score: 777, loot: {}, clamped: false } as any)
-    arrangeReacquire()
-    const Battle = await loadPage()
-    const { wrapper } = mountPage(Battle)
-    await setupDone(wrapper)
-    FakeEngine.instances[0]!.winAtStep = 1
-    FakeRenderer.instances[0]!.loop!(TICK)
-    await flushPromises()
-    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
-    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
-  })
-})
+// t317 曾要求「结算 404 重取凭证」落 pending 快照以便退款兜底；
+// t384 起 404 不再重取凭证（重取会二次扣体力并必然 422），
+// 改为同 token 原地重报，相关 S1-S3 用例已随行为一并移除。
 
 // t319：引擎已建成并开始运行后，快照必须已转「战斗中」（非 pending）。
 // 此窗口（getCanvas 未就位）卸载不能再走未开局退款，否则与「战斗已开始、
