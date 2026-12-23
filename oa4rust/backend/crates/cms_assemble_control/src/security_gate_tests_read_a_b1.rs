@@ -1408,6 +1408,78 @@ mod tests {
         exec(&pool, "DELETE FROM x_cms_file WHERE id = $1", vec![file_id]).await;
     }
 
+    /// t543 / t537 中危: /cms/assemble/control/{view,xform}/list 必须管理员，
+    /// 不得向普通用户导出 view_config / form definition。
+    #[tokio::test]
+    async fn b1_cms_control_view_and_xform_list_require_admin() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let view_id = format!("r6a1-t543-view-{}", uuid::Uuid::new_v4());
+        let form_id = format!("r6a1-t543-form-{}", uuid::Uuid::new_v4());
+        const VIEW_CANARY: &str = "r6a1-t543-view-config-canary";
+        const FORM_CANARY: &str = "r6a1-t543-form-definition-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_view (id, name, view_config, creator) VALUES ($1, 'r6a1-t543-view', $2, $3)",
+            vec![view_id.clone(), VIEW_CANARY.to_string(), A.to_string()],
+        )
+        .await;
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t543-app', 'r6a1-t543-form', $2, 'draft', $3)",
+            vec![form_id.clone(), FORM_CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        for (uri, row_id, canary) in [
+            (
+                "/cms/assemble/control/view/list",
+                view_id.as_str(),
+                VIEW_CANARY,
+            ),
+            (
+                "/cms/assemble/control/xform/list",
+                form_id.as_str(),
+                FORM_CANARY,
+            ),
+        ] {
+            let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {uri} 必须 401: {anon_body}"
+            );
+
+            let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+            assert_eq!(
+                b_status,
+                axum::http::StatusCode::FORBIDDEN,
+                "普通用户 B {uri} 必须 403: {b_body}"
+            );
+            assert!(
+                !b_body.contains(canary),
+                "B 不得读到 {uri} 的配置: {b_body}"
+            );
+            assert!(!b_body.contains(row_id), "B 不得看到 {uri} 的行: {b_body}");
+
+            let (admin_status, admin_body) = call(&pool, "GET", uri, Some(ADMIN)).await;
+            assert_eq!(
+                admin_status,
+                axum::http::StatusCode::OK,
+                "管理员 {uri} 应放行: {admin_body}"
+            );
+            assert!(
+                admin_body.contains(row_id),
+                "管理员应看到 {uri} 的行: {admin_body}"
+            );
+        }
+
+        exec(&pool, "DELETE FROM x_cms_view WHERE id = $1", vec![view_id]).await;
+        exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
+    }
+
     /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
     #[tokio::test]
     async fn b1_cms_script_list_requires_admin_and_hides_script_content() {

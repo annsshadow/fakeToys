@@ -889,7 +889,11 @@ pub async fn cms_control_form_list(
 #[allow(non_snake_case)]
 pub async fn cms_control_view_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面与同族 CRUD 写面一致：先会话，再管理员；配置（view_config）不对普通用户导出。
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_view", "deleted_at IS NULL", &[]).await
 }
 
@@ -897,7 +901,10 @@ pub async fn cms_control_view_list(
 #[allow(non_snake_case)]
 pub async fn cms_control_xform_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_form", "deleted_at IS NULL", &[]).await
 }
 
