@@ -628,13 +628,19 @@ describe('只读面刷新失败：保留旧读数并标明不是本次结果（t
   })
 
   it('备份列表刷新失败保留旧表格并标「上次读数」，重试成功后标记消失', async () => {
-    render(<System />)
+    const { container } = render(<System />)
     await waitBackups()
+    const rowsBefore = container.querySelectorAll('.ant-table-tbody tr.ant-table-row').length
+    expect(rowsBefore).toBeGreaterThanOrEqual(3)
 
     spies.listBackups.mockRejectedValueOnce({ response: { data: { detail: '备份服务 500' } } })
     fireEvent.click(screen.getByRole('button', { name: '刷新备份列表' }))
     await waitFor(() => expect(document.body.textContent).toContain('备份列表刷新失败'))
     expect(document.body.textContent).toContain('备份服务 500')
+    // 正向钉住标记本身：只在重试后断言标记消失，若标记从未出现也会假绿
+    expect(document.body.textContent).toContain('显示的是上次读数')
+    // 旧表格不许被一次失败扔掉：刷新前后的行数一致
+    expect(container.querySelectorAll('.ant-table-tbody tr.ant-table-row').length).toBe(rowsBefore)
     expect(screen.getByText('backup_20261011_175833')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
