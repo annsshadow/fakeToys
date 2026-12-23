@@ -1399,8 +1399,11 @@ async function doSavePreset() {
 
 async function doDeletePreset(p: api.PresetView) {
   if (presetWriteBusy.value) return
+  // t469：删除预设不可恢复，先确认；守卫必须在弹窗前置位（同 doWash / doSynthesize）。
   presetWriteBusy.value = true
   try {
+    const ok = await confirmConsume('确认删除预设', `删除预设「${p.name}」？删除后无法恢复。`, '删除')
+    if (!ok) return
     await api.deletePreset(p.id)
     await loadPresets()
     uni.showToast({ title: '已删除', icon: 'none' })
