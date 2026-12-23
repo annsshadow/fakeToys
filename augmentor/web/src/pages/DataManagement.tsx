@@ -47,6 +47,7 @@ import {
 import { parsePageParam, useUrlState } from '../hooks/useUrlState'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 import type {
   AggregateResponse,
   ConvertResponse,
@@ -192,6 +193,9 @@ export default function DataManagement() {
   // 列表读自己的忙态（t488）：与写动作共用一只时，翻页/搜索的列表重取先回会把
   // 仍在飞的写动作的 loading 一起清掉（写按钮提前可点 ⇒ 可重复提交）。
   const [listLoading, setListLoading] = useState(false)
+  // 主表取数失败时保留持久错误面与重试入口（t466）：失败即清掉上一份行与条数，
+  // 避免表格顶着新文件名显示旧文件的数据；成功前不清 total，分页控件不闪断。
+  const [dataError, setDataError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadFormat, setUploadFormat] = useState('')
   const [editModalVisible, setEditModalVisible] = useState(false)
@@ -225,6 +229,7 @@ export default function DataManagement() {
     setData([])
     setRowIndices([])
     setTotal(0)
+    setDataError(null)
     // 地址栏里的 dataset 也必须跟着清，否则刷新后又把死文件名带回来（t121）。
     url.set({ dataset: null }, { replace: true })
     // url 的 get/set 每次 location 变化都是新对象；放进依赖会让本回调在每次
@@ -251,6 +256,7 @@ export default function DataManagement() {
   const loadDataList = useCallback(async () => {
     const seq = ++listSeq.current
     setListLoading(true)
+    setDataError(null)
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
       if (seq !== listSeq.current) return
@@ -259,7 +265,13 @@ export default function DataManagement() {
       setRowIndices(result.indices)
       setTotal(result.total)
     } catch (err) {
-      if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载数据失败'))
+      if (seq === listSeq.current) {
+        setData([])
+        setRowIndices([])
+        setTotal(0)
+        setDataError(apiErrorDetail(err, '加载数据失败'))
+        setListLoaded(false)
+      }
     } finally {
       if (seq === listSeq.current) setListLoading(false)
     }
@@ -902,6 +914,14 @@ export default function DataManagement() {
         loading={listLoading}
         pagination={false}
       />
+      {dataError ? (
+        <ResultError
+          title="加载数据失败"
+          detail={dataError}
+          onRetry={loadDataList}
+          style={{ marginTop: 12 }}
+        />
+      ) : null}
 
       <div style={{ marginTop: 16, textAlign: 'right' }}>
         <Pagination
