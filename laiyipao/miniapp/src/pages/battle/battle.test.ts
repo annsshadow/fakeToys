@@ -2452,6 +2452,41 @@ describe('battle.vue 结算 404 重取凭证的退款兜底（t317）', () => {
   })
 })
 
+// t319：引擎已建成并开始运行后，快照必须已转「战斗中」（非 pending）。
+// 此窗口（getCanvas 未就位）卸载不能再走未开局退款，否则与「战斗已开始、
+// 卸载应保留快照以便恢复」的语义相反。
+describe('battle.vue 引擎建成后的快照语义（t319）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+  const snapshot = (): any => {
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    return raw ? JSON.parse(raw) : null
+  }
+
+  it('引擎建成但画布未就位时卸载：不退款、快照保留为战斗中', async () => {
+    let fieldsCb: ((res: any) => void) | null = null
+    mockQueryChain({
+      onFields: (cb: (res: any) => void) => {
+        fieldsCb = cb
+      },
+    })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    // 引擎已构造并 start()，setup 停在 getCanvas 的查询回调上
+    expect(FakeEngine.instances.length).toBe(1)
+    expect(fieldsCb, '应已发出画布查询').toBeTruthy()
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle, '战斗已开始，卸载不得按未开局退款').not.toHaveBeenCalled()
+    expect(snapshot()?.token_id).toBe(77)
+    expect(snapshot()?.pending, '引擎建成后快照必须是「战斗中」').toBe(false)
+    // 让挂起的画布查询收尾，避免未完成的 await 影响后续用例
+    fieldsCb!({ node: { getContext: () => ({}) }, width: 375, height: 419 })
+    await flushPromises()
+  })
+})
+
 // t312：H2 键盘可达 / H3 加载反馈 / H4 暂停层叠 / H5 重试渲染。
 describe('battle.vue t312 键盘可达与加载反馈', () => {
   const pressEnter = (el: any) => el.trigger('keydown', { key: 'Enter' })
