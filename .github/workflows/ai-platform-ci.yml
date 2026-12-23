@@ -260,6 +260,8 @@ jobs:
       - name: Verify container starts and serves health endpoint
         run: |
           set -euo pipefail
+          # 不加 --rm：容器提前退出时，后续 "Container logs on failure" 步骤仍需 docker logs ai-ci；
+          # 正常结束由末尾 if: always() 的 Cleanup 定向删除。
           docker run -d --name ai-ci -p 8000:8000 \
             -e BAIDU_API_KEY=ci-placeholder \
             -e BAIDU_SECRET_KEY=ci-placeholder \
@@ -272,7 +274,7 @@ jobs:
             sleep 1
           done
           echo "health check timed out"
-          docker logs ai-ci
+          docker logs ai-ci || true
           exit 1
 
       - name: Verify OpenAPI routes are served
@@ -297,6 +299,7 @@ jobs:
       - name: Cleanup
         if: always()
         run: |
+          # 只清理本次 CI 命名容器；不执行全量 docker image prune。
           docker rm -f ai-ci || true
 
   # 聚合 required check：名称保持不变，所有触发场景均落一个终态。
