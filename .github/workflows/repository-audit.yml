@@ -1,0 +1,149 @@
+# Repository-level audit: deterministic inventory and hygiene report.
+# This complements the project-specific CI and security workflows; it does not replace them.
+name: Repository audit
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly deep inventory: Monday 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: repository-audit-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Repository health report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate repository audit report
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import collections
+          import datetime
+          import os
+          import pathlib
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True, errors="replace").strip()
+
+          files = [p for p in git("ls-files").splitlines() if p]
+          suffixes = collections.Counter(pathlib.PurePosixPath(p).suffix.lower() or "[no extension]" for p in files)
+          manifests = [p for p in files if pathlib.PurePosixPath(p).name in {
+              "Cargo.toml", "Cargo.lock", "go.mod", "go.sum", "package.json",
+              "package-lock.json", "pnpm-lock.yaml", "pyproject.toml",
+              "requirements.txt", "requirements-dev.txt", "poetry.lock"
+          }]
+          workflows = sorted(p for p in files if p.startswith(".github/workflows/"))
+          key_docs = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md"]
+          present_docs = [p for p in key_docs if pathlib.Path(p).is_file()]
+          large = []
+          for p in files:
+              try:
+                  size = pathlib.Path(p).stat().st_size
+                  if size >= 5 * 1024 * 1024:
+                      large.append((size, p))
+              except OSError:
+                  pass
+          large.sort(reverse=True)
+
+          todo = subprocess.run(
+              ["git", "grep", "-n", "-I", "-E", r"TODO|FIXME|XXX|HACK", "--", "*.go", "*.rs", "*.py", "*.js", "*.ts", "*.tsx", "*.sh"],
+              text=True, capture_output=True
+          ).stdout.splitlines()
+          todo_count = len(todo)
+
+          event = os.environ.get("EVENT_NAME", "unknown")
+          changed = []
+          base = os.environ.get("BASE_SHA", "")
+          head = os.environ.get("HEAD_SHA", "")
+          if event == "pull_request" and base and head:
+              subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", base], check=True)
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-status", f"{base}...{head}"],
+                  text=True, errors="replace"
+              ).splitlines()
+
+          lines = [
+              "# Repository audit report",
+              "",
+              f"- Generated (UTC): {datetime.datetime.now(datetime.timezone.utc).isoformat()}",
+              f"- Event: `{event}`",
+              f"- Ref: `{os.environ.get('REF_NAME', '')}`",
+              f"- Commit: `{head or git('rev-parse', 'HEAD')}`",
+              "",
+              "## Repository inventory",
+              "",
+              f"- Tracked files: **{len(files)}**",
+              f"- Workflow definitions: **{len(workflows)}**",
+              f"- Dependency / lock manifests: **{len(manifests)}**",
+              f"- TODO / FIXME / XXX / HACK matches: **{todo_count}**",
+              "",
+              "### File extensions",
+              "",
+              "| Extension | Tracked files |",
+              "|---|---:|",
+          ]
+          lines += [f"| `{ext}` | {count} |" for ext, count in suffixes.most_common(20)]
+          lines += ["", "### Key project documentation", ""]
+          lines += [f"- {'[x]' if p in present_docs else '[ ]'} `{p}`" for p in key_docs]
+          lines += ["", "### Dependency manifests", ""]
+          lines += [f"- `{p}`" for p in manifests] or ["- None detected."]
+          lines += ["", "### GitHub Actions workflows", ""]
+          lines += [f"- `{p}`" for p in workflows] or ["- None detected."]
+          lines += ["", "### Large tracked files (>= 5 MiB)", ""]
+          lines += [f"- `{p}` — {size / (1024 * 1024):.1f} MiB" for size, p in large[:30]] or ["- None detected."]
+          lines += ["", "### TODO-style markers", ""]
+          lines += [f"- `{line[:400]}`" for line in todo[:100]] or ["- None detected."]
+          if len(todo) > 100:
+              lines.append(f"- ... and {len(todo) - 100} additional matches.")
+          if event == "pull_request":
+              lines += ["", "### Pull request change summary", ""]
+              lines += [f"- `{line}`" for line in changed[:200]] or ["- No changed paths found."]
+              if len(changed) > 200:
+                  lines.append(f"- ... and {len(changed) - 200} additional changed paths.")
+          lines += [
+              "",
+              "## Interpretation and scope",
+              "",
+              "This is a deterministic repository inventory / hygiene report, not an AI code review.",
+              "Existing project CI, dependency audits, secret scanning, SBOM checks, and OpenSSF Scorecard remain authoritative for their respective checks.",
+              "Review findings in context; TODO markers and large files are signals, not automatic defects.",
+              ""
+          ]
+          report = "\n".join(lines)
+          pathlib.Path("repository-audit-report.md").write_text(report, encoding="utf-8")
+          print(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(report)
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: repository-audit-report
+          path: repository-audit-report.md
+          if-no-files-found: warn
+          retention-days: 30
