@@ -20,6 +20,7 @@ const SCRATCH_DB: &str = "oa_t395_cms_read";
 const ALICE: &str = "t395-alice";
 const BOB: &str = "t395-bob";
 const ADMIN: &str = "t395-admin";
+const MGR: &str = "t395-mgr";
 const DOC_A: &str = "t395-doc-a";
 const FILE: &str = "t395-file";
 const FILEINFO: &str = "t395-fi";
@@ -63,7 +64,8 @@ async fn seed(pool: &Pool) {
         "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES \
            ('t395-alice','t395-alice','alice','t395-fixture-noop'),\
            ('t395-bob','t395-bob','bob','t395-fixture-noop'),\
-           ('t395-admin','t395-admin','admin','t395-fixture-noop') ON CONFLICT (id) DO NOTHING;\
+           ('t395-admin','t395-admin','admin','t395-fixture-noop'),\
+           ('t395-mgr','t395-mgr','mgr','t395-fixture-noop') ON CONFLICT (id) DO NOTHING;\
          INSERT INTO auth_role (id, name, deleted_at, disable) VALUES ('t395-role','admin',NULL,false) ON CONFLICT (id) DO NOTHING;\
          INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('t395-admin','t395-role','t395-unit') ON CONFLICT DO NOTHING;",
     )
@@ -77,7 +79,9 @@ async fn seed(pool: &Pool) {
          INSERT INTO x_cms_fileinfo (id, doc_id, file_id, original_name, size, content_type, upload_person) \
            VALUES ('{FILEINFO}','{DOC_A}','{FILE}','a.txt',16,'text/plain','{ALICE}');\
          INSERT INTO x_cms_script (id, app_id, name, unique_name, script_content, imported, creator) \
-           VALUES ('t395-script','{SCRIPT_APP}','s1','s1','{SCRIPT_SECRET}',false,'{ALICE}');"
+           VALUES ('t395-script','{SCRIPT_APP}','s1','s1','{SCRIPT_SECRET}',false,'{ALICE}');\
+         INSERT INTO x_cms_appinfo (id, app_type, alias, manager, enabled) \
+           VALUES ('{SCRIPT_APP}','cms','app','{MGR}',true);"
     ))
     .await
     .expect("seed cms rows");
@@ -256,6 +260,11 @@ async fn t395_cms_content_read_gate() {
         st == StatusCode::OK && body.contains(SCRIPT_SECRET),
         "script admin 期望 200+源码 实际 {st}"
     );
+    let (st, body) = call(&app, Some(MGR), "POST", &uri, Some(json!({}))).await;
+    check!(
+        st == StatusCode::OK && body.contains(SCRIPT_SECRET),
+        "script app manager 期望 200+源码 实际 {st}"
+    );
 
     // ④ fileinfo 列表（all / by document）
     let (st, _) = call(&app, None, "GET", "/fileinfo/list/all", None).await;
@@ -293,6 +302,19 @@ async fn t395_cms_content_read_gate() {
     check!(
         st == StatusCode::OK && body.contains(FILEINFO),
         "fileinfo by-doc alice 应见 实际 {st}"
+    );
+
+    // ⑤ 同族无路由的 fileinfo_list_filter：源码守卫要求同一会话读过滤（防未来接线复泄）。
+    let src =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs")).expect("src");
+    let start = src
+        .find("pub async fn fileinfo_list_filter")
+        .expect("filter marker");
+    let tail = &src[start..];
+    let end = tail.find("#[axum::debug_handler]").unwrap_or(tail.len());
+    check!(
+        tail[..end].contains("require_session") && tail[..end].contains("fileinfo_list_readable"),
+        "fileinfo_list_filter 必须与会话读过滤同构"
     );
 
     assert!(fails.is_empty(), "t395 RED failures: {fails:#?}");

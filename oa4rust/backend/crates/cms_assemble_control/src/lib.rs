@@ -4368,8 +4368,10 @@ pub async fn fileinfo_list_document_documentId(
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_filter(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, None).await
 }
 
 #[axum::debug_handler]
@@ -12541,7 +12543,18 @@ pub async fn script_load_u3(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 应用 manager 也属脚本的合法管理者：脚本 creator 之外允许 app 属主读。
+    let app_manager = client
+        .query_opt(
+            "SELECT 1 AS hit FROM x_cms_appinfo \
+             WHERE id = $1 AND deleted_at IS NULL AND manager = $2",
+            &[&app_flag, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .is_some();
     if !admin
+        && !app_manager
         && owners.iter().any(|r| {
             r.get::<_, Option<String>>("creator").as_deref() != Some(session.person_unique.as_str())
         })
