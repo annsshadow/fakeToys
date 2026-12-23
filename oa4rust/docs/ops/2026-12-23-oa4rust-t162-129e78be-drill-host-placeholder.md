@@ -1,5 +1,7 @@
 # t162 统一 .local 占位主机：oa4rust 演练 nginx 配置
 
+- 元数据补录（t267）：任务 t162 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 ## 改动
 - `oa4rust/backend/deploy/nginx-auth-routes-rust-drill.conf:7`：`server_name oa.local;` → `server_name example.test;`（1 行）。
 - 全局检索（`git grep -n 'oa\.local'`）：改前仅此 1 处，改后 0 处；无其他同值引用或断言。

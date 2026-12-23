@@ -1,5 +1,7 @@
 # t153 禁用闸 fail-closed 与软删链接授权修复
 
+- 元数据补录（t267）：任务 t153 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（3 个分组提交见 §改动） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 ## 背景与结论
 - ① 禁用闸 fail-open：`SessionManager::person_is_disabled` 在「有连接池但取连接/查询失败」
   或「auth_person 查无此行」时一律返回 false（放行），且把放行结果写入 30s 缓存。
@@ -61,6 +63,10 @@
 - 回归：`cargo test -p shared_http --lib` → 202 passed；
   `cargo test -p organization_assemble_express --lib` → 160 passed。
 - `cargo fmt --all -- --check` 通过；`cargo clippy -p shared_http -p organization_assemble_express --all-targets` 退出码 0。
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：修复后同命令 5 passed（含既有 O9）；has_role 4 passed；`shared_http` 202 passed；`organization_assemble_express` 160 passed。
 
 ## 遗留风险
 - P2 未做：Session 仍不带规范 person id，unique_id 改名/账号重建后的旧会话仍可能被

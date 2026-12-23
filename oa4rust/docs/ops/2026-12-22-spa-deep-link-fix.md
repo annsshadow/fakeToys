@@ -3,6 +3,7 @@
 ## 元数据
 
 - 任务 / Attempt：t9 / 8e43a750-cbe4-4c4f-ba81-b5064fb92190
+- 日期：2026-12-22（取自文件名；原元数据节未记录）
 - 子项目：oa4rust
 - 真父提交：ebc46654fa7d34d042bc74ad34240c0bfe37a393（提交前 `git rev-parse HEAD` 实测；本台账随修复同组提交，提交后以 `git rev-parse <t9_hash>^` 复核逐字相等）
 - t7 修复提交：17c6b85caf157ece5191a16b11dc04e0dd3220d2（内容基线，仅作 §2/§5 参照）

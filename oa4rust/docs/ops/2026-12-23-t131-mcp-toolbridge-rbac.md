@@ -1,5 +1,7 @@
 # t131 MCP ToolBridge 无鉴权派发与 is_admin 混淆修复
 
+- 元数据补录（t267）：任务 t131 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（3 个分组提交见 §改动） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 ## 背景与结论
 - `/mcp` HTTP 子应用此前只要求「登录」：内部 ToolBridge 路由不携带调用者身份，
   curated 工具（如 `person_create` → `POST /person`）绕过主路由的 admin/owner 门禁。

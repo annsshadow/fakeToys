@@ -1,5 +1,7 @@
 # 剩余 6 处跨列身份 OR 副本收敛（t244）
 
+- 元数据补录（t267）：任务 t244 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（:3） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 - 日期：2026-12-23
 - 范围：`oa4rust/backend`
 - 来源：t178 遗留 + t244 任务卡（依赖 t153）
@@ -47,6 +49,10 @@ t178 清扫后仍有 6 处身份谓词副本各自拼接
 
 - `003af030c` test(oa4rust): 锁定 6 处遗留站点走统一身份解析（t244）
 - 台账：`oa4rust/docs/ops/2026-12-23-remaining-identity-copies.md`
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：GREEN r656c 3/3；`organization_core_entity` 23、`organization_assemble_control` 40、`personal_extend` 224 全部通过。
 
 ## 遗留风险
 

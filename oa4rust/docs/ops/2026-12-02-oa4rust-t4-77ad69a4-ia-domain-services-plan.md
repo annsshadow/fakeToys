@@ -1,5 +1,10 @@
 # oa4rust IA 100 轮重构 — t4 后端领域服务与 API 重组方案
 
+> 文档类型（t267 补录）：本文为 t4 方案文档，非修复台账；§三/§六 为改动方案，§八/§九 为验证与验收计划，§十 为遗留与未决。
+> 历史快照（t267）：§五「96 crate 归属总表」与分支 `ia-business-rebuild-100r` 信息为当时状态；当前 `oa4rust/backend/crates` 为 74 个 crate 目录，本地无该分支。
+
+- 元数据补录（t267）：任务 t4 ｜ attempt 未记录（方案文档未记录） ｜ 执行主体 backend-architect（:5 作者署名） ｜ 日期 2026-12-02（文件名） ｜ 父提交 未记录（方案文档未声明交付提交） ｜ 判定 未记录（方案文档无 PASS/FAIL）
+
 > 状态：t4 方案交付物（未提交，分支 ia-business-rebuild-100r）
 > 依赖：t1 基线台账、t2 现状诊断、t3 目标 IA 蓝图（oa4rust/docs/ops/oa4rust-ia-t3-target-ia-blueprint.md）
 > 作者：backend-architect ｜ 面向 t5（UX 契约）/ t6（PC IA）/ t7（移动 IA）的下游输入

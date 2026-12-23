@@ -1,5 +1,7 @@
 # t196：person/{flag} 收敛后的管理页权限提示与授权展示名
 
+- 元数据补录（t267）：任务 t196 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（:3） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 日期：2026-12-23 · 任务：t196 · 依赖：t188（身份同族修复）
 
 ## 问题
@@ -30,6 +32,10 @@
 - GREEN：R680 5/5；相关 13 个前端契约文件 77/77；`pnpm --filter @oa4rust/desktop typecheck` 通过。
 - 后端：容器 `oa4rust-t8-fixed` 内 `cargo test -p empower` 6 passed；`cargo fmt -p empower --check`、
   `cargo clippy -p empower --all-targets` 通过。
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：R680 5/5；相关 13 个前端契约文件 77/77；desktop typecheck 通过；容器内 `cargo test -p empower` 6 passed、`cargo fmt --check` 通过。
 
 ## 遗留
 

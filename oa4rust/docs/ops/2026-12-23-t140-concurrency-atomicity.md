@@ -1,5 +1,7 @@
 # t140 完成/归档/退回/数据面并发原子性修复
 
+- 元数据补录（t267）：任务 t140 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（2 个分组提交见 §改动） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 ## 背景与结论
 - 五项真实并发缺陷，均可用多连接事务稳定复现：① `task_complete` 与 `work_complete`
   锁序相反导致 PostgreSQL 40P01 死锁（对外 500）；② 归档时「未完成任务」查询不加锁，
@@ -51,6 +53,10 @@
   用例要求外部 PostgreSQL，属既有标记）；`--test taskcompleted_sync` 1 passed。
 - `cargo fmt -p processplatform_service_processing -- --check` 通过；
   `cargo clippy -p processplatform_service_processing --all-targets` 退出码 0。
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：GREEN 5 passed；`work_complete` 3、`task_complete` 4、`data_work` 11、`task_reject` 3 passed（1 ignored 需外部 PostgreSQL）、`taskcompleted_sync` 1 passed。
 
 ## 遗留风险
 - `task_reject` 仍是 task→task 锁序（锁当前任务再锁上一任务），与

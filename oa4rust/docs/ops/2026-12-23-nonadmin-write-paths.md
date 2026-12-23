@@ -1,5 +1,7 @@
 # 2026-12-23 t227 非 admin 写路径 F1-F4 修复
 
+- 元数据补录（t267）：任务 t227 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 任务：t227（来源 t223 审计 / t228 复核）。范围仅 `oa4rust/`。目标：review 创建、
 附件上传族、分享创建/下载、keylock 旧臂不再允许跨用户读写。
 
@@ -64,6 +66,10 @@ v2/upload/base64）此前只取会话、不校验 work 归属：
   → 23 passed（含扩大的 review 链用例）。
 - `cargo check` 三 crate `--tests` 通过；`cargo fmt` 已跑；
   `cargo clippy -p ... --all-targets -- -D warnings` 通过。
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：越权访问恢复后 GREEN；`processplatform_assemble_surface t227_` 2 passed、`u2b_tests` 20 passed、`file_assemble_control u2_tests` 32 passed、review 链 23 passed。
 
 ## 遗留风险
 

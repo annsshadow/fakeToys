@@ -1,5 +1,7 @@
 # 跨列身份 OR 收敛与 AdminCache 清理（t188）
 
+- 元数据补录（t267）：任务 t188 ｜ attempt 未记录（正文只有「attempt 2」序号，无 id） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（:3） ｜ 父提交 未记录（多提交，见 :55 提交节） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 - 日期：2026-12-23
 - 范围：`oa4rust/backend`（仅 oa4rust/）
 - 来源：t178 遗留副本 + t185/t189 结论 + t188 任务卡
@@ -56,6 +58,10 @@
 
 - `3705c9009` fix(oa4rust): 收敛跨列身份 OR 到统一解析并去除 AdminCache
 - `3a7b7c7a0` test(oa4rust): 跨列身份 OR 全仓守卫与 AdminCache 守卫
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：守卫 RED 后复跑 2 passed；21 个受影响 crate 316 passed / 1 failed；attempt 2：mcp_server 31 passed、r656d 1 passed、r656c 两项各 1 passed、bin 12 passed、shared_db identity 7 passed（无库静默 SKIP）、auth 116 passed / 4 ignored、personal_extend 25 passed / 1 ignored、shared_http 202 passed / 2 failed（环境相关，见 :93）。
 
 ## 遗留风险
 

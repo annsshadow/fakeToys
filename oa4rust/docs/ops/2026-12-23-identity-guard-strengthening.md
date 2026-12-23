@@ -1,5 +1,7 @@
 # t246：跨列身份 OR 守卫的语义与覆盖强化
 
+- 元数据补录（t267）：任务 t246 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（:3） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（仅 GREEN 计数，无 verdict）
+
 日期：2026-12-23 · 任务：t246（承接 t245 保留意见 / t188 ⑤）
 
 ## 改动（仅测试守卫，无业务逻辑改动）
@@ -42,6 +44,12 @@
   与本改动无关；`cargo test --test r656c_identity_resolution_contract` 无法构建。
   改用容器内 toolchain `rustc --test` 独立编译运行同一文件（`CARGO_MANIFEST_DIR=/work/backend`），
   6 passed / 0 failed；`rustfmt --check` 通过。已在回报中把 HEAD 编译失败交给 captain 处理。
+
+## 结果（t267 补录）
+
+原台账无独立结果节，按「验证」节归纳（未新增读数）：r656c 定向 6 passed / 0 failed，`rustfmt --check` 通过；HEAD 的 bin 编译失败当时交由 captain 处理。
+
+> 注（t267）：:41-44 的「HEAD main.rs:303 未使用 session 导致 bin 构建失败」已由 t250 复核为瞬时态且当前不存在（`cargo test --test r656c` 6 passed，见 2026-12-23-mcp-session-bin-build.md）。
 
 ## 遗留
 
