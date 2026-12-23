@@ -7,7 +7,7 @@
 ## 触发与结果
 
 - 自动：每周一 05:00 UTC，即台湾时间 13:00（安排在每周仓库盘点之后）。
-- PR 验证：当本审计工作流、Prompt 或配置文档发生 PR 变更时，仅验证 GitHub-hosted Runner 能否加入 Tailnet 并访问 Magpie `/api/hello`；不兑换 Gateway Key、不调用模型、不产生模型调用费用。
+- PR 验证：独立的 `audit-issue-sync-check.yml` 只执行 `node --check` 静态语法检查，不注入 Tailscale OAuth Secrets、不连接 Tailnet、不调用模型。GitHub Runner 到 Magpie 的网络路径已在首次部署前单独验证。
 - 手动：GitHub → Actions → Weekly deep repository audit → Run workflow；首次手动运行必须选择 `main`。
 - 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
 - 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
@@ -135,4 +135,4 @@ magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs
 - 不自动分配人员或 Agent。维护者可以按标签筛选后自行交给 Agent；Agent 应先复核问题，再提交最小修复和针对性测试。
 - Issue 同步失败会使该次工作流标为失败，但报告 Artifact 仍会上传，避免追踪 API 故障导致报告丢失。
 
-GitHub Actions job 需要 `issues: write`。Codex 的仓库权限仍保持只读；Issue 写入由独立的后处理脚本执行，不把写权限交给模型。
+GitHub Actions job 需要 `issues: write`。Codex 的仓库权限仍保持只读；Issue 写入由独立的后处理脚本执行，不把写权限交给模型。PR 静态检查工作流只有 `contents: read`，不会接触仓库 Secrets。
