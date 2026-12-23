@@ -414,7 +414,8 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 		// 玩家点了「额外插槽」的局槽位不是 4，重放算出的战斗会完全不同。
 		// 老战报没有这个字段，零值落到引擎缺省 `ActiveSlots = 4`。
 		ActiveSlots: build.ActiveSlots,
-		// 分数规则与原局同口径（调用方从 /config 的 score_rules 转来）。
+		// 分数规则由调用方传入（服务端重算路径用 s.gameConfig(ctx).ScoreRules，
+		// 与 /config 下发同一份）；这里不写死常量，也不读全局默认。
 		ScoreRules: scoreRules,
 		// 额外基础血量只进 replay_hash 的 |X 段，不参与伤害与波次逻辑。
 		// 复活局必须与原局同口径，否则合法上报会被误判哈希不符。

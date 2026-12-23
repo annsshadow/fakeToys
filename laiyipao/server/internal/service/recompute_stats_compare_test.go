@@ -65,3 +65,14 @@ func TestReplayStatsMismatches(t *testing.T) {
 		t.Fatalf("scoreSlack(10000)=%d, want 500", got)
 	}
 }
+
+// t269 F2：waves 是展示字段（落 battles.wave_reached，只作战报与统计），
+// 刻意不参与 conservation 比对。这里让两端口径差一整波，仍必须判为一致；
+// 若将来把它纳入比对，这条会红，届时须先回答「它是否进入星级/掉落/胜利判定」。
+func TestReplayStatsMismatchesIgnoresWaves(t *testing.T) {
+	stats := domain.ReplayStats{Kills: 1, Waves: 5}
+	in := domain.SettleInput{Kills: 1, WaveReached: 1}
+	if got := replayStatsMismatches(in, stats); len(got) != 0 {
+		t.Fatalf("waves 是展示字段，不应参与比对：got %v", got)
+	}
+}
