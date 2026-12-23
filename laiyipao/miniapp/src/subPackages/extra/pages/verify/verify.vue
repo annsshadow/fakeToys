@@ -548,12 +548,16 @@ function doReplay() {
 const falsifying = ref(false)
 
 async function doFalsify() {
-  if (falsifying.value) return
+  // t491（t483-2）：与重放在途互斥，避免并发提交两次 verifyReplay。
+  if (falsifying.value || replaying.value) return
   if (!replayInfo.value) {
     errMsg.value = '请先取复现信息'
     return
   }
+  // 入口即撤下上一次裁定/错误；submit 内也按调用序清理，防止失败时旧卡与错误并存。
   outcome.value = null
+  result.value = null
+  errMsg.value = ''
   falsifying.value = true
   try {
     await submit('0000000000000000')
