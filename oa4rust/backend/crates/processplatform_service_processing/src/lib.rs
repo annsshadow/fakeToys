@@ -494,6 +494,37 @@ async fn u4_require_work_owner(
     }
 }
 
+/// t352 IDOR-08：按 `workcompleted_id` 读内容型附件时经 `x_workcompleted.work_id`
+/// 落到所属 work 的归属门（admin ∪ x_work.creator）；解析不到归属 → 仅 admin。
+async fn u4_require_workcompleted_read(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+    work_completed_id: &str,
+) -> Result<(), AppError> {
+    let current = u4_session(session)?;
+    let client = shared::db::acquire(pool).await?;
+    let work_id = client
+        .query_opt(
+            "SELECT work_id FROM x_workcompleted WHERE id = $1",
+            &[&work_completed_id.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"))
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty());
+    match work_id.as_deref() {
+        Some(w) => u4_require_work_owner(pool, Some(Extension(current)), w).await,
+        None => {
+            if shared::middleware::is_admin(pool, &current.person_unique).await {
+                Ok(())
+            } else {
+                Err(AppError::Forbidden)
+            }
+        }
+    }
+}
+
 /// 解析任务 applicationName：优先 x_work.application（去空白非空），否则经 x_work.process
 /// 取 x_process_definition.name；两处皆空或无 work 行返回 None，由读侧投影 fallback 兜底，
 /// 绝不伪造名称。供本 crate 各建任务路径（含 u2 子模块）共用，保证三端投影一致。
@@ -1381,8 +1412,11 @@ pub async fn work_v2_id_reroute_p2(
 #[allow(non_snake_case)]
 pub async fn work_id_draft(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-09：草稿内容按 work 归属门，匿名 401、非发起人 403。
+    u4_require_work_owner(&pool, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -3628,8 +3662,11 @@ pub async fn attachment_id(
 #[allow(non_snake_case)]
 pub async fn attachment_id_work_workId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, _s1, work_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-07：附件内容（含 content）按 work 归属门，匿名 401、非发起人 403。
+    u4_require_work_owner(&pool, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -3650,8 +3687,11 @@ pub async fn attachment_id_work_workId(
 #[allow(non_snake_case)]
 pub async fn attachment_id_workcompleted_workCompletedId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, work_completed_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-08：附件内容按所属 work 归属门，匿名 401、非发起人 403。
+    u4_require_workcompleted_read(&pool, session, &work_completed_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
