@@ -2155,9 +2155,15 @@ function retryStart(): void {
   // t324：复位挂在 setup 的完成上，而不是只靠 setup 内部 try/finally。
   // 登录失败等早退分支发生在 try 之前，只靠内部的 finally 会把 starting
   // 永久留在 true，重试按钮再也点不动。
-  void setup().finally(() => {
-    starting.value = false
-  })
+  void setup()
+    .catch((e) => {
+      // t337：setup 在自身 try 之前抛错（如画布查询直接抛）时也要有兜底：
+      // 错误上屏，且不留下无人处理的 rejection。
+      startError.value = friendlyError(e)
+    })
+    .finally(() => {
+      starting.value = false
+    })
 }
 
 // 2026-10-21（P4-5）：改成 ref —— 「放弃」按钮要在模板里读它
