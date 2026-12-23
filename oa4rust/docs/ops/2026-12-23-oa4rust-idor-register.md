@@ -170,6 +170,7 @@
 - t395：cms 内容/条目读收口（`d618687be`/`4c3636b67`；IDOR-10/11 + P2-12，并同批收口 `fileinfo_list_all`/`fileinfo_list_document_documentId`）
 - t402：独立验收 t395（隔离快照 `2904ee872`；9 组跨用户臂 + 变异 M1–M4 均 RED，判 PASS）
 - t419：t395 遗留收口（`anonymous/fileinfo/list/document/{documentId}` 接 Session + `fileinfo_list_readable`；`be30ff91f`）
+- t439：`/commend/list/paging` 两读口接 Session + `CMS_COMMEND_LIST_VISIBLE_SQL`/`cms_gate_document_read`（同 IDOR-P2-14 口径；写侧 `comment_u2_create`/`comment_commend_u3` 弱校验仅评估未改）
 
 ## 9. 附：非 GET 只读绑定复核（t285）
 
