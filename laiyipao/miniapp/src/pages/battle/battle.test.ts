@@ -2368,3 +2368,185 @@ describe('battle.vue 扣费后未开局退款（t311）', () => {
     expect(wrapper.text()).not.toContain('引擎初始化失败')
   })
 })
+
+// t312：H2 键盘可达 / H3 加载反馈 / H4 暂停层叠 / H5 重试渲染。
+describe('battle.vue t312 键盘可达与加载反馈', () => {
+  const pressEnter = (el: any) => el.trigger('keydown', { key: 'Enter' })
+  const defer = <T,>() => {
+    let resolve!: (v: T) => void
+    let reject!: (e: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  it('H2 倍速档位可用键盘切换', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const chip = wrapper.findAll('.speed-chip')[1]!
+    expect(chip.attributes('tabindex')).toBe('0')
+    await pressEnter(chip)
+    expect(FakeRenderer.instances[0]!.speed).toBe(2)
+  })
+
+  it('H2 暂停与继续可用键盘操作', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const pause = wrapper.find('.pause-btn')
+    expect(pause.attributes('tabindex')).toBe('0')
+    await pressEnter(pause)
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    await wrapper.find('.pause-go').trigger('keydown', { key: ' ' })
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('H2 手牌与弃牌可用键盘操作（弃牌不冒泡成装备）', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const eng = FakeEngine.instances[0]!
+    eng.cardAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const card = wrapper.find('.hand-card')
+    expect(card.attributes('tabindex')).toBe('0')
+    await pressEnter(card)
+    expect(eng.taken).toEqual(['c1'])
+    await pressEnter(wrapper.find('.hand-card .dim'))
+    expect(eng.discarded).toEqual(['c1'])
+    expect(eng.taken, '弃牌不得冒泡成装备').toEqual(['c1'])
+  })
+
+  it('H2 音效开关与放弃按钮可用键盘触发', async () => {
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: false }))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await pressEnter(wrapper.find('.mute-chip'))
+    expect(wrapper.find('.mute-chip').attributes('aria-label')).toBe('取消静音')
+    await pressEnter(wrapper.find('.abandon-btn'))
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
+
+  it('H2 结算面板按钮可用键盘触发跳转', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const again = wrapper.findAll('.btn').find((b) => b.text().includes('再来一局'))!
+    expect(again, '结算成功后应有「再来一局」').toBeTruthy()
+    expect(again.attributes('tabindex')).toBe('0')
+    await pressEnter(again)
+    expect(um.mock.redirectTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/pages/battle/battle?level=3' }),
+    )
+  })
+
+  it('H3 开局请求在途显示加载态，完成后消失', async () => {
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('正在进入战斗')
+    start.resolve(startBattleResp)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在进入战斗')
+  })
+
+  it('H3 重试按钮单飞：连点只发起一次 setup', async () => {
+    mockApi.startBattle.mockRejectedValueOnce(new Error('网络错误'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('网络错误')
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const retry = wrapper.findAll('.btn').find((b) => b.text().includes('重试'))!
+    retry.trigger('click')
+    retry.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    start.resolve(startBattleResp)
+    await flushPromises()
+  })
+
+  it('H3 结算期间显示结算状态，完成后消失', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const settle = defer<any>()
+    mockApi.settleBattle.mockReturnValueOnce(settle.promise as any)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    expect(wrapper.text()).toContain('正在结算')
+    settle.resolve({ win: true, stars: 3, score: 555, loot: {} })
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在结算')
+  })
+
+  it('H4 暂停遮罩只盖战场，HUD 信息条不被遮挡', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await wrapper.find('.pause-btn').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    expect(wrapper.find('.canvas-stage .pause-overlay').exists(), '遮罩应限制在战场区域').toBe(true)
+    expect(wrapper.find('.overlay-top .pause-overlay').exists()).toBe(false)
+    expect(wrapper.find('.overlay-top').exists()).toBe(true)
+    await wrapper.find('.pause-go').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('H5 重试渲染成功：恢复画布，不重新申请凭证/不重复扣体力', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('画布暂不可用')
+    mockQueryNode({ getContext: () => ({}) })
+    await wrapper.find('.mode-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('画布暂不可用')
+    expect(FakeRenderer.instances.length).toBe(1)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+  })
+
+  it('H5 重试仍失败：降级时钟只有一条，且不重新扣体力', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const eng = FakeEngine.instances[0]!
+    eng.winAtStep = Infinity
+    await wrapper.find('.mode-retry').trigger('click')
+    await flushPromises()
+    const before = eng.stepCount
+    vi.advanceTimersByTime(TICK)
+    expect(eng.stepCount - before, '失败重试后只能有一条降级定时器').toBe(1)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+  })
+
+  it('H5 连点重试渲染只重建一次', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    mockQueryNode({ getContext: () => ({}) })
+    const retry = wrapper.find('.mode-retry')
+    retry.trigger('click')
+    retry.trigger('click')
+    await flushPromises()
+    expect(FakeRenderer.instances.length).toBe(1)
+  })
+})
