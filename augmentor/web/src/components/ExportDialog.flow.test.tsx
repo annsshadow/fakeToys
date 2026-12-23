@@ -169,3 +169,30 @@ describe('ExportDialog 缺陷：预览在飞时换数据集', () => {
     expect(screen.queryByText('甲文件的问题')).toBeNull()
   })
 })
+
+/**
+ * t462：同一次打开里换格式后预览失败的旧表残留。
+ * 改前 catch 只 toast：A 格式成功后切到 B、预览失败，A 的转换表继续显示，
+ * 用户会误以为是 B 的预览结果。
+ */
+describe('ExportDialog 预览失败清旧表（t462）', () => {
+  it('A 格式预览成功后切到 B 且预览失败：旧表消失且持久错误面出现', async () => {
+    spies.previewExport.mockResolvedValueOnce(PREVIEW).mockRejectedValueOnce({
+      response: { status: 422, data: { detail: 'unsupported format' } },
+    })
+    render(<ExportDialog inputFile="a.json" open onClose={() => {}} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /预\s*览/ }))
+    expect(await screen.findByText('甲文件的问题')).toBeInTheDocument()
+
+    fireEvent.mouseDown(document.querySelector('.ant-select')!)
+    fireEvent.click(await screen.findByText('Alpaca'))
+    fireEvent.click(screen.getByRole('button', { name: /预\s*览/ }))
+
+    expect(await screen.findByText('预览失败')).toBeInTheDocument()
+    expect(screen.getByText('unsupported format')).toBeInTheDocument()
+    expect(screen.queryByText('甲文件的问题')).not.toBeInTheDocument()
+    expect(screen.queryByText('共 3 条')).not.toBeInTheDocument()
+    expect(spies.previewExport).toHaveBeenLastCalledWith('a.json', 'alpaca')
+  })
+})

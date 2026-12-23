@@ -16,6 +16,7 @@ import {
 } from 'antd'
 import { apiErrorDetail, bulkErrorDetail, previewExport, batchExport } from '../services/api'
 import type { ExportPreviewResponse } from '../types/api'
+import ResultError from './ResultError'
 
 interface ExportDialogProps {
   /** 待导出的数据集文件名 */
@@ -43,6 +44,8 @@ const FORMAT_OPTIONS = [
 export default function ExportDialog({ inputFile, open, onClose }: ExportDialogProps) {
   const [form] = Form.useForm()
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
+  // t462：预览失败持久错误面；同时清掉旧预览，避免换格式后失败仍留着上一格式的表。
+  const [previewError, setPreviewError] = useState<string | null>(null)
   // 预览与导出各用一只 loading：共用时点「预览」会让「导出」也转圈，分不清谁在跑
   const [previewLoading, setPreviewLoading] = useState(false)
   const [exportLoading, setExportLoading] = useState(false)
@@ -55,6 +58,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
   useEffect(() => {
     previewSeq.current += 1
     setPreview(null)
+    setPreviewError(null)
   }, [inputFile, open])
 
   const handlePreview = async () => {
@@ -66,12 +70,18 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
     const values = await form.validateFields(['format'])
     const seq = ++previewSeq.current
     setPreviewLoading(true)
+    setPreviewError(null)
     try {
       const result = await previewExport(inputFile, values.format)
-      if (seq === previewSeq.current) setPreview(result)
+      if (seq === previewSeq.current) {
+        setPreview(result)
+        setPreviewError(null)
+      }
     } catch (err) {
       if (seq === previewSeq.current) {
-        message.error(apiErrorDetail(err, '预览失败，请检查数据集与格式'))
+        const detail = apiErrorDetail(err, '预览失败，请检查数据集与格式')
+        setPreview(null)
+        setPreviewError(detail)
       }
     } finally {
       if (seq === previewSeq.current) setPreviewLoading(false)
@@ -145,6 +155,15 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
           <Input placeholder="例如 exports" />
         </Form.Item>
       </Form>
+
+      {previewError && (
+        <ResultError
+          title="预览失败"
+          detail={previewError}
+          onRetry={handlePreview}
+          style={{ marginBottom: 16 }}
+        />
+      )}
 
       {/* 写成 `preview && …` 而不是 `preview?.warnings?.length > 0`：
           后者收窄不了 `preview`，里面的 `preview.warnings.map` 会报「可能为 null」。 */}
