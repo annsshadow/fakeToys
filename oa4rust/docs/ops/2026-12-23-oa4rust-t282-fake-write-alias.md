@@ -107,3 +107,62 @@ rust 1.100-bookworm，复用 `target/release-linux-t8` 缓存）：
   都来自 Linux 容器；容器与 target 缓存是本地环境，不入库。
 - `data/workcompleted/{id}/{path0...}` 的 PUT 仍映射到有门写 `mockputtopost`（保留），与已 405 的
   `data/workcompleted/{id}` PUT 语义并存，客户端应按 `Allow` 头区分。
+
+## t309 收尾（2026-12-23）
+
+元数据：任务 t309（attempt 067b65b6-b406-450f-8cc7-79f721d1b21f）｜执行主体 oa-owner-2｜日期 2026-12-23｜
+父提交 e0098853e｜代码提交 e467ca980｜判定 完成（待 captain 复核）
+
+### 依据
+
+- 本节接 t282 §遗留风险第 1 条（applicationdict path0 别名仍在），按 t309 任务单四项执行：
+  ①path0；②多方法族里保留的 p3 GET；③sign/task DELETE；④mockdeletetoget 的 DELETE 档。
+- 复读（只读，未起服务）：applicationdict path0 handler 为纯 SELECT `PP_E_APPLICATIONDICT` id/time，
+  且忽略 applicationFlag/path0；`sign_id`、`sign_task_taskId`、`task_id`、`task_id_manage` 均为纯
+  SELECT `IdTimeRow`、无 Session；`taskcompleted_id_manage` 是带 `u4_require_ppc_person` 的只读。
+- 调用方：t272 已核前端无调用；`tests_u2.rs:417`/`:439` 历史用例在调 path0 的 PUT/POST；
+  无 sign/task/taskcompleted manage DELETE 的测试调用方。
+
+### 改动（e467ca980）
+
+- `routes.rs` 删除 8 条非 GET 绑定：applicationdict path0 的 PUT/POST/DELETE；`sign/{id}` DELETE；
+  `sign/task/{taskId}` DELETE；`task/{id}` PUT；`task/{id}/manage` DELETE；`taskcompleted/{id}/manage` DELETE。
+- `tests_u2.rs`：守卫 `u2_fake_write_alias_non_get_returns_405` 扩到 path0..7 并加入 sign/task 五条路径，
+  另断言已删 manage 路径的 PUT/POST/DELETE 为 405/404；`u2r_deep_pathn_extraction_contract` 的 path0 PUT
+  改为 GET；`u2r_same_path_multi_method_merging` 改为 GET 503 + PUT/POST/DELETE 405。
+- 重新生成 `generated_routes.rs`、`openapi/src/lib.rs`、`parity/generated_tests.rs`、`tests_generated.rs`、
+  `backend-registered-routes.fixture.ts`、`backend-route-methods.fixture.ts`。
+
+### 验证
+
+- RED（守卫先扩表、路由未删）：FAILED，`applicationdict/a/application/b/p0/data PUT 必须是 405`，
+  left 503 / right 405；`sign/s1 DELETE` 同。
+- GREEN：`cargo test --release --locked --target-dir target/release-linux-t8
+  -p processplatform_assemble_surface --lib -- u2_fake_write_alias_non_get_returns_405
+  u2r_same_path_multi_method_merging u2r_deep_pathn_extraction_contract` → 3 passed / 0 failed
+  （Linux 容器 rust 1.100-bookworm）。
+- 变异反证：临时恢复 path0 PUT 绑定 → 守卫 FAILED（left 503 / right 405）；还原后 1 passed，
+  工作树 `git status` 干净。
+- 生成物门禁：`check_generated_artifacts_up_to_date.py`、`check_openapi_up_to_date.py`、
+  `check_generated_tests_up_to_date.py` 均 exit 0（1873 个 tokio 测试）。
+- 全量 surface lib：801 passed / 1 failed / 12 ignored。唯一失败
+  `dto_contract_id_time_row_other_modules_match_select` 是 9bec0a5ee（09:36，`control.rs` 投影改为
+  `create_time AS`）引入的既有失败，与本任务无文件交集。
+
+### 结果
+
+- path0 与 sign/task 的纯 SELECT 非 GET 绑定全部下线：非 GET 返回 405+`Allow: GET`（同路径仍有 GET）
+  或 404（无其它方法）；GET 读语义与原 handler 不变。
+- 保留并说明理由的「写」：mockdeletetoget 注册在 DELETE 上的档（`require_admin_opt` 后真实
+  `DELETE FROM PP_E_APPLICATIONDICT`，有门写）；`taskcompleted_id_manage` 本体（有门只读，仅去掉
+  DELETE 绑定）；read/task reset/manage、work/v2 retract、workcompleted delete manage、data/job
+  mockputtopost（有门或真实写，t272 已核）。
+- ② 结论：治理后保留的多方法族里，非 GET 一侧都是有门写或 mock 写别名（mockputtopost /
+  mockdeletetoget 各有真实 SQL 与门），没有「GET 读句柄 + 同路径真实写」共存需要额外处理的形状；
+  GET 侧保持原样。
+
+### 遗留风险
+
+- 仍有 151 个 handler 多绑定，多为 mock 别名或有门写；彻底收敛需逐族（data/work、read、task 等）单独治理。
+- 405 只消除假写语义；这些 GET 路径仍普遍无 Session/归属门（P3 信息泄露维度，归 t301/t352 类队列）。
+- `dto_contract_id_time_row_other_modules_match_select` 既有失败仍红（非本任务，需另开任务修复）。
