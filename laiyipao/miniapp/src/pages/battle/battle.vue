@@ -547,23 +547,6 @@
       </view>
       <text v-if="settleAttribution && !settleFailed" class="settle-attribution">{{ settleAttribution }}</text>
       <text v-if="settleDefeatReview" class="settle-defeat-review">{{ settleDefeatReview }}</text>
-      <view v-if="!settleFailed" class="r10-growth r10-enter">
-        <text class="r10-growth-title">AI · 养成前后（同一关可信差值）</text>
-        <template v-if="growthCompare.available">
-          <text class="r10-growth-text">{{ growthCompare.text }}</text>
-          <view class="r10-growth-grid">
-            <view v-for="row in growthCompare.rows" :key="row.label" class="r10-growth-row">
-              <text class="r10-growth-label">{{ row.label }}</text>
-              <text class="r10-growth-num">{{ fmt(row.before) }} → {{ fmt(row.after) }}</text>
-              <text class="r10-growth-delta" :class="{ negative: row.delta < 0 }">{{ fmtSigned(row.delta) }}</text>
-            </view>
-          </view>
-          <text class="r10-hashes">{{ REPLAY_HASH_NAME }}：{{ growthHashes }}</text>
-          <text class="r10-growth-basis">依据：{{ growthCompare.basis }}</text>
-        </template>
-        <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
-      </view>
-      <text v-if="settleCardFeedback" class="settle-card-feedback">{{ settleCardFeedback }}</text>
       <!-- 结算接口失败：先说人话，再留原始串排障。绝不能把未入账的一局伪装成通关。 -->
       <view v-if="settleFailed" class="settle-error">
         <text class="settle-error-hint">{{ settleErrorHint }}</text>
@@ -618,18 +601,6 @@
       >
         查看本局战报
       </view>
-      <!-- 再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
-           重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
-      <view
-        v-if="!settleFailed"
-        class="btn"
-        style="margin-top: 20rpx"
-        role="button"
-        tabindex="0"
-        @click="retryLevel"
-        @keydown.enter="retryLevel"
-        @keydown.space.prevent="retryLevel"
-      >再来一局</view>
       <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
            永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
            组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
@@ -659,15 +630,46 @@
         @keydown.enter="goEndgame()"
         @keydown.space.prevent="goEndgame()"
       >终局与日常 →</view>
-      <view
-        class="btn btn-primary"
-        style="margin-top: 20rpx"
-        role="button"
-        tabindex="0"
-        @click="backToStage"
-        @keydown.enter="backToStage"
-        @keydown.space.prevent="backToStage"
-      >返回关卡</view>
+      <view v-if="!settleFailed" class="r10-growth r10-enter">
+        <text class="r10-growth-title">AI · 养成前后（同一关可信差值）</text>
+        <template v-if="growthCompare.available">
+          <text class="r10-growth-text">{{ growthCompare.text }}</text>
+          <view class="r10-growth-grid">
+            <view v-for="row in growthCompare.rows" :key="row.label" class="r10-growth-row">
+              <text class="r10-growth-label">{{ row.label }}</text>
+              <text class="r10-growth-num">{{ fmt(row.before) }} → {{ fmt(row.after) }}</text>
+              <text class="r10-growth-delta" :class="{ negative: row.delta < 0 }">{{ fmtSigned(row.delta) }}</text>
+            </view>
+          </view>
+          <text class="r10-hashes">{{ REPLAY_HASH_NAME }}：{{ growthHashes }}</text>
+          <text class="r10-growth-basis">依据：{{ growthCompare.basis }}</text>
+        </template>
+        <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
+      </view>
+      <text v-if="settleCardFeedback" class="settle-card-feedback">{{ settleCardFeedback }}</text>
+      <!-- t431：主动作 sticky 在结算 sheet 底部，任意视口不滚动也能看到；
+           仍在文档流里，不覆盖正文（滚到底自然归位）。
+           再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
+           重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
+      <view class="sheet-actions-sticky">
+        <view
+          v-if="!settleFailed"
+          class="btn"
+          role="button"
+          tabindex="0"
+          @click="retryLevel"
+          @keydown.enter="retryLevel"
+          @keydown.space.prevent="retryLevel"
+        >再来一局</view>
+        <view
+          class="btn btn-primary"
+          role="button"
+          tabindex="0"
+          @click="backToStage"
+          @keydown.enter="backToStage"
+          @keydown.space.prevent="backToStage"
+        >返回关卡</view>
+      </view>
     </view>
 
     <!-- t312（H3）：开局请求在途的明确状态（失败会转成下面的启动失败面板）。 -->
@@ -3195,6 +3197,8 @@ onShareAppMessage(() =>
   position: relative;
   flex: 0 0 auto;
   z-index: 2;
+  /* t431：限高必须把 padding 一起算进去（默认 content-box 会多出 20rpx+ 的高度） */
+  box-sizing: border-box;
   /* 老 WebView / 小程序不接受 min() 时回退到固定上限，保留 min() 作为增强 */
   max-height: 240px;
   max-height: min(36vh, 240px);
@@ -3523,6 +3527,25 @@ onShareAppMessage(() =>
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   z-index: 5;
+}
+
+/* t431：结算 sheet 很长（768×1024 下内容约 1900px），主动作（再来一局/返回关卡）
+   此前排在长文之后，首屏 7/7 动作全部不可见。主动作 sticky 在 sheet 底部，
+   任意视口不滚动也能看到；仍在文档流里，不覆盖正文（滚到底自然归位）。 */
+.sheet-actions-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding: 12rpx 0;
+  background: rgba(13, 17, 23, 0.98);
+  border-top: 1rpx solid var(--border-soft);
+}
+.sheet-actions-sticky .btn {
+  flex: 1;
+  margin-top: 0;
 }
 
 .card-header {
