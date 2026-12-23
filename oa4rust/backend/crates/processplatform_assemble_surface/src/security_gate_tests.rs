@@ -3197,27 +3197,72 @@ mod work_action_shim_db_tests {
         }
     }
 
-    /// t459 M2（按 t478 返工）：surface `DELETE /data/work/{id}` 是单段，
-    /// 修复前 `delete(data_work_id)` 绑只读 handler 且 `data_work_id_delete`
-    /// 声明 `Path<(String, String)>`，请求在路径提取阶段即失败（axum 0.8
-    /// `Wrong number of path arguments for Path. Expected 2 but got 1` → 500），
-    /// 永远到不了属主门；修后 `Path<String>` 且绑 `data_work_id_delete`，
-    /// 无会话应先于任何 SQL 返回 401。父版 500 RED、子版 401 GREEN。
-    /// 注：surface `data_job_job` 是独立的 `Path<String>` handler（不是
-    /// service_processing 的 `Path<Vec<String>>` 同名 handler），从来不存在
-    /// 单段 400 问题。
+    /// t459 M2（t535 返工）：旧断言只证明「无会话 401」，**无区分力**——父版把
+    /// `DELETE /data/work/{id}` 绑只读 `data_work_id` 时，该 handler 自身先过
+    /// `u4_session`，父版同样 401，所以旧用例在父版/子版都 1 passed。
+    /// 现改为真库内容锚点：
+    ///  - 无会话 → 401；
+    ///  - 非属主会话 → 403，且行未被删；
+    ///  - 属主会话 → 200 success，行仍在但 `deleted_at` 非空（软删真写）。
+    /// 父版（只读 handler）在属主分支返回 success 却不写库 → `deleted_at` 断言 RED；
+    /// 若 DELETE 误绑 mockdelete 核心（双删）→ 响应 error 且行被物理删，同样 RED。
+    /// 无库时显式跳过。
     #[tokio::test]
     async fn t459_data_work_delete_reaches_owner_gate() {
-        let status = t459_call(
-            Method::DELETE,
-            "/processplatform/assemble/surface/data/work/t459-delete-work",
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t459_data_work_delete_reaches_owner_gate: DATABASE_URL not reachable"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.unwrap();
+        let id = "t535-data-work-delete";
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&id])
+            .await
+            .expect("cleanup before");
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ($1,'t535','p','pending','t535-owner')",
+            &[&id],
         )
-        .await;
+        .await
+        .expect("seed work");
+        let uri = format!("/processplatform/assemble/surface/data/work/{id}");
+        let deleted_sql =
+            "SELECT deleted_at IS NOT NULL FROM x_work WHERE id = 't535-data-work-delete'";
+
+        let (status, _) = call(Method::DELETE, &uri, None).await;
         assert_eq!(
             status,
             StatusCode::UNAUTHORIZED,
-            "DELETE /data/work/{{id}} 应通过路径提取到达 u4_require_work_owner 的 u4_session 门（401），而不是路径提取失败（500）或只读 handler 200"
+            "无会话必须先于任何 SQL 401"
         );
+        let (status, body) = call(Method::DELETE, &uri, Some("t535-stranger")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非属主必须 403：{body}");
+        assert!(
+            !c.query_one(deleted_sql, &[])
+                .await
+                .expect("read deleted_at")
+                .get::<_, bool>(0),
+            "403 路径不得删除"
+        );
+
+        let (status, body) = call(Method::DELETE, &uri, Some("t535-owner")).await;
+        assert_eq!(status, StatusCode::OK, "属主应成功：{body}");
+        assert!(
+            body.contains("\"type\":\"success\""),
+            "属主响应应为 success 信封：{body}"
+        );
+        assert!(
+            c.query_one(deleted_sql, &[])
+                .await
+                .expect("read deleted_at")
+                .get::<_, bool>(0),
+            "属主删除必须真的写 deleted_at（父版只读 handler 在此 RED）"
+        );
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&id])
+            .await
+            .expect("cleanup");
     }
 
     /// t442 C4：surface 上 `PUT /data/job/{job}` 曾绑定只读 `data_job_job`，
