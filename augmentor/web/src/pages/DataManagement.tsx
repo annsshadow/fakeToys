@@ -30,7 +30,6 @@ import {
   bulkErrorDetail,
   isTimeoutError,
   getConfig,
-  getDataFiles,
   loadData,
   updateDataItem,
   deleteDataItem,
@@ -46,6 +45,8 @@ import {
   translateDataset,
 } from '../services/api'
 import { parsePageParam, useUrlState } from '../hooks/useUrlState'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 import type {
   AggregateResponse,
   ConvertResponse,
@@ -173,7 +174,6 @@ export default function DataManagement() {
   // t121：dataset/page 镜像到 URL 查询串（?dataset=...&page=...）：
   // 刷新、后退、收藏都能回到同一个视图；路由外（单测）url.active=false，全部 no-op。
   const url = useUrlState()
-  const [files, setFiles] = useState<DataFileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<string>(() => url.get('dataset') ?? '')
   // 刷新文件列表时按稳定键（文件名）保留用户的选择：loadFiles 也被上传成功复用，
   // 旧实现无条件 setSelectedFile(files[0]) 会把选择静默跳走（t516）。
@@ -203,39 +203,41 @@ export default function DataManagement() {
   // 没选中时禁用并提示，而不是让按钮点下去再报「需要选中源文件」。
   const noFileSelected = !selectedFile
 
-  const loadFiles = useCallback(async () => {
-    try {
-      // 这里必须用 all_files 档：本页就是上传落点，文件名由用户决定，
-      // 默认档（只列 train_data*.json）会让刚上传成功的文件在表格里消失。
-      const result = await getDataFiles()
-      setFiles(result.files)
-      const current = selectedFileRef.current
-      if (!current) {
-        // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
-        if (result.files.length > 0) {
-          setSelectedFile(result.files[0].name)
-          // 程序性选中不占历史：replace，避免用户按一次后退才真正离开本页（t121）。
-          url.set({ dataset: result.files[0].name }, { replace: true })
-        }
-        return
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）。
+  // 成功后的选择维护沿用 t516/t121 的既有逻辑；它必须在取数落地后才跑，
+  // 所以挂在 onLoaded 上而不是再抄一份。
+  const handleFilesLoaded = useCallback((list: DataFileInfo[]) => {
+    const current = selectedFileRef.current
+    if (!current) {
+      // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
+      if (list.length > 0) {
+        setSelectedFile(list[0].name)
+        // 程序性选中不占历史：replace，避免用户按一次后退才真正离开本页（t121）。
+        url.set({ dataset: list[0].name }, { replace: true })
       }
-      // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
-      if (result.files.some((file) => file.name === current)) return
-      // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
-      message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
-      setSelectedFile('')
-      setData([])
-      setRowIndices([])
-      setTotal(0)
-      // 地址栏里的 dataset 也必须跟着清，否则刷新后又把死文件名带回来（t121）。
-      url.set({ dataset: null }, { replace: true })
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载文件列表失败'))
+      return
     }
-    // url 的 get/set 每次 location 变化都是新对象；放进依赖会让本 effect 在每次
-    // 地址栏更新后重跑一遍文件列表请求（t121 实测的循环）。这里只借用其稳定语义。
+    // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
+    if (list.some((file) => file.name === current)) return
+    // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
+    message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
+    setSelectedFile('')
+    setData([])
+    setRowIndices([])
+    setTotal(0)
+    // 地址栏里的 dataset 也必须跟着清，否则刷新后又把死文件名带回来（t121）。
+    url.set({ dataset: null }, { replace: true })
+    // url 的 get/set 每次 location 变化都是新对象；放进依赖会让本回调在每次
+    // 地址栏更新后换身份、连带重跑文件列表请求（t121 实测的循环）。这里只借用其稳定语义。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // 名字仍叫 loadFiles：上传/转换等 8 处成功回调复用它，语义就是「刷新文件列表」。
+  const {
+    files,
+    loading: filesLoading,
+    error: filesError,
+    reload: loadFiles,
+  } = useFileOptions({ onLoaded: handleFilesLoaded })
 
   // 列表请求序号：切文件 / 翻页 / 搜索时，先发后到的旧响应不能覆盖新结果
   // （同一类竞态在共享组件 DataList 里由 previewSeq 守着，这一页自己那份列表也要守）。
@@ -262,14 +264,6 @@ export default function DataManagement() {
       if (seq === listSeq.current) setListLoading(false)
     }
   }, [selectedFile, page, pageSize, search])
-
-  // effect 必须放在被调用函数的声明之后，否则 react-hooks 会报
-  // 「Cannot access variable before it is declared」。
-  // 依赖数组里放函数本身（而不是它读取的每个值）是安全的：useCallback 的依赖
-  // 恰好就是这几个值，函数身份只在它们变化时才变，effect 的触发时机与改动前一致。
-  useEffect(() => {
-    loadFiles()
-  }, [loadFiles])
 
   useEffect(() => {
     if (selectedFile) {
@@ -781,6 +775,15 @@ export default function DataManagement() {
 
   return (
     <div>
+      {/* t235：文件列表三态 —— 失败不再冒充「没有数据」，空列表给出上传指引 */}
+      <FileOptionsStatus
+        loading={filesLoading}
+        error={filesError}
+        empty={files.length === 0}
+        onReload={loadFiles}
+        emptyText="还没有数据集：上传第一份数据后即可在这里选择"
+        style={{ marginBottom: 12 }}
+      />
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         <Space>
           <select

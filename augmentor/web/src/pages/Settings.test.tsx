@@ -118,6 +118,60 @@ afterEach(() => {
   setApiKey('')
 })
 
+/**
+ * t235：文件列表三态（「按数据推荐配置」卡的 Select 是唯一消费者）。
+ * 改前 `getDataFiles().then(setFiles).catch(toast)`：失败时推荐卡只剩一只空下拉，
+ * 与真空不可区分，也没有重试入口。
+ */
+describe('Settings 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Settings />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Settings />)
+
+    expect(await screen.findByText(/还没有数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Settings />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+})
+
 describe('Settings 读配置与渲染', () => {
   it('增强/质量/去重的数值控件渲染出配置里的真实值', async () => {
     spies.getConfig.mockResolvedValue(CONFIG)

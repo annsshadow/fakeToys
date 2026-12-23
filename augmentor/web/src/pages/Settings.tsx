@@ -23,7 +23,6 @@ import {
   autoConfigRecommend,
   getApiKey,
   getConfig,
-  getDataFiles,
   getModels,
   setApiKey,
   updateConfig,
@@ -35,6 +34,8 @@ import type {
   ConfigValidationResponse,
   UpdateConfigResponse,
 } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 
 /**
  * 本页**做了输入控件**的三节
@@ -50,7 +51,14 @@ export default function Settings() {
   const [models, setModels] = useState<string[]>([])
   const [defaultModel, setDefaultModel] = useState('')
   const [loading, setLoading] = useState(false)
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）。
+  // failText 沿用旧提示的整句：这里只影响推荐卡，说清「暂无法按数据推荐配置」。
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions({ failText: '文件列表加载失败，暂无法按数据推荐配置' })
   const [recommendFile, setRecommendFile] = useState('')
   const [recommendation, setRecommendation] = useState<AutoConfigResponse | null>(null)
   const [recommending, setRecommending] = useState(false)
@@ -96,7 +104,6 @@ export default function Settings() {
   useEffect(() => {
     loadConfig()
     loadModels()
-    loadFiles()
   }, [])
 
   const loadConfig = async () => {
@@ -115,16 +122,6 @@ export default function Settings() {
       setDefaultModel(result.default)
     } catch (err) {
       message.error(apiErrorDetail(err, '加载模型列表失败'))
-    }
-  }
-
-  const loadFiles = async () => {
-    try {
-      const result = await getDataFiles()
-      setFiles(result.files.map((f) => f.name))
-    } catch (err) {
-      // 只影响推荐卡（配置表单走 loadConfig）；但不能只 console：运营看不到控制台。
-      message.warning(apiErrorDetail(err, '文件列表加载失败，暂无法按数据推荐配置'))
     }
   }
 
@@ -399,12 +396,20 @@ export default function Settings() {
       </Card>
 
       <Card title="按数据推荐配置" style={{ marginBottom: 16 }}>
+        <FileOptionsStatus
+          loading={filesLoading}
+          error={filesError}
+          empty={files.length === 0}
+          onReload={reloadFiles}
+          emptyText="还没有数据集：先到「数据管理」上传，再回来按数据推荐配置"
+        />
         <Space wrap style={{ marginBottom: 12 }}>
           <Select
             style={{ width: 300 }}
             value={recommendFile}
             onChange={setRecommendFile}
             placeholder="选择用来观测的数据集"
+            loading={filesLoading}
             options={files.map((f) => ({ value: f, label: f }))}
           />
           <Button loading={recommending} onClick={handleRecommend}>

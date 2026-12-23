@@ -10,7 +10,7 @@
  *
  * DataList 用替身（把 'a.json' 选进父组件），服务层 `importOriginal` 部分替身。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
@@ -72,6 +72,59 @@ vi.mock('../components/DataList', () => ({
 }))
 
 import Security from './Security'
+
+/**
+ * t235：文件列表三态。改前 `getDataFiles().then(setFiles).catch(toast)`：
+ * 首载失败三个 Select 都空着、真空无指引、没有 loading。
+ */
+describe('Security 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'train.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原，别漏给后面的用例
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({
+      files: [{ name: 'train.json' }, { name: 'test.json' }],
+    })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Security />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'train.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Security />)
+
+    expect(await screen.findByText(/还没有数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Security />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+})
 
 afterEach(() => {
   cleanup()

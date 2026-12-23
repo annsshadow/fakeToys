@@ -10,13 +10,21 @@ import {
   getCheckpoints,
   deleteCheckpoint,
   getAugmentReport,
-  getDataFiles,
 } from '../services/api'
 import type { AugmentProgressDetail, AugmentReport } from '../types/api'
 import { qualityModeText } from '../lib/qualityMode'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 
 export default function Augmentation() {
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新），
+  // 不再各页手抄 `.then(setX).catch(toast)`。
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [inputFile, setInputFile] = useState('')
   const [outputFile, setOutputFile] = useState('augmented_output.json')
   // 第 34 轮：终态 toast 要带上输出文件名，而 checkProgress 是空依赖的稳定回调 ——
@@ -53,15 +61,6 @@ export default function Augmentation() {
   const [reportTaskId, setReportTaskId] = useState('')
   const [report, setReport] = useState<AugmentReport | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
-
-  const loadFiles = async () => {
-    try {
-      const result = await getDataFiles()
-      setFiles(result.files.map((f) => f.name))
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载文件列表失败'))
-    }
-  }
 
   // 第 56 轮：删除断点（从头重跑的前置能力）。删除后刷新列表。
   const doDeleteCheckpoint = async (taskId: string) => {
@@ -156,12 +155,9 @@ export default function Augmentation() {
           setPolling(false)
           // 第 34 轮：产物已落盘，立刻刷新文件列表 —— 改前左侧输入选择器
           // 看不到新文件，用户要手动刷新页面才能加载增强结果。
-          try {
-            const fr = await getDataFiles()
-            setFiles(fr.files.map((f) => f.name))
-          } catch {
-            // 文件列表刷新失败不影响进度展示；下次手动刷新仍可恢复。
-          }
+          // t235：刷新失败不再静默吞 —— 失败会落到 useFileOptions 的 error，
+          // 页面上的持久错误 Alert 带 detail 与重试。
+          await reloadFiles()
         }
       } else if (!runningRef.current) {
         // 第 33 轮：没有任务时也收表。改前挂载即开表，`no_checkpoint` 响应
@@ -181,10 +177,11 @@ export default function Augmentation() {
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。
       if (!runningRef.current) setPolling(false)
     }
+    // reloadFiles 由 useFileOptions 保持稳定身份（ref 持有 onLoaded），进依赖无意义。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    loadFiles()
     loadCheckpoints()
     setPolling(true)
   }, [])
@@ -233,12 +230,20 @@ export default function Augmentation() {
         <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>输入文件：</label>
+            <FileOptionsStatus
+              loading={filesLoading}
+              error={filesError}
+              empty={files.length === 0}
+              onReload={reloadFiles}
+              emptyText="还没有可增强的数据集：先到「数据管理」上传，再回来选择"
+            />
             <Select
               aria-label="输入文件"
               style={{ width: 300 }}
               value={inputFile}
               onChange={setInputFile}
               placeholder="选择输入文件"
+              loading={filesLoading}
             >
               {files.map((file) => (
                 <Select.Option key={file} value={file}>

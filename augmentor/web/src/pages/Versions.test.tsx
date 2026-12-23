@@ -10,7 +10,7 @@
  *
  * 服务层 `importOriginal` 部分替身（`apiErrorDetail` 留真身）；清场口径承前。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
@@ -96,6 +96,65 @@ vi.mock('../services/api', async (importOriginal) => {
 
 import Versions from './Versions'
 import { historyRowKey } from '../lib/rowKey'
+
+/**
+ * t235：文件列表三态（建版弹窗的下拉框是唯一消费者）。
+ * 改前 `getDataFiles().then(setFiles).catch(toast)`：失败时弹窗里只剩
+ * 「请选择文件」一项，与真空不可区分，也没有重试入口。
+ */
+describe('Versions 文件列表三态（t235）', () => {
+  const openCreateModal = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /创建版本/ }))
+    await waitFor(() => expect(screen.getByText('选择文件：')).toBeInTheDocument())
+  }
+
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(await screen.findByText(/还没有数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+})
 
 afterEach(() => {
   cleanup()

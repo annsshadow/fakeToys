@@ -670,8 +670,11 @@ class TestRulerSeesTheRealSurface:
         # 接口与空实现）、components/UrlStateProvider.tsx（Router 内的 URL 状态实现）、
         # pages/NotFound.tsx（404 兜底页）、lib/reloadPage.ts（整页重载）4 只产品文件，
         # 都不是测试替身；同期新增的 *.urlState.test.tsx 等落进替身集，未借测试抬数。
-        assert len(front_source_files()) == 32, \
-            f"前端产品语料现量 32 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 32 → 34（t235 按现量重钉）：新增 hooks/useFileOptions.ts（文件列表三态取数
+        # 唯一权威）、components/FileOptionsStatus.tsx（三态展示卡）2 只产品文件，
+        # 不是测试替身；同期新增的 *.fileOptions.test.tsx 等落进替身集，未借测试抬数。
+        assert len(front_source_files()) == 34, \
+            f"前端产品语料现量 34 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
         # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、

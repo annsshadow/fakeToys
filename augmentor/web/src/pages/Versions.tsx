@@ -31,11 +31,12 @@ import {
   deleteVersion,
   rollbackVersion,
   diffVersions,
-  getDataFiles,
   getVersion,
   getVersionData,
   getVersionHistory,
 } from '../services/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 import type {
   DataItem,
   VersionDetail,
@@ -77,7 +78,13 @@ export default function Versions() {
   // 路由外（单测）url.active=false，所有读写都是 no-op。
   const url = useUrlState()
   const [versions, setVersions] = useState<VersionInfo[]>([])
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [selectedFile, setSelectedFile] = useState('')
   const [createModalVisible, setCreateModalVisible] = useState(false)
   const [diffModalVisible, setDiffModalVisible] = useState(false)
@@ -142,7 +149,6 @@ export default function Versions() {
 
   useEffect(() => {
     loadVersions()
-    loadFiles()
   }, [])
 
   // 换比较对象就等于换了一对版本：上一对的计数与逐条摘要必须清掉，
@@ -186,15 +192,6 @@ export default function Versions() {
       if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载版本列表失败'))
     } finally {
       if (seq === listSeq.current) setTableLoading(false)
-    }
-  }
-
-  const loadFiles = async () => {
-    try {
-      const result = await getDataFiles()
-      setFiles(result.files.map((f) => f.name))
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载文件列表失败'))
     }
   }
 
@@ -535,10 +532,18 @@ export default function Versions() {
         <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>选择文件：</label>
+            <FileOptionsStatus
+              loading={filesLoading}
+              error={filesError}
+              empty={files.length === 0}
+              onReload={reloadFiles}
+              emptyText="还没有数据集：先到「数据管理」上传，再回来建版本"
+            />
             <select
               aria-label="选择输入文件"
               value={selectedFile}
               onChange={(e) => setSelectedFile(e.target.value)}
+              disabled={filesLoading}
               style={{ width: '100%', padding: '4px 8px', borderRadius: 4 }}
             >
               <option value="">请选择文件</option>

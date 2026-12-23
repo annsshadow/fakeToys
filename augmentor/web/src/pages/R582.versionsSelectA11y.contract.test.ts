@@ -84,8 +84,11 @@ describe('R582 版本页三个原生 select 可访问名', () => {
     expect(diff.includes('await diffVersions(diffVersion1, diffVersion2)')).toBe(true)
     const loadV = fnBody('loadVersions')
     expect(loadV.includes('await getVersions()')).toBe(true)
-    const loadF = fnBody('loadFiles')
-    expect(loadF.includes('await getDataFiles()')).toBe(true)
+    // t235：文件列表取数收进 useFileOptions（loadFiles 只是稳定的 reload 别名），
+    // 这里改钉共享层仍然走 getDataFiles，页面仍然接的是它。
+    const fileHook = readFileSync(resolve(import.meta.dirname, '../hooks/useFileOptions.ts'), 'utf8')
+    expect(fileHook.includes('await getDataFiles()')).toBe(true)
+    expect(src.includes('reload: reloadFiles')).toBe(true)
     expect(fnBody('handleShowDetail').includes('await getVersion(versionId)')).toBe(true)
     expect(fnBody('handleShowData').includes('await getVersionData(versionId)')).toBe(true)
   })
@@ -136,7 +139,7 @@ describe('R582 版本页三个原生 select 可访问名', () => {
       'getVersions,',
       'createVersion,',
       'diffVersions,',
-      'getDataFiles,',
+      'useFileOptions',
       '<Modal',
       'onOk={handleCreate}',
       'onOk={handleDiff}',

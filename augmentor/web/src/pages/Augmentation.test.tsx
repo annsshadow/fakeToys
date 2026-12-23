@@ -91,6 +91,90 @@ vi.mock('../services/api', async (importOriginal) => {
 
 import Augmentation from './Augmentation'
 
+/**
+ * t235：文件列表三态。6 页曾同为 `getDataFiles().then(setX).catch(toast)`：
+ * 首载失败列表仍是 []（与真空不可区分）、真空无指引、没有 loading、终态刷新失败被吞。
+ * 这一族逐页钉死四条约定，先 RED 再改页面。
+ */
+describe('Augmentation 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    spies.getCheckpoints.mockResolvedValue({ checkpoints: [] })
+    spies.getProgress.mockResolvedValue({ status: 'no_checkpoint' })
+  })
+
+  // 文件级的 afterEach 只 clearAllMocks（不清实现）：本族设过的 reject / 永挂实现
+  // 会漏给后面的用例，让它们的 Select 永远没有选项。按格显式复原（同文件既有约定）。
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试真的重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有可增强的数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'late.jsonl' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    // 重试成功 ⇒ 持久错误 Alert 消失（下拉选项只在展开时进 DOM，不在这里断言）
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText(/还没有可增强的数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有可增强的数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+
+  it('④ 终态刷新文件列表失败不再被静默吞掉', async () => {
+    vi.useFakeTimers()
+    spies.getDataFiles.mockResolvedValueOnce({ files: [{ name: 'seed.json' }] })
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'refresh failed' } },
+    })
+    spies.getProgress.mockResolvedValue({
+      task_id: 't-final',
+      total_items: 1,
+      processed_items: 1,
+      failed_items: 0,
+      progress: 1,
+      progress_percent: '100%',
+      elapsed_time: '0:00:01',
+      remaining_time: '0:00:00',
+      start_time: 's',
+      last_update: 'u',
+      avg_quality_score: 0.9,
+    })
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+    vi.useRealTimers()
+
+    expect(await screen.findByText('refresh failed', undefined, { timeout: 10000 })).toBeInTheDocument()
+  })
+})
+
 afterEach(() => {
   cleanup()
   Modal.destroyAll()

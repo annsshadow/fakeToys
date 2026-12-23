@@ -161,7 +161,7 @@ const labeled = (name: string) => document.querySelector(`[aria-label="${name}"]
 /**
  * 等文件列表落地再点按钮
  *
- * `selectedFile` 是 `loadFiles` 里异步设成 `files[0]` 的（`DataManagement.tsx:96`；L230 在文件头加了三张下拉的清单常量，把这一格从 70 平移过来，按现量重钉），
+ * `selectedFile` 是 `loadFiles` 里异步设成 `files[0]` 的（`DataManagement.tsx:214`；L230 在文件头加了三张下拉的清单常量，把这一格从 70 平移过来，按现量重钉；t235 把 loadFiles 收进 handleFilesLoaded 后再按现量重钉），
  * 刚 `render()` 那一瞬它是空串——此时点任何按钮只会撞上必填闸，测到的是闸而不是接线。
  * 实测第一轮就是这个原因红 5 支（页面回的是「需要选中源文件并点名输出文件名」）。
  */

@@ -22,7 +22,6 @@ import {
   apiErrorDetail,
   auditDataset,
   checkLeakage,
-  getDataFiles,
   getPiiPatterns,
   sanitizeData,
 } from '../services/api'
@@ -32,6 +31,8 @@ import type {
   PiiPatternsResponse,
   SanitizeResponse,
 } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 
 /**
  * 数据安全中心
@@ -43,7 +44,13 @@ import type {
  * 就绪审计把这两类信号合成一个 go / no-go 判定。
  */
 export default function Security() {
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [file, setFile] = useState('')
   const [trainFile, setTrainFile] = useState('')
   const [testFile, setTestFile] = useState('')
@@ -79,10 +86,6 @@ export default function Security() {
     getPiiPatterns()
       .then(setPatterns)
       .catch((err) => message.error(apiErrorDetail(err, '加载 PII 模式清单失败')))
-    // 泄漏检测要选两个文件，DataList 只解决「单文件 + 预览」，所以这里另拉一份文件名列表
-    getDataFiles()
-      .then((result) => setFiles(result.files.map((item) => item.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据文件列表失败')))
   }, [])
 
   /**
@@ -125,6 +128,14 @@ export default function Security() {
   return (
     <div>
       <DataList value={file} onChange={handleFileChange} previewSize={3} />
+      {/* t235：文件列表的三态提示（三个 Select 共用这一份取数） */}
+      <FileOptionsStatus
+        loading={filesLoading}
+        error={filesError}
+        empty={files.length === 0}
+        onReload={reloadFiles}
+        emptyText="还没有数据集：先到「数据管理」上传，再回来做脱敏 / 泄漏检测 / 审计"
+      />
 
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
@@ -283,6 +294,7 @@ export default function Security() {
                       value={trainFile || undefined}
                       onChange={setTrainFile}
                       placeholder="请选择训练集"
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <span>测试集</span>
@@ -291,6 +303,7 @@ export default function Security() {
                       value={testFile || undefined}
                       onChange={setTestFile}
                       placeholder="请选择测试集"
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <Button
@@ -389,6 +402,7 @@ export default function Security() {
                       onChange={setReferenceFile}
                       placeholder="不选则不对比参照集"
                       allowClear
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <span style={{ color: '#888' }}>当前数据集：{file || '未选择'}</span>

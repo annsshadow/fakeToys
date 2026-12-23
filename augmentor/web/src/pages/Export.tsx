@@ -21,11 +21,12 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   getExportFormats,
-  getDataFiles,
   previewExport,
   batchExport,
 } from '../services/api'
 import type { ExportPreviewResponse } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 
 /** 批量导出表单的字段，与各 `Form.Item` 的 `name` 一一对应 */
 interface BatchExportFormValues {
@@ -51,8 +52,14 @@ export default function Export() {
   const [busy, setBusy] = useState<'preview' | 'batch' | null>(null)
   // 预览的请求序号：换文件/换格式之后，先发后到的旧响应必须作废（否则旧表挂在新选择下）。
   const previewSeq = useRef(0)
-  // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设
-  const [allFiles, setAllFiles] = useState<string[]>([])
+  // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设。
+  // t235：三态统一走 useFileOptions（loading/error/空态指引 + 刷新）。
+  const {
+    names: allFiles,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [batchForm] = Form.useForm()
   const [batchResult, setBatchResult] = useState<Record<string, Record<string, string>> | null>(
     null,
@@ -62,9 +69,6 @@ export default function Export() {
     getExportFormats()
       .then((result) => setFormats(result.formats || []))
       .catch((err) => message.error(apiErrorDetail(err, '加载导出格式失败')))
-    getDataFiles()
-      .then((result) => setAllFiles(result.files.map((f) => f.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据集列表失败')))
   }, [])
 
   const handlePreview = async () => {
@@ -216,12 +220,20 @@ export default function Export() {
       </Card>
 
       <Card title="批量导出">
+        <FileOptionsStatus
+          loading={filesLoading}
+          error={filesError}
+          empty={allFiles.length === 0}
+          onReload={reloadFiles}
+          emptyText="还没有可导出的数据集：先到「数据管理」上传"
+        />
         <Form form={batchForm} layout="inline" onFinish={handleBatch}>
           <Form.Item name="files" rules={[{ required: true, message: '请选择数据集' }]}>
             <Select
               mode="multiple"
               style={{ minWidth: 320 }}
               placeholder="选择多个数据集"
+              loading={filesLoading}
               options={(file && !allFiles.includes(file) ? [file, ...allFiles] : allFiles).map(
                 (name) => ({ label: name, value: name }),
               )}

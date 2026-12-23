@@ -274,6 +274,11 @@ class TestTheFrontendAsksForTheWideModeEverywhere:
         宽档本身的白名单扫描范围（A304）保证。数字变了就按实测续钉，并在提交
         信息里说明哪一页新增/减少了调用。
         """
+        # t235（2026-12-23 按现量重钉 10 → 3）：六页各自抄的 getDataFiles 收进
+        # 共享 hooks/useFileOptions.ts，调用点 = 共享取数层（1，useFileOptions.ts:58）
+        # + 未迁走的两处直调（components/AugmentForm.tsx:41、components/DataList.tsx:39）
+        # + Analysis.tsx:296（保留自有 loading 门，A279 第五批，暂不迁走）。
+        # 新增页面请走 useFileOptions，不要再加直调点（台账随之续钉）。
         callers = []
         for path in sorted(SRC.rglob("*.tsx")):
             if ".test." in path.name:
@@ -281,4 +286,4 @@ class TestTheFrontendAsksForTheWideModeEverywhere:
             count = strip_comments(path.read_text(encoding="utf-8")).count("getDataFiles(")
             if count:
                 callers.append((path.name, count))
-        assert sum(c for _, c in callers) == 10, callers
+        assert sum(c for _, c in callers) == 3, callers
