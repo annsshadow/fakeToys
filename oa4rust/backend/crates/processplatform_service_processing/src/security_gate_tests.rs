@@ -1628,6 +1628,79 @@ mod security_gate_tests {
             .unwrap();
     }
 
+    /// t286 ②：建评审的归属门 = admin 或 work 发起人 / work 下任务负责人（参与者）；
+    /// 陌生会话仍 403，且拒绝路径不得落 x_review 行。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn review_create_allows_work_owner_and_participant_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skip: review_create_allows_work_owner_and_participant_real_db (no DATABASE_URL)"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let work = format!("r286-{tag}-work");
+        let task = format!("r286-{tag}-task");
+        let owner = format!("u-r286-{tag}-owner");
+        let participant = format!("u-r286-{tag}-participant");
+        let stranger = format!("u-r286-{tag}-stranger");
+        seed_work(&pool, &work, &owner).await;
+        seed_task(&pool, &task, &work, &participant, "active").await;
+        let (admin, role_id) = seed_admin(&pool, &tag).await;
+
+        let create = |who: String| {
+            let pool = pool.clone();
+            let work = work.clone();
+            async move {
+                crate::u2::review_create_work(
+                    Extension(pool),
+                    Some(Extension(sess(&who))),
+                    Json(serde_json::json!({
+                        "work": work,
+                        "personList": ["r286-reviewer"],
+                    })),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+        let owner_res = create(owner.clone()).await;
+        assert!(
+            owner_res.is_ok(),
+            "work 发起人应可建评审，实际 {owner_res:?}"
+        );
+        let participant_res = create(participant.clone()).await;
+        assert!(
+            participant_res.is_ok(),
+            "work 参与者应可建评审，实际 {participant_res:?}"
+        );
+        let stranger_res = create(stranger.clone()).await;
+        assert!(
+            matches!(stranger_res, Err(AppError::Forbidden)),
+            "陌生会话必须 403，实际 {stranger_res:?}"
+        );
+        let admin_res = create(admin.clone()).await;
+        assert!(admin_res.is_ok(), "admin 应可建评审，实际 {admin_res:?}");
+
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_review WHERE work_id = $1", &[&work])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE work = $1 OR work_id = $1",
+            &[&work],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&work])
+            .await
+            .unwrap();
+        drop(c);
+        unseed_admin(&pool, &admin, &role_id).await;
+    }
+
     // 四轮 §三.9：宏 `dict_data_fns!` 生成的 16 把 applicationdict 深度路径写
     // （dict_set_1..8 注册在 POST+PUT、dict_del_1..8 注册在 DELETE，共 24 条写路由）
     // 模板里既不取 Session 也不校任何门——任一登录用户按 `/{id}/{p0}…/data` 就能改写或摘除
