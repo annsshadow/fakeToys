@@ -391,7 +391,7 @@
     </view>
 
     <!-- 选牌界面（I-2）；t380：模态选牌补 dialog 语义与焦点闭环 -->
-    <view v-if="showCards" class="sheet" role="dialog" aria-modal="true" aria-label="选牌：这一波给你 3 张卡">>
+    <view v-if="showCards" class="sheet" role="dialog" aria-modal="true" aria-label="选牌：这一波给你 3 张卡">
       <view class="card-header">
         <text class="card-title">这一波给你 3 张卡，点一张就装备上</text>
         <text class="card-hint">
