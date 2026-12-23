@@ -370,11 +370,28 @@ describe('版本管理', () => {
   })
 
   it('rollbackVersion 用 POST 到 rollback 子路径', async () => {
-    respondWithOk()
+    respondWith({ success: true })
 
     await api.rollbackVersion('v1')
 
     expect(instance.post).toHaveBeenCalledWith('/versions/v1/rollback')
+  })
+
+  it('rollbackVersion 对 success:false 抛出可读业务错误，而不是假装成功', async () => {
+    // 后端契约（tests/integration/test_api.py::test_rollback_nonexistent_returns_false）：
+    // 回滚不存在的版本是 HTTP 200 + {success:false}。服务层必须把它变成 rejection，
+    // 否则两个调用页都会在 await 落地后提示「回滚成功」。
+    respondWith({ success: false })
+
+    await expect(api.rollbackVersion('v_ghost')).rejects.toThrow('回滚失败：版本不存在或已被删除')
+  })
+
+  it('rollbackVersion 的业务错误带 detail，apiErrorDetail 原样交给页面展示', async () => {
+    respondWith({ success: false })
+
+    const err = await api.rollbackVersion('v_ghost').catch((e: unknown) => e)
+
+    expect(api.apiErrorDetail(err, '回滚失败')).toBe('回滚失败：版本不存在或已被删除')
   })
 
   it('deleteVersion 用 DELETE', async () => {

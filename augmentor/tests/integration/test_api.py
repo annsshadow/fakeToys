@@ -434,6 +434,27 @@ class TestVersionRoutes:
         data = client.get(f"/api/versions/{version_id}/data")
         assert len(data.json()["items"]) == 5
 
+    def test_get_version_detail_reports_current_flag(self, client, data_file):
+        """详情必须和列表同源报告 current；回滚只移动指针，两个版本的详情都要跟着变"""
+        first = client.post(
+            f"/api/versions/create?filename={data_file}", json={"label": "first"}
+        ).json()["version_id"]
+        second = client.post(
+            f"/api/versions/create?filename={data_file}", json={"label": "second"}
+        ).json()["version_id"]
+
+        first_detail = client.get(f"/api/versions/{first}")
+        second_detail = client.get(f"/api/versions/{second}")
+        assert first_detail.status_code == 200
+        assert second_detail.status_code == 200
+        assert first_detail.json()["current"] is False
+        assert second_detail.json()["current"] is True
+
+        rollback = client.post(f"/api/versions/{first}/rollback")
+        assert rollback.json()["success"] is True
+        assert client.get(f"/api/versions/{first}").json()["current"] is True
+        assert client.get(f"/api/versions/{second}").json()["current"] is False
+
     def test_history_route_not_shadowed_by_version_id(self, client, data_file):
         """/api/versions/history 不能被 /{version_id} 路由吞掉"""
         client.post(f"/api/versions/create?filename={data_file}", json={})

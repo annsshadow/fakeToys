@@ -242,6 +242,7 @@ async def get_version(version_id: str):
             "description": version.description,
             "created_at": version.created_at,
             "item_count": version.item_count,
+            "current": version.version_id == p.version_manager.get_current_version(),
             "metadata": version.metadata,
             "parent_version": version.parent_version,
         }
