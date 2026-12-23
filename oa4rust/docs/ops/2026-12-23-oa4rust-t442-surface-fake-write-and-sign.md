@@ -40,6 +40,9 @@
      真库属主会话下断言 `success` 信封、返回 `id` 与行已删除；无库显式跳过并输出可见日志。
    - `t459_data_job_single_segment_reaches_session_gate`：断言兼容有库（200）与无库（503）两种环境，
      仅排除路径提取 400；原断言硬编码 503 在真库 CI 下会误红。
+     **t506 返工更正**：该用例父子无库均 503、真库子版 500，无区分力，已删除；
+     改由 `t459_data_work_delete_reaches_owner_gate` 钉死真实可达单段路由
+     `DELETE /data/work/{id}` 的 500 RED → 401 GREEN（详见 t459 台账）。
 
 ## 三、验证
 

@@ -3197,19 +3197,26 @@ mod work_action_shim_db_tests {
         }
     }
 
-    /// t459：surface `/data/job/{job}` 是单段，而 `data_job_job` 曾按两段提取，
-    /// 请求在路径反序列化阶段就 400，永远到不了会话门。修后无会话应先过
-    /// 路径提取：无库时 auth 中间件 fail-closed 返回 503，有库时进入 handler 返回 200。
+    /// t459 M2（按 t478 返工）：surface `DELETE /data/work/{id}` 是单段，
+    /// 修复前 `delete(data_work_id)` 绑只读 handler 且 `data_work_id_delete`
+    /// 声明 `Path<(String, String)>`，请求在路径提取阶段即失败（axum 0.8
+    /// `Wrong number of path arguments for Path. Expected 2 but got 1` → 500），
+    /// 永远到不了属主门；修后 `Path<String>` 且绑 `data_work_id_delete`，
+    /// 无会话应先于任何 SQL 返回 401。父版 500 RED、子版 401 GREEN。
+    /// 注：surface `data_job_job` 是独立的 `Path<String>` handler（不是
+    /// service_processing 的 `Path<Vec<String>>` 同名 handler），从来不存在
+    /// 单段 400 问题。
     #[tokio::test]
-    async fn t459_data_job_single_segment_reaches_session_gate() {
+    async fn t459_data_work_delete_reaches_owner_gate() {
         let status = t459_call(
-            Method::GET,
-            "/processplatform/assemble/surface/data/job/t459-job",
+            Method::DELETE,
+            "/processplatform/assemble/surface/data/work/t459-delete-work",
         )
         .await;
-        assert!(
-            status == StatusCode::SERVICE_UNAVAILABLE || status == StatusCode::OK,
-            "GET /data/job/{{job}} 单段应通过路径提取进入 auth/handler（无库 503、有库 200），而不是路径提取 400；实际 {status}"
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "DELETE /data/work/{{id}} 应通过路径提取到达 u4_require_work_owner 的 u4_session 门（401），而不是路径提取失败（500）或只读 handler 200"
         );
     }
 
