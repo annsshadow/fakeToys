@@ -1,0 +1,121 @@
+# 每周全仓深度审计（第二层）
+
+## 目的
+
+`repository-audit.yml` 负责确定性仓库盘点；本工作流增加只读 AI 代码审查，关注跨文件的业务正确性、状态一致性、错误处理、并发/资源生命周期、性能风险和测试缺口。它不替代现有项目 CI、安全工作流、依赖扫描、SBOM 或 OpenSSF Scorecard。
+
+## 触发与结果
+
+- 自动：每周一 05:00 UTC，即台湾时间 13:00（安排在每周仓库盘点之后）。
+- PR 验证：当本审计工作流、Prompt 或配置文档发生 PR 变更时，仅验证 GitHub-hosted Runner 能否加入 Tailnet 并访问 Magpie `/api/hello`；不兑换 Gateway Key、不调用模型、不产生模型调用费用。
+- 手动：GitHub → Actions → Weekly deep repository audit → Run workflow；首次手动运行必须选择 `main`。
+- 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
+- 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
+- 认证：GitHub Actions OIDC 向 Magpie 兑换 1 小时短时 Gateway Key；不在 GitHub 保存长期 Magpie Key 或 OpenAI API Key。
+- 权限：GitHub token 仅 `contents: read` 和本工作流必须的 `id-token: write`；Codex 使用只读权限配置和 `drop-sudo`。不自动创建 Issue、评论、PR 或提交。
+- 产物：Job Summary + `weekly-deep-audit-report` Artifact，保留 90 天。
+- 审计对象：整个 fakeToys 仓库，包括 oa4rust、laiyipao、augmentor、llm-lab、auto-checkin 和跨项目脚本/契约。
+
+## 启用前：配置 Tailscale
+
+### 1. 确认 Windows 电脑在线
+
+- Windows 和 Magpie 必须在每次审计期间保持运行，不能休眠或关机。
+- Windows Tailscale 客户端必须已登录你的 Tailnet，且状态为 Connected。
+- 不需要启用 Exit Node；SakuraCat 继续保持现有系统代理设置即可。
+
+### 2. 配置 Tailscale GitHub Actions 身份
+
+在 Tailscale 管理后台完成：
+
+1. 创建 ACL tag：`tag:ci`。
+2. 创建 OAuth client，授予创建 auth key 所需的 `auth_keys` 写权限，并限制它只能签发 `tag:ci`。
+3. 在 GitHub 仓库添加两个 Actions Secrets：
+   - `TS_OAUTH_CLIENT_ID`
+   - `TS_OAUTH_SECRET`
+
+GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流使用 Tailscale Action 的 `ping` 参数等待目标设备可达，并通过 `/api/hello` 做一次无凭据探测；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
+
+参考：[Tailscale GitHub Action 官方文档](https://tailscale.com/docs/integrations/github/github-action)。
+
+## 启用前：配置 Windows Magpie
+
+### 1. 开启网络共享
+
+在 Windows Magpie 中打开：
+
+`Settings → Network and sharing → Share on local network → On`
+
+Magpie 会监听网络接口并显示 Address。保持 Magpie 正在运行。不要把 3425 端口转发或暴露到公网。
+
+通过 Tailscale 访问时，使用 Windows 设备的 Tailscale IPv4 地址或 MagicDNS 名称，例如：
+
+`http://100.x.y.z:3425`
+
+具体地址以 Tailscale 客户端显示的设备地址为准。Windows 防火墙需允许 Magpie 在对应网络上接受 TCP 3425 入站连接。不要关闭整个防火墙。
+
+参考：[Magpie Remote magpie 官方文档](https://usemagpie.ai/docs/remote)。
+
+### 2. 创建专供审计的 Gateway Key
+
+在 Magpie 的 Gateway → Gateway keys 中创建一个独立 Key，例如 `GitHub Actions audit`：
+
+- 只允许本次审计选用的模型或路由组。
+- 建议设置合理的每日/每月预算上限。
+- 不要复用个人日常 Agent 的 Gateway Key。
+- 为该 Key 开启签发短时子 Key 的权限（issuer）。
+
+取得该 Gateway Key 的内部 ID 后，在运行 Magpie CLI 的 Windows 终端中执行：
+
+```powershell
+magpie gateway-key issuer <key-id> on
+magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs/heads/main --ttl 1h
+```
+
+第二条命令会输出规则 ID 和 audience，形式为 `magpie-<rule-id>`。保存 audience；不要把长期 Gateway Key 写入仓库或 GitHub Actions。
+
+此规则把可兑换短时 Key 的身份限制到 `annsshadow/fakeToys` 的 `refs/heads/main`。仓库公开不意味着任意仓库或分支都能兑换 Key。
+
+参考：[Magpie Keys for GitHub Actions](https://usemagpie.ai/docs/remote#keys-for-github-actions)。
+
+## GitHub 仓库配置
+
+打开仓库 **Settings → Secrets and variables → Actions**。
+
+### Repository Secrets
+
+添加以下两个 Secrets（来自 Tailscale OAuth client）：
+
+| Name | Value |
+|---|---|
+| `TS_OAUTH_CLIENT_ID` | Tailscale OAuth client ID |
+| `TS_OAUTH_SECRET` | Tailscale OAuth client secret |
+
+**不需要**配置 `OPENAI_API_KEY`，也不要把 Magpie 长期 Gateway Key 放入 GitHub。
+
+### Repository Variables
+
+添加以下 Variables：
+
+| Name | 示例 / 说明 |
+|---|---|
+| `MAGPIE_BASE_URL` | `http://100.x.y.z:3425`，Windows 设备的 Tailscale 地址，不能填 localhost 或 127.0.0.1 |
+| `MAGPIE_OIDC_AUDIENCE` | 上一步输出的 `magpie-<rule-id>` |
+| `MAGPIE_MODEL` | Magpie `/v1/models` 返回的准确模型 ID；可以是允许给审计 Key 使用的路由组 ID |
+
+模型 ID 必须与 Magpie 实际返回值完全一致。审计 Key 的模型权限也必须允许该 ID；工作流会在启动 Codex 前检查它是否可用。
+
+## 首次运行检查
+
+1. 确保 Windows、Tailscale 和 Magpie 均在线，且 Magpie 网络共享开启。
+2. 在 GitHub → Actions → Weekly deep repository audit → Run workflow，选择 `main`。
+3. 检查步骤 `Connect to Tailscale`、`Request short-lived Magpie gateway key`、`Run read-only Codex audit`。
+4. 报告在该次 Run 的 Job Summary 和 `weekly-deep-audit-report` Artifact 中。
+
+若 Windows 电脑关机/休眠、Magpie 未运行、Tailscale 不通、Gateway Key/OIDC 规则失效或模型不可用，工作流应明确失败，不会把未执行的审计标记为成功。
+
+## 报告边界
+
+仓库是公开仓库，所有报告都可能被公开访问。Agent 被明确限定为只读、不运行构建/测试/部署、不披露安全敏感内容。凭据泄露和可利用安全缺陷不在公开报告中披露，必须按 `SECURITY.md` 使用私有安全报告流程。报告不应包含密钥、token、口令、Cookie、Authorization、真实服务器地址或本机环境信息。
+
+当前版本每次运行生成独立报告，不自动创建问题单或维护跨期问题状态；历史报告可在 Actions 的 Artifact 中查看（每份保留 90 天）。后续如需问题跟踪，应单独设计第三层。

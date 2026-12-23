@@ -1,0 +1,168 @@
+name: Weekly deep repository audit
+
+on:
+  schedule:
+    # 05:00 UTC = 13:00 Asia/Taipei; run after the inventory audit.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/weekly-deep-audit.yml"
+      - ".github/codex/prompts/weekly-deep-audit.md"
+      - "docs/work/cross/audits/weekly-deep-audit-setup.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-deep-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deep-audit:
+    name: AI-assisted repository deep audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: 100.113.114.71
+
+      - name: Verify Magpie is reachable over Tailscale
+        shell: bash
+        env:
+          MAGPIE_BASE_URL: ${{ vars.MAGPIE_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MAGPIE_BASE_URL:-}" ]]; then
+            echo "::error::Missing repository Actions variable MAGPIE_BASE_URL."
+            exit 1
+          fi
+          MAGPIE_BASE_URL="${MAGPIE_BASE_URL%/}"
+          HTTP_STATUS="$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /dev/null --write-out '%{http_code}' \
+            "${MAGPIE_BASE_URL}/api/hello")"
+          case "$HTTP_STATUS" in
+            200|401)
+              echo "Magpie is reachable over Tailscale (HTTP $HTTP_STATUS; unauthenticated probe expected to be rejected)."
+              ;;
+            *)
+              echo "::error::Magpie health probe returned HTTP $HTTP_STATUS; expected 200 or 401."
+              exit 1
+              ;;
+          esac
+
+      # PR runs validate only the Tailnet-to-Magpie network path. They never
+      # request a Magpie key or invoke Codex, preventing model usage/cost.
+      - name: Request short-lived Magpie gateway key
+        if: github.event_name != 'pull_request'
+        id: magpie-key
+        shell: bash
+        env:
+          MAGPIE_BASE_URL: ${{ vars.MAGPIE_BASE_URL }}
+          MAGPIE_OIDC_AUDIENCE: ${{ vars.MAGPIE_OIDC_AUDIENCE }}
+          MAGPIE_MODEL: ${{ vars.MAGPIE_MODEL }}
+        run: |
+          set -euo pipefail
+
+          for name in MAGPIE_BASE_URL MAGPIE_OIDC_AUDIENCE MAGPIE_MODEL; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing repository Actions variable $name."
+              exit 1
+            fi
+          done
+
+          MAGPIE_BASE_URL="${MAGPIE_BASE_URL%/}"
+          case "$MAGPIE_BASE_URL" in
+            http://*|https://*) ;;
+            *)
+              echo "::error::MAGPIE_BASE_URL must be an http(s) URL reachable through Tailscale."
+              exit 1
+              ;;
+          esac
+
+          if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
+            echo "::error::GitHub OIDC is unavailable; check job id-token: write permission."
+            exit 1
+          fi
+
+          # Exchange a GitHub OIDC token bound to this repository/ref for a
+          # one-hour Magpie key. The Magpie OIDC rule further restricts repo/ref.
+          OIDC_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${MAGPIE_OIDC_AUDIENCE}")"
+          OIDC_TOKEN="$(jq -er '.value' <<< "$OIDC_JSON")"
+          echo "::add-mask::$OIDC_TOKEN"
+
+          KEY_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            -X POST "${MAGPIE_BASE_URL}/v1/magpie/keys/oidc" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"ttl":"1h"}')"
+          MAGPIE_KEY="$(jq -er '.key' <<< "$KEY_JSON")"
+          echo "::add-mask::$MAGPIE_KEY"
+
+          # Confirm that the parent key permits the configured model before
+          # starting the expensive audit. Do not print the key or raw response.
+          MODELS_JSON="$(curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+            "${MAGPIE_BASE_URL}/v1/models" \
+            -H "Authorization: Bearer $MAGPIE_KEY")"
+          if ! jq -e --arg model "$MAGPIE_MODEL" \
+            '(.data // []) | any(.id == $model)' <<< "$MODELS_JSON" >/dev/null; then
+            echo "::error::MAGPIE_MODEL is not available to the issued Gateway Key. Check the model ID and parent key model restrictions."
+            exit 1
+          fi
+
+          echo "Magpie gateway key issued and configured model verified."
+          printf 'api_key=%s\n' "$MAGPIE_KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Run read-only Codex audit
+        if: github.event_name != 'pull_request'
+        id: codex
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ steps.magpie-key.outputs.api_key }}
+          responses-api-endpoint: ${{ vars.MAGPIE_BASE_URL }}/v1/responses
+          prompt-file: .github/codex/prompts/weekly-deep-audit.md
+          output-file: weekly-deep-audit-report.md
+          model: ${{ vars.MAGPIE_MODEL }}
+          effort: high
+          codex-version: "0.172.0"
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+
+      - name: Validate and publish report summary
+        if: success() && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s weekly-deep-audit-report.md
+          grep -q '^# Weekly Deep Audit Report$' weekly-deep-audit-report.md
+          grep -q '^## Findings$' weekly-deep-audit-report.md
+          {
+            echo
+            cat weekly-deep-audit-report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload deep audit report
+        if: success() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: weekly-deep-audit-report
+          path: weekly-deep-audit-report.md
+          if-no-files-found: error
+          retention-days: 90
