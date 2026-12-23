@@ -472,23 +472,33 @@ async function doBuy(it: ShopItem, keyEvent?: Event) {
   // 服务端按两笔成交，玩家被扣两次币。取消时也必须复位，否则按钮卡在「购买中」。
   buyingId.value = it.id
   // 购买二次确认（2026-11-01 新一轮第 91 轮）：消耗货币，防止误点误购。
-  const confirmed = await new Promise<boolean>((resolve) => {
-    const done = (v: boolean) => {
-      swallowKeyupCleanup?.()
-      resolve(v)
-    }
-    // t393：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
-    const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
-    if (key === 'enter' || key === ' ') swallowNextKeyup(key)
-    uni.showModal({
-      title: '确认购买',
-      content: `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
-      confirmText: '购买',
-      cancelText: '取消',
-      success: (r) => done(!!r.confirm),
-      fail: () => done(false),
+  // t432：两次确认。平台弹层默认把 Enter 映射到确认按钮，单次确认等于「打开即成交」
+  // （t393 只能吞掉打开弹层的那一次 keyup）。第一次确认只推进到「确认支付」，第二次才成交。
+  const ask = async (title: string, content: string, confirmText: string, cancelText: string) => {
+    const ok = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title,
+        content,
+        confirmText,
+        cancelText,
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      })
     })
-  })
+    swallowKeyupCleanup?.()
+    return ok
+  }
+  // t393：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
+  const first = await ask(
+    '确认购买',
+    `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
+    '继续',
+    '取消',
+  )
+  const confirmed =
+    first && (await ask('确认支付', `再确认一次：花 ${priceText(it)} 购买「${it.name}」？`, '确认购买', '放弃'))
   if (!confirmed) buyingId.value = 0
   if (!confirmed) return
   try {
