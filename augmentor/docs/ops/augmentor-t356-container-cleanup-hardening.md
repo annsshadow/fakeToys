@@ -8,7 +8,7 @@
 | attempt | 690564ee-bc52-4a5c-90ed-232e45d1e965 |
 | 执行主体 | sec-doc-audit（DeepSeek Harness AgentTeams 成员） |
 | 日期 | 2026-12-23（Asia/Shanghai） |
-| 父提交 | `ce25399feb9affa66f885eaf5e97b813992321ea`（提交前 `git rev-parse HEAD`） |
+| 父提交 | `4dc9b1e9e875b15dfc61fbdba2d41b6b3e4c5231`（台账首个提交 `c78cdfaf5` 的真实父提交；初稿采样时为 `ce25399fe`，随后并发提交 t354 落地，故作此校正） |
 | 判定 | 完成：三处清理/凭据缺口已修，静态与本地模拟验证通过；未运行真实 CI/Docker |
 
 ## §2 依据与范围
