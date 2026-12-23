@@ -317,4 +317,43 @@ describe('shop.vue 购买链接键盘可达（t378）', () => {
     await flushPromises()
     expect(mockApi.buyItem).not.toHaveBeenCalled()
   })
+
+  it('t393 打开确认框的那次 Enter 不得在 keyup 时成交（确认框保持打开）', async () => {
+    // 不自动确认：模拟真实弹层——只有用户再次按 Enter（keyup 冒泡到弹层）才确认。
+    // 自动确认的 mock 会掩盖「同一次按键既打开又确认」的缺陷。
+    let pendingConfirm: ((v: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (v: boolean) => opts.success?.({ confirm: v, cancel: !v })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.buyItem).not.toHaveBeenCalled()
+      // 同一次按键的 keyup：链接已被「购买中」加载态替换、焦点落到 body，
+      // keyup 冒泡到弹层的全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.buyItem, '同一次按键的 keyup 不得成交').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter 才是确认
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      await flushPromises()
+      expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
+  })
 })
