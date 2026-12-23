@@ -30,7 +30,7 @@ package domain
 //     DOMAIN / ADMIN_PASS / JWT_SECRET / DB_DSN（并从 DSN 里取出库口令），
 //     任一出现在已跟踪文件里 → 红。
 //  2. **定位信息与凭据形状**（不依赖 .local.keys，任何时候都生效）：
-//     - SSH **私钥文件路径**（`.ssh/` 目录 + 私钥文件名 + `.pem` 后缀）；
+//     - SSH **私钥文件路径**（`.ssh/` 下的私钥文件：`id_*`、`*.pem`、`*.p12`、`*.ppk` 等）；
 //     - **PEM 私钥头**（`BEGIN … PRIVATE KEY`）—— 真实私钥的形状；
 //     - `root@` + IP 的**按 IP root 登录**；
 //     - **高熵 token**（GitHub / Slack / AWS / OpenAI / Google / GitLab / npm
