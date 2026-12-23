@@ -131,7 +131,15 @@
       <view class="hud-row hud-row-controls">
         <!-- 音效开关（2026-10-23）：放在战斗 HUD 而不是设置页 —— 玩家想静音
              的时刻几乎总是"正在打"，让他退出战斗去找设置等于把开关藏起来。 -->
-        <view class="mute-chip" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
+        <view
+          class="mute-chip"
+          role="button"
+          tabindex="0"
+          :aria-label="muted ? '取消静音' : '静音'"
+          @click="toggleMute"
+          @keydown.enter="toggleMute"
+          @keydown.space.prevent="toggleMute"
+        >
           <Icon :name="muted ? 'volume-off' : 'volume-on'" :size="30" />
         </view>
         <!--
@@ -166,7 +174,13 @@
             :key="s"
             class="speed-chip"
             :class="{ on: speed === s }"
+            role="button"
+            tabindex="0"
+            :aria-label="`倍速 ${s} 倍`"
+            :aria-pressed="String(speed === s)"
             @click="setSpeed(s)"
+            @keydown.enter="setSpeed(s)"
+            @keydown.space.prevent="setSpeed(s)"
           >{{ s }}×</view>
         </view>
         <view class="hud-spacer" />
@@ -178,8 +192,11 @@
             v-if="engine && !settled"
             class="mode-retry"
             role="button"
+            tabindex="0"
             :aria-disabled="String(retryingRender)"
             @click="retryRender()"
+            @keydown.enter="retryRender()"
+            @keydown.space.prevent="retryRender()"
           >{{ retryingRender ? '重试中…' : '重试渲染' }}</text>
         </view>
         <!--
@@ -187,12 +204,30 @@
           此前体力在开战时就扣了，而页面**没有**任何放弃路径 ——
           中途退出等于「什么都没发生，但资源没了」。
         -->
-        <view v-if="!settled || (settleResult && settleResult.error)" class="abandon-btn" @click="abandon">
+        <view
+          v-if="!settled || (settleResult && settleResult.error)"
+          class="abandon-btn"
+          role="button"
+          tabindex="0"
+          :aria-disabled="String(abandoning)"
+          @click="abandon"
+          @keydown.enter="abandon"
+          @keydown.space.prevent="abandon"
+        >
           <Icon name="flag" :size="26" />
           <text>{{ abandoning ? '处理中…' : '放弃' }}</text>
         </view>
         <!-- 暂停（2026-10-23）：切后台会自动暂停，回来由玩家自己点继续。 -->
-        <view v-if="!settled && !paused" class="pause-btn" @click="doPause()">
+        <view
+          v-if="!settled && !paused"
+          class="pause-btn"
+          role="button"
+          tabindex="0"
+          aria-label="暂停"
+          @click="doPause()"
+          @keydown.enter="doPause()"
+          @keydown.space.prevent="doPause()"
+        >
           <Icon name="pause" :size="26" />
         </view>
       </view>
@@ -217,16 +252,24 @@
         class="battle-canvas"
         :style="{ width: canvasW + 'px', height: canvasH + 'px' }"
       />
-    </view>
-
-    <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」 -->
-    <view v-if="paused" class="pause-overlay">
-      <view class="pause-box">
-        <text class="pause-title">已暂停</text>
-        <text class="muted pause-hint">
-          {{ pausedByHide ? '切到后台时自动暂停了。' : '' }}战斗时间不会流逝，回放哈希不受影响。
-        </text>
-        <view class="btn btn-primary pause-go" @click="doResume">继续战斗</view>
+      <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」。
+           t312（H4）：遮罩只盖战场（canvas-stage），不压住顶部 HUD 信息条，
+           暂停时波次/击杀/防线等关键读数仍可见。 -->
+      <view v-if="paused" class="pause-overlay">
+        <view class="pause-box">
+          <text class="pause-title">已暂停</text>
+          <text class="muted pause-hint">
+            {{ pausedByHide ? '切到后台时自动暂停了。' : '' }}战斗时间不会流逝，回放哈希不受影响。
+          </text>
+          <view
+            class="btn btn-primary pause-go"
+            role="button"
+            tabindex="0"
+            @click="doResume"
+            @keydown.enter="doResume"
+            @keydown.space.prevent="doResume"
+          >继续战斗</view>
+        </view>
       </view>
     </view>
 
@@ -374,7 +417,12 @@
           :key="c.id"
           class="hand-card"
           :class="[`rarity-${c.rarity}`, `kind-${c.kind}`]"
+          role="button"
+          tabindex="0"
+          :aria-label="`装备 ${c.name}`"
           @click="takeCard(c.id)"
+          @keydown.enter="takeCard(c.id)"
+          @keydown.space.prevent="takeCard(c.id)"
         >
           <view class="hand-top">
             <text class="hand-kind">{{ kindLabel(c.kind) }}</text>
@@ -392,7 +440,15 @@
               class="tag"
               :class="'tag-' + c.element"
             >{{ elementName(c.element) }}</text>
-            <text class="dim" @click.stop="discardCard(c.id)">弃</text>
+            <text
+              class="dim"
+              role="button"
+              tabindex="0"
+              :aria-label="`弃掉 ${c.name}`"
+              @click.stop="discardCard(c.id)"
+              @keydown.enter.stop="discardCard(c.id)"
+              @keydown.space.stop.prevent="discardCard(c.id)"
+            >弃</text>
           </view>
           <!-- R22 选卡反应协同预判：纯展示派生，不改卡牌点击/弃牌行为 -->
           <view class="r22-synergy-card">
@@ -413,7 +469,14 @@
           </view>
         </view>
       </view>
-      <view class="btn" @click="skipCards">全部不要了，直接下一波</view>
+      <view
+        class="btn"
+        role="button"
+        tabindex="0"
+        @click="skipCards"
+        @keydown.enter="skipCards"
+        @keydown.space.prevent="skipCards"
+      >全部不要了，直接下一波</view>
       <view class="r22-ai-note" role="note">
         <text class="r22-ai-title">AI · 协同预判</text>
         <text class="r22-ai-conclusion">{{ synergyNoteConclusion }}</text>
@@ -421,6 +484,12 @@
         <text class="r22-ai-cta">↑ 点上方卡牌即可装备它 →</text>
         <text class="r22-ai-honesty">辅助预判非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
       </view>
+    </view>
+
+    <!-- t312（H3）：结算上报在途的明确状态；结算面板出现前不留空白等待。 -->
+    <view v-if="settling && !settleResult" class="sheet" role="status" aria-live="polite">
+      <text class="result-title">正在结算…</text>
+      <text class="muted">正在上报战绩，请勿关闭页面</text>
     </view>
 
     <!-- 结算界面 -->
@@ -496,9 +565,23 @@
         v-if="settleResult.retryable"
         class="btn"
         :class="{ disabled: rateLimitRemaining > 0 }"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(rateLimitRemaining > 0)"
         @click="retrySettle"
+        @keydown.enter="retrySettle"
+        @keydown.space.prevent="retrySettle"
       >{{ rateLimitRemaining > 0 ? `重试上报（${rateLimitRemaining}s）` : '重试上报' }}</view>
-      <view v-if="settleResult.error" class="btn" @click="abandon">{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
+      <view
+        v-if="settleResult.error"
+        class="btn"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(abandoning)"
+        @click="abandon"
+        @keydown.enter="abandon"
+        @keydown.space.prevent="abandon"
+      >{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
       <view v-if="!settleFailed" class="reward-row">
         <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
           <Icon :name="currencyIcon(String(k))" :size="28" />
@@ -515,13 +598,26 @@
         v-if="settleResult.battle_id && !settleFailed"
         class="btn"
         style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
         @click="goBattleReport"
+        @keydown.enter="goBattleReport"
+        @keydown.space.prevent="goBattleReport"
       >
         查看本局战报
       </view>
       <!-- 再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
            重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
-      <view v-if="!settleFailed" class="btn" style="margin-top: 20rpx" @click="retryLevel">再来一局</view>
+      <view
+        v-if="!settleFailed"
+        class="btn"
+        style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
+        @click="retryLevel"
+        @keydown.enter="retryLevel"
+        @keydown.space.prevent="retryLevel"
+      >再来一局</view>
       <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
            永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
            组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
@@ -530,7 +626,11 @@
         v-if="canGoNextLevel"
         class="btn btn-primary next-level-btn"
         style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
         @click="goNextLevel"
+        @keydown.enter="goNextLevel"
+        @keydown.space.prevent="goNextLevel"
       >前往第 {{ nextLevelId }} 关 →</view>
       <!-- t396：结算 → 终局与日常 → 邮件领取 的可达入口。mail 页有服务端
            按自然日/周幂等发放的补给奖励，但客户端唯一能进 mail 的是
@@ -541,9 +641,27 @@
         v-if="!settleFailed"
         class="btn"
         style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
         @click="goEndgame()"
+        @keydown.enter="goEndgame()"
+        @keydown.space.prevent="goEndgame()"
       >终局与日常 →</view>
-      <view class="btn btn-primary" style="margin-top: 20rpx" @click="backToStage">返回关卡</view>
+      <view
+        class="btn btn-primary"
+        style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
+        @click="backToStage"
+        @keydown.enter="backToStage"
+        @keydown.space.prevent="backToStage"
+      >返回关卡</view>
+    </view>
+
+    <!-- t312（H3）：开局请求在途的明确状态（失败会转成下面的启动失败面板）。 -->
+    <view v-if="starting && !startError" class="sheet" role="status" aria-live="polite">
+      <text class="result-title">正在进入战斗…</text>
+      <text class="muted">加载关卡与画布，请稍候</text>
     </view>
 
     <!-- 启动失败提示 -->
@@ -551,8 +669,25 @@
       <text class="result-title" style="color: var(--bad)">无法开始战斗</text>
       <text class="muted">{{ startError }}</text>
       <!-- M2（t231）：失败后要能原地重试，而不是只能退出。 -->
-      <view class="btn btn-primary" style="margin-top: 24rpx" @click="retryStart">重试</view>
-      <view class="btn" style="margin-top: 24rpx" @click="backToStage">返回</view>
+      <view
+        class="btn btn-primary"
+        style="margin-top: 24rpx"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(starting)"
+        @click="retryStart"
+        @keydown.enter="retryStart"
+        @keydown.space.prevent="retryStart"
+      >重试</view>
+      <view
+        class="btn"
+        style="margin-top: 24rpx"
+        role="button"
+        tabindex="0"
+        @click="backToStage"
+        @keydown.enter="backToStage"
+        @keydown.space.prevent="backToStage"
+      >返回</view>
     </view>
   </view>
 </template>
@@ -1890,6 +2025,7 @@ async function setup() {
     : null
 
   // 启动战斗：向服务端申请一次性凭证（扣体力 + 服务端种子）
+  starting.value = true
   try {
     const token = bt ?? (await api.startBattle(levelId.value))
     // t311（H1）：startBattle 已扣体力。先落「待开局」快照再判卸载/初始化，
@@ -1995,6 +2131,8 @@ async function setup() {
     startError.value = friendlyError(e)
     // t311：初始化异常同样发生在扣费之后 → 退款
     await refundUnstartedToken('init_error')
+  } finally {
+    starting.value = false
   }
 }
 
@@ -2006,14 +2144,24 @@ async function setup() {
  * 新的失败会再次上屏。
  */
 function retryStart(): void {
-  if (pageUnloaded) return
+  if (pageUnloaded || starting.value) return
   startError.value = ''
+  // 同步置位：setup 开头有 await nextTick / 登录，若等到申请凭证处才置位，
+  // 连点的第二下会在这个窗口里再跑一轮 setup（再扣一次体力）。
+  starting.value = true
   void setup()
 }
 
 // 2026-10-21（P4-5）：改成 ref —— 「放弃」按钮要在模板里读它
 //（`v-if="!settled"`），普通 let 不是响应式的，模板不会跟着更新。
 const settled = ref(false)
+/**
+ * t312（H3）：开局请求在途。模板据此显示明确加载态，
+ * retryStart 据此单飞（连点不会并发两轮 setup、再扣一次体力）。
+ */
+const starting = ref(false)
+/** t312（H3）：结算上报在途 —— 结算面板出现前给出明确状态。 */
+const settling = ref(false)
 
 /**
  * 结算返回 404 `not_found` 表示这一局的 token 行不存在。
@@ -2056,6 +2204,7 @@ const SETTLE_RETRY_DELAY_MS = 20
 async function settle(eng: BattleEngine) {
   if (settled.value) return
   settled.value = true
+  settling.value = true
   if (loopStarted && renderer.value) {
     renderer.value.stop()
     loopStarted = false
@@ -2152,6 +2301,8 @@ async function settle(eng: BattleEngine) {
       retryable: isRetryableSettleError(e) || limited,
       rateLimited: limited,
     }
+  } finally {
+    settling.value = false
   }
 }
 
@@ -2846,6 +2997,9 @@ onShareAppMessage(() =>
  * 除了展示，它还承担一个功能：**挡住画布**。
  * 没有它的话暂停期间玩家仍能点画布，看起来「暂停了但还能操作」——
  * 而实际上那些点击会落到画布上并被忽略，是纯粹的困惑来源。
+ *
+ * t312（H4）：它挂在 .canvas-stage 里（而不是整页），所以只盖战场；
+ * 顶部 HUD 信息条（波次/击杀/防线/控制）在暂停时仍然可见可点。
  */
 .pause-overlay {
   position: absolute;
@@ -2857,6 +3011,10 @@ onShareAppMessage(() =>
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 短屏（横屏战场区域很小）时暂停框可滚动，不被裁掉 */
+  overflow-y: auto;
+  padding: 16rpx;
+  box-sizing: border-box;
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -2872,6 +3030,8 @@ onShareAppMessage(() =>
   flex-direction: column;
   align-items: center;
   gap: 16rpx;
+  margin: auto;
+  flex-shrink: 0;
 }
 
 .pause-title {
