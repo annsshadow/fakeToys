@@ -5,7 +5,7 @@
 
 ## 1. 问题
 
-t342 真实浏览器验收发现：1264×771 视口通关结算时，结算 sheet 高 856.4px、top=-85.4px、bottom=771px，且 `overflowY=hidden`、`maxHeight=none`，「通关」标题 top=-70.4px、`titleInViewport=false`，玩家既看不到结论也无法滚上去（证据：`C:/Users/user/AppData/Local/Temp/opencode/lyp-t342-verify/result-happy.json:867-912`）。
+t342 真实浏览器验收发现：1264×771 视口通关结算时，结算 sheet 高 856.4px、top=-85.4px、bottom=771px，且 `overflowY=hidden`、`maxHeight=none`，「通关」标题 top=-70.4px、`titleInViewport=false`，玩家既看不到结论也无法滚上去（证据：`<LOCAL_TMP>/lyp-t342-verify/result-happy.json:867-912`）。
 
 根因组合：
 
