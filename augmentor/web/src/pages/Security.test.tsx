@@ -292,3 +292,62 @@ describe('Security 并发防重（busy 状态）', () => {
     expect(spies.auditDataset).toHaveBeenCalledTimes(1)
   })
 })
+
+/**
+ * t326：PII 模式清单三态。改前 `getPiiPatterns().then(...).catch(toast)`：
+ * 失败只弹 toast，页面无痕、不可重试；空清单也没有说明。
+ */
+describe('Security PII 模式清单三态（t326）', () => {
+  // mockReset 清掉上一次遗留的 once 队列：失败用例没消费掉的 once 会漏进下一支
+  beforeEach(() => {
+    spies.getPiiPatterns
+      .mockReset()
+      .mockResolvedValue({ default: ['email', 'phone'], extra: ['idcard'] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原，别漏给后面的用例
+  afterEach(() => {
+    spies.getPiiPatterns
+      .mockReset()
+      .mockResolvedValue({ default: ['email', 'phone'], extra: ['idcard'] })
+  })
+
+  it('① 首载失败显示错误面（带 detail）并可重试，成功后标签恢复', async () => {
+    spies.getPiiPatterns.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'pii down' } },
+    })
+
+    render(<Security />)
+
+    expect(await screen.findByText('PII 模式清单加载失败')).toBeInTheDocument()
+    expect(screen.getByText('pii down')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(screen.getByText('email')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.queryByText('PII 模式清单加载失败')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('② 刷新失败保留旧标签，并注明是上次成功读数', async () => {
+    render(<Security />)
+    await waitFor(() => expect(screen.getByText('idcard')).toBeInTheDocument())
+
+    spies.getPiiPatterns.mockRejectedValueOnce({
+      response: { status: 502, data: { detail: 'pii down 2' } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /刷\s*新/ }))
+
+    expect(await screen.findByText('pii down 2')).toBeInTheDocument()
+    expect(screen.getByText('idcard')).toBeInTheDocument()
+    expect(screen.getByText(/上次成功读数/)).toBeInTheDocument()
+  })
+
+  it('③ 空清单给出明确说明', async () => {
+    spies.getPiiPatterns.mockResolvedValue({ default: [], extra: [] })
+
+    render(<Security />)
+
+    expect(await screen.findByText('当前没有可用的 PII 模式')).toBeInTheDocument()
+    expect(screen.getByText(/默认 0 项/)).toBeInTheDocument()
+  })
+})

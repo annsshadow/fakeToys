@@ -263,3 +263,63 @@ describe('Export 交互闭环（t401）', () => {
     })
   })
 })
+
+/**
+ * t326：导出格式清单三态。改前 `getExportFormats().then(...).catch(toast)`：
+ * 失败只弹一条 toast，页面无痕、不可重试；空清单也没有任何说明。
+ */
+describe('Export 导出格式清单三态（t326）', () => {
+  // mockReset 清掉上一次遗留的 once 队列：失败用例没消费掉的 once 会漏进下一支
+  beforeEach(() => {
+    spies.getExportFormats.mockReset().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原，别漏给后面的用例
+  afterEach(() => {
+    spies.getExportFormats.mockReset().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
+  })
+
+  it('① 首载失败显示错误面（带 detail）并可重试，成功后错误面消失、选项恢复', async () => {
+    spies.getExportFormats.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'formats down' } },
+    })
+
+    render(<Export />)
+
+    expect(await screen.findByText('导出格式清单加载失败')).toBeInTheDocument()
+    expect(screen.getByText('formats down')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(screen.queryByText('导出格式清单加载失败')).not.toBeInTheDocument(),
+    )
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '预览格式' }))
+    expect(await screen.findByRole('option', { name: 'alpaca' })).toBeInTheDocument()
+  })
+
+  it('② 刷新失败保留旧清单，并注明是上次成功读数', async () => {
+    render(<Export />)
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalled())
+
+    spies.getExportFormats.mockRejectedValueOnce({
+      response: { status: 502, data: { detail: 'formats down 2' } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '刷新格式' }))
+
+    expect(await screen.findByText('formats down 2')).toBeInTheDocument()
+    expect(screen.getByText(/上次成功读数/)).toBeInTheDocument()
+    // 旧清单仍在：下拉里还能看到此前的格式
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '预览格式' }))
+    expect(await screen.findByRole('option', { name: 'alpaca' })).toBeInTheDocument()
+  })
+
+  it('③ 空清单给出明确说明并带重试', async () => {
+    spies.getExportFormats.mockResolvedValue({ formats: [] })
+
+    render(<Export />)
+
+    expect(await screen.findByText(/后端未返回可用的导出格式/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalledTimes(2))
+  })
+})

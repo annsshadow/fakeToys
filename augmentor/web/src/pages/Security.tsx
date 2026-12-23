@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -60,6 +60,10 @@ export default function Security() {
   const [fuzzyThreshold, setFuzzyThreshold] = useState(0.8)
   const [includeExtra, setIncludeExtra] = useState(false)
   const [patterns, setPatterns] = useState<PiiPatternsResponse | null>(null)
+  // t326：PII 模式清单同走三态。改前失败只弹 toast；现在错误留在页面上可重试，
+  // 已取到的清单不会被失败清掉（与 t235 文件列表同口径）。
+  const [patternsLoading, setPatternsLoading] = useState(true)
+  const [patternsError, setPatternsError] = useState<string | null>(null)
   const [sanitized, setSanitized] = useState<SanitizeResponse | null>(null)
   const [leakage, setLeakage] = useState<LeakageResponse | null>(null)
   const [audit, setAudit] = useState<AuditResponse | null>(null)
@@ -84,11 +88,18 @@ export default function Security() {
     setAudit(null)
   }
 
-  useEffect(() => {
+  const loadPatterns = useCallback(() => {
+    setPatternsLoading(true)
+    setPatternsError(null)
     getPiiPatterns()
       .then(setPatterns)
-      .catch((err) => message.error(apiErrorDetail(err, '加载 PII 模式清单失败')))
+      .catch((err) => setPatternsError(apiErrorDetail(err, '加载 PII 模式清单失败')))
+      .finally(() => setPatternsLoading(false))
   }, [])
+
+  useEffect(() => {
+    loadPatterns()
+  }, [loadPatterns])
 
   /**
    * 统一的任务包装：置 loading → 分发结果 / 报错
@@ -206,12 +217,56 @@ export default function Security() {
                   title="可用的 PII 模式"
                   style={{ marginBottom: 16 }}
                   extra={
-                    <Tag color="blue">
-                      默认 {patterns?.default.length ?? 0} 项 · 增强 {patterns?.extra.length ?? 0}{' '}
-                      项
-                    </Tag>
+                    <Space>
+                      <Tag color="blue">
+                        默认 {patterns?.default.length ?? 0} 项 · 增强 {patterns?.extra.length ?? 0}{' '}
+                        项
+                      </Tag>
+                      <Button size="small" onClick={loadPatterns} disabled={patternsLoading}>
+                        刷新
+                      </Button>
+                    </Space>
                   }
                 >
+                  {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
+                  {patternsError ? (
+                    <Alert
+                      type="error"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="PII 模式清单加载失败"
+                      description={
+                        <Space wrap>
+                          {patternsError}
+                          {patterns && <span>（下方标签仍为上次成功读数）</span>}
+                          <Button size="small" onClick={loadPatterns}>
+                            重试
+                          </Button>
+                        </Space>
+                      }
+                    />
+                  ) : !patternsLoading && patterns === null ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="后端未返回 PII 模式清单"
+                      description={
+                        <Button size="small" onClick={loadPatterns}>
+                          重试
+                        </Button>
+                      }
+                    />
+                  ) : !patternsLoading &&
+                    patterns &&
+                    patterns.default.length + patterns.extra.length === 0 ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="当前没有可用的 PII 模式"
+                    />
+                  ) : null}
                   <Space wrap>
                     {(patterns?.default || []).map((name) => (
                       <Tag key={name} color="geekblue">

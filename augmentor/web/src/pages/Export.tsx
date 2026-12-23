@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Card,
   Button,
@@ -44,6 +44,10 @@ interface BatchExportFormValues {
 export default function Export() {
   const [file, setFile] = useState('')
   const [formats, setFormats] = useState<string[]>([])
+  // t326：格式清单的取数走三态（加载中/失败/空态）。改前失败只弹一条 toast：
+  // 页面无痕、不可重试；已取到的清单也不会被失败清掉（与 t235 文件列表同口径）。
+  const [formatsLoading, setFormatsLoading] = useState(true)
+  const [formatsError, setFormatsError] = useState<string | null>(null)
   const [previewFormat, setPreviewFormat] = useState('jsonl')
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -67,11 +71,18 @@ export default function Export() {
     null,
   )
 
-  useEffect(() => {
+  const loadFormats = useCallback(() => {
+    setFormatsLoading(true)
+    setFormatsError(null)
     getExportFormats()
       .then((result) => setFormats(result.formats || []))
-      .catch((err) => message.error(apiErrorDetail(err, '加载导出格式失败')))
+      .catch((err) => setFormatsError(apiErrorDetail(err, '加载导出格式失败')))
+      .finally(() => setFormatsLoading(false))
   }, [])
+
+  useEffect(() => {
+    loadFormats()
+  }, [loadFormats])
 
   const handlePreview = async () => {
     if (!file) {
@@ -159,6 +170,36 @@ export default function Export() {
       <DataList value={file} onChange={handleFileChange} previewSize={3} fileOptions={fileOptions} />
 
       <Card title="格式预览" style={{ marginBottom: 16 }}>
+        {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
+        {formatsError ? (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="导出格式清单加载失败"
+            description={
+              <Space wrap>
+                {formatsError}
+                {formats.length > 0 && <span>（下方选项仍为上次成功读数）</span>}
+                <Button size="small" onClick={loadFormats}>
+                  重试
+                </Button>
+              </Space>
+            }
+          />
+        ) : !formatsLoading && formats.length === 0 ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="后端未返回可用的导出格式：预览与批量导出暂时没有可选项"
+            description={
+              <Button size="small" onClick={loadFormats}>
+                重试
+              </Button>
+            }
+          />
+        ) : null}
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 220 }}
@@ -167,6 +208,9 @@ export default function Export() {
             onChange={handleFormatChange}
             options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
           />
+          <Button size="small" onClick={loadFormats} disabled={formatsLoading}>
+            刷新格式
+          </Button>
           <Button
             type="primary"
             loading={busy === 'preview'}
