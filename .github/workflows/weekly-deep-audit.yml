@@ -5,6 +5,12 @@ on:
     # 05:00 UTC = 13:00 Asia/Taipei; run after the inventory audit.
     - cron: "0 5 * * 1"
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/weekly-deep-audit.yml"
+      - ".github/codex/prompts/weekly-deep-audit.md"
+      - "docs/work/cross/audits/weekly-deep-audit-setup.md"
 
 permissions:
   contents: read
@@ -60,7 +66,10 @@ jobs:
               ;;
           esac
 
+      # PR runs validate only the Tailnet-to-Magpie network path. They never
+      # request a Magpie key or invoke Codex, preventing model usage/cost.
       - name: Request short-lived Magpie gateway key
+        if: github.event_name != 'pull_request'
         id: magpie-key
         shell: bash
         env:
@@ -122,6 +131,7 @@ jobs:
           printf 'api_key=%s\n' "$MAGPIE_KEY" >> "$GITHUB_OUTPUT"
 
       - name: Run read-only Codex audit
+        if: github.event_name != 'pull_request'
         id: codex
         uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
         with:
@@ -136,7 +146,7 @@ jobs:
           safety-strategy: drop-sudo
 
       - name: Validate and publish report summary
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -149,7 +159,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload deep audit report
-        if: success()
+        if: success() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
         with:
           name: weekly-deep-audit-report
