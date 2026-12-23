@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const token = process.env.GITHUB_TOKEN;
 const repository = process.env.GITHUB_REPOSITORY;
 const runId = process.env.GITHUB_RUN_ID;
+const runNumber = process.env.GITHUB_RUN_NUMBER || runId;
 const serverUrl = process.env.GITHUB_SERVER_URL || "https://github.com";
 const commitSha = process.env.GITHUB_SHA;
 const reportPath = process.env.AUDIT_REPORT_PATH || "weekly-deep-audit-report.md";
@@ -141,7 +142,7 @@ for (const finding of findings) {
     "---",
     "",
     "### 审计来源",
-    `- **审计运行：** [Weekly deep repository audit #${runId}](${reportUrl})`,
+    `- **审计运行：** [Weekly deep repository audit #${runNumber}](${reportUrl})`,
     `- **审计提交：** [${commitSha.slice(0, 12)}](${commitUrl})`,
     "- **处理要求：** Agent 应先按当前代码复核问题及触发条件；确认后再提交最小修复和针对性测试。此 Issue 不代表已授权部署或扩大改动范围。",
     "",
@@ -171,7 +172,7 @@ for (const finding of findings) {
     }
     await api("PATCH", `/issues/${previous.number}`, { state: "open", state_reason: "reopened" });
     await api("POST", `/issues/${previous.number}/comments`, {
-      body: `本次审计再次发现该问题，已自动重新打开。\n\n审计运行：[Weekly deep repository audit #${runId}](${reportUrl})。`,
+      body: `本次审计再次发现该问题，已自动重新打开。\n\n审计运行：[Weekly deep repository audit #${runNumber}](${reportUrl})。`,
     });
     reopened += 1;
     console.log(`Reopened #${previous.number}: ${issueTitle}`);
