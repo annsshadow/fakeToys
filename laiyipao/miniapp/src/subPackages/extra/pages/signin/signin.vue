@@ -112,17 +112,21 @@
         领完签到还要跨页去找挂机收益。这里把它们并到同一页，
         领完今日签到顺手就能领挂机金币。
       -->
-      <view v-if="offlineReward" class="card offline-card">
+      <view v-if="offlineReward || offlineLoadError" class="card offline-card">
         <text class="card-title">离线收益</text>
         <view class="row" style="justify-content: space-between; align-items: center">
           <view class="flex-1">
-            <view class="row" style="gap: 12rpx; align-items: baseline">
-              <text class="res-v mono">{{ offlineReward.coin }}</text>
-              <text class="res-k">金币可领</text>
+            <view v-if="offlineReward">
+              <view class="row" style="gap: 12rpx; align-items: baseline">
+                <text class="res-v mono">{{ offlineReward.coin }}</text>
+                <text class="res-k">金币可领</text>
+              </view>
+              <text class="dim" style="display: block">
+                已挂机 {{ offlineElapsed }}（上限 {{ offlineReward.cap_hours }} 小时）
+              </text>
             </view>
-            <text class="dim" style="display: block">
-              已挂机 {{ offlineElapsed }}（上限 {{ offlineReward.cap_hours }} 小时）
-            </text>
+            <!-- t226 L6：加载失败不能静默消失；同一按钮就地变成重试 -->
+            <text v-else class="offline-msg" role="status">{{ offlineLoadError }}</text>
             <text
               v-if="offlineMsg"
               :key="offlineMsg"
@@ -134,31 +138,17 @@
           </view>
           <view
             class="btn btn-mini btn-primary offline-claim"
-            :class="{ disabled: offlineReward.coin <= 0 || offlineClaiming }"
+            :class="{ disabled: (offlineReward?.coin ?? 1) <= 0 || offlineClaiming }"
             @click="claimOffline"
             role="button"
             tabindex="0"
-            :aria-label="offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取离线收益' : '离线收益已领完'"
+            :aria-label="offlineReward ? (offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取离线收益' : '离线收益已领完') : '重试加载离线收益'"
             @keydown.enter="claimOffline"
             @keydown.space.prevent="claimOffline"
           >
-            {{ offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取' : '已领完' }}
+            {{ offlineReward ? (offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取' : '已领完') : '重试' }}
           </view>
         </view>
-      </view>
-      <!-- t226 L6：离线收益加载失败不能静默消失，给原因与重试 -->
-      <view v-else-if="offlineLoadError" class="card offline-card">
-        <text class="card-title">离线收益</text>
-        <text class="offline-msg" role="status">{{ offlineLoadError }}</text>
-        <view
-          class="btn btn-mini offline-retry"
-          role="button"
-          tabindex="0"
-          aria-label="重新加载离线收益"
-          @click="loadOfflineReward"
-          @keydown.enter="loadOfflineReward"
-          @keydown.space.prevent="loadOfflineReward"
-        >重试</view>
       </view>
 
       <view id="r5-task-card" class="card r3-data-grid">
@@ -419,7 +409,13 @@ async function loadOfflineReward() {
 
 /** 领取离线收益：成功则刷新收益状态与钱包；失败保留按钮可重试。 */
 async function claimOffline() {
-  if (offlineClaiming.value || !offlineReward.value || offlineReward.value.coin <= 0) return
+  if (offlineClaiming.value) return
+  // t226 L6：加载失败时同一按钮承担「重试加载」，不再让错误静默消失。
+  if (!offlineReward.value) {
+    if (offlineLoadError.value) await loadOfflineReward()
+    return
+  }
+  if (offlineReward.value.coin <= 0) return
   offlineClaiming.value = true
   try {
     const res = await api.claimOfflineReward()

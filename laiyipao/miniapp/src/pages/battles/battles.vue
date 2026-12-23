@@ -356,13 +356,11 @@
       </view>
 
       <!-- 加载更早战报（2026-11-01 新一轮第 55 轮） -->
-      <view v-if="hasMore && !loadMoreError" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
-        {{ loadingMore ? '加载中…' : '加载更多' }}
-      </view>
-      <!-- t226 L3：失败不能只靠会消失的 toast，列表尾部留持久失败行可重试 -->
-      <view v-else-if="loadMoreError" class="load-more load-more-failed" role="alert">
-        <text>加载更多失败</text>
-        <view class="load-more-retry" role="button" tabindex="0" aria-label="重试加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">重试 →</view>
+      <view v-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
+        <!-- t226 L3：失败不能只靠会消失的 toast；同一按钮就地显示失败态，点击即重试 -->
+        <text v-if="loadMoreError">加载更多失败 ·</text>
+        <text v-if="loadMoreError" class="load-more-retry">重试 →</text>
+        <text v-if="!loadMoreError">{{ loadingMore ? '加载中…' : '加载更多' }}</text>
       </view>
     <!-- R14 §C.3：复用 R7 两步确认浮层；首次点击只预览，确认才写入 -->
     <view v-if="r14CompareOpen" class="r7-compare-mask" role="dialog" aria-modal="true" aria-label="当前 vs 推荐·确认替换" ref="r14CompareRef" @keydown.esc="closeR14Compare" @keydown.tab="trapR14CompareTab" @click="closeR14Compare">
@@ -1437,13 +1435,6 @@ onMounted(async () => {
 }
 
 /* t226 L3：加载更多失败的持久行（与普通按钮区分，重试可聚焦） */
-.load-more-failed {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12rpx;
-  color: var(--bad);
-}
 .load-more-retry {
   color: var(--accent);
   font-weight: 600;

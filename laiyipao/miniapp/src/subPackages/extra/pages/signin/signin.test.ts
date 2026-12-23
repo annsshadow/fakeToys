@@ -448,15 +448,15 @@ describe('signin.vue 签到页', () => {
   })
 
   // t226 L6：离线收益加载失败此前被完全吞掉，卡片直接消失，玩家不知道有东西没拿到。
-  it('离线收益加载失败 → 上屏可读提示并可重试；重试成功后卡片恢复', async () => {
+  it('离线收益加载失败 → 上屏可读提示；同一按钮可重试并恢复卡片', async () => {
     mockApi.offlineRewardStatus
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce({ coin: 600, elapsed_hours: 2, cap_hours: 12, last_claim_at: '' })
     const { wrapper } = mountPage(Signin)
     await flushPromises()
     expect(wrapper.text()).toContain('离线收益加载失败')
-    const retry = wrapper.find('.offline-retry')
-    expect(retry.exists()).toBe(true)
+    const retry = wrapper.find('.offline-claim')
+    expect(retry.text()).toContain('重试')
     await retry.trigger('click')
     await flushPromises()
     expect(mockApi.offlineRewardStatus).toHaveBeenCalledTimes(2)
