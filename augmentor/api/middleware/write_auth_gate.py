@@ -25,12 +25,15 @@
 
 - ``Host`` 必须是本机名（localhost / 回环 / 私有网段 IP 字面量 / 显式配置）——
   DNS rebinding 的攻击页无论怎么重新解析，浏览器发出的 Host 仍是攻击者的域名；
-- 带 ``Origin`` 时必须是同源、本机开发源或 ``web.cors_origins`` 白名单（字面量
-  ``null`` 拒绝）；没有 ``Origin`` 但有 ``Referer`` 时按其源判；
+- 带 ``Origin`` 时必须是同源（scheme+host+port 全等，t251）、跨主机的本机开发源
+  或 ``web.cors_origins`` 白名单（字面量 ``null`` 拒绝）；没有 ``Origin`` 但有
+  ``Referer`` 时按其源判；
 - 两者都没有且 ``Sec-Fetch-Site: cross-site`` ⇒ 拒；
 - 可选 ``AUGMENTOR_REQUIRE_CUSTOM_HEADER=1`` 强制 ``X-Requested-With: XMLHttpRequest``。
 
-反代域名请加进 ``web.cors_origins``（前端源），或直接同源访问。
+反代域名请加进 ``web.cors_origins``（前端源），或直接同源访问。TLS 在反代处终止时
+请求的 scheme 由代理头决定：请开 uvicorn ``--proxy-headers``，否则 https 页面的
+同源写会被判成「协议不同」而拒绝。
 """
 
 import ipaddress
@@ -50,6 +53,9 @@ _TEST_CLIENT_HOSTS = frozenset({"", "testclient", "localhost", "testserver"})
 
 # 允许的 Host 名字（不带端口、小写）。空串 = 请求没带 Host（HTTP/1.0 或测试夹具）。
 _LOOPBACK_HOSTNAMES = frozenset({"", "localhost", "testserver", "127.0.0.1", "::1"})
+
+# Origin 省略端口时的协议默认端口（t251：同源判定要比端口，不能只比主机名）
+_DEFAULT_PORTS = {"http": 80, "https": 443}
 
 API_PREFIX = "/api/"
 
@@ -72,13 +78,14 @@ def is_trusted_client(client: Optional[Tuple[str, int]]) -> bool:
 
     Args:
         client: ``scope.get("client")``，形如 ``(host, port)``；None 表示 ASGI
-            服务器没有给出对端地址（Unix 套接字、手工构造的 scope）
+            服务器没有给出对端地址（Unix 套接字、手工构造的 scope）⇒ 不可判定
+            即不信任（t251 fail-closed），套接字部署需要设密钥
 
     Returns:
         是否按本机来源放行
     """
     if client is None:
-        return True
+        return False
     host = str(client[0] if client else "")
     if host in _TEST_CLIENT_HOSTS:
         return True
@@ -90,6 +97,29 @@ def is_trusted_client(client: Optional[Tuple[str, int]]) -> bool:
         return False
 
 
+def split_host_port(host_header: Optional[str]) -> Tuple[str, Optional[int]]:
+    """``Host`` 头拆成 ``(主机名, 端口)``
+
+    Args:
+        host_header: 原始 ``Host`` 头（``host``、``host:port``、``[::1]:port``）
+
+    Returns:
+        ``(小写主机名, 端口)``；没有端口或端口不是数字时端口为 None
+    """
+    raw = (host_header or "").strip().lower()
+    if raw.startswith("["):
+        end = raw.find("]")
+        if end == -1:
+            return raw, None
+        rest = raw[end + 1:]
+        port = int(rest[1:]) if rest.startswith(":") and rest[1:].isdigit() else None
+        return raw[1:end], port
+    if raw.count(":") == 1:
+        name, _, maybe = raw.partition(":")
+        return name, int(maybe) if maybe.isdigit() else None
+    return raw, None
+
+
 def host_name(host_header: Optional[str]) -> str:
     """``Host`` 头的主机部分（去端口、去 IPv6 方括号、小写）
 
@@ -99,13 +129,7 @@ def host_name(host_header: Optional[str]) -> str:
     Returns:
         主机名；空头返回空串
     """
-    raw = (host_header or "").strip().lower()
-    if raw.startswith("["):
-        end = raw.find("]")
-        return raw[1:end] if end != -1 else raw
-    if raw.count(":") == 1:
-        return raw.rsplit(":", 1)[0]
-    return raw
+    return split_host_port(host_header)[0]
 
 
 def is_local_hostname(name: str) -> bool:
@@ -160,6 +184,30 @@ def is_allowed_host(host_header: Optional[str], extra_hosts: Iterable[str] = ())
     return is_local_hostname(name) or name in allowed_host_names(extra_hosts)
 
 
+def origin_parts(origin: Optional[str]) -> Optional[Tuple[str, str, int]]:
+    """``Origin`` 拆成 ``(协议, 主机名, 端口)``；省略端口时按协议补默认值
+
+    Args:
+        origin: 形如 ``http://host:port`` 的源（Referer 是完整 URL）
+
+    Returns:
+        ``(scheme, host, port)``；解析不出 http(s) 源时返回 None（含字面量 ``null``）
+    """
+    raw = (origin or "").strip()
+    if not raw or raw.lower() == "null":
+        return None
+    try:
+        parts = urlsplit(raw)
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme not in _DEFAULT_PORTS or not parts.hostname:
+        return None
+    if port is None:
+        port = _DEFAULT_PORTS[parts.scheme]
+    return parts.scheme, parts.hostname.lower(), port
+
+
 def origin_host(origin: Optional[str]) -> Optional[str]:
     """``Origin`` / ``Referer`` 的主机部分
 
@@ -169,43 +217,47 @@ def origin_host(origin: Optional[str]) -> Optional[str]:
     Returns:
         小写主机名；解析不出 http(s) 源时返回 None（含字面量 ``null``）
     """
-    raw = (origin or "").strip()
-    if not raw or raw.lower() == "null":
-        return None
-    try:
-        parts = urlsplit(raw)
-    except ValueError:
-        return None
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return None
-    return parts.hostname.lower()
+    parts = origin_parts(origin)
+    return parts[1] if parts is not None else None
 
 
 def is_allowed_origin(
     origin: Optional[str],
     host_header: Optional[str],
     extra_origins: Iterable[str] = (),
+    scheme: Optional[str] = None,
 ) -> bool:
-    """来源是否可信：白名单、本机源、或与 Host 同源
+    """来源是否可信：白名单、跨主机的本机开发源、或与 Host 完整同源
+
+    同源按 **scheme + host + port** 三项全等判（t251）：只比主机名会放过
+    ``Origin: http://127.0.0.1:9999`` 配 ``Host: 127.0.0.1:8000`` 的错端口组合。
 
     Args:
         origin: ``Origin`` 头（或由 ``Referer`` 推出的源）
         host_header: 同一请求的 ``Host`` 头
         extra_origins: ``web.cors_origins`` 白名单
+        scheme: 请求自身的协议（``scope["scheme"]``）；None 时同源判定只比主机+端口
 
     Returns:
         是否放行
     """
-    host = origin_host(origin)
-    if host is None:
+    parts = origin_parts(origin)
+    if parts is None:
         return False
-    if is_local_hostname(host):
-        return True
+    o_scheme, o_host, o_port = parts
     normalized = (origin or "").strip().rstrip("/").lower()
     if normalized in {o.strip().rstrip("/").lower() for o in extra_origins}:
         return True
-    # 同源：Host 已经过白名单，Origin 与它同主机就等价于「页面就是本服务发的」
-    return host == host_name(host_header)
+    h_host, h_port = split_host_port(host_header)
+    if o_host == h_host:
+        if h_port is None:
+            h_port = _DEFAULT_PORTS.get(scheme or o_scheme)
+        if o_port != h_port:
+            return False
+        return scheme is None or o_scheme == scheme
+    # 主机不同：只保留「两边都是本机名」的开发组合（vite 5173 经反代改 Host 到 8000）。
+    # 端口是否相等不在此判：跨主机的本机开发本来就不同端口；残余风险见台账 §5。
+    return is_local_hostname(o_host) and is_local_hostname(h_host)
 
 
 def _referer_origin(referer: Optional[str]) -> Optional[str]:
@@ -277,15 +329,16 @@ class WriteTransportGate:
 
         origin = headers.get("origin")
         referer = headers.get("referer")
+        scheme = scope.get("scheme")
         if origin is not None:
-            if not is_allowed_origin(origin, host, self._extra_origins()):
+            if not is_allowed_origin(origin, host, self._extra_origins(), scheme):
                 return 403, (
                     f"来源 {origin!r} 不是同源、不是本机源，也不在 web.cors_origins "
                     "白名单内（防跨站请求伪造）。"
                 )
         elif referer:
             derived = _referer_origin(referer)
-            if not is_allowed_origin(derived, host, self._extra_origins()):
+            if not is_allowed_origin(derived, host, self._extra_origins(), scheme):
                 return 403, (
                     f"Referer 来源 {derived!r} 不是同源、不是本机源，也不在 "
                     "web.cors_origins 白名单内（防跨站请求伪造）。"
@@ -342,4 +395,6 @@ __all__ = [
     "is_local_hostname",
     "is_trusted_client",
     "origin_host",
+    "origin_parts",
+    "split_host_port",
 ]

@@ -60,7 +60,7 @@ def _drive(gate_cls, method, path, server=None, client=None, headers=(), app_sta
         if message["type"] == "http.response.start":
             seen["status"] = message["status"]
 
-    scope = {"type": "http", "method": method, "path": path,
+    scope = {"type": "http", "method": method, "path": path, "scheme": "http",
              "headers": [(k.lower().encode(), v.encode()) for k, v in headers],
              "server": server, "client": client, "query_string": b"", "root_path": ""}
     gate = gate_cls(downstream) if isinstance(gate_cls, type) else gate_cls
@@ -99,9 +99,12 @@ class TestWriteTransportGate:
         assert (down, status) == (False, 403)
 
     def test_local_write_still_works_with_zero_config(self, monkeypatch):
-        """零配置可用是既有契约：本闸只把它的范围收回本机，不取消它"""
+        """零配置可用是既有契约：本闸只把它的范围收回本机，不取消它
+
+        ``client=None`` 自 t251 起不可判定即不信任（fail-closed），不再列在这里。
+        """
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
-        for client in [self.LOOPBACK_CLIENT, ("127.0.0.2", 80), ("::1", 8000), None,
+        for client in [self.LOOPBACK_CLIENT, ("127.0.0.2", 80), ("::1", 8000),
                        ("", 80), ("testclient", 50000)]:
             assert _drive(WriteTransportGate, "POST", "/api/config",
                           client=client) == (True, 200)
@@ -151,7 +154,8 @@ class TestWriteTransportGate:
         assert is_trusted_client(("0.0.0.0", 80)) is False
         assert is_trusted_client(("unix.socket", 80)) is False
         assert is_trusted_client(("testclient", 50000)) is True
-        assert is_trusted_client(None) is True
+        # t251：不可判定（无对端地址）时 fail-closed，不按本机放行
+        assert is_trusted_client(None) is False
 
     def test_the_real_app_has_the_gate_installed(self):
         from api.main import app
@@ -233,6 +237,52 @@ class TestWriteOriginGuard:
         resp = client.post("/api/cache/response/clear",
                            headers={"origin": "http://localhost:8000"})
         assert resp.status_code == 200
+
+
+class TestT251RemainingAuthItems:
+    """t251：同源判定要比 scheme+host+port；对端不可判定时不信任"""
+
+    LOOPBACK_CLIENT = ("127.0.0.1", 51000)
+
+    def _drive(self, headers, client=None, method="POST", path="/api/config"):
+        return _drive(WriteTransportGate, method, path,
+                      client=self.LOOPBACK_CLIENT if client is None else client,
+                      headers=headers)
+
+    def test_none_client_write_is_refused_without_key(self, monkeypatch):
+        """scope 里没有对端地址（手工构造 / 套接字）：不可判定 ⇒ 不按本机放行"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert _drive(WriteTransportGate, "POST", "/api/config",
+                      client=None) == (False, 403)
+
+    def test_none_client_write_with_key_still_needs_the_key(self, monkeypatch):
+        monkeypatch.setenv(deps.API_KEY_ENV, "s3cret")
+        assert _drive(WriteTransportGate, "POST", "/api/config",
+                      client=None) == (False, 401)
+        assert _drive(WriteTransportGate, "POST", "/api/config", client=None,
+                      headers=[("x-api-key", "s3cret")]) == (True, 200)
+
+    def test_origin_with_wrong_port_is_refused(self, monkeypatch):
+        """Origin 与 Host 同主机但端口不同 ⇒ 不是同源（t248 遗留：只比了主机名）"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "127.0.0.1:8000"),
+                            ("origin", "http://127.0.0.1:9999")]) == (False, 403)
+
+    def test_origin_with_matching_port_is_allowed(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "127.0.0.1:8000"),
+                            ("origin", "http://127.0.0.1:8000")]) == (True, 200)
+
+    def test_origin_default_port_does_not_match_explicit_host_port(self, monkeypatch):
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "127.0.0.1:8000"),
+                            ("origin", "http://127.0.0.1")]) == (False, 403)
+
+    def test_origin_scheme_must_match_the_request_scheme(self, monkeypatch):
+        """scope scheme 是 http（_drive 构造）：https 源不能冒充"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "127.0.0.1:8000"),
+                            ("origin", "https://127.0.0.1:8000")]) == (False, 403)
 
 
 class TestConfigFamily:

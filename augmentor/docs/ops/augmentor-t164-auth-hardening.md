@@ -63,6 +63,8 @@
 - 本轮没有真实浏览器验收（本轮浏览器令牌由别的任务持有）：Host/Origin 行为由 ASGI 层矩阵与真实应用对照用例证明，浏览器侧「合法页放行、恶意页 403」尚未在真机点过。
 - `uvicorn api.main:app --host 0.0.0.0` 这种启动方式拿不到服务器命令行里的绑定地址，`validate_bind_security` 看不见它（docstring 已写明）；此时只有本闸按对端地址限制匿名写兜底。
 - ASGI 测试夹具主机名（`testclient` / `testserver` / `localhost`）在闸里属受信本机，因此测试不能证明真实套接字上的行为；这是夹具豁免，不是生产豁免。
-- `is_trusted_client(None)` 判本机（Unix 套接字 / 手工构造 scope）；uvicorn 总会写 `client`，此分支只在测试或套接字部署里出现。
+- `is_trusted_client(None)` 改前判本机（Unix 套接字 / 手工构造 scope）；t251 起改为 fail-closed（不可判定即不信任），套接字部署必须设 `AUGMENTOR_API_KEY`。uvicorn 的 TCP 路径总会写 `client`。
 - 反代部署需要把前端源写进 `web.cors_origins`，否则跨源写请求会被来源判据拒绝（fail-closed 的方向是对的，但用户要改配置）。
-- Dockerfile CMD 仍显式 `--host 0.0.0.0`（容器内必须如此才能被端口映射到），因此容器里远程写操作必须配 `AUGMENTOR_API_KEY`；compose 默认不再给空值。
+- Dockerfile CMD 仍显式 `--host 0.0.0.0`（容器内必须如此才能被端口映射到；改回环会让发布端口变成死端口），因此容器里远程写操作必须配 `AUGMENTOR_API_KEY`；compose 默认不再给空值。t251 起 CMD 上方写明这条硬要求并有守卫钉住。
+- （t251 补记）**同机反代且服务端未处理 proxy headers**：此时 `scope["client"]` 是反代的回环地址，闸把连接当成本机；Origin 同源判定比较的 `Host` 又由反代改写，唯一剩下的防线是 Host/Origin 白名单与密钥。防护建议：反代保持一致的 Host 并处理 `X-Forwarded-*`，uvicorn 开 `--proxy-headers --forwarded-allow-ips=<反代地址>`，反代部署一律设 `AUGMENTOR_API_KEY`（t251 的台账 `augmentor-t251-auth-remainders.md` §5 有完整矩阵）。
+- （t251 补记）Origin 同源判定现在比 scheme+host+port；但「主机不同、两边都是本机名」的开发组合（vite :5173 反代改 Host 到 :8000）仍按端口无关放行——本机页面之间的跨端口写入在同机信任模型内，若要去掉这条便利，需要把开发源显式加进 `web.cors_origins`。

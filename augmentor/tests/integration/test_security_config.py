@@ -11,9 +11,14 @@
 3. `web.cors_origins: ["*"]` 被接受 ⇒ 任意站点可跨源读写本 API。
 """
 
+import re
+from pathlib import Path
+
 import pytest
 
 from augmentor.config import WebConfig, load_config
+
+AUGMENTOR_ROOT = Path(__file__).resolve().parents[2]
 
 
 class TestBindDefaults:
@@ -91,3 +96,31 @@ class TestStartupSecurity:
         monkeypatch.setenv("AUGMENTOR_API_KEY", "s3cret")
         monkeypatch.delenv("AUGMENTOR_ALLOW_INSECURE", raising=False)
         validate_bind_security(WebConfig(host="0.0.0.0"))
+
+
+class TestContainerBinding:
+    """t251③：容器里 CMD 必须绑 0.0.0.0（端口映射才能到达），所以必须显式要求密钥
+
+    不像 CLI 能拿到绑定地址，容器 CMD 是固定字符串；出厂 `web.host` 的回环默认
+    进不到容器里。既然绑 0.0.0.0 不可避，就得把「容器部署必须注入
+    AUGMENTOR_API_KEY」写成 Dockerfile 的显式要求，而不是靠启动告警。
+    """
+
+    def test_dockerfile_cmd_binds_all_interfaces_but_demands_the_key(self):
+        text = (AUGMENTOR_ROOT / "docker" / "Dockerfile").read_text(encoding="utf-8")
+        cmd = [line for line in text.splitlines() if line.startswith("CMD")]
+        assert cmd, "docker/Dockerfile 缺少 CMD"
+        assert "--host" in cmd[0] and "127.0.0.1" not in cmd[0], (
+            "容器内必须绑 0.0.0.0 才能被端口映射到；若改成回环，发布端口就成了死端口")
+        assert "AUGMENTOR_API_KEY" in text, (
+            "CMD 绑 0.0.0.0 时，Dockerfile 必须显式要求容器部署注入 AUGMENTOR_API_KEY")
+
+    def test_compose_does_not_default_to_an_empty_key(self):
+        text = (AUGMENTOR_ROOT / "docker" / "docker-compose.yml").read_text(
+            encoding="utf-8")
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#") or "AUGMENTOR_API_KEY" not in stripped:
+                continue
+            assert re.search(r"AUGMENTOR_API_KEY:\s*\$\{AUGMENTOR_API_KEY:-\}", stripped) is None, (
+                "空串默认值现在是启动错误：compose 不得默认注入空密钥")
