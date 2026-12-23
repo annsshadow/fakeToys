@@ -47,7 +47,7 @@
 
 | 编号 | 模块 | 路由 | handler（file:line） | rbac | 门现状 | 类型 | 级 | 状态 | 来源 |
 |---|---|---|---|---|---|---|---|---|---|
-| IDOR-P2-01 | processplatform_assemble_surface | GET `/record/list/workorworkcompleted/{id}/paging/{page}/size/{size}` | `.../processplatform_assemble_surface/src/record.rs:103-125`（wrapper :128；routes.rs:992） | Public（`rbac.rs:369-372`） | 无 Session、无归属；返回标题/时间 | 元数据（标题） | P2 | 待办 | t266 |
+| IDOR-P2-01 | processplatform_assemble_surface | GET `/record/list/workorworkcompleted/{id}/paging/{page}/size/{size}` | `.../processplatform_assemble_surface/src/record.rs:103-125`（core；wrapper :128；routes.rs:965） | Public（`shared_http/src/middleware/rbac.rs:370`） | 已修 t416：core/wrapper 加 Session + `u4_work_read_access`；同族 record/list/job、readrecord/list/job 一并收口 | 元数据（标题） | P2 | 已修 t416 | t266/t412/t416 |
 | IDOR-P2-02 | processplatform_assemble_surface | GET `/work/count/application/{flag}/process` | `.../processplatform_assemble_surface/src/work.rs:169-205`（routes.rs:676-677） | Authenticated | `u4_require_ppc_actor` 归属门；GET 执行 `UPDATE PP_C_WORK SET xupdateTime` | CSRF | P2 | 待办（改 POST 或加 CSRF） | t266 |
 | IDOR-P2-03 | processplatform_assemble_surface | GET `/work/count/.../process/manage` | `processplatform_assemble_surface/src/work.rs:225-252`（routes.rs:1119） | Authenticated | 复核（t352）：现仅 SELECT `IdTimeRow`（不再执行 UPDATE）；无 Session/归属门归 P3 元数据维度，非 CSRF 写 | CSRF | P2 | 已只读（CSRF 撤回，元数据留 P3） | t268/t352 |
 | IDOR-P2-04 | processplatform_assemble_surface | GET `/touch/...`（三处） | `processplatform_assemble_surface/src/touch.rs:10/29/48`（routes.rs:1100-1102） | Authenticated | `u2_require_touch_auth` 只查 Session；随后全局 UPDATE 时间戳 | CSRF | P2 | 待办 | t268 |
