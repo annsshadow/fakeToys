@@ -2419,8 +2419,32 @@ function guardedNav(action: () => void) {
   }, 600)
 }
 
+/**
+ * t553：页面栈里有没有「上一页」。
+ *
+ * H5 刷新 / 深链直达战斗页时栈长为 1，而 H5 的 `uni.navigateBack()`
+ * 就是 `router.go(-1)`：没有目标，点了没反应（死按钮）。
+ * 判据与 me.vue 的 canGoBack（:795-805）一致。
+ */
+function canNavigateBack(): boolean {
+  try {
+    return getCurrentPages().length > 1
+  } catch {
+    return false
+  }
+}
+
+/** t553：能返回就返回；栈长 1 时回关卡页是唯一有意义的去处。 */
+function leaveBattlePage(): void {
+  if (canNavigateBack()) {
+    uni.navigateBack()
+  } else {
+    uni.reLaunch({ url: '/pages/stage/stage' })
+  }
+}
+
 function backToStage() {
-  guardedNav(() => uni.navigateBack())
+  guardedNav(() => leaveBattlePage())
 }
 
 /**
@@ -2576,7 +2600,8 @@ async function abandon(keyEvent?: Event) {
     track('battle_abandon', { reason: 'user' })
     abandonNavTimer = setTimeout(() => {
       abandonNavTimer = null
-      uni.navigateBack()
+      // t553：与 backToStage 同一判据 —— 栈长 1 时 navigateBack 无目标。
+      leaveBattlePage()
     }, 800)
   } catch (e) {
     uni.showToast({ title: (e as Error).message, icon: 'none' })
