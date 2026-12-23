@@ -447,6 +447,22 @@ describe('signin.vue 签到页', () => {
     expect(mockApi.claimOfflineReward).not.toHaveBeenCalled()
   })
 
+  // t226 L6：离线收益加载失败此前被完全吞掉，卡片直接消失，玩家不知道有东西没拿到。
+  it('离线收益加载失败 → 上屏可读提示并可重试；重试成功后卡片恢复', async () => {
+    mockApi.offlineRewardStatus
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ coin: 600, elapsed_hours: 2, cap_hours: 12, last_claim_at: '' })
+    const { wrapper } = mountPage(Signin)
+    await flushPromises()
+    expect(wrapper.text()).toContain('离线收益加载失败')
+    const retry = wrapper.find('.offline-retry')
+    expect(retry.exists()).toBe(true)
+    await retry.trigger('click')
+    await flushPromises()
+    expect(mockApi.offlineRewardStatus).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('600')
+  })
+
   it('竞态：切到每周任务后，先发后到的每日任务响应不得覆盖列表', async () => {
     // 构造两个可控响应：daily 请求先发但慢到，weekly 请求后发但先到。
     type Res = { items: any[] }

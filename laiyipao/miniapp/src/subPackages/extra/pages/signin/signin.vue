@@ -146,6 +146,20 @@
           </view>
         </view>
       </view>
+      <!-- t226 L6：离线收益加载失败不能静默消失，给原因与重试 -->
+      <view v-else-if="offlineLoadError" class="card offline-card">
+        <text class="card-title">离线收益</text>
+        <text class="offline-msg" role="status">{{ offlineLoadError }}</text>
+        <view
+          class="btn btn-mini offline-retry"
+          role="button"
+          tabindex="0"
+          aria-label="重新加载离线收益"
+          @click="loadOfflineReward"
+          @keydown.enter="loadOfflineReward"
+          @keydown.space.prevent="loadOfflineReward"
+        >重试</view>
+      </view>
 
       <view id="r5-task-card" class="card r3-data-grid">
         <!--
@@ -381,6 +395,8 @@ const streakPct = computed(() => Math.min(100, Math.round((claimedCount.value / 
 const offlineReward = ref<api.OfflineRewardStatus | null>(null)
 const offlineClaiming = ref(false)
 const offlineMsg = ref('')
+// t226 L6：加载失败此前完全静默（卡片直接消失）；失败原因要上屏并可重试。
+const offlineLoadError = ref('')
 
 /** 挂机时长转可读文本（与旧「我的」页实现一致）。 */
 function fmtElapsed(hours: number): string {
@@ -394,8 +410,10 @@ const offlineElapsed = computed(() => fmtElapsed(offlineReward.value?.elapsed_ho
 async function loadOfflineReward() {
   try {
     offlineReward.value = await api.offlineRewardStatus()
+    offlineLoadError.value = ''
   } catch {
-    /* 离线收益是辅助信息，加载失败不打扰签到主流程 */
+    // 离线收益是辅助信息，不打扰签到主流程；但也不能静默消失（t226 L6）。
+    offlineLoadError.value = '离线收益加载失败，请稍后重试'
   }
 }
 
