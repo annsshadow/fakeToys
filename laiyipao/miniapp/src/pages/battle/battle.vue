@@ -2152,7 +2152,12 @@ function retryStart(): void {
   // 同步置位：setup 开头有 await nextTick / 登录，若等到申请凭证处才置位，
   // 连点的第二下会在这个窗口里再跑一轮 setup（再扣一次体力）。
   starting.value = true
-  void setup()
+  // t324：复位挂在 setup 的完成上，而不是只靠 setup 内部 try/finally。
+  // 登录失败等早退分支发生在 try 之前，只靠内部的 finally 会把 starting
+  // 永久留在 true，重试按钮再也点不动。
+  void setup().finally(() => {
+    starting.value = false
+  })
 }
 
 // 2026-10-21（P4-5）：改成 ref —— 「放弃」按钮要在模板里读它
