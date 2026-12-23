@@ -10,8 +10,8 @@
 ## ① 依据/问题
 
 - t436 只读发现两个推荐列表读口对匿名返回全表 `x_cms_commend`（id、doc_id、person_id、create_time），与 IDOR-P2-14 同类：
-  - `POST /commend/list/paging/{page}/size/{size}`（`routes.rs:240` → `lib.rs:2048`）调用 `list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[])`，无 Session、无行过滤。
-  - `GET /commend/list/paging/{docId}`（`routes.rs:467` → `lib.rs:7862`）以查询参数 `doc_id` 查 `x_cms_commend`，无 Session、无文档读权限校验。
+  - `POST /commend/list/paging/{page}/size/{size}`（`routes.rs:467` → `lib.rs:2048`）调用 `list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[])`，无 Session、无行过滤。
+  - `GET /commend/list/paging/{docId}`（`routes.rs:240` → `lib.rs:7862`）以查询参数 `doc_id` 查 `x_cms_commend`，无 Session、无文档读权限校验。
 - 前端调用方核对：`oa4rust/frontend/packages/apis/src/index.ts:568-570` 中 `commendApi` 仅有 `detail` 与 `request` 基址；全前端无 `/commend/list/paging` 生产调用，仅 dist 中 `commendApi.list: () => api.get('/commend/list')`（非 paging 两口）。故补门不影响现有前端调用。
 
 ## ② 根因
