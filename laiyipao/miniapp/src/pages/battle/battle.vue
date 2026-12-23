@@ -715,6 +715,7 @@ import { onLoad, onUnload, onHide, onShow, onShareAppMessage, onResize } from '@
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/r10GrowthCompare'
+import { energyGateFeedback } from '@/pages/stage/energyGateFeed'
 import { BattleEngine, type ElementLayerHudRow } from '@/game/engine'
 import { equippedFromSnapshot } from '@/game/replay'
 import { buildNextWaveBrief } from './nextWaveBrief'
@@ -2457,8 +2458,16 @@ function goBattleReport() {
  * 再来一局（2026-11-01 新一轮第 53 轮）。
  * 用 redirectTo 替换当前战斗页，重新进入同一关。
  * 不用 navigateTo：否则每次重开都会叠加一个战斗页，页面栈无限增长。
+ * t471：重开同样要消耗体力，沿用选关页同款门禁；不足时留在结算页并说清差额，
+ * 不跳到新战斗页再让玩家吃一次「开始失败」。
  */
 function retryLevel() {
+  const cost = store.levelMap.get(levelId.value)?.energy_cost ?? 0
+  const gate = energyGateFeedback(cost, store.wallet.energy ?? 0)
+  if (gate.blocked) {
+    uni.showToast({ title: gate.text, icon: 'none' })
+    return
+  }
   guardedNav(() => uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` }))
 }
 
