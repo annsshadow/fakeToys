@@ -1,5 +1,7 @@
 # t216 迁移守卫扩展：Down 存在性与白名单
 
+- 元数据补录（t267）：任务 t216 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（§5 结果有数据，无 verdict）
+
 ## 1. 任务
 
 落实 t215 的低危 G1：`laiyipao/server/internal/store/migrations_parse_test.go` 的守卫不只跑 `m.Up`，

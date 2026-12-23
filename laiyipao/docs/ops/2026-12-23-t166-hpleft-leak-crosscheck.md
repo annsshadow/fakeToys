@@ -1,6 +1,10 @@
 # t166 结算 hp_left 与漏怪伤害交叉校验 + 放弃退款真值测试
 
 - 任务：t166（work，captain 指派，attempt 4b493db6-a584-4a93-aeca-72d1779939fb）
+- 执行主体：未记录（原台账未署名）。
+- 日期：2026-12-23（取自文件名）。
+- 父提交：未记录（多提交，见 §6 提交）。
+- 判定：未记录（原台账未给 PASS/FAIL）。
 - 子项目：laiyipao/server（Go）
 - 分支基线：a5f551199
 - 脱敏级别：0 真值（不写数据库地址/账号；本机无 PostgreSQL 实例）
@@ -63,6 +67,10 @@ t161 验收卡 ⑤ / t173 复核指出：`ValidateSettle` 从未把 `hp_left` �
 - `gofmt -l`：无输出。
 - 定向：`go test -run 'TestAbandon|TestE5_HPLeft|TestLeakDamageMirror' ./internal/domain/ ./internal/service/`
   → 两个包都 ok；service 包在无 PostgreSQL 时整体 SKIP（不冒充通过）。
+
+## 4.5 结果（t267 补录）
+
+原台账无独立结果节，按 §4 验证归纳（未新增读数）：GREEN 恢复后 `go test ./internal/domain/` → ok（16.288s，:61）。
 
 ## 5. 遗留风险
 

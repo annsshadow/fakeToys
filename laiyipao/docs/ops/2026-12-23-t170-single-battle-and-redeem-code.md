@@ -1,6 +1,10 @@
 # t170 单场进行中战斗 + 兑换码入口规范化
 
 - 任务：t170（work，captain 指派，attempt c5885986-baeb-46d4-8aab-148a0221bd4f）
+- 执行主体：未记录（原台账未署名）。
+- 日期：2026-12-23（取自文件名）。
+- 父提交：未记录（多提交，见 §7 提交）。
+- 判定：未记录（原台账未给 PASS/FAIL）。
 - 子项目：laiyipao/server（Go）
 - 分支基线：fbf0bb4c9
 - 脱敏级别：0 真值（不写数据库地址/账号；本机无 PostgreSQL 实例）
@@ -59,6 +63,10 @@
 - `go test ./internal/httpapi/ -run TestNormalizeRedeemCode` → ok（1.669s）。
 - DB 用例：本机无 PostgreSQL（127.0.0.1:5432 拒连），`go test ./internal/service/ -run TestStartBattle`
   因建一次性库失败而红 —— 属环境，不是代码；并发/凭证/兑换的集成断言未在本机执行。
+
+## 5.5 结果（t267 补录）
+
+原台账无独立结果节，按 §5 验证归纳（未新增读数）：`gofmt -l` 与 `go vet` 无输出；`go test ./internal/httpapi/ -run TestNormalizeRedeemCode` → ok（1.669s）；DB 集成用例因本机无 PostgreSQL 未执行，属环境（:58-61）。
 
 ## 6. 遗留风险
 

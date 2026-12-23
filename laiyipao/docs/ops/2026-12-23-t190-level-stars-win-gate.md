@@ -1,5 +1,7 @@
 # t190 失败局不再抬高星级 / 最佳分
 
+- 元数据补录（t267）：任务 t190 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 ## 1. 问题（t184 审计发现）
 
 `SettleBattle` 的 `level_stars` upsert（`internal/service/game.go`）对
@@ -37,6 +39,11 @@
   `level_stars_win_gate_test.go:76: 失败局不得新建星级行：{Stars:2 Best:19502 Clears:0 MinPower:0}`
 - 同期 `TestSettleWinLevelStarsMatrix` 在修复前即 PASS（胜利语义不变）。
 - GREEN（修复后）：上述 4 条用例全部 PASS。
+
+## 4.5 结果与遗留（t267 补录）
+
+- 结果：§4 RED/GREEN 实测（真实 PostgreSQL 16）中，修复后 4 条断言组用例全部 PASS（:39）。
+- 遗留：原台账未单列遗留节；边界项见 §5「验证与边界」。
 
 ## 5. 验证与边界
 

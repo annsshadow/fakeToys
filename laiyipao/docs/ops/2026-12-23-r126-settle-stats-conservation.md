@@ -1,5 +1,7 @@
 # R126 结算重算按整局战绩判真 + 结算守恒校验
 
+- 元数据补录（t267）：任务 R126（台账标题编号；AgentTeams 任务号未在台账中记录） ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（多提交，见 §6） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 - 任务：t126（work，captain 指派）
 - 子项目：laiyipao/server（Go）
 - 分支基线：44a3a2f3c
@@ -74,6 +76,10 @@ enforce 档 fail-closed、shadow/off 计数告警；score_rules 本轮只记录�
 - `go test ./internal/service/` -> 303 条 FAIL，全部是「建一次性库失败」的数据库连接错误（本环境无
   PostgreSQL），没有其它失败；数据库契约测试留 CI 执行。
 - 未在真实 PostgreSQL 上跑结算 e2e（本环境不可用，如实记录，未谎报全绿）。
+
+## 4.5 结果（t267 补录）
+
+原台账无独立结果节；§4 验证结论：`go vet ./...` 通过；本机无 PostgreSQL，结算 e2e 未跑（如实记录，未谎报全绿，:76）。
 
 ## 5. 遗留风险
 

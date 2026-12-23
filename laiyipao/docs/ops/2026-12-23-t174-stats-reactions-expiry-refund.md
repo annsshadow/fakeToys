@@ -1,5 +1,7 @@
 # t174 反应数判真、过期凭证退款、零体力无流水退 0
 
+- 元数据补录（t267）：任务 t174 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-23（文件名） ｜ 父提交 未记录（原台账未声明） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 - 任务：t174（work，captain 指派）
 - 子项目：laiyipao/server（Go）
 - 分支基线：1daa625fb
@@ -55,6 +57,10 @@ RED（先写用例、后加比对）：`TestReplayStatsMismatches` 在加 reacti
 （`TestSettleStatsCompareReactions`、`TestAbandonExpiredTokenRefundsOnce`、
 `TestAbandonFallsBackToLevelPriceWithoutFlow` 等）在本机 SKIP，只验证编译与纯逻辑；
 需在有 PG 的环境跑一次确认。
+
+## 3.5 结果（t267 补录）
+
+原台账无独立结果节，按 §3 验证归纳（未新增读数）：`go vet ./...` 与 `gofmt -l` 通过；`go test ./internal/domain/ -count=1` ok 20.1s；服务族定向用例 ok；RED 反证：`TestReplayStatsMismatches` 加 reactions 比较前 FAIL（got [] want [reactions]），加后 ok；DB 用例因本机无 PostgreSQL SKIP，需在有 PG 环境复核（:54-57）。
 
 ## 4. 取舍与已知限制
 

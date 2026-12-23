@@ -6,6 +6,9 @@
 - 真父提交：29c4303275fa7ba9b01558fd696ca1b79991f910（实测 `git rev-parse 1104ea878^`）
 - 内容基线：t4 HUD 改造 dc30a7077（仅内容依赖，不是真父）
 - 本修复提交：1104ea878efea70f9852c0f7b6226efab6a80656
+- 执行主体：未记录（原台账未署名）。
+- 日期：2026-12-22（取自文件名）。
+- 判定：未记录（原台账未给 PASS/FAIL；§4 为实跑验证结果）。
 - 写域：6 实现/测试文件 + 本台账，均位于 `laiyipao/`
 - 脱敏级别：0 真值；仅使用 loopback `http://127.0.0.1:5174/`
 
@@ -43,6 +46,7 @@ t4（dc30a7077）已把 HUD 从覆盖画布改为文档流信息条。t53 收尾
 
 - 定向：`pnpm exec vitest run --config vitest.config.ts src/pages/battle/battle.test.ts src/pages/battle/battle_canvas_fallback.contract.test.ts` → 2 files / 87 tests passed。
 - 全量 `pnpm test`：EXIT 0，317 files passed / 1 skipped（i6 e2e 需真实服务），2788 tests passed / 2 skipped。
+  - 快照（t267）：该计数为当时实测；后续 miniapp 现量为 320 文件通过 / 1 文件跳过（见 `laiyipao/docs/ops/2026-12-23-t231-miniapp-empty-state-dead-ends.md`）。
 - 静态门禁：`pnpm type-check`、`pnpm type-check:test`、`pnpm lint` 均 EXIT 0；`pnpm a11y:check` → `[a11y-gate] OK · 7 WCAG 2.2 AA rules · 3 fixed scenes`；`pnpm size:check` → 1038 KB / 83 files，预算 1080 KB。
 - 浏览器四视口（1264×771 no-preference、844×390 reduce、390×844 no-preference、360×640 reduce）S0–S5 全 PASS：每步 `overlapPx2=0`、`progressOverlapPx2=0`、画布采点被 HUD 覆盖 `hudPaintLeaks=0/144`，进度文本非空且在信息条与视口内。
 - 真实游玩闭环：桌面真实入口（首页 → 开始战斗）→ 8× → 选牌 → 结算页与全部结算按钮；844×390 选牌 sheet 在视口内（z-index 5、max-height 100%、overflow-y auto）；844×390 注入结算失败 → 出现 `.settle-error-hint` 与「重试上报」「放弃并退回体力」→ 解除注入点「重试上报」→ 错误消失（retry 后恢复）。

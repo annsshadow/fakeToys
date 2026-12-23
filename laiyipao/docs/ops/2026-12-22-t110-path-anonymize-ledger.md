@@ -1,5 +1,7 @@
 # t110 个人/临时目录路径占位符化（路径占位符组）台账
 
+- 元数据补录（t267）：任务 t110 ｜ attempt 未记录（原台账未记录） ｜ 执行主体 未记录（原台账未署名） ｜ 日期 2026-12-22（文件名） ｜ 父提交 未记录（同组 4 个提交见 §1） ｜ 判定 未记录（原台账未给 PASS/FAIL）
+
 - 任务：t110（docs，跨子项目；本成员只负责 laiyipao 写域）
 - 子项目：laiyipao（本文范围）；同组另有 cross / oa4rust / augmentor 文档提交
 - 脱敏级别：0 真值（占位符化本身就是脱敏动作）
@@ -19,7 +21,7 @@
 ## 2. laiyipao 部分改动（17dbddf97）
 
 - `docs/work/laiyipao/audits/2026-11-25-021-round16-admin-reaction-timeline-report.md:71`：
-  `C:\Users\...` → `<HOME>`
+  旧值（已掩码，t267 删除）→ `<HOME>`
 - `docs/work/laiyipao/audits/2026-11-26-020-round40-wiki-rating-weights-postfix-report.md:74`：
   `C:\Users\` → `<HOME>`
 
@@ -28,8 +30,11 @@
 - `git show --stat 17dbddf97`：2 files changed, 2 insertions(+), 2 deletions(-)，纯文档。
 - `grep '<HOME>' docs/work/laiyipao/audits`：两处替换在位。
 
-## 4. 遗留
+## 4. 依据与结果（t267 补录）
 
-- ⚠️ `17dbddf97` 在 `2026-11-25-021-round16-admin-reaction-timeline-report.md:71` 把
-  `个人路径（C:\Users\...）。` 替换成了 `个人路径（<HOME>`，**丢掉了行尾的 `）。`**。
-  该文件在根 `docs/` 下，不在本成员写域，未修；需 laiyipao 文档写者或 captain 安排修正。
+- 依据：t110 任务描述（docs，跨子项目；本成员只负责 laiyipao 写域）与 §1 同组提交归属。
+- 结果：原台账无独立结果节；§3 已验证 `17dbddf97` 为纯文档（2 files changed, 2 insertions, 2 deletions）且两处 `<HOME>` 在位（未新增读数）。
+
+## 5. 遗留
+
+- ✅ 已修复（t267 核对）：`2026-11-25-021-round16-admin-reaction-timeline-report.md:71` 丢失的 `）。` 已由 t192 提交 `1daa625fb` 恢复（行尾标点修复）；原「未修；需安排修正」记录已过时，旧掩码路径已删除。
