@@ -1641,4 +1641,88 @@ mod u2_tests {
 
         cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
     }
+
+    // ── t238：三个具名读端点必须过属主/读权限门（t237 证据）───────────
+    const T238_OWNER: &str = "t238-owner";
+    const T238_STRANGER: &str = "t238-stranger";
+
+    #[tokio::test]
+    async fn t238_named_read_endpoints_reject_cross_user() {
+        if !is_db_available().await {
+            eprintln!("skipping t238_named_read_endpoints_reject_cross_user: db not reachable");
+            return;
+        }
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(
+                &client,
+                &[
+                    "DELETE FROM x_cms_data_document_field WHERE doc_id = 't238-doc'",
+                    "DELETE FROM x_cms_data_document WHERE id = 't238-doc'",
+                    "DELETE FROM x_cms_file WHERE app_id = 't238-app'",
+                    "DELETE FROM x_cms_script WHERE app_id = 't238-sapp'",
+                ],
+            )
+            .await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, creator) \
+                     VALUES ('t238-doc', 't238 doc', $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document_field (id, doc_id, field_name, field_value) \
+                     VALUES ('t238-field', 't238-doc', 'phone', 't238-canary')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_file (id, app_id, name, size, content_type, content_base64, creator) \
+                     VALUES ('t238-file', 't238-app', 'secret.txt', 6, 'text/plain', 'c2VjcmV0', $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_script (id, app_id, name, unique_name, script_content, imported, creator) \
+                     VALUES ('t238-script', 't238-sapp', 'secret', 't238-unique', 'console.log(1)', true, $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+        }
+
+        for (uri, what) in [
+            (
+                "/document/t238-doc/document/data".to_string(),
+                "document data",
+            ),
+            (
+                "/file/t238-app/appInfo/x/content".to_string(),
+                "file content",
+            ),
+            (
+                // 路由声明是 {uniqueName}/app/{flag}，handler 取参顺序为 (app_flag, unique_name)，
+                // 传参沿用现有可命中的顺序（差异已记入台账，不在本任务改语义）。
+                "/script/t238-sapp/app/t238-unique/imported".to_string(),
+                "script imported",
+            ),
+        ] {
+            let (status, json) = call("GET", &uri, None, Some(session(T238_OWNER))).await;
+            assert_eq!(status, StatusCode::OK, "owner must read {what}: {uri}");
+            assert_eq!(json["type"], "success", "owner envelope for {what}: {json}");
+            let (status, _) = call("GET", &uri, None, Some(session(T238_STRANGER))).await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "stranger must not read {what}: {uri}"
+            );
+        }
+    }
 }

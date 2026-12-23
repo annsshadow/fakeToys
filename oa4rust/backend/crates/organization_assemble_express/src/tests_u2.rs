@@ -46,7 +46,8 @@ mod u2_tests {
         );
         assert_eq!(
             status_of("GET", "/person/mobile/p1").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            // t238：手机号是 PII，无会话在取库前就 401（原为落死池的 503）。
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", "/person/list/all").await,
@@ -892,6 +893,77 @@ mod u2_tests {
                 )
                 .await
                 .unwrap();
+        }
+    }
+
+    // t238：/person/mobile/{flag} 是 PII 读端点，必须本人或管理员。
+    #[tokio::test]
+    async fn t238_person_mobile_requires_self_or_admin() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for (id, name, mobile) in [
+            ("t238-mobile-a", "t238 A", "t238-canary-a"),
+            ("t238-mobile-b", "t238 B", "t238-canary-b"),
+        ] {
+            let _ = client
+                .execute("DELETE FROM x_org_person WHERE id = $1", &[&id])
+                .await;
+            let unique = format!("{id}-u");
+            client
+                .execute(
+                    "INSERT INTO x_org_person (id, name, mobile) VALUES ($1, $2, $3)",
+                    &[&id, &name, &mobile],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ($1, $2, $3, 'x') \
+                     ON CONFLICT (id) DO UPDATE SET unique_id = EXCLUDED.unique_id, name = EXCLUDED.name",
+                    &[&id, &unique, &name],
+                )
+                .await
+                .unwrap();
+        }
+
+        let request = |uri: &'static str, who: &'static str| {
+            let app = express_router(pool.clone())
+                .layer(axum::extract::Extension(shared::testing::test_session(who)));
+            async move {
+                app.oneshot(
+                    Request::builder()
+                        .method(axum::http::Method::GET)
+                        .uri(uri)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap()
+                .status()
+            }
+        };
+
+        assert_eq!(
+            request("/person/mobile/t238-mobile-a", "t238-mobile-a-u").await,
+            StatusCode::OK,
+            "本人可读自己的手机号"
+        );
+        assert_eq!(
+            request("/person/mobile/t238-mobile-a", "t238-mobile-b-u").await,
+            StatusCode::FORBIDDEN,
+            "非本人非管理员不得读他人手机号"
+        );
+
+        for id in ["t238-mobile-a", "t238-mobile-b"] {
+            let _ = client
+                .execute("DELETE FROM x_org_person WHERE id = $1", &[&id])
+                .await;
+            let _ = client
+                .execute("DELETE FROM auth_person WHERE id = $1", &[&id])
+                .await;
         }
     }
 }
