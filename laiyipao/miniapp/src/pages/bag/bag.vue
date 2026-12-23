@@ -94,7 +94,12 @@
             <text
               v-if="selected[i - 1]"
               class="dim"
+              role="button"
+              tabindex="0"
+              aria-label="移除该出战技能"
               @click="clearSlot(i - 1)"
+              @keydown.enter="clearSlot(i - 1)"
+              @keydown.space.prevent="clearSlot(i - 1)"
             >移除</text>
           </view>
         </view>
@@ -300,7 +305,13 @@
               class="btn btn-primary"
               :class="{ 'btn-disabled': equipping }"
               style="padding: 8rpx 20rpx; font-size: 24rpx"
+              role="button"
+              tabindex="0"
+              :aria-disabled="equipping"
+              :aria-label="'装备 ' + e.name"
               @click="equip(e.id)"
+              @keydown.enter="equip(e.id)"
+              @keydown.space.prevent="equip(e.id)"
             >
               装备
             </view>
@@ -309,7 +320,13 @@
               class="btn"
               :class="{ 'btn-disabled': equipping }"
               style="padding: 8rpx 20rpx; font-size: 24rpx"
+              role="button"
+              tabindex="0"
+              :aria-disabled="equipping"
+              :aria-label="'卸下 ' + e.name"
               @click="unequip(e.id)"
+              @keydown.enter="unequip(e.id)"
+              @keydown.space.prevent="unequip(e.id)"
             >
               卸下
             </view>
