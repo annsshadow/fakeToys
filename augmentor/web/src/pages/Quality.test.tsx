@@ -394,3 +394,58 @@ describe('Quality 并发防重（busy 状态）', () => {
     expect(spies.dedupData).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Quality B 模式：失败清空旧结果 + 互斥错误面 + 重试（t241 Q1）', () => {
+  const EVAL = {
+    total_samples: 10,
+    passed_samples: 8,
+    filtered_samples: 2,
+    pass_rate: 0.8,
+    avg_score: 0.7,
+    threshold: 0.6,
+    semantic_evaluated: false,
+    effective_weights: [0.25, 0.25, 0.25, 0.25],
+  }
+
+  it('同一动作二次失败时旧读数清空，错误面互相排斥且可重试，重试成功恢复读数', async () => {
+    // 并发用例给 evaluateQuality 留过一只永不 resolve 的实现（clearAllMocks 不清实现）
+    spies.evaluateQuality.mockReset()
+    spies.evaluateQuality.mockResolvedValueOnce(EVAL)
+    const { container } = render(<Quality />)
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    await waitFor(() =>
+      expect(container.querySelectorAll('.ant-statistic-content-value').length).toBe(4),
+    )
+
+    // 第二次失败：结果绑定输入（文件/阈值），旧读数必须清掉，错误面必须出声
+    spies.evaluateQuality.mockRejectedValueOnce({ response: { data: { detail: '模型服务 503' } } })
+    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    await waitFor(() => expect(screen.getByText('质量评估失败')).toBeInTheDocument())
+    expect(screen.getByText('模型服务 503')).toBeInTheDocument()
+    expect(container.querySelectorAll('.ant-statistic-content-value').length).toBe(0)
+
+    // 重试：同一动作重新发，成功后错误面消失、读数回来
+    spies.evaluateQuality.mockResolvedValueOnce(EVAL)
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() =>
+      expect(container.querySelectorAll('.ant-statistic-content-value').length).toBe(4),
+    )
+    // toast 会短暂残留，断言以页面内错误面（含重试按钮）为准
+    expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
+    expect(spies.evaluateQuality).toHaveBeenCalledTimes(3)
+  })
+
+  it('换数据集时清掉错误面（身份变了不留旧错误）', async () => {
+    spies.evaluateQuality.mockReset()
+    spies.evaluateQuality.mockRejectedValueOnce({ response: { data: { detail: '模型服务 503' } } })
+    const { container } = render(<Quality />)
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    await waitFor(() => expect(screen.getByText('质量评估失败')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByTestId('pick-file-b'))
+    expect(screen.queryByText('质量评估失败')).not.toBeInTheDocument()
+    expect(container.querySelector('.ant-alert-error')).toBeNull()
+  })
+})

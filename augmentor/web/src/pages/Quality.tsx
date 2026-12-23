@@ -21,6 +21,7 @@ import {
 } from 'antd'
 import DataList from '../components/DataList'
 import QualityChart from '../components/QualityChart'
+import ResultError from '../components/ResultError'
 import {
   apiErrorDetail,
   evaluateQuality,
@@ -134,6 +135,14 @@ export default function Quality() {
   const [gatePassRate, setGatePassRate] = useState<number | null>(null)
   const [gateWeights, setGateWeights] = useState<(number | null)[]>([null, null, null, null])
   const [gate, setGate] = useState<HealthGateResponse | null>(null)
+  // 每个动作各自的失败面（t241 Q1，B 模式）：动作结果绑定输入（文件/阈值/预设），
+  // 失败时旧结果必须清空，错误只能留在这一格自己的 Alert 里，不能与旧读数并存。
+  // key = 动作名，value = 标题（failText）与逐字段细节。
+  const [actionErrors, setActionErrors] = useState<
+    Record<string, { title: string; detail: string }>
+  >({})
+  // 重试就是「拿上一次的参数再发一次」：闭包按动作存，成功或换文件即作废。
+  const retryRef = useRef<Record<string, () => void>>({})
 
   const gateWeightsFilled = gateWeights.filter((w): w is number => typeof w === 'number')
   // 权重「要么四个全填、要么全留空」：只填一两个后端会 400「权重必须包含 4 个元素」。
@@ -141,6 +150,20 @@ export default function Quality() {
   // 而不是让用户点一下再收一句 400。
   const gateWeightsPartial =
     gateWeightsFilled.length > 0 && gateWeightsFilled.length < HEALTH_WEIGHT_LABELS.length
+
+  // 动作名 → 该动作结果的清空函数：失败时旧读数不能留在页面上冒充新结果
+  const clearByAction: Record<string, () => void> = {
+    evaluate: () => setEvaluation(null),
+    dedup: () => setDedup(null),
+    report: () => setReport(null),
+    clean: () => setCleaning(null),
+    annotate: () => setAnnotation(null),
+    benchmark: () => setBenchmark(null),
+    outliers: () => setOutliers(null),
+    profile: () => setProfiling(null),
+    validate: () => setValidation(null),
+    gate: () => setGate(null),
+  }
 
   /**
    * 跑一个质量任务并把结果交给对应的 setState
@@ -163,8 +186,25 @@ export default function Quality() {
     syncBusy()
     try {
       onDone(await task())
+      // 成功即清掉这一格的旧错误（错误面与结果互斥）
+      setActionErrors((prev) => {
+        if (!(action in prev)) return prev
+        const next = { ...prev }
+        delete next[action]
+        return next
+      })
+      delete retryRef.current[action]
     } catch (err) {
+      clearByAction[action]?.()
+      retryRef.current[action] = () => {
+        void run(task, onDone, failText, action)
+      }
+      // 页面内的 Alert 是主通道；toast 保留作即时提示（与 Dashboard 的补充 toast 同口径）
       message.error(apiErrorDetail(err, failText))
+      setActionErrors((prev) => ({
+        ...prev,
+        [action]: { title: failText, detail: apiErrorDetail(err, failText) },
+      }))
     } finally {
       // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
       busyRef.current.delete(action)
@@ -191,6 +231,9 @@ export default function Quality() {
     setProfiling(null)
     setValidation(null)
     setGate(null)
+    // 身份变了：错误面与重试闭包都指向旧文件，必须一起清掉
+    setActionErrors({})
+    retryRef.current = {}
   }
 
   // t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，本页两份名单都很小，
@@ -426,6 +469,17 @@ export default function Quality() {
           </Button>
         </Space>
       </Card>
+
+      {/* 动作失败面：与结果互斥（失败时对应结果已被清空），每格独立可重试 */}
+      {Object.entries(actionErrors).map(([action, entry]) => (
+        <ResultError
+          key={action}
+          title={entry.title}
+          detail={entry.detail}
+          onRetry={retryRef.current[action]}
+          style={{ marginBottom: 16 }}
+        />
+      ))}
 
       {evaluation && (
         <Row gutter={16} style={{ marginBottom: 16 }}>
