@@ -621,7 +621,8 @@ mod u2_tests {
         assert_eq!(json["type"], "success");
         let comment_id = json["data"]["id"].as_str().unwrap().to_string();
 
-        let (status, json) = call("PUT", "/comment/list/1/size/50", None, Some(session(OWNER))).await;
+        let (status, json) =
+            call("PUT", "/comment/list/1/size/50", None, Some(session(OWNER))).await;
         assert_eq!(status, StatusCode::OK, "paging: {json}");
         assert!(json["data"]["count"].as_i64().unwrap() >= 1);
         assert_eq!(json["data"]["page"], 1);
@@ -795,7 +796,19 @@ mod u2_tests {
         assert_eq!(json["data"]["saved"], true);
 
         let (status, json) = call("GET", &format!("/appconfig/{app_id}"), None, None).await;
-        assert_eq!(status, StatusCode::OK, "appconfig get: {json}");
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "t397: 匿名读 appconfig 必须 401: {json}"
+        );
+        let (status, json) = call(
+            "GET",
+            &format!("/appconfig/{app_id}"),
+            None,
+            Some(session("person-admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "appconfig admin get: {json}");
         assert_eq!(json["data"]["maxDocs"], 5);
 
         let _ = test_pool()
@@ -1790,11 +1803,7 @@ mod u2_tests {
             "无 creator 行对非 admin 必须 403"
         );
         let (status, _) = call("GET", &uri, None, None).await;
-        assert_eq!(
-            status,
-            StatusCode::FORBIDDEN,
-            "无 creator 行对匿名必须 403"
-        );
+        assert_eq!(status, StatusCode::FORBIDDEN, "无 creator 行对匿名必须 403");
         let (status, json) = call("GET", &uri, None, Some(session(ADMIN))).await;
         assert_eq!(status, StatusCode::OK, "admin 可读无 creator 行: {json}");
         assert_eq!(json["type"], "success", "admin envelope: {json}");

@@ -3346,26 +3346,29 @@ mod u2c_tests {
         let cases = [
             (
                 format!("{base}/read/list/application/process/1/t102-read-own"),
+                "GET",
                 "PP_C_READ",
                 "t102-read-own",
             ),
             (
                 format!("{base}/work/list/application/process/1/t102-work-own"),
+                "POST",
                 "PP_C_WORK",
                 "t102-work-own",
             ),
             (
                 format!("{base}/workcompleted/list/application/process/1/t102-wc-own"),
+                "GET",
                 "PP_C_WORKCOMPLETED",
                 "t102-wc-own",
             ),
         ];
-        for (uri, table, xid) in &cases {
-            let (status, _) = call_json(pool.clone(), "GET", uri, None).await;
-            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {uri}");
+        for (uri, method, table, xid) in &cases {
+            let (status, _) = call_json(pool.clone(), method, uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 {method} {uri}");
             let (status, _) = call_json(
                 pool.clone(),
-                "GET",
+                method,
                 uri,
                 Some(shared::testing::test_session(other)),
             )
@@ -3384,7 +3387,7 @@ mod u2c_tests {
             assert_eq!(untouched, "t102-before", "403 之后 UPDATE 不得执行：{uri}");
             let (status, body) = call_json(
                 pool.clone(),
-                "GET",
+                method,
                 uri,
                 Some(shared::testing::test_session(owner)),
             )

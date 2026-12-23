@@ -178,6 +178,22 @@ mod u2_tests {
                 .unwrap();
             assert_eq!(
                 response.status(),
+                StatusCode::UNAUTHORIZED,
+                "t397: 匿名读系统参数必须 401: {path}"
+            );
+            let response = crate::router(pool.clone())
+                .oneshot(
+                    Request::builder()
+                        .uri(path)
+                        .method("GET")
+                        .extension(shared::testing::test_session("person-admin"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
                 StatusCode::OK,
                 "read must be real: {path}"
             );
