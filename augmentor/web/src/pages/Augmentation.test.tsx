@@ -385,6 +385,25 @@ describe('Augmentation 轮询的停表与重启（L277）', () => {
     await waitFor(() => expect(spies.getProgress).toHaveBeenCalled(), { timeout: 6000 })
   })
 
+  it('启动成功后刷新断点列表（t462）', async () => {
+    spies.getProgress.mockResolvedValue({ status: 'no_checkpoint' })
+    spies.getCheckpoints.mockResolvedValue({ checkpoints: [] })
+
+    const { container } = render(<Augmentation />)
+    await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalledTimes(1))
+
+    fireEvent.mouseDown(container.querySelector('.ant-select')!)
+    await waitFor(() =>
+      expect(document.querySelector('.ant-select-item-option')).toBeInTheDocument(),
+    )
+    fireEvent.click(document.querySelector('.ant-select-item-option')!)
+    fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
+
+    await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(1))
+    // 改前只有挂载那一拉：启动后新断点已建，列表却停在旧读数。
+    await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalledTimes(2))
+  })
+
   it('终态带失败条数时提示失败而不是「完成」（无模型时空成功的出口）', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(message, 'warning')

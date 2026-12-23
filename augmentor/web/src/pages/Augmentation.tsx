@@ -234,6 +234,9 @@ export default function Augmentation() {
       message.success('增强任务已启动')
       // 上一轮到终态时把表关了；这里重新打开，否则第二次点「开始增强」页面不会再刷进度。
       setPolling(true)
+      // t462：后端在启动后很快建出新断点；不刷新的话「断点列表」停在启动前的旧列表，
+      // 用户会以为没有断点或删错。失败由 loadCheckpoints 自己的错误面接住。
+      void loadCheckpoints()
     } catch (err) {
       message.error(apiErrorDetail(err, '启动失败'))
       setRunning(false)
