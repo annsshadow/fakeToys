@@ -3845,7 +3845,11 @@ mod u2c_tests {
         {
             let uri = format!("{base}/readrecord/list/job/t136-work-own");
             let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
-            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：GET {uri}");
+            assert_eq!(
+                status,
+                StatusCode::UNAUTHORIZED,
+                "无会话必须 401：GET {uri}"
+            );
             let (status, _) = call_json(
                 pool.clone(),
                 "GET",
@@ -3853,7 +3857,11 @@ mod u2c_tests {
                 Some(shared::testing::test_session(other)),
             )
             .await;
-            assert_eq!(status, StatusCode::FORBIDDEN, "他人读 A 的 job 必须 403：GET {uri}");
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "他人读 A 的 job 必须 403：GET {uri}"
+            );
             let (status, _) = call_json(
                 pool.clone(),
                 "GET",
@@ -5713,5 +5721,71 @@ mod u2c_tests {
         for sql in cleanup {
             client.execute(sql, &[&prefix]).await.unwrap();
         }
+    }
+
+    // ── t508：data/work mockdeletetoget 只删一次并返回 success 信封 ─────────
+
+    /// t508（t505-2 的 RED 判据）：9 个 mockdeletetoget handler 曾删除两次，
+    /// 第二次必然 0 行 → 恒回 error("work not found")，尽管行已被物理删除。
+    /// 本用例覆盖 GET 别名（routes.rs 与 DELETE 同 handler）：无会话 401、
+    /// 非属主 403 且行仍在、属主 200 且 type=success、data.xid=id、行已删。
+    #[tokio::test]
+    async fn t508_data_work_mockdeletetoget_deletes_once_and_returns_success_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t508-owner@u2@P";
+        let stranger = "t508-stranger@u2@P";
+        let xid = "t508-work-mockdelete";
+        let uri = format!("/processplatform/assemble/surface/data/work/{xid}/mockdeletetoget");
+        let client = pool.get().await.unwrap();
+        client
+            .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&xid])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO PP_C_WORK (id, xid, \"xcreatorPerson\", \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ($1, $1, $2, '2026-06-01 00:00:00', 't508-before')",
+                &[&xid, &owner],
+            )
+            .await
+            .unwrap();
+        drop(client);
+
+        let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "匿名 GET mockdeletetoget");
+
+        let (status, _) = call_json(
+            pool.clone(),
+            "GET",
+            &uri,
+            Some(shared::testing::test_session(stranger)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "他人 GET mockdeletetoget");
+
+        let (status, body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri,
+            Some(shared::testing::test_session(owner)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            body["type"],
+            serde_json::json!("success"),
+            "属主删除成功必须回 success 信封，实际 {body}"
+        );
+        assert_eq!(body["data"]["id"], serde_json::json!(xid));
+
+        let client = pool.get().await.unwrap();
+        let left = client
+            .query_opt("SELECT xid FROM PP_C_WORK WHERE xid = $1", &[&xid])
+            .await
+            .unwrap();
+        assert!(left.is_none(), "删除后不得残留行");
     }
 }
