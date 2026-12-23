@@ -249,6 +249,22 @@ describe('verify.vue 验真页', () => {
     expect(wrapper.text()).toContain('验真接口失败')
   })
 
+  it('T489: 验真提交失败 → 清空旧裁定卡并显示 errMsg', async () => {
+    const { wrapper } = mountPage(Verify)
+    await flushPromises()
+    await fetchInfo(wrapper)
+    await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.find('#r17-authority-card').exists()).toBe(true)
+
+    mockApi.verifyReplay.mockRejectedValueOnce(new Error('验真接口超时'))
+    await wrapper.findAll('.btn').find((b: any) => b.text().includes('伪造哈希'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('#r17-authority-card').exists()).toBe(false)
+    expect(wrapper.find('#verify-battle-err').text()).toContain('验真接口超时')
+  })
+
   it('伪造哈希：清空 outcome 并提交全零哈希', async () => {
     const { wrapper } = mountPage(Verify)
     await flushPromises()
