@@ -29,6 +29,10 @@
 写域过滤命令（实测 0 行）：`git -c core.quotepath=false diff --name-only | grep -Ev '^(augmentor/|docs/projects/augmentor/|README\.md$)'`
 禁区：t30 的 14 个 MUST-HOLD 文件与 7 组成对 rewrite 的 literal `**` 均未改（G4-14 13/14 SAME，唯一 DIFF 为授权的 System.test.tsx 断言补充）。
 
+## §2.5 改動（t267 补录）
+
+原台账无独立改动节，改动清单见 §4 结果首段：依赖诊断独立取数（不碰管道端点优先；首载失败退回综合状态；刷新失败保留上次读数，首载/刷新文案分开）、DELETE /api/system/dependency/edges 后端端点（幂等 deleted=false；注册表不存在 404；回环写门）+ 前端边表删除按钮与 Popconfirm 闭环、api.ts 类型 import 修复、l224 行号引用 603→605 文档同步、inject_defect_check.py 五锚点刷新、前端 12 页/组件文案精简、新增删边闭环与首载失败文案测试。
+
 ## §3 验证
 
 G4（定向+全量，EXIT 均为 0，证据 `.workbuddy/augmentor-evidence/t1/`）：
@@ -90,6 +94,8 @@ G7：见本文件所在提交（逐文件 `git add`，禁 `git add -A`）。
 - 前端 12 页/组件文案精简，冗余说明合并，保留白名单/409/鉴权等业务规则提示。
 - 新增测试：删边闭环三例（TestDependencyEdgeDeleteClosesTheLoop：真删落盘 dependencies.json==[]、401、无边幂等 deleted=False）；System.test.tsx 新增「首载依赖诊断失败时，真实 ApiError 的 detail 原文要显示出来」（锁 apiErrorDetail 只认 axios response.data.detail 的行为；该文件由 23 增至 24 passed）。
 - 参考：Ant Design Popconfirm/Table 组件约定、FastAPI Query 参数与 404 语义、仓库既有 `to_http_error` 错误口径。
+
+> 环境注记（t267）：:44 的「2 skipped」为当时环境口径；最新全量实测为 11076 passed / 7 skipped（2026-12-23 t139 复跑），跳过数随环境变化。
 
 ## §5 遗留风险
 
