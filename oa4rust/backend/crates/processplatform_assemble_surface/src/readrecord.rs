@@ -7,9 +7,14 @@ use crate::dto::idtime::IdTimeRow;
 #[allow(non_snake_case)]
 pub async fn readrecord_list_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
+    // t416：同族 record/list/job —— 无会话 401，job 解析到 work 后做归属门。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let work_id = u4_resolve_work_for_job(&client, &job).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_JOB WHERE xjob = $1 ORDER BY \"xcreateTime\" DESC",

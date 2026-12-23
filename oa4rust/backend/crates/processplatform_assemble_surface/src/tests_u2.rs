@@ -3717,6 +3717,31 @@ mod u2c_tests {
                 format!("{base}/record/list/workorworkcompleted/t136-work-other"),
                 "t136-xrec-own",
             ),
+            // t416：分页与 job 变体与上面非分页同族，必须同样有会话+work 归属门。
+            (
+                "GET",
+                format!("{base}/record/list/workorworkcompleted/t136-work-own/paging/1/size/10"),
+                format!("{base}/record/list/workorworkcompleted/t136-work-other/paging/1/size/10"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/record/list/workorworkcompleted/paging/t136-work-own/1/10/10"),
+                format!("{base}/record/list/workorworkcompleted/paging/t136-work-other/1/10/10"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/record/list/job/t136-work-own"),
+                format!("{base}/record/list/job/t136-work-other"),
+                "t136-xrec-own",
+            ),
+            (
+                "GET",
+                format!("{base}/record/list/job/t136-work-own/paging/1/size/10"),
+                format!("{base}/record/list/job/t136-work-other/paging/1/size/10"),
+                "t136-xrec-own",
+            ),
             (
                 "GET",
                 format!("{base}/taskcompleted/list/prev/manual/t136-tc-own"),
@@ -3808,6 +3833,29 @@ mod u2c_tests {
                 1,
                 "admin {method} {other_uri}: {body}"
             );
+        }
+
+        // t416：readrecord job 变体同族，也必须先解析 work 再做归属门。
+        {
+            let uri = format!("{base}/readrecord/list/job/t136-work-own");
+            let (status, _) = call_json(pool.clone(), "GET", &uri, None).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "无会话必须 401：GET {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                "GET",
+                &uri,
+                Some(shared::testing::test_session(other)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "他人读 A 的 job 必须 403：GET {uri}");
+            let (status, _) = call_json(
+                pool.clone(),
+                "GET",
+                &uri,
+                Some(shared::testing::test_session(owner)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "本人 GET {uri}");
         }
 
         // 清理并贴计数（t136- 前缀数据必须归零）。
