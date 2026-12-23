@@ -109,6 +109,14 @@ jobs:
           set -euo pipefail
           python -W error::SyntaxWarning -m compileall -q augmentor api cli.py
 
+      - name: Repo-wide secrets guard
+        # 仓库级秘密守卫（t292）：扫全仓受跟踪文件的真值 / PEM / root@IP 登录 / JWT，
+        # 命中只报「文件:行 ← 规则名」，不回传片段。单独一步是为了让它在
+        # 覆盖率门禁之前先失败，红在哪一格一眼可见。
+        run: |
+          set -euo pipefail
+          python -m pytest tests/unit/test_repo_secrets_guard.py -q -s
+
       - name: Run tests with coverage gate
         # pytest.ini 里配的是 --cov-fail-under=99（**不是 80** —— 这行注释自己过时过一轮，
         # 门槛是 99%），覆盖率不足会直接失败。
