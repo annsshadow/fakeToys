@@ -12,14 +12,14 @@
   （OIDC 测试夹具，VALID_TOKEN / EXPIRED_TOKEN，第 291-292 行）与
   `oa4rust/backend/crates/signature/src/lib.rs`（签名测试夹具，TEST_PRIVATE_KEY，
   第 823 行起，自签测试自证是夹具）。另有 `test_file_allow_entries_are_live` 防白名单过期。
-- `ai-platform-ci.yml`：在 Byte-compile 步骤之后、覆盖率门禁之前插入独立步骤
+- CI 工作流（AI 平台的 CI 定义）：在 Byte-compile 步骤之后、覆盖率门禁之前插入独立步骤
   `python -m pytest tests/unit/test_repo_secrets_guard.py -q -s`（任务②明确要求，
   是本任务唯一在 augmentor/ 之外的改动）。
 - `tests/unit/test_comment_refs_a184.py`：SCRATCH_PAIR 1462 → 1463。
 
 ## 2. 依据
 
-- `AGENTS.md` 的「Secrets & Environment Data」：仓库是公开的，真值 / 定位信息不得入库。
+- 仓库 AGENTS 约定的「Secrets & Environment Data」：仓库是公开的，真值 / 定位信息不得入库。
 - laiyipao 既有秘密守卫的做法：真值与定位信息分级、Skip 不等于通过、失败信息不回传片段。
 - t290 落地卡（任务描述）。
 
@@ -27,7 +27,7 @@
 
 - 守卫定向：3 passed。本机真值规则**实际执行**（laiyipao 的密钥文件存在）；
   CI 上没有该文件时会显式 skip。
-- RED→GREEN：写 `augmentor/tests/_red_probe.tmp`（假 PEM + root@ 加文档段 IP），
+- RED→GREEN：写一个临时探针文件（假 PEM + root@ 加文档段 IP），
   用 `git add -N` 让它进入 `git ls-files` ⇒ 1 failed / 2 passed
   （PEM 私钥、root@IP 两条规则命中，信息只含文件:行与规则名）；
   删除探针（并 `git reset` 掉暂存意图）后 3 passed。探针**从未提交**。
