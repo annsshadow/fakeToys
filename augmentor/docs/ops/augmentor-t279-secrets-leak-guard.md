@@ -23,7 +23,12 @@
 - 新守卫定向：1 passed / 1 skipped（skip 即真值规则：本机也没有 `.local.keys`，原因里写明 Skip ≠ 通过）。
 - RED→GREEN 反证（临时假值，未提交）：临时 `.local.keys` + 探针文件 ⇒ 真值 / IP / IP:端口三条规则全红；
   删除后回绿。探针首版用 `*.txt` 未被扫描（被 .gitignore 忽略），换 `.md` 后生效 —— 这正好说明守卫只扫 git 可见文件。
-- 相邻守卫与受影响测试（含本守卫）：191 passed / 1 skipped。
+- 相邻守卫与受影响测试（含本守卫）：命令
+  `python -m pytest -q --no-cov tests/test_secrets_leak.py tests/unit/test_rate_limit.py tests/unit/test_retry.py tests/integration/test_api_security.py tests/integration/test_api_passthrough_branches.py`
+  （在 `augmentor/` 下执行）⇒ **190 passed / 1 skipped**（合计 191 项；1 skipped
+  即本守卫的真值子串规则）。原写「191 passed / 1 skipped」把合计 191 项误记为
+  passed 数，已按 t321 复核纠正。CI 全量 pytest 由
+  `.github/workflows/ai-platform-ci.yml` 自动纳入新文件。
 
 ## 4. 结果
 
@@ -33,3 +38,5 @@
 
 - 真值扫描只在带 `.local.keys` 的机器上真正执行（CI 上跳过，按设计）。
 - URL 主机规则依赖白名单：新增合法的外部端点时要补条目，否则会被判红。
+- 根 `.gitignore` 已补 `.venv/`（`htmlcov/` 早已覆盖于 Python coverage artifacts 段），
+  防止本地虚拟环境 / 覆盖率产物被 `git ls-files --others --exclude-standard` 扫入守卫。
