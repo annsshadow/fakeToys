@@ -666,6 +666,10 @@ async def analyze_data(filename: str):
     """分析数据集（覆盖度、统计信息、去重报告）"""
     file_path = _require_data_file(filename)
 
+    # t547 / t538-F1：analyze_dataset 自己 open+json.load，绕过共享读侧；坏形状
+    # （顶层对象）会被当条目迭代 → 500。先做与 /api/data/load 同一份形状/编码判决。
+    await read_json_file(file_path)
+
     try:
         p = get_pipeline()
         return await run_in_thread(p.analyze_dataset, str(file_path))

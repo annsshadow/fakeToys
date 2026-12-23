@@ -32,7 +32,7 @@
 
 ### 后端路由
 
-- `api/routes/data.py:681-686`：visualize 从 `@router.get` 改 `@router.post` 并挂 `dependencies=[Depends(verify_api_key)]`（落盘即写面）。
+- `api/routes/data.py:684-689`：visualize 从 `@router.get` 改 `@router.post` 并挂 `dependencies=[Depends(verify_api_key)]`（落盘即写面）。
 - `api/routes/version.py:34`：`VersionInfo.parent_version: Optional[str] = None`；`:147`（列表与 `:246` 详情回填）。
 - `api/routes/version.py:116`：`VersionDataResponse.effective_page_size: int = 0`；`:265-282`：`page_size` 只留 `minimum=0`，`effective_page_size = min(page_size, 1000) if page_size > 0 else 0`，切片、`page`、`total` 均按实际生效值。
 - `api/routes/system_ops.py:966-976`：建边前先拒自环（`数据集不能依赖自己`）、未登记端点（`数据集不存在`）、同向重复对（`依赖边已存在`）。
