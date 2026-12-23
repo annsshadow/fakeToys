@@ -967,6 +967,64 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(um.mock.showToast).not.toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
   })
 
+  it('t457：同部位多件装备时，回滚只写已装备件并重拉恢复原状', async () => {
+    const eq = (id: number, slot: string, name: string, equipped: boolean) => ({
+      id, code: 'eq' + id, name, slot, tier: 1, element: 'none', descr: '',
+      base_armor: 1, base_bonus_pct: 0, unlock_level: 0, owned: true, equipped,
+      level: 1, star: 0,
+    })
+    const gemOf = (id: number) => ({
+      id, gem_id: id, code: 'g', name: '石', descr: '', quality: 'rare' as const,
+      affixes: [], equipped_slot: '1',
+    })
+    // 服务端目录：同一部位（weapon）有两件，只有一件已装备
+    const catalog = [
+      eq(1, 'weapon', '旧剑A', true),
+      eq(2, 'weapon', '旧剑B', false),
+      eq(3, 'armor', '旧甲', true),
+      eq(10, 'weapon', '新剑', false),
+    ]
+    const serverItems = (equippedIds: number[]) =>
+      catalog.map((e) => ({ ...e, equipped: equippedIds.includes(e.id) }))
+    mockApi.fetchMyEquipment.mockResolvedValue({ items: serverItems([1, 3]) })
+    // 真服务端语义：同部位只能装一件，重复直接 400
+    mockApi.saveEquippedEquipment.mockImplementation(async (ids: number[]) => {
+      const slots = ids.map((id) => catalog.find((e) => e.id === id)!.slot)
+      if (new Set(slots).size !== slots.length) throw new Error('同部位只能装备一件')
+      return { items: serverItems(ids) }
+    })
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '进攻套', is_current: true, created_at: 'x',
+        slots: { skills: [1, 3, 5], equipment: [10], gems: [7, 8] },
+      }],
+    })
+    mockApi.saveLoadout.mockResolvedValue({ skill_ids: [1, 3, 5] })
+    mockApi.fetchGems.mockResolvedValue({ gems: [] })
+    mockApi.equipGem
+      .mockResolvedValueOnce({ gem: gemOf(7) })
+      .mockRejectedValueOnce(new Error('宝石佩戴失败'))
+
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const fetchesBefore = mockApi.fetchMyEquipment.mock.calls.length
+    await wrapper.find('.preset-apply')!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    // 回滚快照只能含「已装备」件（[1,3]）；带上未佩戴的同部位 2 会被服务端 400 拒绝、回滚被吞
+    expect(mockApi.saveEquippedEquipment).toHaveBeenLastCalledWith([1, 3])
+    // 失败后按服务端真值重拉装备（本用例回滚成功，重拉是 t457 加的收敛动作）
+    expect(mockApi.fetchMyEquipment.mock.calls.length).toBeGreaterThan(fetchesBefore)
+    const row = (name: string) =>
+      wrapper.findAll('.equip-row').find((r) => r.find('.skill-name')?.text() === name)
+    expect(row('旧剑A')!.text()).toContain('已装备')
+    expect(row('旧甲')!.text()).toContain('已装备')
+    expect(row('新剑')!.text()).not.toContain('已装备') // 新剑没被真的戴上
+  })
+
   it('t446：洗练先确认；取消（含 Enter 路径）不发请求，确认后才洗练', async () => {
     mockApi.fetchGems.mockResolvedValue({
       gems: [{
