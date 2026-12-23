@@ -7,27 +7,111 @@
 ## 触发与结果
 
 - 自动：每周一 05:00 UTC，即台湾时间 13:00（安排在每周仓库盘点之后）。
-- 手动：GitHub → Actions → Weekly deep repository audit → Run workflow。
-- 模型：OpenAI Codex，`gpt-6.2-sol`，high reasoning effort。
-- 权限：GitHub token 仅 `contents: read`；Codex 使用只读权限配置和 `drop-sudo`。不自动创建 Issue、评论、PR 或提交。
+- 手动：GitHub → Actions → Weekly deep repository audit → Run workflow；首次手动运行必须选择 `main`。
+- 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
+- 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
+- 认证：GitHub Actions OIDC 向 Magpie 兑换 1 小时短时 Gateway Key；不在 GitHub 保存长期 Magpie Key 或 OpenAI API Key。
+- 权限：GitHub token 仅 `contents: read` 和本工作流必须的 `id-token: write`；Codex 使用只读权限配置和 `drop-sudo`。不自动创建 Issue、评论、PR 或提交。
 - 产物：Job Summary + `weekly-deep-audit-report` Artifact，保留 90 天。
 - 审计对象：整个 fakeToys 仓库，包括 oa4rust、laiyipao、augmentor、llm-lab、auto-checkin 和跨项目脚本/契约。
 
-## 首次启用：配置 API 凭据
+## 启用前：配置 Tailscale
 
-此工作流使用 OpenAI Responses API。需要在仓库设置中添加：
+### 1. 确认 Windows 电脑在线
 
-1. 打开仓库 **Settings → Secrets and variables → Actions → New repository secret**。
-2. Name 填写 `OPENAI_API_KEY`，Secret 填写有 Responses API 权限的 API key。
-3. 不要将 API key 写入仓库文件、工作流变量、Issue 或聊天记录。
+- Windows 和 Magpie 必须在每次审计期间保持运行，不能休眠或关机。
+- Windows Tailscale 客户端必须已登录你的 Tailnet，且状态为 Connected。
+- 不需要启用 Exit Node；SakuraCat 继续保持现有系统代理设置即可。
 
-可选：若使用支持 OpenAI Responses API 的自定义兼容网关，可在 **Settings → Secrets and variables → Actions → Variables** 中设置 `CODEX_RESPONSES_API_ENDPOINT`，值必须是完整的 Responses API 请求 URL（通常以 `/v1/responses` 结尾）；同时仍需配置 `OPENAI_API_KEY`。普通 Chat Completions 兼容接口不满足 Codex Action 的接口要求。不要假设任意 Magpie 路由都兼容 Responses API，启用前必须确认。
+### 2. 配置 Tailscale GitHub Actions 身份
 
-API 调用按所选模型和服务商计费；这与 GitHub Actions runner 分钟是两类费用。ChatGPT 订阅登录不能替代 API key。
+在 Tailscale 管理后台完成：
 
-## 失败语义
+1. 创建 ACL tag：`tag:ci`。
+2. 创建 OAuth client，授予创建 auth key 所需的 `auth_keys` 写权限，并限制它只能签发 `tag:ci`。
+3. 在 GitHub 仓库添加两个 Actions Secrets：
+   - `TS_OAUTH_CLIENT_ID`
+   - `TS_OAUTH_SECRET`
 
-未配置 `OPENAI_API_KEY` 时，工作流会显式失败，不会生成“审计成功”的假绿状态。API 鉴权、模型不可用、报告缺失或报告格式不完整也会使运行失败。检查失败 run 的日志后再调整配置，不要通过吞掉错误让工作流变绿。
+GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。
+
+参考：[Tailscale GitHub Action 官方文档](https://tailscale.com/docs/integrations/github/github-action)。
+
+## 启用前：配置 Windows Magpie
+
+### 1. 开启网络共享
+
+在 Windows Magpie 中打开：
+
+`Settings → Network and sharing → Share on local network → On`
+
+Magpie 会监听网络接口并显示 Address。保持 Magpie 正在运行。不要把 3425 端口转发或暴露到公网。
+
+通过 Tailscale 访问时，使用 Windows 设备的 Tailscale IPv4 地址或 MagicDNS 名称，例如：
+
+`http://100.x.y.z:3425`
+
+具体地址以 Tailscale 客户端显示的设备地址为准。Windows 防火墙需允许 Magpie 在对应网络上接受 TCP 3425 入站连接。不要关闭整个防火墙。
+
+参考：[Magpie Remote magpie 官方文档](https://usemagpie.ai/docs/remote)。
+
+### 2. 创建专供审计的 Gateway Key
+
+在 Magpie 的 Gateway → Gateway keys 中创建一个独立 Key，例如 `GitHub Actions audit`：
+
+- 只允许本次审计选用的模型或路由组。
+- 建议设置合理的每日/每月预算上限。
+- 不要复用个人日常 Agent 的 Gateway Key。
+- 为该 Key 开启签发短时子 Key 的权限（issuer）。
+
+取得该 Gateway Key 的内部 ID 后，在运行 Magpie CLI 的 Windows 终端中执行：
+
+```powershell
+magpie gateway-key issuer <key-id> on
+magpie gateway-key oidc add --key <key-id> --repo annsshadow/fakeToys --ref refs/heads/main --ttl 1h
+```
+
+第二条命令会输出规则 ID 和 audience，形式为 `magpie-<rule-id>`。保存 audience；不要把长期 Gateway Key 写入仓库或 GitHub Actions。
+
+此规则把可兑换短时 Key 的身份限制到 `annsshadow/fakeToys` 的 `refs/heads/main`。仓库公开不意味着任意仓库或分支都能兑换 Key。
+
+参考：[Magpie Keys for GitHub Actions](https://usemagpie.ai/docs/remote#keys-for-github-actions)。
+
+## GitHub 仓库配置
+
+打开仓库 **Settings → Secrets and variables → Actions**。
+
+### Repository Secrets
+
+添加以下两个 Secrets（来自 Tailscale OAuth client）：
+
+| Name | Value |
+|---|---|
+| `TS_OAUTH_CLIENT_ID` | Tailscale OAuth client ID |
+| `TS_OAUTH_SECRET` | Tailscale OAuth client secret |
+
+**不需要**配置 `OPENAI_API_KEY`，也不要把 Magpie 长期 Gateway Key 放入 GitHub。
+
+### Repository Variables
+
+添加以下 Variables：
+
+| Name | 示例 / 说明 |
+|---|---|
+| `MAGPIE_BASE_URL` | `http://100.x.y.z:3425`，Windows 设备的 Tailscale 地址，不能填 localhost 或 127.0.0.1 |
+| `MAGPIE_OIDC_AUDIENCE` | 上一步输出的 `magpie-<rule-id>` |
+| `MAGPIE_MODEL` | Magpie `/v1/models` 返回的准确模型 ID；可以是允许给审计 Key 使用的路由组 ID |
+
+模型 ID 必须与 Magpie 实际返回值完全一致。审计 Key 的模型权限也必须允许该 ID；工作流会在启动 Codex 前检查它是否可用。
+
+## 首次运行检查
+
+1. 确保 Windows、Tailscale 和 Magpie 均在线，且 Magpie 网络共享开启。
+2. 在 GitHub → Actions → Weekly deep repository audit → Run workflow，选择 `main`。
+3. 检查步骤 `Connect to Tailscale`、`Request short-lived Magpie gateway key`、`Run read-only Codex audit`。
+4. 报告在该次 Run 的 Job Summary 和 `weekly-deep-audit-report` Artifact 中。
+
+若 Windows 电脑关机/休眠、Magpie 未运行、Tailscale 不通、Gateway Key/OIDC 规则失效或模型不可用，工作流应明确失败，不会把未执行的审计标记为成功。
 
 ## 报告边界
 
