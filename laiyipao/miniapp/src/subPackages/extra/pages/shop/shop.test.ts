@@ -347,7 +347,12 @@ describe('shop.vue 购买链接键盘可达（t378）', () => {
       await flushPromises()
       expect(mockApi.buyItem, '同一次按键的 keyup 不得成交').not.toHaveBeenCalled()
       expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
-      // 用户再次按 Enter 才是确认
+      // 用户再次按 Enter：t432 后这只是第一次确认 → 进入第二次确认，仍不成交
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.buyItem, 't432 第一次确认不得成交').not.toHaveBeenCalled()
+      expect(pendingConfirm, '应出现第二次确认').not.toBeNull()
+      // 第三次 Enter 才是最终确认
       document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
       await flushPromises()
       await flushPromises()
@@ -355,5 +360,53 @@ describe('shop.vue 购买链接键盘可达（t378）', () => {
     } finally {
       document.removeEventListener('keyup', confirmOnKeyup)
     }
+  })
+
+  describe('购买二次确认（t432：Enter 不得一步成交）', () => {
+    it('第一次确认只推进到「确认支付」，第二次确认才成交', async () => {
+      const dialogs: any[] = []
+      um.mock.showModal.mockImplementation((opts: any) => {
+        dialogs.push(opts)
+      })
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(dialogs.length, '应打开第一次确认').toBe(1)
+      expect(dialogs[0].confirmText).toBe('继续')
+      // 平台默认把 Enter 映射到确认按钮：第一次确认不得扣币
+      dialogs[0].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(mockApi.buyItem, '第一次确认不得成交').not.toHaveBeenCalled()
+      expect(dialogs.length, '应打开第二次确认').toBe(2)
+      expect(dialogs[1].confirmText).toBe('确认购买')
+      dialogs[1].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(mockApi.buyItem).toHaveBeenCalledTimes(1)
+      expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    })
+
+    it('任一次确认点「取消/放弃」都不成交，且守卫复位可再次发起', async () => {
+      const dialogs: any[] = []
+      um.mock.showModal.mockImplementation((opts: any) => {
+        dialogs.push(opts)
+      })
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      dialogs[0].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(dialogs.length).toBe(2)
+      dialogs[1].success({ confirm: false, cancel: true })
+      await flushPromises()
+      expect(mockApi.buyItem).not.toHaveBeenCalled()
+      // 取消后 buyingId 复位：再点一次能重新打开确认
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(dialogs.length).toBe(3)
+    })
   })
 })
