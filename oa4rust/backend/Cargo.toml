@@ -172,6 +172,7 @@ members = [
     "crates/search",
     "crates/captcha_store",
     "crates/sms",
+    "crates/secret_leak_guard",
 ]
 resolver = "2"
 

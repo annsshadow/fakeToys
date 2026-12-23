@@ -1,0 +1,9 @@
+[package]
+publish.workspace = true
+name = "secret_leak_guard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
