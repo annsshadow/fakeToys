@@ -1,0 +1,81 @@
+name: Weekly deep repository audit
+
+on:
+  schedule:
+    # 05:00 UTC = 13:00 Asia/Taipei; run after the inventory audit.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-deep-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deep-audit:
+    name: AI-assisted repository deep audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require API credentials
+        shell: bash
+        env:
+          OPENAI_API_KEY_SET: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$OPENAI_API_KEY_SET" != "true" ]]; then
+            {
+              echo "## Weekly deep repository audit"
+              echo
+              echo "::error::Missing repository Actions secret OPENAI_API_KEY."
+              echo "The AI audit did not run. Add OPENAI_API_KEY under Settings → Secrets and variables → Actions."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Missing repository Actions secret OPENAI_API_KEY; refusing to report a false-green audit."
+            exit 1
+          fi
+
+      - name: Run read-only Codex audit
+        id: codex
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          responses-api-endpoint: ${{ vars.CODEX_RESPONSES_API_ENDPOINT }}
+          prompt-file: .github/codex/prompts/weekly-deep-audit.md
+          output-file: weekly-deep-audit-report.md
+          model: gpt-6.2-sol
+          effort: high
+          codex-version: "0.172.0"
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+
+      - name: Validate and publish report summary
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s weekly-deep-audit-report.md
+          grep -q '^# Weekly Deep Audit Report$' weekly-deep-audit-report.md
+          grep -q '^## Findings$' weekly-deep-audit-report.md
+          {
+            echo
+            cat weekly-deep-audit-report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload deep audit report
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: weekly-deep-audit-report
+          path: weekly-deep-audit-report.md
+          if-no-files-found: error
+          retention-days: 90
