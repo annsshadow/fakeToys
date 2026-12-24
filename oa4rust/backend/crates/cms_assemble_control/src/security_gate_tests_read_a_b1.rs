@@ -2189,4 +2189,114 @@ mod tests {
             .await;
         }
     }
+
+    /// t623 / t591-C1：`/formversion/list/form/{formId}` 与 `formversion_id` 同口径
+    /// （Session + cms_gate_published_read("x_cms_form_v2")），且显式投影，
+    /// 不得把 `x_cms_form_v2` 草稿整行（含 deleted_at 等内部列）泄漏给越权调用方。
+    #[tokio::test]
+    async fn b1_cms_formversion_list_form_requires_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        const DRAFT_CANARY: &str = "canary-r6a1-t623-draft";
+        const PUB_CANARY: &str = "canary-r6a1-t623-pub";
+        let draft_version = format!("r6a1-t623-draft-{}", uuid::Uuid::new_v4());
+        let pub_version = format!("r6a1-t623-pub-{}", uuid::Uuid::new_v4());
+        let draft_def = format!("{{\"pcData\":{{\"canary\":\"{DRAFT_CANARY}\"}}}}");
+        let pub_def = format!("{{\"pcData\":{{\"canary\":\"{PUB_CANARY}\"}}}}");
+        for (id, def, status) in [
+            (&draft_version, &draft_def, "draft"),
+            (&pub_version, &pub_def, "published"),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_form_v2 (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t623-app', 'r6a1-t623-form', $2, $3, $4)",
+                vec![
+                    id.clone(),
+                    def.clone(),
+                    status.to_string(),
+                    A.to_string(),
+                ],
+            )
+            .await;
+        }
+
+        let draft_uri = format!("/formversion/list/form/{draft_version}");
+        let (anon, anon_body) = call(&pool, "GET", &draft_uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 GET {draft_uri} 必须 401: {anon_body}"
+        );
+        assert!(
+            !anon_body.contains(DRAFT_CANARY),
+            "匿名响应不得含 draft canary: {anon_body}"
+        );
+        let (b_status, b_body) = call(&pool, "GET", &draft_uri, Some(B)).await;
+        assert!(
+            matches!(
+                b_status,
+                axum::http::StatusCode::FORBIDDEN | axum::http::StatusCode::NOT_FOUND
+            ),
+            "B GET {draft_uri} 必须 403/404，实际 {b_status}: {b_body}"
+        );
+        assert!(
+            !b_body.contains(DRAFT_CANARY),
+            "B 不得读到 A 的 draft canary: {b_body}"
+        );
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", &draft_uri, Some(who)).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} GET {draft_uri}: {body}"
+            );
+            assert!(
+                body.contains(DRAFT_CANARY) && body.contains(&draft_version),
+                "{label} 应读到 draft 表单版本: {body}"
+            );
+            assert!(
+                !body.contains("deleted_at"),
+                "{label} 响应应为显式投影，不得含内部列 deleted_at: {body}"
+            );
+        }
+
+        let pub_uri = format!("/formversion/list/form/{pub_version}");
+        let (anon, anon_body) = call(&pool, "GET", &pub_uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 GET {pub_uri} 必须 401: {anon_body}"
+        );
+        assert!(
+            !anon_body.contains(PUB_CANARY),
+            "匿名响应不得含 published canary: {anon_body}"
+        );
+        for (who, label) in [(B, "B"), (A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", &pub_uri, Some(who)).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} GET {pub_uri} 应可读 published: {body}"
+            );
+            assert!(
+                body.contains(PUB_CANARY) && body.contains(&pub_version),
+                "{label} 应读到 published 版本定义: {body}"
+            );
+            assert!(
+                !body.contains("deleted_at"),
+                "{label} 响应应为显式投影，不得含内部列 deleted_at: {body}"
+            );
+        }
+
+        for id in [&draft_version, &pub_version] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_form_v2 WHERE id = $1",
+                vec![id.clone()],
+            )
+            .await;
+        }
+    }
 }

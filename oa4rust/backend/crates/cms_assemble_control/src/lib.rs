@@ -5704,15 +5704,30 @@ pub async fn form_v2_id_mobile(
 #[allow(non_snake_case)]
 pub async fn formversion_list_form_formId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(form_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
-        &pool,
-        "x_cms_form_v2",
-        "deleted_at IS NULL AND id = $1",
-        &[&form_id],
-    )
-    .await
+    let session = require_session(session)?;
+    match cms_gate_published_read(&pool, "x_cms_form_v2", &form_id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form version not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time FROM x_cms_form_v2 WHERE deleted_at IS NULL AND id = $1",
+            &[&form_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
