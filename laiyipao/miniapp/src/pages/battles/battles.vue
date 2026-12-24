@@ -1056,12 +1056,16 @@ function r20Num(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+// t605 / t601-F2：onShow 可连续触发 r20 重拉，仅最新序号的响应可写入数据或错误态。
+let r20ReqSeq = 0
 async function loadR20Efficiency(): Promise<void> {
+  const seq = ++r20ReqSeq
   r20Error.value = false
   try {
     // 老测试可能只 mock 了部分 api 导出；缺函数时诚实不渲染，绝不本地造数。
     if (typeof api.fetchBattleEfficiency !== 'function') return
     const raw = await api.fetchBattleEfficiency(30)
+    if (seq !== r20ReqSeq) return
     if (!raw || typeof raw !== 'object') return
     const rawBuckets = Array.isArray(raw.buckets) ? raw.buckets : []
     const buckets: BattleEfficiencyBucket[] = rawBuckets
@@ -1089,7 +1093,7 @@ async function loadR20Efficiency(): Promise<void> {
       ai_insight: raw.ai_insight && typeof raw.ai_insight === 'object' ? raw.ai_insight : {},
     }
   } catch {
-    r20Error.value = true
+    if (seq === r20ReqSeq) r20Error.value = true
   }
 }
 
