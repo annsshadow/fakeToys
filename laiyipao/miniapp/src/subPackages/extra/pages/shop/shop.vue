@@ -191,6 +191,7 @@
  * 后者才是机制闭环。这个页面补的是后者。
  */
 import { onMounted, ref, computed, nextTick } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import * as api from '@/api/client'
 import { useGameStore } from '@/store/game'
 import Icon from '@/components/Icon.vue'
@@ -551,9 +552,16 @@ async function doBuy(it: ShopItem, keyEvent?: Event) {
   }
 }
 
+/** 首屏 onMounted 与 onShow 同时到达；用 initialLoadDone 挡首屏重复请求。 */
+let initialLoadDone = false
+onShow(() => {
+  if (initialLoadDone) void load()
+})
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   await load()
+  initialLoadDone = true
 })
 
 /** R3 FilterBar：只过滤展示分组，不改动服务端下发的 groups 数据与购买逻辑。 */
