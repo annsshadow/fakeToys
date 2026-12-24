@@ -10228,8 +10228,10 @@ pub async fn form_u2_create(
 #[allow(non_snake_case)]
 pub async fn form_submit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let form_id = body
         .get("formId")
         .or_else(|| body.get("formFlag"))
@@ -10251,12 +10253,21 @@ pub async fn form_submit(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT definition FROM x_cms_form WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT definition, status, creator FROM x_cms_form WHERE id = $1 AND deleted_at IS NULL",
             &[&form_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or_else(|| AppError::BadRequest("form not found".to_string()))?;
+    // 管理员可校验任意表单；越权与不存在统一 400 form not found，避免 ID 存在性 oracle。
+    let status = row.get::<_, Option<String>>("status");
+    let creator = row.get::<_, Option<String>>("creator");
+    let allowed = status.as_deref() == Some("published")
+        || creator.as_deref() == Some(session.person_unique.as_str())
+        || shared::middleware::is_admin(&pool, &session.person_unique).await;
+    if !allowed {
+        return Err(AppError::BadRequest("form not found".to_string()));
+    }
     let definition = FormDefinition::from_db(row.get("definition"))?;
 
     let mut errors = serde_json::Map::new();
@@ -12984,15 +12995,30 @@ pub async fn script_load_u3(
 #[allow(non_snake_case)]
 pub async fn viewrecord_by_person_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(person): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
-        &pool,
-        "x_cms_viewrecord",
-        "deleted_at IS NULL AND person_id = $1",
-        &[&person],
-    )
-    .await
+    let session = require_session(session)?;
+    if session.person_unique != person
+        && !shared::middleware::is_admin(&pool, &session.person_unique).await
+    {
+        return Err(AppError::Forbidden);
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, doc_id, view_id, record_data, person_id, create_time FROM x_cms_viewrecord WHERE deleted_at IS NULL AND person_id = $1",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]

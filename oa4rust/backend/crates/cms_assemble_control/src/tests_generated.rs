@@ -6048,20 +6048,17 @@ mod tests {
                 Request::builder()
                     .uri("/form/submit")
                     .method("POST")
-                    .body(Body::empty())
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"formId":"r6a1-probe","data":{}}"#))
                     .unwrap(),
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(!bytes.is_empty(), "form_submit route should be registered");
-        }
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_submit must require a session"
+        );
     }
 
     // SKIPPED: form_u2_update requires Session parameter
@@ -6816,18 +6813,11 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "viewrecord_by_person_u3 route should be registered"
-            );
-        }
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "viewrecord_by_person_u3 must require a session"
+        );
     }
 
     // SKIPPED: viewrecord_unread_u3 requires Session parameter

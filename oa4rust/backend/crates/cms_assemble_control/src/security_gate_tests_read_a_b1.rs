@@ -442,6 +442,33 @@ mod tests {
         (status, String::from_utf8_lossy(&bytes).to_string())
     }
 
+    /// 经真实路由栈发 JSON 请求（供 POST /form/submit 守卫使用）。
+    async fn call_json(
+        pool: &Pool,
+        uri: &str,
+        actor: Option<&str>,
+        body: serde_json::Value,
+    ) -> (axum::http::StatusCode, String) {
+        use tower::ServiceExt;
+        let app = crate::router(pool.clone());
+        let mut req = axum::http::Request::builder()
+            .uri(uri)
+            .method("POST")
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(body.to_string()))
+            .expect("r6a1 json request");
+        if let Some(p) = actor {
+            req.extensions_mut()
+                .insert(shared::testing::test_session(p));
+        }
+        let resp = app.oneshot(req).await.expect("r6a1 json dispatch");
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .expect("r6a1 json body");
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
     #[tokio::test]
     async fn b1_cms_comment_lists_are_scoped() {
         let Some(pool) = pool().await else {
@@ -2294,6 +2321,183 @@ mod tests {
             exec(
                 &pool,
                 "DELETE FROM x_cms_form_v2 WHERE id = $1",
+                vec![id.clone()],
+            )
+            .await;
+        }
+    }
+
+    /// t638 / t634-1：`GET /viewrecord/person/{person}` 为本人私有浏览记录，
+    /// 匿名 401、非本人 403（管理员放行），显式投影不含 deleted_at。
+    #[tokio::test]
+    async fn b1_cms_viewrecord_by_person_requires_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        const CANARY: &str = "canary-r6a1-t638-viewrecord";
+        let record_id = format!("r6a1-t638-vr-{}", uuid::Uuid::new_v4());
+        exec(
+            &pool,
+            "INSERT INTO x_cms_viewrecord (id, doc_id, view_id, record_data, person_id) VALUES ($1, 'r6a1-t638-doc', 'r6a1-t638-view', $2, $3)",
+            vec![record_id.clone(), CANARY.to_string(), A.to_string()],
+        )
+        .await;
+
+        let uri = format!("/viewrecord/person/{A}");
+        let (anon, anon_body) = call(&pool, "GET", &uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 GET {uri} 必须 401: {anon_body}"
+        );
+        assert!(
+            !anon_body.contains(CANARY),
+            "匿名不得读到 A 的浏览记录: {anon_body}"
+        );
+        let (b_status, b_body) = call(&pool, "GET", &uri, Some(B)).await;
+        assert_eq!(
+            b_status,
+            axum::http::StatusCode::FORBIDDEN,
+            "B GET {uri} 必须 403，实际 {b_status}: {b_body}"
+        );
+        assert!(
+            !b_body.contains(CANARY),
+            "B 不得读到 A 的浏览记录: {b_body}"
+        );
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", &uri, Some(who)).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} GET {uri}: {body}"
+            );
+            assert!(
+                body.contains(CANARY) && body.contains(&record_id),
+                "{label} 应读到本人/管辖浏览记录: {body}"
+            );
+            assert!(
+                !body.contains("deleted_at"),
+                "{label} 响应应为显式投影，不得含内部列 deleted_at: {body}"
+            );
+        }
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_viewrecord WHERE id = $1",
+            vec![record_id],
+        )
+        .await;
+    }
+
+    /// t638 / t634-2：`POST /form/submit` 只校验已发布或本人/管理员表单，
+    /// 不得回显他人 draft 的必填 label（防 draft 结构探针与 ID 存在性 oracle）。
+    #[tokio::test]
+    async fn b1_cms_form_submit_requires_session_and_published_gate() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        const DRAFT_CANARY: &str = "canary-r6a1-t638-draft-label";
+        const PUB_CANARY: &str = "canary-r6a1-t638-pub-label";
+        let draft_form = format!("r6a1-t638-form-draft-{}", uuid::Uuid::new_v4());
+        let pub_form = format!("r6a1-t638-form-pub-{}", uuid::Uuid::new_v4());
+        let draft_def = format!(
+            "{{\"moduleList\":{{\"m1\":{{\"required\":true,\"label\":\"{DRAFT_CANARY}\",\"name\":\"f1\"}}}}}}"
+        );
+        let pub_def = format!(
+            "{{\"moduleList\":{{\"m1\":{{\"required\":true,\"label\":\"{PUB_CANARY}\",\"name\":\"f1\"}}}}}}"
+        );
+        for (id, def, status) in [
+            (&draft_form, &draft_def, "draft"),
+            (&pub_form, &pub_def, "published"),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t638-app', 'r6a1-t638-form', $2, $3, $4)",
+                vec![id.clone(), def.clone(), status.to_string(), A.to_string()],
+            )
+            .await;
+        }
+
+        let draft_body = serde_json::json!({"formId": draft_form, "data": {}});
+        let (anon, anon_body) = call_json(&pool, "/form/submit", None, draft_body.clone()).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 POST /form/submit 必须 401: {anon_body}"
+        );
+        assert!(
+            !anon_body.contains(DRAFT_CANARY),
+            "匿名不得读到 draft label: {anon_body}"
+        );
+        let (b_status, b_body) =
+            call_json(&pool, "/form/submit", Some(B), draft_body.clone()).await;
+        assert!(
+            b_status == axum::http::StatusCode::BAD_REQUEST
+                || b_status == axum::http::StatusCode::FORBIDDEN
+                || b_status == axum::http::StatusCode::NOT_FOUND,
+            "B 读 A draft 必须被拒，实际 {b_status}: {b_body}"
+        );
+        assert!(
+            !b_body.contains(DRAFT_CANARY) && b_body.contains("form not found"),
+            "B 响应不得含 draft label 且须统一 form not found: {b_body}"
+        );
+        let missing_body = serde_json::json!({"formId": "r6a1-t638-nonexistent", "data": {}});
+        let (missing_status, missing_out) =
+            call_json(&pool, "/form/submit", Some(B), missing_body).await;
+        assert_eq!(
+            missing_status, b_status,
+            "越权 draft 与不存在表单必须同状态码，避免 ID 存在性 oracle"
+        );
+        assert!(
+            missing_out.contains("form not found"),
+            "不存在表单应返回 form not found: {missing_out}"
+        );
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) =
+                call_json(&pool, "/form/submit", Some(who), draft_body.clone()).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} POST /form/submit draft: {body}"
+            );
+            assert!(
+                body.contains(DRAFT_CANARY),
+                "{label} 应收到 draft 必填 label 校验错误: {body}"
+            );
+        }
+
+        let pub_body = serde_json::json!({"formId": pub_form, "data": {}});
+        let (anon_pub, anon_pub_body) =
+            call_json(&pool, "/form/submit", None, pub_body.clone()).await;
+        assert_eq!(
+            anon_pub,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 POST /form/submit published 必须 401: {anon_pub_body}"
+        );
+        assert!(
+            !anon_pub_body.contains(PUB_CANARY),
+            "匿名不得读到 published label: {anon_pub_body}"
+        );
+        for (who, label) in [(B, "B"), (A, "A"), (ADMIN, "管理员")] {
+            let (status, body) =
+                call_json(&pool, "/form/submit", Some(who), pub_body.clone()).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} POST /form/submit published: {body}"
+            );
+            assert!(
+                body.contains(PUB_CANARY),
+                "{label} 应收到 published 必填 label 校验错误: {body}"
+            );
+        }
+
+        for id in [&draft_form, &pub_form] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_form WHERE id = $1",
                 vec![id.clone()],
             )
             .await;
