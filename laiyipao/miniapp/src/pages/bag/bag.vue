@@ -1146,7 +1146,7 @@ function nextDamageAt(s: SkillDef): number {
 }
 
 async function doUpgrade(skillId: number): Promise<void> {
-  if (upgrading.value !== null) return // 防连点
+  if (upgrading.value !== null || presetWriteBusy.value) return // 防连点 + 同批资源共享写守卫（t630）
   if (!isOwned(skillId)) {
     // 未解锁的技能服务端必拒（UpgradeSkill → 「技能 N 未拥有」），
     // 本地先拦下：白跑一趟网络还只换来一句「升级失败」。
@@ -1154,6 +1154,7 @@ async function doUpgrade(skillId: number): Promise<void> {
     return
   }
   upgrading.value = skillId
+  presetWriteBusy.value = true
   try {
     const r = await api.upgradeSkill(skillId)
     // 响应里带 wallet，直接更新，不必再拉一次
@@ -1165,6 +1166,7 @@ async function doUpgrade(skillId: number): Promise<void> {
     uni.showToast({ title: e?.message ?? '升级失败', icon: 'none' })
   } finally {
     upgrading.value = null
+    presetWriteBusy.value = false
   }
 }
 
@@ -1187,14 +1189,15 @@ function missingFor(r: { a: number; b: number }): number[] {
  * （`SynthesizeSkills`，材料会被消耗）。
  */
 async function doSynthesize(r: { a: number; b: number; output: number }): Promise<void> {
-  if (synthesizing.value !== null) return // 防连点
+  if (synthesizing.value !== null || presetWriteBusy.value) return // 防连点 + 同批资源共享写守卫（t630）
   if (missingFor(r).length) {
     uni.showToast({ title: '材料未集齐', icon: 'none' })
     return
   }
   // t446：熔炼会吞掉两个已拥有的材料技能，先确认。守卫在弹窗前（同 shop.vue doBuy）：
-  // 弹窗待决期间 synthesizing 已置位，连点不会再弹第二个框、不会熔炼两次。
+  // 弹窗待决期间 synthesizing 与 presetWriteBusy 已置位，连点/交叉写都不会发生。
   synthesizing.value = r.output
+  presetWriteBusy.value = true
   try {
     const ok = await confirmConsume(
       '确认熔炼',
@@ -1213,6 +1216,7 @@ async function doSynthesize(r: { a: number; b: number; output: number }): Promis
     uni.showToast({ title: e?.message ?? '熔炼失败', icon: 'none' })
   } finally {
     synthesizing.value = null
+    presetWriteBusy.value = false
   }
 }
 
