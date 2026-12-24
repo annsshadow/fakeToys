@@ -391,4 +391,47 @@ describe('rank.vue 追赶分差必须遵循榜单排序方向', () => {
     expect(wrapper.text()).not.toContain('打一局战斗积累成长值')
     expect(wrapper.text()).toContain('分差暂不可用')
   })
+
+  it('t652：从其它页返回触发 onShow 后重拉当前 tab 榜单与 myRank，旧实现必红', async () => {
+    const { wrapper } = mountPage(Rank)
+    await flushPromises()
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.rank-count').text()).toContain('显示前 3 名')
+    expect(wrapper.find('.my-rank-no').text()).toContain('第 2 / 共 3 人')
+
+    mockApi.fetchLeaderboard.mockResolvedValue({
+      items: [
+        { user_id: 7, nickname: '我', score: 888 },
+        { user_id: 9, nickname: '新上榜', score: 500 },
+      ],
+    })
+    mockApi.fetchMyRank.mockResolvedValue({ kind: 'power', rank: 1, total: 2, score: 888 })
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchLeaderboard).toHaveBeenLastCalledWith('power')
+    expect(mockApi.fetchMyRank).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.rank-count').text()).toContain('显示前 2 名')
+    expect(wrapper.find('.my-rank-no').text()).toContain('第 1 / 共 2 人')
+  })
+
+  it('t652：首屏 onLoad(type=stage) + onMounted + onShow 只拉一次，深链 tab 不受影响', async () => {
+    const { wrapper } = mountPage(Rank)
+    triggerUniHook(wrapper.vm, 'onLoad', { type: 'stage' })
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledWith('stage')
+    expect(mockApi.fetchMyRank).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('按最高通关关卡排名。')
+
+    // 之后再返回，仍按已选中的 stage tab 重拉
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.fetchLeaderboard).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchLeaderboard).toHaveBeenLastCalledWith('stage')
+  })
 })
