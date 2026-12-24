@@ -12,6 +12,7 @@ import Signin from './signin.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../../../test/uni-mock'
 import { mountPage } from '../../../../test/page'
+import { triggerUniHook } from '../../../../test/uni-app-stub'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -553,5 +554,83 @@ describe('signin.vue 签到页', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('签到成功，获得 金币 4000')
     expect(wrapper.text()).not.toContain('签到失败')
+  })
+
+  // ── t578：返回重入刷新离线收益与签到状态（t574 候选 1）──────────────
+  it('t578 返回重入：onShow 刷新陈旧 600 金币与签到状态，且不重复拉日历/任务', async () => {
+    mockApi.fetchTasks.mockResolvedValue({ items: [] } as any)
+    mockApi.fetchSignInStatus.mockResolvedValue({ claimed_count: 0, signed_today: false, can_sign: true } as any)
+
+    const { wrapper } = mountPage(Signin)
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).toContain('600')
+    expect(wrapper.text()).toContain('离线补偿 600 金')
+    expect(wrapper.text()).toContain('先领 600 金离线补偿')
+
+    // 去首页/任务返回同一实例期间离线收益被领完、签到状态已推进
+    mockApi.offlineRewardStatus.mockResolvedValue({
+      coin: 0, elapsed_hours: 0, cap_hours: 12, last_claim_at: '',
+    })
+    mockApi.fetchSignInStatus.mockResolvedValue({ claimed_count: 7, signed_today: true, can_sign: false } as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(wrapper.find('.offline-card').text()).toContain('0')
+    expect(wrapper.find('.offline-card').text()).not.toContain('600')
+    expect(wrapper.text()).toContain('离线补偿 0 金')
+    expect(wrapper.text()).not.toContain('先领 600 金离线补偿')
+    expect(wrapper.text()).toContain('本周期已签满')
+    expect(mockApi.fetchSignInStatus).toHaveBeenCalledTimes(2)
+    // onMounted 首拉行为不变，不让日历/任务重复拉取与弹提示
+    expect(mockApi.fetchSignInCalendar).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchTasks).toHaveBeenCalledTimes(1)
+  })
+
+  it('t578 返回重入加载失败：上屏 offlineLoadError 且按钮重试恢复真实余额', async () => {
+    mockApi.fetchTasks.mockResolvedValue({ items: [] } as any)
+    const { wrapper } = mountPage(Signin)
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).toContain('600')
+
+    mockApi.offlineRewardStatus.mockRejectedValueOnce(new Error('network down'))
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(wrapper.find('.offline-msg').text()).toContain('离线收益加载失败，请稍后重试')
+    expect(wrapper.find('.offline-card').text()).not.toContain('600')
+    expect(wrapper.text()).toContain('离线补偿 0 金')
+    expect(wrapper.find('.offline-claim').attributes('aria-label')).toBe('重试加载离线收益')
+
+    mockApi.offlineRewardStatus.mockResolvedValue({
+      coin: 120, elapsed_hours: 0.5, cap_hours: 12, last_claim_at: '',
+    })
+    await wrapper.find('.offline-claim').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).toContain('120')
+    expect(wrapper.text()).toContain('离线补偿 120 金')
+    expect(wrapper.text()).not.toContain('离线收益加载失败')
+  })
+
+  it('t578 返回重入并发串写：先发的旧离线收益响应晚到不得覆盖新余额', async () => {
+    mockApi.fetchTasks.mockResolvedValue({ items: [] } as any)
+    const { wrapper } = mountPage(Signin)
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).toContain('600')
+
+    let resolveOld!: (v: any) => void
+    const oldPending = new Promise<api.OfflineRewardStatus>((r) => { resolveOld = r })
+    mockApi.offlineRewardStatus
+      .mockImplementationOnce(() => oldPending)
+      .mockResolvedValueOnce({ coin: 0, elapsed_hours: 0, cap_hours: 12, last_claim_at: '' })
+
+    triggerUniHook(wrapper.vm, 'onShow') // 先发旧请求，挂起
+    triggerUniHook(wrapper.vm, 'onShow') // 后发新请求，立即 0
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).toContain('0')
+
+    resolveOld({ coin: 600, elapsed_hours: 2, cap_hours: 12, last_claim_at: '' })
+    await flushPromises()
+    expect(wrapper.find('.offline-card').text()).not.toContain('600')
+    expect(wrapper.text()).toContain('离线补偿 0 金')
   })
 })
