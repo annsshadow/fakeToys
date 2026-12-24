@@ -8,6 +8,7 @@
 - 范围: 仅 `oa4rust/backend/crates/processplatform_service_processing/` 与本台账
 - 提交: 追加提交（不改写历史）
 - 关联: t625 只读巡检、t352 内容读门契约（同 crate 范式）
+- 修正: t653 按 t650 复核订正同族读口审计行号为函数头（`2379→2377`、`2400→2397`、`4125→4103`、`3072→3007`、`2849→2857`）
 
 ## 依据
 
@@ -60,10 +61,10 @@
     （workspace 根为 `oa4rust/backend`；合约字面 `cd oa4rust` 无 Cargo.toml）。
   - `rustfmt --edition 2024 --config skip_children=true --check` 本次 3 文件 0 diff；
     `security_gate_tests.rs` 的既存 rustfmt 漂移非本次改动，未触碰。
-- 同族读口排查（只记录）：`x_snap` 其余读口已收口——`snap_id`(:2379)、
-  `snap_id_restore`(:2400)、`workcompleted_flag_rollback`(:4125) 走
-  `u4_require_actors`，`process_id_complex`(:3072) 走
-  `u4_require_work_read_access`；`data_work_id_path`(:2849，读 tasks/reviews/
+- 同族读口排查（只记录）：`x_snap` 其余读口已收口——`snap_id`(:2377)、
+  `snap_id_restore`(:2397)、`workcompleted_flag_rollback`(:4103) 走
+  `u4_require_actors`，`process_id_complex`(:3007) 走
+  `u4_require_work_read_access`；`data_work_id_path`(:2857，读 tasks/reviews/
   snapshots) 当前未在 routes.rs 挂载，仍无门，列入遗留。
 
 ## 结果
@@ -74,7 +75,7 @@
 
 ## 遗留风险
 
-- `data_work_id_path`（lib.rs:2849）无门但未挂载；若未来挂载需同批加
+- `data_work_id_path`（lib.rs:2857）无门但未挂载；若未来挂载需同批加
   `u4_require_work_read_access`。
 - `nullable_create_time.rs` 的 arity 断裂说明 crate 的 `cargo check --tests`
   未被 CI 覆盖（HEAD 即失败），建议纳入门禁。

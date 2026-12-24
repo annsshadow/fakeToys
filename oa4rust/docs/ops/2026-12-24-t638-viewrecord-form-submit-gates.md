@@ -7,18 +7,19 @@
 - 状态: PASS（真库 RED→GREEN + cms lib 全量 465/0/4 + cargo check --tests + rustfmt 0 差异）
 - 范围: 仅 `oa4rust/backend/crates/cms_assemble_control/src/{lib.rs,security_gate_tests_read_a_b1.rs,tests_generated.rs}` 与本台账；未触碰 t634-P3 `formversion_id`
 - 关联: t634 只读复核 C2/C3、t623（t591-C1 同族收口）
+- 修正: t653 按 t650 复核订正 `viewrecord_by_person_u3` `lib.rs:12985`→`12996`（函数体止 `13022`）、`viewrecord_unread_u3:13000`→`13026`（均按已提交 HEAD 行号）
 
 ## 依据
 
 t634 只读复核列出两项 P1/P2 越权读口（均声明 401 于 OpenAPI `lib.rs:8933-8946` / `:10327-10337`）：
 
-1. C2 `lib.rs:12985` `viewrecord_by_person_u3`（`routes.rs:749` `GET /viewrecord/person/{person}`）无 Session，`list_from_table_filtered_legacy` → `lib.rs:442-455 SELECT *` 导出 `x_cms_viewrecord` 整行（含 `deleted_at`）；同 crate `viewrecord_unread_u3:13000` 用 `Extension<Session>` + `session.person_unique` 证明浏览记录为私有语义。
+1. C2 `lib.rs:12996` `viewrecord_by_person_u3`（`routes.rs:749` `GET /viewrecord/person/{person}`）无 Session，`list_from_table_filtered_legacy` → `lib.rs:442-455 SELECT *` 导出 `x_cms_viewrecord` 整行（含 `deleted_at`）；同 crate `viewrecord_unread_u3:13026` 用 `Extension<Session>` + `session.person_unique` 证明浏览记录为私有语义。
 2. C3 `lib.rs:10229` `form_submit`（`routes.rs:587` `POST /form/submit`）无 Session 且不校验 `x_cms_form.status`，`SELECT definition` 后在 `:10290-10291` 回显 draft 必填模块 `label`，匿名可探测他人 draft 字段与表单 ID 存在性；按 `docs/audits/2026-10-14-security-audit-round4.md:864` 属只读挂写方法（只校验不落库）。
 
 ## 改动
 
 1. `lib.rs:10229-10321` `form_submit`：新增 `session: Option<Extension<shared::session::Session>>` 与 `require_session(session)?`（匿名 401）；SQL 改为 `SELECT definition, status, creator FROM x_cms_form WHERE id = $1 AND deleted_at IS NULL`；仅 `status == "published"`、`creator == session.person_unique` 或 `shared::middleware::is_admin(&pool, &session.person_unique)` 允许继续，其余与不存在统一 `AppError::BadRequest("form not found")`，避免 ID 存在性 oracle。
-2. `lib.rs:12985-13019` `viewrecord_by_person_u3`：新增 `session: Option<Extension<shared::session::Session>>` 与 `require_session(session)?`（匿名 401）；非本人且非管理员返回 `AppError::Forbidden`；以显式投影 `SELECT id, doc_id, view_id, record_data, person_id, create_time FROM x_cms_viewrecord WHERE deleted_at IS NULL AND person_id = $1` 替代 `SELECT *`，保持 `ActionResult::legacy_success(Value::Array(data), count, 0)` 信封与列名兼容。
+2. `lib.rs:12996-13022` `viewrecord_by_person_u3`：新增 `session: Option<Extension<shared::session::Session>>` 与 `require_session(session)?`（匿名 401）；非本人且非管理员返回 `AppError::Forbidden`；以显式投影 `SELECT id, doc_id, view_id, record_data, person_id, create_time FROM x_cms_viewrecord WHERE deleted_at IS NULL AND person_id = $1` 替代 `SELECT *`，保持 `ActionResult::legacy_success(Value::Array(data), count, 0)` 信封与列名兼容。
 3. `security_gate_tests_read_a_b1.rs`：新增 `call_json` 测试助手（经 `crate::router` 发 JSON POST 并注入 `test_session`）与两条真库守卫：
    - `b1_cms_viewrecord_by_person_requires_session_and_owner_scope`：断言匿名 401、B 403 且无 canary、A/ADMIN 200 含 canary 与 record_id 且不含 `deleted_at`。
    - `b1_cms_form_submit_requires_session_and_published_gate`：断言匿名 POST draft/published 均 401 无 canary；B 读 A draft 与不存在表单同状态码且均 `form not found`、无 draft label；A/ADMIN 校验 draft 200 且收到 draft canary label；B/A/ADMIN 校验 published 200 且收到 pub canary label。
