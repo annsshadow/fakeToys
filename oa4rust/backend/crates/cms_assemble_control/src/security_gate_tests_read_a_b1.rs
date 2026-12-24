@@ -1629,6 +1629,199 @@ mod tests {
         exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
     }
 
+    /// t573 / t561 遗留：/form/list/app/{appId} 与 /form/filter/list/* 五个别名必须收口到 Session + creator/admin。
+    #[tokio::test]
+    async fn b1_cms_form_list_app_and_filter_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let form_id = format!("r6a1-t573-form-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t573-form-canary";
+        let definition = format!("{{\"canary\":\"{CANARY}\"}}");
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t573-app', 'r6a1-t573-form', $2, 'draft', $3)",
+            vec![form_id.clone(), definition, A.to_string()],
+        )
+        .await;
+
+        let cases: [(&str, &str); 5] = [
+            ("GET", "/form/list/app/r6a1-t573-app"),
+            ("PUT", "/form/filter/list/any/next/20/app/r6a1-t573-app"),
+            (
+                "POST",
+                "/form/filter/list/any/next/20/app/r6a1-t573-app/mockputtopost",
+            ),
+            ("PUT", "/form/filter/list/any/prev/20/app/r6a1-t573-app"),
+            (
+                "POST",
+                "/form/filter/list/any/prev/20/app/r6a1-t573-app/mockputtopost",
+            ),
+        ];
+        for (method, uri) in cases {
+            let (anon, anon_body) = call(&pool, method, uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {method} {uri} 必须 401: {anon_body}"
+            );
+            let (b_status, b_body) = call(&pool, method, uri, Some(B)).await;
+            assert_eq!(
+                b_status,
+                axum::http::StatusCode::OK,
+                "B {method} {uri}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(CANARY) && !b_body.contains(&form_id),
+                "B 不得经 {method} {uri} 读到 A 的表单: {b_body}"
+            );
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, method, uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} {method} {uri}: {body}"
+                );
+                assert!(
+                    body.contains(&form_id),
+                    "{label} 应经 {method} {uri} 看到表单: {body}"
+                );
+            }
+        }
+
+        exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
+    }
+
+    /// t573 / t561 遗留：formfield 两条列表别名须按所属表单 creator/admin 收口并显式投影。
+    #[tokio::test]
+    async fn b1_cms_form_field_list_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let form_id = format!("r6a1-t573-fform-{}", uuid::Uuid::new_v4());
+        let field_id = format!("r6a1-t573-ffield-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t573-field-canary";
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t573-app', 'r6a1-t573-form', '{}', 'draft', $2)",
+            vec![form_id.clone(), A.to_string()],
+        )
+        .await;
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form_field (id, form_id, field_name, field_type, config) VALUES ($1, $2, $3, 'text', '{}')",
+            vec![field_id.clone(), form_id.clone(), CANARY.to_string()],
+        )
+        .await;
+
+        let cases: [(&str, &str); 2] = [
+            ("GET", "/form/list/formfield/appInfo/r6a1-t573-app"),
+            ("GET", "/form/list/any/formfield"),
+        ];
+        for (method, uri) in cases {
+            let (anon, anon_body) = call(&pool, method, uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {method} {uri} 必须 401: {anon_body}"
+            );
+            let (b_status, b_body) = call(&pool, method, uri, Some(B)).await;
+            assert_eq!(
+                b_status,
+                axum::http::StatusCode::OK,
+                "B {method} {uri}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(CANARY) && !b_body.contains(&field_id),
+                "B 不得经 {method} {uri} 读到 A 的字段: {b_body}"
+            );
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, method, uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} {method} {uri}: {body}"
+                );
+                assert!(
+                    body.contains(&field_id),
+                    "{label} 应经 {method} {uri} 看到字段: {body}"
+                );
+            }
+        }
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_form_field WHERE id = $1",
+            vec![field_id],
+        )
+        .await;
+        exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
+    }
+
+    /// t573 / t561 遗留：templateform_list* 四个别名须收口到 Session + creator/admin。
+    #[tokio::test]
+    async fn b1_cms_templateform_list_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let form_id = format!("r6a1-t573-tform-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t573-template-canary";
+        let definition = format!("{{\"canary\":\"{CANARY}\"}}");
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form_v2 (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t573-app', 'r6a1-t573-tform', $2, 'draft', $3)",
+            vec![form_id.clone(), definition, A.to_string()],
+        )
+        .await;
+
+        let cases: [(&str, &str); 4] = [
+            ("GET", "/templateform/list"),
+            ("GET", "/templateform/list/category"),
+            ("PUT", "/templateform/list/category"),
+            ("POST", "/templateform/list/category/mockputtopost"),
+        ];
+        for (method, uri) in cases {
+            let (anon, anon_body) = call(&pool, method, uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 {method} {uri} 必须 401: {anon_body}"
+            );
+            let (b_status, b_body) = call(&pool, method, uri, Some(B)).await;
+            assert_eq!(
+                b_status,
+                axum::http::StatusCode::OK,
+                "B {method} {uri}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(CANARY) && !b_body.contains(&form_id),
+                "B 不得经 {method} {uri} 读到 A 的模板表单: {b_body}"
+            );
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, method, uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} {method} {uri}: {body}"
+                );
+                assert!(
+                    body.contains(&form_id),
+                    "{label} 应经 {method} {uri} 看到模板表单: {body}"
+                );
+            }
+        }
+
+        exec(
+            &pool,
+            "DELETE FROM x_cms_form_v2 WHERE id = $1",
+            vec![form_id],
+        )
+        .await;
+    }
+
     /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
     #[tokio::test]
     async fn b1_cms_script_list_requires_admin_and_hides_script_content() {

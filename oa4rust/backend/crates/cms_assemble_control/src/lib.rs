@@ -5282,17 +5282,20 @@ async fn form_runtime_by_document(
 
 async fn form_filter_list(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     app_id: &str,
     count: &str,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
     let limit = count.parse::<i64>().unwrap_or(20).clamp(1, 1000);
     let client = shared::db::acquire(pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL \
-             ORDER BY create_time DESC LIMIT $2",
-            &[&app_id, &limit],
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC LIMIT $4",
+            &[&app_id, &session.person_unique, &admin, &limit],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5312,36 +5315,40 @@ async fn form_filter_list(
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_next_count_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_next_count_app_appId_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_prev_count_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_prev_count_app_appId_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
@@ -5380,14 +5387,19 @@ pub async fn form_list_all(
 #[allow(non_snake_case)]
 pub async fn form_list_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(app_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t573: 与 form_list_all / form_filter_list 同口径收口。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL ORDER BY create_time DESC LIMIT 100",
-            &[&app_id],
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC LIMIT 100",
+            &[&app_id, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5407,16 +5419,46 @@ pub async fn form_list_app_appId(
 #[allow(non_snake_case)]
 pub async fn form_list_formfield_appInfo_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_field", "deleted_at IS NULL", &[]).await
+    form_field_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_list_id_formfield(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_field", "deleted_at IS NULL", &[]).await
+    form_field_list_scoped(&pool, session).await
+}
+
+// t573: form_field 无 creator 列，按所属 x_cms_form.creator / admin 收口并显式投影。
+async fn form_field_list_scoped(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT f.id, f.form_id, f.field_name, f.field_type, f.config, f.sort_order, f.create_time \
+             FROM x_cms_form_field f JOIN x_cms_form xf ON xf.id = f.form_id AND xf.deleted_at IS NULL \
+             WHERE f.deleted_at IS NULL AND (xf.creator = $1 OR $2) \
+             ORDER BY f.sort_order, f.create_time",
+            &params,
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
@@ -5485,13 +5527,19 @@ pub async fn anonymous_form_id(
 #[allow(non_snake_case)]
 pub async fn form_formFlag_appinfo_appFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(app_flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t573: 当前无路由（tests_generated.rs:7445 SKIPPED），防御性按同族口径收口。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, app_id, name, definition, status, creator, create_time::text FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL",
-            &[&app_flag],
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC",
+            &[&app_flag, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -7063,24 +7111,54 @@ appdict_depth_family!(10;
 #[allow(non_snake_case)]
 pub async fn templateform_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn templateform_list_category(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn templateform_list_category_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
+}
+
+// t573: templateform_list* 收口到 Session + creator/admin，并显式投影 x_cms_form_v2。
+async fn templateform_list_scoped(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time \
+             FROM x_cms_form_v2 WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &params,
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]

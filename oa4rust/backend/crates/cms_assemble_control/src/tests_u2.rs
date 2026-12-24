@@ -702,7 +702,17 @@ mod u2_tests {
         assert_eq!(fetched["data"]["definition"], definition);
         assert!(fetched["data"].get("app_id").is_none());
 
-        let (_, listed) = call("GET", &format!("/form/list/app/{app_id}"), None, None).await;
+        // t573: /form/list/app/{appId} 已收口到 Session + creator/admin；匿名 401、属主可读。
+        let (anon_status, _) = call("GET", &format!("/form/list/app/{app_id}"), None, None).await;
+        assert_eq!(anon_status, StatusCode::UNAUTHORIZED);
+        let (listed_status, listed) = call(
+            "GET",
+            &format!("/form/list/app/{app_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(listed_status, StatusCode::OK);
         let listed_form = listed["data"]
             .as_array()
             .unwrap()
