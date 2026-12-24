@@ -199,6 +199,12 @@ export default function System() {
   const busyRef = useRef<Set<string>>(new Set())
   const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
   const syncBusy = () => setBusyActions(new Set(busyRef.current))
+  // t600：恢复与删除是同一行上互斥的破坏性动作，busy 键按「动作 + 行键」命名。
+  // 存量索引允许同 backup_id 两行（见下方 rowKey），只用 id 会让两行串扰；
+  // 同行恢复在飞时删除禁点，删除在飞时恢复禁点，避免覆盖目标文件的同时删掉备份源文件。
+  const backupRowKey = (row: BackupInfo) => `${row.backup_id}#${row.timestamp}`
+  const backupBusyKey = (action: 'restore' | 'delete', row: BackupInfo) =>
+    `${action}:${backupRowKey(row)}`
   const [datasets, setDatasets] = useState<DatasetRegistryEntry[] | null>(null)
   const [datasetsLoading, setDatasetsLoading] = useState(false)
   const [datasetsError, setDatasetsError] = useState<string | null>(null)
@@ -373,7 +379,9 @@ export default function System() {
       message.warning('先填恢复目标文件名')
       return
     }
-    busyRef.current.add(row.backup_id)
+    const busyKey = backupBusyKey('restore', row)
+    if (busyRef.current.has(busyKey) || busyRef.current.has(backupBusyKey('delete', row))) return
+    busyRef.current.add(busyKey)
     syncBusy()
     try {
       const result = await restoreBackup(row.backup_id, restoreTarget)
@@ -381,13 +389,15 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '恢复备份失败'))
     } finally {
-      busyRef.current.delete(row.backup_id)
+      busyRef.current.delete(busyKey)
       syncBusy()
     }
   }
 
   const handleDelete = async (row: BackupInfo) => {
-    busyRef.current.add(row.backup_id)
+    const busyKey = backupBusyKey('delete', row)
+    if (busyRef.current.has(busyKey) || busyRef.current.has(backupBusyKey('restore', row))) return
+    busyRef.current.add(busyKey)
     syncBusy()
     try {
       await deleteBackup(row.backup_id)
@@ -396,7 +406,7 @@ export default function System() {
     } catch (err) {
       message.error(apiErrorDetail(err, '删除备份失败'))
     } finally {
-      busyRef.current.delete(row.backup_id)
+      busyRef.current.delete(busyKey)
       syncBusy()
     }
   }
@@ -1111,7 +1121,7 @@ export default function System() {
             style={{ marginTop: 12 }}
             // L250 之前写出的索引可以有两行同 id（同名创建两次时旧行也留着），所以行键继续拼
             // 时间戳兜住存量形状；不用 antd 那个 `index` 形参——它已被标记 deprecated
-            rowKey={(row) => `${row.backup_id}#${row.timestamp}`}
+            rowKey={backupRowKey}
             dataSource={backups}
             pagination={false}
             columns={[
@@ -1154,7 +1164,8 @@ export default function System() {
                       <Button
                         size="small"
                         aria-label={`恢复备份 ${row.backup_id}`}
-                        loading={busyActions.has(row.backup_id)}
+                        loading={busyActions.has(backupBusyKey('restore', row))}
+                        disabled={busyActions.has(backupBusyKey('delete', row))}
                       >
                         恢复
                       </Button>
@@ -1164,7 +1175,13 @@ export default function System() {
                       description="同 id 索引与文件一起删除"
                       onConfirm={() => handleDelete(row)}
                     >
-                      <Button size="small" danger aria-label={`删除备份 ${row.backup_id}`}>
+                      <Button
+                        size="small"
+                        danger
+                        aria-label={`删除备份 ${row.backup_id}`}
+                        loading={busyActions.has(backupBusyKey('delete', row))}
+                        disabled={busyActions.has(backupBusyKey('restore', row))}
+                      >
                         删除
                       </Button>
                     </Popconfirm>

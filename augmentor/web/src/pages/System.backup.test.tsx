@@ -411,6 +411,63 @@ describe('System 恢复与删除', () => {
     await waitFor(() => expect(document.body.textContent).toContain('已删除备份 mybak'))
     await waitFor(() => expect(spies.listBackups.mock.calls.length).toBeGreaterThan(callsBefore))
   })
+
+  it('恢复在飞时同行删除被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
+    let resolveRestore!: (value: typeof RESTORE_OK) => void
+    spies.restoreBackup.mockImplementation(
+      () => new Promise<typeof RESTORE_OK>((resolve) => { resolveRestore = resolve }),
+    )
+    render(<System />)
+    await waitBackups()
+
+    fireEvent.change(screen.getByLabelText('恢复目标文件名'), {
+      target: { value: 'r.json' },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: '恢复备份 mybak' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /^恢\s*复$/ }))
+    await waitFor(() => expect(spies.restoreBackup).toHaveBeenCalledTimes(1))
+
+    const deletes = screen.getAllByRole('button', { name: '删除备份 mybak' })
+    expect(deletes).toHaveLength(2)
+    // 恢复覆盖目标文件的同一拍，同行的删除必须禁点（连确认框都不许弹出）
+    await waitFor(() => expect((deletes[0] as HTMLButtonElement).disabled).toBe(true))
+    fireEvent.click(deletes[0])
+    expect(spies.deleteBackup).not.toHaveBeenCalled()
+    // 存量索引里同 id 的第二行是另一条记录，忙态按行键隔离，不串扰
+    expect((deletes[1] as HTMLButtonElement).disabled).toBe(false)
+
+    await act(async () => {
+      resolveRestore(RESTORE_OK)
+    })
+    await waitFor(() => expect((deletes[0] as HTMLButtonElement).disabled).toBe(false))
+  })
+
+  it('删除在飞时同行恢复被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
+    let resolveDelete!: (value: { success: boolean }) => void
+    spies.deleteBackup.mockImplementation(
+      () => new Promise<{ success: boolean }>((resolve) => { resolveDelete = resolve }),
+    )
+    render(<System />)
+    await waitBackups()
+
+    fireEvent.change(screen.getByLabelText('恢复目标文件名'), {
+      target: { value: 'r.json' },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: '删除备份 mybak' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /OK|确定/ }))
+    await waitFor(() => expect(spies.deleteBackup).toHaveBeenCalledTimes(1))
+
+    const restores = screen.getAllByRole('button', { name: '恢复备份 mybak' })
+    await waitFor(() => expect((restores[0] as HTMLButtonElement).disabled).toBe(true))
+    fireEvent.click(restores[0])
+    expect(spies.restoreBackup).not.toHaveBeenCalled()
+    expect((restores[1] as HTMLButtonElement).disabled).toBe(false)
+
+    await act(async () => {
+      resolveDelete({ success: true })
+    })
+    await waitFor(() => expect((restores[0] as HTMLButtonElement).disabled).toBe(false))
+  })
 })
 
 describe('System 备份卡的诚实口径（L231 实测，L243 两面翻正）', () => {
