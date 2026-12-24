@@ -893,7 +893,11 @@ mod tests {
         .await
         .unwrap();
 
-        let result = crate::complex_top(Extension(pool.clone())).await;
+        let result = crate::complex_top(
+            Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session("t596f-alice"))),
+        )
+        .await;
         assert!(result.is_ok());
         let j = serde_json::to_value(&result.unwrap().0).unwrap();
         let files: Vec<&str> = j["data"]["attachmentList"]
@@ -1070,6 +1074,9 @@ mod office_preview_tests {
 
         let resp = crate::attachment2_list_filter_name(
             axum::Extension(pool.clone()),
+            Some(axum::Extension(shared::testing::test_session(
+                "t596f-alice",
+            ))),
             axum::extract::Path("_".to_string()),
         )
         .await

@@ -911,14 +911,19 @@ pub async fn attachment_list_editor_owner(
 #[allow(non_snake_case)]
 pub async fn attachment_list_folder_folderId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(folder_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t596：附件列表元数据不得对任意登录用户开放；非 admin 仅可见本人 person 行。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE superior = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[&folder_id],
+             FROM FILE_FILE WHERE superior = $1 AND deleted_at IS NULL \
+             AND (person = $2 OR $3::boolean) ORDER BY create_time::timestamp DESC",
+            &[&folder_id, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -969,13 +974,18 @@ pub async fn attachment_list_share_owner(
 #[allow(non_snake_case)]
 pub async fn attachment_list_top(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t596：与 attachment_list_editor_owner 同口径，非 admin 限定 person 归属。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT 20",
-            &[],
+             FROM FILE_FILE WHERE deleted_at IS NULL \
+             AND (person = $1 OR $2::boolean) ORDER BY create_time::timestamp DESC LIMIT 20",
+            &[&session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1416,14 +1426,23 @@ pub async fn attachment2_list_editor_owner(
 #[allow(non_snake_case)]
 pub async fn attachment2_list_filter_name(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(name): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t596：按文件名模糊搜索不得跨用户枚举全表；非 admin 限定 person 归属。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE name ILIKE $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[&format!("%{}%", shared::db::escape_like(&name))],
+             FROM FILE_FILE WHERE name ILIKE $1 AND deleted_at IS NULL \
+             AND (person = $2 OR $3::boolean) ORDER BY create_time::timestamp DESC",
+            &[
+                &format!("%{}%", shared::db::escape_like(&name)),
+                &session.person_unique,
+                &admin,
+            ],
         )
         .await?;
     let data: Vec<Value> = rows
@@ -1444,14 +1463,18 @@ pub async fn attachment2_list_filter_name(
 #[allow(non_snake_case)]
 pub async fn attachment2_list_folder_folderId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(folder_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE superior = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[&folder_id],
+             FROM FILE_FILE WHERE superior = $1 AND deleted_at IS NULL \
+             AND (person = $2 OR $3::boolean) ORDER BY create_time::timestamp DESC",
+            &[&folder_id, &session.person_unique, &admin],
         )
         .await?;
     let data: Vec<Value> = rows
@@ -1500,13 +1523,17 @@ pub async fn attachment2_list_share_owner(
 #[allow(non_snake_case)]
 pub async fn attachment2_list_top(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, name, person, reference_type, extension, length, mime_type, create_time::text
-             FROM FILE_FILE WHERE deleted_at IS NULL ORDER BY create_time::timestamp DESC LIMIT 20",
-            &[],
+             FROM FILE_FILE WHERE deleted_at IS NULL \
+             AND (person = $1 OR $2::boolean) ORDER BY create_time::timestamp DESC LIMIT 20",
+            &[&session.person_unique, &admin],
         )
         .await?;
     let data: Vec<Value> = rows
@@ -2170,11 +2197,19 @@ pub async fn attachment2_id_office_preview_type_type(
 #[allow(non_snake_case)]
 pub async fn complex_folder_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t596：目录元数据同样须 Session + 属主/admin 门。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let row = client
-        .query_opt("SELECT id, name, person, superior FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL", &[&id])
+        .query_opt(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+             WHERE id = $1 AND deleted_at IS NULL AND (person = $2 OR $3::boolean)",
+            &[&id, &session.person_unique, &admin],
+        )
         .await?;
     match row {
         Some(row) => Ok(Json(ActionResult::success(
@@ -2186,17 +2221,31 @@ pub async fn complex_folder_id(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn complex_top(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn complex_top(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let folder_rows = client
-        .query("SELECT id, name, person, superior FROM FILE_FOLDER WHERE (superior IS NULL OR superior = '') AND deleted_at IS NULL ORDER BY name LIMIT 10", &[])
+        .query(
+            "SELECT id, name, person, superior FROM FILE_FOLDER \
+             WHERE (superior IS NULL OR superior = '') AND deleted_at IS NULL \
+             AND (person = $1 OR $2::boolean) ORDER BY name LIMIT 10",
+            &[&session.person_unique, &admin],
+        )
         .await?;
     let folder_list: Vec<Value> = folder_rows
         .iter()
         .map(|row| serde_json::to_value(FolderRow::from_row(row)).expect("FolderRow 必须可序列化"))
         .collect();
     let attachment_rows = client
-        .query("SELECT id, name, person, reference_type, extension, length FROM FILE_FILE WHERE deleted_at IS NULL ORDER BY name LIMIT 10", &[])
+        .query(
+            "SELECT id, name, person, reference_type, extension, length FROM FILE_FILE \
+             WHERE deleted_at IS NULL AND (person = $1 OR $2::boolean) ORDER BY name LIMIT 10",
+            &[&session.person_unique, &admin],
+        )
         .await?;
     let attachment_list: Vec<Value> = attachment_rows
         .iter()
