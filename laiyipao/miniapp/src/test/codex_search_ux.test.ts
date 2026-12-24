@@ -37,6 +37,7 @@ vi.mock('@/api/client', () => ({
   login: vi.fn(),
   saveLastUsername: vi.fn(),
   fetchGems: vi.fn(() => Promise.resolve({ gems: [] })),
+  fetchMyReactionDamageImpact: vi.fn(),
 }))
 
 const cfg = () => makeConfig({

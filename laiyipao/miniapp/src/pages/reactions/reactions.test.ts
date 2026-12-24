@@ -35,6 +35,7 @@ vi.mock('@/api/client', () => ({
   saveProfile: vi.fn(),
   login: vi.fn(),
   saveLastUsername: vi.fn(),
+  fetchMyReactionDamageImpact: vi.fn(),
 }))
 
 vi.mock('@/pages/_shared/r6Recommendation', async (importOriginal) => {

@@ -17,6 +17,7 @@ vi.mock('@/api/client', () => ({
   hasUsableToken: vi.fn(() => false), onAuthFailure: vi.fn(() => () => {}),
   loadProfile: vi.fn(() => null), saveProfile: vi.fn(), login: vi.fn(), saveLastUsername: vi.fn(),
   myBattleHistory: vi.fn(), myBattleDetail: vi.fn(), request: vi.fn(), saveEquippedEquipment: vi.fn(),
+  fetchMyReactionDamageImpact: vi.fn(),
 }))
 vi.mock('@/pages/_shared/r14AdviceAction', async (importOriginal) => {
   const orig = await importOriginal<typeof import('@/pages/_shared/r14AdviceAction')>()
