@@ -390,7 +390,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import type { BattleHistoryItem, BattleDetail, BattleEfficiency, BattleEfficiencyBucket } from '@/api/client'
@@ -1112,9 +1112,23 @@ const r20Ai = computed(() => {
   return { conclusion: `近 30 天命中率 ${acc.toFixed(1)}%，场均漏怪 ${leak.toFixed(1)}，平均峰值热量 ${heat.toFixed(1)}；${trend}，${advice}。` }
 })
 
+/**
+ * t599：uni-app 从战斗/验真页返回时复用页面实例，不会重跑 onMounted。
+ * 首屏由 onMounted 拉取；首进 onShow 早于 onMounted，用门闸避免首屏双请求。
+ * 返回时仅登录态重拉战报列表（沿用 listReqSeq 丢弃陈旧响应）与 r20 全量效率。
+ */
+let initialLoadDone = false
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   await reload()
+  await loadR20Efficiency()
+  initialLoadDone = true
+})
+
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void reload()
   void loadR20Efficiency()
 })
 </script>
