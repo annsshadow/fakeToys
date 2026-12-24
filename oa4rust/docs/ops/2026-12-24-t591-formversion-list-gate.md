@@ -6,7 +6,7 @@
 - 日期: 2026-12-24
 - 状态: PASS（真库 RED→GREEN + cms lib 全量 463/0/4 + check/tests + rustfmt 0 差异）
 - 范围: 仅 `oa4rust/`（cms_assemble_control 3 个源文件与本台账）
-- 提交: 待独立验收后分组提交（仅暂存本人 cms 文件）
+- 提交: 已随 `5a659d843` 分组提交（仅本人 cms 文件），经 t628 独立验收 PASS
 - 关联: t591 只读巡检 C1、t607（`form_runtime_by_document`/`form_runtime_by_id` 同口径）、t573 同族 form 导出收口
 
 ## 依据
@@ -29,7 +29,7 @@ t591 只读巡检指出 `oa4rust/backend/crates/cms_assemble_control/src/lib.rs:
 ## 结果
 
 - C1 草稿整行导出越权读口已收口：匿名 401、非属主/非管理员 403/404、属主与管理员 200，且响应为显式投影不含 `deleted_at`；`tests_generated.rs` 匿名 401 契约守卫生效，不再允许 route-presence 假阳性。
-- 仅待独立验收与分组提交；未触碰 C2 `viewrecord_by_person_u3` / C3 `form_submit`，未触碰工作树既有的 `?? attendance t595` 文件。
+- 已随 `5a659d843` 分组提交，并经 t628 独立验收 PASS；未触碰 C2 `viewrecord_by_person_u3` / C3 `form_submit`，未触碰工作树既有的 `?? attendance t595` 文件。
 
 ## 遗留风险
 

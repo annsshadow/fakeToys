@@ -2,7 +2,7 @@
 
 ## 1. 背景与问题证据
 - t584 巡检候选 3：`laiyipao/miniapp/src/pages/me/me.vue` 的六类记录（挑战、被挑战、战报、购买、兑换、订单）与累计星级在接口失败时只 `catch` 置空/吞错，页面分别渲染「还没有任何记录」或 `0 / N 星` + 0% 环，把「加载失败」伪装成「确实没有数据」，玩家无法区分也无页内重试入口。
-- 既有范式：`laiyipao/miniapp/src/pages/me/me.vue` 已有 `defensesLoadError` + `role="alert"` + 重试按钮（`me.vue:250`、`:1540`），`t470` 在五图鉴页统一 `LoadErrorCard`；`me.vue` 记录/星级侧缺少同等诚实失败态。
+- 既有范式：`laiyipao/miniapp/src/pages/me/me.vue` 已有 `defensesLoadError` + `role="alert"` + 重试按钮（`me.vue:249-255`、`:1546`），`t470` 在五图鉴页统一 `LoadErrorCard`；`me.vue` 记录/星级侧缺少同等诚实失败态。
 - 契约约束：`laiyipao/miniapp/src/styles/r4SecondaryPages.contract.test.ts:56` 禁止模板中出现裸「暂无数据」或「加载失败(?!：)」；`laiyipao/miniapp/src/test/me_defense_challenges_feature.test.ts:54` 提取 `onShow` 花括号块并要求字面 `loadDefenseChallengeHistory(),`；inScope 仅 `laiyipao/miniapp/src/pages/me/` 与本台账，禁止改这两份契约测试。
 
 ## 2. 根因与方案
@@ -18,7 +18,7 @@
   - `:897`、`:900-905`：`recordsLoadError` / `starsLoadError` / `retryingRecords` / `loadingRecords` 状态与 `noRecordsYet` 排除错误态；
   - `:1230-1256`：`withRecordsGuard` 工厂守卫与 `loadRecords()`；
   - `:1872-1882`：`onShow` 显式调用 `withRecordsGuard(() => [loadChallengeHistory(), loadDefenseChallengeHistory(), ...])`。
-- `laiyipao/miniapp/src/pages/me/me.test.ts`：mock 工厂补齐 7 个记录/星级 API 的 `vi.fn()` 与 beforeEach 默认空表；新增 2 条 t618 RED→GREEN 用例（:813 记录失败 role=alert/不显示「还没有任何记录」/重试并发守卫/成功后恢复真空气态；:844 星级失败不显示 `0 / N 星` 与 0% 环/成功后读数恢复）。
+- `laiyipao/miniapp/src/pages/me/me.test.ts`：mock 工厂补齐 7 个记录/星级 API 的 `vi.fn()` 与 beforeEach 默认空表；新增 2 条 t618 RED→GREEN 用例（:813 记录失败 role=alert/不显示「还没有任何记录」/重试并发守卫/成功后恢复真空气态；:846 星级失败不显示 `0 / N 星` 与 0% 环/成功后读数恢复）。
 - 本台账：`laiyipao/docs/ops/2026-12-24-t603-me-record-loading-error-state.md`。
 
 ## 4. 验证结果
