@@ -11,7 +11,7 @@
 
 ## 依据
 
-t591 只读巡检指出 `oa4rust/backend/crates/cms_assemble_control/src/lib.rs:5705` `formversion_list_form_formId`（`routes.rs:719` `GET /formversion/list/form/{formId}`）无 Session 直接 `list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL AND id = $1", &[&form_id])` → `SELECT *` 整行导出，匿名与任意登录用户均可读他人 draft 表单定义及内部列 `deleted_at`。同族参照 `lib.rs:5720` `formversion_id` 已使用 `cms_gate_published_read(&pool, "x_cms_form_v2", ...)` 并显式投影；但 `formversion_id` 未要求会话（published 匿名可读），故本次 C1 按验收口径叠加 `require_session` 使匿名统一 401。
+t591 只读巡检指出 `oa4rust/backend/crates/cms_assemble_control/src/lib.rs:5705` `formversion_list_form_formId`（`routes.rs:719` `GET /formversion/list/form/{formId}`）无 Session 直接 `list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL AND id = $1", &[&form_id])` → `SELECT *` 整行导出，匿名与任意登录用户均可读他人 draft 表单定义及内部列 `deleted_at`。同族参照 `lib.rs:5735` `formversion_id` 已使用 `cms_gate_published_read(&pool, "x_cms_form_v2", ...)` 并显式投影；但 `formversion_id` 未要求会话（published 匿名可读），故本次 C1 按验收口径叠加 `require_session` 使匿名统一 401。
 
 ## 改动
 
@@ -33,5 +33,5 @@ t591 只读巡检指出 `oa4rust/backend/crates/cms_assemble_control/src/lib.rs:
 
 ## 遗留风险
 
-- `formversion_id`（`lib.rs:5720`）仍沿用 `opt_session` 口径（published 匿名可读、draft 需属主/管理员），与 C1 的「匿名统一 401」不同；若后续统一匿名语义需单独评估前端/API 兼容，本轮不扩范围。
+- `formversion_id`（`lib.rs:5735`）仍沿用 `opt_session` 口径（published 匿名可读、draft 需属主/管理员），与 C1 的「匿名统一 401」不同；若后续统一匿名语义需单独评估前端/API 兼容，本轮不扩范围。
 - `x_cms_form_v2.creator` 为空的历史行仅管理员可读，写入侧是否回填 creator 未在本批核实。
