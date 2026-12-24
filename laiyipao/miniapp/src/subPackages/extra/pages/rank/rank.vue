@@ -143,7 +143,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import type { MyRank } from '@/api/client'
@@ -367,9 +367,16 @@ onShareAppMessage(() =>
   }),
 )
 
+/** 首屏 onLoad/onMounted/onShow 都会到达；用 initialLoadDone 挡首屏重复请求。 */
+let initialLoadDone = false
+onShow(() => {
+  if (initialLoadDone) void load()
+})
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   await load()
+  initialLoadDone = true
 })
 </script>
 
