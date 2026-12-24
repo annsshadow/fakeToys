@@ -592,6 +592,9 @@ def to_http_error(
         # 同族的 NUL 输入在这一档之前已经由 ValueError 支拿到 400，收齐这一形才不再
         # 「同一类输入两种码」。文案固定：原文带部署根绝对路径（A155①）。
         return HTTPException(status_code=400, detail=INVALID_PATH_NAME_DETAIL)
+    if isinstance(exc, UnicodeDecodeError):
+        # t565：非 UTF-8 文件是客户端编码问题 ⇒ 400 固定文案，不回解码器英文原文。
+        return HTTPException(status_code=400, detail=_unicode_decode_detail(exc))
     # 500 档（A155①）：原文只落服务端日志、不进响应体，防部署路径与文件系统状态外泄。
     logger.exception("未分类异常收敛为 500，原文仅留服务端日志、不转发客户端")
     return HTTPException(status_code=500, detail=INTERNAL_ERROR_DETAIL)
@@ -1014,6 +1017,9 @@ def raise_boundary_error(
         # A280 / L314：坏 JSON 文件是**客户端那份文件**的错 ⇒ 400 + 同一句中文判决
         # （与 `to_http_error` 那一档逐字同源 ⇒ 判据住一处；只回行列号，不回原文）。
         raise HTTPException(status_code=400, detail=_json_decode_detail(exc))
+    if isinstance(exc, UnicodeDecodeError):
+        # t565：与 `to_http_error` 同一窄口、同一句固定文案（判据住一处）。
+        raise HTTPException(status_code=400, detail=_unicode_decode_detail(exc))
     if isinstance(exc, DataValidationError) or (
         boundary_types and isinstance(exc, boundary_types)
     ):
@@ -1201,3 +1207,12 @@ def api_key_matches(supplied: Optional[str]) -> bool:
     if not supplied or not expected:
         return False
     return secrets.compare_digest(supplied.encode(), expected.encode())
+
+
+def _unicode_decode_detail(exc: UnicodeDecodeError) -> str:
+    """非 UTF-8 文件的固定判决（``to_http_error`` 与 ``raise_boundary_error`` 共用）
+
+    只回字节偏移：够定位编码坏点，又不外泄解码器英文原文（与 ``_json_decode_detail`` 同纪律）。
+    放在文件末尾是为了不动既有行号（``api/deps.py:525`` 等在册引用零平移）。
+    """
+    return f"数据文件不是 UTF-8 编码（第 {exc.start} 字节起无法解码）"
