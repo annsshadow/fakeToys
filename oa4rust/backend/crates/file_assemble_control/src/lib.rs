@@ -2344,10 +2344,20 @@ pub async fn config_system_config(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn editor_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn editor_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t617: editor list must not enumerate all persons across users; non-admin sees only self.
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
-        .query("SELECT DISTINCT person FROM FILE_FILE WHERE deleted_at IS NULL AND person != '' ORDER BY person", &[])
+        .query(
+            "SELECT DISTINCT person FROM FILE_FILE WHERE deleted_at IS NULL AND person != '' \
+             AND ($1::bool OR LOWER(TRIM(person)) = LOWER(TRIM($2))) ORDER BY person",
+            &[&admin, &session.person_unique],
+        )
         .await?;
     let data: Vec<Value> = rows
         .iter()
@@ -3096,16 +3106,23 @@ pub async fn folder_list_id(
 #[allow(non_snake_case)]
 pub async fn folder_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t617: folder detail requires session + owner check.
+    let session = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt("SELECT id, name, person, superior FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL", &[&id])
         .await?;
     match row {
-        Some(row) => Ok(Json(ActionResult::success(
-            serde_json::to_value(FolderRow::from_row(&row)).expect("FolderRow 必须可序列化"),
-        ))),
+        Some(row) => {
+            let owner: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+            shared::middleware::require_owner(&pool, &session, &owner).await?;
+            Ok(Json(ActionResult::success(
+                serde_json::to_value(FolderRow::from_row(&row)).expect("FolderRow 必须可序列化"),
+            )))
+        }
         None => Ok(Json(ActionResult::error("folder not found"))),
     }
 }
@@ -3185,9 +3202,10 @@ pub async fn folder2_list_id(
 #[allow(non_snake_case)]
 pub async fn folder2_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    folder_id(pool, axum::extract::Path(id)).await
+    folder_id(pool, session, axum::extract::Path(id)).await
 }
 
 #[axum::debug_handler]
@@ -3774,14 +3792,48 @@ pub async fn share_list(
 #[allow(non_snake_case)]
 pub async fn share_list_att_share_shareId_folder_folderId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((share_id, folder_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let _ = share_id;
+    // t617: shareId must be a valid share; folder owner must match share owner;
+    // files are scoped to the share owner while keeping the public share token channel.
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
+    let share_row = client
+        .query_opt(
+            "SELECT person FROM FILE_SHARE WHERE id = $1 AND (valid_time IS NULL OR valid_time > NOW())",
+            &[&share_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(share_row) = share_row else {
+        return Err(AppError::Forbidden);
+    };
+    let share_person: String = share_row
+        .get::<_, Option<String>>("person")
+        .unwrap_or_default();
+    let folder_row = client
+        .query_opt(
+            "SELECT person FROM FILE_FOLDER WHERE id = $1 AND deleted_at IS NULL",
+            &[&folder_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if let Some(folder_row) = folder_row {
+        let folder_person: String = folder_row
+            .get::<_, Option<String>>("person")
+            .unwrap_or_default();
+        if !admin && folder_person.trim().to_lowercase() != share_person.trim().to_lowercase() {
+            return Err(AppError::Forbidden);
+        }
+    }
     let rows = client
         .query(
-            "SELECT id, name, person, reference_type, extension, length FROM FILE_FILE WHERE superior = $1 AND deleted_at IS NULL ORDER BY create_time::timestamp DESC",
-            &[&folder_id],
+            "SELECT id, name, person, reference_type, extension, length FROM FILE_FILE \
+             WHERE superior = $1 AND deleted_at IS NULL AND (person = $2 OR $3::boolean) \
+             ORDER BY create_time::timestamp DESC",
+            &[&folder_id, &share_person, &admin],
         )
         .await?;
     let data: Vec<Value> = rows
@@ -3800,10 +3852,15 @@ pub async fn share_list_att_share_shareId_folder_folderId(
 #[allow(non_snake_case)]
 pub async fn share_list_folder_share_shareId_folder_folderId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((share_id, folder_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    share_list_att_share_shareId_folder_folderId(pool, axum::extract::Path((share_id, folder_id)))
-        .await
+    share_list_att_share_shareId_folder_folderId(
+        pool,
+        session,
+        axum::extract::Path((share_id, folder_id)),
+    )
+    .await
 }
 
 #[axum::debug_handler]
