@@ -672,6 +672,12 @@ describe('t599：onShow 返回战报页重拉 KPI 与 r20 全量效率', () => {
     ai_insight: {},
     ...over,
   })
+  const deferred = () => {
+    let resolve!: (value: any) => void
+    let reject!: (reason?: unknown) => void
+    const promise = new Promise<any>((res, rej) => { resolve = res; reject = rej })
+    return { promise, resolve, reject }
+  }
 
   it('mount 后战报/效率已变，onShow 重拉使 KPI、漏杀比与 r20 诊断刷新', async () => {
     mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
@@ -721,6 +727,21 @@ describe('t599：onShow 返回战报页重拉 KPI 与 r20 全量效率', () => {
     expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
   })
 
+  // t605 / t601-F1：暖启动时登录态已恢复，首进 onShow 不能再被 !store.loggedIn 兜底掩盖；
+  // 只有 initialLoadDone 门闸能拦住首进 onShow 与 onMounted 的首拉重复。
+  it('暖启动已登录：mount 后 flush 前触发首进 onShow 仍只拉一轮，列表与 KPI 正常渲染', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.battle-row').length).toBe(1)
+    expect(wrapper.find('.r3-kpi-sub').text()).toContain('1 场 · 均分 1234')
+    expect(wrapper.find('.r20-efficiency-row').text()).toContain('命中率 65.0%')
+  })
+
   it('未登录时 onShow 不重拉战报/效率', async () => {
     mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
     mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
@@ -733,5 +754,51 @@ describe('t599：onShow 返回战报页重拉 KPI 与 r20 全量效率', () => {
     expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
     expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
     expect(wrapper.find('.r3-kpi-sub').text()).toContain('1 场 · 均分 1234')
+  })
+
+  it('连续 onShow 时旧 r20 响应后到不得覆盖新值', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    await flushPromises()
+    const oldReq = deferred()
+    const newReq = deferred()
+    mockApi.fetchBattleEfficiency
+      .mockReturnValueOnce(oldReq.promise as any)
+      .mockReturnValueOnce(newReq.promise as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    triggerUniHook(wrapper.vm, 'onShow')
+    newReq.resolve(eff({ accuracy_pct: 80, leaked_per_battle: 0.4, avg_heat_max: 30, battles: 5 }))
+    await flushPromises()
+    expect(wrapper.find('.r20-efficiency-row').text()).toContain('命中率 80.0%')
+    oldReq.resolve(eff({ accuracy_pct: 10, leaked_per_battle: 9.9, avg_heat_max: 99, battles: 2 }))
+    await flushPromises()
+    const row = wrapper.find('.r20-efficiency-row').text()
+    expect(row).toContain('命中率 80.0%')
+    expect(row).toContain('场均漏怪 0.4')
+    expect(row).not.toContain('10.0%')
+    expect(wrapper.find('.r20-ai-conclusion').text()).toContain('近 30 天命中率 80.0%，场均漏怪 0.4')
+  })
+
+  it('旧 r20 成功响应晚于新请求失败时不得清掉失败态', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValueOnce(undefined as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    await flushPromises()
+    expect(wrapper.find('.r20-efficiency-row').exists()).toBe(false)
+    const oldReq = deferred()
+    const newReq = deferred()
+    mockApi.fetchBattleEfficiency
+      .mockReturnValueOnce(oldReq.promise as any)
+      .mockReturnValueOnce(newReq.promise as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    triggerUniHook(wrapper.vm, 'onShow')
+    newReq.reject(new Error('r20 boom'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('效率数据加载失败，稍后重试')
+    oldReq.resolve(eff({ accuracy_pct: 10, leaked_per_battle: 9.9, avg_heat_max: 99, battles: 2 }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('效率数据加载失败，稍后重试')
+    expect(wrapper.find('.r20-efficiency-row').exists()).toBe(false)
   })
 })
