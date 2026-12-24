@@ -8212,8 +8212,11 @@ pub async fn commend_list_paging(
 #[allow(non_snake_case)]
 pub async fn document_search(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let query = params
         .get("q")
         .ok_or_else(|| AppError::BadRequest("q is required".to_string()))?
@@ -8224,7 +8227,8 @@ pub async fn document_search(
         .and_then(|v| v.parse().ok())
         .unwrap_or(20);
 
-    let results = search::search_documents_smart(&pool, &query, limit).await;
+    let results =
+        search::search_documents_smart(&pool, &query, limit, &session.person_unique, admin).await;
 
     let data: Vec<Value> = results
         .iter()

@@ -44,6 +44,8 @@ pub async fn search_documents(
     pool: &Pool,
     query: &str,
     limit: i32,
+    actor: &str,
+    admin: bool,
 ) -> Result<Vec<Document>, AppError> {
     let client = shared::db::acquire(pool).await?;
 
@@ -57,13 +59,15 @@ pub async fn search_documents(
                 ts_rank(
                     to_tsvector('simple', COALESCE(title, '') || ' ' || COALESCE(content, '')),
                     websearch_to_tsquery('simple', $1)
-                ) AS rank
+                )::double precision AS rank
             FROM x_cms_document
             WHERE to_tsvector('simple', COALESCE(title, '') || ' ' || COALESCE(content, '')) @@ websearch_to_tsquery('simple', $1)
+              AND deleted_at IS NULL
+              AND (xdocstatus = 'published' OR creator_person = $3 OR $4)
             ORDER BY rank DESC
-            LIMIT $2
+            LIMIT $2::int4
             "#,
-            &[&query, &limit],
+            &[&query, &limit, &actor, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -172,14 +176,14 @@ mod tests {
     #[tokio::test]
     async fn test_search_documents_returns_error_without_db() {
         let pool = build_test_pool();
-        let result = search_documents(&pool, "测试", 10).await;
+        let result = search_documents(&pool, "测试", 10, "", false).await;
         assert!(result.is_err());
     }
 
     #[tokio::test]
     async fn test_search_documents_smart_falls_back_to_empty_without_db() {
         let pool = build_test_pool();
-        let result = crate::search_documents_smart(&pool, "测试", 10).await;
+        let result = crate::search_documents_smart(&pool, "测试", 10, "", false).await;
         assert!(result.is_empty());
     }
 
@@ -679,8 +683,14 @@ mod tests {
 
 /// PostgreSQL full-text document search that preserves the endpoint's
 /// historical empty-list fallback when the database query is unavailable.
-pub async fn search_documents_smart(pool: &Pool, query: &str, limit: i32) -> Vec<Document> {
-    search_documents(pool, query, limit)
+pub async fn search_documents_smart(
+    pool: &Pool,
+    query: &str,
+    limit: i32,
+    actor: &str,
+    admin: bool,
+) -> Vec<Document> {
+    search_documents(pool, query, limit, actor, admin)
         .await
         .unwrap_or_default()
 }
