@@ -21,6 +21,7 @@ import Shop from './shop.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../../../test/uni-mock'
 import { mountPage } from '../../../../test/page'
+import { triggerUniHook } from '../../../../test/uni-app-stub'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -408,5 +409,41 @@ describe('shop.vue 购买链接键盘可达（t378）', () => {
       await flushPromises()
       expect(dialogs.length).toBe(3)
     })
+  })
+
+  it('t657：从其它页返回触发 onShow 后刷新钱包余额与今日已购限次进度（旧实现必红）', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(1)
+    // store.login() 自身也会拉一次钱包，这里按首屏后的实际调用数为基线
+    const walletCalls = mockApi.fetchWallet.mock.calls.length
+    expect(wrapper.find('.wallet-bar .res-pill .mono').text()).toBe('290')
+    expect(wrapper.findAll('.shop-row').at(0)!.find('.limit-text').text()).toContain('今日已购 0/3')
+
+    const next = shopList()
+    next[0]!.bought_today = 2
+    mockApi.fetchShop.mockResolvedValue(next as any)
+    mockApi.fetchWallet.mockResolvedValue({ coin: 41000, gem: 77, energy: 5, keys: 4, tokens: {} })
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(walletCalls + 1)
+    expect(wrapper.find('.wallet-bar .res-pill .mono').text()).toBe('77')
+    expect(wrapper.findAll('.shop-row').at(0)!.find('.limit-text').text()).toContain('今日已购 2/3')
+  })
+
+  it('t657：首屏 onMounted + onShow 同时到达只请求一次，避免双请求', async () => {
+    const { wrapper } = mountPage(Shop)
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(1)
+    const walletCalls = mockApi.fetchWallet.mock.calls.length
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(walletCalls + 1)
   })
 })
