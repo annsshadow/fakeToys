@@ -92,7 +92,9 @@ describe('R56 browse CMS 栏目详情诚实降级（行为级活断言）', () =
     expect(SERVICES).toContain("'/cms_assemble_control/document/search'")
     expect(ROUTES).toContain('.route("/cms_assemble_control/document/search", get(document_search))')
     expect(DOC_HANDLER).toContain('pub async fn document_search(')
-    expect(DOC_HANDLER).toContain('search::search_documents_smart(&pool, &query, limit)')
+    expect(DOC_HANDLER).toContain(
+      'search::search_documents_smart(&pool, &query, limit, &session.person_unique, admin)'
+    )
     expect(DOC_HANDLER).toContain('("id".to_string(), Value::String(doc.id.clone()))')
     expect(DOC_HANDLER).toContain('"title".to_string()')
     expect(DOC_HANDLER).toContain('"rank".to_string()')

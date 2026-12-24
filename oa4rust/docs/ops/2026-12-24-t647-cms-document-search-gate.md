@@ -73,3 +73,15 @@ A/admin 200 且软删文档不泄漏；既有全量 lib 测试零回归。
   需同步核对状态枚举值（现假定 `'published'`）。
 - `search_documents` 签名变更已同步本仓全部调用点；外部 crate 若新增直接调用
   需传 `actor` 与 `admin`，不可绕过本门控。
+
+## 补记：t661 契约回归修复（t654 独立验收发现）
+
+- 依据：t654 验收发现 `oa4rust/mobile/src/pages/browse/R56.browseDetailHonesty.contract.test.ts`
+  仍断言旧 3 参调用 `search::search_documents_smart(&pool, &query, limit)`，
+  与 t647 后的 5 参签名不符（vitest 1 failed / 7 passed）。
+- 改动：将该断言同步为
+  `search::search_documents_smart(&pool, &query, limit, &session.person_unique, admin)`；
+  未回退 t647 的 Session 门与 SQL 归属过滤。
+- 验证：`pnpm exec vitest run src/pages/browse/R56.browseDetailHonesty.contract.test.ts`
+  8 passed / 0 failed；`cargo check --tests -p cms_assemble_control` 通过。
+- 结果：契约回归恢复 8/8，安全门保持完整；遗留风险同上，新增外部调用方须同步 5 参签名。
