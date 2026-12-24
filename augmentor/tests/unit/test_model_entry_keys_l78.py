@@ -186,7 +186,7 @@ class TestModelKeySetHasOneAuthority:
         """
         assert sorted(MODEL_ENTRY_KEYS) == sorted(
             f.name for f in dataclasses.fields(ModelConfig) if f.init)
-        assert len(MODEL_ENTRY_KEYS) == 9, sorted(MODEL_ENTRY_KEYS)
+        assert len(MODEL_ENTRY_KEYS) == 10, sorted(MODEL_ENTRY_KEYS)
 
 
 class TestNoConfigClassHasANonInitField:

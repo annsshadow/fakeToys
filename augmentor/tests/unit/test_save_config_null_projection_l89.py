@@ -54,12 +54,17 @@ SHIPPED_YAML = REPO / "config.yaml"
 #: `save_config` 往返出厂配置后写出来的全部 `null` 键（L89 现量，两解释器一致）。
 #: 它既是判据①的锚点（清单变了这条就红），也是判据②的射程（逐键注入）。
 WRITTEN_NULL_KEYS = [
+    "models.claude.reasoning_effort",
     "models.claude.request_timeout",
     "models.ernie.base_url",
+    "models.ernie.reasoning_effort",
     "models.ernie.request_timeout",
+    "models.gemini.reasoning_effort",
     "models.gemini.request_timeout",
+    "models.ollama.reasoning_effort",
     "models.ollama.request_timeout",
     "models.openai.base_url",
+    "models.openai.reasoning_effort",
     "models.openai.request_timeout",
 ]
 

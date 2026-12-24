@@ -92,7 +92,7 @@ class TestLoaderHasNoSecondAuthority:
 
     def test_every_defaulted_key_survives_absence(self, tmp_path):
         """八个有默认值的键：YAML 里不写 = 拿到 dataclass 的那一档，逐字相等"""
-        assert len(DEFAULTED_KEYS) == 8, "`type` 应是唯一没有默认值的字段"
+        assert len(DEFAULTED_KEYS) == 9, "`type` 应是唯一没有默认值的字段"
         path = _write(tmp_path, "  m:\n    type: openai\n")
         loaded = load_config(path).models["m"]
         plain = ModelConfig(type="openai")
@@ -135,7 +135,7 @@ class TestLoaderHasNoSecondAuthority:
         written = {"type": "openai", "api_key": "ak", "secret_key": "sk",
                    "base_url": "http://127.0.0.1:1", "model": "gpt-4o",
                    "temperature": 0.5, "top_p": 0.5, "max_output_tokens": 128,
-                   "request_timeout": 7}
+                   "request_timeout": 7, "reasoning_effort": "none"}
         assert sorted(written) == sorted(MODEL_ENTRY_KEYS), \
             "`ModelConfig` 加了字段但本用例的取值表没跟上"
         body = "".join("    %s: %s\n" % (k, v) for k, v in written.items())

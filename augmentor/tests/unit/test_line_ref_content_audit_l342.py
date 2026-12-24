@@ -19,7 +19,7 @@ from tests.unit.test_doc_line_refs_l79 import (
 #: **t375 重钉**：94 → **95**。quality.py 插入 judge 维度后两格漂移（见下 CONTENT_ROSTER 注）。
 #: **t108 重钉**：94 → **97**。status.py / data.py / augment.py 的行号平移让 OPTIMIZATION_LOOP.md
 #: 里三格原文漂移（status.py:60-67、test_api_security.py:420-456、tests/integration/test_api_security.py:510-528）。
-MEASURED_CONTENT_CELLS = 97
+MEASURED_CONTENT_CELLS = 98
 
 #: (文档名, 去引号的引用, 被引行原文前 70 字) —— 逐格点名，不是按档数总量
 #: **t357/t362 重钉**：main.py 的 openapi_tags 由 status/vector/license 改为
@@ -46,7 +46,8 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/quality.py:76', 'print(f"总体评分: {report.overall_score:.2f}")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/parser.py:275-281', 'help="数据集A的展示名（缺省取文件名 stem）")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:21-28', 'from .export_enhanced import ExportFormat'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:823', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:249', 'require_seconds(f"{MODEL_ENTRY_PLACEHOLDER}.request_timeout",'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:835', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config_validator.py:138-143', '# 重试两旋钮自 L45 起真的被消费（经 create_model_backend 透传给模型后端），'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:104-116', 'self._model = None'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:242-290', '"""'),

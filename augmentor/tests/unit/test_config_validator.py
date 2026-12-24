@@ -1206,7 +1206,8 @@ class TestUnreadKeyWarnings:
         values = {"type": "openai", "api_key": "AK", "secret_key": "SK",
                   "base_url": "http://example.invalid", "model": "m-1",
                   "temperature": 0.42, "top_p": 0.43,
-                  "max_output_tokens": 42, "request_timeout": 44.0}
+                  "max_output_tokens": 42, "request_timeout": 44.0,
+                  "reasoning_effort": "none"}
         declared = {f.name for f in dataclasses.fields(ModelConfig)}
         assert declared == set(values), sorted(declared ^ set(values))
 

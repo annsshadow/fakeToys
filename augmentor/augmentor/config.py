@@ -90,6 +90,9 @@ MAX_OUTPUT_TOKENS_MIN = 1
 # 更不是 type，它是「默认用哪个条目名」的指针（`load_config` 里
 # `name == 'default'` 直接跳过）。这两个混淆是本条缺陷存在的原因。
 MODEL_TYPES = ("baidu", "openai", "ollama", "claude", "gemini")
+# OpenAI 兼容后端的推理强度档（qwen3.5-4b 等推理模型默认把 max_tokens 全花在
+# reasoning_content、content 为空；显式 `none` 才直接出正文）。
+REASONING_EFFORT_CHOICES = ("none", "low", "medium", "high")
 # 模型条目的消息占位前缀（A120 / L75）。`ModelConfig.__post_init__` 不知道自己挂在
 # 哪个条目名下 —— 条目名是 `load_config` 那一层的局部变量，而 dataclass 手里只有
 # `self`。改前两面的不对称是：静态面按点分路径报错、天然带条目名，运行时那一律写死
@@ -188,6 +191,8 @@ class ModelConfig:
     # 走的是 `conf.get(..., None)` 而非 `_load_section`，没有「写了键没给值」的
     # 混淆面（那个判据在 `augmentation` 节由 `_reject_null_fields` 守）。
     request_timeout: Optional[float] = None
+    # 仅 OpenAI 兼容后端透传；`None` 时不进请求体，其它后端不受影响。
+    reasoning_effort: Optional[str] = None
 
     def __post_init__(self):
         """模型条目的取值判据（L71 / A74 + L72 / A113 + L74 / A115 + L75 / A114）。
@@ -243,6 +248,13 @@ class ModelConfig:
         lo, hi = REQUEST_TIMEOUT_RANGE
         require_seconds(f"{MODEL_ENTRY_PLACEHOLDER}.request_timeout",
                         self.request_timeout, minimum=lo, maximum=hi)
+        if self.reasoning_effort is not None:
+            if (not isinstance(self.reasoning_effort, str)
+                    or self.reasoning_effort not in REASONING_EFFORT_CHOICES):
+                raise DataValidationError(
+                    f"{MODEL_ENTRY_PLACEHOLDER}.reasoning_effort 不支持: "
+                    f"{self.reasoning_effort!r}（支持: {', '.join(REASONING_EFFORT_CHOICES)}）"
+                )
 
 
 @dataclass
