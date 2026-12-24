@@ -1500,13 +1500,13 @@ mod u2_tests {
         assert_eq!(empty["category_name"], "");
         assert_eq!(empty["category_id"], "");
 
-        // 非 manager 端点不在本单范围：仍返回 SELECT * 原样行；
-        // manager 行必须 = 原行全部键值 + 仅新增的 category_name。
+        // t664：非 manager 端点已加 Session 门 + 安全列投影（不再 SELECT *）。
+        // 管理员会话仍可读 200，且只返回白名单列（content/deleted_at 不再出现）。
         let (status, json) = call(
             "PUT",
             "/document/filter/list/1/size/50",
             Some(json!({})),
-            None,
+            Some(session(ADMIN)),
         )
         .await;
         assert_eq!(status, StatusCode::OK, "plain filter: {json}");
@@ -1518,7 +1518,11 @@ mod u2_tests {
                 .unwrap_or_else(|| panic!("row {id} not in plain list: {json}"));
             assert!(
                 plain_row.get("category_name").is_none(),
-                "plain document_filter_paging_u3 must stay untouched: {plain_row}"
+                "plain document_filter_paging_u3 must not add category_name: {plain_row}"
+            );
+            assert!(
+                plain_row.get("content").is_none() && plain_row.get("deleted_at").is_none(),
+                "t664 plain list must use safe projection: {plain_row}"
             );
             let manager_row = find(id);
             for (key, value) in plain_row.as_object().unwrap() {
@@ -1528,19 +1532,20 @@ mod u2_tests {
                     "existing key {key} changed for {id}: {manager_row}"
                 );
             }
-            let extra: Vec<&str> = manager_row
-                .as_object()
-                .unwrap()
-                .keys()
-                .filter(|k| plain_row.get(*k).is_none())
-                .map(String::as_str)
-                .collect();
-            assert_eq!(
-                extra,
-                vec!["category_name"],
-                "only category_name may be added: {manager_row}"
-            );
         }
+        // 无会话的旧口径（200）已收口：必须 401。
+        let (status, _) = call(
+            "PUT",
+            "/document/filter/list/1/size/50",
+            Some(json!({})),
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "t664 plain list requires session"
+        );
 
         cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
     }

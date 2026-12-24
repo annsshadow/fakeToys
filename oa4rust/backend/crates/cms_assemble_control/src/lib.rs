@@ -489,6 +489,71 @@ async fn list_from_table_filtered_legacy(
     )))
 }
 
+/// t664：文档列表安全投影列白名单（不回传 content/deleted_at 等整行内容）。
+const CMS_DOCUMENT_LIST_COLUMNS: &str = "id, app_id, category_id, title, author_id, status, publish_time, creator, create_time, is_top, batch_name, form_id";
+/// t664：文档密文列表安全投影列（不回传 cipher_text）。
+const CMS_DOCUMENT_CIPHER_LIST_COLUMNS: &str = "id, doc_id, person_id, create_time";
+
+/// t664：显式列投影的列表查询（与 list_from_table_filtered_legacy 同信封、同 count 语义）。
+async fn list_from_table_columns_legacy(
+    pool: &Pool,
+    table: &str,
+    columns: &str,
+    where_clause: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let upper = where_clause.to_ascii_uppercase();
+    let cut = ["ORDER BY", "LIMIT"]
+        .iter()
+        .filter_map(|kw| upper.find(kw))
+        .min()
+        .unwrap_or(where_clause.len());
+    let filter_only = where_clause[..cut].trim_end();
+    let tail = where_clause[cut..].trim();
+
+    let count_sql = format!(
+        "SELECT COUNT(*) FROM {}{}",
+        table,
+        if filter_only.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", filter_only)
+        }
+    );
+    let count_row = client
+        .query_one(&count_sql, params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let count: i64 = count_row.get("count");
+
+    let data_sql = format!(
+        "SELECT {} FROM {}{}{}",
+        columns,
+        table,
+        if filter_only.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", filter_only)
+        },
+        if tail.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", tail)
+        }
+    );
+    let rows = client
+        .query(&data_sql, params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 #[allow(dead_code)]
 async fn delete_by_id(pool: &Pool, table: &str, id: &str) -> Result<Json<DeletedRow>, AppError> {
     let client = shared::db::acquire(pool).await?;
@@ -3562,16 +3627,40 @@ pub async fn designer_search(
 #[allow(non_snake_case)]
 pub async fn document_cipher_filter_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_document_cipher", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_document_cipher",
+        CMS_DOCUMENT_CIPHER_LIST_COLUMNS,
+        CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn document_cipher_filter_list_page_size_size_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_document_cipher", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_document_cipher",
+        CMS_DOCUMENT_CIPHER_LIST_COLUMNS,
+        CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -8658,6 +8747,15 @@ const CMS_COMMENT_LIST_VISIBLE_SQL: &str = "x_cms_comment.deleted_at IS NULL \
      WHERE d.id = x_cms_comment.doc_id AND d.deleted_at IS NULL \
      AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
 
+/// 文档列表行过滤（t664）：与 `CMS_DOCUMENT_READ_ALLOWED_SQL` 同口径
+/// （published / creator / author 本人 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_data_document`。
+const CMS_DOCUMENT_LIST_VISIBLE_SQL: &str = "deleted_at IS NULL AND (status = 'published' OR ($1::text IS NOT NULL AND (creator = $1::text OR author_id = $1::text)) OR $2::boolean)";
+
+/// 文档密文列表行过滤（t664）：经所属文档的文档读门（published / creator / author / 管理员）。
+/// 参数：$1 会话人，$2 是否管理员；外层表必须是 `x_cms_document_cipher`。
+const CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL: &str = "x_cms_document_cipher.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_cms_data_document d WHERE d.id = x_cms_document_cipher.doc_id AND d.deleted_at IS NULL AND (d.status = 'published' OR ($1::text IS NOT NULL AND (d.creator = $1::text OR d.author_id = $1::text)) OR $2::boolean))";
+
 /// 推荐列表行过滤：与 `CMS_COMMENT_LIST_VISIBLE_SQL` 同口径
 /// （本人推荐 / 可读文档 / 管理员）。参数：$1 会话人，$2 是否管理员；
 /// 外层表必须是 `x_cms_commend`。
@@ -12150,12 +12248,19 @@ pub async fn document_cipher_permission_read_u3(
 #[allow(non_snake_case)]
 pub async fn document_draft_next_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!("{} AND status = 'draft'", CMS_DOCUMENT_LIST_VISIBLE_SQL);
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL AND status = 'draft'",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -12164,12 +12269,22 @@ pub async fn document_draft_next_u3(
 #[allow(non_snake_case)]
 pub async fn document_filter_next_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!(
+        "{} ORDER BY id DESC LIMIT 200",
+        CMS_DOCUMENT_LIST_VISIBLE_SQL
+    );
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL ORDER BY id DESC LIMIT 200",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -12178,12 +12293,22 @@ pub async fn document_filter_next_u3(
 #[allow(non_snake_case)]
 pub async fn document_filter_prev_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!(
+        "{} ORDER BY id ASC LIMIT 200",
+        CMS_DOCUMENT_LIST_VISIBLE_SQL
+    );
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL ORDER BY id ASC LIMIT 200",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -12220,11 +12345,35 @@ fn document_filter_where(body: Option<Json<Value>>) -> (String, Vec<String>) {
 #[allow(non_snake_case)]
 pub async fn document_filter_paging_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
     let (where_clause, params) = document_filter_where(body);
-    let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await
+    let pos = where_clause
+        .find(" ORDER BY ")
+        .expect("document_filter_where 必含 ORDER BY");
+    let p1 = params.len() + 1;
+    let p2 = p1 + 1;
+    let scoped = format!(
+        "{} AND (status = 'published' OR (${p1}::text IS NOT NULL AND (creator = ${p1}::text OR author_id = ${p1}::text)) OR ${p2}::boolean){}",
+        where_clause[..pos].trim_end(),
+        &where_clause[pos..],
+    );
+    let mut refs: Vec<&(dyn ToSql + Sync)> =
+        params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
+    refs.push(&caller);
+    refs.push(&admin);
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_data_document",
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &scoped,
+        &refs,
+    )
+    .await
 }
 
 #[axum::debug_handler]
