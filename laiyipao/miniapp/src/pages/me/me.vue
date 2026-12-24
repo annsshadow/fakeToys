@@ -337,6 +337,31 @@
         <text class="dim">先保存一套自己的防线，等别人设置后就能在这里挑战。</text>
       </view>
 
+      <!-- t589：上报失败不等于战败，展示可重试的诚实错误，不伪造战报/回放哈希 -->
+      <view
+        v-if="challengeError"
+        v-show="meTab === 'main'"
+        class="card pop-in"
+        role="alert"
+        style="border-color: var(--bad)"
+      >
+        <text class="card-title">挑战结果提交失败</text>
+        <text class="muted" style="display: block; color: var(--bad)">{{ challengeError }}</text>
+        <text class="dim" style="display: block; margin-top: 8rpx">
+          未获取到服务端确认回执，不展示未经确认的战果或回放哈希。
+        </text>
+        <view
+          class="btn challenge-error-retry"
+          role="button"
+          tabindex="0"
+          :aria-label="simulating ? '模拟中' : '重试挑战'"
+          :aria-disabled="!!simulating"
+          @click="retryChallenge()"
+          @keydown.enter="retryChallenge()"
+          @keydown.space.prevent="retryChallenge()"
+        >{{ simulating ? '模拟中' : '重试挑战' }}</view>
+      </view>
+
       <view
         v-if="lastChallenge"
         v-show="meTab === 'main'"
@@ -869,6 +894,8 @@ const simulating = ref(0)
 // 双点或交叉点击会重复 POST /defenses/save，且 shield_hours 参数后到覆盖先到。
 const savingDefense = ref(false)
 const lastChallenge = ref<(ChallengeOutcome & { stolen?: Record<string, number> }) | null>(null)
+const challengeError = ref('')
+const challengeRetryTarget = ref<DefenseView | null>(null)
 
 /**
  * 护盾剩余时间文案（2026-10-31 新一轮第 33 轮）。
@@ -1701,6 +1728,8 @@ async function challenge(target: DefenseView) {
   const level = await challengeLevel()
   if (!level) return // challengeLevel 已经 toast 过原因
 
+  challengeError.value = ''
+  challengeRetryTarget.value = target
   simulating.value = target.id
   // 让按钮先进入「模拟中」状态再跑同步模拟
   schedulePending(async () => {
@@ -1746,23 +1775,19 @@ async function challenge(target: DefenseView) {
       await loadChallengeHistory()
       await loadDefenseChallengeHistory()
     } catch (e) {
-      lastChallenge.value = {
-        won: false,
-        report: {
-          seed: '0',
-          won: false,
-          duration_ms: 0,
-          hp_left_pct: 100,
-          replay_hash: '0000000000000000',
-          replay_skills: '',
-        },
-        stats: { kills: 0, leaked: 0, waves: 0, score: 0, durationMs: 0, hpLeftPct: 100 },
-        error: (e as Error).message,
-      }
+      // 上报失败 ≠ 战败：不写伪造的 0 战报与全零 replay_hash，给可重试的诚实错误态。
+      lastChallenge.value = null
+      challengeError.value = (e as Error)?.message || '网络异常，请稍后重试'
     } finally {
       simulating.value = 0
     }
   }, 30)
+}
+
+function retryChallenge() {
+  const target = challengeRetryTarget.value
+  if (!target || simulating.value) return
+  void challenge(target)
 }
 
 onMounted(async () => {
