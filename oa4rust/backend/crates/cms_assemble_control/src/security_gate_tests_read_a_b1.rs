@@ -1991,4 +1991,54 @@ mod tests {
         )
         .await;
     }
+
+    /// t586 / t581 F1：/form/{id}/appinfo/{appFlag}（form_get_with_appinfo_u3）须 Session + creator/admin。
+    #[tokio::test]
+    async fn b1_cms_form_get_with_appinfo_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let form_id = format!("r6a1-t586-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "canary-r6a1-t586";
+        let definition = format!("{{\"canary\":\"{CANARY}\"}}");
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t586-app', 'r6a1-t586-form', $2, 'draft', $3)",
+            vec![form_id.clone(), definition, A.to_string()],
+        )
+        .await;
+
+        let uri = format!("/form/{form_id}/appinfo/r6a1-t586-app");
+        let (anon, anon_body) = call(&pool, "GET", &uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 GET {uri} 必须 401: {anon_body}"
+        );
+        let (b_status, b_body) = call(&pool, "GET", &uri, Some(B)).await;
+        assert_eq!(
+            b_status,
+            axum::http::StatusCode::OK,
+            "B GET {uri}: {b_body}"
+        );
+        assert!(
+            !b_body.contains(CANARY) && !b_body.contains(&form_id),
+            "B 不得经 GET {uri} 读到 A 的表单: {b_body}"
+        );
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", &uri, Some(who)).await;
+            assert_eq!(
+                status,
+                axum::http::StatusCode::OK,
+                "{label} GET {uri}: {body}"
+            );
+            assert!(
+                body.contains(CANARY) && body.contains(&form_id),
+                "{label} 应经 GET {uri} 看到本人/管辖表单: {body}"
+            );
+        }
+
+        exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
+    }
 }

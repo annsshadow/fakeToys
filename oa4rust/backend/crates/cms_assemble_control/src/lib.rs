@@ -12745,13 +12745,18 @@ pub async fn fileinfo_upload_with_url_u3(
 #[allow(non_snake_case)]
 pub async fn form_get_with_appinfo_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((form_flag, app_flag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t586: 与 t561/t573 同口径收口，避免匿名/跨属主导出表单 definition。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT * FROM x_cms_form WHERE id = $1 AND app_id = $2 AND deleted_at IS NULL",
-            &[&form_flag, &app_flag],
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE id = $1 AND app_id = $2 AND deleted_at IS NULL AND (creator = $3 OR $4)",
+            &[&form_flag, &app_flag, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
