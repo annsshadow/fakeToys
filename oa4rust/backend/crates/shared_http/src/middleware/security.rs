@@ -630,7 +630,6 @@ mod security_audit_tests {
             "/unit/list/all",
             "/person/nick/name",
             "/calendar/assemble/control/calendar/follow",
-            "/attendance/assemble/control/dingdingstatistic",
             "/meeting/assemble/control/config/system",
             "/health",
         ];
@@ -639,6 +638,13 @@ mod security_audit_tests {
                 is_auth_exempt(path),
                 "只读端点 {path} 应保持匿名可达（契约对齐）"
             );
+        }
+        // t563：月度人员统计不再是匿名批量查询
+        for path in [
+            "/attendance/assemble/control/dingdingstatistic/person/o/2026/8",
+            "/attendance/assemble/control/qywxstatistic/person/o/2026/8",
+        ] {
+            assert!(!is_auth_exempt(path), "t563 端点 {path} 不得匿名豁免");
         }
         // 源码为准：R656 后头像读需登录，且不得被任何通配豁免误放行。
         assert!(

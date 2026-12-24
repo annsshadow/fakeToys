@@ -102,13 +102,11 @@ mod u2_legacy_tests {
             "/dingdingstatistic/person/unit/u1/2026/08",
             "/dingdingstatistic/unit/u1/2026/08",
         ] {
-            // O2：死池下 503（取连失败）与 500（缺会话扩展）均证明路由可达
-            assert!(
-                matches!(
-                    status_of("GET", &format!("{}{}", BASE, uri)).await,
-                    StatusCode::INTERNAL_SERVER_ERROR | StatusCode::SERVICE_UNAVAILABLE
-                ),
-                "{} not routed",
+            // t563：月度统计改由 Session 门把守，匿名 401 证明路由可达且已加门
+            assert_eq!(
+                status_of("GET", &format!("{}{}", BASE, uri)).await,
+                StatusCode::UNAUTHORIZED,
+                "{} not gated/routed",
                 uri
             );
         }
@@ -143,17 +141,17 @@ mod u2_legacy_tests {
             (
                 "GET",
                 "/qywxstatistic/person/p1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 "/qywxstatistic/person/unit/u1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 "/qywxstatistic/unit/u1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
         ] {
             let got = status_of(method, &format!("{}{}", BASE, uri)).await;

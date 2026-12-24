@@ -420,14 +420,15 @@ impl PermissionRegistry {
         registry.register_prefix("/person/nick/name", PermissionLevel::Public);
         registry.register_prefix("/unit/list/all", PermissionLevel::Public);
         registry.register_prefix("/person/list/all", PermissionLevel::Public);
-        // attendance statistic 端点
+        // t563：attendance 月度人员统计返回姓名/迟到/缺勤，降为 Authenticated；
+        // 更长的注册前缀优先于 :326/:329 的 dingding/qywx Public 前缀。
         registry.register_prefix(
             "/attendance/assemble/control/dingdingstatistic",
-            PermissionLevel::Public,
+            PermissionLevel::Authenticated,
         );
         registry.register_prefix(
             "/attendance/assemble/control/qywxstatistic",
-            PermissionLevel::Public,
+            PermissionLevel::Authenticated,
         );
         // 现有管理端点（person/unit/role/group）：注册 Authenticated 保持向后兼容
         registry.register_prefix("/person", PermissionLevel::Authenticated);

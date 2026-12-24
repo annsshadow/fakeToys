@@ -749,6 +749,7 @@ mod u2_tests {
         // 月读端：前端用未补零月份（String(getMonth()+1)），必须能读到
         let read = crate::dingdingstatistic_unit(
             Extension(pool.clone()),
+            Some(Extension(shared::testing::test_session(ADMIN))),
             Path((UNIT.to_string(), "2026".to_string(), "8".to_string())),
         )
         .await

@@ -2112,13 +2112,20 @@ pub async fn attendancedetail_id(
 /// GET /attendance/assemble/control/attendanceemployeeconfig/list/all
 pub async fn attendanceemployeeconfig_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t563 F1：员工考勤配置含 person_id/config_data，非 admin 仅见本人创建的行。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, config_data, creator, create_time FROM x_attendance_employee_config ORDER BY create_time DESC",
-            &[],
+            &format!(
+                "SELECT id, person_id, config_data, creator, create_time FROM x_attendance_employee_config \
+                 WHERE {} ORDER BY create_time DESC",
+                owner_scope(&["creator", "creator_person"], "$1")
+            ),
+            &[&actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -6911,20 +6918,23 @@ async fn stat_person_month_query(
     year: &str,
     month: &str,
     unit_filter: Option<&str>,
+    owner_scope: Option<&str>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(pool).await?;
 
     let sql = format!(
         "SELECT id, o2_user, o2_unit, statistic_year, statistic_month, work_day_count, on_duty_times, off_duty_times, \
          result_normal, late_times, serious_late_times, leave_early_times, absenteeism_times, not_signed_count \
-         FROM {st} WHERE ($1 = '' OR o2_user = $1) AND statistic_year = $2 AND statistic_month = $3 AND ($4 = '' OR o2_unit = $4)",
+         FROM {st} WHERE ($1 = '' OR o2_user = $1) AND statistic_year = $2 AND statistic_month = $3 \
+         AND ($4 = '' OR o2_unit = $4) AND ($5 = '' OR o2_user = $5)",
         st = stat_table
     );
     let empty = "";
     let person_v = person.unwrap_or(empty);
     let unit = unit_filter.unwrap_or(empty);
+    let owner = owner_scope.unwrap_or(empty);
     let rows = client
-        .query(&sql, &[&person_v, &year, &month, &unit])
+        .query(&sql, &[&person_v, &year, &month, &unit, &owner])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -7105,8 +7115,11 @@ pub async fn dingding_statistic_unit_day_trigger(
 /// GET /attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}
 pub async fn dingdingstatistic_person(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((person, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_dd_person_month",
@@ -7114,6 +7127,7 @@ pub async fn dingdingstatistic_person(
         &year,
         &month,
         None,
+        scope.as_deref(),
     )
     .await
 }
@@ -7121,8 +7135,11 @@ pub async fn dingdingstatistic_person(
 /// GET /attendance/assemble/control/dingdingstatistic/person/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_person_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     // 既定语义：查该部门下人员月份统计；本 schema 中 person 维度以 o2_unit 过滤实现
     stat_person_month_query(
         &pool,
@@ -7131,6 +7148,7 @@ pub async fn dingdingstatistic_person_unit(
         &year,
         &month,
         Some(&unit),
+        scope.as_deref(),
     )
     .await
 }
@@ -7138,8 +7156,10 @@ pub async fn dingdingstatistic_person_unit(
 /// GET /attendance/assemble/control/dingdingstatistic/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     // 优先月度统计表；无月度行时回退日粒度聚合行（同表族真实数据）
@@ -7246,8 +7266,11 @@ pub async fn qywx_statistic_unit_day_trigger(
 /// GET /attendance/assemble/control/qywxstatistic/person/{person}/{year}/{month}
 pub async fn qywxstatistic_person(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((person, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_qywx_person_month",
@@ -7255,6 +7278,7 @@ pub async fn qywxstatistic_person(
         &year,
         &month,
         None,
+        scope.as_deref(),
     )
     .await
 }
@@ -7262,8 +7286,11 @@ pub async fn qywxstatistic_person(
 /// GET /attendance/assemble/control/qywxstatistic/person/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_person_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_qywx_person_month",
@@ -7271,6 +7298,7 @@ pub async fn qywxstatistic_person_unit(
         &year,
         &month,
         Some(&unit),
+        scope.as_deref(),
     )
     .await
 }
@@ -7278,8 +7306,10 @@ pub async fn qywxstatistic_person_unit(
 /// GET /attendance/assemble/control/qywxstatistic/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = require_session(session)?;
     stat_unit_month_query(
         &pool,
         "x_attendance_statistic_qywx_unit_month",
