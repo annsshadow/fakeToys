@@ -42,7 +42,9 @@
           <text class="r19-toggle-btn" :class="{ active: rdiView === 'count' }" @click="rdiView = 'count'" role="button" tabindex="0" @keydown.enter="rdiView = 'count'" :aria-pressed="rdiView === 'count'">次数</text>
           <text class="r19-toggle-btn" :class="{ active: rdiView === 'damage' }" @click="rdiView = 'damage'" role="button" tabindex="0" @keydown.enter="rdiView = 'damage'" :aria-pressed="rdiView === 'damage'">伤害</text>
         </view>
-        <view v-if="!rdiAvailable || rdiItems.length === 0" class="r19-rdi-empty">近 30 天无逐次反应伤害记录</view>
+        <!-- t569：网络/5xx 是加载失败（给重试），不能冒充「无数据」空态。 -->
+        <LoadErrorCard v-if="rdiLoadError" title="反应伤害数据加载失败：" :message="rdiLoadError" @retry="loadRdiImpact" />
+        <view v-else-if="!rdiAvailable || rdiItems.length === 0" class="r19-rdi-empty">近 30 天无逐次反应伤害记录</view>
         <view v-else class="r19-rdi-list">
           <view v-for="row in rdiRows" :key="row.reaction" class="r19-rdi-row" :data-r19-reaction="row.reaction">
             <text class="r19-rdi-name">{{ row.name }}</text>
@@ -50,8 +52,8 @@
             <text v-else class="r19-rdi-metric">占比 {{ rdiPct(row.damage_share_pct) }} · 总伤害 {{ rdiDamage(row.total_damage) }}</text>
           </view>
         </view>
-        <view class="r19-rdi-meta">已排除 {{ rdiExcluded }} 条无逐次记录的旧战报</view>
-        <view class="r19-ai-note">
+        <view v-if="!rdiLoadError" class="r19-rdi-meta">已排除 {{ rdiExcluded }} 条无逐次记录的旧战报</view>
+        <view v-if="!rdiLoadError" class="r19-ai-note">
           <text class="r19-ai-title">AI · 我的反应伤害洞察</text>
           <text class="r19-ai-conclusion">{{ rdiAiConclusion }}</text>
           <text class="r19-ai-basis">依据：近 30 天 reaction_timeline.events 的 damage 聚合；触发次数以 reactions_used 为准</text>
@@ -509,6 +511,7 @@ function fmtEv(v: number | string | null | undefined): string {
 /* R19：玩家反应伤害贡献卡。辅助分析，绝不参与/冒充权威结算。 */
 const rdiImpact = ref<ReactionDamageImpact | null>(null)
 const rdiAvailable = ref(false)
+const rdiLoadError = ref('')
 const rdiView = ref<'count' | 'damage'>('count')
 
 function rdiNum(v: unknown): number {
@@ -522,6 +525,7 @@ function rdiDamage(v: number): string {
 }
 
 async function loadRdiImpact() {
+  rdiLoadError.value = ''
   try {
     const data = await fetchMyReactionDamageImpact()
     const items = Array.isArray(data?.items) ? data.items.filter((it): it is ReactionImpactItem =>
@@ -534,10 +538,12 @@ async function loadRdiImpact() {
       items,
     }
     rdiAvailable.value = true
-  } catch {
-    // 端点尚未全量铺开或网络失败：走诚实空态，不编造数据。
+  } catch (e) {
     rdiImpact.value = null
     rdiAvailable.value = false
+    // t569：仅 404（端点尚未全量铺开）走诚实空态；网络/5xx 是失败，给重试不编造「无数据」。
+    if ((e as { status?: number })?.status === 404) return
+    rdiLoadError.value = (e as Error)?.message || '反应伤害数据加载失败，请稍后重试'
   }
 }
 
