@@ -21,7 +21,7 @@
  * `importOriginal` 做部分替身，`apiErrorDetail` 留真身，理由同前三份用例。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { message } from 'antd'
 
 /** antd 的 `message.*` 回的是一个可 then 的关闭句柄；替身只需要一个哑值，`mockRestore` 收得掉 */
@@ -761,5 +761,56 @@ describe('System 血缘边的删除闭环与图失败态', () => {
     await waitDatasets()
     expect(await screen.findByText('数据集依赖图未取到')).toBeInTheDocument()
     expect(screen.getAllByText('获取数据集依赖图失败').length).toBeGreaterThan(0)
+  })
+})
+
+describe('System 血缘刷新请求序号（t582）', () => {
+  it('挂载首取延迟回空表时，不覆盖登记成功后的新数据集', async () => {
+    let releaseStale!: (value: { datasets: (typeof LIST)['datasets'] }) => void
+    const stale = new Promise<{ datasets: (typeof LIST)['datasets'] }>((resolve) => {
+      releaseStale = resolve
+    })
+    spies.listDependencyDatasets
+      .mockReturnValueOnce(stale)
+      .mockResolvedValue({ datasets: [...LIST.datasets, fx.REGISTER_OK] })
+
+    render(<System />)
+    await waitFor(() => expect(spies.listDependencyDatasets).toHaveBeenCalledTimes(1))
+    // 首取还在飞时完成登记，登记后的刷新先回
+    fireEvent.change(inputOf('数据集名称'), { target: { value: 'dsC' } })
+    fireEvent.change(inputOf('数据集源文件'), { target: { value: 'ds_a.json' } })
+    fireEvent.click(screen.getByLabelText('登记数据集'))
+    expect(await screen.findByText('dsC')).toBeInTheDocument()
+    await waitFor(() => expect(spies.listDependencyDatasets).toHaveBeenCalledTimes(2))
+
+    // 挂载那次旧空表晚到：必须丢弃，不许把刚登记的结果回滚成空表
+    await act(async () => {
+      releaseStale({ datasets: [] })
+    })
+    expect(screen.getByText('dsC')).toBeInTheDocument()
+    expect(screen.getByText('dsA')).toBeInTheDocument()
+    expect(screen.queryByText('已登记数据集未取到')).not.toBeInTheDocument()
+  })
+
+  it('过期的依赖图响应晚到时，不覆盖更新的图快照', async () => {
+    let releaseStale!: (value: typeof GRAPH_DANGLING) => void
+    const stale = new Promise<typeof GRAPH_DANGLING>((resolve) => {
+      releaseStale = resolve
+    })
+    spies.getDependencyGraph
+      .mockReturnValueOnce(stale)
+      .mockResolvedValue(GRAPH_EMPTY)
+
+    render(<System />)
+    await waitDatasets()
+    fireEvent.change(inputOf('数据集名称'), { target: { value: 'dsC' } })
+    fireEvent.change(inputOf('数据集源文件'), { target: { value: 'ds_a.json' } })
+    fireEvent.click(screen.getByLabelText('登记数据集'))
+    await waitFor(() => expect(spies.getDependencyGraph).toHaveBeenCalledTimes(2))
+    await act(async () => {
+      releaseStale(GRAPH_DANGLING)
+    })
+    expect(screen.queryByText('ghost12345')).not.toBeInTheDocument()
+    expect(screen.queryByText(/依赖关系上有 1 处问题/)).not.toBeInTheDocument()
   })
 })

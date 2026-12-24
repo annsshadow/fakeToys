@@ -444,30 +444,40 @@ export default function System() {
   }
 
   // 血缘两面独立取数、独立报错，任一失败不连带判死其它卡
+  // t582：挂载取数与写后刷新可重叠，用递增序号丢弃过期响应，避免旧空快照覆盖刚登记/建边的结果
+  const lineageSeqRef = useRef(0)
   const refreshLineage = async () => {
+    const seq = ++lineageSeqRef.current
     setDatasetsLoading(true)
     setGraphLoading(true)
     setDatasetsError(null)
     setGraphError(null)
     try {
-      setDatasets((await listDependencyDatasets()).datasets)
+      const result = await listDependencyDatasets()
+      if (seq === lineageSeqRef.current) setDatasets(result.datasets)
     } catch (err) {
-      setDatasets(null)
-      const detail = apiErrorDetail(err, '获取已登记数据集失败')
-      setDatasetsError(detail)
-      message.error(apiErrorDetail(err, '获取已登记数据集失败'))
+      if (seq === lineageSeqRef.current) {
+        setDatasets(null)
+        const detail = apiErrorDetail(err, '获取已登记数据集失败')
+        setDatasetsError(detail)
+        message.error(apiErrorDetail(err, '获取已登记数据集失败'))
+      }
     } finally {
-      setDatasetsLoading(false)
+      if (seq === lineageSeqRef.current) setDatasetsLoading(false)
     }
+    if (seq !== lineageSeqRef.current) return
     try {
-      setGraph(await getDependencyGraph())
+      const result = await getDependencyGraph()
+      if (seq === lineageSeqRef.current) setGraph(result)
     } catch (err) {
-      setGraph(null)
-      const detail = apiErrorDetail(err, '获取数据集依赖图失败')
-      setGraphError(detail)
-      message.error(apiErrorDetail(err, '获取数据集依赖图失败'))
+      if (seq === lineageSeqRef.current) {
+        setGraph(null)
+        const detail = apiErrorDetail(err, '获取数据集依赖图失败')
+        setGraphError(detail)
+        message.error(apiErrorDetail(err, '获取数据集依赖图失败'))
+      }
     } finally {
-      setGraphLoading(false)
+      if (seq === lineageSeqRef.current) setGraphLoading(false)
     }
   }
 
