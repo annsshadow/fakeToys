@@ -505,15 +505,51 @@ describe('me.vue 我的页', () => {
     expect(wrapper.text()).toContain('未能攻破')
   })
 
-  it('上报失败 → 页面兜底构造失败战报并展示错误', async () => {
-    mockApi.challengeDefense.mockRejectedValue(new Error('上报失败'))
+  it('t589：上报失败不伪造 0 战报/假 hash，给诚实错误与可重试入口', async () => {
+    mockApi.challengeDefense.mockRejectedValueOnce(new Error('上报失败'))
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
     await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
-    expect(wrapper.text()).toContain('未能攻破')
-    expect(wrapper.text()).toContain('上报失败')
+
+    // 旧兜底会写 seed '0'、全零 replay_hash、0/0 击杀的假「未能攻破」战报
+    expect(wrapper.text()).not.toContain('0000000000000000')
+    expect(wrapper.text()).not.toContain('未能攻破')
+    expect(wrapper.text()).not.toContain('0 / 0')
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('上报失败')
+    const retry = wrapper.find('.challenge-error-retry')
+    expect(retry.exists()).toBe(true)
+
+    // 点重试：清掉错误态，重新走 challenge 上报并展示真实战报
+    await retry.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(mockApi.challengeDefense).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.challenge-error-retry').exists()).toBe(false)
+    expect(wrapper.text()).toContain('攻破防线')
+    expect(wrapper.text()).toContain('aaaabbbb')
+  })
+
+  it('t589：已有旧战果时再挑战上报失败，旧战果与假战败都不残留', async () => {
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    await wrapper.findAll('.cand .btn')[0]!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.text()).toContain('aaaabbbb')
+
+    mockApi.challengeDefense.mockRejectedValueOnce(new Error('二次上报超时'))
+    await wrapper.findAll('.cand .btn')[0]!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.text()).toContain('二次上报超时')
+    expect(wrapper.text()).not.toContain('aaaabbbb')
+    expect(wrapper.text()).not.toContain('0000000000000000')
+    expect(wrapper.text()).not.toContain('未能攻破')
   })
 
   it('挑战守卫：无出战技能 / 无关卡数据 / 不可挑战的候选', async () => {
