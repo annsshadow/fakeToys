@@ -444,7 +444,13 @@ const loadoutLoadError = ref('')
  * 而且测试是绿的：测试自己手工调了 `store.loadLoadout()`，
  * 替页面做了页面该做的事。
  */
-async function loadPage(): Promise<void> {
+/** t624：onLoad/onMounted 双入口与失败重试共用一条单飞门闸（仿 equipment.vue）。 */
+let pageLoaded = false
+let loadInflight: Promise<void> | null = null
+let rdiLoaded = false
+let rdiInflight: Promise<void> | null = null
+
+async function doLoadPage(): Promise<void> {
   configLoadError.value = ''
   try {
     if (!store.loggedIn) await store.login()
@@ -455,6 +461,14 @@ async function loadPage(): Promise<void> {
   loadoutLoadError.value = ''
   const ok = await store.loadLoadout()
   if (!ok) loadoutLoadError.value = '无法判断当前构筑能触发哪些反应'
+  // 任一加载失败时保持 pageLoaded=false，LoadErrorCard @retry 才能重新拉取。
+  pageLoaded = !configLoadError.value && !loadoutLoadError.value
+}
+
+function loadPage(): Promise<void> {
+  if (pageLoaded) return Promise.resolve()
+  if (!loadInflight) loadInflight = doLoadPage().finally(() => { loadInflight = null })
+  return loadInflight
 }
 
 onLoad(() => {
@@ -463,7 +477,7 @@ onLoad(() => {
 })
 
 onMounted(() => {
-  // onLoad 在 H5 上可能早于组件挂载，这里补一次（loadPage/loadRdiImpact 本身幂等）。
+  // onLoad 在 H5 上可能早于组件挂载，这里补一次；由单飞门闸保证首屏只发一轮请求。
   void loadPage()
   void loadRdiImpact()
 })
@@ -524,7 +538,7 @@ function rdiDamage(v: number): string {
   return rdiNum(v).toFixed(1)
 }
 
-async function loadRdiImpact() {
+async function doLoadRdiImpact() {
   rdiLoadError.value = ''
   try {
     const data = await fetchMyReactionDamageImpact()
@@ -538,13 +552,23 @@ async function loadRdiImpact() {
       items,
     }
     rdiAvailable.value = true
+    rdiLoaded = true
   } catch (e) {
     rdiImpact.value = null
     rdiAvailable.value = false
     // t569：仅 404（端点尚未全量铺开）走诚实空态；网络/5xx 是失败，给重试不编造「无数据」。
-    if ((e as { status?: number })?.status === 404) return
+    if ((e as { status?: number })?.status === 404) {
+      rdiLoaded = true
+      return
+    }
     rdiLoadError.value = (e as Error)?.message || '反应伤害数据加载失败，请稍后重试'
   }
+}
+
+function loadRdiImpact(): Promise<void> {
+  if (rdiLoaded) return Promise.resolve()
+  if (!rdiInflight) rdiInflight = doLoadRdiImpact().finally(() => { rdiInflight = null })
+  return rdiInflight
 }
 
 const rdiItems = computed<ReactionImpactItem[]>(() => rdiImpact.value?.items ?? [])
