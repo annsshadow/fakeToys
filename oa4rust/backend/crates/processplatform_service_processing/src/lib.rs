@@ -3267,6 +3267,7 @@ pub async fn form_suitable_activity_activityId(
 #[allow(non_snake_case)]
 pub async fn job_v2_job_person_person_view(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _s1, person, _s3, _s4)): axum::extract::Path<(
         String,
         String,
@@ -3275,6 +3276,7 @@ pub async fn job_v2_job_person_person_view(
         String,
     )>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -3284,13 +3286,17 @@ pub async fn job_v2_job_person_person_view(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
 async fn job_v2_job_projection_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     job_id: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -3301,6 +3307,7 @@ async fn job_v2_job_projection_core(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     let tasks = client
         .query(
             "SELECT id, title, activity, activity_token, person, task_status FROM x_task WHERE work = $1 AND task_status = $2",
@@ -3320,17 +3327,19 @@ async fn job_v2_job_projection_core(
 #[allow(non_snake_case)]
 pub async fn job_v2_job_projection(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    job_v2_job_projection_core(pool, job_id).await
+    job_v2_job_projection_core(pool, session, job_id).await
 }
 
 #[allow(non_snake_case)]
 pub async fn job_v2_job_projection_p2(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_job, job_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    job_v2_job_projection_core(pool, job_id).await
+    job_v2_job_projection_core(pool, session, job_id).await
 }
 
 #[allow(non_snake_case)]
