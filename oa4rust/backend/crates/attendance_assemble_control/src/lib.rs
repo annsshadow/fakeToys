@@ -6670,11 +6670,13 @@ async fn ddqy_attendance_list_next(
     id: &str,
     count: i64,
     body: Option<Json<Value>>,
+    session: &shared::session::Session,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     if !(1..=500).contains(&count) {
         return Err(AppError::BadRequest("count must be in 1..=500".to_string()));
     }
-    let client = shared::db::acquire(pool).await?;
+    // t595：人员范围与 t563 统计读端同口径（admin=全公司 None，其他人=本人 Some）。
+    let scope = detail_person_scope(pool, session).await;
 
     let filter_user = body
         .as_ref()
@@ -6687,6 +6689,19 @@ async fn ddqy_attendance_list_next(
         })
         .unwrap_or_default();
 
+    // t595：非 admin 只能读本人——显式点名他人直接拒绝；未指定（或指定本人）时
+    // 强制收窄为本人。admin 保持原语义：空串=全公司，否则按指定 user_id 过滤。
+    let user_filter = match scope {
+        None => filter_user,
+        Some(me) => {
+            if !filter_user.is_empty() && filter_user != me {
+                return Err(AppError::Forbidden);
+            }
+            me
+        }
+    };
+    let client = shared::db::acquire(pool).await?;
+
     // id 为空串表示从头开始（ActionListDDAttendanceDetail 语义）
     let sql = format!(
         "SELECT id, user_id, time, checkin_type, location_result, source_type \
@@ -6697,7 +6712,7 @@ async fn ddqy_attendance_list_next(
         tbl = detail_table,
     );
     let rows = client
-        .query(&sql, &[&filter_user, &id, &count])
+        .query(&sql, &[&user_filter, &id, &count])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -7063,17 +7078,32 @@ pub async fn dingding_sync_start(
 /// GET /attendance/assemble/control/dingding/sync/list
 pub async fn dingding_sync_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t595：同步记录表没有归属列，同族 sync/start 与 delete/all 都是管理员档 ⇒ 读端同档
+    // （无会话 401，非管理员 403）。
+    require_admin_opt(&pool, session.as_deref()).await?;
     ddqy_sync_list(&pool, "dingding").await
 }
 
 /// PUT /attendance/assemble/control/dingding/attendance/list/{id}/next/{count}
 pub async fn dingding_attendance_list_next(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    ddqy_attendance_list_next(&pool, "x_attendance_dingding_detail", &id, count, body).await
+    // t595：打卡明细是个人考勤行，先过会话；非管理员只能读本人（范围收窄在 helper 内）。
+    let session = require_session(session)?;
+    ddqy_attendance_list_next(
+        &pool,
+        "x_attendance_dingding_detail",
+        &id,
+        count,
+        body,
+        &session,
+    )
+    .await
 }
 
 /// GET /attendance/assemble/control/dingding/statistic/person/year/{year}/month/{month}
@@ -7214,17 +7244,33 @@ pub async fn qywx_sync_start(
 }
 
 /// GET /attendance/assemble/control/qywx/sync/list
-pub async fn qywx_sync_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn qywx_sync_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 与 dingding_sync_list 同档：同步记录表无归属列，读写同收管理员档。
+    require_admin_opt(&pool, session.as_deref()).await?;
     ddqy_sync_list(&pool, "qywx").await
 }
 
 /// PUT /attendance/assemble/control/qywx/attendance/list/{id}/next/{count}
 pub async fn qywx_attendance_list_next(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    ddqy_attendance_list_next(&pool, "x_attendance_qywx_detail", &id, count, body).await
+    // 与 dingding_attendance_list_next 同档：无会话 401，非管理员只能读本人。
+    let session = require_session(session)?;
+    ddqy_attendance_list_next(
+        &pool,
+        "x_attendance_qywx_detail",
+        &id,
+        count,
+        body,
+        &session,
+    )
+    .await
 }
 
 /// GET /attendance/assemble/control/qywx/statistic/person/year/{year}/month/{month}
