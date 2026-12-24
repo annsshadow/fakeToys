@@ -886,14 +886,36 @@ async function retryConfig(): Promise<void> {
   }
 }
 
-/** 从战斗页返回时刷新星级。 */
+/** 诊断与个人教练：首屏 onLoad 与从战斗返回 onShow 共用，避免返回后读数陈旧。 */
+async function refreshDiagnosisAndCoach(): Promise<void> {
+  try {
+    const d = await api.diagnose(selected.value?.id ?? store.unlockedLevel)
+    diagnoseInfo.value = d && d.stuck && d.stage !== 'unclear' ? d : null
+  } catch {
+    /* 诊断不可用不阻塞选关；清掉上一次的卡关诊断，避免误导 */
+    diagnoseInfo.value = null
+  }
+  try {
+    coachResp.value = await api.fetchMyLevelCoach(30)
+  } catch {
+    coachResp.value = null
+  }
+}
+
+/** 从战斗页返回时刷新星级与诊断/教练。 */
+// 首屏 onLoad 完成前 onShow 可能先触发（uni-app 生命周期顺序与测试均如此），
+// 用 initialLoadDone 而非 starsLoaded（refreshStars 首行就置位）挡首屏重复请求。
+let initialLoadDone = false
 onShow(() => {
   // 从战斗页返回：本次导航在途结束，允许再次进入。
   battleNavigating.value = false
   // ⚠️ onLoad 也会拉一次 —— 两者都跑就是**两次请求**，
   // 而且 onShow 那次不 await，可能在令牌就绪前发出 → 401 被静默吞掉。
   // 这里用 `starsLoaded` 挡住重复拉取。
-  if (starsLoaded.value) void refreshStars()
+  if (starsLoaded.value && initialLoadDone) {
+    void refreshStars()
+    void refreshDiagnosisAndCoach()
+  }
 })
 
 onLoad(async (query) => {
@@ -913,18 +935,9 @@ onLoad(async (query) => {
   // 此前这里传的是硬编码的 2，于是**每个人**第一次进关都能看到
   // 「卡关诊断」卡片 —— 一张对所有人说同一句话的卡片。
   // 现在只认服务端给的 `stuck`（连续失败 >= 2）。
-  try {
-    const d = await api.diagnose(selected.value?.id ?? store.unlockedLevel)
-    if (d && d.stuck && d.stage !== 'unclear') diagnoseInfo.value = d
-  } catch {
-    /* 诊断不可用不阻塞选关 */
-  }
   // R21 个人卡点教练（辅助诊断，失败只走空态，不阻塞选关）
-  try {
-    coachResp.value = await api.fetchMyLevelCoach(30)
-  } catch {
-    coachResp.value = null
-  }
+  await refreshDiagnosisAndCoach()
+  initialLoadDone = true
 })
 
 onMounted(() => {
