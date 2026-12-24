@@ -5346,13 +5346,21 @@ pub async fn form_filter_list_id_prev_count_app_appId_mockputtopost(
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn form_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn form_list_all(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t558 同族收口：form/list/all 须先取会话，再按 creator/admin 过滤（匿名 401，非管理员仅本人表单）。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE deleted_at IS NULL ORDER BY create_time DESC",
-            &[],
+             FROM x_cms_form WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &params,
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;

@@ -1580,6 +1580,55 @@ mod tests {
         exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
     }
 
+    /// t561 / t558 遗留：/form/list/all（form_list_all，routes.rs:478）曾无会话导出 x_cms_form。
+    #[tokio::test]
+    async fn b1_cms_form_list_all_requires_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        let form_id = format!("r6a1-t561-form-{}", uuid::Uuid::new_v4());
+        const CANARY: &str = "r6a1-t561-definition-canary";
+        let definition = format!("{{\"canary\":\"{CANARY}\"}}");
+        exec(
+            &pool,
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t561-app', 'r6a1-t561-form', $2, 'draft', $3)",
+            vec![form_id.clone(), definition, A.to_string()],
+        )
+        .await;
+
+        let uri = "/form/list/all";
+        let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+        assert_eq!(
+            anon,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "匿名 {uri} 必须 401: {anon_body}"
+        );
+
+        let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+        assert_eq!(
+            b_status,
+            axum::http::StatusCode::OK,
+            "B 应 200 但被过滤: {b_body}"
+        );
+        assert!(
+            !b_body.contains(CANARY),
+            "B 不得读到 A 的表单定义: {b_body}"
+        );
+        assert!(
+            !b_body.contains(&form_id),
+            "B 不得看到 A 的表单行: {b_body}"
+        );
+
+        for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+            let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+            assert_eq!(status, axum::http::StatusCode::OK, "{label} 应放行: {body}");
+            assert!(body.contains(&form_id), "{label} 应看到表单行: {body}");
+        }
+
+        exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
+    }
+
     /// t523 / t517-2: script_list_* 全表导出（含 script_content）必须收口到管理员。
     #[tokio::test]
     async fn b1_cms_script_list_requires_admin_and_hides_script_content() {
