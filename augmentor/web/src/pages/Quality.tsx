@@ -143,6 +143,9 @@ export default function Quality() {
   >({})
   // 重试就是「拿上一次的参数再发一次」：闭包按动作存，成功或换文件即作废。
   const retryRef = useRef<Record<string, () => void>>({})
+  // 文件代际：换数据集就把在飞请求全部作废，避免旧任务的成功/错误回填到新文件上。
+  // （t597-2 / t604：handleFileChange 只清了结果/错误面/retryRef，没作废已发出的请求。）
+  const fileGenRef = useRef(0)
 
   const gateWeightsFilled = gateWeights.filter((w): w is number => typeof w === 'number')
   // 权重「要么四个全填、要么全留空」：只填一两个后端会 400「权重必须包含 4 个元素」。
@@ -182,10 +185,13 @@ export default function Quality() {
       return
     }
     if (busyRef.current.has(action)) return
+    const generation = fileGenRef.current
     busyRef.current.add(action)
     syncBusy()
     try {
-      onDone(await task())
+      const result = await task()
+      if (fileGenRef.current !== generation) return
+      onDone(result)
       // 成功即清掉这一格的旧错误（错误面与结果互斥）
       setActionErrors((prev) => {
         if (!(action in prev)) return prev
@@ -195,6 +201,8 @@ export default function Quality() {
       })
       delete retryRef.current[action]
     } catch (err) {
+      // 过期错误同样丢弃：不写错误面、不写 retryRef、不弹 toast，更不能清掉新文件的结果
+      if (fileGenRef.current !== generation) return
       clearByAction[action]?.()
       retryRef.current[action] = () => {
         void run(task, onDone, failText, action)
@@ -220,6 +228,7 @@ export default function Quality() {
    */
   const handleFileChange = (next: string) => {
     if (next === file) return
+    fileGenRef.current += 1
     setFile(next)
     setEvaluation(null)
     setDedup(null)
