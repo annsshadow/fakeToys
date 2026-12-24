@@ -587,6 +587,7 @@ async function r7ConfirmApply() {
     const current = store.equipment.map((e) => ({ id: e.id, slot: e.slot, equipped: e.equipped }))
     await applyEquipmentImpact(current, impact.candidateId, impact.replacedId, candidate.slot)
     await store.loadEquipment()
+    r7ApplyError.value = ''
     r7ApplyDone.value = impact.candidateName
     // R10：成功提示只在这个遮罩里；若立即关闭，玩家看不到写入结果。等玩家点「完成」。
     void loadR6Recommendation()
