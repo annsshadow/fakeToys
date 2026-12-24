@@ -2041,4 +2041,152 @@ mod tests {
 
         exec(&pool, "DELETE FROM x_cms_form WHERE id = $1", vec![form_id]).await;
     }
+
+    /// t607 / t587 F1：form v2 运行时读口（id/lookup × desktop/mobile × anonymous/登录路径）
+    /// 均须 Session + 发布态/属主/admin 门，draft 的 `x_cms_form.definition` 仅 creator/admin 可读。
+    #[tokio::test]
+    async fn b1_cms_form_v2_runtime_reads_require_session_and_owner_scope() {
+        let Some(pool) = pool().await else {
+            return;
+        };
+        seed_admin(&pool).await;
+        const DRAFT_CANARY: &str = "canary-r6a1-t607-draft";
+        const PUB_CANARY: &str = "canary-r6a1-t607-pub";
+        let draft_form = format!("r6a1-t607-form-{}", uuid::Uuid::new_v4());
+        let pub_form = format!("r6a1-t607-pub-{}", uuid::Uuid::new_v4());
+        let draft_doc = format!("r6a1-t607-doc-{}", uuid::Uuid::new_v4());
+        let pub_doc = format!("r6a1-t607-pubdoc-{}", uuid::Uuid::new_v4());
+        let draft_def = format!(
+            "{{\"pcData\":{{\"canary\":\"{DRAFT_CANARY}\"}},\"mobileData\":{{\"canary\":\"{DRAFT_CANARY}\"}}}}"
+        );
+        let pub_def = format!(
+            "{{\"pcData\":{{\"canary\":\"{PUB_CANARY}\"}},\"mobileData\":{{\"canary\":\"{PUB_CANARY}\"}}}}"
+        );
+        for (id, def, status) in [
+            (&draft_form, &draft_def, "draft"),
+            (&pub_form, &pub_def, "published"),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t607-app', 'r6a1-t607-form', $2, $3, $4)",
+                vec![id.clone(), def.clone(), status.to_string(), A.to_string()],
+            )
+            .await;
+        }
+        for (id, form, status) in [
+            (&draft_doc, &draft_form, "draft"),
+            (&pub_doc, &pub_form, "published"),
+        ] {
+            exec(
+                &pool,
+                "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status, form_id) VALUES ($1, 'r6a1-t607-doc', '', $2, $2, $3, $4)",
+                vec![
+                    id.clone(),
+                    A.to_string(),
+                    status.to_string(),
+                    form.clone(),
+                ],
+            )
+            .await;
+        }
+
+        let draft_uris = [
+            format!("/anonymous/form/v2/{draft_form}"),
+            format!("/anonymous/form/v2/{draft_form}/mobile"),
+            format!("/form/v2/{draft_form}"),
+            format!("/form/v2/{draft_form}/mobile"),
+            format!("/anonymous/form/v2/lookup/document/{draft_doc}"),
+            format!("/anonymous/form/v2/lookup/document/{draft_doc}/mobile"),
+            format!("/form/v2/lookup/document/{draft_doc}"),
+            format!("/form/v2/lookup/document/{draft_doc}/mobile"),
+        ];
+        let pub_uris = [
+            format!("/anonymous/form/v2/{pub_form}"),
+            format!("/anonymous/form/v2/{pub_form}/mobile"),
+            format!("/form/v2/{pub_form}"),
+            format!("/form/v2/{pub_form}/mobile"),
+            format!("/anonymous/form/v2/lookup/document/{pub_doc}"),
+            format!("/anonymous/form/v2/lookup/document/{pub_doc}/mobile"),
+            format!("/form/v2/lookup/document/{pub_doc}"),
+            format!("/form/v2/lookup/document/{pub_doc}/mobile"),
+        ];
+
+        for uri in &draft_uris {
+            let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 GET {uri} 必须 401: {anon_body}"
+            );
+            assert!(
+                !anon_body.contains(DRAFT_CANARY),
+                "匿名响应不得含 draft canary: {anon_body}"
+            );
+            let (b_status, b_body) = call(&pool, "GET", uri, Some(B)).await;
+            assert!(
+                matches!(
+                    b_status,
+                    axum::http::StatusCode::FORBIDDEN | axum::http::StatusCode::NOT_FOUND
+                ),
+                "B GET {uri} 必须 403/404，实际 {b_status}: {b_body}"
+            );
+            assert!(
+                !b_body.contains(DRAFT_CANARY),
+                "B 不得读到 A 的 draft canary: {b_body}"
+            );
+            for (who, label) in [(A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} GET {uri}: {body}"
+                );
+                assert!(
+                    body.contains(DRAFT_CANARY) && body.contains(&draft_form),
+                    "{label} 应读到 draft 表单定义: {body}"
+                );
+            }
+        }
+        for uri in &pub_uris {
+            let (anon, anon_body) = call(&pool, "GET", uri, None).await;
+            assert_eq!(
+                anon,
+                axum::http::StatusCode::UNAUTHORIZED,
+                "匿名 GET {uri} 必须 401: {anon_body}"
+            );
+            assert!(
+                !anon_body.contains(PUB_CANARY),
+                "匿名响应不得含 published canary: {anon_body}"
+            );
+            for (who, label) in [(B, "B"), (A, "A"), (ADMIN, "管理员")] {
+                let (status, body) = call(&pool, "GET", uri, Some(who)).await;
+                assert_eq!(
+                    status,
+                    axum::http::StatusCode::OK,
+                    "{label} GET {uri} 应可读 published: {body}"
+                );
+                assert!(
+                    body.contains(PUB_CANARY) && body.contains(&pub_form),
+                    "{label} 应读到 published 定义: {body}"
+                );
+            }
+        }
+
+        for id in [&draft_doc, &pub_doc] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_data_document WHERE id = $1",
+                vec![id.clone()],
+            )
+            .await;
+        }
+        for id in [&draft_form, &pub_form] {
+            exec(
+                &pool,
+                "DELETE FROM x_cms_form WHERE id = $1",
+                vec![id.clone()],
+            )
+            .await;
+        }
+    }
 }

@@ -3169,18 +3169,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "anonymous_form_v2_lookup_document_docId route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "anonymous_form_v2_lookup_document_docId must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3197,18 +3191,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "anonymous_form_v2_lookup_document_docId_mobile route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "anonymous_form_v2_lookup_document_docId_mobile must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3225,18 +3213,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "anonymous_form_v2_id route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "anonymous_form_v2_id must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3253,18 +3235,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "anonymous_form_v2_id_mobile route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "anonymous_form_v2_id_mobile must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3363,18 +3339,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "form_v2_lookup_document_docId route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_v2_lookup_document_docId must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3391,18 +3361,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "form_v2_lookup_document_docId_mobile route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_v2_lookup_document_docId_mobile must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3419,15 +3383,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(!bytes.is_empty(), "form_v2_id route should be registered");
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_v2_id must require a session"
+        );
     }
 
     #[tokio::test]
@@ -3444,18 +3405,12 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "form_v2_id_mobile route should be registered"
-            );
-        }
+        // t607: v2 runtime reads return x_cms_form.definition and now require a session.
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_v2_id_mobile must require a session"
+        );
     }
 
     #[tokio::test]

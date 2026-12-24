@@ -4,10 +4,10 @@
 
 - 任务: t573（attempt 1；t586 按 t581 F2/F3 补齐五段式与 HEAD 行号）
 - 日期: 2026-12-24
-- 状态: PASS（真库 RED→GREEN + 全量 lib 460/0/4；t586 仅补台账，不改源码）
+- 状态: PASS（t573 当时真库 RED→GREEN + 全量 lib 460/0/4；t586 后当前读数 461/0/4；t607 另收口 v2 运行时读口，见「后续更新」）
 - 范围: 仅 `oa4rust/`（cms_assemble_control 五处 form 导出读口及本台账）
-- 提交: 追加提交（不改写历史提交；t573 原提交 c730dabc8147ca94e6b7da3327c0ff2c1d42d2ea）
-- 关联: t561 台账、t581 独立验收（F2/F3）、t586 台账复核
+- 提交: 追加提交（不改写历史提交；t573 原提交 c730dabc8147ca94e6b7da3327c0ff2c1d42d2ea；t586 后续提交 1286a37ff4d7ebdbe8a4a2cffcf73b0ecf8be5478；t607 见「后续更新」）
+- 关联: t561 台账、t581 独立验收（F2/F3）、t586 台账复核、t587 验收（F1/F2/F3）、t607 v2 运行时读口收口
 
 ## 依据
 
@@ -45,13 +45,20 @@ t561 台账列出 5 处同族 form 导出读口，由 t573 逐处复读 `routes.
 
 ## 结果
 
-- t581 独立验收对代码修复与真库 RED→GREEN / 全量 460/0/4 判定 PASS；仅台账 F2（五段式与 6 元数据）与 F3（行号漂移）由 t586 补齐，本台账未改动任何源码。
-- 所有 lib.rs 行号已按 t586 工作区 HEAD `7382ba9e6`（t573 之后仅 t563 attendance 与 t586 测试/台账，cms lib.rs 在 12746 行前无位移）重钉；`security_gate_tests_read_a_b1.rs` 三条守卫断言行分别为 `:1664`、`:1725`、`:1788`；`tests_u2.rs:707` 为匿名 401 断言。
+- t581 独立验收对代码修复与真库 RED→GREEN / 全量 **460/0/4** 判定 PASS；这是 **t573 当时**读数，不是当前读数。
+- t586 提交 `1286a37ff` 同时修改 `lib.rs`（`form_get_with_appinfo_u3` 收口 +7/-2）、`security_gate_tests_read_a_b1.rs`（新增守卫 +50）与本台账（+32/-15），并非「仅补台账，不改源码」；t586 后当前复跑全量 lib 为 **461/0/4**（t586 台账 :64）。
+- 上表及下列行号按 **t586 提交前父基线** `7382ba9e6`（非 t586 实际提交；t586 实际提交为 `1286a37ff`）重钉；`security_gate_tests_read_a_b1.rs` 三条守卫断言行分别为 `:1664`、`:1725`、`:1788`；`tests_u2.rs:707` 为匿名 401 断言。后续 t607 在 `form_runtime_by_id` / `form_runtime_by_document` 前新增门控使 `lib.rs` 行号整体后移约 36 行，引用时应以对应提交为准。
 
 ## 遗留风险
 
 - `form_list_all`（`lib.rs:5356`）与 `cms_control_form_list`（`lib.rs:902`）已由 t561/t558 收口。
 - `form_id` / `anonymous_form_id`（`lib.rs:5502,5560`）与 `templateform_id`（`lib.rs:7167`）已由 `cms_gate_published_read` 收口（published 可读、draft 仅属主/管理员）。
-- `anonymous_form_v2_*` 系列（`lib.rs:5466-5500`）走 `form_runtime_by_document` / `form_runtime_by_id` 运行时路径，非管理态表单定义导出，本批不触及。
+- **勘误（t587 F1/F2，已由 t607 修复）**：原表述将 `anonymous_form_v2_*` 系列定性为「运行时路径，非管理态表单定义导出，本批不触及」与事实相反。`form_runtime_by_document` / `form_runtime_by_id` 直接从 `x_cms_form` 查询并返回完整 `definition`（含 `pcData` / `mobileData`），8 条 v2 运行时读口（`/anonymous/form/v2/{id}`、`/anonymous/form/v2/{id}/mobile`、`/anonymous/form/v2/lookup/document/{docId}`、`_mobile` 与 4 条 `/form/v2/...`）在 t607 前既无 Session 也无 status/creator 门；t587 真库实证已登录 B 可读 A 的 draft canary，匿名亦 200 返回 definition。在 t607 修复落地并加守卫前，风险为**未收口的 draft 表单定义导出**，不得以 PASS/仅遗留提示结案。
 - 风险提示：`x_cms_form.creator` 为空的历史行现在仅管理员可见；写入侧是否回填 creator 未在本批改动。
 - t581 F1 另见 t586 对 `form_get_with_appinfo_u3`（`lib.rs:12746`，`routes.rs:711`）的 Session + creator/admin 收口与真库守卫。
+
+## 后续更新（t587 / t607）
+
+- t587（verification-round-2）以 F1 blocker / F2 high / F3 medium 拒绝，要求修正上述 v2 定性、修复运行时读口并更新本台账读数与 HEAD 口径。
+- t607 在 `form_runtime_by_id`（当前 `lib.rs:5236`）与 `form_runtime_by_document`（`:5265`）统一补 `require_session` + `cms_gate_published_read("x_cms_form", ...)`，8 个 v2 handler（`:5494,5504,5514,5524,5665,5675,5685,5695`）透传 Session；draft 仅 creator/admin 可读，mobile/desktop 同口径；同步更新 `tests_generated.rs` 8 条匿名 401 断言、`tests_u2.rs` 两条既有匿名调用及 `security_gate_tests_read_a_b1.rs:2048` 新增真库守卫 `b1_cms_form_v2_runtime_reads_require_session_and_owner_scope`（覆盖 8×draft + 8×published 路由）。
+- t607 真库 RED→GREEN 与全量读数以 t607 提交与台账为准。

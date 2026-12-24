@@ -5235,9 +5235,16 @@ fn form_runtime_envelope(
 
 async fn form_runtime_by_id(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     id: &str,
     mobile: bool,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_published_read(pool, "x_cms_form", id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
@@ -5257,16 +5264,37 @@ async fn form_runtime_by_id(
 
 async fn form_runtime_by_document(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     doc_id: &str,
     mobile: bool,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let form_id = {
+        let client = shared::db::acquire(pool).await?;
+        let row = client
+            .query_opt(
+                "SELECT form_id FROM x_cms_data_document \
+                 WHERE id = $1 AND deleted_at IS NULL",
+                &[&doc_id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        row.and_then(|row| row.get::<_, Option<String>>("form_id"))
+    };
+    let Some(form_id) = form_id else {
+        return Ok(Json(ActionResult::error("form not found")));
+    };
+    match cms_gate_published_read(pool, "x_cms_form", &form_id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
             "SELECT id, app_id, name, definition FROM x_cms_form \
-             WHERE id = (SELECT form_id FROM x_cms_data_document \
-             WHERE id = $1 AND deleted_at IS NULL) AND deleted_at IS NULL",
-            &[&doc_id],
+             WHERE id = $1 AND deleted_at IS NULL",
+            &[&form_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5465,36 +5493,40 @@ async fn form_field_list_scoped(
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_lookup_document_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, false).await
+    form_runtime_by_document(&pool, session, &doc_id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_lookup_document_docId_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, true).await
+    form_runtime_by_document(&pool, session, &doc_id, true).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, false).await
+    form_runtime_by_id(&pool, session, &id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_id_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, true).await
+    form_runtime_by_id(&pool, session, &id, true).await
 }
 
 #[axum::debug_handler]
@@ -5632,36 +5664,40 @@ pub async fn form_id_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn form_v2_lookup_document_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, false).await
+    form_runtime_by_document(&pool, session, &doc_id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_lookup_document_docId_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, true).await
+    form_runtime_by_document(&pool, session, &doc_id, true).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, false).await
+    form_runtime_by_id(&pool, session, &id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_id_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, true).await
+    form_runtime_by_id(&pool, session, &id, true).await
 }
 
 #[axum::debug_handler]

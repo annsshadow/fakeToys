@@ -721,7 +721,17 @@ mod u2_tests {
             .unwrap();
         assert_eq!(listed_form["definition"], definition);
 
-        let (_, desktop) = call("GET", &format!("/form/v2/{form_id}"), None, None).await;
+        // t607: /form/v2 运行时读口返回 x_cms_form.definition，需 Session + 属主/发布态门。
+        let (anon_v2_status, _) = call("GET", &format!("/form/v2/{form_id}"), None, None).await;
+        assert_eq!(anon_v2_status, StatusCode::UNAUTHORIZED);
+        let (desktop_status, desktop) = call(
+            "GET",
+            &format!("/form/v2/{form_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(desktop_status, StatusCode::OK, "desktop: {desktop}");
         assert_eq!(desktop["data"]["form"]["definition"], definition);
         assert_eq!(desktop["data"]["form"]["hasMobile"], true);
         assert!(desktop["data"]["relatedFormMap"].is_object());
@@ -730,7 +740,17 @@ mod u2_tests {
             serde_json::from_str(desktop["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(desktop_data, definition["pcData"]);
 
-        let (_, mobile) = call("GET", &format!("/form/v2/{form_id}/mobile"), None, None).await;
+        let (anon_v2_mobile_status, _) =
+            call("GET", &format!("/form/v2/{form_id}/mobile"), None, None).await;
+        assert_eq!(anon_v2_mobile_status, StatusCode::UNAUTHORIZED);
+        let (mobile_status, mobile) = call(
+            "GET",
+            &format!("/form/v2/{form_id}/mobile"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(mobile_status, StatusCode::OK, "mobile: {mobile}");
         let mobile_data: serde_json::Value =
             serde_json::from_str(mobile["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(mobile_data, definition["mobileData"]);
