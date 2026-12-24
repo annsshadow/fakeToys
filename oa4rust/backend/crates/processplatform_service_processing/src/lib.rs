@@ -2259,8 +2259,12 @@ pub async fn snap_work_workId_type_abandoned(
 #[allow(non_snake_case)]
 pub async fn snap_work_workId_type_snap(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, work_id, _type)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t629（修 t625-1）：snap_data 是 work 内容快照，读口与写口同口径
+    // 取会话并按 x_work.creator 校归属；无会话 401 先于任何 SQL。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2337,6 +2341,7 @@ pub async fn snap_workcompleted_workCompletedId_type_abandonedworkcompleted(
 #[allow(non_snake_case)]
 pub async fn snap_workcompleted_workCompletedId_type_snapworkcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work_completed_id, _type)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -2349,6 +2354,9 @@ pub async fn snap_workcompleted_workCompletedId_type_snapworkcompleted(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    // t629（修 t625-1）：x_workcompleted 本身只是引用，快照内容归属父 work；
+    // 先解析 work_id 再按 x_work.creator 校归属（admin 放行）。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let snap_rows = client
         .query(
             "SELECT id, work_id, snap_type, snap_data, create_time FROM x_snap WHERE work_id = $1 AND snap_type = $2 ORDER BY create_time DESC",
@@ -3169,8 +3177,12 @@ pub async fn data_workcompleted_id_path(
 #[allow(non_snake_case)]
 pub async fn documentversion_work_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work_id, _s1)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t629（修 t625-1）：x_document_version.content 是 work 文档全文；
+    // 写口 documentversion_create 已校归属，读口补同口径门（无会话 401）。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
