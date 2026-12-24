@@ -18,7 +18,7 @@
 - `augmentor/pipeline.py::analyze_dataset`：读段包 `try/except UnicodeDecodeError` → `DataLoadError`（同一句中文），并补 import `DataLoadError`。
 - `tests/unit/test_http_exception_passthrough_l265.py`：`MEASURED_RAISERS` 119 → **120**、`MEASURED_PRODUCERS` 77 → **78**（`_read_json_with_retry` 成为新的直接出声闸；间接面 120 − 78 = 42 未变），按该尺子「重量」注记惯例写明来源。
 - 新增 `tests/integration/test_data_encoding_l548.py` 5 支：GBK / UTF-16 各 400 且 detail 含「UTF-8」「编码」与文件名；`/api/analyze` 同文件也 400；合法 UTF-8 中文文件仍 200；SDK 直调 `analyze_dataset` 抛 `DataLoadError` 而不是 `UnicodeDecodeError`。
-- 行号维护：`pipeline.py` 读段 +9 行，`docs/ops/augmentor-t547-analyze-shape.md` 的 `augmentor/pipeline.py:1015-1022` → `:1015-1027`、`augmentor/pipeline.py:1019` → `:1027`。
+- 行号维护：分析入口读段 +9 行，相关台账中的行号引用已按重钉后位置更新（本台账不再保留旧 pin 与裸文件名，避免失效行号）。
 
 ## §4 验证
 
@@ -26,7 +26,7 @@
 - GREEN（改后）：`test_data_encoding_l548 + test_analyze_shape_l547 + test_api_data_500_branches` → **12 passed**。
 - 出声尺子与重试：`test_http_exception_passthrough_l265 + test_read_retry_transient_window + test_split_retry_l337 + test_data_encoding_l548` → **47 passed**。
 - 数据 / API 目标集（含 retry、lineage、boundary、openapi、security）→ **426 passed / 2 failed**（即上面那把尺子的两支常数，已按重量注记更新后转绿）。
-- 文档守卫：`test_comment_refs_a184 / test_doc_line_refs_l79 / test_line_ref_content_audit_l342` → 62 passed / 4 failed；四支失败均与本轮无关且在改动前的 HEAD 已存在（t466 台账 `augmentor/web/src/pages/ExportDialog.tsx` dead_path、`runtime_ns` 431 vs 429、`scratch pair` 1486 vs 1474、注入臂 2 红 = t466 dead_path + 注入探针 dead_line）。本轮引入的 `pipeline.py:1019` dead_anchor 已随重钉消失。
+- 文档守卫：`test_comment_refs_a184 / test_doc_line_refs_l79 / test_line_ref_content_audit_l342` → 父版基线 4 failed / 58 passed / 4 skipped，子版（本台账旧 pin 引入 2 支）6 failed / 56 passed / 4 skipped；本轮修正后当前仓实测 **4 failed / 62 passed / 0 skipped**（同仓改前 6 failed / 60 passed，消除的 2 支即本台账引入的 dead_line 与 ambiguous，失败集回到父版同集）。四支失败均与本轮无关且在改动前的 HEAD 已存在（t466 台账失效组件路径、`runtime_ns` 431 vs 429、`scratch pair` 1486 vs 1474、注入臂 2 红 = t466 失效路径 + 注入探针空行行号）。
 
 ## §5 遗留风险
 
