@@ -12,6 +12,7 @@ import Bag from './bag.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../test/uni-mock'
 import { mountPage } from '../../test/page'
+import { triggerUniHook } from '../../test/uni-app-stub'
 import { makeConfig, makeSkill } from '../../test/fixtures'
 import type { GameConfig } from '@/api/client'
 
@@ -1358,5 +1359,91 @@ describe('bag.vue 预设保存连点守卫（R271）', () => {
     await wrapper.find(SAVE_LINK)!.trigger('click')
     await flushPromises()
     expect(mockApi.saveCurrentPreset).toHaveBeenCalledTimes(2)
+  })
+
+  /**
+   * t673（t668 候选 1）：返回背包必须刷新。
+   *
+   * navigateBack 复用页面实例，不会重跑 onMounted；商城买洗练券/在别处改槽位后
+   * 背包仍是旧快照 —— shop.vue 的注释已经记录了这个真实后果（买了券却提示没有）。
+   */
+  it('t673 onShow：从商城/改槽位返回背包，洗练券/槽位/宝石/装备/预设一起刷新', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [] })
+    const { wrapper } = mountPage(Bag, (s) => {
+      s.loggedIn = true
+      s.config = bagConfig()
+    })
+    await flushPromises()
+    expect(wrapper.findAll('.slot .slot-name').map((n) => n.text())).toEqual(['燃烧弹', '冰霜弹'])
+
+    const calls = () => ({
+      wallet: mockApi.fetchWallet.mock.calls.length,
+      loadout: mockApi.fetchLoadout.mock.calls.length,
+      gems: mockApi.fetchGems.mock.calls.length,
+      equipment: mockApi.fetchMyEquipment.mock.calls.length,
+      presets: mockApi.fetchPresets.mock.calls.length,
+    })
+    const before = calls()
+
+    // 页面存活期间，服务端事实被商城/装备页/预设页改写。
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4,
+      tokens: { gem_wash_token: 2 },
+    })
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [3, 5] })
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{ id: 9, name: '返回新宝石', quality: 'rare', affixes: [], equipped_slot: null }] as any,
+    })
+    mockApi.fetchMyEquipment.mockResolvedValue({
+      items: [{
+        id: 11, code: 'w_t673', name: '返回新炮', slot: 'weapon', tier: 2,
+        element: 'fire', descr: '返回后刷新', base_armor: 0, base_bonus_pct: 10,
+        unlock_level: 1, owned: true, equipped: true, level: 1, star: 1,
+      }] as any,
+    })
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '返回新阵型', is_current: false,
+        slots: { skills: [3, 5], equipment: [11], gems: [] },
+      }] as any,
+    })
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const after = calls()
+    expect(after.wallet, '返回后钱包要重拉（洗练券余额）').toBe(before.wallet + 1)
+    expect(after.loadout, '返回后出战槽位要重拉').toBe(before.loadout + 1)
+    expect(after.gems, '返回后宝石要重拉').toBe(before.gems + 1)
+    expect(after.equipment, '返回后装备要重拉').toBe(before.equipment + 1)
+    expect(after.presets, '返回后预设要重拉').toBe(before.presets + 1)
+
+    expect(wrapper.findAll('.slot .slot-name').map((n) => n.text())).toEqual(['穿甲弹', '奇异弹'])
+    expect(wrapper.text()).toContain('返回新宝石')
+    expect(wrapper.text()).toContain('返回新炮')
+    expect(wrapper.text()).toContain('返回新阵型')
+    const washRow = wrapper.findAll('.equip-row').find((r) => r.text().includes('宝石洗练券'))
+    expect(washRow, '道具区应渲染洗练券行').toBeTruthy()
+    expect(washRow!.text()).toContain('×2')
+    wrapper.unmount()
+  })
+
+  it('t673 首屏 onShow 先于 onMounted 完成时，主数据/预设各只拉一次', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [] })
+    const { wrapper } = mountPage(Bag, (s) => {
+      s.loggedIn = true
+      s.config = bagConfig()
+    })
+    // uni-app 顺序：onShow 可能早于 onMounted 完成；门闸必须挡住这一轮。
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchLoadout).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchMe).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchGems).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchMyEquipment).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchPresets).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 })
