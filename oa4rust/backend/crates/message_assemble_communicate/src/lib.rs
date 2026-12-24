@@ -3109,7 +3109,11 @@ pub async fn ws_create(
 
 /// GET /ws/count/person — 当前在线（未断开）ws 连接的去重人数。
 #[allow(non_snake_case)]
-pub async fn ws_count_person(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn ws_count_person(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let count: i64 = client
@@ -3133,7 +3137,9 @@ pub async fn ws_count_person(pool: Extension<Pool>) -> Result<Json<ActionResult<
 #[allow(non_snake_case)]
 pub async fn ws_list_person_current_node(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
@@ -3164,7 +3170,11 @@ pub async fn ws_list_person_current_node(
 
 /// GET /ws/list/person — 按节点分组的在线人员列表。
 #[allow(non_snake_case)]
-pub async fn ws_list_person(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn ws_list_person(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
