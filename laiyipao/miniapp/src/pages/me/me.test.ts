@@ -59,6 +59,14 @@ vi.mock('@/api/client', () => ({
   updateNickname: vi.fn(),
   // t551：退出登录确认框（POST /me/logout 由页面在确认后调用）。
   logout: vi.fn(),
+  // t618：记录/星级加载（此前未 mock，调用抛 TypeError 被空 catch 吞掉）。
+  myChallengeHistory: vi.fn(),
+  myDefenseChallenges: vi.fn(),
+  myBattleHistory: vi.fn(),
+  myPurchases: vi.fn(),
+  myRedemptions: vi.fn(),
+  myOrders: vi.fn(),
+  fetchMyStars: vi.fn(),
 }))
 
 vi.mock('@/game/defense', async (importOriginal) => {
@@ -157,6 +165,14 @@ beforeEach(() => {
   // 标准战场（第 1 关，含 waves）。第 150 轮起它走 GET /api/v1/levels/:1 按需取 ——
   // /config 的关卡是摘要，没有 waves，而引擎开局必须读它。
   mockApi.fetchLevel.mockResolvedValue(makeLevel({ id: 1, waves: [{ wave_index: 0, spawns: [] }] }) as any)
+  // t618：默认全部成功且空表，保证既有用例不受影响；失败分支由单项用例覆写。
+  mockApi.myChallengeHistory.mockResolvedValue({ items: [] } as any)
+  mockApi.myDefenseChallenges.mockResolvedValue({ items: [] } as any)
+  mockApi.myBattleHistory.mockResolvedValue({ items: [] } as any)
+  mockApi.myPurchases.mockResolvedValue({ items: [] } as any)
+  mockApi.myRedemptions.mockResolvedValue({ items: [] } as any)
+  mockApi.myOrders.mockResolvedValue({ items: [] } as any)
+  mockApi.fetchMyStars.mockResolvedValue({ stars: {} } as any)
   runChallengeMock.mockReturnValue(outcome())
 })
 
@@ -791,5 +807,62 @@ describe('me.vue 我的页', () => {
     } finally {
       document.removeEventListener('keyup', confirmOnKeyup)
     }
+  })
+
+  // ── t618：记录/星级加载失败不得伪装「还没有任何记录」或 0 星 ──────────
+  it('t618 记录加载失败：上屏 role=alert 错误与重试，不显示假「还没有任何记录」；重试成功后恢复真空气态', async () => {
+    mockApi.myChallengeHistory.mockRejectedValue(new Error('网络 503'))
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const alert = wrapper.find('[role="alert"].records-load-error')
+    expect(alert.exists(), '记录失败必须有可见 role=alert 错误卡').toBe(true)
+    expect(alert.text()).toContain('记录加载失败')
+    expect(alert.text()).toContain('网络 503')
+    expect(wrapper.text()).not.toContain('还没有任何记录')
+
+    const retry = alert.find('.records-load-error-retry')
+    expect(retry.exists()).toBe(true)
+    // 在途重入守卫：连续两次点击只发一次请求
+    const calls = mockApi.myChallengeHistory.mock.calls.length
+    let finishRetry!: () => void
+    mockApi.myChallengeHistory.mockImplementationOnce(
+      () => new Promise((resolve) => { finishRetry = () => resolve({ items: [] }) })
+    )
+    await retry.trigger('click')
+    await retry.trigger('click')
+    expect(mockApi.myChallengeHistory).toHaveBeenCalledTimes(calls + 1) // 两次点击只发一次重试
+    finishRetry()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"].records-load-error').exists()).toBe(false)
+    // 重试成功后确实无数据，才显示真空气态
+    ;(wrapper.vm as any).meTab = 'records'
+    await flushPromises()
+    expect(wrapper.text()).toContain('还没有任何记录')
+  })
+
+  it('t618 累计星级加载失败：不显示假 0 星与 0% 环，给错误与重试；成功后读数恢复', async () => {
+    mockApi.fetchMyStars.mockRejectedValue(new Error('星级服务 502'))
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const alert = wrapper.find('[role="alert"].records-load-error')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('累计星级加载失败')
+    expect(alert.text()).toContain('星级服务 502')
+    expect(wrapper.text()).not.toContain('累计 0/')
+    expect(wrapper.text()).not.toContain('累计星级 0 /')
+    expect(wrapper.find('.star-ring').exists(), '失败时不得渲染 0% 进度环').toBe(false)
+
+    mockApi.fetchMyStars.mockResolvedValue({ stars: { 1: 2 } } as any)
+    await alert.find('.records-load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"].records-load-error').exists()).toBe(false)
+    expect(wrapper.text()).toContain('累计星级 2 / 3（67%）')
+    expect(wrapper.find('.star-ring').exists()).toBe(true)
   })
 })
