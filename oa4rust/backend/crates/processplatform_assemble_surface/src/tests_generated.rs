@@ -5031,18 +5031,11 @@ mod tests {
             )
             .await
             .unwrap();
-        if response.status() == StatusCode::NOT_FOUND {
-            // Route-presence probe: an unregistered path hits the axum fallback
-            // (empty 404 body); a matched handler may legitimately answer 404
-            // (e.g. NotFound for missing row) but always with a JSON envelope.
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .unwrap_or_default();
-            assert!(
-                !bytes.is_empty(),
-                "form_v2_lookup_workorworkcompleted_workOrWorkCompleted route should be registered"
-            );
-        }
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "form_v2_lookup_workorworkcompleted_workOrWorkCompleted must require a session"
+        );
     }
 
     #[tokio::test]

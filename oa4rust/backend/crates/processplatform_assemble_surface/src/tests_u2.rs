@@ -5877,4 +5877,130 @@ mod u2c_tests {
             .await
             .unwrap();
     }
+
+    /// t648 / t643-2：`GET .../form/v2/lookup/workorworkcompleted/{work}` 通过
+    /// work → process → form 链返回完整表单 definition，必须受 work 归属门保护。
+    /// 匿名 401、他人 403 且无 definition canary、属主与管理员 200；不存在 id 不给普通会话存在性 oracle。
+    #[tokio::test]
+    async fn u2r_form_v2_lookup_work_enforces_work_owner_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let owner = "t648-wk-owner";
+        let other = "t648-wk-other";
+        let work_id = "t648-wk-own";
+        let proc = "t648-proc";
+        let form_id = "t648-form";
+        const CANARY: &str = "canary-r6a1-t648-form-definition";
+
+        async fn wipe(pool: &deadpool_postgres::Pool) {
+            let c = pool.get().await.unwrap();
+            c.execute("DELETE FROM pp_c_work WHERE id LIKE 't648-%'", &[])
+                .await
+                .unwrap();
+            c.execute("DELETE FROM x_work WHERE id LIKE 't648-%'", &[])
+                .await
+                .unwrap();
+            c.execute(
+                "DELETE FROM x_process_definition WHERE id LIKE 't648-%'",
+                &[],
+            )
+            .await
+            .unwrap();
+            c.execute("DELETE FROM x_cms_form WHERE id LIKE 't648-%'", &[])
+                .await
+                .unwrap();
+        }
+        wipe(&pool).await;
+
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "INSERT INTO pp_c_work (id, xid, \"xcreatorPerson\") VALUES ($1, $1, $2)",
+            &[&work_id.to_string(), &owner.to_string()],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO x_work (id, title, process, creator) VALUES ($1, 't648-work', $2, $3)",
+            &[&work_id.to_string(), &proc.to_string(), &owner.to_string()],
+        )
+        .await
+        .unwrap();
+        let proc_def = format!("{{\"begin\":{{\"form\":\"{form_id}\"}}}}");
+        c.execute(
+            "INSERT INTO x_process_definition (id, name, process_definition) VALUES ($1, 't648-proc', $2)",
+            &[&proc.to_string(), &proc_def],
+        )
+        .await
+        .unwrap();
+        let form_def =
+            format!("{{\"moduleList\":{{\"m1\":{{\"label\":\"{CANARY}\",\"name\":\"f1\"}}}}}}");
+        c.execute(
+            "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 't648-app', 't648-form', $2, 'draft', $3)",
+            &[&form_id.to_string(), &form_def, &owner.to_string()],
+        )
+        .await
+        .unwrap();
+        drop(c);
+
+        let uri = format!(
+            "/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/{work_id}"
+        );
+        let (anon, anon_body) = call_json(pool.clone(), "GET", &uri, None).await;
+        assert_eq!(anon, StatusCode::UNAUTHORIZED, "匿名 {uri} 必须 401");
+        assert!(
+            !anon_body.to_string().contains(CANARY),
+            "匿名不得读到表单定义: {anon_body}"
+        );
+        let (b_status, b_body) = call_json(
+            pool.clone(),
+            "GET",
+            &uri,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(b_status, StatusCode::FORBIDDEN, "他人 {uri} 必须 403");
+        assert!(
+            !b_body.to_string().contains(CANARY),
+            "他人不得读到表单定义: {b_body}"
+        );
+        for (who, label) in [(owner, "属主"), ("admin", "管理员")] {
+            let (status, body) = call_json(
+                pool.clone(),
+                "GET",
+                &uri,
+                Some(shared::testing::test_session(who)),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{label} GET {uri}: {body}");
+            assert!(
+                body.to_string().contains(CANARY),
+                "{label} 应读到绑定表单定义: {body}"
+            );
+        }
+
+        let missing =
+            "/processplatform/assemble/surface/form/v2/lookup/workorworkcompleted/t648-missing";
+        let (anon_missing, _) = call_json(pool.clone(), "GET", missing, None).await;
+        assert_eq!(
+            anon_missing,
+            StatusCode::UNAUTHORIZED,
+            "匿名不存在 id 仍 401"
+        );
+        let (other_missing, _) = call_json(
+            pool.clone(),
+            "GET",
+            missing,
+            Some(shared::testing::test_session(other)),
+        )
+        .await;
+        assert_eq!(
+            other_missing,
+            StatusCode::FORBIDDEN,
+            "普通会话不存在 id 仍 403"
+        );
+
+        wipe(&pool).await;
+    }
 }
