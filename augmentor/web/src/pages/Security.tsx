@@ -77,6 +77,9 @@ export default function Security() {
   // 免得用户把上一次的成功结果当成本次失败动作的新结果。
   const [actionErrors, setActionErrors] = useState<Record<string, string>>({})
   const [actionDoneAt, setActionDoneAt] = useState<Record<string, number>>({})
+  // 文件代际：换数据集就把在飞请求全部作废，避免旧任务的成功/错误回填到新文件上。
+  // （t610 / t604 同族：handleFileChange 只清 sanitized/audit，没作废已发出的请求。）
+  const fileGenRef = useRef(0)
 
   /**
    * 换数据集时清掉上一份的结论
@@ -87,9 +90,25 @@ export default function Security() {
    */
   const handleFileChange = (next: string) => {
     if (next === file) return
+    fileGenRef.current += 1
     setFile(next)
     setSanitized(null)
     setAudit(null)
+    // 上一份数据集的失败面与完成时间随结果一起作废；泄漏检测绑定训练/测试集，不随 file 清。
+    setActionErrors((prev) => {
+      if (!('sanitize' in prev) && !('audit' in prev)) return prev
+      const nextErrors = { ...prev }
+      delete nextErrors.sanitize
+      delete nextErrors.audit
+      return nextErrors
+    })
+    setActionDoneAt((prev) => {
+      if (!('sanitize' in prev) && !('audit' in prev)) return prev
+      const nextDone = { ...prev }
+      delete nextDone.sanitize
+      delete nextDone.audit
+      return nextDone
+    })
   }
 
   const loadPatterns = useCallback(() => {
@@ -118,6 +137,7 @@ export default function Security() {
     token: string,
   ) => {
     if (busyRef.current.has(token)) return
+    const generation = fileGenRef.current
     busyRef.current.add(token)
     syncBusy()
     // 重跑同一动作时先撤掉上一轮的错误面；失败面只在本次失败后重新出现。
@@ -128,9 +148,14 @@ export default function Security() {
       return next
     })
     try {
-      onDone(await task())
+      const result = await task()
+      // 过期成功丢弃：不写结果、不写完成时间，更不能覆盖新文件的数据
+      if (fileGenRef.current !== generation) return
+      onDone(result)
       setActionDoneAt((prev) => ({ ...prev, [token]: Date.now() }))
     } catch (err) {
+      // 过期错误同样丢弃：不写错误面、不弹提示，也不能清掉新文件的结果
+      if (fileGenRef.current !== generation) return
       setActionErrors((prev) => ({ ...prev, [token]: apiErrorDetail(err, failText) }))
     } finally {
       // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。

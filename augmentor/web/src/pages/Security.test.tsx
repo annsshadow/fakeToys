@@ -65,9 +65,14 @@ vi.mock('../services/api', async (importOriginal) => {
 
 vi.mock('../components/DataList', () => ({
   default: (props: { onChange: (v: string) => void }) => (
-    <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
-      pick
-    </button>
+    <>
+      <button type="button" data-testid="pick-file" onClick={() => props.onChange('a.json')}>
+        pick
+      </button>
+      <button type="button" data-testid="pick-file-b" onClick={() => props.onChange('b.json')}>
+        pick-b
+      </button>
+    </>
   ),
 }))
 
@@ -425,5 +430,115 @@ describe('Security 动作前置校验与失败错误面（t369）', () => {
     expect(values).toContain('200')
     expect(values).toContain('20')
     expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument()
+  })
+})
+
+/**
+ * t610（t604 同族）：换数据集代际守卫。
+ *
+ * 改前 run 没有代际检查：脱敏/审计在飞时切到另一份数据集，旧请求的成功结果或
+ * 失败错误面仍会回写到新数据集页面上，看起来像是新文件的结果。
+ */
+describe('Security 换文件代际守卫（t610）', () => {
+  it('脱敏在飞时切到 b.json，旧请求成功后不显示旧结果，且可对 b.json 正常发起新脱敏', async () => {
+    let resolveOld!: (value: unknown) => void
+    spies.sanitizeData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOld = resolve
+      }),
+    )
+
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /隐私脱敏/ }))
+    await waitFor(() => expect(spies.sanitizeData).toHaveBeenCalledWith('a.json', undefined, false))
+
+    fireEvent.click(screen.getByTestId('pick-file-b'))
+    await act(async () => {
+      resolveOld({
+        items: [],
+        report: { total_items: 100, touched_items: 30, matches: { email: 12 }, total_matches: 12 },
+      })
+    })
+
+    // 旧请求的成功结果不得回填到 b.json 页面
+    expect(screen.queryByText('命中样本')).not.toBeInTheDocument()
+    expect(screen.queryByText('按模式统计')).not.toBeInTheDocument()
+
+    // finally 只清本次 action 的 busy：按钮解除 loading，并能对 b.json 正常重发
+    const btn = screen.getByRole('button', { name: /隐私脱敏/ })
+    await waitFor(() => expect(btn.className).not.toMatch(/ant-btn-loading/))
+    spies.sanitizeData.mockResolvedValueOnce({
+      items: [],
+      report: { total_items: 200, touched_items: 40, matches: { phone: 20 }, total_matches: 20 },
+    })
+    fireEvent.click(btn)
+    await waitFor(() => expect(spies.sanitizeData).toHaveBeenCalledWith('b.json', undefined, false))
+    expect(await screen.findByText('命中样本')).toBeInTheDocument()
+    const values = Array.from(document.querySelectorAll('.ant-statistic-content-value')).map(
+      (el) => el.textContent,
+    )
+    expect(values).toContain('200')
+    expect(values).toContain('40')
+  })
+
+  it('审计在飞时切到 b.json，旧请求失败后不显示旧错误面，且可对 b.json 正常发起新审计', async () => {
+    let rejectOld!: (reason?: unknown) => void
+    spies.auditDataset.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectOld = reject
+      }),
+    )
+
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+    // 先切到就绪审计页签，保证错误面/结果面确实挂载在当前可见 DOM 里
+    fireEvent.click(screen.getByRole('tab', { name: /就绪审计/ }))
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /就绪审计/ }))
+    await waitFor(() => expect(spies.auditDataset).toHaveBeenCalledWith('a.json', undefined))
+
+    fireEvent.click(screen.getByTestId('pick-file-b'))
+    await act(async () => {
+      rejectOld({ response: { status: 500, data: { detail: 'old audit down' } } })
+    })
+
+    expect(screen.queryByText('就绪审计失败')).not.toBeInTheDocument()
+    expect(screen.queryByText('old audit down')).not.toBeInTheDocument()
+
+    const btn = screen.getByRole('button', { name: /就绪审计/ })
+    await waitFor(() => expect(btn.className).not.toMatch(/ant-btn-loading/))
+    spies.auditDataset.mockResolvedValueOnce({
+      total_items: 200,
+      pii_matches: 0,
+      duplicate_count: 0,
+      duplicate_rate: 0,
+      empty_field_rate: 0,
+      leak_count: 0,
+      leak_rate: 0,
+      findings: [],
+      ready: true,
+    })
+    fireEvent.click(btn)
+    await waitFor(() => expect(spies.auditDataset).toHaveBeenCalledWith('b.json', undefined))
+    expect(await screen.findByText('数据集已就绪')).toBeInTheDocument()
+  })
+
+  it('上一份数据集的失败错误面在换文件时一并清掉，不挂到新数据集上', async () => {
+    spies.sanitizeData.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'old sanitize down' } },
+    })
+
+    render(<Security />)
+    await waitFor(() => expect(spies.getPiiPatterns).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('pick-file'))
+    fireEvent.click(screen.getByRole('button', { name: /隐私脱敏/ }))
+    expect(await screen.findByText('PII 脱敏失败')).toBeInTheDocument()
+    expect(screen.getByText('old sanitize down')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('pick-file-b'))
+    await waitFor(() => expect(screen.queryByText('PII 脱敏失败')).not.toBeInTheDocument())
+    expect(screen.queryByText('old sanitize down')).not.toBeInTheDocument()
   })
 })
