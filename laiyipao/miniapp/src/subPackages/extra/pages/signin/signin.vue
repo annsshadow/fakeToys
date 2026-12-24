@@ -285,6 +285,7 @@
 import { currencyName } from '@/utils/labels'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 
@@ -346,9 +347,12 @@ async function loadCalendar() {
 
 // 第 141 轮：签到初始态以服务端为准。修前 claimedCount=0 / canSign=true 写死，
 // 当天已签到（或周期签完）后重进页面仍显示「可领取」，点了才报错。
+let statusLoadSeq = 0
 async function loadStatus() {
+  const seq = ++statusLoadSeq
   try {
     const res = await api.fetchSignInStatus()
+    if (seq !== statusLoadSeq) return
     claimedCount.value = res.claimed_count
     signedToday.value = res.signed_today
     canSign.value = res.can_sign
@@ -397,12 +401,19 @@ function fmtElapsed(hours: number): string {
 
 const offlineElapsed = computed(() => fmtElapsed(offlineReward.value?.elapsed_hours ?? 0))
 
+let offlineLoadSeq = 0
 async function loadOfflineReward() {
+  const seq = ++offlineLoadSeq
   try {
-    offlineReward.value = await api.offlineRewardStatus()
+    const res = await api.offlineRewardStatus()
+    if (seq !== offlineLoadSeq) return
+    offlineReward.value = res
     offlineLoadError.value = ''
   } catch {
     // 离线收益是辅助信息，不打扰签到主流程；但也不能静默消失（t226 L6）。
+    if (seq !== offlineLoadSeq) return
+    // 清空旧金币读数，避免失败时卡片仍显示上次余额并盖住 offlineLoadError。
+    offlineReward.value = null
     offlineLoadError.value = '离线收益加载失败，请稍后重试'
   }
 }
@@ -597,12 +608,23 @@ function r5GoTask(): void {
   uni.pageScrollTo({ selector: '#r5-task-card', duration: 240 })
 }
 
+let initialLoadDone = false
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   // 第 135 轮：拉服务端权威签到日历（与 load 并发，互不阻塞）
   // 第 141 轮：并发回读签到状态（点亮已签天 / 决定按钮可否点）
   // 第六批 R1：并发拉离线收益（与签到同页展示）
   await Promise.all([loadCalendar(), loadStatus(), load(), loadOfflineReward()])
+  initialLoadDone = true
+})
+
+// t578：从首页/任务 navigateBack 或前台切回时 onMounted 不会重跑，离线收益与
+// 签到状态会停留在旧值（或旧错误）。首次 onShow 由 onMounted 负责首拉，
+// 之后每次 show 只重拉这两项，不重复拉日历/任务、不弹额外 toast。
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void loadOfflineReward()
+  void loadStatus()
 })
 </script>
 
