@@ -132,15 +132,25 @@ export default function Augmentation() {
   // T589：同一段轮询故障只提示一次，成功一拍后重新允许提示（对齐 AugmentForm.tsx:52）。
   // 改前这里没有此 ref，catch 完全静默 —— 进度 API 故障时用户卡在旧读数却毫无提示。
   const pollErrorShownRef = useRef(false)
+  // t622：2s 轮询的 in-flight 互斥与代际序号。
+  // getProgress 或终态 reloadFiles 慢于 2s 时，下一拍不得并发重入；
+  // 点「开始增强」或到终态时递增序号，之后迟到的旧响应一律丢弃。
+  const pollInFlightRef = useRef<object | null>(null)
+  const pollSeqRef = useRef(0)
 
   // `useCallback` 的依赖是空集：函数体只碰 setter（React 保证身份稳定）与模块级服务函数。
   // 这不是「为了过 lint 而包一层」——它进下面那只 effect 的依赖数组，身份不稳定就会每次渲染
   // 清表再起表，轮询节奏变成随渲染抖动。
   const checkProgress = useCallback(async () => {
+    const seq = pollSeqRef.current
+    if (pollInFlightRef.current !== null) return
+    const token = {}
+    pollInFlightRef.current = token
     try {
       // A408：点名任务 ⇒ 读的是**我这次**的进度；没点名时仍是后端的环境态读法
       // （「当下谁的断点在跑」）。回执里的 `task_id` 因此不再可能是别人的那次。
       const result = await getProgress(taskIdRef.current)
+      if (seq !== pollSeqRef.current) return
       // T589：成功一拍 ⇒ 重置去重窗口，下一拍若再失败仍能提示。
       pollErrorShownRef.current = false
       // 后端有两种响应：`{ status: 'no_checkpoint' }`，或完整进度（**不带** `status`）。
@@ -165,6 +175,8 @@ export default function Augmentation() {
           }
           // L277：到终态就收表。改前这一句之后定时器照跑，于是「增强任务完成！」
           // 每 2 秒重发一次、并且永远在打 `GET /api/augment/progress`。
+          // t622：先推进序号并收表，确保 reloadFiles 只由这一拍触发一次。
+          pollSeqRef.current += 1
           setPolling(false)
           // 第 34 轮：产物已落盘，立刻刷新文件列表 —— 改前左侧输入选择器
           // 看不到新文件，用户要手动刷新页面才能加载增强结果。
@@ -180,6 +192,7 @@ export default function Augmentation() {
         setPolling(false)
       }
     } catch (err) {
+      if (seq !== pollSeqRef.current) return
       const detail = apiErrorDetail(err, '获取增强进度失败')
       // t426：面板停在上一次读数时必须看得出「这是旧读数」。
       setPollError(detail)
@@ -192,6 +205,8 @@ export default function Augmentation() {
       // A408：点名读法在「那个任务还没建断点」时回 404 —— 运行中就继续等
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。
       if (!runningRef.current) setPolling(false)
+    } finally {
+      if (pollInFlightRef.current === token) pollInFlightRef.current = null
     }
     // reloadFiles 由 useFileOptions 保持稳定身份（ref 持有 onLoaded），进依赖无意义。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,6 +232,9 @@ export default function Augmentation() {
     }
 
     setRunning(true)
+    // 新的一次运行开启新一代：丢弃上一代在途的进度响应，并放行轮询。
+    pollSeqRef.current += 1
+    pollInFlightRef.current = null
     try {
       const started = await startAugmentation(
         inputFile,
