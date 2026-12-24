@@ -189,7 +189,11 @@ export default function DataManagement() {
   const [page, setPage] = useState(() => parsePageParam(url.get('page')))
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(false)
+  // 写动作按动作键记账（t583）：8 张变换/翻译写卡与演示数据各占一格，快请求先回只删
+  // 自己那格，不清掉仍在飞的慢动作（尤其是按 token 计费的翻译）的 loading。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   // 列表读自己的忙态（t488）：与写动作共用一只时，翻页/搜索的列表重取先回会把
   // 仍在飞的写动作的 loading 一起清掉（写按钮提前可点 ⇒ 可重复提交）。
   const [listLoading, setListLoading] = useState(false)
@@ -384,10 +388,10 @@ export default function DataManagement() {
    * 喂给 `uploadData`（上传端点只吃 multipart，不能直接收 JSON body）。
    */
   const handleLoadDemo = async () => {
-    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，此前既没绑 loading 也没有
-    // 入口守卫，连点两下就是两份上传。与同页其它写按钮共用同一只 loading。
-    if (loading) return
-    setLoading(true)
+    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，有任何写动作在飞就不再放行。
+    if (busyRef.current.size > 0) return
+    busyRef.current.add('demo')
+    syncBusy()
     try {
       const items = await getDemoData()
       const file = new File([JSON.stringify(items, null, 2)], 'demo_data.json', {
@@ -400,7 +404,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '加载演示数据失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('demo')
+      syncBusy()
     }
   }
 
@@ -494,7 +499,9 @@ export default function DataManagement() {
       message.warning('格式转换需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('convert')) return
+    busyRef.current.add('convert')
+    syncBusy()
     try {
       // `convertSource` 是空串（「自动」）时服务层会把这一格整个丢掉，
       // 让「省略」与「显式声明」在 API 面上保持两种形状。
@@ -508,7 +515,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '格式转换失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('convert')
+      syncBusy()
     }
   }
 
@@ -517,14 +525,17 @@ export default function DataManagement() {
       message.warning('合并至少要勾一个输入文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('merge')) return
+    busyRef.current.add('merge')
+    syncBusy()
     try {
       setMergeResult(await mergeDatasets(mergeInputs, mergeOut, { deduplicate: mergeDedup }))
       loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '合并失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('merge')
+      syncBusy()
     }
   }
 
@@ -533,7 +544,9 @@ export default function DataManagement() {
       message.warning('分割需要选中源文件并点名输出目录')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('split')) return
+    busyRef.current.add('split')
+    syncBusy()
     try {
       // 比例用 `?? undefined` 而不是 `|| undefined`：`0` 是有意义的档位
       // （实测 `1.0/0/0` 回 `6/0/0` 且三段键都在），清空输入才是「交回服务端默认」。
@@ -552,7 +565,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '分割失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('split')
+      syncBusy()
     }
   }
 
@@ -606,7 +620,9 @@ export default function DataManagement() {
       message.warning('采样需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('sample')) return
+    busyRef.current.add('sample')
+    syncBusy()
     try {
       // 数值格一律 `?? undefined` 而不是 `|| undefined`：`0` 是有意义的档位（实测 `size=0`
       // ⇒ 200 并在盘上留一份 `[]`），清空输入才是「这一格不发」。
@@ -623,7 +639,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '采样失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('sample')
+      syncBusy()
     }
   }
 
@@ -657,7 +674,9 @@ export default function DataManagement() {
       }
       datasets[sourceName] = fileName
     }
-    setLoading(true)
+    if (busyRef.current.has('aggregate')) return
+    busyRef.current.add('aggregate')
+    syncBusy()
     try {
       setAggResult(
         await aggregateDatasets(datasets, aggOut, {
@@ -669,7 +688,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '聚合失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('aggregate')
+      syncBusy()
     }
   }
 
@@ -678,14 +698,17 @@ export default function DataManagement() {
       message.warning('RAG 转换需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('rag')) return
+    busyRef.current.add('rag')
+    syncBusy()
     try {
       setRagResult(await convertToRag(selectedFile, ragOut, { format: ragFormat }))
       loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, 'RAG 转换失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('rag')
+      syncBusy()
     }
   }
 
@@ -698,6 +721,7 @@ export default function DataManagement() {
    *    且模型调用 0 次（A322 改前那一档回的是 200），页面这道闸只是让用户少跑一个来回。
    */
   const handleTranslate = async () => {
+    if (busyRef.current.has('translate')) return
     if (!selectedFile || !trOut) {
       message.warning('翻译需要选中源文件并点名输出文件名：这条路径按 token 计费，产物必须留得住')
       return
@@ -710,7 +734,8 @@ export default function DataManagement() {
       message.warning('先勾上「我知道这会逐条调用模型」')
       return
     }
-    setLoading(true)
+    busyRef.current.add('translate')
+    syncBusy()
     try {
       setTrResult(
         await translateDataset(selectedFile, {
@@ -725,7 +750,8 @@ export default function DataManagement() {
       setTrResult(null)
       message.error(apiErrorDetail(err, '翻译失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('translate')
+      syncBusy()
     }
   }
 
@@ -854,7 +880,7 @@ export default function DataManagement() {
               上传数据
             </Button>
           </Upload>
-          <Button icon={<PlayCircleOutlined />} loading={loading} onClick={handleLoadDemo}>
+          <Button icon={<PlayCircleOutlined />} loading={busyActions.has('demo')} onClick={handleLoadDemo}>
             加载演示数据
           </Button>
           <FileGuard blocked={noFileSelected}>
@@ -1016,7 +1042,7 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleConvert} loading={loading} disabled={noFileSelected}>
+            <Button onClick={handleConvert} loading={busyActions.has('convert')} disabled={noFileSelected}>
               转换选中的文件
             </Button>
           </FileGuard>
@@ -1066,7 +1092,7 @@ export default function DataManagement() {
               去重
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleMerge} loading={loading} disabled={noFileSelected}>
+              <Button onClick={handleMerge} loading={busyActions.has('merge')} disabled={noFileSelected}>
                 合并勾选的文件
               </Button>
             </FileGuard>
@@ -1149,7 +1175,7 @@ export default function DataManagement() {
               先打乱
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleSplit} loading={loading} disabled={noFileSelected}>
+              <Button onClick={handleSplit} loading={busyActions.has('split')} disabled={noFileSelected}>
                 分割选中的文件
               </Button>
             </FileGuard>
@@ -1249,7 +1275,7 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleSample} loading={loading} disabled={noFileSelected}>
+            <Button onClick={handleSample} loading={busyActions.has('sample')} disabled={noFileSelected}>
               采样选中的文件
             </Button>
           </FileGuard>
@@ -1341,7 +1367,7 @@ export default function DataManagement() {
             >
               <Button
                 onClick={handleAggregate}
-                loading={loading}
+                loading={busyActions.has('aggregate')}
                 disabled={noFileSelected || aggSelected.length === 0}
               >
                 聚合勾选的来源
@@ -1418,7 +1444,7 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleRag} loading={loading} disabled={noFileSelected}>
+            <Button onClick={handleRag} loading={busyActions.has('rag')} disabled={noFileSelected}>
               转成 RAG 格式
             </Button>
           </FileGuard>
@@ -1483,7 +1509,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               onClick={handleTranslate}
-              loading={loading}
+              loading={busyActions.has('translate')}
               disabled={!trAck || noFileSelected || multilingualEnabled === false}
             >
               翻译并落盘
