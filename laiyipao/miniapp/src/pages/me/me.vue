@@ -19,7 +19,8 @@
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ store.buildRating.total ?? 0 }} 分</text>
           <text class="r3-kpi-label">{{ store.nickname || '玩家' }} · 第 {{ store.maxStage || 1 }} 关</text>
-          <text class="r3-kpi-sub">累计 {{ totalStars }}/{{ totalStarCap }} 星 · 当前存档</text>
+          <text v-if="starsLoadError" class="r3-kpi-sub" style="color: var(--bad)">累计星级加载失败：</text>
+          <text v-else class="r3-kpi-sub">累计 {{ totalStars }}/{{ totalStarCap }} 星 · 当前存档</text>
         </view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.maxStage || 1 }}</text><text class="r3-kpi-label">最高关卡</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.power }}</text><text class="r3-kpi-label">战力</text></view>
@@ -127,14 +128,15 @@
             <text class="dim">{{ store.isGuest ? '游客账号（未绑定微信）' : '账号登录' }}</text>
             <!-- 累计星级：文本 + G79 进度环（比例一眼可见） -->
             <view class="star-progress-line">
-              <svg class="star-ring" viewBox="0 0 100 100" aria-label="累计星级进度">
+              <svg v-if="!starsLoadError" class="star-ring" viewBox="0 0 100 100" aria-label="累计星级进度">
                 <circle class="sr-bg" cx="50" cy="50" r="40" />
                 <circle
                   class="sr-fill" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"
                   :stroke-dasharray="`${starRing.dash} ${starRing.rest}`"
                 />
               </svg>
-              <text class="dim">累计星级 {{ totalStars }} / {{ totalStarCap }}（{{ starRing.pct }}%）</text>
+              <text v-if="starsLoadError" class="dim" style="color: var(--bad)">累计星级加载失败：可重试</text>
+              <text v-else class="dim">累计星级 {{ totalStars }} / {{ totalStarCap }}（{{ starRing.pct }}%）</text>
             </view>
           </view>
         </view>
@@ -157,6 +159,22 @@
           @keydown.enter="meTab = t.key"
           :aria-pressed="meTab === t.key"
         >{{ t.label }}</text>
+      </view>
+
+      <!-- t618：记录/星级加载出错时如实上屏，不与「还没有任何记录」或 0 星混淆。 -->
+      <view v-if="recordsLoadError || starsLoadError" class="card records-load-error" role="alert" style="border-color: var(--bad)">
+        <text class="card-title" style="color: var(--bad)">部分数据加载失败：</text>
+        <text v-if="recordsLoadError" class="muted" style="display: block; color: var(--bad)">记录加载失败：{{ recordsLoadError }}</text>
+        <text v-if="starsLoadError" class="muted" style="display: block; color: var(--bad)">累计星级加载失败：{{ starsLoadError }}</text>
+        <text class="muted" style="display: block; margin-top: 8rpx">这不代表没有数据；请重试后再看记录与星级读数。</text>
+        <view
+          class="btn records-load-error-retry"
+          role="button" tabindex="0"
+          :aria-label="retryingRecords ? '重新加载记录与星级中' : '重新加载记录与星级'"
+          :aria-disabled="retryingRecords"
+          :class="{ 'btn-disabled': retryingRecords }"
+          @click="loadRecords()" @keydown.enter="loadRecords()" @keydown.space.prevent="loadRecords()"
+        >{{ retryingRecords ? '重新加载中…' : '重新加载 →' }}</view>
       </view>
 
       <view v-show="meTab === 'main'" class="card">
@@ -876,7 +894,15 @@ const unifiedTimeline = computed(() => {
   return evs.filter((e) => e.at).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 20)
 })
 
+/** t618：记录/星级加载失败与在途态，避免把失败伪装成「还没有任何记录」或 0 星。 */
+const loadingRecords = ref(false)
+const retryingRecords = ref(false)
+const recordsLoadError = ref('')
+const starsLoadError = ref('')
+
 const noRecordsYet = computed(() =>
+  !loadingRecords.value &&
+  !recordsLoadError.value &&
   !challengeHistory.value.length &&
   !defenseChallengeHistory.value.length &&
   !battleHistory.value.length &&
@@ -956,8 +982,8 @@ async function loadChallengeHistory() {
   try {
     const res = await api.myChallengeHistory()
     challengeHistory.value = res.items ?? []
-  } catch {
-    // 挑战历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -966,9 +992,13 @@ async function loadDefenseChallengeHistory() {
   try {
     const res = await api.myDefenseChallenges()
     defenseChallengeHistory.value = res.items ?? []
-  } catch {
-    // 被挑战历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
+}
+
+function loadErr(e: unknown): string {
+  return (e as Error)?.message || '请稍后重试'
 }
 
 // 离线收益（第六批 R1）：入口与实现已迁到「签到」页，此处不再重复。
@@ -1047,8 +1077,8 @@ async function loadStars() {
   try {
     const r = await api.fetchMyStars()
     totalStars.value = Object.values(r.stars).reduce((sum, n) => sum + n, 0)
-  } catch {
-    // 星级是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    starsLoadError.value = loadErr(e)
   }
 }
 
@@ -1059,8 +1089,8 @@ async function loadBattleHistory() {
   try {
     const res = await api.myBattleHistory()
     battleHistory.value = res.items ?? []
-  } catch {
-    // 战报历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1158,8 +1188,8 @@ async function loadPurchases() {
   try {
     const res = await api.myPurchases()
     purchaseHistory.value = res.items ?? []
-  } catch {
-    // 购买记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1170,8 +1200,8 @@ async function loadRedemptions() {
   try {
     const res = await api.myRedemptions()
     redemptionHistory.value = res.items ?? []
-  } catch {
-    // 兑换记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1192,9 +1222,37 @@ async function loadOrders() {
   try {
     const res = await api.myOrders()
     orderHistory.value = res.items ?? []
-  } catch {
-    // 订单记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
+}
+
+/** t618：记录/星级加载的公共在途守卫与错误收敛。 */
+async function withRecordsGuard(makeRequests: () => Promise<unknown>[]) {
+  if (retryingRecords.value) return
+  retryingRecords.value = true
+  loadingRecords.value = true
+  recordsLoadError.value = ''
+  starsLoadError.value = ''
+  try {
+    await Promise.all(makeRequests())
+  } finally {
+    loadingRecords.value = false
+    retryingRecords.value = false
+  }
+}
+
+/** t618：失败卡片重试入口，复用与 onShow 完全一致的并发请求集。 */
+async function loadRecords() {
+  await withRecordsGuard(() => [
+    loadChallengeHistory(),
+    loadDefenseChallengeHistory(),
+    loadBattleHistory(),
+    loadPurchases(),
+    loadRedemptions(),
+    loadOrders(),
+    loadStars(),
+  ])
 }
 
 const DEFENSE_WORK_CODES = ['slow_belt', 'block_wall', 'tesla_grid']
@@ -1811,16 +1869,16 @@ onShow(async () => {
       // 从「背包」页改过槽位再回来时，这里重新拉一次权威槽位。
       store.loadLoadout(),
       loadDefenses(),
-      loadChallengeHistory(),
-      // 被挑战记录（2026-10-31 新一轮第 3 轮）。
-      loadDefenseChallengeHistory(),
-      // 离线收益已迁至签到页（第六批 R1）。
-      loadBattleHistory(),
-      loadPurchases(),
-      loadRedemptions(),
-      loadOrders(),
-      // 累计星级（2026-11-01 新一轮第 64 轮）。
-      loadStars(),
+      // t618：六类记录 + 累计星级的失败态与重试入口收敛在 withRecordsGuard。
+      withRecordsGuard(() => [
+        loadChallengeHistory(),
+        loadDefenseChallengeHistory(),
+        loadBattleHistory(),
+        loadPurchases(),
+        loadRedemptions(),
+        loadOrders(),
+        loadStars(),
+      ]),
     ])
   }
 })
