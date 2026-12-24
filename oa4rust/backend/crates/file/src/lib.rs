@@ -135,14 +135,19 @@ pub async fn folder_list_top(pool: Extension<Pool>) -> Result<Json<ActionResult<
 #[allow(non_snake_case)]
 pub async fn folder_list_with_folder(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t663：与 file_assemble_control::folder_list_id 同口径——会话门 + 非 admin 仅本人子目录。
+    let sess = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &sess.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 ORDER BY name",
-            &[&id],
+            "SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior = $1 \
+             AND ($2::bool OR LOWER(TRIM(person)) = LOWER(TRIM($3))) ORDER BY name",
+            &[&id, &admin, &sess.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
