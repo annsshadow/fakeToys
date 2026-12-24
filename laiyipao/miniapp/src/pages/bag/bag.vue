@@ -546,6 +546,7 @@
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
 import { qualityName, affixName, gemAttrBadge, gemQualityBadge, slotName } from '@/utils/labels'
 import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { skillBaseDamageAtLevel } from '@/game/skill'
@@ -715,11 +716,17 @@ const gearSuggestions = computed<GearSuggestion[]>(() => {
 /** 装配请求在途标志：防止连点发出多个 PUT。 */
 const equipping = ref(false)
 
+/** t673：与 loadGems 同理，避免返回时并发重拉的旧装备覆盖新值。 */
+let equipmentSeq = 0
+
 async function loadEquipment() {
+  const seq = ++equipmentSeq
   try {
     const res = await api.fetchMyEquipment()
+    if (seq !== equipmentSeq) return
     myEquipments.value = res.items ?? []
   } catch (e) {
+    if (seq !== equipmentSeq) return
     equipError.value = `装备读取失败：${(e as Error).message}`
   }
 }
@@ -868,12 +875,18 @@ const gemsLoadError = ref('')
 /** 正在洗练的宝石 id；非 0 时该行禁用，防连点连扣券。 */
 const washingId = ref(0)
 
+/** t673：返回背包可能连续触发 onShow，只让最新一轮写回宝石。 */
+let gemsSeq = 0
+
 async function loadGems() {
+  const seq = ++gemsSeq
   gemsLoadError.value = ''
   try {
     const r = await api.fetchGems()
+    if (seq !== gemsSeq) return
     ownedGems.value = r.gems ?? []
   } catch (e) {
+    if (seq !== gemsSeq) return
     // 拉不到 ≠ 没有：保留已有列表（失败不该抹掉上次成功的结果），
     // 把真实原因上屏并可重试；不清空成「没有宝石」。
     gemsLoadError.value = (e as Error)?.message || '请稍后重试'
@@ -1366,12 +1379,18 @@ const presetSaving = ref(false)
 const presetWriteBusy = ref(false)
 const SAVING_PRESET_TEXT = '保存中…'
 
+/** t673：预设列表同样按请求序号丢弃陈旧响应。 */
+let presetsSeq = 0
+
 async function loadPresets() {
+  const seq = ++presetsSeq
   presetsLoadError.value = ''
   try {
     const r = await api.fetchPresets()
+    if (seq !== presetsSeq) return
     presets.value = r.presets ?? []
   } catch (e) {
+    if (seq !== presetsSeq) return
     // 拉不到 ≠ 没有：保留上次成功的列表，把原因上屏并可重试。
     presetsLoadError.value = (e as Error)?.message || '请稍后重试'
   }
@@ -1542,28 +1561,43 @@ function r4GoBag() {
  * 失败必须落在 mainLoadError 上：此前 Promise.all 抛错只会留下未处理
  * rejection，页面随后显示「还没有可用技能」的假空态，且没有重试入口。
  */
+/**
+ * t673：返回背包时 onShow 会再次调用；只允许最新一轮写 loading /
+ * mainLoadError / selected。否则旧请求后到会把刚刷新的槽位盖回旧值。
+ */
+let mainDataSeq = 0
+
 async function loadMainData(): Promise<void> {
+  const seq = ++mainDataSeq
   loading.value = true
   mainLoadError.value = ''
   try {
     const [loadoutOk] = await Promise.all([
       store.loadLoadout(),
       store.refreshProfile(),
+      // t673：refreshProfile 内部已并行拉 /wallet，所以返回背包时洗练券
+      // 等余额也会刷新；这里不再单独调 refreshWallet，避免重复请求。
       loadGems(),
       loadEquipment(),
     ])
+    if (seq !== mainDataSeq) return
     // loadLoadout 内部吞掉异常并回退本地值，只能靠返回值判断失败。
     if (!loadoutOk) mainLoadError.value = '出战配置加载失败'
   } catch (e) {
+    if (seq !== mainDataSeq) return
     mainLoadError.value = (e as Error)?.message || '数据加载失败'
   } finally {
     // ⚠️ 用 finally：没有它，一次抛错就把 loading 永久留在 true，
     // 页面从此一直显示「加载中」。
-    loading.value = false
+    if (seq === mainDataSeq) loading.value = false
   }
+  if (seq !== mainDataSeq) return
   selected.value = [...store.loadout]
   while (selected.value.length < 4) selected.value.push(0)
 }
+
+/** t673：首屏由 onMounted 负责，onShow 只在返回复用时刷新（仿 shop/rank）。 */
+let initialLoadDone = false
 
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
@@ -1575,7 +1609,13 @@ onMounted(async () => {
   // 此前背包页的装备区是纯目录，玩家看不到自己有哪些、也装不了。
   await loadMainData()
   await loadPresets()
+  initialLoadDone = true
+})
 
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void loadMainData()
+  void loadPresets()
 })
 </script>
 
