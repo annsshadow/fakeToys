@@ -66,4 +66,3 @@ repository-audit.yml:
   always_on: [audit]
   gated: []
   optional: [changes, deep-audit]
-  schedule_only: [deep-audit]

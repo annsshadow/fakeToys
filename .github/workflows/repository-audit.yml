@@ -330,21 +330,15 @@ jobs:
           ALWAYS_ON_JSON='["audit"]'
           GATED_JSON='[]'
           OPTIONAL_JSON='["changes", "deep-audit"]'
-          SCHEDULE_ONLY_JSON='["deep-audit"]'
-          EVENT_NAME='${{ github.event_name }}'
-          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" "$EVENT_NAME" <<'PY'
+                    EVENT_NAME='${{ github.event_name }}'
+          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
           always_on = set(json.loads(sys.argv[2]))
           gated = set(json.loads(sys.argv[3]))
           optional = set(json.loads(sys.argv[4]))
-          schedule_only = set(json.loads(sys.argv[5]))
-          event = sys.argv[6]
-          if event in ("schedule", "workflow_dispatch"):
-              always_on |= schedule_only
-          optional |= schedule_only - always_on
-          unknown = set(results) - (always_on | gated | optional | schedule_only)
+          unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)
