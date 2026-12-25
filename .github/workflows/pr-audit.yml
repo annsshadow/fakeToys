@@ -57,9 +57,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
   audit:
     needs: [changes, intake]
-    if: needs.changes.outputs.matched == 'true' && needs.intake.result == 'success'
+    if: needs.changes.outputs.matched == 'true' && needs.intake.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository
     name: Read-only incremental PR audit
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
