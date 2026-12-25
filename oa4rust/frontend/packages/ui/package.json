@@ -24,7 +24,7 @@
     "unocss": "^66.13.0"
   },
   "devDependencies": {
-    "typescript": "^5.8.0",
+    "typescript": "^7.1.2",
     "@vitejs/plugin-vue": "^6.0.11",
     "vite": "^8.3.5"
   }
