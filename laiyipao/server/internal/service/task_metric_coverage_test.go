@@ -204,47 +204,137 @@ func bumpedMetrics(t *testing.T) map[string]bool {
 		if err != nil {
 			t.Fatalf("解析 %s 失败：%v", name, err)
 		}
-		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
+		for _, decl := range f.Decls {
+			fd, ok := decl.(*ast.FuncDecl)
+			if !ok || fd.Body == nil {
+				continue
+			}
+			collectBumpMetrics(fd.Body, set)
+		}
+	}
+	return set
+}
+
+// collectBumpMetrics 扫一个函数体内的 bumpTasks 调用点。
+//
+// 结算路径先构造 `taskDeltas := map[string]int64{…}` 再按胜负补 key
+// （`if res.Win { taskDeltas["max_stage"] = … }`），最后把变量传给
+// bumpTasks。只认「实参是 map 字面量」会漏掉这类变量形态，
+// 于是扫描器把真实存在的 4 个 metric 误报成「没有站点」。
+// 这里按函数作用域跟踪局部 map 变量：字面量初始化与下标赋值都记，
+// 调用点传变量名时把这些 key 算进去。
+func collectBumpMetrics(body *ast.BlockStmt, set map[string]bool) {
+	localMaps := map[string]map[string]bool{}
+
+	addLit := func(cl *ast.CompositeLit, dst map[string]bool) {
+		if _, ok := cl.Type.(*ast.MapType); !ok {
+			return
+		}
+		for _, kv := range cl.Elts {
+			kve, ok := kv.(*ast.KeyValueExpr)
 			if !ok {
-				return true
+				continue
 			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "bumpTasks" {
-				return true
+			lit, ok := kve.Key.(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				continue
 			}
-			// ⚠️ **遍历全部参数**找 map 字面量，不要按下标取。
-			//
-			// 签名是 `bumpTasks(ctx, tx, userID, deltas, now)`，
-			// map 是**第 4 个**（下标 3）。
-			// 我第一版取 `Args[1]`（那是 `tx`）→ 一个站点都扫不到 →
-			// 报「扫描器坏了」。
-			//
-			// 而「按位置取参数」本身就是脆的：改一次签名就错，
-			// 且失败方式是**静默地扫到 0 个**，看起来像合规。
-			for _, arg := range call.Args {
-				cl, ok := arg.(*ast.CompositeLit)
-				if !ok {
-					continue
-				}
-				for _, kv := range cl.Elts {
-					kve, ok := kv.(*ast.KeyValueExpr)
+			if v, err := strconv.Unquote(lit.Value); err == nil {
+				dst[v] = true
+			}
+		}
+	}
+	addKey := func(name, key string) {
+		m := localMaps[name]
+		if m == nil {
+			m = map[string]bool{}
+			localMaps[name] = m
+		}
+		m[key] = true
+	}
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.AssignStmt:
+			if len(x.Lhs) == len(x.Rhs) {
+				for i := range x.Lhs {
+					ident, ok := x.Lhs[i].(*ast.Ident)
 					if !ok {
 						continue
 					}
-					lit, ok := kve.Key.(*ast.BasicLit)
-					if !ok || lit.Kind != token.STRING {
+					cl, ok := x.Rhs[i].(*ast.CompositeLit)
+					if !ok {
 						continue
 					}
-					if v, err := strconv.Unquote(lit.Value); err == nil {
-						set[v] = true
+					if _, ok := cl.Type.(*ast.MapType); !ok {
+						continue
+					}
+					m := localMaps[ident.Name]
+					if m == nil {
+						m = map[string]bool{}
+						localMaps[ident.Name] = m
+					}
+					addLit(cl, m)
+				}
+			}
+			for _, lhs := range x.Lhs {
+				ix, ok := lhs.(*ast.IndexExpr)
+				if !ok {
+					continue
+				}
+				ident, ok := ix.X.(*ast.Ident)
+				if !ok {
+					continue
+				}
+				lit, ok := ix.Index.(*ast.BasicLit)
+				if !ok || lit.Kind != token.STRING {
+					continue
+				}
+				if v, err := strconv.Unquote(lit.Value); err == nil {
+					addKey(ident.Name, v)
+				}
+			}
+		case *ast.ValueSpec:
+			if len(x.Names) == len(x.Values) {
+				for i := range x.Names {
+					cl, ok := x.Values[i].(*ast.CompositeLit)
+					if !ok {
+						continue
+					}
+					if _, ok := cl.Type.(*ast.MapType); !ok {
+						continue
+					}
+					m := localMaps[x.Names[i].Name]
+					if m == nil {
+						m = map[string]bool{}
+						localMaps[x.Names[i].Name] = m
+					}
+					addLit(cl, m)
+				}
+			}
+		case *ast.CallExpr:
+			sel, ok := x.Fun.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "bumpTasks" {
+				return true
+			}
+			// ⚠️ **遍历全部参数**找 map，不要按下标取。
+			//
+			// 签名是 `bumpTasks(ctx, tx, userID, deltas, now)`，
+			// map 是**第 4 个**（下标 3）。
+			// 按位置取参数一改签名就错，且失败方式是**静默地扫到 0 个**。
+			for _, arg := range x.Args {
+				switch a := arg.(type) {
+				case *ast.CompositeLit:
+					addLit(a, set)
+				case *ast.Ident:
+					for k := range localMaps[a.Name] {
+						set[k] = true
 					}
 				}
 			}
-			return true
-		})
-	}
-	return set
+		}
+		return true
+	})
 }
 
 // TestBumpMetricScannerSeesKnownShape 是扫描器**自身**的守卫。

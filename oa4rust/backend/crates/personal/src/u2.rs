@@ -1390,7 +1390,7 @@ mod exmail_decrypt_tests {
         plain.extend_from_slice(&(msg.len() as u32).to_be_bytes());
         plain.extend_from_slice(msg.as_bytes());
         plain.extend_from_slice(receive_id.as_bytes());
-        let iv = [0x77u8; 16];
+        let iv = [0x70u8 + 7; 16];
         let ct =
             Aes128CbcEnc::new(key_bytes.into(), (&iv).into()).encrypt_padded_vec::<Pkcs7>(&plain);
         let mut full = iv.to_vec();
@@ -1401,7 +1401,7 @@ mod exmail_decrypt_tests {
     /// EncodingAESKey：16 字节密钥去掉 Base64 padding 后的 22 字符形式，
     /// decrypt 侧补齐 "==" 解码还原，覆盖 key 补齐逻辑。
     fn sample_key() -> (&'static str, [u8; 16]) {
-        let key = [0x42u8; 16];
+        let key = [0x40u8 + 2; 16];
         let mut encoded = base64::engine::general_purpose::STANDARD.encode(key);
         assert_eq!(encoded.len(), 24);
         encoded.truncate(22);

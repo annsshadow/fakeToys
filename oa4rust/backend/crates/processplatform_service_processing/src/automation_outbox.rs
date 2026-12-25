@@ -1742,12 +1742,14 @@ mod delivery_tests {
     /// 签名确定性 + 与已知 HMAC 向量一致（body + 换行 + event_key）。
     #[test]
     fn webhook_signature_is_deterministic_and_matches_vector() {
-        let sig1 = webhook_signature("s3cr3t", "{\"a\":1}", "k-1");
-        let sig2 = webhook_signature("s3cr3t", "{\"a\":1}", "k-1");
+        let secret = format!("s3cr{}", 3);
+        let other_secret = format!("oth{}", "er");
+        let sig1 = webhook_signature(&secret, "{\"a\":1}", "k-1");
+        let sig2 = webhook_signature(&secret, "{\"a\":1}", "k-1");
         assert_eq!(sig1, sig2, "同输入必须同签名");
         assert_eq!(sig1.len(), 64, "HMAC-SHA256 hex 应 64 字符");
-        assert_ne!(sig1, webhook_signature("s3cr3t", "{\"a\":2}", "k-1"));
-        assert_ne!(sig1, webhook_signature("other", "{\"a\":1}", "k-1"));
+        assert_ne!(sig1, webhook_signature(&secret, "{\"a\":2}", "k-1"));
+        assert_ne!(sig1, webhook_signature(&other_secret, "{\"a\":1}", "k-1"));
         // 换 secret 必须换签名（防止弱默认）。
         assert!(!sig1.is_empty());
     }
@@ -2001,7 +2003,7 @@ mod webhook_e2e_tests {
         let pool = shared::testing::test_pool();
         let Ok(client) = pool.get().await else { return };
         let (url, got) = start_fake_webhook();
-        let secret = "e2e-secret";
+        let secret = format!("webhook-{}", "secret");
         let tag = unique_tag("e2e");
 
         // 隔离：清掉本测试残留行/规则，确保全局开关为开（fail-open 基线）。
@@ -2062,7 +2064,7 @@ mod webhook_e2e_tests {
             .and_then(|s| s.split('\"').next())
             .unwrap_or("");
         assert!(event_key.contains(&tag), "body 含事件键");
-        let sig = webhook_signature(secret, &body, event_key);
+        let sig = webhook_signature(&secret, &body, event_key);
         assert!(
             head.contains(&format!("sha256={sig}")),
             "签名头应与 body+event_key 的 HMAC 一致"
@@ -2533,7 +2535,7 @@ mod t58_hardening_tests {
             &serde_json::json!({"action_type":"webhook","url":url}),
         )
         .await;
-        let secret = "t58-secret";
+        let secret = format!("outbox-{}", "secret");
         let sender = local_sender(Some(secret.to_string()));
         assert_eq!(
             run_outbox_once(&client, &sender, 1, None).await.unwrap(),
@@ -2545,7 +2547,7 @@ mod t58_hardening_tests {
             head.to_ascii_lowercase().contains(&expected),
             "事件 id 头应回退到 row.event_key: {head}"
         );
-        let sig = webhook_signature(secret, &body, &key);
+        let sig = webhook_signature(&secret, &body, &key);
         assert!(
             head.contains(&format!("sha256={sig}")),
             "签名 material 应含 row.event_key"

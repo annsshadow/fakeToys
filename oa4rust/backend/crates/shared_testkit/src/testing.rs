@@ -209,7 +209,7 @@ pub async fn upsert_fixture_person(
         match res {
             Ok(_) => return,
             Err(e) if is_unique_violation(&e) && attempt < 2 => continue,
-            Err(e) => panic!("夹具 upsert_fixture_person 失败（{pid} / {uid}）：{e}"),
+            Err(e) => panic!("夹具 upsert_fixture_person 失败（{pid}）：{e}"),
         }
     }
 }

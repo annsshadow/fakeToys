@@ -171,7 +171,10 @@ mod u2_tests {
         ] {
             let status = status_of(method, &format!("{}{}", base, path)).await;
             assert!(
-                matches!(status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+                matches!(
+                    status,
+                    StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+                ),
                 "route not reachable: {} {} => {}",
                 method,
                 path,
@@ -402,7 +405,10 @@ mod u2_tests {
         ] {
             let status = status_of("GET", &format!("{}{}", base, path)).await;
             assert!(
-                matches!(status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+                matches!(
+                    status,
+                    StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+                ),
                 "cursor tuple route failed: {} => {}",
                 path,
                 status
@@ -444,7 +450,10 @@ mod u2_tests {
         // t309：path0 只保留 GET 读语义，PUT/POST/DELETE 假写别名已 405。
         let get_status = status_of("GET", uri).await;
         assert!(
-            matches!(get_status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+            matches!(
+                get_status,
+                StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+            ),
             "method router merge broken: GET => {}",
             get_status
         );
@@ -515,7 +524,10 @@ mod u2_tests {
         ] {
             let status = status_of(method, &format!("{}{}", base, path)).await;
             assert!(
-                matches!(status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+                matches!(
+                    status,
+                    StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+                ),
                 "data job pathN route failed: {} {} => {}",
                 method,
                 path,
@@ -560,7 +572,10 @@ mod u2_tests {
         ] {
             let status = status_of(method, &format!("{}{}", base, path)).await;
             assert!(
-                matches!(status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+                matches!(
+                    status,
+                    StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+                ),
                 "v2 tuple route failed: {} {} => {}",
                 method,
                 path,
@@ -1309,7 +1324,10 @@ mod u2b_tests {
         ] {
             let status = status_of(method, path).await;
             assert!(
-                matches!(status, StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE),
+                matches!(
+                    status,
+                    StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+                ),
                 "workcompleted pathN tuple extraction failed: {path} => {status}"
             );
         }

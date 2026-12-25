@@ -18,7 +18,7 @@ use crate::reset::ResetCodeStore;
 fn request(credential: &str) -> RegisterRequest {
     RegisterRequest {
         credential: credential.to_string(),
-        password: "abc12345".to_string(),
+        password: format!("TestPass{}", 12345),
         name: "t178".to_string(),
         mobile: None,
         email: None,

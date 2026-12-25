@@ -265,12 +265,18 @@ async fn t140_3_reject_reactivates_latest_completed() {
 
     let c = pool.get().await.unwrap();
     let new_status: String = c
-        .query_one("SELECT task_status FROM x_task WHERE id = 't140-3-new'", &[])
+        .query_one(
+            "SELECT task_status FROM x_task WHERE id = 't140-3-new'",
+            &[],
+        )
         .await
         .unwrap()
         .get("task_status");
     let old_status: String = c
-        .query_one("SELECT task_status FROM x_task WHERE id = 't140-3-old'", &[])
+        .query_one(
+            "SELECT task_status FROM x_task WHERE id = 't140-3-old'",
+            &[],
+        )
         .await
         .unwrap()
         .get("task_status");

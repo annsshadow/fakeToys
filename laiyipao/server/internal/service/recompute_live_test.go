@@ -43,6 +43,22 @@ func settleWithReplaySkills(t *testing.T, ts *testService, uid int64, skills str
 	return ts.Service.SettleBattle(ctx, uid, tok.TokenID, in)
 }
 
+// settleWithHonestReplay 与 settleWithReplaySkills 相同，但上报的是
+// 整局重算能验真的真哈希与真实战绩（t126/H-1 之后 enforce 档的必需项）。
+//
+// 「S 段相符不写台账」的用例必须用这个：空 replay_hash 在 enforce 档
+// 会先被整局重算以「缺少 replay_hash」拒掉，根本走不到「相符」的路径。
+func settleWithHonestReplay(t *testing.T, ts *testService, uid int64, skills string) (SettleResp, error) {
+	t.Helper()
+	ctx := context.Background()
+	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
+	if err != nil {
+		t.Fatalf("造真哈希结算输入失败：%v", err)
+	}
+	in.ReplaySkills = skills
+	return ts.SettleBattle(ctx, uid, tp.TokenID, in)
+}
+
 // correctReplaySkills 算出该用户此刻**正确**的 S 段。
 func correctReplaySkills(t *testing.T, ts *testService, uid int64) string {
 	t.Helper()
@@ -171,7 +187,7 @@ func TestReplaySkillsMatchLeavesNoLedgerRow(t *testing.T) {
 	useRecomputeMode(t, ts, RecomputeEnforce)
 
 	uid := recomputeProbeUser(t, ts, "ok")
-	if _, err := settleWithReplaySkills(t, ts, uid, correctReplaySkills(t, ts, uid)); err != nil {
+	if _, err := settleWithHonestReplay(t, ts, uid, correctReplaySkills(t, ts, uid)); err != nil {
 		t.Fatalf("上报正确的 S 段不该被拒：%v", err)
 	}
 	if n := countRecomputeRows(t, ts, uid); n != 0 {

@@ -212,14 +212,13 @@ async def health_check():
 # 未配置写操作密钥时给出显式告警。不阻断启动：零配置即可用是既有约定
 # （容器探针、本地开发、CI 冒烟测试都依赖它）。但未鉴权时任何能访问该端口的人
 # 都能改配置、删数据、回滚版本，因此必须在日志里说清楚。
-from api.deps import API_KEY_ENV as _API_KEY_ENV, api_key_value as _api_key_value
+from api.deps import api_key_value as _api_key_value
 
 if _api_key_value() is None:
     logging.getLogger(__name__).warning(
-        "未设置 %s：写操作（改配置/删数据/上传/导出/回滚版本）当前**无鉴权**，"
+        "未设置 AUGMENTOR_API_KEY：写操作（改配置/删数据/上传/导出/回滚版本）当前**无鉴权**，"
         "因此 `WriteTransportGate` 只放行本机（回环）来的写请求，"
         "从非回环监听地址进来的写请求一律 403。要跨机器写请设置该环境变量。",
-        _API_KEY_ENV,
     )
 
 
