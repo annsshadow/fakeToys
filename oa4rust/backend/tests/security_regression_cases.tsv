@@ -27,7 +27,7 @@ attendance_assemble_control|v2_record_get|GET	idor-read	GET	/attendance/assemble
 attendance_assemble_control|v2_record_get|own	idor-read-own	GET	/attendance/assemble/control/v2/record/{id}	x_attendance_record	rev-r6-record_update	rev-r6-record_update	path		legacy		allow
 attendance_assemble_control|workplace_id|GET	idor-read	GET	/attendance/assemble/control/workplace/{id}	x_attendance_workplace	r6-workplace_id	r6-workplace_id	path		legacy	both	allow
 attendance_assemble_control|workplace_id|own	idor-read-own	GET	/attendance/assemble/control/workplace/{id}	x_attendance_workplace	rev-r6-workplace_id	rev-r6-workplace_id	path		legacy		allow
-calendar_core_entity|calendar_get|GET	idor-read	GET	/calendar/core/entity/calendar/{id}	x_cal_calendar	2bf1a95c-04a8-41c1-918b-7d608331c702	2bf1a95c-04a8-41c1-918b-7d608331c702	path		legacy	both	allow
+calendar_core_entity|calendar_get|GET	idor-read	GET	/calendar/core/entity/calendar/{id}	x_cal_calendar	2bf1a95c-04a8-41c1-918b-7d608331c702	2bf1a95c-04a8-41c1-918b-7d608331c702	path		legacy	both	allow			404
 calendar_core_entity|calendar_get|own	idor-read-own	GET	/calendar/core/entity/calendar/{id}	x_cal_calendar	rev-2bf1a95c-04a8-41c1-918b-7d608331c702	rev-r6seed	path		legacy	fwd-only	n/a
 calendar_assemble_control|event_get|GET	idor-read	GET	/calendar_assemble_control/event/{id}	cal_event	CAL-VICTIM-EVENT	CAL-VICTIM-EVENT	path		legacy	both	allow
 calendar_assemble_control|event_get|own	idor-read-own	GET	/calendar_assemble_control/event/{id}	cal_event	rev-CAL-VICTIM-EVENT	rev-r6seed	path		legacy		allow
@@ -215,11 +215,11 @@ organization_assemble_control|personcard_flag|GET	idor-read	GET	/organization/as
 organization_assemble_control|personcard_flag|own	idor-read-own	GET	/organization/assemble/control/personcard/{id}	x_org_person	gate-person-a	rev-GATE-V-MOBILE	path		legacy	fwd-only	n/a		
 organization_assemble_control|person_list_delete_paging|POST	idor-read	POST	/organization/assemble/control/person/list/delete/1/size/10	x_org_person	gate-person-del	GATE-DEL-MOBILE	path		legacy	both	allow		
 calendar_core_entity|calendar_create	spoof-write	POST	/calendar/core/entity/calendar/create	x_cal_calendar	gate-victim		body	createor	legacy	both	n/a		{"type":"person"}
-calendar_core_entity|event_create	spoof-write	POST	/calendar/core/entity/event/create	x_cal_event	gate-victim		body	createor	legacy	both	n/a		{"calendar_id":"2bf1a95c-04a8-41c1-918b-7d608331c702","calendarId":"2bf1a95c-04a8-41c1-918b-7d608331c702","start_time":"2026-01-01T00:00:00","startTime":"2026-01-01T00:00:00","end_time":"2026-01-01T01:00:00","endTime":"2026-01-01T01:00:00"}
-calendar_core_entity|calendar_update	spoof-write	POST	/calendar/core/entity/calendar/update	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
-calendar_core_entity|calendar_remove	spoof-write	POST	/calendar/core/entity/calendar/remove	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}
-calendar_core_entity|event_update	spoof-write	POST	/calendar/core/entity/event/update	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
-calendar_core_entity|event_remove	spoof-write	POST	/calendar/core/entity/event/remove	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}
+calendar_core_entity|event_create	spoof-write	POST	/calendar/core/entity/event/create	x_cal_event	gate-victim		body	createor	legacy	both	n/a		{"calendar_id":"2bf1a95c-04a8-41c1-918b-7d608331c702","calendarId":"2bf1a95c-04a8-41c1-918b-7d608331c702","start_time":"2026-01-01T00:00:00","startTime":"2026-01-01T00:00:00","end_time":"2026-01-01T01:00:00","endTime":"2026-01-01T01:00:00"}	404
+calendar_core_entity|calendar_update	spoof-write	POST	/calendar/core/entity/calendar/update	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}	404
+calendar_core_entity|calendar_remove	spoof-write	POST	/calendar/core/entity/calendar/remove	x_cal_calendar	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"2bf1a95c-04a8-41c1-918b-7d608331c702"}	404
+calendar_core_entity|event_update	spoof-write	POST	/calendar/core/entity/event/update	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}	404
+calendar_core_entity|event_remove	spoof-write	POST	/calendar/core/entity/event/remove	x_cal_event	gate-victim		body	createor	legacy	fwd-only	n/a		{"id":"xcal-victim-event"}	404
 admin_write_read|qrcode_list|GET	idor-read-scoped	GET	/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-list	path		legacy	fwd-only	allow		
 admin_write_read|qrcode_list|own	idor-read-own	GET	/general/assemble/control/qrcode/list	x_general_assemble_qrcode	-	r6-qrcode-own	path		legacy	fwd-only	n/a		
 admin_write_read|xfile_list|GET	idor-read-scoped	GET	/file/assemble/control/file/list/{id}	x_file	r6-folder-list	r6-xfile-list	path		legacy	fwd-only	allow		

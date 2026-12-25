@@ -23,10 +23,7 @@ fn pool_to(dbname: &str) -> Pool {
     let mut cfg: deadpool_postgres::tokio_postgres::Config =
         url.parse().expect("parse DATABASE_URL");
     cfg.dbname(dbname);
-    let mgr = deadpool_postgres::Manager::new(
-        cfg,
-        deadpool_postgres::tokio_postgres::NoTls,
-    );
+    let mgr = deadpool_postgres::Manager::new(cfg, deadpool_postgres::tokio_postgres::NoTls);
     deadpool_postgres::Pool::builder(mgr)
         .max_size(4)
         .build()

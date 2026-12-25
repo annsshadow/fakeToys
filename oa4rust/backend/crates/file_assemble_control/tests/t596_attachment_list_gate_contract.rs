@@ -77,14 +77,7 @@ async fn seed(pool: &Pool) {
     c.execute(
         "INSERT INTO FILE_FOLDER (id, name, person, superior, deleted_at) VALUES \
          ($1, $2, $3, NULL, NULL), ($4, $5, $6, NULL, NULL)",
-        &[
-            &FOLDER_A,
-            &CANARY_A,
-            &ALICE,
-            &FOLDER_B,
-            &CANARY_B,
-            &BOB,
-        ],
+        &[&FOLDER_A, &CANARY_A, &ALICE, &FOLDER_B, &CANARY_B, &BOB],
     )
     .await
     .expect("seed folders");
@@ -152,7 +145,11 @@ async fn t596_attachment_list_readouts_require_session_and_owner_scope() {
         );
         let bob_own_uri = uri.replace(FOLDER_A, FOLDER_B);
         let (bob_own_status, bob_own_body) = call(&pool, method, &bob_own_uri, Some(BOB)).await;
-        assert_eq!(bob_own_status, StatusCode::OK, "B 自身请求 {method} {bob_own_uri}");
+        assert_eq!(
+            bob_own_status,
+            StatusCode::OK,
+            "B 自身请求 {method} {bob_own_uri}"
+        );
         assert!(
             bob_own_body.contains(CANARY_B),
             "B 应读到自己的 canary：{method} {bob_own_uri}"

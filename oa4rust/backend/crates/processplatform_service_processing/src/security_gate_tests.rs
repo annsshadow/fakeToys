@@ -2152,7 +2152,7 @@ mod security_gate_tests {
         let a = crate::data_work_id_delete(
             Extension(pool.clone()),
             None,
-            axum::extract::Path(work_id.clone()),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2196,7 +2196,7 @@ mod security_gate_tests {
         let r = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(work_id.clone()),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2240,7 +2240,7 @@ mod security_gate_tests {
         let ok = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(sess(&creator))),
-            axum::extract::Path(work_id.clone()),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2264,7 +2264,7 @@ mod security_gate_tests {
         let r = crate::data_work_id_delete(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(orphan.clone()),
+            axum::extract::Path((orphan.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -4408,13 +4408,9 @@ mod t441_read_gate_tests {
         let cases: Vec<(&str, Result<(), AppError>)> = vec![
             (
                 "get_process_instance",
-                crate::get_process_instance(
-                    Extension(pool.clone()),
-                    None,
-                    Path("w1".to_string()),
-                )
-                .await
-                .map(|_| ()),
+                crate::get_process_instance(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
             ),
             (
                 "data_job_job",
@@ -4454,13 +4450,9 @@ mod t441_read_gate_tests {
             ),
             (
                 "process_id_complex",
-                crate::process_id_complex(
-                    Extension(pool.clone()),
-                    None,
-                    Path("w1".to_string()),
-                )
-                .await
-                .map(|_| ()),
+                crate::process_id_complex(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
             ),
         ];
         for (name, result) in cases {

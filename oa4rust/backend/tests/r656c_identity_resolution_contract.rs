@@ -389,7 +389,7 @@ fn cross_column_or_segment(sql: &str) -> bool {
                     break;
                 }
                 "and" | "or" | "<" | ">" | "!" | "is" | "not" | "like" | "<=" | ">=" | "<>" => {
-                    break
+                    break;
                 }
                 _ => j += 1,
             }
