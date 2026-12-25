@@ -390,6 +390,12 @@
       "name": "character-entities",
       "reason": "laiyipao admin 升级 jsdom 31.3.0（Dependabot #384 等）新增的 HTML 命名实体解码表传递依赖（wooorm/character-entities，MIT，零依赖，仅随 jsdom 用于 document 解析）",
       "source": "laiyipao/admin/pnpm-lock.yaml (jsdom@31.3.0)"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "psutil",
+      "reason": "augmentor 运行时内存监控（augmentor/memory_monitor.py）直接 import，补齐 requirements.txt 依赖清单缺项",
+      "source": "augmentor/requirements.txt, augmentor/requirements.lock.json"
     }
   ]
 }

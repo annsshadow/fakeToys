@@ -17,7 +17,6 @@
     "skipLibCheck": true,
     "noEmit": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "paths": { "@/*": ["./src/*"] },
     "types": ["node", "vite/client"]
   },

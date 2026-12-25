@@ -340,11 +340,7 @@ pub fn assert_list_returns_array(status: axum::http::StatusCode, body: &[u8]) {
 /// 要么返回错误信封（无 `data` 且 `success` 为 false 或存在 `error`/`message` 字段）。
 /// 用于「旧测试期望 200+列表，但新门控后应拒」的 list 端点：event_list、commend_list_paging、
 /// correlation_list_doc_docId、correlation_list_doc_docId_site_site、formversion_list_form_formId。
-pub fn assert_list_or_gate_denied(
-    status: axum::http::StatusCode,
-    body: &[u8],
-    context: &str,
-) {
+pub fn assert_list_or_gate_denied(status: axum::http::StatusCode, body: &[u8], context: &str) {
     if matches!(
         status,
         axum::http::StatusCode::NOT_FOUND
@@ -366,8 +362,7 @@ pub fn assert_list_or_gate_denied(
     }
     panic!(
         "list_or_gate_denied: {} returned 200 with data array ({:?}), expected 404/401/403 or error envelope",
-        context,
-        status
+        context, status
     );
 }
 
