@@ -266,7 +266,7 @@ urlencoding = "2"
   utoipa = { version = "6", features = ["axum_extras"] }
   futures-util = "0.3"
   lopdf = "0.48"
-  printpdf = { version = "0.13.1", default-features = false, features = ["images", "png"] }
+  printpdf = { version = "0.14.0", default-features = false, features = ["images", "png"] }
   x509-parser = "0.18"
 
 # 开发构建：debuginfo 收敛为行号表。Windows 上完整 debuginfo 的 .pdb
