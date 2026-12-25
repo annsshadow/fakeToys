@@ -290,6 +290,8 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
         return json.dumps(optional, ensure_ascii=False)
     if name == "SCHEDULE_ONLY_JSON":
         return json.dumps(schedule_only, ensure_ascii=False)
+    if name == "EVENT_NAME":
+        return "schedule" if mode == "schedule" else "push"
     if name == "PAIR_JSON":
         return json.dumps(pair, ensure_ascii=False)
     if name == "FILTER_JSON":
@@ -1123,6 +1125,25 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
                 failures.append(
                     f"{path.name}: optional {declared_optional} 被跳过时 gate 未通过"
                     f"（exit {rc}；contract 是否把它算进 always_on？）"
+                )
+        if declared_schedule_only and argv_names.count("EVENT_NAME") == 1:
+            rc = inject("schedule")
+            if rc != 0:
+                failures.append(
+                    f"{path.name}: schedule/workflow_dispatch 事件下 schedule_only "
+                    f"{declared_schedule_only} 全 success 时 gate 未通过（exit {rc}）"
+                )
+            ctx_sched = {**base_ctx, "mode": "schedule", "target": ""}
+            args_sched = [arg_value(name, ctx_sched) for name in argv_names]
+            results_sched = json.loads(args_sched[argv_names.index("NEEDS_JSON")])
+            for job in declared_schedule_only:
+                results_sched[job] = {"result": "skipped"}
+            args_sched[argv_names.index("NEEDS_JSON")] = json.dumps(results_sched)
+            rc = run_injected(code, args_sched)
+            if rc == 0:
+                failures.append(
+                    f"{path.name}: schedule/workflow_dispatch 下 schedule_only "
+                    f"{declared_schedule_only} 被跳过时 gate 仍通过"
                 )
         if declared_always:
             # always_on 成员被跳过必须判红——这一条是 gate body 最容易悄悄丢掉的
