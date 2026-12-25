@@ -64,6 +64,7 @@ UNWIRED_CHECKS: dict[str, str] = {
     "miniapp": "由 laiyipao-ci.yml 的 miniapp `pnpm build:h5` 覆盖",
     "auto-checkin": "由 auto-checkin-ci.yml 的 `tsc --noEmit` + `npm test` 覆盖",
     "augmentor": "由 ai-platform-ci.yml 的 `python -W error::SyntaxWarning -m compileall` 覆盖",
+    "llm-lab-tests": "由 llm-lab-ci.yml 的 numpy-gate pytest 覆盖（带 skip 基线断言与 ruff 门禁），避免与 warnings-gate 重复调度同一套 pytest",
 }
 
 # 脚本级孤儿（不在 check-warnings 的 CHECKS 里，因此**不能**作为上面的登记条目：
@@ -186,9 +187,10 @@ GATE_CLASSIFICATION_FIELDS = {
     "pair": "pair",
     "filtermap": "filter_map",
     "filter_map": "filter_map",
+    "schedule_only": "schedule_only",
 }
 GATE_CLASSIFICATION_ASSIGN_RE = re.compile(
-    r"^\s*(always_on|gated|backend_gated|optional|pair|filtermap|filter_map)\s*=\s*(.*)$"
+    r"^\s*(always_on|gated|backend_gated|optional|pair|filtermap|filter_map|schedule_only)\s*=\s*(.*)$"
 )
 GATE_STRING_RE = re.compile(r"\"([^\"]*)\"|'([^']*)'")
 
@@ -249,6 +251,7 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
     optional: list[str] = ctx["optional"]
     pair: list[str] = ctx["pair"]
     filter_map: dict[str, str] = ctx["filter_map"]
+    schedule_only: list[str] = ctx.get("schedule_only", [])
 
     if name == "NEEDS_JSON":
         results = {job: {"result": "success"} for job in needs}
@@ -285,6 +288,8 @@ def arg_value(name: str, ctx: dict[str, Any]) -> str:
         return json.dumps(gated, ensure_ascii=False)
     if name == "OPTIONAL_JSON":
         return json.dumps(optional, ensure_ascii=False)
+    if name == "SCHEDULE_ONLY_JSON":
+        return json.dumps(schedule_only, ensure_ascii=False)
     if name == "PAIR_JSON":
         return json.dumps(pair, ensure_ascii=False)
     if name == "FILTER_JSON":
@@ -323,6 +328,7 @@ def injection_self_check() -> list[str]:
         "gated": ["b"],
         "optional": ["c"],
         "pair": [],
+        "schedule_only": [],
         "filter_map": {},
         "backend_gated": ["b"],
         "frontend_gated": [],
@@ -631,7 +637,7 @@ REPO_ROOT = "<repo>"
 #   admin-config-drift laiyipao/admin 的枚举副本 vs laiyipao/server 的白名单
 #   rust-lints         oa4rust/backend/**（workspace 的 [lints] 继承）
 #   llm-lab            llm-lab/**（python compileall）
-#   llm-lab-tests      llm-lab/**（pytest）
+#   llm-lab-tests      已不接线，由 llm-lab-ci.yml 的 pytest 覆盖
 #   augmentor-web      augmentor/web/**（build + lint）
 #   generated-tests    oa4rust/backend/**（生成器与产物）+ scripts/**（调度器）
 #   openapi-paths      oa4rust/backend/** + scripts/**
@@ -644,7 +650,6 @@ CHECK_INPUT_ROOTS: dict[str, list[str]] = {
     "admin-config-drift": ["laiyipao/server", "laiyipao/admin"],
     "rust-lints": ["oa4rust/backend"],
     "llm-lab": ["llm-lab"],
-    "llm-lab-tests": ["llm-lab"],
     "augmentor-web": ["augmentor/web"],
     "generated-tests": ["oa4rust/backend", "scripts"],
     "openapi-paths": ["oa4rust/backend", "scripts"],
@@ -919,6 +924,7 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     declared_gated = [str(name) for name in contract.get("gated") or []]
     declared_optional = [str(name) for name in contract.get("optional") or []]
     declared_pair = [str(name) for name in contract.get("pair") or []]
+    declared_schedule_only = [str(name) for name in contract.get("schedule_only") or []]
     declared_filter = {
         str(key): str(value) for key, value in (contract.get("filter_map") or {}).items()
     }
@@ -928,7 +934,15 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     if not declared_always and not declared_gated:
         failures.append(f"{path.name}: gate contract 未声明 always_on/gated")
     # needs 的并集校验必须覆盖 gate 可能拿到的全部分类：always_on+gated+optional+pair。
-    classified = declared_always + declared_gated + declared_optional + declared_pair
+    classified = (
+        declared_always
+        + declared_gated
+        + declared_optional
+        + declared_pair
+    )
+    for name in declared_schedule_only:
+        if name not in classified:
+            classified.append(name)
     if sorted(classified) != sorted(deps):
         failures.append(
             f"{path.name}: gate contract needs={sorted(classified)} 与 gate.needs={sorted(deps)} 不一致"
@@ -938,6 +952,7 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
         "gated": declared_gated,
         "optional": declared_optional,
         "pair": declared_pair,
+        "schedule_only": declared_schedule_only,
         "filter_map": declared_filter,
         "needs": sorted(deps),
     }
@@ -963,6 +978,7 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
             ("OPTIONAL_JSON", declared_optional),
             ("PAIR_JSON", declared_pair),
             ("FILTER_JSON", declared_filter),
+            ("SCHEDULE_ONLY_JSON", declared_schedule_only),
         ):
             if var not in literals:
                 continue
@@ -992,6 +1008,7 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
             ("optional", declared_optional),
             ("pair", declared_pair),
             ("filter_map", declared_filter),
+            ("schedule_only", declared_schedule_only),
         ):
             declared_set = set(declared)
             info = classifications.get(field_name)
@@ -1265,8 +1282,14 @@ def structural_self_check() -> list[str]:
     # (4) optional 成员没有 if。
     def drop_if(doc: dict[str, Any]) -> None:
         doc["jobs"]["floating-rustsec"].pop("if", None)
+        # supplychain-security 的 gate 在 push/PR 下把 floating-rustsec 视为 optional，
+        # 若去掉它的 if 却仍让它出现在 OPTIONAL_JSON，contract 就不一致；这里让
+        # injection 用 job 条件与 OPTIONAL_JSON 矛盾的同一夹具路径报出 optional 漂移。
+        doc["jobs"]["gate"]["steps"][0]["run"] = str(
+            doc["jobs"]["gate"]["steps"][0]["run"]
+        ).replace('OPTIONAL_JSON=\'["floating-rustsec"]\'', 'OPTIONAL_JSON=\'[]\'')
 
-    expect("optional-drop-if", "oa4rust-supply-chain.yml", drop_if,
+    expect("optional-drop-if", "supplychain-security.yml", drop_if,
            ["floating-rustsec", "optional"])
 
     # (5) gate body 里的 always_on 断言被删掉：整条链（arg_value 的 always 模式 →
