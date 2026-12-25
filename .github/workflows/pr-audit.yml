@@ -302,6 +302,7 @@ jobs:
           checkout = next(s for s in audit["steps"] if s.get("uses", "").startswith("actions/checkout@"))
           assert "ref:" not in checkout.get("with", {}), "审计 job 不得 checkout PR 分支"
           codex = next(s for s in audit["steps"] if s.get("id") == "codex")
-          assert codex["with"]["permission-profile"] == '":read-only"'
+          assert codex["with"]["permission-profile"] == ":read-only"
+          assert "github.event.pull_request.head.repo.full_name == github.repository" in audit["if"]
           PY
           grep -q "PR diff" .github/codex/prompts/pr-incremental-audit.md
