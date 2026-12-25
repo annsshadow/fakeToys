@@ -26,6 +26,7 @@ from api import deps
 from api.middleware.write_auth_gate import (
     WRITE_METHODS,
     WriteTransportGate,
+    is_allowed_origin,
     is_trusted_client,
 )
 from augmentor.cache import DiskCache
@@ -283,6 +284,36 @@ class TestT251RemainingAuthItems:
         monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
         assert self._drive([("host", "127.0.0.1:8000"),
                             ("origin", "https://127.0.0.1:8000")]) == (False, 403)
+
+
+class TestCrossHostOriginLoopbackOnly:
+    """跨主机 Origin 例外只放行回环源，局域网页面不得借简单请求绕过写门"""
+
+    LOOPBACK_CLIENT = ("127.0.0.1", 51000)
+
+    def _drive(self, headers, method="POST", path="/api/config"):
+        return _drive(WriteTransportGate, method, path,
+                      client=self.LOOPBACK_CLIENT, headers=headers)
+
+    def test_cross_host_loopback_origin_is_still_allowed(self):
+        assert is_allowed_origin("http://localhost:5173", "127.0.0.1:8000") is True
+        assert is_allowed_origin("http://127.0.0.1:5173", "localhost:8000") is True
+
+    def test_lan_origin_to_loopback_host_is_refused(self):
+        for origin in ("http://192.0.2.10:5173", "http://10.0.0.5", "http://169.254.1.2"):
+            assert is_allowed_origin(origin, "127.0.0.1:8000") is False
+
+    @pytest.mark.parametrize("origin", [
+        "http://192.0.2.10:5173",
+        "http://10.0.0.5",
+        "http://169.254.1.2",
+    ])
+    def test_lan_multipart_upload_to_loopback_host_is_refused(self, monkeypatch, origin):
+        """无密钥时局域网页面可用无需预检的 multipart/form-data 表单 POST 打回环 Host"""
+        monkeypatch.delenv(deps.API_KEY_ENV, raising=False)
+        assert self._drive([("host", "127.0.0.1:8000"),
+                            ("origin", origin)],
+                           path="/api/data/upload") == (False, 403)
 
 
 class TestConfigFamily:

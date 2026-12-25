@@ -796,11 +796,19 @@ func clampSettleToVerifiedScore(
 		return res, nil
 	}
 	in.Score = verified.Score
+	// P1：scoreCapFor 的时长基准必须用引擎重算的真值，不能用客户端上报时长。
+	// 客户端墙钟只会因卡顿/切后台而偏大；若按上报时长算速率额度，玩家把
+	// duration_ms 报大到重放容差上界即可抬高 scoreCapFor，让本来该被裁剪的
+	// verified.Score 免于裁剪并提星。verified.DurationMs=0 的测试夹具保持原行为。
+	if verified.DurationMs > 0 {
+		in.DurationMs = int(verified.DurationMs)
+	}
 	clamped, err := domain.ValidateSettle(tok, gl, in, limits, now)
 	if err != nil {
 		return res, err
 	}
-	reason := fmt.Sprintf("得分按整局重算值钳制：%d → %d（余量内抬分不得提星）", res.Score, verified.Score)
+	clampedScore := clamped.Score
+	reason := fmt.Sprintf("得分按整局重算值钳制：%d → %d（余量内抬分不得提星）", res.Score, clampedScore)
 	if res.Clamped && res.ClampReason != "" {
 		reason = res.ClampReason + "；" + reason
 	}

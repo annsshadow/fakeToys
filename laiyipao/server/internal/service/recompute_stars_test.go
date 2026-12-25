@@ -97,3 +97,51 @@ func TestClampSettleToVerifiedScoreFailsClosedWhenExpired(t *testing.T) {
 		t.Fatalf("过期时钳制必须 fail-closed（ErrTokenExpired），got %v（结果 %+v）", err, got)
 	}
 }
+
+// P1：上报虚高 duration_ms 不得抬高 scoreCapFor 得分额度。
+//
+// 引擎重算的 st.DurationMs 是本局逻辑时钟；客户端墙钟只会更慢（卡顿/切后台），
+// 绝不可能更短。若按上报时长算 scoreCapFor，玩家在快通关时把 duration_ms
+// 报大到重放容差上界（2×st.DurationMs+30s）即可抬高分数上限，让本来该被
+// 速率裁剪的 verified.Score 免于裁剪并提星。
+func TestClampSettleToVerifiedScoreUsesVerifiedDurationForScoreCap(t *testing.T) {
+	gl := domain.GenerateLevel(1)
+	now := time.Now()
+	tok := pureTestToken(gl, now)
+	limits := domain.SettleLimits{MinDurationMs: 5000}
+
+	// 引擎真实逻辑时长 30s（低于锚点），但得分高于 30s 的速率额度；
+	// 客户端把 duration_ms 报大到 90s（在 2×30s+30s 容差内），拿到更高额度。
+	verified := domain.ReplayStats{
+		Score:      gl.StarTargets[0],
+		DurationMs: 30_000,
+		Kills:      0,
+		Leaked:     0,
+		HPLeft:     int64(gl.BaseHP),
+		Reactions:  0,
+	}
+	in := domain.SettleInput{
+		// 上报分比核验分高 50（在 max(5%,100) 余量内），触发钳制分支。
+		Stars: 1, Result: "lose", Score: verified.Score + 50, Kills: 0, Leaked: 0,
+		HPLeft: int(gl.BaseHP), WaveReached: 1, DurationMs: 90_000,
+		Shots: 1, Hits: 0, Reactions: 0, HeatMax: 0,
+	}
+	reported, err := domain.ValidateSettle(tok, gl, in, limits, now)
+	if err != nil {
+		t.Fatalf("前提不成立，上报本身被拒：%v", err)
+	}
+	if reported.Score != in.Score || reported.Clamped || reported.Stars != 1 {
+		t.Fatalf("前提不成立：上报分 %d 应通过 90s 额度，实际 %+v", in.Score, reported)
+	}
+
+	got, err := clampSettleToVerifiedScore(tok, gl, in, limits, reported, verified, now)
+	if err != nil {
+		t.Fatalf("钳制不应失败：%v", err)
+	}
+	if got.Score >= verified.Score {
+		t.Fatalf("虚高 duration_ms 抬高了分数额度：期望 < %d，实际 %d", verified.Score, got.Score)
+	}
+	if !got.Clamped {
+		t.Fatalf("应标记 Clamped（按引擎时长裁剪）")
+	}
+}

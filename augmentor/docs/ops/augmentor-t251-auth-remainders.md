@@ -28,7 +28,7 @@ t248 对 t164 的独立复核（PASS，带遗留项，见其任务 output）：
 
 - `api/middleware/write_auth_gate.py`：
   - 新增 `split_host_port()`（Host 拆主机名+端口）与 `origin_parts()`（Origin 拆 scheme+host+port，省略端口按 http 80 / https 443 补全）；`host_name()` / `origin_host()` 改为在它们之上取值，行为不变。
-  - `is_allowed_origin(origin, host, extra_origins, scheme=None)`：同主机时必须 **scheme+host+port 三项全等**（端口缺省按请求 scheme 补）；`scheme` 由闸从 `scope["scheme"]` 传入。主机不同时保留「两边都是本机名」的开发组合（vite :5173 反代改 Host 到 :8000），该便利的残余风险记入 §5。
+  - `is_allowed_origin(origin, host, extra_origins, scheme=None)`：同主机时必须 **scheme+host+port 三项全等**（端口缺省按请求 scheme 补）；`scheme` 由闸从 `scope["scheme"]` 传入。主机不同时只保留「两边都是回环/本机名」的开发组合（vite :5173 反代改 Host 到 :8000），私网/链路本地 IP 不得走此跨主机例外，该便利的残余风险记入 §5。
   - `is_trusted_client(None)` 改为 **False**（fail-closed）：不可判定即不信任。调用方只有闸本身（全仓 grep 确认）。
   - 模块 docstring 同步（同源三要素、TLS 终止处需开 proxy headers）。
 - `docker/Dockerfile`：CMD 保持 `--host 0.0.0.0`（容器端口映射所必需，改回环会让发布端口变死端口），但在 CMD 上方 **显式写明容器部署必须注入 `AUGMENTOR_API_KEY`**，并说明 uvicorn 直启路径不会替你拒启。
@@ -56,8 +56,8 @@ t248 对 t164 的独立复核（PASS，带遗留项，见其任务 output）：
 
 **遗留风险**
 
-- 跨主机的本机开发源（如 `Origin: http://127.0.0.1:9999` 配 `Host: localhost:8000`）仍按「两边都是本机名」放行、不比端口：这是保留 vite 开发便利的代价。攻击者要利用它，得先让用户浏览器打开一个本机端口上的页面；同机进程本来就有更高权限。要去掉这条便利，需要把开发源显式加进 `web.cors_origins`。
-- **设计保留（t316③，不改行为）**：跨主机的本机开发源不比端口/协议是**有意的**。理由：两端主机名都是本机名下时，写请求同样来自用户自己的机器，攻击者最多多利用「用户已打开的本机端口页面」这一层，而同机进程权限本就更高；若把端口/协议也锁死，vite 每次换端口都得改配置或加白名单，开发代价大于收益。残余风险：本机任意端口的页面可对本 API 发起跨源写（仍受 Host 与 Origin 主机名约束，闸要求 Origin/Referer 主机与 Host 一致或命中白名单）；要收紧就把开发源显式加进 `web.cors_origins`，白名单分支按 scheme+host+port 全等比对。
+- 跨主机的回环开发源（如 `Origin: http://127.0.0.1:9999` 配 `Host: localhost:8000`）仍按「两边都是回环/本机名」放行、不比端口：这是保留 vite 开发便利的代价。攻击者要利用它，得先让用户浏览器打开一个本机端口上的页面；同机进程本来就有更高权限。要去掉这条便利，需要把开发源显式加进 `web.cors_origins`。
+- **设计保留（t316③；跨主机源范围已收紧到回环）**：跨主机的回环开发源不比端口/协议是**有意的**。理由：两端主机名都是回环/本机名下时，写请求同样来自用户自己的机器，攻击者最多多利用「用户已打开的本机端口页面」这一层，而同机进程权限本就更高；若把端口/协议也锁死，vite 每次换端口都得改配置或加白名单，开发代价大于收益。私网/链路本地 IP 不再复用这条例外：局域网页面可用无需预检的 `multipart/form-data` 表单 POST 打 `Host: 127.0.0.1`，绕过匿名写门（需改由 Host 白名单或 `web.cors_origins` 显式放行）。残余风险：本机任意端口的页面可对本 API 发起跨源写；要收紧就把开发源显式加进 `web.cors_origins`，白名单分支按 scheme+host+port 全等比对。
 - TLS 在反代处终止而 uvicorn 未开 `--proxy-headers` 时，https 页面的同源写会因 scheme 不一致被拒（fail-closed 方向，配置问题，docstring 与 §5 已写明）。
 - 容器内保持 `0.0.0.0`：密钥要求靠守卫与文档，运行期由闸对非回环对端回 403 兜底，但 `uvicorn api.main:app` 直启路径仍不经过 `validate_bind_security`（t164 §5 已记）。
 - 本轮无浏览器面改动，未做浏览器验收；全部判据都是 ASGI 层矩阵与真实应用对照用例。

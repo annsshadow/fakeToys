@@ -1,11 +1,14 @@
 {
   "requirements-core.txt": {
-    "sha256": "d2f8bc669d11c2b6e37227c166355e3ba2cd97862c3086d8ab05d0b7bc0270b3",
+    "sha256": "774bfb4943302cb0bba32cbcee3fdcf61eac200ea2379ee0305bdcefef8ef146",
     "packages": [
       "requests",
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
@@ -20,15 +23,16 @@
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
       "python-multipart",
       "httpx",
       "pytest",
-      "pytest-cov",
-      "pandas",
-      "openpyxl"
+      "pytest-cov"
     ]
   },
   "requirements-legacy.txt": {
@@ -67,15 +71,16 @@
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
       "python-multipart",
       "httpx",
       "pytest",
-      "pytest-cov",
-      "pandas",
-      "openpyxl"
+      "pytest-cov"
     ]
   }
 }

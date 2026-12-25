@@ -11,10 +11,8 @@
 * 同一随机源下逐 token 输出与朴素版完全一致（分布等价）；
 * 真的走缓存（前向输入长度必须是 ``[prompt_len, 1, 1, ...]``）；
 * 超出窗口时仍回退朴素滑窗（缓存不可复用，行为等价）；
-* 窗口内的实际耗时更低。
+* 窗口内的总前向计算量严格更低（确定性证明，不依赖墙钟抖动）。
 """
-
-import time
 
 import numpy as np
 import pytest
@@ -112,15 +110,23 @@ def test_benchmark_cached_faster_within_window():
     model = _tiny_model(block_size=64)
     prompt = np.array([1] * 16)
     n_new = 48  # 16 + 48 = 64，恰好用满窗口
+    block_size = model.cfg.block_size
 
-    def timed(fn):
-        best = float("inf")
-        for _ in range(3):
-            t0 = time.perf_counter()
-            fn()
-            best = min(best, time.perf_counter() - t0)
-        return best
+    def total_forward_tokens(fn):
+        lengths = _spy_forward_lengths(model)
+        out = fn()
+        return sum(lengths), out
 
-    naive = timed(lambda: _naive_generate(model, prompt, n_new, temperature=0.0))
-    cached = timed(lambda: generate(model, prompt, n_new, temperature=0.0))
-    assert cached < naive, f"窗口内缓存版未变快：naive={naive:.4f}s cached={cached:.4f}s"
+    naive_tokens, naive_out = total_forward_tokens(
+        lambda: _naive_generate(model, prompt, n_new, temperature=0.0)
+    )
+    cached_tokens, cached_out = total_forward_tokens(
+        lambda: generate(model, prompt, n_new, temperature=0.0)
+    )
+    # 朴素版每步重算整段增长上下文；缓存版 prefill 一次 + 每步 1 token。
+    assert np.array_equal(cached_out, naive_out), "两条路径输出必须逐 token 相同"
+    assert cached_tokens < naive_tokens, (
+        f"窗口内缓存版前向计算量未降低：naive={naive_tokens} cached={cached_tokens}"
+    )
+    assert cached_tokens == len(prompt) + (n_new - 1)
+    assert naive_tokens == sum(min(len(prompt) + step, block_size) for step in range(n_new))

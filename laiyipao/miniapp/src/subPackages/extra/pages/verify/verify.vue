@@ -473,8 +473,8 @@ let fetchSeq = 0
 async function fetchReplay() {
   // 切局或重新取复现信息即作废在途的验真提交（其响应只属于上一局）。
   submitSeq++
-  const seq = ++fetchSeq
   if (fetching.value) return
+  const seq = ++fetchSeq
   errMsg.value = ''
   replayInfo.value = null
   outcome.value = null

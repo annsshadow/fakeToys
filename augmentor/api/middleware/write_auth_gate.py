@@ -25,7 +25,7 @@
 
 - ``Host`` 必须是本机名（localhost / 回环 / 私有网段 IP 字面量 / 显式配置）——
   DNS rebinding 的攻击页无论怎么重新解析，浏览器发出的 Host 仍是攻击者的域名；
-- 带 ``Origin`` 时必须是同源（scheme+host+port 全等，t251）、跨主机的本机开发源
+- 带 ``Origin`` 时必须是同源（scheme+host+port 全等，t251）、跨主机的回环开发源
   或 ``web.cors_origins`` 白名单（字面量 ``null`` 拒绝）；没有 ``Origin`` 但有
   ``Referer`` 时按其源判；
 - 两者都没有且 ``Sec-Fetch-Site: cross-site`` ⇒ 拒；
@@ -154,6 +154,27 @@ def is_local_hostname(name: str) -> bool:
     return ip.is_loopback or ip.is_private or ip.is_link_local
 
 
+def is_loopback_hostname(name: str) -> bool:
+    """主机名是不是回环/本机名（用于跨主机 Origin 例外，不含私网/链路本地 IP）
+
+    Host 白名单允许局域网 IP 字面量直访，但 Origin 的跨主机例外不能照搬：
+    同局域网的攻击页（如 ``http://192.0.2.10``）可发无需预检的简单表单 POST
+    到 ``Host: 127.0.0.1``，绕过匿名写门。跨主机开发只放行回环源。
+
+    Args:
+        name: `host_name` / `origin_host` 归一化后的主机名
+
+    Returns:
+        是否属于回环主机名或本机名
+    """
+    if name in _LOOPBACK_HOSTNAMES:
+        return True
+    try:
+        return ipaddress.ip_address(name).is_loopback
+    except ValueError:
+        return False
+
+
 def allowed_host_names(extra_hosts: Iterable[str] = ()) -> frozenset:
     """Host 白名单 = 本机名族 ∪ 显式配置的主机名
 
@@ -227,7 +248,7 @@ def is_allowed_origin(
     extra_origins: Iterable[str] = (),
     scheme: Optional[str] = None,
 ) -> bool:
-    """来源是否可信：白名单、跨主机的本机开发源、或与 Host 完整同源
+    """来源是否可信：白名单、跨主机的回环开发源、或与 Host 完整同源
 
     同源按 **scheme + host + port** 三项全等判（t251）：只比主机名会放过
     ``Origin: http://127.0.0.1:9999`` 配 ``Host: 127.0.0.1:8000`` 的错端口组合。
@@ -255,9 +276,10 @@ def is_allowed_origin(
         if o_port != h_port:
             return False
         return scheme is None or o_scheme == scheme
-    # 主机不同：只保留「两边都是本机名」的开发组合（vite 5173 经反代改 Host 到 8000）。
-    # 端口是否相等不在此判：跨主机的本机开发本来就不同端口；残余风险见台账 §5。
-    return is_local_hostname(o_host) and is_local_hostname(h_host)
+    # 主机不同：只保留「两边都是回环/本机名」的开发组合（vite 5173 经反代改 Host 到 8000）。
+    # 私网/链路本地 IP 不得走这条例外：局域网页面可用简单表单 POST 打回环 Host（CSRF）。
+    # 端口是否相等不在此判：跨主机的回环开发本来就不同端口；残余风险见台账 §5。
+    return is_loopback_hostname(o_host) and is_loopback_hostname(h_host)
 
 
 def _referer_origin(referer: Optional[str]) -> Optional[str]:
@@ -393,6 +415,7 @@ __all__ = [
     "is_allowed_host",
     "is_allowed_origin",
     "is_local_hostname",
+    "is_loopback_hostname",
     "is_trusted_client",
     "origin_host",
     "origin_parts",

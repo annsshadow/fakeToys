@@ -290,6 +290,7 @@ export default function Analysis() {
     Record<string, { title: string; detail: string }>
   >({})
   const retryRef = useRef<Record<string, () => void>>({})
+  const retryLatestRef = useRef<Record<string, () => void>>({})
   const clearActionError = (action: string) => {
     setActionErrors((prev) => {
       if (!(action in prev)) return prev
@@ -299,10 +300,11 @@ export default function Analysis() {
     })
     delete retryRef.current[action]
   }
-  const failAction = (action: string, failText: string, err: unknown, retry: () => void) => {
+  const failAction = (action: string, failText: string, err: unknown) => {
     const detail = apiErrorDetail(err, failText)
-    // 页面内的 Alert 是唯一反馈面：错误判决已带服务端 detail，不再叠加 toast
-    retryRef.current[action] = retry
+    // 页面内的 Alert 是唯一反馈面：错误判决已带服务端 detail，不再叠加 toast。
+    // 按 action 名取最新 handler，避免输入变更后重试仍发失败时的旧参数。
+    retryRef.current[action] = () => retryLatestRef.current[action]?.()
     setActionErrors((prev) => ({ ...prev, [action]: { title: failText, detail } }))
   }
   // 自动加载与动作按钮的 loading 分开：文件列表与分析结果互不覆盖
@@ -423,7 +425,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.clean()
-      failAction('clean', '数据清洗失败', err, handleClean)
+      failAction('clean', '数据清洗失败', err)
     } finally {
       endAction('clean')
     }
@@ -444,7 +446,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.benchmark()
-      failAction('benchmark', '基准测试失败', err, handleBenchmark)
+      failAction('benchmark', '基准测试失败', err)
     } finally {
       endAction('benchmark')
     }
@@ -465,7 +467,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.visualize()
-      failAction('visualize', '图表生成失败', err, handleVisualize)
+      failAction('visualize', '图表生成失败', err)
     } finally {
       endAction('visualize')
     }
@@ -486,7 +488,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.profile()
-      failAction('profile', '语言画像失败', err, handleProfile)
+      failAction('profile', '语言画像失败', err)
     } finally {
       endAction('profile')
     }
@@ -509,7 +511,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.evaluate()
-      failAction('evaluate', '批量评估失败', err, handleEvaluate)
+      failAction('evaluate', '批量评估失败', err)
     } finally {
       endAction('evaluate')
     }
@@ -536,7 +538,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.search()
-      failAction('search', '内容检索失败', err, handleSearch)
+      failAction('search', '内容检索失败', err)
     } finally {
       endAction('search')
     }
@@ -566,7 +568,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.semantic()
-      failAction('semantic', '语义检索失败', err, handleSemantic)
+      failAction('semantic', '语义检索失败', err)
     } finally {
       endAction('semantic')
     }
@@ -596,7 +598,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.stats()
-      failAction('stats', '字段统计失败', err, handleStats)
+      failAction('stats', '字段统计失败', err)
     } finally {
       endAction('stats')
     }
@@ -617,7 +619,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.features()
-      failAction('features', '特征普查失败', err, handleFeatures)
+      failAction('features', '特征普查失败', err)
     } finally {
       endAction('features')
     }
@@ -642,7 +644,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.compare()
-      failAction('compare', '双集对比失败', err, handleCompare)
+      failAction('compare', '双集对比失败', err)
     } finally {
       endAction('compare')
     }
@@ -668,7 +670,7 @@ export default function Analysis() {
     } catch (err) {
       if (fileGenRef.current !== generation) return
       clearByAction.impact()
-      failAction('impact', '影响评估失败', err, handleImpact)
+      failAction('impact', '影响评估失败', err)
     } finally {
       endAction('impact')
     }
@@ -745,6 +747,22 @@ export default function Analysis() {
       context: parts.join(''),
     })),
   )
+
+  // 动作按钮用的是当前 render 的 handler；失败后若用户改了参照集/检索词等输入，
+  // 点击重试要调用最新一次 render 的 handler，而不是失败那一刻的旧闭包。
+  retryLatestRef.current = {
+    clean: handleClean,
+    benchmark: handleBenchmark,
+    visualize: handleVisualize,
+    profile: handleProfile,
+    evaluate: handleEvaluate,
+    search: handleSearch,
+    semantic: handleSemantic,
+    stats: handleStats,
+    features: handleFeatures,
+    compare: handleCompare,
+    impact: handleImpact,
+  }
 
   return (
     <div>

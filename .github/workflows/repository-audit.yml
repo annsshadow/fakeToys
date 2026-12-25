@@ -39,7 +39,7 @@ jobs:
   audit:
     name: Repository health report
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.matched == 'true'
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.matched == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

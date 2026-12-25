@@ -67,4 +67,4 @@
 - 反代部署需要把前端源写进 `web.cors_origins`，否则跨源写请求会被来源判据拒绝（fail-closed 的方向是对的，但用户要改配置）。
 - Dockerfile CMD 仍显式 `--host 0.0.0.0`（容器内必须如此才能被端口映射到；改回环会让发布端口变成死端口），因此容器里远程写操作必须配 `AUGMENTOR_API_KEY`；compose 默认不再给空值。t251 起 CMD 上方写明这条硬要求并有守卫钉住。
 - （t251 补记）**同机反代且服务端未处理 proxy headers**：此时 `scope["client"]` 是反代的回环地址，闸把连接当成本机；Origin 同源判定比较的 `Host` 又由反代改写，唯一剩下的防线是 Host/Origin 白名单与密钥。防护建议：反代保持一致的 Host 并处理 `X-Forwarded-*`，uvicorn 开 `--proxy-headers --forwarded-allow-ips=<反代地址>`，反代部署一律设 `AUGMENTOR_API_KEY`（t251 的台账 `augmentor-t251-auth-remainders.md` §5 有完整矩阵）。
-- （t251 补记）Origin 同源判定现在比 scheme+host+port；但「主机不同、两边都是本机名」的开发组合（vite :5173 反代改 Host 到 :8000）仍按端口无关放行——本机页面之间的跨端口写入在同机信任模型内，若要去掉这条便利，需要把开发源显式加进 `web.cors_origins`。
+- （t251 补记）Origin 同源判定现在比 scheme+host+port；但「主机不同、两边都是回环/本机名」的开发组合（vite :5173 反代改 Host 到 :8000）仍按端口无关放行——本机页面之间的跨端口写入在同机信任模型内；私网/链路本地 IP 不走这条跨主机例外，若要放宽需显式加进 `web.cors_origins`。
