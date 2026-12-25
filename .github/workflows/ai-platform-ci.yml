@@ -115,7 +115,7 @@ jobs:
         # 覆盖率门禁之前先失败，红在哪一格一眼可见。
         run: |
           set -euo pipefail
-          python -m pytest tests/unit/test_repo_secrets_guard.py -q -s
+          python -m pytest tests/unit/test_repo_secrets_guard.py -q -s --no-cov
 
       - name: Run tests with coverage gate
         # pytest.ini 里配的是 --cov-fail-under=99（**不是 80** —— 这行注释自己过时过一轮，
