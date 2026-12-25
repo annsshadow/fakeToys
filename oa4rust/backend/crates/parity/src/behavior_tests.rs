@@ -468,6 +468,7 @@ parity_test!(
     handler: folder_list_with_folder,
     test_name: parity_behavior__file__folder_list_with_folder,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -556,4 +557,3 @@ parity_test!(
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
-
