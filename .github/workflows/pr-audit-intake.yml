@@ -1,0 +1,32 @@
+name: PR audit intake
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-audit-intake-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  intake:
+    name: Prepare trusted PR audit handoff
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record PR metadata
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          {
+            echo "## PR audit intake"
+            echo "- PR: #${PR_NUMBER}"
+            echo "- Head: `${PR_HEAD_SHA}`"
+            echo "- Base: `${PR_BASE_SHA}`"
+            echo
+            echo "This workflow intentionally has no repository secrets, Tailscale access, model credentials, or write permissions."
+          } >> "$GITHUB_STEP_SUMMARY"
