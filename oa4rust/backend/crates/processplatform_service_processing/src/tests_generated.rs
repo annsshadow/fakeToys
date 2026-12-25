@@ -1685,7 +1685,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_data_work_id_delete() {
+    async fn test_data_delete_work_id() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
         let response = app
@@ -1707,7 +1707,7 @@ mod tests {
                 .unwrap_or_default();
             assert!(
                 !bytes.is_empty(),
-                "data_work_id_delete route should be registered"
+                "data_delete_work_id route should be registered"
             );
         }
     }
@@ -4596,6 +4596,7 @@ mod tests {
     // SKIPPED: touch_touchdelay not accessible
     // SKIPPED: review_init_review not accessible
     // SKIPPED: data_work_id not accessible
+    // SKIPPED: data_work_id_delete not accessible
     // SKIPPED: data_work_id_path not accessible
     // SKIPPED: applicationdict_id_path0_data not accessible
     // SKIPPED: applicationdict_id_path0_path1_data not accessible

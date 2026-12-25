@@ -24809,7 +24809,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_data_delete_work_id",
         method: HttpMethod::Post,
         path: "/processplatform/service/processing/data/delete/{work}/{id}",
-        description: "crate::data_work_id_delete handler",
+        description: "crate::data_delete_work_id handler",
         path_params: &["work", "id"],
         body_params: &[],
     },
