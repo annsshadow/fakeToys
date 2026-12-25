@@ -44,7 +44,7 @@ mod tests {
             pool,
             "INSERT INTO auth_person (id, unique_id, name, password_hash) \
              VALUES ($1, $1, 'R6A1 Admin', 'r6a1-fixture-noop') \
-             ON CONFLICT (unique_id) DO NOTHING",
+             ON CONFLICT DO NOTHING",
             vec![ADMIN.to_string()],
         )
         .await;
