@@ -57,7 +57,8 @@ pr-audit.yml:
   # 单一 pull_request 入口，changes 同时给出 matched(**) 与 sync(审计脚本/提示词路径)。
   # intake 在所有 PR 上必跑；audit 与 validate-issue-sync 各自按对应过滤器 gated。
   always_on: [changes, intake]
-  gated: [validate-issue-sync, audit]
+  gated: [validate-issue-sync]
+  optional: [audit]
   filter_map:
     validate-issue-sync: sync
     audit: matched

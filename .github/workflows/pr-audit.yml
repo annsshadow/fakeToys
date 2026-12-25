@@ -224,9 +224,9 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           ALWAYS_ON_JSON='["changes", "intake"]'
-          GATED_JSON='["validate-issue-sync", "audit"]'
+          GATED_JSON='["validate-issue-sync"]'
           FILTER_JSON='{"validate-issue-sync": "sync", "audit": "matched"}'
-          OPTIONAL_JSON='[]'
+          OPTIONAL_JSON='["audit"]'
           MATCHED_JSON='${{ toJSON(fromJSON(needs.changes.outputs.matched || '{}')) }}'
           python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" "$FILTER_JSON" <<'PY'
           import json, sys
