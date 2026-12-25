@@ -330,7 +330,6 @@ jobs:
           ALWAYS_ON_JSON='["audit"]'
           GATED_JSON='[]'
           OPTIONAL_JSON='["changes", "deep-audit"]'
-                    EVENT_NAME='${{ github.event_name }}'
           python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
